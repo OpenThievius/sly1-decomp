@@ -34,6 +34,8 @@ struct EffectOwner;     // the owner (include/effect_owner.h)
 struct Collider;        // the body some records follow (include/collider.h)
 struct Effect;
 struct Oscillator;  // class 0x8D (include/oscillator.h)
+struct Camera;          // include/camera.h
+struct EffectSpawnerRecord; // include/effect_spawner.h
 
 // The phases of a phased effect (kind 18; mode, SetEffectPhase).
 enum EffectPhase {
@@ -88,13 +90,13 @@ enum EffectKind {
 // shared MoveEffect, UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
 struct EffectKindMethods {
     void (*init)(Effect* self, void* pos, f32 scale, Collider* target);  // set-up
-    void (*applySpawnerRecord)(Effect* self, void* other);               // SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)
+    void (*applySpawnerRecord)(Effect* self, EffectSpawnerRecord* record); // SpawnRecordEffects calls it with the spawner's record after the set-up (CopyEffectSourceIds, RandomizeEffectSpin, ResolveEffectTarget, ...)
     void (*release)(Effect* self);                                       // ReleaseEffect calls it when the last use goes (DetachTrailSegment)
     void (*move)(Effect* self, f32 dt);                                  // moves it (MoveEffectsAndBounds)
     void (*update)(Effect* self, f32 dt);                                // every frame (UpdateEffectOwner)
-    void (*draw)(Effect* self, void* other);                             // DrawEffects
+    void (*draw)(Effect* self, Camera* camera);                          // DrawEffects
     void (*end)(Effect* self, s32 flag);                                 // end (UpdateEffect)
-    s32 (*handleContact)(Effect* self, void* hitPart, void* hitPoint, void* hitNormal); // contact (CollideEffects; HandleEffectContact)
+    s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // contact (CollideEffects; HandleEffectContact)
 };
 
 // The parameter block a kind-16 effect (EFFECT_KIND_CAMERA_SPACE) points to (+0x130):

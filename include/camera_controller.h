@@ -26,6 +26,7 @@ struct PadRecord;
 struct PlayingSound;       // playing_sound.h
 
 typedef void (*CameraControllerFn)(CameraController* self, void* arg);
+typedef void (*CameraControllerUpdateFn)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 
 // The slots of a controller's table (6 slots, slot 5 empty in all five).
 struct CameraControllerVt {
@@ -33,7 +34,7 @@ struct CameraControllerVt {
     CameraControllerFn deactivate;  // it has stopped being the top
     CameraControllerFn pushed;      // it was pushed (PushCameraController)
     CameraControllerFn removed;     // it was removed (RemoveCameraControllers)
-    void (*update)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt); // every frame, the top one
+    CameraControllerUpdateFn update; // every frame, the top one
     void* m05;                      // 0 in all five tables; no code calls it
 };
 

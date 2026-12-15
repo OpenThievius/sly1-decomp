@@ -269,15 +269,15 @@ void InitCamera(Camera* self)
     self->rotationMatrix = g_identityMatrix;
     UpdateCameraProjection(self);
     // The five controllers the camera owns.
-    self->baseController.vt = (const CameraControllerVt*)g_cameraControllerMethods;
+    self->baseController.vt = &g_cameraControllerMethods;
     SetCameraControllerOwner(&self->baseController, self);
-    self->targetController.vt = (const CameraControllerVt*)g_targetCameraControllerMethods;
+    self->targetController.vt = &g_targetCameraControllerMethods;
     InitTargetCameraController(&self->targetController, self);
-    self->frameController.vt = (const CameraControllerVt*)g_frameCameraControllerMethods;
+    self->frameController.vt = &g_frameCameraControllerMethods;
     InitFrameCameraController(&self->frameController, self);
-    self->valueController.vt = (const CameraControllerVt*)g_valueCameraControllerMethods;
+    self->valueController.vt = &g_valueCameraControllerMethods;
     SetCameraControllerOwner(&self->valueController, self);
-    self->followController.vt = (const CameraControllerVt*)g_followCameraControllerMethods;
+    self->followController.vt = &g_followCameraControllerMethods;
     SetCameraControllerOwner(&self->followController, self);
     ResetCamera(self, 1);
 }

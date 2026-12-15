@@ -132,9 +132,6 @@
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
 RangeRecord g_sharedRangeRecord;
-// Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
-extern const Fn_Table g_aimPoseSourceBases[26];
-
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir);
 extern void SetPositionSourceMode(PlacedObject* self, s32 value);
@@ -3505,7 +3502,7 @@ void SetAimHold(PlacedObject* self)
 void SetValueAttachment(PlacedObject* self, s32 rotationMode, f32 tiltScale, f32 sampleTime)
 {
     if (self->ownValueAttachment == NULL) {
-        TiltValueAttachment* created = (TiltValueAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_aimPoseSourceBases);
+        TiltValueAttachment* created = (TiltValueAttachment*)CreatePoseSource(self->world, self, &g_aimPoseSourceBases.attachment);
         self->ownValueAttachment = created;
         InsertAttachment(self, created);
     }

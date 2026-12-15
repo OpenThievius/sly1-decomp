@@ -510,63 +510,63 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
 }
 
 // Does nothing: the empty position curve's evaluation.
-void EvaluateNoPositionCurve(void)
+void EvaluateNoPositionCurve(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope)
 {
 }
 
 // The empty position curve has no keys: stores 0 as the count.
-void GetNoPositionCurveTimes(PositionCurve* self, s32* outCount, s32* outTimes)
+void GetNoPositionCurveTimes(PositionCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
     if (outTimes != NULL) {
-        *outTimes = 0;
+        *outTimes = NULL;
     }
 }
 
 // Does nothing: the empty rotation curve's evaluation.
-void EvaluateNoRotationCurve(void)
+void EvaluateNoRotationCurve(RotationCurve* self, PlacedObject* owner, s32 mode, void* outRot, void* outVec, f32 key, f32 scale)
 {
 }
 
 // Does nothing: the empty rotation curve's raw getter.
-void GetNoRotationCurve(void)
+void GetNoRotationCurve(RotationCurve* self, PlacedObject* owner, s32 mode, void* outAngles, void* outVec, f32 key, f32 scale)
 {
 }
 
 // The empty rotation curve has no keys: stores 0 as the count.
-void GetNoRotationCurveTimes(RotationCurve* self, s32* outCount, s32* outTimes)
+void GetNoRotationCurveTimes(RotationCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
     if (outTimes != NULL) {
-        *outTimes = 0;
+        *outTimes = NULL;
     }
 }
 
 // Does nothing: the empty scale curve's evaluation.
-void EvaluateNoScaleCurve()
+void EvaluateNoScaleCurve(ScaleCurve* self, PlacedObject* owner, void* mode, void* out, f32 factor)
 {
 }
 
 // The empty scale curve has no keys: stores 0 as the count.
-void GetNoScaleCurveTimes(ScaleCurve* self, s32* outCount, s32* outTimes)
+void GetNoScaleCurveTimes(ScaleCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
     if (outTimes != NULL) {
-        *outTimes = 0;
+        *outTimes = NULL;
     }
 }
 
 // Does nothing: the empty scalar curve's evaluation.
-void EvaluateNoScalarCurve()
+void EvaluateNoScalarCurve(ScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
 }
 
 // The empty scalar curve has no keys: stores 0 as the count.
-void GetNoScalarCurveTimes(ScalarCurve* self, s32* outCount, s32* outTimes)
+void GetNoScalarCurveTimes(ScalarCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
     if (outTimes != NULL)
-        *outTimes = 0;
+        *outTimes = NULL;
 }
 
 // Reads the keys of a Hermite scalar curve (kind 0, the curve's read method): a count, then per
@@ -1627,7 +1627,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
 
 // Gives the owner's position and a zero velocity, then lets the owner adjust the position (its
 // adjustAttachedPosition method) if it has that method.
-void GetOwnerPosition(Attachment* self, Vec4* outPosition, Vec4* outVelocity)
+void GetOwnerPosition(Attachment* self, f32 t, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = self->owner->initialPos;
     *outVelocity = g_zeroVector;
@@ -1638,7 +1638,7 @@ void GetOwnerPosition(Attachment* self, Vec4* outPosition, Vec4* outVelocity)
 
 // Gives the owner's orientation and a zero spin, then lets the owner adjust them (its
 // applyFrameOffsetToPose method).
-void GetOwnerRotation(Attachment* self, Mat3* outRotation, Vec4* outSpin)
+void GetOwnerRotation(Attachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->owner->initialRot;
     *outSpin = g_zeroVector;
@@ -2297,7 +2297,7 @@ void GetIdentityPosePosition(OwnerSnapshotAttachment* self, f32 t, Vec4* pos, Ve
     if (next != NULL) {
         next->vt->getPos(next, t, pos, velocity);
     } else {
-        GetOwnerPosition(self, pos, velocity);
+        GetOwnerPosition(self, t, pos, velocity);
     }
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(self->pos));
     Vu0::Q(*velocity) = Vu0::Add(Vu0::Q(*velocity), Vu0::Q(self->vec));
@@ -2312,7 +2312,7 @@ void GetIdentityPoseRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* rot, Ve
     if (next != NULL) {
         next->vt->getRot(next, t, rot, spin);
     } else {
-        GetOwnerRotation(self, rot, spin);
+        GetOwnerRotation(self, t, rot, spin);
     }
     MulRotationSetRows(rot, self->rot, *rot);
     Vu0::Q(*spin) = Vu0::Add(Vu0::RotateMembers(self->rot, Vu0::Q(*spin)), Vu0::Q(self->rotVec));
@@ -2346,7 +2346,7 @@ void GetIdentityPoseMatrix(OwnerSnapshotAttachment* self, Mat3* out)
 }
 
 // The identity pose has no values: always 0.
-f32 GetIdentityPoseIndexedValue(void)
+f32 GetIdentityPoseIndexedValue(Attachment* self, s32 index)
 {
     return 0.0f;
 }
@@ -2435,7 +2435,7 @@ void GetTrackPosition(TrackFollowAttachment* self, Vec4* outPosition, Vec4* outV
         track->pos->vt->eval(track->pos, self->owner, sampleTime, player->speed, 0, outPosition, outVelocity);
         return;
     }
-    GetOwnerPosition(self, outPosition, outVelocity);
+    GetOwnerPosition(self, lead, outPosition, outVelocity);
 }
 
 // Gives the rotation and spin of the pose source's animation track at the player's time (moved
@@ -2465,7 +2465,7 @@ void GetTrackRotation(TrackFollowAttachment* self, Mat3* outRotation, Vec4* outS
         track->rot->vt->eval(track->rot, owner, 0, outRotation, outSpin, sampleTime, player->speed);
         return;
     }
-    GetOwnerRotation(self, outRotation, outSpin);
+    GetOwnerRotation(self, lead, outRotation, outSpin);
 }
 
 // Gives the track's chain twist and its slope at the player's time (the twist of the owner's

@@ -348,7 +348,7 @@ void CollideEffects(EffectOwner* self)
                     for (i = 0; i < hitCount; i++) {
                         ColliderSpan* hit = &hits[i];
                         if (hit->time[0] == 0.0f) continue;
-                        if (effect->vt->handleContact(effect, part, hit, &hit->q[2]) != 0) break;
+                        if (effect->vt->handleContact(effect, part, &hit->q[0], &hit->q[2]) != 0) break;
                     }
                 }
             }
@@ -383,33 +383,33 @@ void DrawEffects(EffectOwner* self, Camera* camera, void* matrix)
 const EffectKindMethods* GetEffectKindTable(u32 kind)
 {
     switch (kind) {
-    case EFFECT_KIND_BASIC: return (const EffectKindMethods*)(g_basicEffectMethods);
-    case EFFECT_KIND_FALLING: return (const EffectKindMethods*)(g_fallingEffectMethods);
-    case EFFECT_KIND_RISING: return (const EffectKindMethods*)(g_risingEffectMethods);
-    case EFFECT_KIND_IMPACT: return (const EffectKindMethods*)(g_impactEffectMethods);
-    case EFFECT_KIND_GROWING: return (const EffectKindMethods*)(g_growingEffectMethods);
-    case EFFECT_KIND_SHRINKING_FALL: return (const EffectKindMethods*)(g_shrinkingFallEffectMethods);
-    case EFFECT_KIND_DROPPING: return (const EffectKindMethods*)(g_droppingEffectMethods);
-    case EFFECT_KIND_STREAK: return (const EffectKindMethods*)(g_streakEffectMethods);
-    case EFFECT_KIND_SCALED: return (const EffectKindMethods*)(g_scaledEffectMethods);
-    case EFFECT_KIND_TRAIL_SEGMENT: return (const EffectKindMethods*)(g_trailSegmentEffectMethods);
-    case EFFECT_KIND_SPAWNING: return (const EffectKindMethods*)(g_spawningEffectMethods);
-    case EFFECT_KIND_FOLLOW_UP: return (const EffectKindMethods*)(g_followUpEffectMethods);
-    case EFFECT_KIND_WIDE_TRAIL_SEGMENT: return (const EffectKindMethods*)(g_wideTrailSegmentEffectMethods);
-    case EFFECT_KIND_SHORT_FALLING: return (const EffectKindMethods*)(g_shortFallingEffectMethods);
-    case EFFECT_KIND_EMITTER: return (const EffectKindMethods*)g_emitterEffectMethods;
-    case EFFECT_KIND_CAMERA_SPACE: return (const EffectKindMethods*)(g_cameraSpaceEffectMethods);
-    case EFFECT_KIND_LONG_STREAK: return (const EffectKindMethods*)(g_longStreakEffectMethods);
-    case EFFECT_KIND_PHASED: return (const EffectKindMethods*)(g_phasedEffectMethods);
-    case EFFECT_KIND_PROJECTILE: return (const EffectKindMethods*)(g_projectileEffectMethods);
-    case EFFECT_KIND_HIT_MARK: return (const EffectKindMethods*)(g_hitMarkEffectMethods);
-    case EFFECT_KIND_TUMBLING: return (const EffectKindMethods*)(g_tumblingEffectMethods);
-    case EFFECT_KIND_AIMED: return (const EffectKindMethods*)(g_aimedEffectMethods);
-    case EFFECT_KIND_STREAKED: return (const EffectKindMethods*)(g_streakedEffectMethods);
-    case EFFECT_KIND_SPINNING: return (const EffectKindMethods*)(g_spinningEffectMethods);
-    case EFFECT_KIND_FACING: return (const EffectKindMethods*)(g_facingEffectMethods);
-    case EFFECT_KIND_DELAYED: return (const EffectKindMethods*)(g_delayedEffectMethods);
-    case EFFECT_KIND_MESSAGE: return (const EffectKindMethods*)(g_messageEffectMethods);
+    case EFFECT_KIND_BASIC: return &g_basicEffectMethods;
+    case EFFECT_KIND_FALLING: return &g_fallingEffectMethods;
+    case EFFECT_KIND_RISING: return &g_risingEffectMethods;
+    case EFFECT_KIND_IMPACT: return &g_impactEffectMethods;
+    case EFFECT_KIND_GROWING: return &g_growingEffectMethods;
+    case EFFECT_KIND_SHRINKING_FALL: return &g_shrinkingFallEffectMethods;
+    case EFFECT_KIND_DROPPING: return &g_droppingEffectMethods;
+    case EFFECT_KIND_STREAK: return &g_streakEffectMethods;
+    case EFFECT_KIND_SCALED: return &g_scaledEffectMethods;
+    case EFFECT_KIND_TRAIL_SEGMENT: return &g_trailSegmentEffectMethods;
+    case EFFECT_KIND_SPAWNING: return &g_spawningEffectMethods;
+    case EFFECT_KIND_FOLLOW_UP: return &g_followUpEffectMethods;
+    case EFFECT_KIND_WIDE_TRAIL_SEGMENT: return &g_wideTrailSegmentEffectMethods;
+    case EFFECT_KIND_SHORT_FALLING: return &g_shortFallingEffectMethods;
+    case EFFECT_KIND_EMITTER: return &g_emitterEffectMethods;
+    case EFFECT_KIND_CAMERA_SPACE: return &g_cameraSpaceEffectMethods;
+    case EFFECT_KIND_LONG_STREAK: return &g_longStreakEffectMethods;
+    case EFFECT_KIND_PHASED: return &g_phasedEffectMethods;
+    case EFFECT_KIND_PROJECTILE: return &g_projectileEffectMethods;
+    case EFFECT_KIND_HIT_MARK: return &g_hitMarkEffectMethods;
+    case EFFECT_KIND_TUMBLING: return &g_tumblingEffectMethods;
+    case EFFECT_KIND_AIMED: return &g_aimedEffectMethods;
+    case EFFECT_KIND_STREAKED: return &g_streakedEffectMethods;
+    case EFFECT_KIND_SPINNING: return &g_spinningEffectMethods;
+    case EFFECT_KIND_FACING: return &g_facingEffectMethods;
+    case EFFECT_KIND_DELAYED: return &g_delayedEffectMethods;
+    case EFFECT_KIND_MESSAGE: return &g_messageEffectMethods;
     default: return NULL;
     }
 }
@@ -528,11 +528,8 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 // impulse along the normal with the bounce, then one tilted by the friction against the sliding
 // direction, the two blended where the slide stops. Its upward speed is kept to at least
 // g_effectFloorZ (then its life is cut short) and it is pushed out of the surface. Always 1.
-s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNormal)
+s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* normal)
 {
-    PlacedObject* other = (PlacedObject*)hitPart;
-    Vec4* at = (Vec4*)hitPoint;
-    Vec4* normal = (Vec4*)hitNormal;
     f32 radius;
     f32 bounce;
     f32 friction;
@@ -757,7 +754,7 @@ struct OscillatedPose {
 // The draw method of most kinds: draws the effect at its position and rotation (or, when the object
 // it hit has an oscillator, at the pose the oscillator shakes it to); removes it when the draw
 // reports it is finished.
-void DrawEffect(Effect* self, void* camera)
+void DrawEffect(Effect* self, Camera* camera)
 {
     OscillatedPose shaken;
     Vec4* drawPos;
@@ -770,7 +767,7 @@ void DrawEffect(Effect* self, void* camera)
         drawPos = &self->pos;
         drawRot = &self->rotation;
     }
-    if (DrawEffectAt(self, (Camera*)camera, drawPos, drawRot) == 0) {
+    if (DrawEffectAt(self, camera, drawPos, drawRot) == 0) {
         RemoveEffect(self);
     }
 }
@@ -878,9 +875,9 @@ void MoveDriftingEffect(Effect* self, f32 dt)
 
 // An end slot that ends with an impact when the effect is NOT inside its target (it has come out
 // of it, or the test said 0).
-void EndEffectWithImpactOnExit(Effect* self, u32 inside)
+void EndEffectWithImpactOnExit(Effect* self, s32 inside)
 {
-    EndEffectWithImpact(self, inside < 1);
+    EndEffectWithImpact(self, inside == 0);
 }
 
 // The init method of the impact effect: its size is the given one capped at 200, growing by 0.6
@@ -943,7 +940,7 @@ void UpdateDroppingEffect(Effect* self, f32 dt)
 
 // The draw method of the dropping effect: the plain DrawEffect, and when it moved more than 10
 // units since the last frame a thin beam (width 0.1) along that step, as bright as its alpha curve.
-void DrawDroppingEffect(Effect* self, void* camera)
+void DrawDroppingEffect(Effect* self, Camera* camera)
 {
     DrawEffect(self, camera);
     u128 step = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->prevPos));
@@ -951,14 +948,14 @@ void DrawDroppingEffect(Effect* self, void* camera)
         f32 lifeFraction = (g_gameTime - self->start) / self->life;
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
-        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT], (Camera*)camera, &self->prevPos, &self->pos, 0.1f, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT], camera, &self->prevPos, &self->pos, 0.1f, alpha);
     }
 }
 
 // The end method of the dropping effect: removes it once it is inside its target.
-void EndDroppingEffect(Effect* self, void* inside)
+void EndDroppingEffect(Effect* self, s32 inside)
 {
-    if (inside != NULL) {
+    if (inside != 0) {
         RemoveEffect(self);
     }
 }
@@ -987,7 +984,7 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 // The draw method of the streak kinds: a beam from where the velocity had it a moment ago (its age
 // or tailTime back, whichever is shorter) to its point, as wide as its size curve and as bright as
 // its alpha curve now. The effect is removed when either reaches zero.
-void DrawStreakEffect(Effect* self, PlacedObject* camera)
+void DrawStreakEffect(Effect* self, Camera* camera)
 {
     Vec4 tail;
     f32 age = g_gameTime - self->start;
@@ -1003,7 +1000,7 @@ void DrawStreakEffect(Effect* self, PlacedObject* camera)
     if (alpha <= 0.0f || width <= 0.0f) {
         RemoveEffect(self);
     } else {
-        DrawBeamBetweenPoints((PlacedObject*)self->object, (Camera*)camera, &tail, &self->pos, width, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, camera, &tail, &self->pos, width, alpha);
     }
 }
 
@@ -1377,7 +1374,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
 // Update method of the camera-space effect: at the end of its life removes it and runs the
 // parameter block's end function with the effect's owner object (source), which hands the
 // player what was collected.
-void RunEffectEndCallback(Effect* self)
+void RunEffectEndCallback(Effect* self, f32 dt)
 {
     if (self->life < g_gameTime - self->start) {
         RemoveEffect(self);
@@ -1495,7 +1492,7 @@ void InitPhasedEffect(Effect* self, void* pos, f32 scale, Collider* target)
 }
 
 // Move method of the phased effect: does nothing; it stays where its source puts it.
-void KeepPhasedEffectStill(Effect* self)
+void KeepPhasedEffectStill(Effect* self, f32 dt)
 {
 }
 
@@ -1940,7 +1937,7 @@ void DrawHitMarkEffect(Effect* self, Camera* camera)
 
 // Spawner-record method of the tumbling effect (kind 21): a random orientation, built around a
 // random axis (x and y in -1..1, z in 0.2..1.0, so it points upward).
-void SetRandomEffectSpin(Effect* self)
+void SetRandomEffectSpin(Effect* self, EffectSpawnerRecord* record)
 {
     Quad16 axis;
     f32 x = RandomFloatInRange(-1.0f, 1.0f);
@@ -2111,7 +2108,7 @@ void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 // Draw method of the streaked effect (kind 23): without an object of its own, a beam 100 long
 // trailing behind it along its velocity (the world's KEYED_STREAKED_BEAM_OBJECT); otherwise its
 // object, pointing along its velocity.
-void DrawStreakedEffect(Effect* self, void* camera)
+void DrawStreakedEffect(Effect* self, Camera* camera)
 {
     if (self->object == NULL) {
         BaseObject* beam = g_currentWorld->keyedObjects[KEYED_STREAKED_BEAM_OBJECT];
@@ -2121,11 +2118,11 @@ void DrawStreakedEffect(Effect* self, void* camera)
         Vu0::Q(dir) = velocity;
         Vu0::Q(dir) = Vu0::DivX(velocity, Vu0::Length(velocity));
         Vu0::Q(tail) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(100.0f));
-        DrawBeamBetweenPoints((PlacedObject*)beam, (Camera*)camera, &tail, &self->pos, 10.0f, 1.0f);
+        DrawBeamBetweenPoints((PlacedObject*)beam, camera, &tail, &self->pos, 10.0f, 1.0f);
     } else {
         Mat3 rot;
-        BuildBasisFromXAndYHint(&self->velocity, &((Camera*)camera)->forward, &rot);
-        DrawEffectAt(self, (Camera*)camera, &self->pos, &rot);
+        BuildBasisFromXAndYHint(&self->velocity, &camera->forward, &rot);
+        DrawEffectAt(self, camera, &self->pos, &rot);
     }
 }
 
@@ -2187,7 +2184,7 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 
 // Contact method of the spinning effect: passes through objects whose root is of class 6 (gives
 // 0), otherwise bounces off like any effect (HandleEffectContact).
-s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, void* point, void* normal)
+s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
     if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
@@ -2361,7 +2358,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
 
 // Update method of the delayed effect: once started, takes its source's pose while it still has
 // a source; at the end of its life hands its object back to its parent and removes itself.
-void UpdateDelayedEffect(Effect* self)
+void UpdateDelayedEffect(Effect* self, f32 dt)
 {
     if (self->start <= g_gameClock.time) {
         if (self->source != NULL) {

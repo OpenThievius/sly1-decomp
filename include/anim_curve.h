@@ -16,6 +16,7 @@
 #define ANIM_CURVE_H
 
 #include "placed_object.h"
+#include "attachment.h"
 
 struct BufferedStream;     // the level stream a curve is read from (ReadBufferedS16 and friends)
 struct Animation;
@@ -281,5 +282,15 @@ typedef char check_KeyedRotationCurve[sizeof(KeyedRotationCurve) == 0x14 ? 1 : -
 typedef char check_BlendedRotationCurve[sizeof(BlendedRotationCurve) == 0x1C ? 1 : -1];
 typedef char check_AxisScaleCurve[sizeof(AxisScaleCurve) == 0x30 ? 1 : -1];
 typedef char check_KeyedScaleCurve[sizeof(KeyedScaleCurve) == 0x10 ? 1 : -1];
+
+// g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation
+// curves, in the order of their factories; nothing refers to those four.
+struct AttachmentAndCurveBases {
+    AttachmentMethods attachment;
+    PositionCurveVt position;
+    RotationCurveVt rotation;
+    ScaleCurveVt scale;
+    ScalarCurveVt scalar;
+};
 
 #endif

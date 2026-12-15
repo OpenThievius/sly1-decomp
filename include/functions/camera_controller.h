@@ -18,7 +18,7 @@ struct Vec4;
 void SetCameraControllerOwner(CameraController* self, Camera* owner);
 s32 IsTopCameraController(CameraController* self);
 void SetCameraControllerValue(CameraController* self, s32 value);
-void UpdateIdleCameraController(CameraController* self, u8* eye, u8* tail, f32 dt);
+void UpdateIdleCameraController(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 Vec4 GetCameraControllerTargetPoint(TargetCameraController* self);
 Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self);
 void StartCameraSounds(TargetCameraController* self);
@@ -31,10 +31,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
 void DeactivateTargetCameraController(TargetCameraController* self);
 void InitFrameCameraController(FrameCameraController* self, Camera* owner);
 void ActivateFrameCameraController(FrameCameraController* self);
-void UpdateFrameCameraController(FrameCameraController* self, f32 dt);
+void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void ActivateValueCameraController(ValueCameraController* self, void* target);
 void DeactivateValueCameraController(ValueCameraController* self);
-void UpdateValueCameraController(ValueCameraController* self);
+void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 
 #include <placed_object.h>
 #include <ramp_profile.h>

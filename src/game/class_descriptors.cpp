@@ -157,16 +157,6 @@
 #define SET_SCREEN_ELEMENT_TEXT SetScreenElementText
 #endif
 
-// g_aimPoseSourceBases: an attachment's table, then the base tables of the four families of animation
-// curves (anim_curve.h), in the order of their factories; nothing refers to those four.
-struct AttachmentAndCurveBases {
-    AttachmentMethods attachment;
-    PositionCurveVt position;
-    RotationCurveVt rotation;
-    ScaleCurveVt scale;
-    ScalarCurveVt scalar;
-};
-
 // The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
 typedef void (*PathLoad)(PathCurve* self, BufferedStream* stream);
 typedef void (*PathSample)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
@@ -198,11 +188,11 @@ typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstra
 extern const ClassDescriptor<2> g_unusedClassDescriptor = { NULL, 0x0, 0x0, 0x0, {
     NULL, NULL,
 } };
-extern const Fn_Table g_cameraControllerMethods[6] = { NULL, NULL, NULL, NULL, (Fn_Table)UpdateIdleCameraController, NULL };
-extern const Fn_Table g_targetCameraControllerMethods[6] = { (Fn_Table)ActivateTargetCameraController, (Fn_Table)DeactivateTargetCameraController, NULL, NULL, (Fn_Table)UpdateTargetCameraController, NULL };
-extern const Fn_Table g_frameCameraControllerMethods[6] = { (Fn_Table)ActivateFrameCameraController, NULL, NULL, NULL, (Fn_Table)UpdateFrameCameraController, NULL };
-extern const Fn_Table g_valueCameraControllerMethods[6] = { (Fn_Table)ActivateValueCameraController, (Fn_Table)DeactivateValueCameraController, NULL, NULL, (Fn_Table)UpdateValueCameraController, NULL };
-extern const Fn_Table g_followCameraControllerMethods[6] = { (Fn_Table)ActivateFollowCameraController, (Fn_Table)DeactivateFollowCameraController, (Fn_Table)NoteFollowCameraControllerPushed, (Fn_Table)NoteFollowCameraControllerRemoved, (Fn_Table)UpdateFollowCameraController, NULL };
+extern const CameraControllerVt g_cameraControllerMethods = { NULL, NULL, NULL, NULL, UpdateIdleCameraController, NULL };
+extern const CameraControllerVt g_targetCameraControllerMethods = { (CameraControllerFn)ActivateTargetCameraController, (CameraControllerFn)DeactivateTargetCameraController, NULL, NULL, (CameraControllerUpdateFn)UpdateTargetCameraController, NULL };
+extern const CameraControllerVt g_frameCameraControllerMethods = { (CameraControllerFn)ActivateFrameCameraController, NULL, NULL, NULL, (CameraControllerUpdateFn)UpdateFrameCameraController, NULL };
+extern const CameraControllerVt g_valueCameraControllerMethods = { (CameraControllerFn)ActivateValueCameraController, (CameraControllerFn)DeactivateValueCameraController, NULL, NULL, (CameraControllerUpdateFn)UpdateValueCameraController, NULL };
+extern const CameraControllerVt g_followCameraControllerMethods = { (CameraControllerFn)ActivateFollowCameraController, (CameraControllerFn)DeactivateFollowCameraController, (CameraControllerFn)NoteFollowCameraControllerPushed, (CameraControllerFn)NoteFollowCameraControllerRemoved, (CameraControllerUpdateFn)UpdateFollowCameraController, NULL };
 // The root every chain of parents ends at.
 extern const ClassHead g_classRoot = { NULL, 0 };
 extern const ClassDescriptor<28> g_objectClass = { &g_classRoot, CLASS_OBJECT, 0, sizeof(BaseObject), {
@@ -675,35 +665,35 @@ extern const ClassDescriptor<28> g_unnamedClass85 = { &g_objectClass, CLASS_EMPT
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
 extern const AttachmentMethods g_ownerPoseSourceMethods = {
-    (AttachInit)InitPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, NULL,
-    (AttachGetPos)GetOwnerPosition, (AttachGetRot)GetOwnerRotation, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
-    (AttachGetIndexed)GetOwnerIndexedValue, NULL,
+    InitPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
+    GetOwnerPosition, GetOwnerRotation, GetOwnerValue, GetIdentityMatrix,
+    GetOwnerIndexedValue, NULL,
 };
 extern const AttachmentMethods g_snapshotPoseSourceMethods = {
-    (AttachInit)InitSnapshotPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, NULL,
+    (AttachInit)InitSnapshotPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
     (AttachGetPos)GetSnapshotPosition, (AttachGetRot)GetSnapshotRotation, (AttachGetValue)GetSnapshotValue, (AttachGetMatrix)GetSnapshotMatrix,
     (AttachGetIndexed)GetSnapshotIndexedValue, NULL,
 };
-extern const AttachmentMethods g_linkedPoseSourceMethods = { (AttachInit)InitLinkedPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, NULL, (AttachGetPos)GetLinkedPosition, (AttachGetRot)GetLinkedRotation, (AttachGetValue)GetLinkedValue, (AttachGetMatrix)GetLinkedMatrix, (AttachGetIndexed)GetLinkedIndexedValue, NULL };
-extern const AttachmentMethods g_identityPoseSourceMethods = { (AttachInit)InitIdentityPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, NULL, (AttachGetPos)GetIdentityPosePosition, (AttachGetRot)GetIdentityPoseRotation, (AttachGetValue)GetNextPoseSourceValue, (AttachGetMatrix)GetIdentityPoseMatrix, (AttachGetIndexed)GetIdentityPoseIndexedValue, NULL };
+extern const AttachmentMethods g_linkedPoseSourceMethods = { (AttachInit)InitLinkedPoseSource, CopyPoseSource, ReleasePoseSource, NULL, (AttachGetPos)GetLinkedPosition, (AttachGetRot)GetLinkedRotation, (AttachGetValue)GetLinkedValue, (AttachGetMatrix)GetLinkedMatrix, (AttachGetIndexed)GetLinkedIndexedValue, NULL };
+extern const AttachmentMethods g_identityPoseSourceMethods = { (AttachInit)InitIdentityPoseSource, CopyPoseSource, ReleasePoseSource, NULL, (AttachGetPos)GetIdentityPosePosition, (AttachGetRot)GetIdentityPoseRotation, GetNextPoseSourceValue, (AttachGetMatrix)GetIdentityPoseMatrix, GetIdentityPoseIndexedValue, NULL };
 extern const AttachmentAndCurveBases g_aimPoseSourceBases = {
-    { (AttachInit)InitAimPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, NULL, (AttachGetPos)GetOwnerPosition, (AttachGetRot)GetAimPoseRotation, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix, (AttachGetIndexed)GetOwnerIndexedValue, NULL },
-    { (PositionCurveEval)EvaluateNoPositionCurve, NULL, (PositionCurveTimes)GetNoPositionCurveTimes, NULL },
-    { (RotationCurveEval)EvaluateNoRotationCurve, (RotationCurveGet)GetNoRotationCurve, NULL, (RotationCurveTimes)GetNoRotationCurveTimes },
-    { (ScaleCurveEval)EvaluateNoScaleCurve, NULL, (ScaleCurveTimes)GetNoScaleCurveTimes, NULL },
-    { (ScalarCurveEval)EvaluateNoScalarCurve, NULL, (ScalarCurveTimes)GetNoScalarCurveTimes, NULL },
+    { (AttachInit)InitAimPoseSource, CopyPoseSource, ReleasePoseSource, NULL, GetOwnerPosition, (AttachGetRot)GetAimPoseRotation, GetOwnerValue, GetIdentityMatrix, GetOwnerIndexedValue, NULL },
+    { EvaluateNoPositionCurve, NULL, GetNoPositionCurveTimes, NULL },
+    { EvaluateNoRotationCurve, GetNoRotationCurve, NULL, GetNoRotationCurveTimes },
+    { EvaluateNoScaleCurve, NULL, GetNoScaleCurveTimes, NULL },
+    { EvaluateNoScalarCurve, NULL, GetNoScalarCurveTimes, NULL },
 };
 extern const ScalarCurveVt g_scalarCurveKind0Methods = { (ScalarCurveEval)EvaluateHermiteScalarCurve, (ScalarCurveRead)ReadHermiteScalarCurve, (ScalarCurveTimes)GetHermiteScalarCurveTimes, NULL };
 extern const ScalarCurveVt g_scalarCurveKind1Methods = { (ScalarCurveEval)EvaluateBezierScalarCurve, (ScalarCurveRead)ReadBezierScalarCurve, (ScalarCurveTimes)GetBezierScalarCurveTimes, NULL };
 extern const ScalarCurveVt g_scalarCurveKind2Methods = { (ScalarCurveEval)EvaluateLinearScalarCurve, (ScalarCurveRead)ReadLinearScalarCurve, (ScalarCurveTimes)GetLinearScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_scalarCurveKind3Methods = { (ScalarCurveEval)EvaluateAngleBlendCurve, NULL, (ScalarCurveTimes)GetNoScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_scalarCurveKind4Methods = { (ScalarCurveEval)EvaluateValueBlendCurve, NULL, (ScalarCurveTimes)GetNoScalarCurveTimes, NULL };
+extern const ScalarCurveVt g_scalarCurveKind3Methods = { (ScalarCurveEval)EvaluateAngleBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
+extern const ScalarCurveVt g_scalarCurveKind4Methods = { (ScalarCurveEval)EvaluateValueBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
 extern const PositionCurveVt g_positionCurveKind0Methods = { (PositionCurveEval)EvaluateAxisPositionCurve, (PositionCurveRead)ReadAxisPositionCurve, (PositionCurveTimes)GetAxisPositionCurveTimes, NULL };
 extern const PositionCurveVt g_positionCurveKind1Methods = { (PositionCurveEval)EvaluateVectorKeyPositionCurve, (PositionCurveRead)ReadVectorKeyPositionCurve, (PositionCurveTimes)GetVectorKeyPositionCurveTimes, NULL };
-extern const PositionCurveVt g_positionCurveKind2Methods = { (PositionCurveEval)EvaluateBlendedPositionCurve, NULL, (PositionCurveTimes)GetNoPositionCurveTimes, NULL };
+extern const PositionCurveVt g_positionCurveKind2Methods = { (PositionCurveEval)EvaluateBlendedPositionCurve, NULL, GetNoPositionCurveTimes, NULL };
 extern const RotationCurveVt g_rotationCurveKind0Methods = { (RotationCurveEval)EvaluateAxisRotationCurve, (RotationCurveGet)GetAxisRotationCurve, (RotationCurveRead)ReadAxisRotationCurve, (RotationCurveTimes)GetAxisRotationCurveKeyTimes };
 extern const RotationCurveVt g_rotationCurveKind1Methods = { (RotationCurveEval)EvaluateKeyedRotationCurve, (RotationCurveGet)GetKeyedRotationCurve, (RotationCurveRead)ReadKeyedRotationCurve, (RotationCurveTimes)GetKeyedRotationCurveKeyTimes };
-extern const RotationCurveVt g_rotationCurveKind2Methods = { (RotationCurveEval)EvaluateBlendedRotationCurve, (RotationCurveGet)GetNoRotationCurve, NULL, (RotationCurveTimes)GetNoRotationCurveTimes };
+extern const RotationCurveVt g_rotationCurveKind2Methods = { (RotationCurveEval)EvaluateBlendedRotationCurve, GetNoRotationCurve, NULL, GetNoRotationCurveTimes };
 extern const ScaleCurveVt g_scaleCurveKind0Methods = { (ScaleCurveEval)EvaluateAxisScaleCurve, (ScaleCurveRead)ReadAxisScaleCurve, (ScaleCurveTimes)GetAxisScaleCurveKeyTimes, NULL };
 extern const ScaleCurveVt g_scaleCurveKind1Methods = { (ScaleCurveEval)EvaluateKeyedScaleCurve, (ScaleCurveRead)ReadKeyedScaleCurve, (ScaleCurveTimes)GetKeyedScaleCurveKeyTimes, NULL };
 extern const ClassDescriptor<28> g_animationClass = { &g_objectClass, CLASS_ANIMATION, CLASS_FLAG_ANIMATION, 0xB0, {
@@ -716,7 +706,7 @@ extern const ClassDescriptor<28> g_animationClass = { &g_objectClass, CLASS_ANIM
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
 extern const ClassHead g_animationPlayerMethods = { &g_classRoot, CLASS_ANIMATION_PLAYER_METHODS };
-extern const AttachmentMethods g_trackPoseSourceMethods = { (AttachInit)InitPoseSource, (AttachCopy)CopyTrackPoseSource, (AttachRelease)ReleaseTrackPoseSource, NULL, (AttachGetPos)GetTrackPosition, (AttachGetRot)GetTrackRotation, (AttachGetValue)GetTrackValue, (AttachGetMatrix)GetTrackScaleMatrix, (AttachGetIndexed)GetTrackIndexedValue, NULL };
+extern const AttachmentMethods g_trackPoseSourceMethods = { InitPoseSource, (AttachCopy)CopyTrackPoseSource, (AttachRelease)ReleaseTrackPoseSource, NULL, (AttachGetPos)GetTrackPosition, (AttachGetRot)GetTrackRotation, (AttachGetValue)GetTrackValue, (AttachGetMatrix)GetTrackScaleMatrix, (AttachGetIndexed)GetTrackIndexedValue, NULL };
 extern const ClassDescriptor<28> g_blendAnimationClass = { &g_animationClass, CLASS_BLEND_ANIMATION, CLASS_FLAG_ANIMATION, 0xD0, {
     (Fn_Table)InitAnimation, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
@@ -792,36 +782,33 @@ extern const ClassDescriptor<72> g_effectOwnerClass = { &g_colliderClass, CLASS_
 } };
 // The effect kinds' tables of functions (GetEffectKindTable returns one per kind); their functions
 // are in src/game/effect.cpp.
-extern const Fn_Table g_basicEffectMethods[8] = { (Fn_Table)InitEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_fallingEffectMethods[8] = { (Fn_Table)InitFallingEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffectWithImpact, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_risingEffectMethods[8] = { (Fn_Table)InitRisingEffect, NULL, NULL, (Fn_Table)MoveDriftingEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffectWithImpactOnExit, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_impactEffectMethods[8] = { (Fn_Table)InitImpactEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_growingEffectMethods[8] = { (Fn_Table)InitGrowingEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_shrinkingFallEffectMethods[8] = { (Fn_Table)InitShrinkingFallEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_droppingEffectMethods[8] = { (Fn_Table)InitDroppingEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateDroppingEffect, (Fn_Table)DrawDroppingEffect, (Fn_Table)EndDroppingEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_streakEffectMethods[8] = { (Fn_Table)InitStreakEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawStreakEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_scaledEffectMethods[8] = { (Fn_Table)InitScaledEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_trailSegmentEffectMethods[8] = { (Fn_Table)InitTrailSegment, NULL, (Fn_Table)DetachTrailSegment, (Fn_Table)MoveTrailSegment, (Fn_Table)UpdateEffect, (Fn_Table)DrawTrailSegment, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_spawningEffectMethods[8] = { (Fn_Table)InitSpawningEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)SpawnFollowUpEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_followUpEffectMethods[8] = { (Fn_Table)InitFollowUpEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_wideTrailSegmentEffectMethods[8] = { (Fn_Table)InitWideTrailSegment, NULL, (Fn_Table)DetachTrailSegment, (Fn_Table)MoveTrailSegment, (Fn_Table)UpdateEffect, (Fn_Table)DrawTrailSegment, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_shortFallingEffectMethods[8] = { (Fn_Table)InitShortFallingEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_emitterEffectMethods[8] = {
-    (Fn_Table)InitEmitterEffect, NULL, NULL, (Fn_Table)MoveEmitterEffect,
-    (Fn_Table)UpdateEmitterEffect, (Fn_Table)DrawEmitterEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact,
-};
-extern const Fn_Table g_cameraSpaceEffectMethods[8] = { (Fn_Table)InitCameraSpaceEffect, NULL, NULL, (Fn_Table)MoveCameraSpaceEffect, (Fn_Table)RunEffectEndCallback, (Fn_Table)DrawCameraSpaceEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_longStreakEffectMethods[8] = { (Fn_Table)InitLongStreakEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawStreakEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_phasedEffectMethods[8] = { (Fn_Table)InitPhasedEffect, NULL, NULL, (Fn_Table)KeepPhasedEffectStill, (Fn_Table)AdvanceEffectPhases, (Fn_Table)DrawPhasedEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_projectileEffectMethods[8] = { (Fn_Table)InitEffect, (Fn_Table)CopyEffectSourceIds, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawProjectileEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectImpact };
-extern const Fn_Table g_hitMarkEffectMethods[8] = { (Fn_Table)InitEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffectUntilDetached, (Fn_Table)DrawHitMarkEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_tumblingEffectMethods[8] = { (Fn_Table)InitEffect, (Fn_Table)SetRandomEffectSpin, NULL, (Fn_Table)MoveTumblingEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleTumblingEffectImpact };
-extern const Fn_Table g_aimedEffectMethods[8] = { (Fn_Table)InitEffect, (Fn_Table)AimEffectAtNearestObject, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_streakedEffectMethods[8] = { (Fn_Table)InitEffect, (Fn_Table)PlaceEffectAtSource, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawStreakedEffect, (Fn_Table)EndEffect, (Fn_Table)HandleStreakedEffectImpact };
-extern const Fn_Table g_spinningEffectMethods[8] = { (Fn_Table)InitEffect, (Fn_Table)RandomizeEffectSpin, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawSpinningEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContactUnlessKind6 };
-extern const Fn_Table g_facingEffectMethods[8] = { (Fn_Table)InitFacingEffect, NULL, NULL, (Fn_Table)MoveEffect, (Fn_Table)UpdateEffect, (Fn_Table)DrawFacingEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_delayedEffectMethods[8] = { (Fn_Table)InitDelayedEffect, NULL, NULL, (Fn_Table)MoveDelayedEffect, (Fn_Table)UpdateDelayedEffect, (Fn_Table)DrawDelayedEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
-extern const Fn_Table g_messageEffectMethods[8] = { (Fn_Table)InitEffect, (Fn_Table)ResolveEffectTarget, NULL, (Fn_Table)MoveEffect, (Fn_Table)SendEffectMessagesAtRate, (Fn_Table)DrawEffect, (Fn_Table)EndEffect, (Fn_Table)HandleEffectContact };
+extern const EffectKindMethods g_basicEffectMethods = { InitEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_fallingEffectMethods = { InitFallingEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffectWithImpact, HandleEffectContact };
+extern const EffectKindMethods g_risingEffectMethods = { InitRisingEffect, NULL, NULL, MoveDriftingEffect, UpdateEffect, DrawEffect, EndEffectWithImpactOnExit, HandleEffectContact };
+extern const EffectKindMethods g_impactEffectMethods = { InitImpactEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_growingEffectMethods = { InitGrowingEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_shrinkingFallEffectMethods = { InitShrinkingFallEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_droppingEffectMethods = { InitDroppingEffect, NULL, NULL, MoveEffect, UpdateDroppingEffect, DrawDroppingEffect, EndDroppingEffect, HandleEffectContact };
+extern const EffectKindMethods g_streakEffectMethods = { InitStreakEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawStreakEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_scaledEffectMethods = { InitScaledEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_trailSegmentEffectMethods = { InitTrailSegment, NULL, DetachTrailSegment, MoveTrailSegment, UpdateEffect, DrawTrailSegment, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_spawningEffectMethods = { InitSpawningEffect, NULL, NULL, MoveEffect, SpawnFollowUpEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_followUpEffectMethods = { InitFollowUpEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_wideTrailSegmentEffectMethods = { InitWideTrailSegment, NULL, DetachTrailSegment, MoveTrailSegment, UpdateEffect, DrawTrailSegment, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_shortFallingEffectMethods = { InitShortFallingEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_emitterEffectMethods = { InitEmitterEffect, NULL, NULL, MoveEmitterEffect, UpdateEmitterEffect, DrawEmitterEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_cameraSpaceEffectMethods = { InitCameraSpaceEffect, NULL, NULL, MoveCameraSpaceEffect, RunEffectEndCallback, DrawCameraSpaceEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_longStreakEffectMethods = { InitLongStreakEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawStreakEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_phasedEffectMethods = { InitPhasedEffect, NULL, NULL, KeepPhasedEffectStill, AdvanceEffectPhases, DrawPhasedEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_projectileEffectMethods = { InitEffect, CopyEffectSourceIds, NULL, MoveEffect, UpdateEffect, DrawProjectileEffect, EndEffect, HandleEffectImpact };
+extern const EffectKindMethods g_hitMarkEffectMethods = { InitEffect, NULL, NULL, MoveEffect, UpdateEffectUntilDetached, DrawHitMarkEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_tumblingEffectMethods = { InitEffect, SetRandomEffectSpin, NULL, MoveTumblingEffect, UpdateEffect, DrawEffect, EndEffect, HandleTumblingEffectImpact };
+extern const EffectKindMethods g_aimedEffectMethods = { InitEffect, AimEffectAtNearestObject, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_streakedEffectMethods = { InitEffect, PlaceEffectAtSource, NULL, MoveEffect, UpdateEffect, DrawStreakedEffect, EndEffect, HandleStreakedEffectImpact };
+extern const EffectKindMethods g_spinningEffectMethods = { InitEffect, RandomizeEffectSpin, NULL, MoveEffect, UpdateEffect, DrawSpinningEffect, EndEffect, HandleEffectContactUnlessKind6 };
+extern const EffectKindMethods g_facingEffectMethods = { InitFacingEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawFacingEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_delayedEffectMethods = { InitDelayedEffect, NULL, NULL, MoveDelayedEffect, UpdateDelayedEffect, DrawDelayedEffect, EndEffect, HandleEffectContact };
+extern const EffectKindMethods g_messageEffectMethods = { InitEffect, ResolveEffectTarget, NULL, MoveEffect, SendEffectMessagesAtRate, DrawEffect, EndEffect, HandleEffectContact };
 extern const ClassDescriptor<48> g_particleSystemClass = { &g_placedObjectClass, CLASS_PARTICLE_SYSTEM, CLASS_FLAG_PLACED_OBJECT, sizeof(ParticleSystem), {
     (Fn_Table)InitParticleSystem, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterParticleSystem, (Fn_Table)UnregisterParticleSystem,
@@ -955,9 +942,9 @@ extern const ClassDescriptor<72> g_barrelClass = { &g_colliderClass, CLASS_BARRE
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderLiquidContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const AttachmentMethods g_aimSwitchPoseSourceMethods = {
-    (AttachInit)InitAim, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, (AttachUpdate)SwitchAimByTargetDistance,
-    (AttachGetPos)GetOwnerPosition, (AttachGetRot)GetAimRotation, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
-    (AttachGetIndexed)GetOwnerIndexedValue, NULL,
+    (AttachInit)InitAim, CopyPoseSource, ReleasePoseSource, (AttachUpdate)SwitchAimByTargetDistance,
+    GetOwnerPosition, (AttachGetRot)GetAimRotation, GetOwnerValue, GetIdentityMatrix,
+    GetOwnerIndexedValue, NULL,
 };
 extern const ClassDescriptor<28> g_aimBlendGridClass = { &g_objectClass, CLASS_AIM_BLEND_GRID, 0, 0x3F0, {
     (Fn_Table)InitAimBlendGrid, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -993,9 +980,9 @@ extern const ClassDescriptor<88> g_turningColliderClass = { &g_switchedColliderC
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, NULL,
 } };
 extern const AttachmentMethods g_childSumPoseSourceMethods = {
-    (AttachInit)InitPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, NULL,
-    (AttachGetPos)SumChildPoseOffsets, (AttachGetRot)CombineChildPoseRotations, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
-    (AttachGetIndexed)GetOwnerIndexedValue, NULL,
+    InitPoseSource, CopyPoseSource, ReleasePoseSource, NULL,
+    (AttachGetPos)SumChildPoseOffsets, (AttachGetRot)CombineChildPoseRotations, GetOwnerValue, GetIdentityMatrix,
+    GetOwnerIndexedValue, NULL,
 };
 extern const ClassDescriptor<74> g_alarmBoxClass = { &g_playerFlaggedColliderClass, CLASS_ALARM_BOX, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER | CLASS_FLAG_PLAYER_FLAGGED_COLLIDER, sizeof(AlarmBox), {
     (Fn_Table)InitPlayerFlaggedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1978,13 +1965,13 @@ extern const ClassDescriptor<36> g_objectPoolClass = { &g_objectClass, CLASS_OBJ
     (Fn_Table)LoadAnimatorBase, (Fn_Table)BindAnimatorRecord, NULL, (Fn_Table)GetAnimatorZeroProgress,
     NULL, (Fn_Table)FindAnimatorCursor, NULL, NULL,
 } };
-extern const CursorAnimatorMethods g_frameRunAnimatorMethods = { (AnimLoad)LoadFrameRunAnimator, (AnimBind)BindFrameRunAnimator, (AnimStep)StepFrameRunAnimator, (AnimProgress)GetFrameRunProgress, NULL, (AnimFind)FindAnimatorCursor, NULL, NULL };
-extern const CursorAnimatorMethods g_framePingPongAnimatorMethods = { (AnimLoad)LoadFramePingPongAnimator, (AnimBind)BindFramePingPongAnimator, (AnimStep)StepFramePingPongAnimator, (AnimProgress)GetFramePingPongProgress, NULL, (AnimFind)FindAnimatorCursor, NULL, NULL };
-extern const CursorAnimatorMethods g_randomJumpAnimatorMethods = { (AnimLoad)LoadRandomJumpAnimator, (AnimBind)BindAnimatorRecord, (AnimStep)StepRandomJumpAnimator, (AnimProgress)GetAnimatorZeroProgress, NULL, (AnimFind)FindAnimatorCursor, NULL, NULL };
-extern const CursorAnimatorMethods g_angleFrameAnimatorMethods = { (AnimLoad)LoadAngleFrameAnimator, (AnimBind)BindAngleFrameAnimator, NULL, (AnimProgress)GetAnimatorZeroProgress, (AnimFollow)FollowObjectAngle, (AnimFind)FindAnimatorCursor, NULL, NULL };
-extern const CursorAnimatorMethods g_scrollAnimatorMethods = { (AnimLoad)LoadScrollAnimator, (AnimBind)BindAnimatorRecord, (AnimStep)StepScrollAnimator, (AnimProgress)GetScrollProgress, NULL, (AnimFind)FindAnimatorCursor, NULL, NULL };
-extern const CursorAnimatorMethods g_circleAnimatorMethods = { (AnimLoad)LoadCircleAnimator, (AnimBind)BindAnimatorRecord, (AnimStep)StepCircleAnimator, (AnimProgress)GetCircleProgress, NULL, (AnimFind)FindAnimatorCursor, NULL, NULL };
-extern const CursorAnimatorMethods g_triangleAnimatorMethods = { (AnimLoad)LoadTriangleAnimator, (AnimBind)BindAnimatorRecord, NULL, (AnimProgress)GetAnimatorZeroProgress, (AnimFollow)UpdateTriangleAnimatorCursor, (AnimFind)FindAnimatorCursor, (AnimOutputs)GetTriangleOutputs, NULL };
+extern const CursorAnimatorMethods g_frameRunAnimatorMethods = { (AnimLoad)LoadFrameRunAnimator, (AnimBind)BindFrameRunAnimator, (AnimStep)StepFrameRunAnimator, (AnimProgress)GetFrameRunProgress, NULL, FindAnimatorCursor, NULL, NULL };
+extern const CursorAnimatorMethods g_framePingPongAnimatorMethods = { (AnimLoad)LoadFramePingPongAnimator, (AnimBind)BindFramePingPongAnimator, (AnimStep)StepFramePingPongAnimator, (AnimProgress)GetFramePingPongProgress, NULL, FindAnimatorCursor, NULL, NULL };
+extern const CursorAnimatorMethods g_randomJumpAnimatorMethods = { (AnimLoad)LoadRandomJumpAnimator, BindAnimatorRecord, (AnimStep)StepRandomJumpAnimator, (AnimProgress)GetAnimatorZeroProgress, NULL, FindAnimatorCursor, NULL, NULL };
+extern const CursorAnimatorMethods g_angleFrameAnimatorMethods = { (AnimLoad)LoadAngleFrameAnimator, (AnimBind)BindAngleFrameAnimator, NULL, (AnimProgress)GetAnimatorZeroProgress, (AnimFollow)FollowObjectAngle, FindAnimatorCursor, NULL, NULL };
+extern const CursorAnimatorMethods g_scrollAnimatorMethods = { (AnimLoad)LoadScrollAnimator, BindAnimatorRecord, (AnimStep)StepScrollAnimator, (AnimProgress)GetScrollProgress, NULL, FindAnimatorCursor, NULL, NULL };
+extern const CursorAnimatorMethods g_circleAnimatorMethods = { (AnimLoad)LoadCircleAnimator, BindAnimatorRecord, (AnimStep)StepCircleAnimator, (AnimProgress)GetCircleProgress, NULL, FindAnimatorCursor, NULL, NULL };
+extern const CursorAnimatorMethods g_triangleAnimatorMethods = { (AnimLoad)LoadTriangleAnimator, BindAnimatorRecord, NULL, (AnimProgress)GetAnimatorZeroProgress, (AnimFollow)UpdateTriangleAnimatorCursor, FindAnimatorCursor, (AnimOutputs)GetTriangleOutputs, NULL };
 extern const CursorAnimatorMethods g_crossfadeAnimatorMethods = {
     (AnimLoad)LoadCrossfadeAnimator, (AnimBind)BindCrossfadeAnimator, (AnimStep)StepCrossfadeAnimator, (AnimProgress)GetAnimatorZeroProgress,
     NULL, (AnimFind)FindCrossfadeCursor, NULL, NULL,
