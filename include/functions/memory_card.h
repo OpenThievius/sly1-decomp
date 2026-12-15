@@ -59,9 +59,9 @@ s32 CreateMemoryCardFile(void* self, const char* path, const void* data, s32 siz
 #include <background_job.h>
 #include <memory_card.h>
 
-extern u8 g_backgroundJobStack[0x4000];
-extern u8 g_cardDirectoryBuffer[0x480];
-extern char g_cardDirectoryPath[0x50];
+extern u8 g_backgroundJobStack[0x4000] __attribute__((aligned(16)));
+extern u8 g_cardDirectoryBuffer[0x480] __attribute__((aligned(64)));
+extern char g_cardDirectoryPath[0x50] __attribute__((aligned(64)));
 extern MemoryCard g_memoryCard;
 extern BackgroundJob g_backgroundJob;
 extern const char g_cardRootPath[8];

@@ -73,7 +73,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 #include <movie_player.h>
 #include <object_link.h>
 
-extern u8 g_movieDecodeThreadStack[];
+extern u8 g_movieDecodeThreadStack[] __attribute__((aligned(16)));
 extern ObjectLink g_explosiveShotLinks[1];
 extern f32 g_homingShotLookahead;
 #ifdef VERSION_EU

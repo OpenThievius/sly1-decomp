@@ -44,7 +44,7 @@ void CreateRenderThread(void);
 
 #include <thread_params.h>
 
-extern u8 g_renderThreadStack[0x20000];
+extern u8 g_renderThreadStack[0x20000] __attribute__((aligned(16)));
 extern u8 g_hexDigits[0x18];
 extern ThreadIds g_mainAndRenderThreads;
 extern s32 g_backgroundJobThread[1];

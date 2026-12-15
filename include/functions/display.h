@@ -25,12 +25,12 @@ void FadeScreenToBlack(f32 seconds);
 
 #include <gs_double_buffer.h>
 
-extern u8 g_blackClearPacket[0x2C0];
-extern u8 g_frameClearPacket[0x2C0];
-extern u8 g_depthClearPacket[0x2C0];
+extern u8 g_blackClearPacket[0x2C0] __attribute__((aligned(16)));
+extern u8 g_frameClearPacket[0x2C0] __attribute__((aligned(16)));
+extern u8 g_depthClearPacket[0x2C0] __attribute__((aligned(16)));
 extern s32 g_displayFieldReload;
 extern s32 g_displayFieldCountdown;
-extern DisplayDoubleBuffer g_displayDoubleBuffer;
+extern DisplayDoubleBuffer g_displayDoubleBuffer __attribute__((aligned(16)));
 extern s32 g_displayFrameCounter;
 extern s32 g_drawFieldParity;
 extern s32 g_displayFieldParity;

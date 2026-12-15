@@ -30,8 +30,8 @@ s32 FillDrawRegisterWrites(struct DrawRegisterWrites* env, s16 psm, s16 w, s16 h
 void ResetGsPaths(void);
 s32 WaitGsPaths(s32 mode, s32 timeout);
 s32 FillClearSpritePacket(u64* packet, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue, s32 alpha, s32 depth);
-extern u32 g_vif1ResetCodes[4];
-extern u32 g_vif1ResetPathCodes[4];
+extern u32 g_vif1ResetCodes[4] __attribute__((aligned(16)));
+extern u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16)));
 extern char g_graphLibraryVersion[16];
 #ifdef __cplusplus
 }

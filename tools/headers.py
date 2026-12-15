@@ -263,8 +263,8 @@ def resolve_size(expr, local, macros, depth=0):
 
 def data_items(path, key=None):
     """[(name, declaration)] of the globals a file defines for the version (a `g_` name at file
-    scope, not static): the definition's text up to its initializer, its attributes and `extern`
-    left out, as an `extern` declaration."""
+    scope, not static): the definition's text up to its initializer, its attributes but its
+    alignment and `extern` left out, as an `extern` declaration."""
     out = []
     text = code_only(units.view(path.read_text(errors="replace"), key or units.PRIMARY))
     for st in file_scope_statements(text):
@@ -280,7 +280,11 @@ def data_items(path, key=None):
                 cut = k
                 break
         has_init = cut is not None
-        head = ATTRIBUTE.sub("", head[:cut] if has_init else head).strip()
+        raw = head[:cut] if has_init else head
+        # its alignment stays: a declaration after the definition without it would lower a common's
+        # alignment to the type's own (GCC 2.95), and the readers learn it
+        aligned = [a for a in ATTRIBUTE.findall(raw) if re.search(r"\baligned\b", a)]
+        head = ATTRIBUTE.sub("", raw).strip()
         if "{" in head or re.search(r"\bstatic\b", head):
             continue
         if head.startswith("extern") and not has_init:
@@ -293,7 +297,7 @@ def data_items(path, key=None):
             m = re.search(r"\b(g_\w+)\s*((?:\[[^\]]*\])*)\s*$", head)
         if not m or "," in re.sub(r"\([^)]*\)|\[[^\]]*\]", "", head) or m.group(1) in VIEWED:
             continue
-        out.append((m.group(1), " ".join(head.split())))
+        out.append((m.group(1), " ".join(head.split()) + "".join(" " + a for a in aligned)))
     return out
 
 
@@ -581,6 +585,8 @@ def data_exportable(src, rows, inc, macros):
     ok, fwd, includes, skipped = [], set(), set(), {}
     c_file = Path(src).suffix == ".c"
     for name, decl in rows:
+        attributes = "".join(" " + a for a in ATTRIBUTE.findall(decl))
+        decl = ATTRIBUTE.sub("", decl).strip()
         dims = re.findall(r"\[([^\]]*)\]", decl)
         new_dims, need, bad = [], set(), False
         for k, d in enumerate(dims):
@@ -625,7 +631,7 @@ def data_exportable(src, rows, inc, macros):
             else:
                 fwd.add((key, t))
         includes |= need
-        ok.append((name, "extern " + decl, c_file))
+        ok.append((name, "extern " + decl + attributes, c_file))
     return ok, fwd, includes, skipped
 
 
