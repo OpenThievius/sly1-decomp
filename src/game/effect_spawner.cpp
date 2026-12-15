@@ -109,10 +109,6 @@ struct LinkSourceObject : BaseObject {
     s32 linkCount;          // 0x34
 };
 
-// The frame DrawFlashlightBeam builds: the uniform scale about the origin, the placed object's
-// transform, and their product, which is copied back over the transform and drawn.
-struct ScaledDrawFrame { Quad16 scale[4]; ScaledTransform transform; Quad16 product[4]; };
-
 // The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
 struct ScreenFillPacket { u8 buf[0x2C0]; FillColor color; };
 
@@ -1386,9 +1382,9 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             if (params->shownObject) effect->object = params->shownObject;
             // Turned as the followed object is.
             if (followed) {
-                effect->rotation[0] = followed->worldRot.r[0];
-                effect->rotation[1] = followed->worldRot.r[1];
-                effect->rotation[2] = followed->worldRot.r[2];
+                effect->rotation.r[0] = followed->worldRot.r[0];
+                effect->rotation.r[1] = followed->worldRot.r[1];
+                effect->rotation.r[2] = followed->worldRot.r[2];
             }
             // A trail half the effect's size, anchored to it.
             if (params->trailKind != -1) {
@@ -1750,7 +1746,7 @@ void FillVelocityStep(VelocityStep* step, LookSource* src)
 // the diagonal and the acceleration as the translation row (MultiplyMatrices(turn, place) is P T).
 // A velocity v (w 1) through it, (v, 1) out, becomes ((1 + drag dt) v + acceleration dt) T:
 // dragged and accelerated, then turned (MoveEffect, StepMovingParticles).
-void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, f32* out)
+void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out)
 {
     Mat4A place = g_identityMatrix4.m;
     Mat4A turn;
@@ -1774,7 +1770,7 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, f32* out)
     Mat4A product = MultiplyMatrices(turn, place);
     ScaleMatrix(result, &product, Vu0::ScalarInGpr(dt));
     term = scaled;
-    AddMatrices((f32*)&turn, (f32*)&term, out);
+    AddMatrices(&turn, &term, out);
 }
 
 // Starts the object, then takes it out of its parent's list (it lives in a member group instead).
@@ -2923,16 +2919,13 @@ void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt)
 // Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).
 void DrawFlashlightBeam(FlashlightBeam* self, void* camera, ScaledTransform* transform)
 {
-    ScaledDrawFrame frame;
-    BuildUniformScaleAboutPoint(NULL, frame.scale, self->currentScale);
-    BuildPlacedObjectTransform(self, transform, &frame.transform);
-    // The product goes into the frame's own rows, then is copied over the transform.
-    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform.q, frame.scale);
-    frame.transform.q[0] = frame.product[0];
-    frame.transform.q[1] = frame.product[1];
-    frame.transform.q[2] = frame.product[2];
-    frame.transform.q[3] = frame.product[3];
-    DrawPlacedObject(self, camera, &frame.transform);
+    Mat4A scale;
+    ScaledTransform scaled;
+    BuildUniformScaleAboutPoint(NULL, &scale, self->currentScale);
+    BuildPlacedObjectTransform(self, transform, &scaled);
+    Mat4A product = MultiplyMatrices(scaled.matrix, scale);
+    scaled.matrix = product;
+    DrawPlacedObject(self, camera, &scaled);
 }
 
 // Tests a world point against the volume's face tree: the point is moved into the volume's frame

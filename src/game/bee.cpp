@@ -364,10 +364,10 @@ static inline f32 EvaluateBeeStateCurve(Bee* self, const f32* curve)
 // draws struckObject fading out along g_beeFadeOutCurve, appearing the shown object fading in
 // along g_beeFadeInCurve, perched the shown perched object; otherwise the shown object, or, in
 // perch mode in the last swapTail of the state, the swap kind's object.
-void DrawBee(Bee* self, Camera* camera, void* quads)
+void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform)
 {
     ScaledTransform params;
-    BuildPlacedObjectTransform(self, (ScaledTransform*)quads, &params);
+    BuildPlacedObjectTransform(self, transform, &params);
     switch (self->state) {
     case BEE_STATE_STRUCK: {
         params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeOutCurve);

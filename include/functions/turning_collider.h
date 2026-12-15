@@ -50,7 +50,7 @@ void CollectTurningColliderContacts(TurningCollider* self);
 void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 unusedCount, FaceTreeNode* unusedNodes, FaceTreeNode* tree, BodyContact** contacts);
 void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts);
 void TurnColliderTowardHeading(TurningCollider* self);
-void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 limit);
+void GetTurningColliderPose(TurningCollider* self, Mat3* matrix, Vec4* out, f32 limit);
 void ScaleTurningColliderRamp(TurningCollider* self, f32 scale);
 void SetTurningColliderGravityScale(TurningCollider* self, f32 scale);
 

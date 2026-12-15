@@ -8,6 +8,7 @@
 
 struct Camera;
 struct PadRecord;
+struct ScaledTransform;
 struct WarpPage;
 struct WarpPageList;
 
@@ -20,7 +21,7 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry);
 void SetPendingWarpEntry(s32 unused, s32 entry, s32 reversed);
 void AnnouncePendingWarpEntry(WarpPage* self);
 void UpdateWarpPage(WarpPage* self, f32 dt);
-void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf);
+void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, ScaledTransform* xf);
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);
 void SetWarpPageMode(WarpPage* self, u32 next);
 void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);

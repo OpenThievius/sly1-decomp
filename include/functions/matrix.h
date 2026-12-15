@@ -8,33 +8,30 @@
 #include <vu0.h>
 
 struct Mat3;
-struct Mat4;
 struct Mat4A;
 struct Matrix3x4;
-struct Quad16;
-struct Vec3;
 struct Vec4;
 
 void ResetMatrixHomogeneous(Mat4A* self);
-void* CopyRotationMatrix(Quad16* destination, const Quad16* source);
-void InitIdentityMatrix(Mat4* self);
+void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source);
+void InitIdentityMatrix(Mat4A* self);
 Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
-void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out);
-u128 TransformVector4(void* m, u128 v);
-void CopyTransposedMatrix(Quad16* src, Quad16* dst);
-void AddMatrices(f32* a, f32* b, f32* out);
+void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out);
+u128 TransformVector4(const Mat4A* m, u128 v);
+void CopyTransposedMatrix(const Mat4A* src, Mat4A* dst);
+void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out);
 void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
 void BuildRotationFromVector(Vec4* v, Mat3* mat);
-void BuildEulerRotationMatrix(f32* in, f32* out);
+void BuildEulerRotationMatrix(const Vec4* angles, Mat3* out);
 void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out);
-void InvertRigidTransform(const void* position, const void* rotation, Mat4A* out);
-void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[4]);
-f32 GetMatrixRotationCosine(f32* m);
+void InvertRigidTransform(const Vec4* position, const Mat3* rotation, Mat4A* out);
+void BuildScaledTransformMatrix(const Vec4* pos, const Mat3* rot, const Vec4* scale, Mat4A* out);
+f32 GetMatrixRotationCosine(const Mat3* m);
 void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
-void MatrixToEulerAngles(Mat4* self, Vec3* out);
+void MatrixToEulerAngles(const Mat3* self, Vec4* out);
 void OrthonormalizeMatrix(Mat3* m);
 void MultiplyTransposedByMatrix3x3(Mat3* a, const Mat3* b, Mat3* out);
-void MultiplyInverseFrameByMatrix(Mat4A* frame, Mat4A* matrix, Quad16* out);
+void MultiplyInverseFrameByMatrix(const Mat4A* frame, const Mat4A* matrix, Mat4A* out);
 void VectorToAngles(const Vec4* v, f32* heading, f32* elevation);
 void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out);
 void BuildBasisFromX(Vec4* x, Mat3* out);
@@ -45,10 +42,10 @@ s32 InvertMatrix4x4(void* src, void* dst);
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out);
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out);
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out);
-void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue);
-void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor);
-void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const f32* scale, Mat4A* out);
-void BuildRotationBetweenVectors(Vec4* a, Vec4* b, f32* m);
+void BuildProjectionMatrix(Mat4A* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue);
+void BuildUniformScaleAboutPoint(const Vec4* point, Mat4A* out, f32 factor);
+void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, Mat4A* out);
+void BuildRotationBetweenVectors(Vec4* a, Vec4* b, Mat3* m);
 
 #include <placed_object.h>
 

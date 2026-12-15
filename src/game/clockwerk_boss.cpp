@@ -706,7 +706,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     switch (mode) {
     case JETPACK_MODE_FLY: {
         Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-        Vu0::Q(g_spinningSpriteElement.rateX) = Vu0::Q(g_zeroVector);
+        Vu0::Q(g_spinningSpriteElement.rate) = Vu0::Q(g_zeroVector);
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
         clip = self->leanBlend;
         break;

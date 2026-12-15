@@ -345,7 +345,7 @@ void SimulateChain(ChainLink* self)
             linkRot = MulRotationValue(frameRot, step->node->initialRot);
         }
         Vu0::Set(restDir, Vu0::Rotate(linkRot, Vec::Of(step->restOffset)));
-        BuildRotationBetweenVectors(&restDir, &segment, (f32*)&turn);
+        BuildRotationBetweenVectors(&restDir, &segment, &turn);
         linkRot = MulRotationValue2(turn, linkRot);
         OrthonormalizeMatrix(&linkRot);
         step->node->worldRot = linkRot;

@@ -1148,7 +1148,7 @@ void ClearRecordBody(CollisionMesh* self)
 
 // Copies a mesh (vertices, faces, face centers and radii) into front memory, sharing its edge list,
 // and when a matrix is given transforms the copied vertices (and the face data) by it.
-void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
+void CopyMeshTransformed(CollisionMesh* src, const Mat4A* matrix, CollisionMesh* dst)
 {
     dst->vertCount = src->vertCount;
     dst->verts = (Vec4*)CopyToFrontMemory(src->vertCount * sizeof(Vec4), src->verts);
@@ -1158,20 +1158,20 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
     dst->faceRadii = (f32*)CopyToFrontMemory(src->faceCount * sizeof(u32), src->faceRadii);
     dst->edgeCount = src->edgeCount;
     dst->edges = src->edges;
-    if (matrix != 0) {
+    if (matrix != NULL) {
         // Vertices and face centers move as points (w 1), face normals as directions (w 0); each
         // face's distance is recomputed from its first vertex.
         for (s32 i = 0; i < dst->vertCount; i++) {
             Vec4* vertex = &dst->verts[i];
-            TransformByMatrixWithW((const Quad16*)matrix, vertex, 1.0f, vertex);
+            TransformByMatrixWithW(matrix, vertex, 1.0f, vertex);
         }
         for (s32 i = 0; i < dst->faceCount; i++) {
             MeshFace* face = &dst->faces[i];
-            TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
+            TransformByMatrixWithW(matrix, &face->normal, 0.0f, &face->normal);
             Vec4* vertex = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
             Vu0::StoreX(face->dist, Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex))));
             Vec4* point = &dst->faceCenters[i];
-            TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
+            TransformByMatrixWithW(matrix, point, 1.0f, point);
         }
     }
 }
@@ -1497,8 +1497,8 @@ void DestroyVertexBatch(VertexBatch* self, s32 flag)
 void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot)
 {
     FlushVertexBatch(batch);
-    BuildMatrixFromRotationAndTranslation(pos, rot, (Mat4A*)batch->transform);
-    InvertRigidTransform((Vec4*)pos, (Mat3*)rot, (Mat4A*)batch->rigidInverse);
+    BuildMatrixFromRotationAndTranslation(pos, rot, &batch->transform);
+    InvertRigidTransform(pos, rot, &batch->rigidInverse);
 }
 
 // What a vertex batch's record kind (VertexBatch::record, AnimRecordKind) picks: kind 0
@@ -1777,7 +1777,8 @@ void SetVertexColor(VertexBatch* batch, void* color)
 // Sets the texture coordinates of the vertex the batch builds next.
 void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord)
 {
-    batch->texCoord.v = texCoord->v;
+    U64P* to = &batch->texCoord;
+    to->v = texCoord->v;
 }
 
 // The vertices a batch holds before AddVertex flushes it: fewer for the lit packet, whose

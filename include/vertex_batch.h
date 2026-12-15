@@ -28,8 +28,8 @@ struct BatchVertex {
 struct FogTermBytes { u8 b[16]; };
 
 struct VertexBatch {
-    u8 transform[0x40];     // 0x00: the transform SetVertexBatchTransform builds
-    u8 rigidInverse[0x40];  // 0x40: its rigid inverse
+    Mat4A transform;        // 0x00: the transform SetVertexBatchTransform builds
+    Mat4A rigidInverse;     // 0x40: its rigid inverse
     union {
         FogTermBytes fogTerms; // 0x80: a copy of the camera's fog terms (+0x208)
         f32 fogBase;        // 0x80: the first term, which the packet builders add 0x7000 or 0x8000 to in each

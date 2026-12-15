@@ -509,7 +509,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
             case SCRIPT_TAG_VECTOR:
                 vector = (ScriptVectorRow*)AcquireVectorPayload();
                 tag = SCRIPT_TAG_VECTOR;
-                TransformByMatrixWithW((const Quad16*)matrix, (const Vec4*)operand->value.v, 1.0f, (Vec4*)vector);
+                TransformByMatrixWithW((const Mat4A*)matrix, (const Vec4*)operand->value.v, 1.0f, (Vec4*)vector);
                 break;
             case SCRIPT_TAG_MATRIX: {
                 ScriptMatrixPayload product;
@@ -1870,7 +1870,7 @@ ScriptValue TransposeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* sco
 {
     ScriptValue result;
     f32* matrix = AcquireMatrixPayload();
-    CopyTransposedMatrix((Quad16*)args[0].p, (Quad16*)matrix);
+    CopyTransposedMatrix((const Mat4A*)args[0].p, (Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -1890,7 +1890,7 @@ ScriptValue TransformScriptMatrixByObject(s32 count, ScriptValue* args, ScriptSc
 {
     ScriptValue result;
     f32* matrix = AcquireMatrixPayload();
-    MultiplyInverseFrameByMatrix((Mat4A*)args[0].p, (Mat4A*)args[1].p, (Quad16*)matrix);
+    MultiplyInverseFrameByMatrix((const Mat4A*)args[0].p, (const Mat4A*)args[1].p, (Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -1948,7 +1948,7 @@ ScriptValue GetScriptMatrixEuler(s32 count, ScriptValue* args, ScriptScope* scop
 {
     ScriptValue result;
     f32* angles = AcquireVectorPayload();
-    MatrixToEulerAngles((Mat4*)args[0].p, (Vec3*)angles);
+    MatrixToEulerAngles((const Mat3*)args[0].p, (Vec4*)angles);
     SetScriptValueVector(&result, angles);
     return result;
 }
@@ -2789,7 +2789,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
             }
             case SCRIPT_SAMPLE_ROTATIONS: {
                 f32* m = AcquireMatrixPayload();
-                CopyRotationMatrix((Quad16*)m, (const Quad16*)(rotations + rot));
+                CopyRotationMatrix((Mat4A*)m, (const Mat4A*)(rotations + rot));
                 SetScriptValueMatrix(&node->value, m);
                 break;
             }

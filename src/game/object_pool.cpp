@@ -490,7 +490,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         obj = pool->chosenObject;
     }
     // Where it starts, and the target point brought aimPoint the reach the target's distance gives
-    GetObjectPoolLaunchTransform(&pool->launch, &launchPos, launchRot.r, pool->launchFrame);
+    GetObjectPoolLaunchTransform(&pool->launch, &launchPos, &launchRot, pool->launchFrame);
     ComputeObjectPoolTargetPoint(&pool->target, &launchPos, &aimPoint, pool->launchFrame);
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
     u128 distance = NormalizeVectorOr(dir, g_unitXVector);
@@ -677,9 +677,8 @@ void ClearObjectPoolHeading(ObjectPool* self)
 // Gives where a pool's shots start, from its launch record: the position in pos and the rotation
 // in rot (three rows), from its point object (with the record's rotation), its frame object, its
 // placed object, or the record's own position and rotation; converted into frame when given.
-void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame)
+void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, void* frame)
 {
-    Mat3* rotation = (Mat3*)rot;
     if (self->pointObject != NULL) {
         ConvertPositionToWorld(self->pointObject, pos);
         *rotation = self->rot;

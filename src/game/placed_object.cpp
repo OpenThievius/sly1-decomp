@@ -184,8 +184,7 @@ struct TakeFrameLocals {
 // their product.
 struct ScaledSpringFrame { SpringGains r; u128 a; u128 b; };
 
-// SetRotationDegrees' angles in radians and the rotation they make.
-struct EulerLocals { f32 radians[4]; Mat3 rotation; };
+
 
 s32 g_checksumMismatch[4];
 
@@ -728,7 +727,7 @@ void SavePlacedObjectInitialFrame(PlacedObject* self)
     self->initialRot.r[1] = self->rot.r[1];
     self->initialRot.r[2] = self->rot.r[2];
     self->desc02()->removeFrameOffsetFromPose(self, &self->initialRot);
-    MatrixToEulerAngles((Mat4*)&self->initialRot, (Vec3*)&self->initialAngles);
+    MatrixToEulerAngles(&self->initialRot, &self->initialAngles);
 }
 
 // Moves the object under a new parent (or none) while keeping its world position, orientation,
@@ -1183,7 +1182,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
         Vu0::Q(self->angularVelocity) = Vu0::MulAddX(Vu0::Q(self->angularVelocity), Vu0::Q(self->angularAcceleration), Vu0::ScalarAt(clock->dt));
         moved = 1;
         Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(clock->dt * 0.5f), Vu0::Q(self->angularVelocity), Vu0::Scalar(clock->dt * 0.5f));
-        BuildRotationFromVector(&turn, (Mat3*)&turnRotation);
+        BuildRotationFromVector(&turn, &turnRotation);
         MulRotationIntoRot(self, turnRotation, self->rot);
         OrthonormalizeMatrix(&self->rot);
     }
@@ -1306,7 +1305,7 @@ void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, Scaled
             *dst = *src;
         }
     } else {
-        BuildScaledTransformMatrix((f32*)&self->worldPos, (float (*)[4])&self->worldRot, (f32*)&g_unitScale, (float (*)[4])dst);
+        BuildScaledTransformMatrix(&self->worldPos, &self->worldRot, &g_unitScale, &dst->matrix);
         dst->innerFade = 1.0f;
         dst->outerFade = 1.0f;
     }
@@ -1317,11 +1316,11 @@ void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, Scaled
 // calls it for an object with a positive xyScale.
 void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, ScaledTransform* src)
 {
-    Quad16 scale;
+    Vec4 scale;
     ScaledTransform scaled;
     Vu0::Q(scale) = Vu0::FromFloats(self->xyScale, self->xyScale, self->zScale);
     BuildPlacedObjectTransform(self, src, &scaled);
-    BuildScaledTransformMatrix((f32*)&scaled.q[3], (float (*)[4])&g_identityMatrix, (f32*)&scale, (float (*)[4])&scaled);
+    BuildScaledTransformMatrix((const Vec4*)scaled.matrix.m[3], &g_identityMatrix, &scale, &scaled.matrix);
     PlacedObject* hook = (PlacedObject*)self->world->keyedObjects[17];
     if (hook != NULL) {
         hook->desc02()->queueModelParts(hook, cam, &scaled);
@@ -1376,7 +1375,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         f32 fade;
         Vec4* p = &self->worldPos;
         if (xf != NULL) {
-            p = (Vec4*)&xf->q[3];
+            p = (Vec4*)xf->matrix.m[3];
         }
         u128 offset = Vu0::Sub(Vu0::Q(*p), Vu0::Q(cam->position));
         u128 ones = Vu0::Ones();
@@ -1392,7 +1391,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             BuildPlacedObjectTransform(self, xf, &faded);
             xf = &faded;
             faded.outerFade *= fade;
-            q = Vu0::Sub(Vu0::Q(xf->q[3]), Vu0::Q(cam->position));
+            q = Vu0::Sub(Vu0::Q(xf->matrix.m[3]), Vu0::Q(cam->position));
         }
         if (self->fadeDistanceNear < self->fadeDistanceFar) {
             if (ComputeCameraDistanceFade(cam, offset, &fade, self->boundRadius, self->fadeDistanceNear) == 0) {
@@ -1402,7 +1401,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 BuildPlacedObjectTransform(self, xf, &faded);
                 xf = &faded;
                 faded.innerFade *= fade;
-                    q = Vu0::Sub(Vu0::Q(xf->q[3]), Vu0::Q(cam->position));
+                    q = Vu0::Sub(Vu0::Q(xf->matrix.m[3]), Vu0::Q(cam->position));
             }
         }
     }
@@ -1413,11 +1412,11 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
     }
     if (xf != NULL) {
         LinkRecord* rec = self->linkRecord;
-        if (rec != NULL && (rec->flags & LINK_OWN_DRAW_QUADS) && rec->unscaleByParent != 0) {
+        if (rec != NULL && (rec->flags & LINK_OWN_DRAW_MATRIX) && rec->unscaleByParent != 0) {
             PlacedObject* parent = (PlacedObject*)self->parent;
             if (parent != NULL) {
                 Attachment* attachment = parent->matrixAttachment;
-                if (attachment != NULL && parent->linkRecord != NULL && (parent->linkRecord->flags & LINK_OWN_DRAW_QUADS)) {
+                if (attachment != NULL && parent->linkRecord != NULL && (parent->linkRecord->flags & LINK_OWN_DRAW_MATRIX)) {
                     Mat3 m;
                     Mat3 rot;
                     attachment->vt->getMatrix(attachment, &m);
@@ -1425,8 +1424,8 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                     m.r[1].y = 1.0f / m.r[1].y;
                     m.r[2].z = 1.0f / m.r[2].z;
                     BuildPlacedObjectTransform(self, xf, &faded);
-                    MulRotationRowsXW(&rot, m, *(Mat3*)&faded);
-                    BuildMatrixFromRotationAndTranslation((const Vec4*)&faded.q[3], &rot, (Mat4A*)&faded);
+                    MulRotationRowsXW(&rot, m, *(Mat3*)&faded.matrix);
+                    BuildMatrixFromRotationAndTranslation((const Vec4*)faded.matrix.m[3], &rot, &faded.matrix);
                     xf = &faded;
                 }
             }
@@ -1439,7 +1438,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         attachment->vt->getMatrix(attachment, &m);
         BuildMatrixFromRotationAndTranslation(&g_zeroVector, &m, &attached);
         BuildPlacedObjectTransform(self, xf, &faded);
-        *(Mat4A*)&faded = MultiplyMatrices(*(Mat4A*)&faded, attached);
+        faded.matrix = MultiplyMatrices(faded.matrix, attached);
         xf = &faded;
     }
     self->desc02()->draw(self, cam, xf);
@@ -1458,11 +1457,11 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 ScaledTransform inv;
                 if (child->linkRecord != NULL && (child->linkRecord->flags & LINK_FOLLOWS_FRAME)) {
                     BuildMatrixFromRotationAndTranslation(&child->worldPos, &child->worldRot, &childMatrix);
-                    InvertRigidTransform(&self->worldPos, &self->worldRot, (Mat4A*)&inv);
-                    *(Mat4A*)&ct = MultiplyMatrices(MultiplyMatrices(*(Mat4A*)xf, *(Mat4A*)&inv), childMatrix);
+                    InvertRigidTransform(&self->worldPos, &self->worldRot, &inv.matrix);
+                    ct.matrix = MultiplyMatrices(MultiplyMatrices(xf->matrix, inv.matrix), childMatrix);
                 } else {
                     BuildMatrixFromRotationAndTranslation(&child->pos, &child->rot, &childMatrix);
-                    *(Mat4A*)&ct = MultiplyMatrices(*(Mat4A*)xf, childMatrix);
+                    ct.matrix = MultiplyMatrices(xf->matrix, childMatrix);
                 }
                 ct.outerFade = xf->outerFade;
                 ct.innerFade = xf->innerFade;
@@ -1476,22 +1475,19 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
 }
 
 // PlacedObject's draw method: updates the link constraint, keeps the draw matrix in the link
-// record when it holds one (LINK_OWN_DRAW_QUADS; hasDrawQuads says whether there was a matrix),
+// record when it holds one (LINK_OWN_DRAW_MATRIX; hasDrawMatrix says whether there was a matrix),
 // then queues the model parts with it.
 void DrawPlacedObject(PlacedObject* self, void* cam, ScaledTransform* src)
 {
     self->desc02()->updateLinkConstraint(self);
     LinkRecord* rec = self->linkRecord;
-    if (rec != NULL && (rec->flags & LINK_OWN_DRAW_QUADS) != 0) {
+    if (rec != NULL && (rec->flags & LINK_OWN_DRAW_MATRIX) != 0) {
         if (src != NULL) {
-            rec->hasDrawQuads = 1;
+            rec->hasDrawMatrix = 1;
             LinkRecord* kept = self->linkRecord;
-            kept->quads[0] = src->q[0];
-            kept->quads[1] = src->q[1];
-            kept->quads[2] = src->q[2];
-            kept->quads[3] = src->q[3];
+            kept->drawMatrix = src->matrix;
         } else {
-            rec->hasDrawQuads = 0;
+            rec->hasDrawMatrix = 0;
         }
     }
     self->desc02()->queueModelParts(self, cam, src);
@@ -1528,7 +1524,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
         if (self->flags & PLACED_FLAG_MESH_SHARED) {
             request.pos = part->pos;
         } else {
-            TransformByMatrixWithW((const Quad16*)&request.block, (const Vec4*)part, 1.0f, (Vec4*)&request.pos);
+            TransformByMatrixWithW(&request.block.matrix, (const Vec4*)part, 1.0f, (Vec4*)&request.pos);
         }
         u128 toPart = Vu0::Sub(Vu0::Q(request.pos), Vu0::Q(cam->position));
         // Culled by the camera planes (PlaneSigns gives 0xF0 for a sphere inside all four);
@@ -1628,15 +1624,15 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
         }
         // An extra matrix or a camera-facing turn applies to this request only
         if (part->matrix != NULL || part->cameraFacing != 0) {
-            Mat4A saved = request.m;
+            Mat4A saved = request.block.matrix;
             if (part->matrix != NULL) {
-                request.m = MultiplyMatrices(request.m, *part->matrix);
+                request.block.matrix = MultiplyMatrices(request.block.matrix, *part->matrix);
             }
             if (part->cameraFacing != 0) {
-                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.m);
+                BuildCameraFacingMatrix(self, cam, part->cameraFacing, (f32*)&request.pos, &request.block.matrix);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
-            request.m = saved;
+            request.block.matrix = saved;
         } else {
             QueueDeferredRequest((DeferredRequest*)&request);
         }
@@ -1683,7 +1679,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
         Vu0::Q(basis.r[0]) = Vu0::DivX(across, Vu0::Length(across));
         Vu0::Q(basis.r[1]) = Vu0::MulX(Vu0::Q(basis.r[1]), Vu0::Scalar(width));
         Vu0::Q(basis.r[2]) = Vu0::MulX(Vu0::Q(basis.r[2]), Vu0::Scalar(minLen));
-        BuildMatrixFromRotationAndTranslation((const Vec4*)from, (const Mat3*)&basis, (Mat4A*)&out);
+        BuildMatrixFromRotationAndTranslation(from, &basis, &out.matrix);
         out.innerFade = fade;
         out.outerFade = fade;
         self->desc02()->queueModelParts(self, viewer, &out);
@@ -2642,7 +2638,7 @@ void LoadFollowRecord(PlacedObject* self, void* r)
             record->followed = (BaseObject*)ReadBufferedS16(stream);
             record->second = (BaseObject*)ReadBufferedS16(stream);
         }
-        if (flags & LINK_OWN_DRAW_QUADS) {
+        if (flags & LINK_OWN_DRAW_MATRIX) {
             record->unscaleByParent = ReadBufferedU8(stream);
         }
     }
@@ -2921,12 +2917,12 @@ void GetRangeRecordVector(PlacedObject* self, Vec4* out)
 // degrees.
 void GetRotationDegrees(PlacedObject* self, f32* out)
 {
-    Vec4 rotation[3];
-    rotation[0] = self->rot.r[0];
-    rotation[1] = self->rot.r[1];
-    rotation[2] = self->rot.r[2];
-    self->desc02()->removeFrameOffsetFromPose(self, rotation);
-    MatrixToEulerAngles((Mat4*)rotation, (Vec3*)out);
+    Mat3 rotation;
+    rotation.r[0] = self->rot.r[0];
+    rotation.r[1] = self->rot.r[1];
+    rotation.r[2] = self->rot.r[2];
+    self->desc02()->removeFrameOffsetFromPose(self, &rotation);
+    MatrixToEulerAngles(&rotation, (Vec4*)out);
     // Radians to degrees for the three angles
     s32 n = 2;
     f32* angle = out;
@@ -2941,9 +2937,10 @@ void GetRotationDegrees(PlacedObject* self, f32* out)
 // fixed offsets, through the class's rotation setter.
 void SetRotationDegrees(PlacedObject* self, f32* degrees)
 {
-    EulerLocals l;
-    Mat3* rotation = &l.rotation;
-    f32* radians = l.radians;
+    Vec4 angles;
+    Mat3 turned;
+    Mat3* rotation = &turned;
+    f32* radians = &angles.x;
     s32 n = 2;
     do {
         *radians = *degrees * RADIANS_PER_DEGREE;
@@ -2951,7 +2948,7 @@ void SetRotationDegrees(PlacedObject* self, f32* degrees)
         degrees++;
         radians++;
     } while (n >= 0);
-    BuildEulerRotationMatrix(l.radians, (f32*)rotation);
+    BuildEulerRotationMatrix(&angles, rotation);
     self->desc02()->applyFrameOffsetToPose(self, rotation, NULL);
     self->desc02()->setRotation(self, rotation);
 }
@@ -5784,7 +5781,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             f32 scale;
             follower->vt->getRot(follower, 0.0f, &rot, NULL);
             MultiplyTransposedByMatrix3x3(&follower->owner->rot, &rot, &rel);
-            scale = GetRangeFalloffScale(turn, Arccosine(GetMatrixRotationCosine((f32*)&rel)));
+            scale = GetRangeFalloffScale(turn, Arccosine(GetMatrixRotationCosine(&rel)));
             if (scale < weight) {
                 weight = scale;
             }

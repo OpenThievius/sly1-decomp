@@ -30,7 +30,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
 void GetHookHeading(Player* self, f32* heading);
 void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot);
 void UpdateHookArmPose(Player* self);
-void GetPlayerPose(Player* self, f32 time, void* rot, void* angularVel);
+void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel);
 extern float g_linkAlongDrag;
 extern float g_linkSwingAcrossDrag;
 extern float g_linkRestAcrossDrag;

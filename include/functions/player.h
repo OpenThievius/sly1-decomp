@@ -47,7 +47,7 @@ void UpdatePlayerStanding(Player* self);
 void LaunchPlayerOnArc(Player* self, void* target, f32 angle, f32 scale);
 void DropPlayerFromHold(Player* self);
 void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t);
-void BlendPlayerPose(Player* self, Camera* camera, void* transform);
+void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform);
 void RecomputePlayerFrame(Player* self);
 void DrawPlayer(Player* self, void* camera, ScaledTransform* transform);
 void UpdatePlayerSpin(Player* self);

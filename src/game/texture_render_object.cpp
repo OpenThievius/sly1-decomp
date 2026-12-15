@@ -136,7 +136,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 // Class 0x61's draw method, when the world is drawn: once BuildTexturePackets has a range to draw
 // into, updates the object's attachment frames and queues a deferred request that draws its parts
 // (DrawPlacedObjectParts, which sends the two packets) with a transform built from the given matrix.
-void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix)
+void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix)
 {
     if (self->drawRange != NULL) {
         self->desc02()->updateAttachmentFrames(self, matrix);
@@ -144,7 +144,7 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix
         FillMemory(&request, 0, sizeof(request));
         request.callback = DrawPlacedObjectParts;
         request.group = DRAW_GROUP_TEXTURE_TARGETS;
-        BuildPlacedObjectTransform(self, (ScaledTransform*)matrix, (ScaledTransform*)&request.block);
+        BuildPlacedObjectTransform(self, matrix, &request.block);
         request.textureObject = self;
         QueueDeferredRequest(&request);
     }

@@ -308,7 +308,7 @@ void AimTurret(Turret* self)
         Vec4 launchPos;
         Mat3 launchRot;
         Vec4 toAim;
-        GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
+        GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
         Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
         heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
         heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));

@@ -130,7 +130,7 @@ struct Effect {
         f32 scaleCurve[3];  // 0x30: its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
     };
     Vec4 alphaCurve;          // 0x40: its alpha, a quadratic of the fraction of its life gone (DrawEffectAt)
-    Vec4 rotation[3];         // 0x50: the placement (DrawEffect reads it with the one at +0x80)
+    Mat3 rotation;            // 0x50: the placement (DrawEffect reads it with the one at +0x80)
     Vec4 pos;                 // 0x80: the effect's current point
     Vec4 prevPos;             // 0x90: the point it was at last frame
     Vec4 velocity;            // 0xA0

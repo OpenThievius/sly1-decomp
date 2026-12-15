@@ -1313,7 +1313,7 @@ void StartSwitch(Switch* self)
             AddSwitchSlidePoint(self, node, (SwitchSlidePoint*)&work);
         } else if (kind == SWITCH_KIND_LEVER && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(node, CLASS_AIM_SPOT)) {
             Mat3 rotation;
-            TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &rotation);
+            TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, &((TransformObject*)node)->rot, &rotation);
             AddSwitchLeverRotation(self, node, &rotation);
             node->desc->removeFromParent(node);
         }
@@ -1487,7 +1487,7 @@ s32 FindNearestSwitchSlidePoint(Switch* self, f32* out)
 // rotation cosine), and through angle the angle between them; 0 when there are none.
 s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
 {
-    Mat3U product;
+    Mat3 product;
     f32 bestCosine = 0.0f;
     s32 bestIndex;
     s32 i;
@@ -1497,8 +1497,8 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
     }
     for (i = self->leverRotationCount - 1; i >= 0; i--) {
         ZoneRotationEntry* entry = &self->leverRotations[i];
-        MultiplyTransposedByMatrix3x3(&self->rot, &entry->rot, (Mat3*)&product);
-        f32 cosine = GetMatrixRotationCosine((f32*)&product);
+        MultiplyTransposedByMatrix3x3(&self->rot, &entry->rot, &product);
+        f32 cosine = GetMatrixRotationCosine(&product);
         if (bestCosine < cosine) {
             bestCosine = cosine;
             bestIndex = i;

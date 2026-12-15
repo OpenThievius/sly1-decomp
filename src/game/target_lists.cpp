@@ -357,14 +357,14 @@ s32 TestBarrelIgnoresContact(Collider* self, Collider* other)
 // steers it toward its own rotation made upright.
 void StepBarrel(Barrel* self, f32 dt)
 {
-    Mat3U upright;
+    Mat3 upright;
 
     StepCollider(self, dt);
     if (self->heldByPlayer != 0) {
         return;
     }
-    RotateMatrixUpright(&self->rot, NULL, (Mat3*)&upright);
-    SteerColliderTowardRotation(self, (Mat3*)&upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
+    RotateMatrixUpright(&self->rot, NULL, &upright);
+    SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
 }
 
 // Sets whether the player holds the part. Letting go reparents it to nothing, frees its anchors

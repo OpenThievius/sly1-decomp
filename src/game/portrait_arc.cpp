@@ -676,7 +676,7 @@ void QueueArcDraw(PortraitArc* self)
             Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
             BuildBasisFromXAndZHint(&dir, &camera->rotationRow2, &basis);
-            BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
+            BuildMatrixFromRotationAndTranslation(&world, &basis, &place.matrix);
             // Its light at the aim point plus the speaker's offset turned into the camera's frame
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->current->arcOffset)));
@@ -691,7 +691,7 @@ void QueueArcDraw(PortraitArc* self)
             if (special == NULL) {
                 goto done;
             }
-            BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
+            BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, &place.matrix);
             TransformPointBetweenFrames(self->special, NULL, &self->current->arcPoint, &pos);
             self->light->desc02()->setPosition(self->light, &pos);
             break;

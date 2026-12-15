@@ -165,7 +165,7 @@ void RefreshOscillatorFrames(Oscillator* self)
         // The part's weight ramp: its clamp, the line from start to end weight over distance, and
         // the pivot (the middle of the ramp on its axis) in the part's frame.
         if (part->mode == OSC_PART_MODE_NONE) {
-            InitIdentityMatrix((Mat4*)&toPart);
+            InitIdentityMatrix(&toPart);
             pivotInPart = Vu0::Q(g_zeroVector);
         } else {
             toPart = part->frame;
@@ -679,7 +679,7 @@ void GetObjectWorldPosition(BaseObject* self, Vec4* out)
 // The transform object's rotation in world coordinates.
 void GetObjectWorldRotation(BaseObject* self, Mat3* out)
 {
-    TransformRotationBetweenFrames((PlacedObject*)self->parent, NULL, (Mat3*)&((TransformObject*)self)->rot, out);
+    TransformRotationBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->rot, out);
 }
 
 // The arrival point where a level loaded by a screen fade puts the player (its arrival keys):

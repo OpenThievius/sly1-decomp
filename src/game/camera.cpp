@@ -622,25 +622,22 @@ void UpdateCameraLocation(Camera* self)
 // Builds the view matrix from the camera position and the rows of its orientation (as a matrix
 // whose columns are the negated second and third rows, and the first row), inverts it and
 // multiplies it with the projection matrix, storing the four rows of the result in out.
-void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Quad16* out)
+void BuildViewProjectionMatrix(const Vec4* position, const Mat3* rotation, const Mat4A* projection, Mat4A* out)
 {
-    Mat4 frame;
+    Mat4A frame;
     Mat4A view;
     // The camera's frame as a 4x4 matrix: the three axis rows and the position.
     InitIdentityMatrix(&frame);
     for (s32 i = 0; i < 3; i++) {
-        frame.m[0][i] = -rotation[i + 4];
-        frame.m[1][i] = -rotation[i + 8];
-        frame.m[2][i] = rotation[i];
-        frame.m[3][i] = position[i];
+        frame.m[0][i] = -(&rotation->r[1].x)[i];
+        frame.m[1][i] = -(&rotation->r[2].x)[i];
+        frame.m[2][i] = (&rotation->r[0].x)[i];
+        frame.m[3][i] = (&position->x)[i];
     }
     // The view is its inverse, then projected.
     InvertMatrix4x4(&frame, &view);
-    Mat4A viewProjection = MultiplyMatrices(*(Mat4A*)projection, view);
-    out[0] = ((Quad16*)&viewProjection)[0];
-    out[1] = ((Quad16*)&viewProjection)[1];
-    out[2] = ((Quad16*)&viewProjection)[2];
-    out[3] = ((Quad16*)&viewProjection)[3];
+    Mat4A viewProjection = MultiplyMatrices(*projection, view);
+    *out = viewProjection;
 }
 
 // v made unit length: DivX by its Length.
@@ -674,7 +671,7 @@ void UpdateCameraMatrices(Camera* self)
     Mat3 rotation;
     f32 elapsed = g_gameTime - self->shakeStartTime;
     if (g_cameraShakeDuration < elapsed) {
-        BuildViewProjectionMatrix(&self->position.x, &self->rotation.x, &self->projection, (Quad16*)&self->viewProjection);
+        BuildViewProjectionMatrix(&self->position, &self->rotationMatrix, &self->projection, &self->viewProjection);
     } else {
         // Shaking: offset the position, turn the view and skew the projection by the shake.
         f32 progress = elapsed / g_cameraShakeDuration;
@@ -687,11 +684,11 @@ void UpdateCameraMatrices(Camera* self)
         MulRotationRowsX(&rotation, self->rotationMatrix, rotation);
         Vec4 corner;
         Vec4 tilt;
-        Mat4 proj;
+        Mat4A proj;
         Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraShakeProjectionScale), Vu0::Scalar(shake));
         Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraShakeProjectionShift), Vu0::Scalar(shake));
         BuildProjectionMatrix(&proj, corner.x * GS_FIELD_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT), corner.y * GS_FIELD_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), tilt.x, tilt.y, self->nearDistance, self->farDistance);
-        BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
+        BuildViewProjectionMatrix(&pos, &rotation, &proj, &self->viewProjection);
     }
     // The inverse, and the side planes transposed into four plane rows for the visibility test.
     InvertMatrix4x4(&self->viewProjection, &self->inverseViewProjection);

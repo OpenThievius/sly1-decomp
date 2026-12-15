@@ -71,20 +71,6 @@
 #include "pal_text.h"
 #endif
 
-// What ApplyExplosiveShotAttachments works with: what the attachments give, the transform built
-// from them and the object's own transform.
-struct AttachedTransformFrame {
-    Vec4 position;          // 0x00: the position attachment's position (the origin without one)
-    Vec4 positionVector;    // 0x10: the vector it gives with it
-    Vec4 rotationVector;    // 0x20: the vector the orientation attachment gives with its rotation
-    Mat3 rotation;          // 0x30: its rotation (the identity without one)
-    Mat4A attachedTransform; // 0x60: rotation and position as one matrix
-    Mat4A objectTransform;  // 0xA0: the object's own transform, then the combined one
-    u8 reserved[0xF0 - 0xE0];
-    Mat4A combined;         // 0xF0: attachedTransform applied to objectTransform
-};
-typedef char check_AttachedTransformFrame[sizeof(AttachedTransformFrame) == 0x130 ? 1 : -1];
-
 // The decode thread's step (MoviePlayer::threadStep): StepMovieFrame decodes the next picture
 // while the thread uploads one and waits for it to be idle before posting the next.
 enum MovieThreadStep {
@@ -307,31 +293,36 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
 // Applies the object's transform to the camera: directly when it has no attachments, otherwise the
 // position and orientation attachment's values (the origin or the identity where one is missing)
 // are combined with the object's own transform first. Skipped when the object has flag bit 32 set.
-void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, void* parentTransform)
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, ScaledTransform* parentTransform)
 {
-    AttachedTransformFrame f;
+    Vec4 position;
+    Vec4 positionVector;
+    Vec4 rotationVector;
+    Mat3 rotation;
+    Mat4A attachedTransform;
+    ScaledTransform objectTransform;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
         if (self->positionAttachment == NULL && self->orientationAttachment == NULL) {
-            ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)parentTransform);
+            ApplyPlacedObjectTransform(self, camera, parentTransform);
         } else {
             // What the attachments give, or the origin and the identity in their place.
             if (self->positionAttachment != NULL) {
-                self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &f.position, &f.positionVector);
+                self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &position, &positionVector);
             } else {
-                f.position = g_zeroVector;
+                position = g_zeroVector;
             }
             if (self->orientationAttachment != NULL) {
-                self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &f.rotation, &f.rotationVector);
+                self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &rotation, &rotationVector);
             } else {
-                f.rotation = g_identityMatrix;
+                rotation = g_identityMatrix;
             }
             // The object's transform, then the attachments' transform applied to it.
-            BuildPlacedObjectTransform(self, (ScaledTransform*)parentTransform, (ScaledTransform*)&f.objectTransform);
-            BuildMatrixFromRotationAndTranslation(&f.position, &f.rotation, &f.attachedTransform);
-            ((void (*)(Mat4A*, Mat4A*, Mat4A*))MultiplyMatrices)(&f.combined, &f.objectTransform, &f.attachedTransform);
-            f.objectTransform = f.combined;
-            ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)&f.objectTransform);
+            BuildPlacedObjectTransform(self, parentTransform, &objectTransform);
+            BuildMatrixFromRotationAndTranslation(&position, &rotation, &attachedTransform);
+            Mat4A combined = MultiplyMatrices(objectTransform.matrix, attachedTransform);
+            objectTransform.matrix = combined;
+            ApplyPlacedObjectTransform(self, camera, &objectTransform);
         }
     }
 }
