@@ -54,10 +54,10 @@ static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)
 struct TriangleGroupColor : TriangleColor {
     TriangleGroupColor(u8 r_, u8 g_, u8 b_, u8 a_)
     {
-        c[0] = r_;
-        c[1] = g_;
-        c[2] = b_;
-        c[3] = a_;
+        r = r_;
+        g = g_;
+        b = b_;
+        a = a_;
     }
 };
 TriangleGroupColor g_triangleGroupGray(0xBF, 0xBF, 0xBF, 0x7F);
@@ -124,11 +124,11 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
         if (animColors != NULL) {
             list->col = animColors[1];
             for (k = 0; k < 4; k++) {
-                list->col.c[k] = (list->col.c[k] + 1) >> 1;
+                list->col.channel[k] = (list->col.channel[k] + 1) >> 1;
             }
         } else {
             TriangleColor gray;
-            gray.SetRgba(TRIANGLE_COLOR_GRAY);
+            gray.word = TRIANGLE_COLOR_GRAY;
             list->col = gray;
         }
         list->count = ReadBufferedU16(reader);
@@ -163,9 +163,9 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
             color = *(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
-            color.c[3] = (u8)(s32)((f32)color.c[3] * alpha);
-            AddGifRgbaEntry(&g_gsPacketWriter, color.Rgba());
-            BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.c[3]), 1, GIF_REG_XYZF2);
+            color.a = (u8)(s32)((f32)color.a * alpha);
+            AddGifRgbaEntry(&g_gsPacketWriter, color.word);
+            BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.a), 1, GIF_REG_XYZF2);
             for (i = 0; i < list->count; i++) {
                 s32* corner = &list->triangles[i].a;
                 s32 j;
@@ -221,12 +221,12 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                 TriangleColor mixed;
                 TriangleColor from = list->col;
                 TriangleColor black;
-                *(u32*)&black = TRIANGLE_COLOR_BLACK;
+                black.word = TRIANGLE_COLOR_BLACK;
                 mixed.Blend(from, black, progress);
                 col = mixed;
             }
             if (progress <= 0.4f) {
-                col.c[3] = (s32)((f32)col.c[3] * progress * 2.5f);
+                col.a = (s32)((f32)col.a * progress * 2.5f);
             }
             if (group == 0) {
                 base = col;
@@ -234,8 +234,8 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             if (list->count > 0) {
                 s32 i;
                 BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-                AddGifRgbaEntry(&g_gsPacketWriter, col.Rgba());
-                BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, col.c[3]), 1, GIF_REG_XYZF2);
+                AddGifRgbaEntry(&g_gsPacketWriter, col.word);
+                BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, col.a), 1, GIF_REG_XYZF2);
                 for (i = 0; i < list->count; i++) {
                     s32* corner = &list->triangles[i].a;
                     s32 j;
@@ -256,8 +256,8 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             f32 remaining;
             boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
             boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
-            BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.c[3]), 0xB, FRAME_STRIP_REGISTERS);
-            AddGifRgbaEntry(&g_gsPacketWriter, base.Rgba());
+            BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), 0xB, FRAME_STRIP_REGISTERS);
+            AddGifRgbaEntry(&g_gsPacketWriter, base.word);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(0.0f), 0, 0);
@@ -271,9 +271,9 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             remaining = 1.0f - progress;
             if (remaining <= 0.1f) {
                 TriangleColor fade = base;
-                fade.c[3] = (s32)((f32)fade.c[3] * (1.0f - remaining * 10.0f));
+                fade.a = (s32)((f32)fade.a * (1.0f - remaining * 10.0f));
                 BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
-                AddGifRgbaEntry(&g_gsPacketWriter, fade.Rgba());
+                AddGifRgbaEntry(&g_gsPacketWriter, fade.word);
                 AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
                 AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMin.y), 0, 0);
                 AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMax.y), 0, 0);

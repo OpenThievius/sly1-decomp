@@ -88,7 +88,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
     // The tint: pulse toward red while invulnerable after a charm, fading out over the pulse's
     // duration.
     {
-        Rgba4 tint;
+        Rgba tint;
         u8 pulseColor[4];
         *(u32*)pulseColor = 0x800000A0; // red A0, alpha 80
         if (self->pulseActive != 0) {
@@ -110,9 +110,9 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
             tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
             tint.a = g_defaultOutlineColor.a;
         } else {
-            tint = g_defaultOutlineColor.color;
+            tint = g_defaultOutlineColor;
         }
-        SetObjectTreeRecordValue(self, *(u32*)&tint);
+        SetObjectTreeRecordValue(self, tint.word);
     }
 }
 

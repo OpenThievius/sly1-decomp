@@ -27,11 +27,10 @@ struct PalTextReader {
     Font* defaultFont;          // 0x10: the font the reader was given
     Font inlineFont;            // 0x18: the font a `&` code copies in (ReadTextCharAnyWidth)
     s32 fontChanged;            // 0xA0: set when a code changes the font; the draw flushes then
-    // The colors are byte records, read and written as whole words.
-    Rgba4 color;                // 0xA4: the color characters are drawn in
-    Rgba4 baseColor;            // 0xA8: the color a ~RRGGBB code set
-    Rgba4 defaultColor;         // 0xAC: the color ~. and the end of a code go back to
-    Rgba4 inlineFontColor;      // 0xB0: the color an inline font draws in
+    Rgba color;                 // 0xA4: the color characters are drawn in
+    Rgba baseColor;             // 0xA8: the color a ~RRGGBB code set
+    Rgba defaultColor;          // 0xAC: the color ~. and the end of a code go back to
+    Rgba inlineFontColor;       // 0xB0: the color an inline font draws in
     s32 plain;                  // 0xB4: nonzero, codes are read as plain characters (ReadTextCharAnyWidth)
     u8 reserved[8];             // 0xB8: the reader's last two words, which nothing reads or writes
 };

@@ -56,7 +56,7 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
 #define HOVER_BLASTER_FADE_TIME_HELD F32_MAX
-// The color it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba4 bytes).
+// The color it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba bytes).
 #define HOVER_BLASTER_HIT_COLOR 0x800000A0
 // How hard the second stick must be pushed to move it (and to fire the armed press).
 #define HOVER_BLASTER_AIM_STICK_THRESHOLD 0.7f
@@ -627,11 +627,11 @@ void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
 // a second); untinted it is the model color.
 void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf)
 {
-    Rgba4 out;
-    Rgba4 hitColor;
+    Rgba out;
+    Rgba hitColor;
     f32 sinceFade;
     if (!(self->flags & PLACED_FLAG_HIDDEN)) {
-        *(u32*)&hitColor = HOVER_BLASTER_HIT_COLOR;
+        hitColor.word = HOVER_BLASTER_HIT_COLOR;
         if (self->tinted != 0) {
             if (self->state != HOVER_BLASTER_STATE_HIT) {
                 sinceFade = (g_gameClock.time - self->tintFadeTime) * 0.5f;
@@ -650,7 +650,7 @@ void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf)
             out.b = (s32)(keep * g_defaultOutlineColor.b + blend * hitColor.b);
             out.a = g_defaultOutlineColor.a;
         } else {
-            out = g_defaultOutlineColor.color;
+            out = g_defaultOutlineColor;
         }
         SetObjectTreeRecordValue(self, *(u32*)&out);
         ApplyPlacedObjectTransform(self, cam, xf);

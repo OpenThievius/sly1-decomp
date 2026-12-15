@@ -5,6 +5,7 @@
 
 #include "common.h"
 #include "packet_writer.h"
+#include "shapes.h"
 #include "functions/memory_set.h"
 
 // The style of a text frame, the box a menu, caption or HUD element draws around its text: the
@@ -25,7 +26,7 @@ struct FrameStyle {
     f32 paddingY;           // 0x0C
     f32 scaleX;             // 0x10
     f32 scaleY;             // 0x14
-    u32 color;              // 0x18
+    Rgba color;             // 0x18
 };
 
 // The two glyphs a frame is cut from, '-' and '=' [inference: the box's edges in one line or two].
@@ -47,7 +48,7 @@ struct BuiltFrameStyle : FrameStyle {
         glyph = line == FRAME_LINE_DOUBLE ? '=' : '-';
         paddingX = paddingX_;
         scaleY = scaleX = scale;
-        color = 0xFF7D4B00;
+        color.word = 0xFF7D4B00;
     }
     BuiltFrameStyle(FrameLine line, s32 paddingX_, s32 paddingY_, f32 scale)
     {
@@ -56,7 +57,7 @@ struct BuiltFrameStyle : FrameStyle {
         paddingX = paddingX_;
         paddingY = paddingY_;
         scaleY = scaleX = scale;
-        color = 0xFF7D4B00;
+        color.word = 0xFF7D4B00;
     }
 };
 

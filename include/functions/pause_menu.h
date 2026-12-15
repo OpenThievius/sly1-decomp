@@ -9,10 +9,10 @@
 struct GameProgress;
 struct LoadProgress;
 struct PauseMenu;
+struct Rgba;
 struct StateWalker;
-struct U32P;
 
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
+LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* color0, const Rgba* color1, const Rgba* color2);
 void BeginLoadProgress(LoadProgress* progress);
 void UpdateLoadProgress(LoadProgress* self, s32 remaining);
 void EndLoadProgress(LoadProgress* progress);

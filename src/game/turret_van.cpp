@@ -295,7 +295,7 @@ void HandleTurretVanActivation(TurretVan* self, void* active)
 // began, at 10 radians per second), each clamped to 0..1.
 void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transform)
 {
-    Rgba4 color;
+    Rgba color;
     u8 tint[4];
     *(u32*)tint = TURRET_VAN_TINT_COLOR;
     if (self->pulseActive) {
@@ -317,9 +317,9 @@ void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transf
         color.b = (u8)(baseWeight * g_defaultOutlineColor.b + tintWeight * tint[2]);
         color.a = g_defaultOutlineColor.a;
     } else {
-        color = g_defaultOutlineColor.color;
+        color = g_defaultOutlineColor;
     }
-    SetObjectTreeRecordValue(self, *(u32*)&color);
+    SetObjectTreeRecordValue(self, color.word);
     ApplyPlacedObjectTransform(self, camera, transform);
 }
 

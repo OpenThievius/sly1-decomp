@@ -97,7 +97,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
 // set-up and then a 48-pixel quad spun by the clock at the reticle's point on screen.
 void DrawSpinningSpriteElement(AimReticle* self)
 {
-    Rgba4 color;
+    Rgba color;
     Mat3 spin;
     Vec4 corner;
     if (self->icon == NULL) {
@@ -118,7 +118,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     // The icon's quad, spun by the clock, at the reticle's point on screen
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);
-    *(u32*)&color = RETICLE_OPAQUE_WHITE;
+    color.word = RETICLE_OPAQUE_WHITE;
     BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_turretVanReticleSpinRate, &spin);
     BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
     color.a = (u8)(s32)(self->alphaScale * (f32)color.a);
@@ -129,7 +129,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
         corner.x = corner.x + centerX;
         corner.y = corner.y + centerY;
         AddGifStEntry(&g_gsPacketWriter, g_turretVanReticleTexCoords[i * 2], g_turretVanReticleTexCoords[i * 2 + 1], 1.0f);
-        AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
+        AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         f32 left = GS_FIELD_LEFT;
         s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
         s32 gsY = (s32)((corner.y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);

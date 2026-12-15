@@ -170,7 +170,7 @@ struct AttachmentAndCurveBases {
 // The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
 typedef void (*PathLoad)(PathCurve* self, BufferedStream* stream);
 typedef void (*PathSample)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
-typedef void (*PathDraw)(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, U32P* color, s32 depthTest);
+typedef void (*PathDraw)(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest);
 typedef void (*PathTransform)(PathCurve* self, Mat4A* from, Mat4A* to);
 typedef f32 (*PathArcAt)(PathCurve* self, f32 t);
 typedef f32 (*PathFill)(PathCurve* self);

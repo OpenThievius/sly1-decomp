@@ -110,7 +110,7 @@ struct LinkSourceObject : BaseObject {
 };
 
 // The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
-struct ScreenFillPacket { u8 buf[0x2C0]; FillColor color; };
+struct ScreenFillPacket { u8 buf[0x2C0]; AlignedRgba color; };
 
 // The spawn record (EffectSpawnerRecord, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
 // an effect's spawn block (EffectSpawnData) and the particles' and effects' defaults, each copied whole
@@ -362,11 +362,11 @@ void ReadSpawnRecordColors(SpawnRecordColors* self, s32 count, void* owner, void
     s32 limit = 31;
     s32 cap = (limit < count) ? 32 : count;
     self->colorCount = cap;
-    self->colors = (U32P*)AllocateFrontMemory(cap * sizeof(U32P));
+    self->colors = (Rgba*)AllocateFrontMemory(cap * sizeof(Rgba));
     self->pairedColors = ReadBufferedU8(stream);
     for (s32 i = 0; i < count; i++) {
-        U32P color;
-        color.v = ReadBufferedU32(stream);
+        Rgba color;
+        color.word = ReadBufferedU32(stream);
         if (i < self->colorCount) {
             self->colors[i] = color;
         }
@@ -2496,7 +2496,7 @@ void DrawScreenFill(DeferredRequest* request)
 {
     ScreenFillPacket packet;
     packet.color = request->col;
-    FillScreenColor(packet.buf, &packet.color.rgba, 0);
+    FillScreenColor(packet.buf, &packet.color, 0);
     VifWriter* writer = &g_vifPacketWriter;
     BeginDmaTag(writer);
     WriteVifDirect(writer, sizeof(packet.buf) / 16, &packet, 0);  // in quadwords
@@ -2513,9 +2513,9 @@ void UpdateScreenFlash(ScreenFlash* self)
     s32 binocucomState = g_binocucomScreen.state;
     if (binocucomState == 1) return;
     if (binocucomState == 2) return;
-    FillColor blended;
-    Rgba4 from;
-    Rgba4 to;
+    AlignedRgba blended;
+    Rgba from;
+    Rgba to;
 
     // Which stretch of the fade the time is in; past the fade-out it stops.
     f32 elapsed = g_gameTime - self->startTime;
@@ -2543,7 +2543,7 @@ void UpdateScreenFlash(ScreenFlash* self)
     // the fade's mode picks.
     f32 blend = elapsed / span;
     for (s32 i = 0; i < 4; i++)
-        (&blended.rgba.r)[i] = (s32)((1.0f - blend) * (&from.r)[i] + blend * (&to.r)[i]);
+        blended.channel[i] = (s32)((1.0f - blend) * from.channel[i] + blend * to.channel[i]);
     DeferredRequest request;
     request.depth = -1.0f;
     request.callback = DrawScreenFill;

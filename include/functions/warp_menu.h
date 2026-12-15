@@ -32,7 +32,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry);
 void InitWarpMenu(WarpPageList* self);
 void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad);
 void SetWarpMenuOpen(WarpPageList* self, s32 open);
-void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s32* c2, s32 flags);
+void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* c1, const u32* c2, s32 flags);
 void DrawWarpMenu(WarpPageList* self);
 
 #include <object_link.h>

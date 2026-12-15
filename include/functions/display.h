@@ -7,7 +7,7 @@
 #include "common.h"
 
 struct DmaChannel;
-struct Rgba4;
+struct Rgba;
 
 void ApplyFieldDisplayOffset(void);
 s32 HandleVblankStart(s32 cause);
@@ -17,7 +17,7 @@ void ApplyPendingDisplayFlip(void);
 void ResetDisplayBuffers(void);
 s32 HandleGsFinish(s32 cause);
 void SendGsPacketAndWait(DmaChannel* channel, void* chain);
-void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
+void FillScreenColor(u8* buffer, Rgba* color, s32 alphaTest);
 void InitDisplay(void);
 void SendPacketToBothBuffers(void* chain);
 void SendDisplayResetPacket(void);

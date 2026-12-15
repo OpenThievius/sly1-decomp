@@ -549,16 +549,16 @@ void SendVif1StartupPacket()
 void RunStartupInitializers(void)
 {
     LoadProgress progress;
-    U32P barColor, color0, color1, color2;
+    Rgba barColor, color0, color1, color2;
     u32 i;
     s32 stepsLeft;
 
     // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
     // and red as updates stall.
-    barColor.v = 0x7F0000;
-    color0.v = 0x3F3F3F;
-    color1.v = 0x3F3F;
-    color2.v = 0x3F;
+    barColor.word = 0x7F0000;
+    color0.word = 0x3F3F3F;
+    color1.word = 0x3F3F;
+    color2.word = 0x3F;
     InitLoadProgress(&progress, &barColor, &color0, &color1, &color2);
 #ifdef VERSION_EU
     stepsLeft = STARTUP_INITIALIZER_COUNT;

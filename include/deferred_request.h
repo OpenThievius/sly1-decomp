@@ -16,11 +16,6 @@ struct ParticleSystem;      // particle_system.h
 struct PortraitArc;         // portrait_arc.h
 struct TrailRing;           // trail_ring.h
 
-// A color held word-aligned, copied as one word.
-struct __attribute__((aligned(4))) FillColor {
-    Rgba4 rgba;
-};
-
 struct __attribute__((aligned(16))) DeferredRequest {
     void (*callback)(DeferredRequest* request); // 0x00: the request's draw function, called with the request (SubmitDeferredRequests):
                             // DrawPlacedObjectParts, DrawScreenFill (UpdateScreenFlash), DrawTrailRibbon, the bosses' and
@@ -35,7 +30,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
                             // a particle system's request keeps only its fade in block.outerFade
                             // (QueueParticleSystemDraw, WriteParticlePacket)
     union {                 // 0x60: what the callback works on, the one its queuer stores:
-        FillColor col;      //       the fill's color (UpdateScreenFlash, DrawScreenFill)
+        AlignedRgba col;    //       the fill's color (UpdateScreenFlash, DrawScreenFill)
         TextureRenderObject* textureObject; // QueuePlacedObjectDraw, DrawPlacedObjectParts
         Player* player;     //       QueuePlayerEffectRingDraw: DrawPlayerShockRing, DrawPlayerBurnRing,
                             //       DrawPlayerElectricRollRing

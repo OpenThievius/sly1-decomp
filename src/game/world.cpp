@@ -105,10 +105,10 @@ typedef int Quadword __attribute__((mode(TI)));
 typedef u64 UQuadword __attribute__((mode(TI)));
 
 // DrawProjectedCurve's frame: the ten samples and the color copied beside them.
-struct CurveFrame { Quad16 pts[10]; U32P c; };
+struct CurveFrame { Quad16 pts[10]; Rgba c; };
 
 // DrawProjectedLine's frame: the line's ends in world space, then in clip space, and a color.
-struct SegmentFrame { Vec4 buf[4]; U32P tmp; };
+struct SegmentFrame { Vec4 buf[4]; Rgba tmp; };
 
 // How many copies FillPickupDropPool makes of the first object of a class.
 struct ClassCopyCount { s32 classId; s32 count; };
@@ -1672,7 +1672,7 @@ void FillPickupDropPool(World* self)
 //     world's sound entries.
 void LoadWorld(World* self, BufferedStream* stream)
 {
-    Rgba4 clearColor;
+    Rgba clearColor;
     ListFrame unusedFrame;
     ListFrame frame;
     s32 i;
@@ -1824,7 +1824,7 @@ s32 ClipSegmentToPlanes(Vec4* ends)
 // ends, with w 1, are taken into clip space by the camera's view-projection matrix, clipped by
 // ClipSegmentToPlanes and, if any of the line is left, divided by w, mapped to the screen and
 // drawn (DrawLineSegment, with its flag).
-void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag)
+void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, u8* camera, s32 flag)
 {
     SegmentFrame frame;   // buf[0..1] the ends in world space, buf[2..3] in clip space
     Vec4* clipped = &frame.buf[2];
@@ -1862,7 +1862,7 @@ void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag)
 
 // Draws a curve (two points and their tangents, SampleCurvePoints over duration) as 9 projected
 // line segments through 10 samples, in the color color (path debug drawing, path_curve.cpp).
-void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, U32P* color, u8* camera, s32 unused6, f32 duration)
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color, u8* camera, s32 unused6, f32 duration)
 {
     CurveFrame frame;
 

@@ -570,7 +570,7 @@ void HandleJetpackActivation(Jetpack* self, void* active)
 // bit 32 (hidden).
 void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transform)
 {
-    Rgba4 tint;
+    Rgba tint;
     f32 fadeTime;
     f32 wave;
     f32 fade;
@@ -599,9 +599,9 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transf
         tint.b = (s32)((1.0f - mix) * g_defaultOutlineColor.b + mix * hurtColor[2]);
         tint.a = g_defaultOutlineColor.a;
     } else {
-        tint = g_defaultOutlineColor.color;
+        tint = g_defaultOutlineColor;
     }
-    SetObjectTreeRecordValue(self, *(u32*)&tint);
+    SetObjectTreeRecordValue(self, tint.word);
     ApplyPlacedObjectTransform(self, camera, transform);
 }
 

@@ -889,7 +889,7 @@ void InitWarpMenu(WarpPageList* self)
 #endif
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);
-    self->color = 0xDF7F7F7F;
+    self->color.word = 0xDF7F7F7F;
 #ifndef VERSION_EU
     self->vt->setText(self, g_warpMenuHint);
 #endif
@@ -1012,7 +1012,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
 
 // Draws a filled circle as a triangle fan of n segments from angle on: c1 at the center, c2 on the
 // rim (flags 2: every other rim point transparent; flags 1 picks the other blend setting).
-void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s32* c2, s32 flags)
+void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* c1, const u32* c2, s32 flags)
 {
     FanPoint rim;   // the rim point, and the transparent black of the alternate rim points
     s32 i;
@@ -1044,11 +1044,9 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     }
 }
 
-// A color of the warp map, one byte per channel, passed to DrawColoredCircle.
-struct WarpColor {
-    u8 r, g, b, a;
+// A color of the warp map, built from its channels; DrawColoredCircle takes its word.
+struct WarpColor : Rgba {
     WarpColor() {}
-    void SetAlpha(s32 a_) { a = a_; }
     WarpColor(u8 r_, u8 g_, u8 b_, u8 a_)
     {
         r = r_;
@@ -1095,7 +1093,7 @@ void DrawWarpMenu(WarpPageList* self)
         outer.g = 0;
         outer.b = 0;
         outer.a = 0;
-        DrawColoredCircle(out[0], out[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, (s32*)&inner, (s32*)&outer, 2);
+        DrawColoredCircle(out[0], out[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, &inner.word, &outer.word, 2);
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
         DrawTriangleGroups(g_coloredTriangleSet, out[0], out[1], pulse * 0.2f + 1.0f, fade);
     }
@@ -1126,12 +1124,12 @@ void DrawWarpMenu(WarpPageList* self)
                 size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
             }
         }
-        WarpColor a = c0;
-        WarpColor b = c1;
-        DrawColoredCircle(pos[0], pos[1], size * g_warpCircleScale, entry->phase, 14, (s32*)&a, (s32*)&b, 3);
+        Rgba a = c0;
+        Rgba b = c1;
+        DrawColoredCircle(pos[0], pos[1], size * g_warpCircleScale, entry->phase, 14, &a.word, &b.word, 3);
         b = c0;
         a = c1;
-        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, (s32*)&b, (s32*)&a, 3);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, &b.word, &a.word, 3);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
             if (GetLevelFlags((slot << 8) | i) & LEVEL_FLAG_KEY) {
@@ -1143,14 +1141,14 @@ void DrawWarpMenu(WarpPageList* self)
                 LayoutBuilder layout;
                 f32 x = pos[0];
                 f32 y = pos[1];
-                b = *(WarpColor*)&self->rgba;
-                b.SetAlpha(0xFF);
-                s32 held = *(s32*)&b;
+                b = self->color;
+                b.a = 0xFF;
+                s32 held = b.word;
                 layout.Pos(x, y);
                 layout.Size(0.0f, 0.0f);
-                S32P colorWord;
-                colorWord.v = held;
-                layout.Color(&colorWord.v);
+                Rgba colorWord;
+                colorWord.word = held;
+                layout.Color(&colorWord);
 #ifdef VERSION_EU
                 layout.SetHorizontalAlign(TEXT_ALIGN_START);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);

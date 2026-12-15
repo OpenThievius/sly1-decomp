@@ -70,31 +70,37 @@ struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };
 
-// A color, one byte per channel (g_defaultOutlineColor, g_binocucomBlueColor, g_binocucomDarkBlue and the views of them).
-struct Rgba4 {
-    u8 r;                   // 0x00
-    u8 g;                   // 0x01
-    u8 b;                   // 0x02
-    u8 a;                   // 0x03
+// A color as the GS takes it: one byte a channel (red, green, blue, alpha), at any address. The
+// channels are read and written by name or index, and the four together as one word, `word`
+// (r | g << 8 | b << 16 | a << 24). A color is copied as four bytes at any alignment; its word is
+// read and written as an aligned word where the record or local holding the color is aligned,
+// and as an unaligned one through a pointer to the color.
+struct __attribute__((packed)) Rgba {
+    union {
+        struct {
+            u8 r;           // 0x00
+            u8 g;           // 0x01
+            u8 b;           // 0x02
+            u8 a;           // 0x03
+        };
+        u8 channel[4];      // 0x00: r, g, b, a by index
+        u32 word;           // 0x00
+    };
 };
 
-// The alpha (byte 3, the top byte of the word) of a color held as a word or as four bytes.
-inline u8& ColorAlpha(void* color) { return ((Rgba4*)color)->a; }
+// A color at a word's address, copied as one word (a screen fill's color).
+struct __attribute__((aligned(4))) AlignedRgba : Rgba {
+};
 
-// A color as its four channels or as one word (r | g << 8 | b << 16 | a << 24), built from the
-// word.
-struct ColorWord {
-    union {
-        struct { u8 r, g, b, a; };
-        u32 rgba;
-        Rgba4 color;
-    };
-    ColorWord(u32 v) { rgba = v; }
+// A color built from its word by its file's static initializer (g_defaultOutlineColor,
+// g_cameraDefaultFogColor).
+struct BuiltRgba : AlignedRgba {
+    BuiltRgba(u32 rgba) { word = rgba; }
 };
 
 // The outlines' color when their skin gives none of its own (DrawModelPart), and the one the hurt
 // and charm tints blend from: 0x80101010 (defined and built at startup in placed_object_model.cpp).
-extern ColorWord g_defaultOutlineColor;
+extern BuiltRgba g_defaultOutlineColor;
 
 // Three floats: a point or a direction without the fourth word (24 views).
 struct Vec3 {
@@ -140,7 +146,9 @@ typedef char check_Quad4[sizeof(Quad4) == 0x10 && __alignof__(Quad4) == 4 ? 1 : 
 typedef char check_QuadP[sizeof(QuadP) == 0x10 && __alignof__(QuadP) == 1 ? 1 : -1];
 typedef char check_U32P[sizeof(U32P) == 4 && __alignof__(U32P) == 1 ? 1 : -1];
 typedef char check_U64P[sizeof(U64P) == 8 && __alignof__(U64P) == 1 ? 1 : -1];
-typedef char check_Rgba4[sizeof(Rgba4) == 4 ? 1 : -1];
+typedef char check_Rgba[sizeof(Rgba) == 4 && __alignof__(Rgba) == 1 ? 1 : -1];
+typedef char check_AlignedRgba[sizeof(AlignedRgba) == 4 && __alignof__(AlignedRgba) == 4 ? 1 : -1];
+typedef char check_BuiltRgba[sizeof(BuiltRgba) == 4 && __alignof__(BuiltRgba) == 4 ? 1 : -1];
 typedef char check_Vec3[sizeof(Vec3) == 0xC ? 1 : -1];
 typedef char check_Vec4U[sizeof(Vec4U) == 0x10 && __alignof__(Vec4U) == 4 ? 1 : -1];
 typedef char check_Mat3U[sizeof(Mat3U) == 0x30 && __alignof__(Mat3U) == 4 ? 1 : -1];

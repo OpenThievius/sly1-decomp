@@ -11,7 +11,7 @@ struct BumpAllocator;
 struct Font;
 struct FontGlyph;
 struct GifWriter;
-struct LayoutRgba;
+struct Rgba;
 struct TextBoxLayout;
 struct TextReader;
 struct Vec4U;
@@ -56,9 +56,9 @@ void RewindTextReader(PalTextReader* self);
 void RewindTextReader(TextReader* self);
 #endif
 #ifdef VERSION_EU
-void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color);
+void SetTextDefaultColor(PalTextReader* self, const Rgba* color);
 #else
-void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
+void SetTextDefaultColor(TextReader* self, const Rgba* color);
 #endif
 s32 ReadTextChar(TextReader* self);
 s32 CountTextChars(TextReader* self);

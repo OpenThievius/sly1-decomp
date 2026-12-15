@@ -188,17 +188,17 @@ static inline void SetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s
 {
     out->Pos(x, y);
     out->Size(w, h);
-    Quad4 colorWords;
-    colorWords.w[0] = color;
-    out->Color(colorWords.w);
+    Rgba layoutColor;
+    layoutColor.word = color;
+    out->Color(&layoutColor);
     out->SetHorizontalAlign(horizontalAlign);
     out->SetVerticalAlign(TEXT_ALIGN_START);
 }
 
 // Blends two colors channel by channel (RoundedLerp), the colors taken by value.
-static inline void LerpColor(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
+static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
 {
-    Rgba4 r;
+    Rgba r;
     r.r = RoundedLerp::Of(a.r, b.r, t);
     r.g = RoundedLerp::Of(a.g, b.g, t);
     r.b = RoundedLerp::Of(a.b, b.b, t);
@@ -484,12 +484,12 @@ f32 g_screenAdjustSavedY = 0;
 
 // Sets up the loading bar: its color and the three colors of the part still to load (by how
 // long the count has stalled), and an idle state.
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2)
+LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* color0, const Rgba* color1, const Rgba* color2)
 {
-    self->barColorWord = *barColor;
-    self->color0Word = *color0;
-    self->color1Word = *color1;
-    self->color2Word = *color2;
+    self->barColor = *barColor;
+    self->color0 = *color0;
+    self->color1 = *color1;
+    self->color2 = *color2;
     self->active = 0;
     self->stalls = 0;
     self->current = 0;
@@ -556,7 +556,7 @@ void DrawLoadProgressBar(LoadProgress* progress)
     WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
                              LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
     // The part still to load turns from color0 to color1 to color2 while the count stalls.
-    BarColor restColor;
+    Rgba restColor;
     if (progress->stalls <= 0) {
         restColor = progress->color0;
     } else if (progress->stalls == 1) {
@@ -1686,9 +1686,9 @@ static inline void PalSetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h
 {
     out->Pos(x, y);
     out->Size(w, h);
-    LayoutRgba tmp;
-    tmp.value = color;
-    out->Color((s32*)&tmp);
+    Rgba layoutColor;
+    layoutColor.word = color;
+    out->Color(&layoutColor);
     out->SetHorizontalAlign((s32)(uptr)lines);
     out->SetVerticalAlign(flag);
     SetTextLayoutVerticalPlacement(out, 0);
@@ -1743,38 +1743,38 @@ void DrawPauseMenu(PauseMenu* self)
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
         {
-            LayoutRgba colorWords;
-            colorWords.value = backColor;
-            layout.Color((s32*)&colorWords);
+            Rgba colorWords;
+            colorWords.word = backColor;
+            layout.Color(&colorWords);
         }
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         SetTextLayoutVerticalPlacement(&layout, 0);
-        Rgba4 savedColor = *(Rgba4*)&self->frame->color;
+        Rgba savedColor = self->frame->color;
         {
-            Rgba4 faded = savedColor;
+            Rgba faded = savedColor;
             faded.a = alpha;
-            *(Rgba4*)&self->frame->color = faded;
+            self->frame->color = faded;
         }
         if (menu->count == 0) {
             FrameStyle* frame = self->frame;
-            Rgba4 waitGray;
+            Rgba waitGray;
             waitGray.r = PAUSE_MENU_WAIT_GRAY;
             waitGray.g = PAUSE_MENU_WAIT_GRAY;
             waitGray.b = PAUSE_MENU_WAIT_GRAY;
             waitGray.a = alpha;
-            Rgba4 pulsed;
-            LerpColor(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
-            *(Rgba4*)&frame->color = pulsed;
+            Rgba pulsed;
+            LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
+            frame->color = pulsed;
         }
         FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-        *(Rgba4*)&self->frame->color = savedColor;
+        self->frame->color = savedColor;
     }
     // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
     // top; the items start under it.
     if (menu->title != -1) {
         TextBoxLayout layout;
-        Rgba4 titleColor;
+        Rgba titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
         PalTextReader reader(menu->title, self->font, 0);
@@ -1783,7 +1783,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.g = PAUSE_MENU_TITLE_GRAY;
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
-        PalSetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
+        PalSetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, titleColor.word, &self->lines, 1);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += self->lines.height;
         PopFontScale(self->font);
@@ -1809,13 +1809,13 @@ void DrawPauseMenu(PauseMenu* self)
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
     }
     for (i = 0; i < menu->count; i++) {
-        Rgba4 itemColor;
+        Rgba itemColor;
         f32 grow;
         f32 width;
         void* label;
         f32 grownHeight;
         if (i == self->cursor) {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
             c.g = PAUSE_MENU_CURSOR_GRAY;
             c.b = (s32)(pulse * 64.0f) + 0x2F;
@@ -1823,7 +1823,7 @@ void DrawPauseMenu(PauseMenu* self)
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
         } else {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_ITEM_GRAY;
             c.g = PAUSE_MENU_ITEM_GRAY;
             c.b = PAUSE_MENU_ITEM_GRAY;
@@ -1848,7 +1848,7 @@ void DrawPauseMenu(PauseMenu* self)
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
-        PalSetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, NULL, 0);
+        PalSetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, itemColor.word, NULL, 0);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
@@ -1860,7 +1860,7 @@ void DrawPauseMenu(PauseMenu* self)
     PopFontScale(self->font);
     // The rule between the title and the choices, across the box, in the menu style's color.
     if (menu->title != -1 && menu->count != 0) {
-        Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
+        Rgba ruleColor = g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
         s32 gsY = ScreenToGs::Y(ruleY);
         DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
@@ -1914,36 +1914,36 @@ void DrawPauseMenu(PauseMenu* self)
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
         {
-            Quad4 colorWords;
-            colorWords.w[0] = backColor;
-            layout.Color(colorWords.w);
+            Rgba colorWords;
+            colorWords.word = backColor;
+            layout.Color(&colorWords);
         }
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
-        Rgba4 savedColor = *(Rgba4*)&self->frame->color;
+        Rgba savedColor = self->frame->color;
         {
-            Rgba4 faded = savedColor;
+            Rgba faded = savedColor;
             faded.a = alpha;
-            *(Rgba4*)&self->frame->color = faded;
+            self->frame->color = faded;
         }
         if (menu->count == 0) {
             FrameStyle* frame = self->frame;
-            Rgba4 waitGray;
+            Rgba waitGray;
             waitGray.r = PAUSE_MENU_WAIT_GRAY;
             waitGray.g = PAUSE_MENU_WAIT_GRAY;
             waitGray.b = PAUSE_MENU_WAIT_GRAY;
             waitGray.a = alpha;
-            Rgba4 pulsed;
-            LerpColor(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
-            *(Rgba4*)&frame->color = pulsed;
+            Rgba pulsed;
+            LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
+            frame->color = pulsed;
         }
         FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-        *(Rgba4*)&self->frame->color = savedColor;
+        self->frame->color = savedColor;
     }
     // The title, centered at the top; the items start under it.
     if (menu->title != NULL) {
         TextBoxLayout layout;
-        Rgba4 titleColor;
+        Rgba titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
         TextReader reader(menu->title, self->font);
@@ -1951,7 +1951,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.g = PAUSE_MENU_TITLE_GRAY;
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
-        SetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, TEXT_ALIGN_CENTER);
+        SetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, titleColor.word, TEXT_ALIGN_CENTER);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += MeasureTextHeight(&reader, 500.0f);
         PopFontScale(self->font);
@@ -1976,13 +1976,13 @@ void DrawPauseMenu(PauseMenu* self)
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
     }
     for (i = 0; i < menu->count; i++) {
-        Rgba4 itemColor;
+        Rgba itemColor;
         f32 grow;
         f32 width;
         char* label;
         f32 grownHeight;
         if (i == self->cursor) {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
             c.g = PAUSE_MENU_CURSOR_GRAY;
             c.b = (s32)(pulse * 64.0f) + 0x2F;
@@ -1990,7 +1990,7 @@ void DrawPauseMenu(PauseMenu* self)
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
         } else {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_ITEM_GRAY;
             c.g = PAUSE_MENU_ITEM_GRAY;
             c.b = PAUSE_MENU_ITEM_GRAY;
@@ -2015,7 +2015,7 @@ void DrawPauseMenu(PauseMenu* self)
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
-        SetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, TEXT_ALIGN_START);
+        SetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, itemColor.word, TEXT_ALIGN_START);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
@@ -2027,7 +2027,7 @@ void DrawPauseMenu(PauseMenu* self)
     PopFontScale(self->font);
     // The rule between the title and the choices, across the box, in the menu style's color.
     if (menu->title != NULL && menu->count != 0) {
-        Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
+        Rgba ruleColor = g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
         s32 gsY = ScreenToGs::Y(ruleY);
         DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);

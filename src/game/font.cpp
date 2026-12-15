@@ -356,7 +356,7 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Gi
                 }
                 atLineStart = 0;
             }
-            penX += self->Draw(penX, penY, *cursor, layout->color.value, writer);
+            penX += self->Draw(penX, penY, *cursor, layout->color.word, writer);
         }
     }
     self->End(clip, writer);
@@ -416,7 +416,7 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
                 }
                 atLineStart = 0;
             }
-            penX += self->Draw(penX, penY, *cursor, layout->color.value, writer);
+            penX += self->Draw(penX, penY, *cursor, layout->color.word, writer);
         }
     }
     self->End(clip, writer);
@@ -673,15 +673,15 @@ void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer
         f32 u2 = (f32)uRight;
         // The four corners, then the top, bottom, left and right edges and the middle, each
         // stretched from the glyph's middle texels
-        DrawFontQuad(this, style->color, x0, y0, x1, y1, u0, v0, u1, v1, writer);
-        DrawFontQuad(this, style->color, x2, y0, x3, y1, u1, v0, u2, v1, writer);
-        DrawFontQuad(this, style->color, x0, y2, x1, y3, u0, v1, u1, v2, writer);
-        DrawFontQuad(this, style->color, x2, y2, x3, y3, u1, v1, u2, v2, writer);
-        DrawFontQuad(this, style->color, x1, y0, x2, y1, u1, v0, u1, v1, writer);
-        DrawFontQuad(this, style->color, x1, y2, x2, y3, u1, v1, u1, v2, writer);
-        DrawFontQuad(this, style->color, x0, y1, x1, y2, u0, v1, u1, v1, writer);
-        DrawFontQuad(this, style->color, x2, y1, x3, y2, u1, v1, u2, v1, writer);
-        DrawFontQuad(this, style->color, x1, y1, x2, y2, u1, v1, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x0, y0, x1, y1, u0, v0, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x2, y0, x3, y1, u1, v0, u2, v1, writer);
+        DrawFontQuad(this, style->color.word, x0, y2, x1, y3, u0, v1, u1, v2, writer);
+        DrawFontQuad(this, style->color.word, x2, y2, x3, y3, u1, v1, u2, v2, writer);
+        DrawFontQuad(this, style->color.word, x1, y0, x2, y1, u1, v0, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x1, y2, x2, y3, u1, v1, u1, v2, writer);
+        DrawFontQuad(this, style->color.word, x0, y1, x1, y2, u0, v1, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x2, y1, x3, y2, u1, v1, u2, v1, writer);
+        DrawFontQuad(this, style->color.word, x1, y1, x2, y2, u1, v1, u1, v1, writer);
         PopFontScale(style->font);
         End(NULL, writer);
     }
@@ -803,10 +803,10 @@ PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(0)
 {
     start = string;
     defaultFont = font;
-    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
-    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
-    *(u32*)&baseColor = TEXT_READER_START_COLOR;
-    *(u32*)&color = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     plain = plainText;
     RewindTextReader(this);
 }
@@ -818,10 +818,10 @@ PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
     kind = 1;
     start = (u8*)string;
     defaultFont = font;
-    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
-    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
-    *(u32*)&baseColor = TEXT_READER_START_COLOR;
-    *(u32*)&color = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     plain = plainText;
     RewindTextReader(this);
 }
@@ -833,10 +833,10 @@ PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(1)
     start = (u8*)GetTextTableEntry(id);
     defaultFont = font;
     plain = plainText;
-    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
-    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
-    *(u32*)&baseColor = TEXT_READER_START_COLOR;
-    *(u32*)&color = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     RewindTextReader(this);
 }
 #else
@@ -846,10 +846,10 @@ TextReader::TextReader(char* string, Font* font)
 {
     start = string;
     defaultFont = font;
-    inlineFontColorBits = TEXT_READER_START_COLOR;
-    defaultColorBits = TEXT_READER_START_COLOR;
-    baseColorBits = TEXT_READER_START_COLOR;
-    colorBits = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     RewindTextReader(this);
 }
 #endif
@@ -883,20 +883,16 @@ void RewindTextReader(TextReader* self)
 // Sets the reader's default color, which color codes in the text go back to, and the current
 // color.
 #ifdef VERSION_EU
-// PAL: the colors are copied as whole words, as the layout's color may be unaligned.
-void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color)
+void SetTextDefaultColor(PalTextReader* self, const Rgba* color)
 {
-    ((U32P*)&self->defaultColor)->v = color->value;
-    *(U32P*)&self->color = *(U32P*)&self->defaultColor;
+    self->defaultColor = *color;
+    self->color = self->defaultColor;
 }
 #else
-void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
+void SetTextDefaultColor(TextReader* self, const Rgba* color)
 {
-    // Copied as whole words: the layout's color may be unaligned
-    s32 word = color->value;
-    ((U32P*)&self->defaultColor)->v = word;
-    word = ((U32P*)&self->defaultColor)->v;
-    ((U32P*)&self->color)->v = word;
+    self->defaultColor = *color;
+    self->color = self->defaultColor;
 }
 #endif
 
@@ -1051,7 +1047,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                     self->inlineFont.sx *= ratio;
                     self->inlineFont.sy *= ratio;
                     self->font = own;
-                    Rgba4 col = self->inlineFontColor;
+                    Rgba col = self->inlineFontColor;
                     col.a = self->color.a;
                     self->color = col;
                 } else {
@@ -1173,7 +1169,7 @@ s32 ReadTextChar(TextReader* self)
                     u8 alpha = self->color.a;
                     self->inlineFont.sx *= ratio;
                     self->inlineFont.sy *= ratio;
-                    Rgba4 color = self->inlineFontColor;
+                    Rgba color = self->inlineFontColor;
                     color.a = alpha;
                     self->color = color;
                     self->fontChanged = changed;
@@ -1438,7 +1434,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             y = box->y + (box->h - textHeight) * 0.5f;
         }
     }
-    LayoutRgba color = box->color;
+    Rgba color = box->color;
     SetTextDefaultColor(self, &color);
     Font* started = NULL;
     s32 alignEnd = TEXT_ALIGN_END;
@@ -1478,7 +1474,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             }
         }
         pending = 0;
-        u32 drawColor = *(u32*)&self->color;
+        u32 drawColor = self->color.word;
         x += self->font->Draw(x, y, ch, drawColor, writer);
     }
     self->font->End(clip, writer);
@@ -1577,7 +1573,7 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     f32 lineWidths[64];
-    LayoutRgba color;
+    Rgba color;
     s32 atLineStart = 1;
     s32 lastLine = 0;
     f32 top;
@@ -1638,7 +1634,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
             self->font->Flush(writer);
             self->fontChanged = 0;
         }
-        left += self->font->Draw(left, top, drawnCh, self->colorBits, writer);
+        left += self->font->Draw(left, top, drawnCh, self->color.word, writer);
     }
     self->font->End(clip, writer);
 }

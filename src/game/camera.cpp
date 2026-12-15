@@ -102,7 +102,7 @@ f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
 // Built at startup by the file's static initializer (ConstructCameraStaticColor and
 // ConstructCameraStaticColorAtStartup).
-ColorWord g_cameraDefaultFogColor(0x80303030);
+BuiltRgba g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraShakeDuration = 0.5f;
 f32 g_cameraShakeAngularFrequency = 50.0f;
@@ -265,7 +265,7 @@ void InitCamera(Camera* self)
     self->fogNear = g_cameraDefaultFogNear;
     self->fogFar = g_cameraDefaultFogFar;
     self->fogStrength = g_cameraDefaultFogStrength;
-    self->fogColor = g_cameraDefaultFogColor.color;
+    self->fogColor = g_cameraDefaultFogColor;
     self->rotationMatrix = g_identityMatrix;
     UpdateCameraProjection(self);
     // The five controllers the camera owns.
@@ -310,7 +310,7 @@ void SetCurrentCameraFogFar(void* object, f32 distance) { SetCameraFogFar(g_came
 void SetCurrentCameraFogStrength(void* object, f32 strength) { SetCameraFogStrength(g_camera, strength); }
 
 // SetCameraFogColor on the current camera.
-void SetCurrentCameraFogColor(void* object, const Rgba4* color) { SetCameraFogColor(g_camera, color); }
+void SetCurrentCameraFogColor(void* object, const Rgba* color) { SetCameraFogColor(g_camera, color); }
 
 // SetCameraDistanceScale on the current camera.
 void SetCurrentCameraDistanceScale(void* object, f32 scale)
@@ -372,7 +372,7 @@ void SetCameraFogStrength(Camera* self, f32 value)
 }
 
 // Sets the camera's fog color and updates the projection.
-void SetCameraFogColor(Camera* self, const Rgba4* value)
+void SetCameraFogColor(Camera* self, const Rgba* value)
 {
     self->fogColor = *value;
     UpdateCameraProjection(self);
