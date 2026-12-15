@@ -21,7 +21,7 @@ struct ChestHuntKeyHolder : Collider {
     AnimationPlayer* activeHandle; // 0x564: the handle SetChestHuntKeyHolderState starts (CreateAnimationPlayerWithoutPresetTargets)
     MemberObject* notifyRecord; // 0x568: the member (class 0x77) or member group (0x78) the load method finds
                             //         (FindOrBuildMemberGroup); SetChestHuntKeyHolderState sends it a message
-    u8 pad56C[0x570 - 0x56C];
+    u8 reserved[0x570 - 0x56C];
 };
 
 typedef char check_ChestHuntKeyHolder[sizeof(ChestHuntKeyHolder) == 0x570 ? 1 : -1];

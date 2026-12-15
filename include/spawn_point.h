@@ -10,11 +10,7 @@
 #define SPAWN_POINT_H
 
 #include "collider.h"
-
-// Eight bytes its copy method keeps across the copy, read as one unaligned doubleword.
-struct __attribute__((packed)) PackedWord8 {
-    u64 v;
-};
+#include "unaligned_word.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
 
@@ -26,7 +22,7 @@ struct SpawnPoint : Collider {
     StateWalker* stateWalker; // 0x560: that walker (CreateStateWalker); SetSpawnPointState moves it to each state's key (g_spawnPointStateKeys)
     BaseObject* anchorChild; // 0x564: the first child of kind 0x7E (the start method)
     union {
-        PackedWord8 keptBytes;  // 0x568: kept across the copy method (CopySpawnPoint)
+        UnalignedDword keptBytes; // 0x568: kept across the copy method (CopySpawnPoint)
         SpawnPoint* listNext; // 0x568: the link in its owner's free and used lists: ChestHuntManager's freeTubes and usedTubes, or the swamp skiff's freeSpawnNodes and usedSpawnNodes
     };
 };

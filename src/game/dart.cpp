@@ -92,7 +92,7 @@ void AddToWorldQueue(Dart* self)
 // (ownWords).
 void CopyDart(Dart* self, Collider* other)
 {
-    PooledKeptPair kept = self->ownWords;
+    UnalignedDword kept = self->ownWords;
     CopyCollider(self, other);
     self->ownWords = kept;
 }

@@ -84,7 +84,7 @@ struct FontBase {
     s32 depth;              // 0x0C: how many scales the stack holds
     FontScale stack[4];     // 0x10: the pushed (x, y) scales
     s32 useTestWord;        // 0x30
-    u8 pad34[4];            // 0x34
+    u8 useTestWordPadding[4];          // 0x34
     u64 testWord;           // 0x38: the GS TEST word drawn with when useTestWord is set (Font::Begin)
     s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry
     f32 sx;                 // 0x44: horizontal scale
@@ -118,7 +118,7 @@ struct Font : FontBase {
     s32 id;                 // 0x50: index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
     ImageRecord* imgA;      // 0x54
     PaletteRecord* imgB;    // 0x58
-    u8 pad5C[4];            // 0x5C
+    u8 imgBPadding[4];         // 0x5C
     u64 texWord;            // 0x60: the GS TEX0 word (bits 30..33 give the texture size)
     s32 imageTagCount;      // 0x68
     u8* imageTagData;       // 0x6C: a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
@@ -128,7 +128,7 @@ struct Font : FontBase {
     s32 glyphCount;         // 0x78
     FontGlyph* glyphs;      // 0x7C
     u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent
-    u8 pad84[4];            // 0x84
+    u8 reserved[4];         // 0x84
 
     Font* Clone(f32 scaleX, f32 scaleY);
     s32 Has(s32 c);

@@ -44,7 +44,7 @@ struct FontHeader {
     u8 id;               // 0x7: the index in g_fonts
     f32 scale;           // 0x8
     u16 glyphCount;      // 0xC
-    u16 padE;
+    u16 reserved;        // 0xE
 };
 
 // The number of fonts the registry holds, one per escape key of the text reader's "&" code.
@@ -886,14 +886,14 @@ void RewindTextReader(TextReader* self)
 // PAL: the colors are copied as whole words, as the layout's color may be unaligned.
 void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color)
 {
-    *(U32P*)&self->defaultColor = *(U32P*)color;
+    ((U32P*)&self->defaultColor)->v = color->value;
     *(U32P*)&self->color = *(U32P*)&self->defaultColor;
 }
 #else
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
 {
     // Copied as whole words: the layout's color may be unaligned
-    s32 word = ((U32P*)color)->v;
+    s32 word = color->value;
     ((U32P*)&self->defaultColor)->v = word;
     word = ((U32P*)&self->defaultColor)->v;
     ((U32P*)&self->color)->v = word;

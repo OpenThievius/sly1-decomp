@@ -97,7 +97,7 @@ struct MpegMessage {
 
 // The kinds that carry nothing (the rest of the record is unused).
 struct MpegSignal : MpegMessage {
-    s32 pad04[7];           // 0x04
+    s32 reserved[7];          // 0x04
 };
 
 struct MpegErrorMessage : MpegMessage {
@@ -159,7 +159,7 @@ struct MpegHandle {
     s32 pictureHeight;      // 0x04: the movie player sizes its GS packets by them
     s32 pictureIndex;       // 0x08: the output picture's number counted from the first one output (0 for
                             // it), cleared by ResetMpegDecoder; StepMovieFrame builds its packets at 0
-    u8 pad0C[0x10 - 0x0C];
+    u8 pictureIndexPadding[0x10 - 0x0C];
     MpegPictureInfo info[2]; // 0x10: the first picture (or field) and the second field
     MpegDecoder* decoder;   // 0x40
 };
@@ -174,7 +174,7 @@ struct MpegPicture {
     s32 height;             // 0x08
     s32 mbWidth;            // 0x0C
     s32 mbHeight;           // 0x10
-    u8 pad14[0x18 - 0x14];
+    u8 mbHeightPadding[0x18 - 0x14];
     s64 pts;                // 0x18
     s64 dts;                // 0x20
     s32 decoded;            // 0x28: cleared when the pictures are released (ReleaseMpegPictures)
@@ -188,7 +188,7 @@ struct MpegPicture {
     s32 centerVertical[3];  // 0x50
     s32 displayWidth;       // 0x5C
     s32 displayHeight;      // 0x60
-    u8 pad64[0x68 - 0x64];
+    u8 reserved[0x68 - 0x64];
 };
 
 // A motion vector: its horizontal and vertical components, in half pixels.
@@ -249,11 +249,11 @@ struct MpegDecoder {
     s32 streamCount;        // 0x048
     IpuDmaState dmaState;   // 0x04C: saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
     s32 runningTimeStamps;  // 0x070: set, a picture without a time stamp gets one from the last (FillPictureOutputInfo); always 0
-    u8 pad74[0x078 - 0x074];
+    u8 runningTimeStampsPadding[0x078 - 0x074];
     s64 frameDuration;      // 0x078: a frame's time in time-stamp units [inference]: FillPictureOutputInfo
                             // makes a missing time stamp lastPts + frameDuration * lastFieldUnits / 2
     s32 lastPts;            // 0x080: -1 when none
-    u8 pad84[0x088 - 0x084];
+    u8 lastPtsPadding[0x088 - 0x084];
     s64 lastFieldUnits;     // 0x088
     s32 halfTickCount;      // 0x090: counts the odd halves FillPictureOutputInfo's time stamps drop;
                             // its parity rounds every other one up [inference]
@@ -271,7 +271,7 @@ struct MpegDecoder {
     s32 outputHeight;       // 0x0E0
     s32 outputMacroblocks;  // 0x0E4
     s32 olderReferenceLost; // 0x0E8: like brokenLink, makes a B picture of an open group drop the older reference; only ever cleared
-    u8 padEC[0x0F0 - 0x0EC];
+    u8 olderReferenceLostPadding[0x0F0 - 0x0EC];
     s64 overridePts;        // 0x0F0: -1 when none
     s32 overridePhase;      // 0x0F8: 0, 1 or 2
     u32 frameBuffer[3];     // 0x0FC: the three frames' addresses
@@ -318,7 +318,7 @@ struct MpegDecoder {
     u32 windowInvalid;      // 0x818: the IPU's setting, as SendIpuCommand last wrote it
     u32 scratchDestination; // 0x81C: the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;       // 0x820
-    u8 pad824[0x828 - 0x824];
+    u8 pictureReadyPadding[0x828 - 0x824];
     s64 pts;                // 0x828: the picture's time stamps, as the callback of kind 5 gave them (-1: none)
     s64 dts;                // 0x830
     s32 window;             // 0x838

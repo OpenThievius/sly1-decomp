@@ -6,10 +6,7 @@
 // DrainRingBuffer (src/game/ring_buffer.cpp) calls the sink through its virtual methods, and
 // src/game/movie_player.cpp defines the two classes derived from it (IopRingSink and IpuDmaSink,
 // include/movie_player.h; their vtables and the Put/ReadsInPlace methods are compiler-generated).
-// One declaration for both files: the compiler's own table is used everywhere, so the call is
-// right with whatever layout the compiler gives it. With GCC 2.95 the entries are {s16 delta;
-// s16 index; fn}, entry 0 being {offset-to-top, rtti} = {0, 0, 0}, and the virtual call adds
-// the entry's delta to the sink.
+// Both files share this one declaration, so a call through it reaches either class's method.
 #ifndef STREAM_SINK_H
 #define STREAM_SINK_H
 

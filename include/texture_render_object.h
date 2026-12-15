@@ -16,7 +16,7 @@ struct TextureRenderObject : PlacedObject {
                             // (DetachPacketBufferCopy); DrawPlacedObjectParts sends it
     s32 secondPacketQwc;    // 0x2DC: the size in quadwords of secondPacket
     u8* secondPacket;       // 0x2E0: the same for the second packet
-    u8 pad2E4[0x2F0 - 0x2E4];
+    u8 reserved[0x2F0 - 0x2E4];
 };
 
 typedef char check_TextureRenderObject[sizeof(TextureRenderObject) == 0x2F0 ? 1 : -1];

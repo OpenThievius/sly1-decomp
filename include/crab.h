@@ -42,7 +42,7 @@ struct Crab : Collider {
                             //        (FindOrBuildMemberGroup, the load method); HandleCrabHit sends it a message
     union {
         Crab* nextActive;  // 0x5B0: the link of the controller's active list
-        PackedWord8 keptBytes;     // 0x5B0: kept across the copy method (CopyCrab)
+        UnalignedDword keptBytes;  // 0x5B0: kept across the copy method (CopyCrab)
     };
     u8 pad5B8[0x5C0 - 0x5B8];
 };
