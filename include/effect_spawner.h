@@ -82,15 +82,15 @@ struct SpawnLink {
 struct __attribute__((aligned(16))) SpawnTail {
     s32 effectKind;         // 0x00 (0x1B0)
     s32 trailKind;          // 0x04 (0x1B4)
-    s32 f08;                // 0x08
-    s32 f0C;                // 0x0C
+    s32 pad08;              // 0x08
+    s32 pad0C;              // 0x0C
     union {
         f32 curve0;         // 0x10 (0x1C0): the effects' size curve (effectSizeCurve): k0, replaced by the scale
         u32 curve0Bits;
     };
     f32 curve1;             // 0x14 (0x1C4): k1
     s32 curve2;             // 0x18 (0x1C8): k2
-    s32 f1C;                // 0x1C
+    s32 pad1C;              // 0x1C
     union {
         f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
         u32 scaleMinBits;
@@ -101,8 +101,8 @@ struct __attribute__((aligned(16))) SpawnTail {
     Collider* collider;     // 0x30 (0x1E0): the collider each effect is tested against (found[2], Effect::target);
                             //       the splash burst gives its liquid volume (SpawnSurfaceContactEffects)
     s32 ownerExclusive;     // 0x34 (0x1E4): AcquireEffectOwner's exclusive (0: the shared owner, no collisions)
-    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0 (its bits)
-    s32 f3C;                // 0x3C
+    s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0
+    s32 pad3C;              // 0x3C
 };
 
 // The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).

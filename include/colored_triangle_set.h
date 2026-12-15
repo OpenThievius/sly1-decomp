@@ -11,11 +11,15 @@
 
 #include "base_object.h"
 #include "rounded_lerp.h"
+#include "asm_functions.h"
 
 struct BufferedStream;
 
-// A point: x and the negated y from the stream, w 1.
-struct TrianglePoint { f32 x; f32 y; f32 z; f32 w; };
+// A point: x and the negated y from the stream, w 1; v is the whole quadword the transform takes.
+union TrianglePoint {
+    struct { f32 x; f32 y; f32 z; f32 w; };
+    u128 v;
+};
 
 // Three indices.
 struct TriangleIndices { s32 a; s32 b; s32 c; };
@@ -23,6 +27,9 @@ struct TriangleIndices { s32 a; s32 b; s32 c; };
 // A color, R G B A.
 struct TriangleColor {
     u8 c[4];
+    // The color packed in one word, as the GS takes it.
+    u32 Rgba() const { return *(const u32*)this; }
+    void SetRgba(u32 rgba) { *(u32*)this = rgba; }
     // Sets this color to `from` moved toward `to` by amount (DrawColoredTriangles' list 0).
     void Blend(const TriangleColor& from, const TriangleColor& to, f32 amount)
     {
@@ -46,15 +53,9 @@ struct ColoredTriangleSet : BaseObject {
     s32 pointCount;         // 0x34: the number of points
     TrianglePoint* points;  // 0x38: the points
     u8 pad3C[0x40 - 0x3C];
-    f32 minX;               // 0x40
-    f32 minY;               // 0x44
-    u8 pad48[0x4C - 0x48];
-    f32 minW;               // 0x4C: 1.0: the w of the low corner (minX, minY, -, minW), as each point's
-    f32 maxX;               // 0x50
-    f32 maxY;               // 0x54
-    u8 pad58[0x5C - 0x58];
-    f32 maxW;               // 0x5C: 1.0: the w of the high corner
-    f32 width;              // 0x60: maxX - minX
+    TrianglePoint boundsMin; // 0x40: the low corner, w 1.0 as each point's
+    TrianglePoint boundsMax; // 0x50: the high corner, w 1.0
+    f32 width;              // 0x60: boundsMax.x - boundsMin.x
     TriangleList lists[5];  // 0x64
 };
 

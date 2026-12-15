@@ -22,6 +22,15 @@ typedef struct CommonInfo {
     s32 pad14[3];
 } CommonInfo;
 
+/* A common record as it starts in the table: its length, its id, the version byte and the
+ * augmentation string. */
+typedef struct CommonRecord {
+    u32 length;
+    s32 id;
+    u8 version;
+    char augmentation[1];
+} CommonRecord;
+
 /* A frame's unwind state as the caller gets it, 0x2F0 bytes: how the frame's address is
  * computed, and for each register how it was saved and where. throw.c reads the same record as
  * its UnwindFrame, with its own field types. */
@@ -53,12 +62,10 @@ typedef struct FrameList {
     s32 hi;
 } FrameList;
 
-/* A record's length word, which its length does not count, and where a common record's
- * augmentation string starts (after the length, the id and the version byte). */
+/* A record's length word, which its length does not count. */
 #define FRAME_LENGTH_SIZE 4
 /* The end of SplitOutOfOrderFrames' chain of records. */
 #define FRAME_CHAIN_END 0xFFFFFFFFu
-#define COMMON_AUGMENTATION_OFFSET 9
 
 /* How UnwindState.how says a register was saved: unchanged, at an offset from the frame
  * address, in another register. */
@@ -396,11 +403,11 @@ FrameDesc* FindFrameDescription(void* pc)
  * augmentation. */
 u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info)
 {
-    CommonInfo* common = (CommonInfo*)((char*)&desc->commonDelta - desc->commonDelta);
+    CommonRecord* common = (CommonRecord*)((char*)&desc->commonDelta - desc->commonDelta);
     u8* cursor;
     u32 len;
 
-    info->augmentation = (char*)common + COMMON_AUGMENTATION_OFFSET;
+    info->augmentation = common->augmentation;
     if (CompareStrings(info->augmentation, "") != 0 &&
         CompareStrings(info->augmentation, "eh") != 0 &&
         info->augmentation[0] != 'z') {
@@ -587,7 +594,7 @@ UnwindState* FindFrameUnwindState(void* target, UnwindState* out)
     work.state.handlerData = info.handlerData;
 
     {
-        FrameDesc* common = (FrameDesc*)((char*)&desc->commonDelta - desc->commonDelta);
+        CommonRecord* common = (CommonRecord*)((char*)&desc->commonDelta - desc->commonDelta);
         end = (u8*)common + common->length + FRAME_LENGTH_SIZE;
     }
     /* The common record's initial instructions, then the description's own up to the target

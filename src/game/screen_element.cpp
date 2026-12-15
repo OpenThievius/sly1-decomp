@@ -2162,7 +2162,7 @@ void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P textColor;
     LayoutBuilder layout;
-    S32P color;
+    PackedColor color;
     f32 fade;
     f32 dropY;
     f32 textScale;
@@ -2192,8 +2192,8 @@ void DrawMessageElement(CopiedTextCaption* self)
     s32 colorBits = textColor.v;
     layout.Pos(self->shownX, self->shownY + dropY);
     layout.Size(width, height);
-    color.v = colorBits;
-    layout.Color(&color.v);
+    color.word.v = colorBits;
+    layout.Color(&color.word.v);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     layout.SetVerticalPlacement(0);
@@ -2206,15 +2206,15 @@ void DrawMessageElement(CopiedTextCaption* self)
         if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == 2) {
             barFade = 1.0f;
         }
-        ((u8*)&color)[0] = 0;
-        ((u8*)&color)[1] = 0;
-        ((u8*)&color)[2] = 0;
-        ColorAlpha(&color) = (u8)(barFade * 64.0f);
+        color.bytes.c[0] = 0;
+        color.bytes.c[1] = 0;
+        color.bytes.c[2] = 0;
+        color.bytes.c[3] = (u8)(barFade * 64.0f);
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-        AddGifRgbaEntry(gs, color.v);
+        AddGifRgbaEntry(gs, color.word.v);
         AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
         AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
@@ -2229,7 +2229,7 @@ void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P textColor;
     LayoutBuilder layout;
-    S32P color;
+    PackedColor color;
     f32 fade;
     f32 dropY;
     f32 width;
@@ -2259,8 +2259,8 @@ void DrawMessageElement(CopiedTextCaption* self)
     height = self->h;
     layout.Pos(self->shownX, self->shownY + dropY);
     layout.Size(width, height);
-    color.v = colorBits;
-    layout.Color(&color.v);
+    color.word.v = colorBits;
+    layout.Color(&color.word.v);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
@@ -2272,15 +2272,15 @@ void DrawMessageElement(CopiedTextCaption* self)
             barFade = 1.0f;
         }
         // black, half opaque (64 of the GS's 128) at full fade
-        ((u8*)&color)[0] = 0;
-        ((u8*)&color)[1] = 0;
-        ((u8*)&color)[2] = 0;
-        ColorAlpha(&color) = (u8)(s32)(barFade * 64.0f);
+        color.bytes.c[0] = 0;
+        color.bytes.c[1] = 0;
+        color.bytes.c[2] = 0;
+        color.bytes.c[3] = (u8)(s32)(barFade * 64.0f);
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
         AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-        AddGifRgbaEntry(gs, (u32)color.v);
+        AddGifRgbaEntry(gs, (u32)color.word.v);
         AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
         AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
@@ -2596,13 +2596,13 @@ void SetElementModeRebuildingText(PromptElement* self, s32 mode)
 void RebuildPromptWideText(PromptElement* self)
 {
     u16 text[256];
-    Rgba4 c;
+    RgbaBytes c;
     if (self->controllerConnected != 0) {
-        c.r = 0x6F;
-        c.g = 0x6F;
-        c.b = 0x6F;
-        c.a = 0xFF;
-        *(Rgba4*)&self->rgba = c;
+        c.c[0] = 0x6F;
+        c.c[1] = 0x6F;
+        c.c[2] = 0x6F;
+        c.c[3] = 0xFF;
+        self->rgba = c;
         CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
         AppendStringToWide(text, (const u8*)"\n");
         AppendWideString(text, (u16*)GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
@@ -2611,11 +2611,11 @@ void RebuildPromptWideText(PromptElement* self)
             AppendWideString(text, (u16*)GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
         }
     } else {
-        c.r = 0x6F;
-        c.g = 0x1F;
-        c.b = 0x1F;
-        c.a = 0xFF;
-        *(Rgba4*)&self->rgba = c;
+        c.c[0] = 0x6F;
+        c.c[1] = 0x1F;
+        c.c[2] = 0x1F;
+        c.c[3] = 0xFF;
+        self->rgba = c;
         CopyWideString(text, (const u16*)GetTextTableEntry(PAL_TEXT_NO_CONTROLLER));
     }
     self->vt->setText(self, (const char*)text);
@@ -2734,10 +2734,10 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
     u16 glyph[2];
     SetupScreenElementText(self);
     self->font = GetFontById(FONT_ID_COUNTER);
-    if ((u8*)self == (u8*)&g_mzRubyResponseGlyphElement) {
+    if (self == &g_mzRubyResponseGlyphElement) {
         glyph[1] = 0;
         glyph[0] = MZ_RUBY_RESPONSE_GLYPH;
-    } else if ((u8*)self == (u8*)&g_mzRubyCallGlyphElement) {
+    } else if (self == &g_mzRubyCallGlyphElement) {
         glyph[1] = 0;
         glyph[0] = MZ_RUBY_CALL_GLYPH;
     }

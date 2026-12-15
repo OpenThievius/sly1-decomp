@@ -24,14 +24,6 @@
 #include "functions/switched_collider.h"
 #include "rounded_lerp.h"
 
-typedef int Quad128 __attribute__((mode(TI)));
-
-// A point as one 128-bit value (what TransformVector4 takes and gives) and as its four floats.
-union Quad128Floats {
-    Quad128 v;
-    f32 f[4];
-};
-
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
 
 // The triangles draw whatever the depth (the alpha test always fails but still writes the
@@ -116,13 +108,13 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
         self->points[i].y = -ReadBufferedFloat(reader);
         self->points[i].w = 1.0f;
     }
-    self->minX = ReadBufferedFloat(reader);
-    self->minY = ReadBufferedFloat(reader);
-    self->minW = 1.0f;
-    self->maxX = ReadBufferedFloat(reader);
-    self->maxY = ReadBufferedFloat(reader);
-    self->width = self->maxX - self->minX;
-    self->maxW = 1.0f;
+    self->boundsMin.x = ReadBufferedFloat(reader);
+    self->boundsMin.y = ReadBufferedFloat(reader);
+    self->boundsMin.w = 1.0f;
+    self->boundsMax.x = ReadBufferedFloat(reader);
+    self->boundsMax.y = ReadBufferedFloat(reader);
+    self->width = self->boundsMax.x - self->boundsMin.x;
+    self->boundsMax.w = 1.0f;
     // Five lists of triangles, each with its color from the animated record (halved to GS
     // brightness) or gray.
     for (listIndex = 0; listIndex < 5; listIndex++) {
@@ -135,7 +127,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
             }
         } else {
             TriangleColor gray;
-            *(u32*)&gray = TRIANGLE_COLOR_GRAY;
+            gray.SetRgba(TRIANGLE_COLOR_GRAY);
             list->col = gray;
         }
         list->count = ReadBufferedU16(reader);
@@ -171,16 +163,16 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
             color = *(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
             color.c[3] = (u8)(s32)((f32)color.c[3] * alpha);
-            AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
+            AddGifRgbaEntry(&g_gsPacketWriter, color.Rgba());
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.c[3]), 1, GIF_REG_XYZF2);
             for (i = 0; i < list->count; i++) {
-                u32* corner = (u32*)&list->triangles[i];
+                s32* corner = &list->triangles[i].a;
                 s32 j;
                 for (j = 2; j >= 0; j--) {
-                    Quad128Floats point, projected;
-                    point.v = *(Quad128*)&self->points[*corner++];
+                    TrianglePoint point, projected;
+                    point.v = self->points[*corner++].v;
                     projected.v = TransformVector4(matrix, point.v);
-                    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
+                    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
                 }
             }
         }
@@ -241,17 +233,17 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             if (list->count > 0) {
                 s32 i;
                 BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-                AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&col);
+                AddGifRgbaEntry(&g_gsPacketWriter, col.Rgba());
                 BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, col.c[3]), 1, GIF_REG_XYZF2);
                 for (i = 0; i < list->count; i++) {
-                    u32* corner = (u32*)&list->triangles[i];
+                    s32* corner = &list->triangles[i].a;
                     s32 j;
                     for (j = 2; j >= 0; j--, corner++) {
-                        Quad128Floats point, projected;
-                        point.v = *(Quad128*)&self->points[*corner];
+                        TrianglePoint point, projected;
+                        point.v = self->points[*corner].v;
                         projected.v = TransformVector4(matrix, point.v);
-                        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
-                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < SCREEN_HEIGHT;
+                        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
+                        visible = visible || 0.0f < projected.x || projected.x < SCREEN_WIDTH || 0.0f < projected.y || projected.y < SCREEN_HEIGHT;
                     }
                 }
             }
@@ -259,32 +251,32 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         // Fill the screen around the shape's bounds with list 0's color (a strip joining the screen
         // corners to the bound corners), and at the very end fade a quad over the bounds too.
         if (visible) {
-            Quad128Floats boundsMin, boundsMax;
+            TrianglePoint boundsMin, boundsMax;
             f32 remaining;
-            boundsMin.v = TransformVector4(matrix, *(Quad128*)&self->minX);
-            boundsMax.v = TransformVector4(matrix, *(Quad128*)&self->maxX);
+            boundsMin.v = TransformVector4(matrix, self->boundsMin.v);
+            boundsMax.v = TransformVector4(matrix, self->boundsMax.v);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.c[3]), 0xB, FRAME_STRIP_REGISTERS);
-            AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&base);
+            AddGifRgbaEntry(&g_gsPacketWriter, base.Rgba());
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(0.0f), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMin.y), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMax.y), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMax.y), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
             remaining = 1.0f - progress;
             if (remaining <= 0.1f) {
                 TriangleColor fade = base;
                 fade.c[3] = (s32)((f32)fade.c[3] * (1.0f - remaining * 10.0f));
                 BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
-                AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&fade);
-                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
-                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
-                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
-                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
+                AddGifRgbaEntry(&g_gsPacketWriter, fade.Rgba());
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMin.y), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMax.y), 0, 0);
+                AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMax.y), 0, 0);
             }
         }
     }

@@ -901,7 +901,7 @@ void InitCoinPickup(CoinPickup* self)
 {
     InitPickup(self);
     self->collisionRadius = 45.0f;
-    self->f344 = 250.0f;
+    self->maxBounceSpeed = 250.0f;
     self->minBounceSpeed = self->touchRadius = 50.0f;
     self->slideRetention = 0.6f;
     self->bounceRetention = 0.75f;
@@ -1073,12 +1073,12 @@ void InitLuckyCharmPickup(LuckyCharmPickup* self)
 {
     InitPickup(self);
     f32 radius = 60.0f;
-    f32 f344Value = 300.0f;
+    f32 maxBounceSpeed = 300.0f;
     f32 slideRetention = 0.75f;
     f32 bounceRetention = 0.5f;
     f32 glintChance = 0.35f;
     self->glintChance = glintChance;
-    self->f344 = f344Value;
+    self->maxBounceSpeed = maxBounceSpeed;
     self->slideRetention = slideRetention;
     self->bounceRetention = bounceRetention;
     self->collisionRadius = radius;
@@ -1105,7 +1105,7 @@ void InitTreasureKey(TreasureKey* self)
 {
     InitPickup(self);
     self->touchRadius = self->collisionRadius = 35.0f;
-    self->f344 = 500.0f;
+    self->maxBounceSpeed = 500.0f;
     self->minBounceSpeed = 250.0f;
     self->bounceRetention = self->slideRetention = 0.6f;
     self->glintChance = 0.75f;
@@ -1161,7 +1161,7 @@ void InitSprintHourglass(SprintHourglass* self)
     InitPickup(self);
     self->collisionRadius = 60.0f;
     self->touchRadius = 60.0f;
-    self->f344 = 500.0f;
+    self->maxBounceSpeed = 500.0f;
     self->slideRetention = 0.6f;
     self->minBounceSpeed = 250.0f;
     self->bounceRetention = 0.6f;
@@ -1343,7 +1343,7 @@ void InitExtraLifePickup(ExtraLifePickup* self)
 {
     InitPickup(self);
     self->collisionRadius = 45.0f;
-    self->f344 = 250.0f;
+    self->maxBounceSpeed = 250.0f;
     self->minBounceSpeed = self->touchRadius = 50.0f;
     self->slideRetention = 0.05f;
     self->bounceRetention = 0.5f;

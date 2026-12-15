@@ -10,7 +10,7 @@
 #include "common.h"
 
 struct ThreadParams {
-    s32 f00;                // 0x00: never set (0 from the clear, where there is one); only the kernel reads the record
+    s32 status;             // 0x00: never set (0 from the clear, where there is one); only the kernel reads the record
     void (*entry)();        // 0x04: the thread's function
     u8* stack;              // 0x08: its stack
     s32 stackSize;          // 0x0C

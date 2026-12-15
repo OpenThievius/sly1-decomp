@@ -19,8 +19,8 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 f14; /* 0x14, 0x18: cleared by ResetPadModule; nothing reads them */
-    s32 f18;
+    s32 reserved14; /* 0x14, 0x18: cleared by ResetPadModule; nothing reads them */
+    s32 reserved18;
 } PadSlot;
 
 /* One of the two frames of a slot's buffer, 0x80 bytes, which the IOP's pad module writes: the
@@ -37,7 +37,7 @@ typedef struct PadFrame {
     u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
     u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
     u8 maskLevel;             /* 2 and more: the button mask is known */
-    u8 f67;                   /* cleared by OpenPadPort before the module writes the frame; never read */
+    u8 buttonDataReady;       /* cleared by OpenPadPort before the module writes the frame; never read */
     u8 modeCount;             /* the entries of modeIds */
     u8 currentMode;           /* the index of the mode the controller is in */
     u8 actuatorCount;         /* the entries of actuators */
@@ -111,8 +111,8 @@ typedef struct PadModeRequest {
     s32 command;
     s32 port;
     s32 slot;
-    s32 firstWord;
-    s32 secondWord;
+    s32 mode;
+    s32 lock;
     s32 result;
 } PadModeRequest;
 
@@ -167,7 +167,7 @@ s32 SendPadDma(s32 port, s32 slot)
 {
     IopDmaTransfer transfers[16];
     u32* dma = g_padSlots[port][slot].dma;
-    u8* dst;
+    u32* dst;
     s32 id;
     u32 count;
 
@@ -179,7 +179,7 @@ s32 SendPadDma(s32 port, s32 slot)
     }
     /* Bump the count and send to the half of the IOP buffer it selects. */
     count = dma[PAD_DMA_COUNT] + 1;
-    dst = (u8*)g_padSlots[port][slot].iopBuffer + ((count & 1) << 5);
+    dst = g_padSlots[port][slot].iopBuffer + (count & 1) * PAD_DMA_WORDS;
     dma[PAD_DMA_COUNT] = count;
     RefreshPadFrames(dma, dma + PAD_DMA_WORDS);
     transfers[0].dst = (s32)dst;
@@ -244,11 +244,11 @@ s32 ResetPadModule(s32 mode)
 
     for (i = 0; i < 4; i++) {
         g_padSlots[0][i].open = 0;
-        g_padSlots[0][i].f18 = 0;
-        g_padSlots[0][i].f14 = 0;
+        g_padSlots[0][i].reserved18 = 0;
+        g_padSlots[0][i].reserved14 = 0;
         g_padSlots[1][i].open = 0;
-        g_padSlots[1][i].f18 = 0;
-        g_padSlots[1][i].f14 = 0;
+        g_padSlots[1][i].reserved18 = 0;
+        g_padSlots[1][i].reserved14 = 0;
     }
     ((PadRequest*)g_padRequest)->command = PAD_COMMAND_RESET;
     ((PadRequest*)g_padRequest)->buffer = NULL;
@@ -282,7 +282,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
         frame->count = 0;
         frame->state = PAD_SLOT_STATE_EXECCMD;
         frame->requestState = PAD_REQUEST_BUSY;
-        frame->f67 = 0;
+        frame->buttonDataReady = 0;
         FillMemory(frame, 0xFF, sizeof(frame->report));
         frame->size = 0;
         frame++;
@@ -437,15 +437,15 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
     return 0;
 }
 
-/* Asks the module to put a slot's controller in a mode (the first word the mode: PadMainMode in
+/* Asks the module to put a slot's controller in a mode (mode: a PadMainMode of
  * pad_library.h) and marks the request running when sent (UpdatePadConnection calls it). */
-s32 SendPadSetModeCommand(s32 port, s32 slot, s32 firstWord, s32 secondWord)
+s32 SendPadSetModeCommand(s32 port, s32 slot, s32 mode, s32 lock)
 {
     PadModeRequest* request = (PadModeRequest*)g_padRequest;
     s32 result;
 
-    request->firstWord = firstWord;
-    request->secondWord = secondWord;
+    request->mode = mode;
+    request->lock = lock;
     request->command = PAD_COMMAND_SET_MODE;
     request->port = port;
     request->slot = slot;
