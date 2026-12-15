@@ -21,8 +21,8 @@
 // one pixel at a time is several times too slow for the movies to keep up. The EE's multimedia
 // instructions work on a row of 8 or 16 pixels at once, and C cannot express them, so each one
 // used here is a static inline helper of one instruction (FunnelShift, two: the shift amount and
-// the shift; FunnelShiftBoth, three) on u128 values, which the compiler keeps in its 128-bit
-// registers. Loads and stores of 16 bytes are plain C on u128, which the compiler makes lq and sq.
+// the shift; FunnelShiftBoth, three) on u128 values, each a whole row in one 128-bit value.
+// Loads and stores of 16 bytes are plain C on u128, one quadword each.
 //
 // For speed (none of it changes a result): a routine that shifts every row by one amount sets
 // the shift once (SetShift); the chroma pairs take the pixels to the right from the shifted row
@@ -940,8 +940,8 @@ static __inline__ u128 ClampRow(u128 lo, u128 hi, u128 max)
 
 // Writes a predicted macroblock plus its decoded residual to the picture: each pair of halfwords
 // summed in 16 bits and clamped to 0..255 as signed halfwords. Four rows a pass, all read before
-// any is written (the compiler cannot move a load above a store that may write the same bytes),
-// so that some rows' arithmetic runs while others' loads complete.
+// any is written (a store may write the bytes a later load reads), so that some rows' arithmetic
+// runs while others' loads complete.
 void AddAndClampMacroblock(u8* destination, const u8* prediction, const u8* residual)
 {
     u128 max = ShiftRightH8(AllBits());     // 255 in each halfword

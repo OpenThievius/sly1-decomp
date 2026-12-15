@@ -57,7 +57,7 @@ struct RemoteCallPacket {
     s32 recvBytes;
     s32 wantsReply;
     s32 serverRecord;
-    s32 pad38[2];           // 0x38: never written; 0 in every request sent, the pool being .bss
+    s32 reserved[2];        // 0x38: never written; 0 in every request sent, the pool being .bss
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
@@ -75,7 +75,7 @@ struct IopCallPacket {
     s32 iopAddrOrRecord;    // 0x24: a call's IOP address for the data; a lookup reply's record
     s32 countOrCallAddr;    // 0x28: a call's byte count; a lookup reply's call address
     s32 replyWord;          // 0x2C: a lookup reply's copy of the record's replyWord
-    s32 pad30[4];           // 0x30: never written or read here; 0 in every reply sent
+    s32 reserved[4];        // 0x30: never written or read here; 0 in every reply sent
 };
 
 struct ServiceGroup;
@@ -89,12 +89,12 @@ struct ServiceGroup;
 // copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
     u32 key;                // 0x00: the service id a lookup asks for (FindRemoteService)
-    s32 pad04;              // 0x04: never written or read here
+    s32 reserved1;          // 0x04: never written or read here
     s32 callAddr;           // 0x08: where the IOP sends a call's data (the lookup reply's call address)
     s32 sendBytes;          // 0x0C: the queued call's byte count of that data
-    s32 pad10;              // 0x10: never written or read here
+    s32 reserved2;          // 0x10: never written or read here
     s32 replyWord;          // 0x14: sent as a lookup reply's third word (IopCallPacket::replyWord)
-    s32 pad18;              // 0x18: never written or read here
+    s32 reserved3;          // 0x18: never written or read here
     s32 client;             // 0x1C: the queued call's client
     s32 senderPacket;       // 0x20: the queued call's self word, the sender's packet
     s32 cmd;                // 0x24: the queued call's command
@@ -135,7 +135,7 @@ struct RemoteCallState {
     s32 thirdPoolCount;
     s32 replyCursor;
     ServiceGroup* serviceGroups;
-    u8 pad2C[0x40 - 0x2C];  // 0x2C
+    u8 reserved[0x40 - 0x2C]; // 0x2C
 };
 
 // The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the service

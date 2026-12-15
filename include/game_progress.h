@@ -166,7 +166,7 @@ struct GameProgress {
 // the count. g_sprintSpeedUpCounter is one, its count the exponent of the sprint timer's rate: alarms
 // add one as they start sounding and take it off when disabled (SetAlarmState, placed_object.cpp).
 struct Counter {
-    u8 pad00[4];
+    u8 reserved[4];         // 0x00
     s32 count;              // 0x04
 };
 

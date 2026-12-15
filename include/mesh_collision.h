@@ -45,7 +45,7 @@ struct MeshHit {
     Vec4 secondAxis;        // 0x30
     f32 entryTime;          // 0x40
     f32 exitTime;           // 0x44
-    u8 pad48[0x50 - 0x48];
+    u8 reserved[0x50 - 0x48];
     MeshFace* entryFace;    // 0x50: the face crossed at the entry (CollectTreeNodeSpans; AddSweptPartMeshContact pushes along its plane); CreateMeshPairContacts's faces either side of the hit
     MeshFace* exitFace;     // 0x54: the face crossed at the exit
     MeshEdge* edge;         // 0x58
