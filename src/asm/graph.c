@@ -34,8 +34,8 @@ typedef unsigned int u128 __attribute__((mode(TI)));
 
 /* Inline assembly for what C cannot express: the COP2 control-register moves (cfc2/ctc2) and
  * the two synchronizing instructions. The .ni forms neither wait for nor stall on a VU0
- * microprogram. Each is volatile with a memory clobber, so the compiler keeps it in
- * order with the hardware-register accesses around it.
+ * microprogram. Each is volatile with a memory clobber, which keeps it in order
+ * with the hardware-register accesses around it.
  *
  * No nop follows a cfc2 or the last ctc2: a cfc2's result may be used by the next
  * instruction, and the VIF1 codes sent after the last ctc2 start no VU1 program, so the D bits

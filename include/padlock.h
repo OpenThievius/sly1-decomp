@@ -17,7 +17,6 @@ struct Padlock : PlacedObject {
     StateWalker* walker;    // 0x2D4: its state walker (StartKeyLock)
     PlacedObject* keyTarget; // 0x2D8: the object of link id 0x22D (g_padlockStartLinks): where the
                             //        key scene's key effects fly to and from (HandlePlayerNotification)
-    u8 pad2DC[0x2E0 - 0x2DC];
 };
 
 typedef char check_Padlock[sizeof(Padlock) == 0x2E0 ? 1 : -1];

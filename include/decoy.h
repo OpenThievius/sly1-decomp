@@ -21,7 +21,6 @@ struct Decoy : Collider {
     s32 hitsLeft;           // 0x550: the hits it takes before it goes away; TakeDecoyHit counts it down
     BodyContact* contacts;  // 0x554: a chain of pooled contacts (FreePooledContactChain): what touched it this frame
     MemberObject* spentListener; // 0x558: link 0x152; sent an empty message when the decoy goes away (TakeDecoyHit)
-    u8 pad55C[0x560 - 0x55C];
 };
 
 typedef char check_Decoy[sizeof(Decoy) == 0x560 ? 1 : -1];

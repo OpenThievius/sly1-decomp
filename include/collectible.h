@@ -41,7 +41,6 @@ typedef char check_Collectible[sizeof(Collectible) == 0x5A0 ? 1 : -1];
 
 struct PersistentCollectible : Collectible {
     s32 flagIndex;          // 0x5A0: its bit in the flag table g_flagTable (InitPersistentCollectible, TakeFlagTableIndex): set when it is collected, after which it reads as detached
-    u8 pad5A4[0x5B0 - 0x5A4];
 };
 
 typedef char check_PersistentCollectible[sizeof(PersistentCollectible) == 0x5B0 ? 1 : -1];

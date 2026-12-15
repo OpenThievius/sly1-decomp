@@ -71,7 +71,7 @@ struct PacketHeader
 // What DemultiplexPacks keeps of the pack and the packet it is on.
 struct DemuxRecord {
     PackHeaderInfo pack;    // 0x00
-    u8 pad10[0x18 - 0x10];
+    u8 reserved[8];         // 0x10
     PacketHeader packet;    // 0x18
 };
 

@@ -33,10 +33,8 @@ struct ThrownException {
     void (*cleanup)(void*, s32); // 0x10: destroys the thrown object
     s32 caught;             // 0x14: 1 while a handler runs (BeginCatchHandler), 0 before and after
     ThrownException* next;  // 0x18: the next record in the chain
-    u8 pad1C[4];
     s64 refs;               // 0x20: the handlers that hold the record
     void* value;            // 0x28: the thrown value
-    u8 pad2C[4];
 };
 
 // ExceptionRecordHeader::kind and HandlerSpanTable::kind of an exception this runtime threw

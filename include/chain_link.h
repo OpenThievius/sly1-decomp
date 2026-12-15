@@ -27,7 +27,6 @@ struct ChainStep {
                             //       the last): SimulateChain turns the link so that it points along its segment
     f32 length;             // 0x30: the length of the segment from the link above (its offset's length)
     PlacedObject* node;     // 0x34: the link's object
-    u8 pad38[8];
 };
 
 struct ChainLink : PlacedObject {
@@ -41,15 +40,12 @@ struct ChainLink : PlacedObject {
     f32 relDrag;            // 0x2E8: the same for the velocity relative to the step before
     f32 maxBend;            // 0x2EC: the angle a step may bend from the one before
     s32 iterations;         // 0x2F0: the substeps SimulateChain divides the frame into
-    u8 pad2F4[0x300 - 0x2F4];
     Vec4 gravity;           // 0x300: added to every free step's velocity each frame
     s32 headSwings;         // 0x310: nonzero, the head's own segment swings too (steps from 1; its rest direction is the
                             //        head's rotation in its parent's frame) and a chain of one link is kept; zero, the
                             //        first segment follows the head (steps from 2) [inference]
-    u8 pad314[0x320 - 0x314];
     Vec4 tipOffset;         // 0x320: where the last link's segment ends, in its frame (InitChainLink: g_chainLinkDefaultTipOffset, 100 along x)
     s32 frameStamp;         // 0x330: the frame count of the last update (SimulateChain)
-    u8 pad334[0x340 - 0x334];
 };
 
 typedef char check_ChainLink[sizeof(ChainLink) == 0x340 ? 1 : -1];

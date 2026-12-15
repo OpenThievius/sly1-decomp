@@ -83,12 +83,10 @@ struct WarpPage : PlacedObject {
                             // pages need these ids), else GameProgress::episodeIndex
     WarpEntry entries[WARP_ENTRY_COUNT]; // 0x2F8
     s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)
-    u8 pad538[0x540 - 0x538];
     Vec4 smoothPoint;       // 0x540: the marker's point, eased towards targetPoint
     Vec4 targetPoint;       // 0x550: the selected entry's first anchor in the page's frame
     s32 warpChosen;         // 0x560: set once the player has confirmed a warp
     PlayingSound* sound;    // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
-    u8 pad568[0x570 - 0x568];
 };
 
 typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
