@@ -1176,7 +1176,7 @@ WorldLoadRequest::WorldLoadRequest()
 WorldLoadRequest g_worldLoadRequest;
 
 // Records a world load request (key, two arguments and flags) unless one is already pending.
-void QueueWorldLoad(WorldLoadRequest* self, IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags)
+void QueueWorldLoad(WorldLoadRequest* self, const IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags)
 {
     if (self->state == 0) {
         self->state = 1;
@@ -1235,7 +1235,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             SetGameClockTime(&g_gameClock, 0.0f);
             SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
             self->current = requested;
-            EnterLevel((LevelInfo*)currentKey, self->flags);
+            EnterLevel(currentKey, self->flags);
             g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, NULL, NULL, 3, -1);
             SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
             g_currentWorld->desc->load(g_currentWorld, &stream);

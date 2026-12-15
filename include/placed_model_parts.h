@@ -44,11 +44,6 @@ struct WeightIndices {
     u16* pos;
     u16* nrm;
 };
-struct CursorHook;
-typedef AnimCursor* (*CursorHookFn)(CursorHook* self, StripMesh* mesh);
-struct CursorHook {
-    CursorHookFn* vt;
-};
 // The VU addresses a strip's packets unpack to (ModelStrip::unpack): off[0] to off[1] the lit
 // data (BuildPartVifPackets), off[2] the bone matrices and off[3] the skin words (DrawModelPart),
 // and strip[] the frames of the mesh's strips.

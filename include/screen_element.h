@@ -149,6 +149,13 @@ struct ElementPlaceTable {
 struct ScreenElement;
 struct StepSequence;    // include/step_sequence.h
 
+// A character of an element's text (the setText slot's): PAL's text is 16-bit.
+#ifdef VERSION_EU
+typedef u16 ElementChar;
+#else
+typedef char ElementChar;
+#endif
+
 // A screen element's method table: 20 slots. Those the base fills are the generic ones; the
 // derived tables replace init, setUp, updateSlide, setText, draw, show, hide, setMode and so on
 // with their own.
@@ -161,7 +168,7 @@ struct ScreenElementMethods {
     void (*reset)(ScreenElement* self);                            // 0x14: setMode(self, 0) (ResetScreenElement)
     void (*pushed)(ScreenElement* self);                           // 0x18: it was pushed on an element stack (PushStackElement)
     void (*popped)(ScreenElement* self);                           // 0x1C: it was popped off it (PopStackElement)
-    void (*setText)(ScreenElement* self, const char* text);        // 0x20: SetScreenElementText
+    void (*setText)(ScreenElement* self, const ElementChar* text); // 0x20: SetScreenElementText (PAL: SetScreenElementWideText)
     void (*draw)(ScreenElement* self);                             // 0x24: DrawScreenElementText
     void (*queueDraw)(ScreenElement* self);                        // 0x28: queue its draw while shown (QueueEachScreenElementDraw)
     f32 (*slideInTime)(ScreenElement* self);                       // 0x2C: seconds to slide in
@@ -179,7 +186,7 @@ struct ScreenElementMethods {
 typedef void (*ElementFn)(ScreenElement* self);
 typedef void (*ElementIntFn)(ScreenElement* self, s32 value);
 typedef void (*ElementPadFn)(ScreenElement* self, PadRecord* pad);
-typedef void (*ElementTextFn)(ScreenElement* self, const char* text);
+typedef void (*ElementTextFn)(ScreenElement* self, const ElementChar* text);
 typedef f32 (*ElementTimeFn)(ScreenElement* self);
 typedef void (*ElementClockFn)(ScreenElement* self, f32* clock);
 typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
@@ -313,11 +320,7 @@ struct ButtonHintElement : ScreenElement {
 // in `pendingText` until the element has slid out.
 struct PointerTextCaption : ScreenElement {
     s32 pending;                // 0x260: a new text waits
-#ifdef VERSION_EU
-    u16* pendingText;           // PAL 0x574: a 16-bit text (SetScreenElementWideText takes it)
-#else
-    const char* pendingText;    // 0x264
-#endif
+    const ElementChar* pendingText; // 0x264 (PAL 0x574)
 };
 
 // The same with the text copied (g_copiedTextCaptionMethods).

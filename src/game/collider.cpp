@@ -877,7 +877,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
 
 // Sets the rotation matrix; when the collider is in a world it calls method 0x12 and drops its
 // contacts (mode 1), and in any case sends notification 4.
-void SetColliderRotation(Collider* self, Mat3* src)
+void SetColliderRotation(Collider* self, const Mat3* src)
 {
     self->rot.r[0] = src->r[0];
     self->rot.r[1] = src->r[1];
@@ -2691,7 +2691,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
     counts.flaggedCount = 0;
     SyncDataCache(0);
     if (flags & SOLVE_HALF_STEP) {
-        ListWalkSteps::Begin(&fr, (ObjectList*)&self->activeRoots);
+        ListWalkSteps::Begin(&fr, &self->activeRoots);
         for (Collider* node = (Collider*)ListWalkSteps::Next(&fr); node; node = (Collider*)ListWalkSteps::Next(&fr)) {
             if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                 if (node->restFrames < 2) {

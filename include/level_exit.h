@@ -13,7 +13,7 @@
 #include "placed_object.h"
 struct BufferedStream;
 struct FaceTreePlane;  // collider.h
-struct LevelInfo;
+struct IdentityKey;
 struct LevelExit;
 
 // LevelExit::state: where the player stands with the exit's zone
@@ -42,10 +42,10 @@ struct LevelExit : PlacedObject {
     FaceTreePlane* meshPoints; // 0x2F0  the planes (ReadMeshTables), which no code reads but through the links,
     s32 meshLinkCount;      // 0x2F4  and the links' count
     FaceTreeNode* faceTree; // 0x2F8: and the links (the face tree UpdateLevelExit tests the player against)
-    LevelInfo* levelEntry;  // 0x2FC: the level entry it shows (GetLevelIdByKey)
+    IdentityKey* levelEntry; // 0x2FC: the key of the level it leads to (GetLevelIdByKey; read by ReadOptionalKeyRecord)
     s32 defaultFadeValue;   // 0x300
     s32 flagSource;         // 0x304: which entry word holds the flag
-    s32 flaggedFadeText;    // 0x308
+    IdentityKey* flaggedLevelEntry; // 0x308: the level it leads to once the level's treasure key is found (ReadOptionalKeyRecord)
     s32 flaggedFadeValue;   // 0x30C
     s32 count;              // 0x310: how many children
     BaseObject** items;     // 0x314: the children, each created by CreateTypedRecord

@@ -53,8 +53,8 @@ extern s32 g_movieDecodeThread;
 #ifdef VERSION_EU
 u32 GetWideStringLength(const u16* s);
 void* CopyWideString(void* dst, const u16* src);
-u16* AppendWideString(u16* dst, u16* src);
-s32 CompareWideStrings(u16* a, u16* b);
+u16* AppendWideString(u16* dst, const u16* src);
+s32 CompareWideStrings(const u16* a, const u16* b);
 u16* CopyStringToWide(u16* dst, u8* src);
 u16* AppendStringToWide(u16* dst, const u8* src);
 s32 IsWideCharSpace(s32 wide);

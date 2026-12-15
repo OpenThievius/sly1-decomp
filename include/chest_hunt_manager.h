@@ -74,33 +74,15 @@ struct ChestHuntManager : PlacedObject {
     f32 spawnHeight;        // 0x350
     Submarine* submarine; // 0x354
     ChestHuntKeyHolder* target;  // 0x358
-    union {
-        Crab* claimedChestsHead;
-        u8 claimedChests[0x368 - 0x35C];  // lists (SetListLinkOffset sets their element size)
-    };
-    union {
-        Crab* waitingChestsHead;
-        u8 waitingChests[0x374 - 0x368];
-    };
-    union {
-        Crab* spareChestsHead;
-        u8 spareChests[0x380 - 0x374];
-    };
+    ObjectList claimedChests; // 0x35C: the chests a crab is after (Crab, linked at Crab::nextFree)
+    ObjectList waitingChests; // 0x368: the chests out that no crab is after yet
+    ObjectList spareChests;   // 0x374: the chests not out
     s32 chestsOut;  // 0x380: chests out; at chestLimit a removal schedules the next start (chestDelayMin to chestDelayMax later, at nextChestTime)
-    union {
-        Crab* activeCrabsHead;
-        u8 activeCrabs[0x390 - 0x384];
-    };
-    union {
-        Crab* spareCrabsHead;
-        u8 spareCrabs[0x39C - 0x390];
-    };
+    ObjectList activeCrabs;   // 0x384: the crabs out (linked at Crab::nextActive)
+    ObjectList spareCrabs;    // 0x390: the crabs in reserve
     s32 crabsOut;  // 0x39C: crabs out of their tubes; at crabLimit a removal schedules the next (crabDelayMin to crabDelayMax later, at nextCrabTime)
-    union {
-        SpawnPoint* freeTubesHead;
-        u8 freeTubes[0x3AC - 0x3A0]; // 0x3A0: the free crab tubes (spawn points, class 0x44, linked at SpawnPoint::listNext; ResolveChestHuntManagerLinks)
-    };
-    u8 usedTubes[0x3B8 - 0x3AC]; // 0x3AC: the tubes a crab is leaving or carrying its chest back to (ReleaseCrabFromTube; ReleaseCrabTube frees them)
+    ObjectList freeTubes;     // 0x3A0: the free crab tubes (spawn points, class 0x44, linked at SpawnPoint::listNext; ResolveChestHuntManagerLinks)
+    ObjectList usedTubes;     // 0x3AC: the tubes a crab is leaving or carrying its chest back to (ReleaseCrabFromTube; ReleaseCrabTube frees them)
     s32 chestTotal;  // 0x3B8: 0x28 after setup
     s32 chestsSpawned; // 0x3BC
     s32 deliveredCount; // 0x3C0

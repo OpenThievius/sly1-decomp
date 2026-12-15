@@ -942,7 +942,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (available != 0) {
-                IdentityKey* levelKey = (IdentityKey*)LookupLevelInfo((place[0] << 8) | place[1]);
+                const IdentityKey* levelKey = LookupLevelInfo((place[0] << 8) | place[1]);
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
                 StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);

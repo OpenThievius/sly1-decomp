@@ -108,7 +108,7 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* owner);
 void CopyPlacedObject(PlacedObject* self, PlacedObject* src);
 void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg);
 void SetPlacedObjectPosition(PlacedObject* self, const Vec4* src);
-void SetPlacedObjectRotation(PlacedObject* self, Mat3* src);
+void SetPlacedObjectRotation(PlacedObject* self, const Mat3* src);
 void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src);
 void SetPlacedObjectVelocityFromFloats(Bee* self, f32 x, f32 y, f32 z);
 void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src);

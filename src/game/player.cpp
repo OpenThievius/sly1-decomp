@@ -568,7 +568,7 @@ static inline f32 BlendRamp(f32 t, f32 a, f32 b)
 static inline f32 TiltRotation(Mat3* out, Mat3* turn, const Mat3& m, const Vec4& to, Vec4* axis)
 {
     const u128* mRows = (const u128*)&m;
-    f32 angle = ComputeAngleBetweenVectors((Vec4*)((const Vec4*)&mRows[2]), (Vec4*)&to, axis);
+    f32 angle = ComputeAngleBetweenVectors(&m.r[2], &to, axis);
     BuildAxisAngleMatrix((const Vec4*)axis, angle, (Mat3*)turn);
     const u128* turnRows = (const u128*)turn;
     u128 a0 = turnRows[0];
@@ -4198,7 +4198,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     if (self->forcedCameraZone == self->ownCameraZone) {
                         self->forcedCameraZone->desc02()->setPosition(self->forcedCameraZone, &g_zeroVector);
-                        self->forcedCameraZone->desc02()->setRotation(self->forcedCameraZone, const_cast<Mat3*>(&g_identityMatrix));
+                        self->forcedCameraZone->desc02()->setRotation(self->forcedCameraZone, &g_identityMatrix);
                         self->forcedCameraZone->desc02()->setVelocity(self->forcedCameraZone, &g_zeroVector);
                         self->forcedCameraZone->desc02()->setSpin(self->forcedCameraZone, &g_zeroVector);
                     }

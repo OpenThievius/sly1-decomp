@@ -34,7 +34,7 @@ void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 a
 void UpdateTurningCollider(TurningCollider* self, f32 dt);
 s32 GetTurningColliderContactMode(void);
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows);
-void SetTurningColliderRotation(TurningCollider* self, Mat3* rot);
+void SetTurningColliderRotation(TurningCollider* self, const Mat3* rot);
 void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s32 mode);
 void StepTurningCollider(TurningCollider* self, f32 dt);
 void ApplyTurningColliderDrive(TurningCollider* self);

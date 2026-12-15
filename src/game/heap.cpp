@@ -208,10 +208,10 @@ void FreeObjectMemory(void* self)
 
 // Copies count quadwords (16 bytes each) from src to dst: the count % 4 leftovers first, one at
 // a time, then the rest four quadwords per pass (all four loaded before any is stored).
-void CopyQuadwords(void* dst, void* src, s32 count)
+void CopyQuadwords(void* dst, const void* src, s32 count)
 {
     Quadword* to = (Quadword*)dst;
-    Quadword* from = (Quadword*)src;
+    const Quadword* from = (const Quadword*)src;
     s32 leftover = count & 3;
     s32 blockTotal = count - leftover;
     s32 done;
@@ -242,14 +242,14 @@ void CopyQuadwords(void* dst, void* src, s32 count)
 // memcpy of the game: byte by byte when the addresses or the size are not word aligned; word by
 // word (the remainder first, then four words per step) when they are word aligned only; and
 // CopyQuadwords when all three are 16-byte aligned.
-void CopyMemory(void* dst, void* src, u32 size)
+void CopyMemory(void* dst, const void* src, u32 size)
 {
     u32 alignment = (u32)dst | (u32)src | size;
     if (alignment & 3) {
         u32 i = 0;
         if (size != 0) {
             u8* to = (u8*)dst;
-            u8* from = (u8*)src;
+            const u8* from = (const u8*)src;
             do {
                 *to++ = *from++;
                 i++;
@@ -259,7 +259,7 @@ void CopyMemory(void* dst, void* src, u32 size)
         s32 words = size >> 2;
         u32* to = (u32*)dst;
         s32 leftover = words & 3;
-        u32* from = (u32*)src;
+        const u32* from = (const u32*)src;
         s32 i;
         s32 blockWords = words - leftover;
         if (leftover != 0) {

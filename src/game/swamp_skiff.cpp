@@ -172,7 +172,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     PlacedObject* first;
 
     // The group's frame
-    SetListLinkOffset((ObjectList*)&self->cells, offsetof(GroupCell, next));
+    SetListLinkOffset(&self->cells, offsetof(GroupCell, next));
     ReadBufferedRotation3((BufferedStream*)rd, &self->rot);
     ReadBufferedVector3((BufferedStream*)rd, &self->pos);
     memberCount = ReadBufferedU8((BufferedStream*)rd);
@@ -200,7 +200,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         cell->node = member;
         cell->id = self->id;
         member->alias = (ObjectAlias*)cell;
-        AppendToList((ObjectList*)&self->cells, cell);
+        AppendToList(&self->cells, cell);
         members[i] = member;
     }
     // Per-member overrides, each naming a member (or an object found under one) by id
@@ -303,10 +303,10 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     ObjectGroupKeptWords saved = self->kept;
     CopyPlacedObject(self, src);
     self->kept = saved;
-    GroupList oldCells = self->cells;
-    ClearList((ObjectList*)&self->cells);
+    ObjectList oldCells = self->cells;
+    ClearList(&self->cells);
     ListFrame unusedFrame;
-    GroupCell* oldCell = (GroupCell*)oldCells.first;
+    GroupCell* oldCell = (GroupCell*)oldCells.head;
     while (oldCell != NULL) {
         // The parent's child whose alias is the old cell: the copy of its member
         PlacedObject* copy = (PlacedObject*)((PlacedObject*)self->parent)->children.head;
@@ -321,7 +321,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
         } else {
             cell->node = oldCell->node;
         }
-        AppendToList((ObjectList*)&self->cells, cell);
+        AppendToList(&self->cells, cell);
         oldCell = oldCell->next;
     }
 }

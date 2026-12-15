@@ -1898,13 +1898,13 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 // PAL: 16-bit text (GetWideStringLength, CopyWideString), the line record at 0x408, state and textSince at
 // 0x570/0x578, line breaks laid out by BreakTextIntoLines, no line-start scan.
 
-void SetBinocucomText(BinocucomScreen* self, const char* text)
+void SetBinocucomText(BinocucomScreen* self, const u16* text)
 {
     f32 scale;
     f32 width;
 
-    if (text != NULL && GetWideStringLength((const u16*)text) != 0) {
-        CopyWideString(self->wideText, (const u16*)text);
+    if (text != NULL && GetWideStringLength(text) != 0) {
+        CopyWideString(self->wideText, text);
         // Wrap it at the size it is drawn at, into the line record.
         scale = 1.0f;
         if (self->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) scale = TEXT_SCALE_CUTSCENE;

@@ -179,7 +179,7 @@ extern "C" s32 MakeThread(ThreadParams* params);
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key
 // gives a length.
-static inline s32 KeyIdOfMovie(KeyId* keyId, IdentityKey* key)
+static inline s32 KeyIdOfMovie(KeyId* keyId, const IdentityKey* key)
 {
     ClearKeyId(keyId);
     if (!key) {
@@ -503,9 +503,9 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
 }
 
 // The index in g_movieKeys (a Movie) of the movie key naming the same movie as key, or -1.
-s32 FindKeyIndex(IdentityKey* key)
+s32 FindKeyIndex(const IdentityKey* key)
 {
-    IdentityKey* movieKey = (IdentityKey*)g_movieKeys;
+    const IdentityKey* movieKey = g_movieKeys;
     for (s32 i = 0; i < MOVIE_COUNT; i++, movieKey++) {
         if (SameIdentityKey::Of(movieKey, key)) {
             return i;
@@ -517,7 +517,7 @@ s32 FindKeyIndex(IdentityKey* key)
 // The title of a movie (Movie), "Nil" for MOVIE_NONE, otherwise "(unknown)". PAL's title is the
 // text of its string id in the text table, and anything else PAL's empty text.
 #ifdef VERSION_EU
-const char* GetMovieTitle(s32 index)
+u16* GetMovieTitle(s32 index)
 {
     if ((u32)index < MOVIE_COUNT) {
         return GetTextTableEntry((s32)g_movieTitles[index]);
@@ -540,7 +540,7 @@ const char* GetMovieTitle(s32 index)
 // Queues a movie (Movie) to play.
 void QueueMovieByIndex(s32 movie)
 {
-    QueueMovie(&g_moviePlayer, (IdentityKey*)g_movieKeys + movie);
+    QueueMovie(&g_moviePlayer, &g_movieKeys[movie]);
 }
 
 // Queues a movie to play, with nextMovie queued to play right after it, and unlocks nextMovie
@@ -548,7 +548,7 @@ void QueueMovieByIndex(s32 movie)
 void QueueMovieWithSuccessor(s32 movie, u32 nextMovie)
 {
     QueueMovieByIndex(movie);
-    g_moviePlayer.queuedNext = (IdentityKey*)g_movieKeys + nextMovie;
+    g_moviePlayer.queuedNext = &g_movieKeys[nextMovie];
     s32 bit;
     if (nextMovie >= MOVIE_COUNT) {
         bit = 0;
@@ -1245,7 +1245,7 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 
 // Queues a movie (a key in g_movieKeys) to play unless one is queued already, and unlocks it for
 // the hideout's movie selector.
-void QueueMovie(MoviePlayer* self, void* key)
+void QueueMovie(MoviePlayer* self, const void* key)
 {
     s32 bit;
     s32 movie;
@@ -1253,8 +1253,8 @@ void QueueMovie(MoviePlayer* self, void* key)
     if (self->queued != NULL) {
         return;
     }
-    self->queued = (IdentityKey*)key;
-    movie = FindKeyIndex((IdentityKey*)key);
+    self->queued = (const IdentityKey*)key;
+    movie = FindKeyIndex((const IdentityKey*)key);
     if ((u32)movie >= MOVIE_COUNT) {
         bit = 0;
     } else {
@@ -1267,8 +1267,8 @@ void QueueMovie(MoviePlayer* self, void* key)
 // a movie is queued).
 void PlayQueuedMovies(MoviePlayer* self)
 {
-    IdentityKey* pending = self->queuedNext;
-    IdentityKey* first = self->queued;
+    const IdentityKey* pending = self->queuedNext;
+    const IdentityKey* first = self->queued;
     self->queued = NULL;
     self->queuedNext = NULL;
     PlayMovie(self, first);
@@ -1285,7 +1285,7 @@ void PlayQueuedMovies(MoviePlayer* self)
 // world's select flag is held) is allowed only for a movie watched before
 // (GameProgress::watchedMovies, or the logo movie once seen); plays MOVIE_ERROR_SOUND if the key
 // gives no data.
-void PlayMovie(MoviePlayer* self, IdentityKey* key)
+void PlayMovie(MoviePlayer* self, const IdentityKey* key)
 {
     StreamReader reader;
     KeyId fileId;

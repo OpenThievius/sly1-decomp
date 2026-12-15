@@ -254,7 +254,7 @@ void StartSignalRepeater(SignalRepeater* self)
     if (self->arrivalId == -1) {
         ListFrame it;
         u8* obj;
-        ListWalkBegin::Of(&it, (ObjectList*)&self->children);
+        ListWalkBegin::Of(&it, &self->children);
         while ((obj = ListWalkNext::Of(&it)) != NULL) {
             if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT) != 0) {
                 self->arrivalId = GetAliasId((BaseObject*)obj);

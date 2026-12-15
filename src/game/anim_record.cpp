@@ -308,7 +308,7 @@ void LoadScreenResources(BufferedStream* stream)
         // The packets of each frame: three for a layered record, four for a four-pass one.
         switch (record->kind) {
         case ANIM_RECORD_LAYERED:
-            record->entCount = 3;
+            record->sourceCount = 3;
             break;
         case ANIM_RECORD_DEPTH_GREATER:
         case ANIM_RECORD_BLENDED:
@@ -319,65 +319,65 @@ void LoadScreenResources(BufferedStream* stream)
         case ANIM_RECORD_TEXTURED_C:
         case ANIM_RECORD_UNTEXTURED:
         case ANIM_RECORD_FIXED_TEST:
-            record->entCount = 1;
+            record->sourceCount = 1;
             break;
         case ANIM_RECORD_FOUR_PASS:
-            record->entCount = 4;
+            record->sourceCount = 4;
             break;
         }
-        record->ents = (AnimRecordEntry*)AllocateZeroedFrontMemory(record->entCount * sizeof(AnimRecordEntry));
+        record->sources = (FrameSource*)AllocateZeroedFrontMemory(record->sourceCount * sizeof(FrameSource));
 
         // Each packet's buffer, sized for what BuildAnimRecordGifPackets writes in it: a packet's
         // quadwords (the entry's type) times the frames.
-        AnimRecordEntry* entries = record->ents;
-        AnimRecordEntry* entry;
+        FrameSource* entries = record->sources;
+        FrameSource* entry;
         switch (record->kind) {
         case ANIM_RECORD_DEPTH_GREATER:
         case ANIM_RECORD_TEXTURED_A:
         case ANIM_RECORD_TEXTURED_B:
         case ANIM_RECORD_TEXTURED_C:
         case ANIM_RECORD_FIXED_TEST:
-            entries[0].type = 8;
-            entries[0].addr = (s32)AllocateZeroedFrontMemory(record->count << 7);
+            entries[0].stride = 8;
+            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
             break;
         case ANIM_RECORD_FOUR_PASS: {
             s32 quadwords = (record->flags & ANIM_RECORD_FLAG_TEXTURED) ? 3 : 0;
             quadwords += 5;
             entry = entries + 1;
-            entries[0].type = quadwords;
-            entries[0].addr = (s32)AllocateZeroedFrontMemory((record->count * entries[0].type) << 4);
-            entry->type = 5;
-            entry->addr = (s32)AllocateZeroedFrontMemory((record->count * entry->type) << 4);
+            entries[0].stride = quadwords;
+            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
+            entry->stride = 5;
+            entry->frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entry->stride) << 4);
             entry = entries + 2;
-            entry->type = 7;
-            entry->addr = (s32)AllocateZeroedFrontMemory((record->count * entry->type) << 4);
+            entry->stride = 7;
+            entry->frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entry->stride) << 4);
             entry = entries + 3;
-            entry->type = 4;
-            entry->addr = (s32)AllocateZeroedFrontMemory(record->count << 6);
+            entry->stride = 4;
+            entry->frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 6);
             break;
         }
         case ANIM_RECORD_BLENDED:
         case ANIM_RECORD_BRIGHTENED:
-            entries[0].type = 6;
-            entries[0].addr = (s32)AllocateZeroedFrontMemory((record->count * entries[0].type) << 4);
+            entries[0].stride = 6;
+            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
             break;
         case ANIM_RECORD_LAYERED:
             entry = entries + 1;
-            entries[0].type = 8;
-            entries[0].addr = (s32)AllocateZeroedFrontMemory(record->count << 7);
-            entry->type = 8;
-            entry->addr = (s32)AllocateZeroedFrontMemory(record->count << 7);
+            entries[0].stride = 8;
+            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
+            entry->stride = 8;
+            entry->frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
             entry = entries + 2;
-            entry->type = 8;
-            entry->addr = (s32)AllocateZeroedFrontMemory(record->count << 7);
+            entry->stride = 8;
+            entry->frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
             break;
         case ANIM_RECORD_CONTEXT2:
-            entries[0].type = 7;
-            entries[0].addr = (s32)AllocateZeroedFrontMemory((record->count * entries[0].type) << 4);
+            entries[0].stride = 7;
+            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
             break;
         case ANIM_RECORD_UNTEXTURED:
-            entries[0].type = 4;
-            entries[0].addr = (s32)AllocateZeroedFrontMemory(0x40);  // one packet, whatever the frame
+            entries[0].stride = 4;
+            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory(0x40);  // one packet, whatever the frame
             break;
         }
     }
@@ -429,17 +429,17 @@ void SwitchActiveImageMask(s32 mask)
 }
 
 // Puts a new packet of an animated record's frame in the frame's slot of one of its packet buffers.
-static inline void StartFramePacket(GifWriter* packet, AnimRecordEntry* entry, s32 frame)
+static inline void StartFramePacket(GifWriter* packet, FrameSource* entry, s32 frame)
 {
-    UsePacketBufferMemory(packet, entry->type, entry->data + frame * entry->type);
+    UsePacketBufferMemory(packet, entry->stride, entry->frames + frame * entry->stride);
 }
 
 // Closes a frame's packet and starts its next one in the next packet buffer's slot.
-static inline void StartNextFramePacket(GifWriter* packet, AnimRecordEntry* entry, s32 frame)
+static inline void StartNextFramePacket(GifWriter* packet, FrameSource* entry, s32 frame)
 {
     CloseDmaTag(packet);
     ClearPacketBuffer(packet);
-    UsePacketBufferMemory(packet, entry->type, entry->data + frame * entry->type);
+    UsePacketBufferMemory(packet, entry->stride, entry->frames + frame * entry->stride);
 }
 
 // The primitives of the animated records' reserved draw data: Gouraud-shaded, blended strips and
@@ -465,7 +465,7 @@ void BuildAnimRecordGifPackets(s32 mask)
     s32 i;
     s32 frame;
     AnimRecord* record;
-    AnimRecordEntry* entry;
+    FrameSource* entry;
     u64 test;
     u64 blendB;
 
@@ -478,7 +478,7 @@ void BuildAnimRecordGifPackets(s32 mask)
             continue;
         }
         for (frame = 0; frame < record->count; frame++) {
-            entry = record->ents;
+            entry = record->sources;
             switch (record->kind) {
             // One textured packet: the test and blend by the kind and flags, the fog color and the
             // texture.
@@ -566,10 +566,10 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                 AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
                 u8 halfColor[4];
-                halfColor[0] = (record->color[0] + 1) >> 1;
-                halfColor[1] = (record->color[1] + 1) >> 1;
-                halfColor[2] = (record->color[2] + 1) >> 1;
-                halfColor[3] = (record->color[3] + 1) >> 1;
+                halfColor[0] = (record->gifColor[0] + 1) >> 1;
+                halfColor[1] = (record->gifColor[1] + 1) >> 1;
+                halfColor[2] = (record->gifColor[2] + 1) >> 1;
+                halfColor[3] = (record->gifColor[3] + 1) >> 1;
                 AddGifRgbaEntry(&packet, *(u32*)halfColor);
                 StartNextFramePacket(&packet, entry, frame);
                 if (record->flags & ANIM_RECORD_FLAG_TEXTURED) {
@@ -898,7 +898,7 @@ void FlushCursors(void)
     while (cursor != NULL) {
         for (FrameLink* link = cursor->links; link != NULL; link = link->next) {
             if (cursor->flags & ANIM_CURSOR_FRAMES) {
-                link->dst->value = link->src->base + ((cursor->frame * link->src->stride) << 4);
+                link->dst->value = (s32)link->src->frames + ((cursor->frame * link->src->stride) << 4);
             }
             SubmitMeshQueueEntry(link->dst);
         }

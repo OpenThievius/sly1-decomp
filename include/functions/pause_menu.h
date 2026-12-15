@@ -43,6 +43,9 @@ void DrawPauseMenu(PauseMenu* self);
 void SetPauseMenuPage(PauseMenu* self, s32 page);
 void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
+
+#include <key_record.h>
+
 extern s32 g_pauseMenuCandidates[8];
 extern s32 g_yesNoItems[2];
 extern s32 g_messagePageItems[2];
@@ -59,7 +62,7 @@ extern char* g_speakerChoiceTexts[2];
 extern char* g_lookControlChoiceTexts[2];
 extern char* g_turretControlChoiceTexts[2];
 extern char* g_jetPackControlChoiceTexts[2];
-extern u32 g_pauseStreamKey[8];
+extern KeyRecord g_pauseStreamKey;
 extern f32 g_screenAdjustRateX;
 extern s32 g_pauseMenuItems[8];
 #ifdef VERSION_EU

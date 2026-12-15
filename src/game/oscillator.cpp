@@ -891,12 +891,12 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     if (progress->episodeIndex == EPISODE_LAST
         || (progress->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
 #ifdef VERSION_EU
-        StartLevelFade((IdentityKey*)&g_hideoutLevelKey + g_languageIndex, -1, fadeStyle);
+        StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, fadeStyle);
 #else
-        StartLevelFade((IdentityKey*)&g_hideoutLevelKey, -1, fadeStyle);
+        StartLevelFade(&g_hideoutLevelKey, -1, fadeStyle);
 #endif
     } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
-        IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
+        const IdentityKey* hubKey = LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
         LevelExit* activeExit = FindActiveLevelExit();
@@ -923,7 +923,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 void LoadLevelExit(LevelExit* self, BufferedStream* stream)
 {
     ReadOptionalKeyRecord(stream, (u8**)&self->levelEntry);
-    ReadOptionalKeyRecord(stream, (u8**)&self->flaggedFadeText);
+    ReadOptionalKeyRecord(stream, (u8**)&self->flaggedLevelEntry);
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;
@@ -1059,10 +1059,10 @@ void StartLevelExitFade(LevelExit* self)
         break;
     }
     if (keyFound) {
-        request.text = (u8*)self->flaggedFadeText;
+        request.key = self->flaggedLevelEntry;
         request.arrivalKeyA = self->flaggedFadeValue;
     } else {
-        request.text = (u8*)self->levelEntry;
+        request.key = self->levelEntry;
         request.arrivalKeyA = self->defaultFadeValue;
     }
     request.arrivalKeyB = -1;

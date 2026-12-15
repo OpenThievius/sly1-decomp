@@ -193,13 +193,13 @@ struct OwnerSnapshotAttachment : Attachment {
 struct OwnerPointerAttachment : Attachment {
     u8 reserved[4];         // 0x18
     Vec4* pos;              // 0x1C: &PlacedObject::initialPos
-    Vec4* vec;              // 0x20: g_zeroVector
+    const Vec4* vec;        // 0x20: g_zeroVector
     Mat3* rot;              // 0x24: &PlacedObject::initialRot
-    Vec4* rotVec;           // 0x28: g_zeroVector
+    const Vec4* rotVec;     // 0x28: g_zeroVector
     f32* value;             // 0x2C: the value getValue gives (GetLinkedValue): &LinkRecord::initialAngle,
                             // when its flag is set
-    f32* slope;             // 0x30: and its slope: g_zeroVector
-    Mat3* ident;            // 0x34: g_identityMatrix
+    const f32* slope;       // 0x30: and its slope: g_zeroVector
+    const Mat3* ident;      // 0x34: g_identityMatrix
     s32* count;             // 0x38: &PlacedObject::valueCount; never read (nor dereferenced)
     f32* values;            // 0x3C: the owner's values (+0x274)
 };

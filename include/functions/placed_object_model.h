@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct AnimRecord;
 struct AttachmentCopy;
 struct MeshRangeCache;
 struct MeshUv;
@@ -15,7 +16,6 @@ struct ModelPartRequest;
 struct ModelStrip;
 struct ParentFrame;
 struct PlacedObject;
-struct StripMesh;
 struct Vec3;
 struct VertexRefs;
 struct VifWriter;
@@ -25,8 +25,8 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
 void WriteStripMeshMscal(s32 mode, VifWriter* writer);
 void WriteOutlineMscal(s32 mode, VifWriter* writer);
 void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
-void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
-void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
+void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
+void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* packets);
 void StartAttachments(AttachmentCopy* self, PlacedObject* ctx);
 void BindAttachmentTargets(AttachmentCopy* self, PlacedObject* ctx);

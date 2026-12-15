@@ -86,8 +86,8 @@ struct MovieStream {
 // tail padding, is 0x158 bytes (US 0x148), as PAL's labels show (g_movieChecksumFailed at +0x158).
 struct MoviePlayer {
     u32 movieIndex;             // 0x00: the playing movie's index in g_movieKeys (PlayMovie)
-    IdentityKey* queued;        // 0x04: the movie to play next; main_loop.cpp plays it when set
-    IdentityKey* queuedNext;    // 0x08: the movie to play after it (QueueMovieWithSuccessor)
+    const IdentityKey* queued;  // 0x04: the movie to play next; main_loop.cpp plays it when set
+    const IdentityKey* queuedNext; // 0x08: the movie to play after it (QueueMovieWithSuccessor)
     StreamReader* reader;   // 0x0C: the stream the movie is read from (InitMoviePlayback)
     MpegHandle decoder;         // 0x10: the MPEG decoder (CreateMpegDecoder); its picture size and
                                 //       index tell StepMovieFrame what to build

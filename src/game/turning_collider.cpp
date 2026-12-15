@@ -361,7 +361,7 @@ void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, Bod
 }
 
 // Sets the collider's rotation and takes the heading and stick heading from it.
-void SetTurningColliderRotation(TurningCollider* self, Mat3* rot)
+void SetTurningColliderRotation(TurningCollider* self, const Mat3* rot)
 {
     SetColliderRotation(self, rot);
     f32 heading = ArctangentOfRatio(rot->r[0].y, rot->r[0].x);

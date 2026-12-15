@@ -650,13 +650,13 @@ void InitChestHuntManager(ChestHuntManager* self)
     ChestHuntPose poseTable;
 
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)self->claimedChests, offsetof(Crab, nextFree));
-    SetListLinkOffset((ObjectList*)self->waitingChests, offsetof(Crab, nextFree));
-    SetListLinkOffset((ObjectList*)self->spareChests, offsetof(Crab, nextFree));
-    SetListLinkOffset((ObjectList*)self->activeCrabs, offsetof(Crab, nextActive));
-    SetListLinkOffset((ObjectList*)self->spareCrabs, offsetof(Crab, nextActive));
-    SetListLinkOffset((ObjectList*)self->freeTubes, offsetof(SpawnPoint, listNext));
-    SetListLinkOffset((ObjectList*)self->usedTubes, offsetof(SpawnPoint, listNext));
+    SetListLinkOffset(&self->claimedChests, offsetof(Crab, nextFree));
+    SetListLinkOffset(&self->waitingChests, offsetof(Crab, nextFree));
+    SetListLinkOffset(&self->spareChests, offsetof(Crab, nextFree));
+    SetListLinkOffset(&self->activeCrabs, offsetof(Crab, nextActive));
+    SetListLinkOffset(&self->spareCrabs, offsetof(Crab, nextActive));
+    SetListLinkOffset(&self->freeTubes, offsetof(SpawnPoint, listNext));
+    SetListLinkOffset(&self->usedTubes, offsetof(SpawnPoint, listNext));
     self->chestTemplateId = -1;
     self->crabTemplateId = -1;
     self->submarineId = -1;
@@ -753,7 +753,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             } else {
                 copy = CreateObjectCopy(firstTemplate, g_currentWorld, firstTemplate->parent);
             }
-            AppendToList((ObjectList*)self->spareChests, copy);
+            AppendToList(&self->spareChests, copy);
         }
         for (i = 0; (f32)i < MaxF(self->poseA[9], self->poseB[9]); i++) {
             void* copy;
@@ -762,7 +762,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             } else {
                 copy = CreateObjectCopy(secondTemplate, g_currentWorld, secondTemplate->parent);
             }
-            AppendToList((ObjectList*)self->spareCrabs, copy);
+            AppendToList(&self->spareCrabs, copy);
         }
         // For each id, its spawn point, a free tube
         for (i = 0; i < self->idCount; i++) {
@@ -776,7 +776,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
                 }
             }
             ((SpawnPoint*)tube)->controller = self;
-            AppendToList((ObjectList*)self->freeTubes, tube);
+            AppendToList(&self->freeTubes, tube);
         }
     }
 }
@@ -967,12 +967,12 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     }
     case CHEST_HUNT_STATE_SUCCEEDED:
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_SUCCESS);
-        for (crab = self->activeCrabsHead; crab; crab = crab->nextActive) SetCrabState(crab, CRAB_GRAPH_ALL);
+        for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->nextActive) SetCrabState(crab, CRAB_GRAPH_ALL);
         ResetAssist(&g_assistController);
         break;
     case CHEST_HUNT_STATE_FAILED:
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_FAILURE);
-        for (crab = self->activeCrabsHead; crab; crab = crab->nextActive) {
+        for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->nextActive) {
             BaseObject* partner = (BaseObject*)crab->partner;
             if (partner == NULL || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
         }
@@ -1023,7 +1023,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         self->nextChestTime = TIME_NEVER;
         return;
     }
-    spawning = self->spareChestsHead;
+    spawning = (Crab*)self->spareChests.head;
     for (i = 0; i < 8; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
@@ -1034,7 +1034,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         if (collider != NULL && IsNearSpot(spot, collider, spawning)) {
             continue;
         }
-        for (active = self->activeCrabsHead; active != NULL; active = active->nextActive) {
+        for (active = (Crab*)self->activeCrabs.head; active != NULL; active = active->nextActive) {
             if (IsNearSpotOf(spot, active, spawning)) {
                 break;
             }
@@ -1043,7 +1043,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
             continue;
         }
         // Claimed chests not carried away (no parent), then the other waiting ones
-        for (first = self->claimedChestsHead; first != NULL; first = first->nextFree) {
+        for (first = (Crab*)self->claimedChests.head; first != NULL; first = first->nextFree) {
             if (first->parent == NULL && IsNearSpot(spot, first, spawning)) {
                 break;
             }
@@ -1051,7 +1051,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         if (first != NULL) {
             continue;
         }
-        for (first = self->waitingChestsHead; first != NULL; first = first->nextFree) {
+        for (first = (Crab*)self->waitingChests.head; first != NULL; first = first->nextFree) {
             if (first != spawning && IsNearSpot(spot, first, spawning)) {
                 break;
             }
@@ -1074,8 +1074,8 @@ void SpawnTreasureChest(ChestHuntManager* self)
         spawning->desc02()->setSpin(spawning, &g_zeroVector);
         SetColliderAnchors(spawning, 2, &g_unitZVector, 3, NULL);
         SetTreasureChestState((TreasureChest*)spawning, TREASURE_CHEST_UNTOUCHED);
-        RemoveFromList((ObjectList*)self->spareChests, spawning);
-        AppendToList((ObjectList*)self->waitingChests, spawning);
+        RemoveFromList(&self->spareChests, spawning);
+        AppendToList(&self->waitingChests, spawning);
         PairChestWithNearestCrab(self, spawning);
         self->nextChestTime = g_gameTime + RandomFloatInRange(self->chestDelayMin, self->chestDelayMax);
     }
@@ -1091,20 +1091,20 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
     if (self->crabsOut >= self->crabLimit) {
         self->nextCrabTime = TIME_NEVER;
     } else {
-        Crab* crab = self->spareCrabsHead;
-        s32 count = CountListItems((ObjectList*)self->freeTubes);
+        Crab* crab = (Crab*)self->spareCrabs.head;
+        s32 count = CountListItems(&self->freeTubes);
         if (count != 0) {
             // The pick-th free tube, at random
-            ListWalk walk((ObjectList*)self->freeTubes);
+            ListWalk walk(&self->freeTubes);
             SpawnPoint* tube;
             s32 pick = RandomIntInRange(0, count - 1);
             while (pick-- >= 0) {
                 tube = (SpawnPoint*)walk.Next();
             }
-            RemoveFromList((ObjectList*)self->freeTubes, tube);
-            AppendToList((ObjectList*)self->usedTubes, tube);
-            RemoveFromList((ObjectList*)self->spareCrabs, crab);
-            AppendToList((ObjectList*)self->activeCrabs, crab);
+            RemoveFromList(&self->freeTubes, tube);
+            AppendToList(&self->usedTubes, tube);
+            RemoveFromList(&self->spareCrabs, crab);
+            AppendToList(&self->activeCrabs, crab);
             crab->tube = tube;
             self->crabsOut++;
             crab->desc->addToParent(crab);
@@ -1180,11 +1180,11 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* target)
     self->openedCount++;
     UpdateChestHuntTuning(self, (f32)self->openedCount / (f32)self->chestTotal);
     if (target->partner != NULL) {
-        RemoveFromList((ObjectList*)self->claimedChests, target);
+        RemoveFromList(&self->claimedChests, target);
     } else {
-        RemoveFromList((ObjectList*)self->waitingChests, target);
+        RemoveFromList(&self->waitingChests, target);
     }
-    AppendToList((ObjectList*)self->spareChests, target);
+    AppendToList(&self->spareChests, target);
     if (target->partner != NULL) {
         if (PairCrabWithNearestChest(self, target->partner) != 0) {
             SetCrabState((Crab*)target->partner, CRAB_CHASING);
@@ -1204,8 +1204,8 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* target)
 // Returns the crab's tube from the used list to the free list, idle, and forgets it.
 void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
 {
-    RemoveFromList((ObjectList*)self->usedTubes, crab->tube);
-    AppendToList((ObjectList*)self->freeTubes, crab->tube);
+    RemoveFromList(&self->usedTubes, crab->tube);
+    AppendToList(&self->freeTubes, crab->tube);
     SetSpawnPointState(crab->tube, TUBE_IDLE);
     crab->tube = NULL;
 }
@@ -1284,12 +1284,12 @@ void ActivateCrabTube(void* controller, Crab* crab)
 void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
 {
     self->deliveredCount++;
-    RemoveFromList((ObjectList*)self->claimedChests, obj->partner);
-    AppendToList((ObjectList*)self->spareChests, obj->partner);
-    RemoveFromList((ObjectList*)self->activeCrabs, obj);
-    AppendToList((ObjectList*)self->spareCrabs, obj);
-    RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
-    AppendToList((ObjectList*)self->freeTubes, obj->tube);
+    RemoveFromList(&self->claimedChests, obj->partner);
+    AppendToList(&self->spareChests, obj->partner);
+    RemoveFromList(&self->activeCrabs, obj);
+    AppendToList(&self->spareCrabs, obj);
+    RemoveFromList(&self->usedTubes, obj->tube);
+    AppendToList(&self->freeTubes, obj->tube);
     PartnerOf(obj)->desc->reparent(PartnerOf(obj), NULL);
     PartnerOf(obj)->desc->removeFromParent(PartnerOf(obj));
     obj->desc->removeFromParent(obj);
@@ -1314,11 +1314,11 @@ void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
 // leaves the world, and, where the attach limit had been reached, schedules the next attach time.
 void RemoveHitCrab(ChestHuntManager* self, Crab* obj)
 {
-    RemoveFromList((ObjectList*)self->activeCrabs, obj);
-    AppendToList((ObjectList*)self->spareCrabs, obj);
+    RemoveFromList(&self->activeCrabs, obj);
+    AppendToList(&self->spareCrabs, obj);
     if (obj->tube != NULL) {
-        RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
-        AppendToList((ObjectList*)self->freeTubes, obj->tube);
+        RemoveFromList(&self->usedTubes, obj->tube);
+        AppendToList(&self->freeTubes, obj->tube);
         SetSpawnPointState(obj->tube, TUBE_IDLE);
     }
     Crab* partner = (Crab*)obj->partner;
@@ -1326,8 +1326,8 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* obj)
         if (partner->parent == obj) {
             DropCrabChest(self, obj);
         }
-        RemoveFromList((ObjectList*)self->claimedChests, partner);
-        AppendToList((ObjectList*)self->waitingChests, partner);
+        RemoveFromList(&self->claimedChests, partner);
+        AppendToList(&self->waitingChests, partner);
         if (PairChestWithNearestCrab(self, partner) == 0) {
             partner->partner = NULL;
         }
@@ -1356,12 +1356,12 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     ListFrame frame;
     ChestHuntManager* controller = (ChestHuntManager*)self;
     Crab* seeker = (Crab*)child;
-    if (IsListEmpty((ObjectList*)controller->waitingChests) != 0) {
+    if (IsListEmpty(&controller->waitingChests) != 0) {
         return 0;
     }
     f32 best = F32_MAX;
     Crab* found;
-    for (Crab* target = controller->waitingChestsHead; target != NULL; target = target->nextFree) {
+    for (Crab* target = (Crab*)controller->waitingChests.head; target != NULL; target = target->nextFree) {
         f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
         if (dist < best) {
             best = dist;
@@ -1370,8 +1370,8 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     }
     seeker->partner = found;
     found->partner = seeker;
-    RemoveFromList((ObjectList*)controller->waitingChests, found);
-    AppendToList((ObjectList*)controller->claimedChests, found);
+    RemoveFromList(&controller->waitingChests, found);
+    AppendToList(&controller->claimedChests, found);
     return 1;
 }
 
@@ -1389,12 +1389,12 @@ void LinkCrabAndChest(ChestHuntManager* self, Crab* obj, Crab* target)
     obj->partner = target;
     target->partner = obj;
     if (oldSeeker == NULL) {
-        RemoveFromList((ObjectList*)self->waitingChests, target);
-        AppendToList((ObjectList*)self->claimedChests, target);
+        RemoveFromList(&self->waitingChests, target);
+        AppendToList(&self->claimedChests, target);
     }
     if (oldTarget != NULL) {
-        RemoveFromList((ObjectList*)self->claimedChests, oldTarget);
-        AppendToList((ObjectList*)self->waitingChests, oldTarget);
+        RemoveFromList(&self->claimedChests, oldTarget);
+        AppendToList(&self->waitingChests, oldTarget);
         oldTarget->partner = NULL;
         PairChestWithNearestCrab(self, oldTarget);
     }
@@ -1415,7 +1415,7 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
     ListFrame frame;
     f32 best = F32_MAX;
     Crab* found = NULL;
-    for (Crab* seeker = self->activeCrabsHead; seeker != NULL; seeker = seeker->nextActive) {
+    for (Crab* seeker = (Crab*)self->activeCrabs.head; seeker != NULL; seeker = seeker->nextActive) {
         if (seeker->partner == NULL && seeker->state == CRAB_WANDERING) {
             f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
             if (dist < best) {
@@ -1429,8 +1429,8 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
     }
     target->partner = found;
     found->partner = target;
-    RemoveFromList((ObjectList*)self->waitingChests, target);
-    AppendToList((ObjectList*)self->claimedChests, target);
+    RemoveFromList(&self->waitingChests, target);
+    AppendToList(&self->claimedChests, target);
     SetCrabState(found, CRAB_CHASING);
     return 1;
 }
@@ -1440,20 +1440,20 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
 s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* obj)
 {
     ListFrame frame;
-    if (IsListEmpty((ObjectList*)self->freeTubes) != 0) {
+    if (IsListEmpty(&self->freeTubes) != 0) {
         return 0;
     }
     f32 best = F32_MAX;
     SpawnPoint* found = NULL;
-    for (SpawnPoint* tube = self->freeTubesHead; tube != NULL; tube = tube->listNext) {
+    for (SpawnPoint* tube = (SpawnPoint*)self->freeTubes.head; tube != NULL; tube = tube->listNext) {
         f32 dist = GroundDistance(Vu0::Q(tube->worldPos), Vu0::Q(obj->worldPos));
         if (dist < best) {
             best = dist;
             found = tube;
         }
     }
-    RemoveFromList((ObjectList*)self->freeTubes, found);
-    AppendToList((ObjectList*)self->usedTubes, found);
+    RemoveFromList(&self->freeTubes, found);
+    AppendToList(&self->usedTubes, found);
     obj->tube = found;
     return 1;
 }

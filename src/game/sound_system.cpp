@@ -130,7 +130,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 s32 g_levelMusicPlayState = 0;
-s32 g_levelMusicKey = 0;
+KeyRecord* g_levelMusicKey = NULL;
 s32 g_levelMusicVoice = 0;
 s32 g_streamVoice = 0;
 s32 g_streamVoicePending = 0;
@@ -472,7 +472,7 @@ void StoreLevelMusicBank(s32 handle, s64 callbackArg)
         NotifyIopBanksChanged();
         g_levelMusicPlayState = LEVEL_MUSIC_LOADED;
     } else {
-        g_levelMusicKey = 0;
+        g_levelMusicKey = NULL;
         g_levelMusicPlayState = LEVEL_MUSIC_NONE;
     }
 }
@@ -499,7 +499,7 @@ void LoadLevelMusic(KeyRecord* self)
         return;
     }
     // The same music (by the record's id words) already loaded or loading: nothing to do.
-    KeyRecord* staged = (KeyRecord*)g_levelMusicKey;
+    KeyRecord* staged = g_levelMusicKey;
     // (The general key comparison, null tests included.)
     if (self == staged) {
         sameBank = 1;
@@ -516,7 +516,7 @@ void LoadLevelMusic(KeyRecord* self)
     // Let a load in flight finish, drop the old bank and start loading the new one.
     WaitForLevelMusicLoad();
     UnloadLevelMusic();
-    g_levelMusicKey = (s32)self;
+    g_levelMusicKey = self;
     KeyId location;
     ClearKeyId(&location);
     if (self == NULL) {

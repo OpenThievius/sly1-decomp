@@ -47,7 +47,7 @@ enum {
 #ifdef VERSION_EU
 typedef u16 CaptionChar;
 #else
-typedef s8 CaptionChar;
+typedef char CaptionChar;
 #endif
 
 // What a step does (SequenceStep::type).

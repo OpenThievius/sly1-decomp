@@ -180,7 +180,7 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
         self->active = self->skipRequest;
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
-        IdentityKey* levelKey = request->key;
+        const IdentityKey* levelKey = request->key;
         if (levelKey == NULL || SameIdentityKey::Of(&g_worldLoadRequest.current, levelKey)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
@@ -229,7 +229,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     case SCREEN_FADE_MODE_FADING_OUT:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP: {
-            s32 levelId = GetLevelIdByKey((LevelInfo*)self->active.key);
+            s32 levelId = GetLevelIdByKey(self->active.key);
             s32 episode = levelId >> 8;
             s32 level = levelId & 0xFF;
             if (g_mapScreenList.current != NULL && levelId != -1) {
@@ -292,7 +292,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 // The request's arrivalKeyB (the second arrival key QueueWorldLoad passes on) is never set: it is
 // whatever the stack held, and StartScreenFade keeps it. Harmless while the first key is -1
 // (FindArrivalPoint then ignores the second); nothing may rely on its value.
-void StartLevelFade(IdentityKey* levelKey, s32 arrivalKey, s32 style)
+void StartLevelFade(const IdentityKey* levelKey, s32 arrivalKey, s32 style)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;

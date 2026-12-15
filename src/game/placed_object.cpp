@@ -629,8 +629,8 @@ void RegisterPlacedObject(PlacedObject* self)
         } else {
             AppendToList(&world->rootPlacedObjects, self);
             self->flags |= PLACED_FLAG_IN_ACTIVE_LISTS;
-            AppendToList((ObjectList*)&world->activeRoots, self);
-            if (self->desc->flags & CLASS_FLAG_COLLIDER) AppendToList((ObjectList*)&world->updatedObjects, self);
+            AppendToList(&world->activeRoots, self);
+            if (self->desc->flags & CLASS_FLAG_COLLIDER) AppendToList(&world->updatedObjects, self);
             // Alone in its link list at first, then merged with the members of its link groups
             s32 group = self->linkGroupCount;
             self->linkListOwner = self;
@@ -686,15 +686,15 @@ void UnregisterPlacedObject(PlacedObject* self)
     World* world = self->world;
     if (self->parent == NULL) {
         if (self->frameStepClock != 0) {
-            RemoveFromList((ObjectList*)&world->steppedRootObjects, self);
+            RemoveFromList(&world->steppedRootObjects, self);
         } else {
-            RemoveFromList((ObjectList*)&world->rootPlacedObjects, self);
+            RemoveFromList(&world->rootPlacedObjects, self);
             u64 flags = self->flags;
             if ((flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0) {
                 self->flags = flags & ~PLACED_FLAG_IN_ACTIVE_LISTS;
-                RemoveFromList((ObjectList*)&world->activeRoots, self);
+                RemoveFromList(&world->activeRoots, self);
                 if ((self->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-                    RemoveFromList((ObjectList*)&world->updatedObjects, self);
+                    RemoveFromList(&world->updatedObjects, self);
                 }
             }
             DissolveObjectLinkList(world, (PlacedObject*)self->linkListOwner);
@@ -706,7 +706,7 @@ void UnregisterPlacedObject(PlacedObject* self)
         RemoveCameraObject(g_camera, self);
     }
     if (self->rangeRecord != NULL) {
-        RemoveFromList((ObjectList*)&self->world->rangeRecords, self->rangeRecord);
+        RemoveFromList(&self->world->rangeRecords, self->rangeRecord);
     }
     if ((self->flags & PLACED_FLAG_FROZEN) != 0) {
         void (*setFrozen)(BaseObject* self, s32 on) = self->desc->setFrozen;
@@ -1951,7 +1951,7 @@ void SetPlacedObjectPosition(PlacedObject* self, const Vec4* src)
 
 // Stores the rotation, runs the moved method (0x12), settles the orientation attachment's modes and
 // sends notification 4.
-void SetPlacedObjectRotation(PlacedObject* self, Mat3* src)
+void SetPlacedObjectRotation(PlacedObject* self, const Mat3* src)
 {
     self->rot = *src;
     if (self->desc->recomputeFrame)
@@ -2531,7 +2531,7 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
 s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
 {
     ListFrame walk;
-    ListWalkBegin::Of(&walk, (ObjectList*)&self->children);
+    ListWalkBegin::Of(&walk, &self->children);
     PlacedObject* child;
     for (child = NextInList<PlacedObject>::Of(&walk); child != NULL; child = NextInList<PlacedObject>::Of(&walk)) {
         if (AppendPropertyToScriptList(builder, &child) == 0) {
@@ -3063,7 +3063,7 @@ void SortAttachments(PlacedObject* self)
     ListWalkBegin::Of(&walk, &self->attachments);
     for (attachment = NextInList<Attachment>::Of(&walk); attachment != NULL; attachment = NextInList<Attachment>::Of(&walk)) {
         taken[n] = attachment;
-        RemoveFromList((ObjectList*)&self->attachments, attachment);
+        RemoveFromList(&self->attachments, attachment);
         n++;
     }
     // ...and put them back, last first, each before the first one of a key not above its own
@@ -4253,13 +4253,13 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_FADE_SKIP:
             event->firstArg.h.lo = ReadBufferedS16(stream);
             event->secondArg.fade = (FadeRequest*)AllocateZeroedFrontMemory(sizeof(FadeRequest));
-            // A level load: the fade request to the arrival key, with its 32 bytes of text
+            // A level load: the fade request to the arrival key, then the level's key
             event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             event->secondArg.fade->arrivalKeyA = ReadBufferedS16(stream);
             event->secondArg.fade->arrivalKeyB = -1;
             event->secondArg.fade->flags = 0;
-            event->secondArg.fade->text = (u8*)AllocateZeroedFrontMemory(0x20);
-            ReadBufferedStreamBytes(stream, 0x20, event->secondArg.fade->text);
+            event->secondArg.fade->key = (IdentityKey*)AllocateZeroedFrontMemory(sizeof(IdentityKey));
+            ReadBufferedStreamBytes(stream, sizeof(IdentityKey), (IdentityKey*)event->secondArg.fade->key);
             break;
         case ANIM_EVENT_LEVEL_EXIT:
             event->firstArg.i = ReadBufferedU8(stream);
@@ -4489,7 +4489,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         }
         if (track->scale != NULL) follower->mode2 = 2;
         if (track->morph != NULL) follower->mode3 = 2;
-        AppendToList((ObjectList*)&player->followers, follower);
+        AppendToList(&player->followers, follower);
         InsertAttachment(target, (Attachment*)follower);
         // Each target's root once in the player's roots (bit 46 marks those taken)
         PlacedObject* root = target->root;
@@ -5567,7 +5567,7 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop)
 // world's animation player pool.
 void ReleaseWorldListEntry(void* player)
 {
-    RemoveFromList((ObjectList*)&g_currentWorld->endedAnimationPlayers, player);
+    RemoveFromList(&g_currentWorld->endedAnimationPlayers, player);
     PushFreeSlot(&g_currentWorld->animationPlayerPool, player);
 }
 
@@ -5599,7 +5599,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     } else {
         RemoveFromList(&world->animationPlayers, self);
     }
-    AppendToList((ObjectList*)&world->endedAnimationPlayers, self);
+    AppendToList(&world->endedAnimationPlayers, self);
     // Release the attachments the player drives
     sptr objectSlot = (sptr)&self->object;
     sptr list = (sptr)&self->followers;
