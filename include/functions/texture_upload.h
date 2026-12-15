@@ -35,6 +35,6 @@ void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor);
 void RemapMeshQueueValues(s32 first, u32 size, u8* oldBase, u8* newBase);
 void FlushMeshQueue(void);
 void* UploadImagesByMask(u32 mask);
-void SetupTextureRenderTarget(TextureHeader* src, void* writer);
+void SetupTextureRenderTarget(TextureHeader* src, PacketWriter* writer);
 
 #endif

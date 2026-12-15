@@ -8,6 +8,7 @@
 #include <vu0.h>
 
 struct BaseObject;
+struct Camera;
 struct DeferredRequest;
 struct LookSource;
 struct ParticleChunk;
@@ -32,7 +33,7 @@ void AddParticleSystemListener(ParticleSystem* self, BaseObject* src);
 s32 FilterParticleVerticesVu0(const f32* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel, Vec4* looks, s32 count, s32 mode, void* lowBound, void* highBound);
 void StepMovingParticles(ParticleSystem* self, f32 dt);
 void MoveParticleSystem(ParticleSystem* self, f32 dt);
-void QueueParticleSystemDraw(ParticleSystem* owner, void* camera, ScaledTransform* src);
+void QueueParticleSystemDraw(ParticleSystem* owner, Camera* camera, ScaledTransform* src);
 void WriteParticlePacket(DeferredRequest* request);
 void RebuildParticleTexturesInAreas(s32 mask);
 

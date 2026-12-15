@@ -27,18 +27,18 @@ void ResetEntryQueue(EntryQueue* self);
 void BindEntryQueueToObject(EntryQueue* self, Player* player);
 void UnbindEntryQueue(EntryQueue* self);
 void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait);
-void* AddQueueFindObjectEntry(void* self, s32 id);
-void* AddQueuePlacePlayerEntry(void* self, s32 id);
-void* AddQueueLookAtNodeEntry(void* self, s32 id);
-void AddQueueScriptEventEntry(void* self, s32 value);
-void* AddQueueForceCameraZoneEntry(void* self, s32 id);
-void AddQueueWaitEntry(void* self, s32 id, f32 time);
+void* AddQueueFindObjectEntry(EntryQueue* self, s32 id);
+void* AddQueuePlacePlayerEntry(EntryQueue* self, s32 id);
+void* AddQueueLookAtNodeEntry(EntryQueue* self, s32 id);
+void AddQueueScriptEventEntry(EntryQueue* self, s32 value);
+void* AddQueueForceCameraZoneEntry(EntryQueue* self, s32 id);
+void AddQueueWaitEntry(EntryQueue* self, s32 id, f32 time);
 void* AddQueuePlayAnimationEntry(EntryQueue* self, s32 id, s32 noWait);
 void AddQueueJumpEntry(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait);
 void AddQueueWalkToNodeEntry(EntryQueue* self, s32 id, s32 noWait, f32 stickLevel);
 void AddQueueFollowAimCurveEntry(EntryQueue* self, s32 id, s32 noWait, f32 value);
-void AddQueueMoveEntry(void* self, s32 id, s32 move, s32 noWait);
-void AddQueueClockScaleEntry(void* self, f32 scale);
-s32 AddQueueWaitLeapEndEntry(void* self);
+void AddQueueMoveEntry(EntryQueue* self, s32 id, s32 move, s32 noWait);
+void AddQueueClockScaleEntry(EntryQueue* self, f32 scale);
+s32 AddQueueWaitLeapEndEntry(EntryQueue* self);
 
 #endif

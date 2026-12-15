@@ -69,13 +69,13 @@ float g_linkPoseRotationRamp[3] = {30.0f, 10.0f, 0.150000006f};
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *out if requested.
-void CreateThreeEntryBlend(void* owner, BlendItemSlot* record, BlendAnimation** out)
+void CreateThreeEntryBlend(Collider* owner, BlendItemSlot* record, BlendAnimation** out)
 {
     BlendAnimation* blend;
     record[0].weight = 0.0f;
     record[1].weight = 0.0f;
     record[2].weight = 1.0f;
-    BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, NULL, NULL, &blend);
+    BuildCombinedBlendAnimation(owner, 12, 3, (u8*)record, 0, NULL, NULL, &blend);
     SetBlendItemWeights(blend, 12, 3, record);
     if (out != NULL) {
         *out = blend;
@@ -362,7 +362,7 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 // Per-frame control of the player swinging on a hook: takes the hook's heading (reversed when
 // linkReversed), compares the camera-relative stick with it to see whether he pushes toward or away
 // from it, picks the swing sub-state, swings him (SwingPlayerOnHook) and seeks the swing clip.
-void ControlPlayerOnHook(Player* self, void* pad)
+void ControlPlayerOnHook(Player* self, PadRecord* pad)
 {
     Vec4 anchorPos;
     Vec4 toAnchor;
@@ -375,7 +375,7 @@ void ControlPlayerOnHook(Player* self, void* pad)
     if (self->linkReversed != 0) {
         self->heading = WrapAngle(self->heading + PI);
     }
-    ComputeCameraRelativeStickHeading(g_camera, (PadRecord*)pad, 0, &stickHeading);
+    ComputeCameraRelativeStickHeading(g_camera, pad, 0, &stickHeading);
     f32 stickOffset = WrapAngle(stickHeading - self->heading);
     // The stick pushes toward (within 60 degrees of the heading) or away (beyond 120).
     if (LINK_STICK_DEAD_ZONE < self->stickLevel) {

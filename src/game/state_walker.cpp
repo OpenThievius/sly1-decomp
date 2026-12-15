@@ -478,9 +478,9 @@ s32 FindStateEntryIndex(StateGraph* self, s32 key)
 }
 
 // FindStateEntryIndex, but 0 instead of -1 when the key is not there.
-s32 FindStateEntryIndexOrZero(void* self, s32 key)
+s32 FindStateEntryIndexOrZero(StateGraph* self, s32 key)
 {
-    s32 index = FindStateEntryIndex((StateGraph*)self, key);
+    s32 index = FindStateEntryIndex(self, key);
     return index < 0 ? 0 : index;
 }
 

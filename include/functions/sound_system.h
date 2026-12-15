@@ -39,7 +39,7 @@ void ResumeStreamVoice(void);
 void StopLevelMusic(void);
 void StoreLevelMusicBank(s32 handle, s64 callbackArg);
 void LoadLevelMusic(KeyRecord* self);
-void StartLevelMusic(void* self);
+void StartLevelMusic(KeyRecord* self);
 void SilenceLevelMusic(void);
 void RestoreLevelMusic(void);
 void PauseLevelMusic(void);

@@ -29,10 +29,9 @@ extern "C" f32 Arccosine(f32 x);
 
 // Initializer of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
-void InitHookSpot(void* object)
+void InitHookSpot(HookSpot* self)
 {
-    HookSpot* self = (HookSpot*)object;
-    InitAimSpot(object);
+    InitAimSpot(self);
     self->attackMask = ATTACK_KIND_HOOK;
     self->grabSound = 8;
     self->releaseSound = 9;
@@ -44,19 +43,19 @@ extern const f32 g_unusedChainLimitLow = -F32_MAX;
 extern const f32 g_unusedChainLimitHigh = -F32_MAX;
 
 // A hook spot's load: a transform object's.
-void LoadHookSpot(TransformObject* self, void* stream)
+void LoadHookSpot(TransformObject* self, BufferedStream* stream)
 {
     ReadTransformObject(self, stream);
 }
 
 // Class 0x35's draw: the collider's.
-void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, ScaledTransform* quads)
+void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* quads)
 {
     DrawCollider(self, camera, quads);
 }
 
 // Class 0x52's draw: the placed object's.
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, ScaledTransform* quads)
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* quads)
 {
     DrawPlacedObject(self, camera, quads);
 }

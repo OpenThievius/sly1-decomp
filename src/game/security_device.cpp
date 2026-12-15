@@ -922,7 +922,7 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
 // over beginDuration, shrinking to 0 over endDuration, whole while armed or tripped. In the
 // zap it shrinks to its thinnest, sends its beam out to the player over beamDuration while
 // thin, then grows back.
-void DrawSearchlight(Searchlight* self, void* camera, Quad16* transform)
+void DrawSearchlight(Searchlight* self, PlacedObject* camera, Quad16* transform)
 {
     Vec4 scale;
     ScaledTransform drawTransform;
@@ -989,7 +989,7 @@ void DrawSearchlight(Searchlight* self, void* camera, Quad16* transform)
                     }
                     Vec4 tail;
                     Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(reached));
-                    DrawBeamBetweenPoints(self->zapBeamObject, (PlacedObject*)camera, &tail, &(g_player)->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
+                    DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &(g_player)->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
                 }
                 width = SEARCHLIGHT_THINNEST;
                 scale.z = scale.y = width;

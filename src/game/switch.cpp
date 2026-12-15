@@ -961,12 +961,12 @@ void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
 }
 
 // Whether the object matches any id of the list (searched from the last).
-s32 IsObjectInIdList(IdQueue* set, void* key)
+s32 IsObjectInIdList(IdQueue* set, BaseObject* key)
 {
     s32 i = set->count - 1;
     s32* ids = set->values;
     for (; i >= 0; i--) {
-        if (MatchesObjectId((BaseObject*)key, ids[i]) != 0) {
+        if (MatchesObjectId(key, ids[i]) != 0) {
             return 1;
         }
     }
@@ -1036,9 +1036,8 @@ void StartZoneRecord(TriggerZoneRecord* self)
 
 // Queued call: the first run (pass 0) queues itself once more for pass ZONE_DEFERRED_PASS, and
 // that run activates the record as restored, so the level has settled first.
-void DeferZoneRecordActivation(void* selfp, s32 pass)
+void DeferZoneRecordActivation(TriggerZoneRecord* self, s32 pass)
 {
-    TriggerZoneRecord* self = (TriggerZoneRecord*)selfp;
     if (pass == 0) {
         AppendQueuedCall(self->owner->world, (void*)DeferZoneRecordActivation, self, ZONE_DEFERRED_PASS, 0);
     } else {
@@ -1119,12 +1118,12 @@ s32 UpsertKeyedEntry(WalkerTargetEntry* table, s32 capacity, s32* count, s32 fla
 // For each of count target entries: finds the object with the entry's id, the state walker on it
 // with the entry's key, and sends the walker to the entry's on-state (on set) or off-state,
 // unless that is -1. Stops at the first entry whose object is not found.
-void SetGatheredWalkerTargets(void* self, s32 count, WalkerTargetEntry* entries, void* context, s32 on)
+void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries, void* context, s32 on)
 {
     void* found;
     for (s32 i = 0; i < count; i++) {
         WalkerTargetEntry* entry = &entries[i];
-        if (GatherObjectsWithId((World*)self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
+        if (GatherObjectsWithId(self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
             return;
         }
         void* walker = FindObjectHandle((PlacedObject*)found, entry->key);
@@ -1249,11 +1248,11 @@ void LoadSwitch(Switch* self, BufferedStream* stream)
 
 // Adds a point marker's position to a slider's points: the marker matching
 // SWITCH_OFF_MARKER_ID goes first (the off end), the others after the ones already there.
-void AddSwitchSlidePoint(Switch* self, void* object, SwitchSlidePoint* quad)
+void AddSwitchSlidePoint(Switch* self, BaseObject* object, SwitchSlidePoint* quad)
 {
     s32 count = self->slidePointCount;
     s32 index;
-    if (MatchesObjectId((BaseObject*)object, SWITCH_OFF_MARKER_ID)) {
+    if (MatchesObjectId(object, SWITCH_OFF_MARKER_ID)) {
         index = 0;
         if (count > 0) {
             s32 size = count * sizeof(SwitchSlidePoint);
@@ -1409,12 +1408,12 @@ void SetSwitchMode(Switch* self, s32 mode)
 // Whether an object may press a pressure plate: when the switch lists ids that count, the object
 // must match one, otherwise it must match none of the ids that do not; the same then for the
 // lists of classes. With no lists every object passes.
-s32 PassesSwitchFilters(Switch* self, void* object)
+s32 PassesSwitchFilters(Switch* self, BaseObject* object)
 {
     if (self->countIdsIn > 0) {
         s32 i;
         for (i = 0; i < self->countIdsIn; i++) {
-            if (MatchesObjectId((BaseObject*)object, self->idsIn[i]) != 0) {
+            if (MatchesObjectId(object, self->idsIn[i]) != 0) {
                 break;
             }
         }
@@ -1424,7 +1423,7 @@ s32 PassesSwitchFilters(Switch* self, void* object)
     } else if (self->countIdsOut > 0) {
         s32 i;
         for (i = 0; i < self->countIdsOut; i++) {
-            if (MatchesObjectId((BaseObject*)object, self->idsOut[i]) != 0) {
+            if (MatchesObjectId(object, self->idsOut[i]) != 0) {
                 break;
             }
         }
@@ -1435,7 +1434,7 @@ s32 PassesSwitchFilters(Switch* self, void* object)
     if (self->countKindsIn > 0) {
         s32 i;
         for (i = 0; i < self->countKindsIn; i++) {
-            if (IsObjectOfKind((BaseObject*)object, self->kindsIn[i]) != 0) {
+            if (IsObjectOfKind(object, self->kindsIn[i]) != 0) {
                 break;
             }
         }
@@ -1445,7 +1444,7 @@ s32 PassesSwitchFilters(Switch* self, void* object)
     } else if (self->countKindsOut > 0) {
         s32 i;
         for (i = 0; i < self->countKindsOut; i++) {
-            if (IsObjectOfKind((BaseObject*)object, self->kindsOut[i]) != 0) {
+            if (IsObjectOfKind(object, self->kindsOut[i]) != 0) {
                 break;
             }
         }
@@ -1852,10 +1851,10 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
 
 // Script getter: appends each object inside a reporting trigger volume to the script list; 0 as
 // soon as the list refuses one, else 1.
-s32 ListTriggerVolumeInside(TriggerVolume* self, void* builder)
+s32 ListTriggerVolumeInside(TriggerVolume* self, ScriptListBuilder* builder)
 {
     for (s32 i = 0; i < self->countInside; i++) {
-        if (AppendPropertyToScriptList((ScriptListBuilder*)builder, &self->inside[i]) == 0) {
+        if (AppendPropertyToScriptList(builder, &self->inside[i]) == 0) {
             return 0;
         }
     }
@@ -1863,9 +1862,9 @@ s32 ListTriggerVolumeInside(TriggerVolume* self, void* builder)
 }
 
 // Lists an id of a clip the zone record runs when it activates.
-void AppendZoneFirstQueue(void* record, void* unusedOwner, s32 id)
+void AppendZoneFirstQueue(TriggerZoneRecord* record, void* unusedOwner, s32 id)
 {
-    AppendToObjectQueue(&((TriggerZoneRecord*)record)->pairs[ZONE_SIDE_ACTIVATE].seen, id);
+    AppendToObjectQueue(&(record)->pairs[ZONE_SIDE_ACTIVATE].seen, id);
 }
 
 // Script setter: lists an id of a clip the switch runs when it activates.
@@ -1875,15 +1874,15 @@ void AppendSwitchFirstQueue(Switch* self, s32 value)
 }
 
 // Script setter: lists an id of a clip the trigger volume runs when it activates.
-void AppendTriggerVolumeFirstQueue(void* self, int value)
+void AppendTriggerVolumeFirstQueue(TriggerVolume* self, int value)
 {
-    AppendZoneFirstQueue(&((TriggerVolume*)self)->zone, self, value);
+    AppendZoneFirstQueue(&(self)->zone, self, value);
 }
 
 // Lists an id of a clip the zone record runs when it deactivates.
-void AppendZoneSecondQueue(void* self, void* unusedOwner, int id)
+void AppendZoneSecondQueue(TriggerZoneRecord* self, void* unusedOwner, int id)
 {
-    AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[ZONE_SIDE_DEACTIVATE].seen, id);
+    AppendToObjectQueue(&(self)->pairs[ZONE_SIDE_DEACTIVATE].seen, id);
 }
 
 // Script setter: lists an id of a clip the switch runs when it deactivates.

@@ -491,13 +491,13 @@ typedef char check_ProbeScratch[sizeof(ProbeScratch) == 0x100 ? 1 : -1];
 // tests eleven fixed segments of it (g_probeSegmentEndpoints) against the contacted objects' parts.
 // Gives 1 when at least two segments meet a floor (normal z over 0.7) and none of the first two
 // (nor one starting inside a part) meets anything; otherwise 0.
-s32 TestProbeSegmentsAgainstColliders(Collider* self, void* point, Quad16* src)
+s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Quad16* src)
 {
     ProbeScratch scratch __attribute__((aligned(16)));
     scratch.direction = *src;
     s32 floorHits = 0;
     BuildPerpendicularPair((Vec4*)&scratch.direction, scratch.side, &g_unitZVector, &g_unitZVector);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)point, (const Mat3*)&scratch.direction, (Mat4A*)scratch.frame);
+    BuildMatrixFromRotationAndTranslation(point, (const Mat3*)&scratch.direction, (Mat4A*)scratch.frame);
     for (s32 end = 0; (u32)end < PROBE_SEGMENT_COUNT * 2; end += 2) {
         TransformByMatrixWithW(scratch.frame, &g_probeSegmentEndpoints[end], 1.0f, &scratch.segStart);
         TransformByMatrixWithW(scratch.frame, &g_probeSegmentEndpoints[end + 1], 1.0f, &scratch.segEnd);

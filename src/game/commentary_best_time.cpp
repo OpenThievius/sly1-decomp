@@ -482,7 +482,7 @@ void DrawSprintCaption(SprintCaption* self)
 #endif
 
 // Ends the Master Thief Sprint run: the caption goes to SPRINT_CAPTION_STATE_FINISHED.
-void FinishSprint(void* self)
+void FinishSprint(SprintCaption* self)
 {
-    SetSprintCaptionState((SprintCaption*)self, SPRINT_CAPTION_STATE_FINISHED);
+    SetSprintCaptionState(self, SPRINT_CAPTION_STATE_FINISHED);
 }

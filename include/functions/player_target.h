@@ -25,7 +25,7 @@ f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
 f32 ScoreLeapTimeToPoint(LeapTimeScoreArgs* args, f32 t);
 f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t);
-s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, void* start, void* startVel, Vec4* end, void* endVel, Vec4* afterPoint);
+s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
 s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
 void ControlPlayerInContext(Player* self, PadRecord* pad);

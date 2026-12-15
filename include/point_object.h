@@ -12,6 +12,7 @@
 
 #include "base_object.h"
 #include "placed_object.h"
+struct PlacedObject;    // placed_object.h
 struct PointObject;
 struct BinocucomLabel;
 struct CameraZone;    // class 0x63 (camera_zone.h)
@@ -98,7 +99,7 @@ typedef char check_BinocucomLabel[sizeof(BinocucomLabel) == 0x60 ? 1 : -1];
 // The methods; a slot's function takes its class's object.
 void LoadPointObject(PointObject* self, void* other);                      // class 0x7E's load method
 void ReparentPointObject(PointObject* self, BaseObject* value);            // class 0x7E's reparent method
-void ConvertPointObjectPosition(PointObject* self, void* other);           // class 0x7E's reframe method
+void ConvertPointObjectPosition(PointObject* self, PlacedObject* other);   // class 0x7E's reframe method
 void InitTargetPoint(TargetPoint* self);                                   // class 0x7F's init method
 void RegisterTargetPoint(TargetPoint* self);                               // class 0x7F's register method
 void UnregisterTargetPoint(TargetPoint* self);                             // class 0x7F's unregister method

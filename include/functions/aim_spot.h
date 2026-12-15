@@ -10,9 +10,9 @@ struct AimSpot;
 
 void InitAimSpotList();
 void ClearAimSpotList();
-void InitAimSpot(void* self);
-void RegisterAimSpot(void* self);
-void UnregisterAimSpot(void* self);
+void InitAimSpot(AimSpot* self);
+void RegisterAimSpot(AimSpot* self);
+void UnregisterAimSpot(AimSpot* self);
 void CopyAimSpotData(AimSpot* self, AimSpot* src);
 
 #endif

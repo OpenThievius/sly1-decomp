@@ -8,6 +8,7 @@
 
 struct Collider;
 struct ObjectNotice;
+struct PadRecord;
 struct PlacedObject;
 struct Turret;
 
@@ -15,7 +16,7 @@ void InitTurret(Turret* self);
 void AddTurretLinkedId(Turret* self, void* id);
 void StartTurret(Turret* self);
 void UpdateTurret(Turret* self, f32 dt);
-void ControlTurret(Turret* self, void* pad, f32 dt);
+void ControlTurret(Turret* self, PadRecord* pad, f32 dt);
 void HandleTurretActivation(Turret* self, u8* on);
 s32 IsTurretSightCandidate(Turret* self, Collider* node);
 void AimTurret(Turret* self);

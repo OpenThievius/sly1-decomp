@@ -137,7 +137,7 @@ u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
 // Adds to a GIF packet the texture set-up of a texture table's image entry and palette cell: TEX0,
 // TEX1 (bilinear) and CLAMP (by the table's flags), in drawing context 2 for a record of kind
 // ANIM_RECORD_CONTEXT2, else context 1. BuildAnimRecordGifPackets calls it for each frame.
-void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, void* packet)
+void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, PacketWriter* packet)
 {
     GifWord tex0;
     GifWord tex1;
@@ -158,7 +158,7 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, vo
     if (inContext1 != 0) {
         tex0Register = GS_TEX0_1;
     }
-    AddGifRegisterWrite((PacketWriter*)packet, tex0Register, tex0.bits);
+    AddGifRegisterWrite(packet, tex0Register, tex0.bits);
 
     // TEX1: a fixed level of detail, bilinear both ways.
     tex1.tex1.lcm = 1;
@@ -168,7 +168,7 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, vo
     if (inContext1 != 0) {
         tex1Register = GS_TEX1_1;
     }
-    AddGifRegisterWrite((PacketWriter*)packet, tex1Register, tex1.bits);
+    AddGifRegisterWrite(packet, tex1Register, tex1.bits);
 
     // CLAMP: each axis clamps when the table says so, else repeats.
     if (table->flags & TEXTURE_TABLE_CLAMP_U) {
@@ -181,24 +181,24 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, vo
     if (inContext1 != 0) {
         clampRegister = GS_CLAMP_1;
     }
-    AddGifRegisterWrite((PacketWriter*)packet, clampRegister, clamp.bits);
+    AddGifRegisterWrite(packet, clampRegister, clamp.bits);
 }
 
 // Reads a palette record's 12 bytes from the level stream, turns its data offset into an address
 // in the level's image data and works out its size in quadwords (four bytes a color).
-void ReadImageRecordB(void* stream, PaletteRecord* record)
+void ReadImageRecordB(BufferedStream* stream, PaletteRecord* record)
 {
-    ReadBufferedStreamBytes((BufferedStream*)stream, PALETTE_RECORD_STREAM_SIZE, record);
+    ReadBufferedStreamBytes(stream, PALETTE_RECORD_STREAM_SIZE, record);
     record->data = g_levelImageData + record->dataOffset;
     record->blockCount = (u32)((record->colorCount << 2) + 15) >> 4;
 }
 
 // Reads the level's palette records (LoadScreenResources) and sizes their GS slots: the larger of
 // the resident palettes' count and the others' count.
-void LoadImageRecordsB(void* stream)
+void LoadImageRecordsB(BufferedStream* stream)
 {
     s32 i;
-    s32 count = ReadBufferedU16((BufferedStream*)stream);
+    s32 count = ReadBufferedU16(stream);
     g_imageRecordCountB = count;
     g_imageRecordsB = (PaletteRecord*)AllocateZeroedFrontMemory(count * sizeof(PaletteRecord));
     g_imageSlotsB = 0;
@@ -215,9 +215,9 @@ void LoadImageRecordsB(void* stream)
 
 // Reads an image record's 0x14 bytes from the level stream, works out its size in quadwords and
 // turns its data offset into an address in the level's image data.
-void ReadImageRecordA(void* stream, ImageRecord* record)
+void ReadImageRecordA(BufferedStream* stream, ImageRecord* record)
 {
-    ReadBufferedStreamBytes((BufferedStream*)stream, IMAGE_RECORD_STREAM_SIZE, record);
+    ReadBufferedStreamBytes(stream, IMAGE_RECORD_STREAM_SIZE, record);
     u8* imageData = g_levelImageData;
     record->blockCount = (record->bytes + 0xF) >> 4;
     record->data = imageData + record->dataOffset;
@@ -225,10 +225,10 @@ void ReadImageRecordA(void* stream, ImageRecord* record)
 
 // Reads the level's image records (LoadScreenResources) and sizes their GS slots as
 // LoadImageRecordsB does: the larger of the resident images' count and the others' count.
-void LoadImageRecordsA(void* stream)
+void LoadImageRecordsA(BufferedStream* stream)
 {
     s32 i;
-    s32 count = ReadBufferedU16((BufferedStream*)stream);
+    s32 count = ReadBufferedU16(stream);
     g_imageRecordCountA = count;
     g_imageRecordsA = (ImageRecord*)AllocateZeroedFrontMemory(count * sizeof(ImageRecord));
     g_imageSlotsA = 0;
@@ -259,20 +259,20 @@ void LoadFonts(BufferedStream* self)
 // Reads a texture table of an animated image record from the level stream: its 6-byte header, then
 // its entries (u16 indexes of image records) and its cells (u16 indexes of palette records,
 // TEXTURE_CELL_NONE for none), stored as arrays of record pointers.
-void ReadTextureTable(void* stream, TextureTable* table)
+void ReadTextureTable(BufferedStream* stream, TextureTable* table)
 {
-    ReadBufferedStreamBytes((BufferedStream*)stream, TEXTURE_TABLE_STREAM_SIZE, table);
+    ReadBufferedStreamBytes(stream, TEXTURE_TABLE_STREAM_SIZE, table);
     if (table->entryCount != 0) {
         table->entries = (ImageRecord**)AllocateFrontMemory(table->entryCount * sizeof(void*));
         for (s32 i = 0; i < table->entryCount; i++) {
-            u16 index = ReadBufferedU16((BufferedStream*)stream);
+            u16 index = ReadBufferedU16(stream);
             table->entries[i] = &g_imageRecordsA[index];
         }
     }
     if (table->cellCount != 0) {
         table->cells = (PaletteRecord**)AllocateFrontMemory(table->cellCount * sizeof(void*));
         for (s32 i = 0; i < table->cellCount; i++) {
-            u16 index = ReadBufferedU16((BufferedStream*)stream);
+            u16 index = ReadBufferedU16(stream);
             if (index == TEXTURE_CELL_NONE) {
                 table->cells[i] = NULL;
             } else {

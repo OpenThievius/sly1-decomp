@@ -125,10 +125,10 @@ void InitBee(Bee* self)
 // (ids 0x23C to 0x24B), starting each and adding it to objs (remembering, in perch mode, the index
 // of the swap kind). In perch mode it also gathers its eight perched objects (ids 0x24D to 0x254);
 // in any mode but loop it leaves the world's list of bees.
-void LoadBee(Bee* self, void* stream)
+void LoadBee(Bee* self, BufferedStream* stream)
 {
     u32 i;
-    LoadCollider(self, (BufferedStream*)stream);
+    LoadCollider(self, stream);
     ResolveObjectLinks(self, 2, g_beeLoadLinks);
     FindOrBuildMemberGroup((void**)&self->group, self);
     for (i = 0; i < BEE_FLY_OBJECT_COUNT; i++) {
@@ -378,7 +378,7 @@ static inline f32 EvaluateBeeStateCurve(Bee* self, const f32* curve)
 // draws struckObject fading out along g_beeFadeOutCurve, appearing the shown object fading in
 // along g_beeFadeInCurve, perched the shown perched object; otherwise the shown object, or, in
 // perch mode in the last swapTail of the state, the swap kind's object.
-void DrawBee(Bee* self, void* camera, void* quads)
+void DrawBee(Bee* self, Camera* camera, void* quads)
 {
     ScaledTransform params;
     BuildPlacedObjectTransform(self, (Quad16*)quads, &params);

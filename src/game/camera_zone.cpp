@@ -219,9 +219,8 @@ void StartCameraZone(CameraZone* self)
 // Changes the state. On pushes a camera controller and triggers the switched-on script event;
 // off removes the camera controllers this object pushed and triggers the switched-off event.
 // Stamps the change time.
-void SetCameraZoneState(void* selfv, s32 state)
+void SetCameraZoneState(CameraZone* self, s32 state)
 {
-    CameraZone* self = (CameraZone*)selfv;
     if (self->onOffState == state) return;
     if (state != CAMERA_ZONE_STATE_OFF) {
         if (state != CAMERA_ZONE_STATE_ON) {
@@ -242,9 +241,8 @@ stamp:
 }
 
 // Sets the forced state (CAMERA_ZONE_NOT_FORCED for none) and, if it changed, updates the state at once.
-void SetCameraZoneForcedState(void* selfv, s32 value)
+void SetCameraZoneForcedState(CameraZone* self, s32 value)
 {
-    CameraZone* self = (CameraZone*)selfv;
     if (value == self->forcedState) return;
     self->forcedState = value;
     UpdateCameraZoneState(self, 0, 0);
@@ -289,7 +287,7 @@ void UpdateCameraZone(CameraZone* self, f32 dt)
 }
 
 // The object's draw method: the placed object's.
-void DrawCameraZone(CameraZone* self, void* camera, ScaledTransform* matrix)
+void DrawCameraZone(CameraZone* self, Camera* camera, ScaledTransform* matrix)
 {
     DrawPlacedObject(self, camera, matrix);
 }

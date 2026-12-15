@@ -570,7 +570,7 @@ void HandleJetpackActivation(Jetpack* self, void* active)
 // cosine of the time since the hit) faded out over the time since the hit clip ended; otherwise
 // the default color. Then applies the placed object's transform. Skipped for objects with flag
 // bit 32 (hidden).
-void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
+void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transform)
 {
     Rgba4 tint;
     f32 fadeTime;
@@ -604,7 +604,7 @@ void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
         tint = g_defaultOutlineColor.color;
     }
     SetObjectTreeRecordValue(self, *(u32*)&tint);
-    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
+    ApplyPlacedObjectTransform(self, camera, transform);
 }
 
 // Whether the jetpack ignores a hit (class slot isImmuneToHit): always for a pit, and for any hit

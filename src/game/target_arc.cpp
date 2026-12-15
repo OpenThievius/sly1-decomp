@@ -146,7 +146,7 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
 // it samples the arc in quarter-second steps, adds up the length of collider spans the arc passes
 // through, and scores that total times the arc's launch strength. The duration with the lowest
 // score is written to *out.
-void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider** list, f32* out)
+void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Collider** list, f32* out)
 {
     Vec4 start;
     Vec4 endPos;
@@ -160,7 +160,7 @@ void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider**
     start = self->worldPos;
     start.z = start.z - 75.0f;
     for (u32 i = 0; i < 9; i++) {
-        ComputeTargetArc((Player*)self, (TargetHit*)target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
+        ComputeTargetArc((Player*)self, target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
         endPos.z = endPos.z - 75.0f;
         prev = start;
         f32 total = 1.0f;

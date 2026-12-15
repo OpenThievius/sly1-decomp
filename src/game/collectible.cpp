@@ -269,9 +269,9 @@ void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* mes
 }
 
 // The contact filter: a collectible ignores agents and explosives, and nothing else.
-s32 TestCollectibleIgnoresContact(Collectible* self, void* other)
+s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 {
-    if (IsObjectOfKind((BaseObject*)other, CLASS_AGENT) != 0 || IsObjectOfKind((BaseObject*)other, CLASS_EXPLOSIVE) != 0) {
+    if (IsObjectOfKind(other, CLASS_AGENT) != 0 || IsObjectOfKind(other, CLASS_EXPLOSIVE) != 0) {
         return 1;
     }
     return 0;
@@ -656,7 +656,7 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 // The clue bottle's transform method: its transform for the frame. The bottle turns about the
 // vertical by its spin (kept upright when it has a parent), and bobs by stepping forward then back
 // through its keyframe objects over each cycle of twice halfCycle.
-void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
+void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn)
 {
     Mat3 spin;
     Mat3 turned;
@@ -689,7 +689,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
         BuildMatrixFromRotationAndTranslation(&keyframe->pos, &keyframe->rot, &bob);
         *(Mat4A*)&transform = MultiplyMatrices(*(Mat4A*)&transform, bob);
     }
-    ApplyPlacedObjectTransform(self, (Camera*)camera, &transform);
+    ApplyPlacedObjectTransform(self, camera, &transform);
 }
 
 // The code ending in Up ("Collect All Clue Bottles in Current Level"): marks every clue bottle

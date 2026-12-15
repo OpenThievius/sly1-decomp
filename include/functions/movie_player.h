@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BufferedStream;
+struct Camera;
 struct ExplosiveShot;
 struct IdentityKey;
 struct IopRingSink;
@@ -28,7 +29,7 @@ void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);
 void UnregisterExplosiveShot(ExplosiveShot* self);
 void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt);
 void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
-void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* camera, void* parentTransform);
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, void* parentTransform);
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other);
 void AddShotIgnoredId(ExplosiveShot* self, s32 id);
 void AddShotIgnoredKind(ExplosiveShot* self, s32 kind);

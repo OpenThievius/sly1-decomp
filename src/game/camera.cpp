@@ -103,19 +103,19 @@ void SetCurrentCameraFogFar(void* object, f32 distance);
 void SetCurrentCameraFogStrength(void* object, f32 strength);
 void SetCurrentCameraFogColor(void* object, void* color);
 void SetCurrentCameraDistanceScale(void* object, f32 scale);
-void SetCameraPosition(void* self, void* value);
+void SetCameraPosition(Camera* self, Vec4* value);
 void SetCameraOrientation(void* self, void* orientation);
-void SnapCameraFieldOfView(void* self, f32 fieldOfView);
-void SetCameraNearDistance(void* self, f32 distance);
+void SnapCameraFieldOfView(Camera* self, f32 fieldOfView);
+void SetCameraNearDistance(Camera* self, f32 distance);
 void SetCameraFarDistance(Camera* self, f32 value);
 void SetCameraFogNear(Camera* self, f32 value);
 void SetCameraFogFar(Camera* self, f32 value);
-void SetCameraFogStrength(void* self, f32 value);
-void SetCameraFogColor(void* self, void* value);
+void SetCameraFogStrength(Camera* self, f32 value);
+void SetCameraFogColor(Camera* self, void* value);
 void SetCameraDistanceScale(Camera* self, f32 value);
 void ResetCamera(Camera* self, s32 placeAtStart);
 void ClearCameraObjectList(Camera* self);
-void AddCameraObject(Camera* self, void* object);
+void AddCameraObject(Camera* self, PlacedObject* object);
 void RemoveCameraObject(Camera* self, void* object);
 s32 IsCameraObstacle(void* context, Collider* collider);
 void UpdateCamera(Camera* self, s32 endSnap, f32 dt);
@@ -136,8 +136,8 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController*
 void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
 void RequestCameraSnap(Camera* self, f32* src);
 void QueueCameraSnap(Camera* self);
-void RequestPlainCameraSnap(void* self);
-s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32 minLength, f32* gapStart, f32* gapEnd);
+void RequestPlainCameraSnap(Camera* self);
+s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32 minLength, f32* gapStart, f32* gapEnd);
 s32 HasColliderSecondTree(void* context, Collider* collider);
 void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);
@@ -371,30 +371,28 @@ void SetCurrentCameraDistanceScale(void* object, f32 scale)
 }
 
 // Sets only the camera's position (see SetCameraPlacement).
-void SetCameraPosition(void* self, void* value)
+void SetCameraPosition(Camera* self, Vec4* value)
 {
-    SetCameraPlacement((Camera*)self, (const Vec4*)value, NULL);
+    SetCameraPlacement(self, value, NULL);
 }
 
 // Sets only the camera's orientation (see SetCameraPlacement).
 void SetCameraOrientation(void* self, void* orientation) { SetCameraPlacement((Camera*)self, NULL, (const Mat3*)orientation); }
 
 // Sets the field of view and its goal, so there is no easing, and updates the projection.
-void SnapCameraFieldOfView(void* self, f32 fieldOfView)
+void SnapCameraFieldOfView(Camera* self, f32 fieldOfView)
 {
-    Camera* camera = (Camera*)self;
-    camera->fieldOfView = fieldOfView;
-    camera->fieldOfViewGoal = fieldOfView;
-    camera->fieldOfViewSpeed = 0.0f;
-    UpdateCameraProjection(camera);
+    self->fieldOfView = fieldOfView;
+    self->fieldOfViewGoal = fieldOfView;
+    self->fieldOfViewSpeed = 0.0f;
+    UpdateCameraProjection(self);
 }
 
 // Sets the near plane distance and updates the projection.
-void SetCameraNearDistance(void* self, f32 distance)
+void SetCameraNearDistance(Camera* self, f32 distance)
 {
-    Camera* camera = (Camera*)self;
-    camera->nearDistance = distance;
-    UpdateCameraProjection(camera);
+    self->nearDistance = distance;
+    UpdateCameraProjection(self);
 }
 
 // Sets the far plane distance and updates the projection.
@@ -419,18 +417,17 @@ void SetCameraFogFar(Camera* self, f32 value)
 }
 
 // Sets the fog's strength and updates the projection.
-void SetCameraFogStrength(void* self, f32 value)
+void SetCameraFogStrength(Camera* self, f32 value)
 {
-    Camera* camera = (Camera*)self;
-    camera->fogStrength = value;
-    UpdateCameraProjection(camera);
+    self->fogStrength = value;
+    UpdateCameraProjection(self);
 }
 
 // Sets the camera's fog color and updates the projection.
-void SetCameraFogColor(void* self, void* value)
+void SetCameraFogColor(Camera* self, void* value)
 {
-    ((Camera*)self)->fogColor = *(Rgba4*)value;
-    UpdateCameraProjection((Camera*)self);
+    (self)->fogColor = *(Rgba4*)value;
+    UpdateCameraProjection(self);
 }
 
 // Sets the distance scale and updates the projection of the current camera.
@@ -463,11 +460,11 @@ void ClearCameraObjectList(Camera* self)
 }
 
 // Appends an object to the camera's list (CAMERA_MAX_OBJECTS at most).
-void AddCameraObject(Camera* self, void* object)
+void AddCameraObject(Camera* self, PlacedObject* object)
 {
     u32 count = self->objectCount;
     if (count < CAMERA_MAX_OBJECTS) {
-        self->objects[count] = (PlacedObject*)object;
+        self->objects[count] = object;
         self->objectCount = count + 1;
     }
 }
@@ -1175,9 +1172,9 @@ void QueueCameraSnap(Camera* self)
 }
 
 // RequestCameraSnap without a value.
-void RequestPlainCameraSnap(void* self)
+void RequestPlainCameraSnap(Camera* self)
 {
-    RequestCameraSnap((Camera*)self, NULL);
+    RequestCameraSnap(self, NULL);
 }
 
 // Sets the aim offset so that the view ray through the screen point (screenX, screenY) passes
@@ -1224,7 +1221,7 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* focus, f32 tur
 // segment) that no collider's tree crosses: the spans of all the colliders (at most 64) are merged
 // and the gaps between them, and from the start and to the end, are tested in order. Gives 1 and
 // the fractions gapStart and gapEnd of that gap (each may be 0), or 0.
-s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32 minLength, f32* gapStart, f32* gapEnd)
+s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32 minLength, f32* gapStart, f32* gapEnd)
 {
     ColliderSpan spans[64];
     s32 total = 0;
@@ -1234,7 +1231,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32
     f32 start;
     f32 end;
     for (i = 0; i < count; i++) {
-        total += CollectTreeNodeSpans(colliders[i]->tree2.nodes, (Vec4*)from, (Vec4*)to, NULL, 0x40 - total, &spans[total]);
+        total += CollectTreeNodeSpans(colliders[i]->tree2.nodes, from, to, NULL, 0x40 - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
     // Walk the gaps: before the first span, between spans, and after the last.

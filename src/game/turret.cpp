@@ -164,13 +164,13 @@ void UpdateTurret(Turret* self, f32 dt)
 // points to, fires on Cross or Square, then lets an attached player with an entry queue run its
 // own control with an empty pad, so that Sly keeps following the scripted entries the queue
 // gives while the pad works the turret [inference: A Temporary Truce].
-void ControlTurret(Turret* self, void* pad, f32 dt)
+void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
 {
     PadRecord emptyPad;
 
     AimTurret(self);
-    if (((PadRecord*)pad)->pressed & TURRET_FIRE_BUTTONS) {
-        ClearPadPressedBits((PadRecord*)pad, TURRET_FIRE_BUTTONS);
+    if ((pad)->pressed & TURRET_FIRE_BUTTONS) {
+        ClearPadPressedBits(pad, TURRET_FIRE_BUTTONS);
         FireTurret(self);
     }
     if (g_player != NULL && g_player->entryQueue != NULL && IsObjectAttached(g_player)) {

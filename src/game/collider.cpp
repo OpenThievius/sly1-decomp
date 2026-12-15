@@ -1479,9 +1479,9 @@ void SetColliderOverrideRadius(Collider* self, f32 radius)
 }
 
 // Property load: locks both anchors (ANCHOR_LOCKED) and leaves their axes as they are.
-void ResetColliderAnchors(void* self)
+void ResetColliderAnchors(Collider* self)
 {
-    SetColliderAnchors((Collider*)self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
 // Gives the mode and the axis of anchor preset index (g_anchorPresets, eight of them).
@@ -1565,9 +1565,9 @@ void SendColliderNotification(Collider* self, s32 kind, void* data)
 // looks like a floor under it: its normal points up from the collider's own end (z above 0.7, or
 // below -0.7 when the collider is end 1), and the collider's point of it lies lowest. *ownEnd
 // (when asked) gets which end is the collider's.
-void* FindColliderFloorContact(void* self, s32 key, s32* ownEnd)
+void* FindColliderFloorContact(Collider* self, s32 key, s32* ownEnd)
 {
-    ContactRow* row = ((Collider*)self)->contacts->head;
+    ContactRow* row = (self)->contacts->head;
     BodyContact* best = NULL;
     s32 bestEnd = 0;
     f32 lowestZ = FLOOR_SEARCH_START_Z;

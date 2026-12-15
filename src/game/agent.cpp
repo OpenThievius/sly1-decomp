@@ -1891,7 +1891,7 @@ s32 CanAgentAttackTarget(Agent* self)
 }
 
 // The agent's draw method: the turning collider's.
-void DrawAgent(Agent* self, void* camera, ScaledTransform* matrix)
+void DrawAgent(Agent* self, Camera* camera, ScaledTransform* matrix)
 {
     DrawTurningCollider(self, camera, matrix);
 }
@@ -2092,9 +2092,9 @@ void StoreAgentTarget(Agent* self, s32* out)
 }
 
 // Script built-in: sets the secondary target, which SelectAgentTarget uses when there is no decoy.
-void SetAgentSecondaryTarget(Agent* self, void* value)
+void SetAgentSecondaryTarget(Agent* self, PlacedObject* value)
 {
-    self->secondaryTarget = (PlacedObject*)value;
+    self->secondaryTarget = value;
     self->hasSecondaryTarget = 1;
 }
 
@@ -2140,9 +2140,9 @@ void PickAgentSecondaryTarget(Agent* self)
 }
 
 // Script built-in: sets the decoy target, the first choice of SelectAgentTarget.
-void SetAgentDecoyTarget(Agent* self, void* value)
+void SetAgentDecoyTarget(Agent* self, BaseObject* value)
 {
-    self->decoyTarget = (BaseObject*)value;
+    self->decoyTarget = value;
 }
 
 // The agent's computeContactValue: the friction and bounce of a contact: fixed constants while

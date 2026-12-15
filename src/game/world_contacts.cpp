@@ -128,12 +128,12 @@ s32 GetContactRowHead(Collider* self, Collider* other)
 
 // Adds the collider's start and end entries (its box's low and high bound on the axis) at the
 // end of each of the three sweep axes and marks the axes unsorted (a body joining the world).
-void AddColliderToSweepAxes(World* self, void* collider)
+void AddColliderToSweepAxes(World* self, Collider* collider)
 {
     s32 bodyEntriesSize = 2 * sizeof(SweepEntry);
     s32 endEntry = 1;
-    f32* maxBound = (f32*)&((Collider*)collider)->boundsMax;
-    f32* minBound = (f32*)&((Collider*)collider)->boundsMin;
+    f32* maxBound = (f32*)&(collider)->boundsMax;
+    f32* minBound = (f32*)&(collider)->boundsMin;
     s32 axisOffset = 0;
     s32 axesLeft = SWEEP_AXIS_COUNT - 1;
     do {
@@ -142,11 +142,11 @@ void AddColliderToSweepAxes(World* self, void* collider)
         axisOffset += SWEEP_AXIS_ENTRIES * sizeof(SweepEntry);
         entry->bound = minBound;
         entry->end = 0;
-        entry->body = (Collider*)collider;
+        entry->body = collider;
         minBound++;
         entry++;
         entry->bound = maxBound;
-        entry->body = (Collider*)collider;
+        entry->body = collider;
         entry->end = endEntry;
         maxBound++;
     } while (axesLeft >= 0);

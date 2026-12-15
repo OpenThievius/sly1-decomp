@@ -570,11 +570,11 @@ void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 }
 
 // Script getter: appends each device to the script list being built; false as soon as one is refused.
-s32 ListAlarmDevices(Alarm* self, void* list)
+s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list)
 {
     s32 i;
     for (i = 0; i < self->deviceCount; i++) {
-        if (AppendPropertyToScriptList((ScriptListBuilder*)list, &self->devices[i]) == 0) {
+        if (AppendPropertyToScriptList(list, &self->devices[i]) == 0) {
             return 0;
         }
     }
@@ -2850,15 +2850,15 @@ void SetRangeRecordPresent(PlacedObject* self, s32 present)
 }
 
 // Links the object's range record (made if needed) to the record for key.
-void SetRangeRecordKey(void* self, s32 key)
+void SetRangeRecordKey(PlacedObject* self, s32 key)
 {
-    LinkRangeRecord((RangeRecord*)EnsureRangeRecord((PlacedObject*)self), key);
+    LinkRangeRecord((RangeRecord*)EnsureRangeRecord(self), key);
 }
 
 // Sets the range record's near range (made if needed).
-void SetRangeRecordNear(void* self, f32 range)
+void SetRangeRecordNear(PlacedObject* self, f32 range)
 {
-    StoreRangeRecordNear((RangeRecord*)EnsureRangeRecord((PlacedObject*)self), range);
+    StoreRangeRecordNear((RangeRecord*)EnsureRangeRecord(self), range);
 }
 
 // Sets the range record's far range (made if needed).
@@ -2887,15 +2887,15 @@ void SetRangeRecordInnerAndOuter(PlacedObject* self, f32 degrees)
 }
 
 // Stores the range record's vector (made if needed).
-void SetRangeRecordVector(void* self, void* vector)
+void SetRangeRecordVector(PlacedObject* self, void* vector)
 {
-    StoreRangeRecordVector((RangeRecord*)EnsureRangeRecord((PlacedObject*)self), (Quad16*)vector);
+    StoreRangeRecordVector((RangeRecord*)EnsureRangeRecord(self), (Quad16*)vector);
 }
 
 // Stores the id of the range record's texture object (made if needed).
-void SetRangeRecordCode(void* self, s32 textureObjectId)
+void SetRangeRecordCode(PlacedObject* self, s32 textureObjectId)
 {
-    ((RangeRecord*)EnsureRangeRecord((PlacedObject*)self))->textureObjectId = textureObjectId;
+    ((RangeRecord*)EnsureRangeRecord(self))->textureObjectId = textureObjectId;
 }
 
 // The object's range record or, when it has none, a shared default one (re-initialized each time).
@@ -2927,22 +2927,22 @@ void GetRangeRecordKeyValue(PlacedObject* self, s32* out)
 }
 
 // Gives the range record's near range (the default record's when the object has none).
-void GetRangeRecordNear(void* self, f32* out)
+void GetRangeRecordNear(PlacedObject* self, f32* out)
 {
-    RangeRecord* record = GetRangeRecord((PlacedObject*)self);
+    RangeRecord* record = GetRangeRecord(self);
     *out = record->nearRange;
 }
 
 // Gives the range record's far range (default record when none).
-void GetRangeRecordFar(void* self, f32* out)
+void GetRangeRecordFar(PlacedObject* self, f32* out)
 {
-    *out = GetRangeRecord((PlacedObject*)self)->farRange;
+    *out = GetRangeRecord(self)->farRange;
 }
 
 // Gives the range record's inner distance (default record when none).
-void GetRangeRecordInner(void* self, f32* out)
+void GetRangeRecordInner(PlacedObject* self, f32* out)
 {
-    *out = GetRangeRecord((PlacedObject*)self)->innerDistance;
+    *out = GetRangeRecord(self)->innerDistance;
 }
 
 // Gives the range record's outer distance (default record when none).
@@ -2953,17 +2953,17 @@ void GetRangeRecordOuter(PlacedObject* self, f32* out)
 
 // Gives the full angle in degrees of the cone the range record's near range and inner distance
 // make: twice atan(near / inner).
-void GetRangeRecordAngle(void* self, f32* out)
+void GetRangeRecordAngle(PlacedObject* self, f32* out)
 {
-    RangeRecord* record = GetRangeRecord((PlacedObject*)self);
+    RangeRecord* record = GetRangeRecord(self);
     f32 halfAngle = ArctangentOfRatio(record->nearRange / record->innerDistance, 1.0f) * DEGREES_PER_RADIAN;
     *out = halfAngle + halfAngle;
 }
 
 // Gives the range record's vector (default record when none).
-void GetRangeRecordVector(void* self, Vec4* out)
+void GetRangeRecordVector(PlacedObject* self, Vec4* out)
 {
-    *out = GetRangeRecord((PlacedObject*)self)->upHint;
+    *out = GetRangeRecord(self)->upHint;
 }
 
 // Gives the object's rotation, without its link record's fixed offsets, as three Euler angles in
@@ -3320,14 +3320,14 @@ void SetPositionRamp(PlacedObject* self, RampProfile* src)
 
 // Sets the rotation ramp to the default one (g_defaultRotationRamp) with its first, second and
 // fourth values multiplied by scale.
-void SetScaledRotationRamp(void* self, f32 scale)
+void SetScaledRotationRamp(PlacedObject* self, f32 scale)
 {
     RampProfile ramp;
     ramp.maxSpeed = g_defaultRotationRamp.maxSpeed * scale;
     ramp.endSpeed = g_defaultRotationRamp.endSpeed * scale;
     ramp.rampTime = g_defaultRotationRamp.rampTime;
     ramp.maxAccel = g_defaultRotationRamp.maxAccel * scale;
-    SetRotationRamp((PlacedObject*)self, &ramp);
+    SetRotationRamp(self, &ramp);
 }
 
 // Recomputes the rotation ramp's maxAccel as scale * (maxSpeed - endSpeed) / rampTime of the ramp and
@@ -3359,9 +3359,9 @@ void SetDefaultOrientationMode(void* self, s8 value) { ((PlacedObject*)self)->de
 void SetPositionSourceEnabled(void* self, s32 enabled) { SetPositionSourceMode((PlacedObject*)self, enabled ? 1 : -1); }
 
 // Sets the group activity mode to 1 when enabled is non-zero and to 0 otherwise.
-void SetGroupActivityModeEnabled(void* self, s32 enabled)
+void SetGroupActivityModeEnabled(PlacedObject* self, s32 enabled)
 {
-    SetGroupActivityMode((PlacedObject*)self, enabled != 0);
+    SetGroupActivityMode(self, enabled != 0);
 }
 
 // Stores the low two bits of mode as the object's group mode (a PlacedGroupMode).
@@ -3387,9 +3387,9 @@ void SetPositionSourceMode(PlacedObject* self, s32 mode)
 
 // Sets the base attachment's orientation mode to 1 when enabled is non-zero and to -1 (unset)
 // otherwise.
-void SetOrientationSourceEnabled(void* self, s32 enabled)
+void SetOrientationSourceEnabled(PlacedObject* self, s32 enabled)
 {
-    SetOrientationSourceMode((PlacedObject*)self, enabled != 0 ? 1 : -1);
+    SetOrientationSourceMode(self, enabled != 0 ? 1 : -1);
 }
 
 // Sets the base attachment's orientation mode (creating it if needed) and lets the class choose
@@ -3590,15 +3590,15 @@ void SetAimSpotAttackMask(PlacedObject* self, s32 mask)
 }
 
 // Sets the radius of the object's aim spot (made if needed).
-void SetAimSpotRadius(void* self, f32 radius)
+void SetAimSpotRadius(PlacedObject* self, f32 radius)
 {
-    FindOrCreateAimSpot((PlacedObject*)self)->radius = radius;
+    FindOrCreateAimSpot(self)->radius = radius;
 }
 
 // Enables or disables the object's aim spot (made if needed).
-void SetAimSpotEnabled(void* self, s32 enabled)
+void SetAimSpotEnabled(PlacedObject* self, s32 enabled)
 {
-    FindOrCreateAimSpot((PlacedObject*)self)->enabled = enabled;
+    FindOrCreateAimSpot(self)->enabled = enabled;
 }
 
 // CursorAnimator::type of the animators below.
@@ -3782,9 +3782,8 @@ void StopPlayingSound(PlacedObject* self)
 }
 
 // Gives the object a color record, copied from the default record with no preset, if it has none.
-void EnsureColorRecord(void* object)
+void EnsureColorRecord(PlacedObject* self)
 {
-    PlacedObject* self = (PlacedObject*)object;
     if (!self->colorRecord) {
         self->colorRecord = (ColorRecord*)AllocateFrontMemory(sizeof(ColorRecord));
         *self->colorRecord = g_defaultColorRecord[0];

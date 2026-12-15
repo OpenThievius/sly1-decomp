@@ -370,13 +370,13 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
 // Applies the object's transform to the camera: directly when it has no attachments, otherwise the
 // position and orientation attachment's values (the origin or the identity where one is missing)
 // are combined with the object's own transform first. Skipped when the object has flag bit 32 set.
-void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* camera, void* parentTransform)
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, void* parentTransform)
 {
     AttachedTransformFrame f;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
         if (self->positionAttachment == NULL && self->orientationAttachment == NULL) {
-            ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)parentTransform);
+            ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)parentTransform);
         } else {
             // What the attachments give, or the origin and the identity in their place.
             if (self->positionAttachment != NULL) {
@@ -394,7 +394,7 @@ void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* camera, void* pare
             BuildMatrixFromRotationAndTranslation(&f.position, &f.rotation, &f.attachedTransform);
             ((void (*)(Mat4A*, Mat4A*, Mat4A*))MultiplyMatrices)(&f.combined, &f.objectTransform, &f.attachedTransform);
             f.objectTransform = f.combined;
-            ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)&f.objectTransform);
+            ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)&f.objectTransform);
         }
     }
 }

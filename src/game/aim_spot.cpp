@@ -23,25 +23,24 @@ void ClearAimSpotList()
 
 // The init method of class 0x75, the aim spot: transform object init, answering to every attack but
 // the hook and the landing, with a radius of 25.
-void InitAimSpot(void* self)
+void InitAimSpot(AimSpot* self)
 {
-    AimSpot* spot = (AimSpot*)self;
     InitTransformObject((TransformObject*)self);
-    spot->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
-    spot->radius = 25.0f;
+    self->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
+    self->radius = 25.0f;
 }
 
 // Class 0x75's register method: registers the object and appends it to the class's list.
-void RegisterAimSpot(void* self)
+void RegisterAimSpot(AimSpot* self)
 {
-    RegisterObject((BaseObject*)self);
+    RegisterObject(self);
     AppendToList(&g_aimSpotList.list, self);
 }
 
 // Class 0x75's unregister method: unregisters the object and removes it from the class's list.
-void UnregisterAimSpot(void* self)
+void UnregisterAimSpot(AimSpot* self)
 {
-    UnregisterObject((BaseObject*)self);
+    UnregisterObject(self);
     RemoveFromList(&g_aimSpotList.list, self);
 }
 

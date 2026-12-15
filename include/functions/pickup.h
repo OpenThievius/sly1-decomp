@@ -7,6 +7,8 @@
 #include "common.h"
 
 struct BodyContact;
+struct BufferedStream;
+struct Camera;
 struct CoinPickup;
 struct Collider;
 struct ConveyorBelt;
@@ -15,20 +17,21 @@ struct LuckyCharmPickup;
 struct NitroPickup;
 struct ObjectEvent;
 struct Pickup;
+struct PlacedObject;
 struct SprintHourglass;
 struct TreasureKey;
 struct Vec4;
 struct World;
 
 void InitConveyorBelt(ConveyorBelt* self);
-void LoadConveyorBelt(ConveyorBelt* self, void* stream);
+void LoadConveyorBelt(ConveyorBelt* self, BufferedStream* stream);
 void StartConveyorBelt(ConveyorBelt* self);
 void ResolveConveyorBeltContact(ConveyorBelt* self, BodyContact* contact, s32 end);
 void SetConveyorBeltSpeed(ConveyorBelt* self, f32 speed);
 void ApplyConveyorBeltScroll(ConveyorBelt* self);
 void InitPickup(Pickup* self);
-void LoadPickup(Pickup* self, void* stream);
-void CopyPickup(Pickup* self, void* other);
+void LoadPickup(Pickup* self, BufferedStream* stream);
+void CopyPickup(Pickup* self, PlacedObject* other);
 void StartPickup(Pickup* self);
 void MovePickup(Pickup* self, f32 dt, s32 quiet);
 s32 IsPickupBounceSurface(void* unused, Collider* self);
@@ -36,7 +39,7 @@ void BouncePickupOffSurfaces(Pickup* self);
 void CollectPickupNearPlayer(Pickup* self);
 s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);
 void UpdatePickup(Pickup* self, f32 dt);
-void ApplyPickupScale(Pickup* self, void* camera, void* transform);
+void ApplyPickupScale(Pickup* self, Camera* camera, void* transform);
 void SetPickupState(Pickup* self, s32 state);
 void InitCoinPickup(CoinPickup* self);
 void FinishCoinVanish(CoinPickup* self);

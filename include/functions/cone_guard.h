@@ -6,12 +6,13 @@
 
 #include "common.h"
 
+struct Camera;
 struct ConeGuard;
 struct ScaledTransform;
 
 void InitConeGuard(ConeGuard* self);
 void StartConeGuard(ConeGuard* self);
-void DrawConeGuard(ConeGuard* self, void* camera, ScaledTransform* matrix);
+void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* matrix);
 s32 CanConeGuardSeeTarget(ConeGuard* self);
 
 #endif

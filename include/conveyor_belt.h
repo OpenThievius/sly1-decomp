@@ -12,6 +12,7 @@
 #define CONVEYOR_BELT_H
 
 #include "collider.h"
+struct BufferedStream;  // buffered_stream.h
 struct ConveyorBelt;
 
 struct ConveyorBelt : Collider {
@@ -24,7 +25,7 @@ struct ConveyorBelt : Collider {
 typedef char check_ConveyorBelt[sizeof(ConveyorBelt) == 0x560 ? 1 : -1];
 
 void InitConveyorBelt(ConveyorBelt* self);                  // init method
-void LoadConveyorBelt(ConveyorBelt* self, void* p);         // load method
+void LoadConveyorBelt(ConveyorBelt* self, BufferedStream* p); // load method
 void StartConveyorBelt(ConveyorBelt* self);                 // start method
 
 #endif

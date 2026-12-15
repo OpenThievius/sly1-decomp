@@ -84,7 +84,7 @@ void StartConeGuard(ConeGuard* self)
 }
 
 // The cone guard's draw method (class 0x0A): draws it as any agent.
-void DrawConeGuard(ConeGuard* self, void* camera, ScaledTransform* matrix)
+void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* matrix)
 {
     DrawAgent(self, camera, matrix);
 }

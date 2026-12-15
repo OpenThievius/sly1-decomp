@@ -1427,27 +1427,25 @@ struct ProbeBody { u8 pad00[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrig
 // and the body, then stores in the record the probe's start, the segment's ends, the radius (the
 // body's two extents plus 10) and the first collider span hit by the segment. UpdatePlayerStanding
 // calls it for each foot.
-void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part, f32 footLift, FootProbe* record)
+void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* leg, void* part, f32 footLift, FootProbe* record)
 {
-    Player* player = (Player*)self;
-    PlacedObject* leg = (PlacedObject*)legPart;
     FootProbe* rec = record;
     AnimationPlayer* node;
     // The clip that drives Sly now: the state walker's, or the cane's during a standing attack.
-    if (player->state == PLAYER_STATE_STAND) {
-        if (player->caneMode < PLAYER_CANE_MODE_CLIMB_GRAB) {
-            if (player->caneMode < PLAYER_CANE_MODE_ATTACK_A_STANDING) {
-                node = (player->stateWalker)->player;
+    if (self->state == PLAYER_STATE_STAND) {
+        if (self->caneMode < PLAYER_CANE_MODE_CLIMB_GRAB) {
+            if (self->caneMode < PLAYER_CANE_MODE_ATTACK_A_STANDING) {
+                node = (self->stateWalker)->player;
             } else {
-                node = player->caneAnimPlayer;
+                node = self->caneAnimPlayer;
             }
         } else {
-            node = (player->stateWalker)->player;
+            node = (self->stateWalker)->player;
         }
-    } else if (player->stateWalker != NULL) {
-        node = (player->stateWalker)->player;
+    } else if (self->stateWalker != NULL) {
+        node = (self->stateWalker)->player;
     } else {
-        node = player->stateAnimPlayer;
+        node = self->stateAnimPlayer;
     }
     if (node->anim == rec->animation) {
         return;
@@ -1467,11 +1465,11 @@ void MeasurePlayerFootProbe(void* self, void* footTip, void* legPart, void* part
     ColliderSpan span;
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)footTip, (PlacedObject*)player, 1, &footPoint, NULL, NULL, NULL);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, footTip, (PlacedObject*)self, 1, &footPoint, NULL, NULL, NULL);
     ProbeBody* legBody = (ProbeBody*)leg->linkRecord;
     footPoint.z = footPoint.z - footLift;
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)player, 1, &probeOrigin, NULL, NULL, NULL);
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)player, 1, &partPoint, &partRotation, NULL, NULL);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(((ProbeBody*)leg->linkRecord)->partOffset))).q;
     *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     ProbeBody* body = (ProbeBody*)leg->linkRecord;
@@ -1617,7 +1615,7 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
 // is under 1. It then sets the bounds radius to 500, adds a cane trail point (from the spinning
 // cane) and, except while looking through the Binocucom or in the warp menu's modes 2 and 3,
 // applies the transform to the object.
-void BlendPlayerPose(Player* self, void* camera, void* transform)
+void BlendPlayerPose(Player* self, Camera* camera, void* transform)
 {
     ScaledTransform out;
     Vec4 pos;
@@ -1682,7 +1680,7 @@ void BlendPlayerPose(Player* self, void* camera, void* transform)
     if (g_mapScreenList.current != NULL && (u32)(g_mapScreenList.current->mode - 2) < 2) {
         return;
     }
-    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
+    ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)transform);
     ((Collider*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
 }
 
@@ -4519,9 +4517,9 @@ void IgnorePlayerArgument(Player* self, s32 value)
 
 // Puts the player under a script's control (PLAYER_STATE_SCRIPTED) when flag is non-zero, and back
 // to standing otherwise; the sub-state is left to the state's default.
-void SetPlayerScripted(void* self, s32 flag)
+void SetPlayerScripted(Player* self, s32 flag)
 {
-    SetPlayerState((Player*)self, flag ? PLAYER_STATE_SCRIPTED : PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
+    SetPlayerState(self, flag ? PLAYER_STATE_SCRIPTED : PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
 }
 
 // The script property putter for probeContactsDisabled: sets it, and clears the body's state bits

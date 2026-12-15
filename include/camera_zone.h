@@ -17,6 +17,7 @@
 
 #include "placed_object.h"
 #include "path_curve.h"
+struct Camera;          // camera.h
 struct SwitchedCollider; // switched_collider.h
 struct FaceTreePlane;   // collider.h
 
@@ -137,6 +138,6 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream); // class 0x63's l
 void StartCameraZone(CameraZone* self);                 // class 0x63's start method
 void UpdateCameraZone(CameraZone* self, f32 dt);        // class 0x63's update method
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen); // class 0x63's freeze method
-void DrawCameraZone(CameraZone* self, void* camera, void* matrix); // class 0x63's draw method (calls the common slot)
+void DrawCameraZone(CameraZone* self, Camera* camera, void* matrix); // class 0x63's draw method (calls the common slot)
 
 #endif

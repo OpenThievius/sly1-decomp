@@ -6,9 +6,14 @@
 
 #include "common.h"
 
+struct Camera;
+struct ColliderPose;
 struct HitRequest;
 struct ObjectNotice;
 struct PadRecord;
+struct PlacedObject;
+struct Player;
+struct ScaledTransform;
 struct TurretVan;
 
 void InitTurretVan(TurretVan* self);
@@ -17,12 +22,12 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt);
 void UpdateTurretVan(TurretVan* self, f32 dt);
 void RecomputeTurretVan(TurretVan* self);
 void HandleTurretVanActivation(TurretVan* self, void* active);
-void ApplyTurretVanTint(TurretVan* self, void* camera, void* transform);
-void CaptureTurretVanTarget(TurretVan* self, void* pose);
+void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transform);
+void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose);
 s32 IsTurretVanImmuneToHit(TurretVan* self);
 s32 HasTurretVanAcceptedHit(TurretVan* self);
 void FinishTurretVanHit(TurretVan* self);
-void ThrowPlayerFromTurretVan(void* walker, void* playerObject);
+void ThrowPlayerFromTurretVan(PlacedObject* walker, Player* player);
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request);
 void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message);
 void ExtractTurretVanContacts(TurretVan* self);

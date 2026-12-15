@@ -7,6 +7,7 @@
 #define DRAW_FORWARDING_OBJECT_H
 
 #include "placed_object.h"
+struct Camera;          // camera.h
 
 struct DrawForwardingObject : PlacedObject {
 };
@@ -15,6 +16,6 @@ typedef char check_DrawForwardingObject[sizeof(DrawForwardingObject) == 0x2D0 ? 
 
 // The methods. The draw method only calls the shared
 // DrawPlacedObject with its arguments.
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, void* quads);   // class 0x52's draw method
+void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, void* quads); // class 0x52's draw method
 
 #endif

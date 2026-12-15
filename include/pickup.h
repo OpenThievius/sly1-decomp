@@ -18,6 +18,8 @@
 #define PICKUP_H
 
 #include "placed_object.h"
+struct BufferedStream;  // buffered_stream.h
+struct PlacedObject;    // placed_object.h
 
 struct StateGraph;      // state_graph.h
 struct StateWalker;     // state_walker.h
@@ -137,8 +139,8 @@ typedef char check_NitroPickup[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
 // The methods; a slot's function takes its class's object.
 void InitPickup(Pickup* self);                               // class 0x55's init method
-void LoadPickup(Pickup* self, void* stream);                 // class 0x55's load method
-void CopyPickup(Pickup* self, void* other);                  // class 0x55's copy method
+void LoadPickup(Pickup* self, BufferedStream* stream);       // class 0x55's load method
+void CopyPickup(Pickup* self, PlacedObject* other);          // class 0x55's copy method
 void StartPickup(Pickup* self);                              // class 0x55's start method
 s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);      // class 0x55's event handler
 void UpdatePickup(Pickup* self, f32 dt);                     // class 0x55's update method

@@ -16,7 +16,7 @@ struct Vec4;
 
 void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
 void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration);
-void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider** list, f32* out);
+void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Collider** list, f32* out);
 f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, TurningCollider** objects, TargetHit* out, f32* outTime);
 s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b);
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime);

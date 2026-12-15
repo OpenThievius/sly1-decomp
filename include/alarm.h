@@ -15,6 +15,7 @@
 
 #include "collider.h"
 #include "walker_target_entry.h"
+struct ScriptListBuilder; // script_list.h
 struct StateGraph;      // state_graph.h
 
 struct SecurityDevice;     // class 0x30 (security_device.h)
@@ -76,6 +77,6 @@ void SwitchAlarmDevicesToAlarm(Alarm* self);
 void AddAlarmBoxId(Alarm* self, s32 value);
 void AddAlarmDeviceId(Alarm* self, s32 value);
 void AddAlarmGuardId(Alarm* self, s32 value);
-s32 ListAlarmDevices(Alarm* self, void* list);
+s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list);
 
 #endif

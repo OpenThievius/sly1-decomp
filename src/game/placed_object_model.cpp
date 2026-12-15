@@ -493,14 +493,14 @@ void WriteStripMeshMscal(s32 mode, void* writer)
 // Writes the VIF MSCAL that starts an outline's prologue for a drawn part: mode 0 combines the
 // part's transform with the camera, mode 1 takes both from the other VU1 buffer; any other mode
 // writes nothing.
-void WriteOutlineMscal(s32 mode, void* writer)
+void WriteOutlineMscal(s32 mode, PacketWriter* writer)
 {
     switch (mode) {
     case 0:
-        WriteVifMscal((PacketWriter*)writer, g_outlineMode0Program);
+        WriteVifMscal(writer, g_outlineMode0Program);
         break;
     case 1:
-        WriteVifMscal((PacketWriter*)writer, g_outlineMode1Program);
+        WriteVifMscal(writer, g_outlineMode1Program);
         break;
     }
 }

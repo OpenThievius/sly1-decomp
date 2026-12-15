@@ -23,7 +23,7 @@ void UnregisterTargetCurve(TargetCurve* self);
 void PostLoadTargetCurve(TargetCurve* self);
 void CopyTargetCurve(TargetCurve* self, TargetCurve* src);
 void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length);
-void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* posOut, void* angleOut);
+void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* posOut, void* angleOut);
 void InitTargetPoint(TargetPoint* self);
 void RegisterTargetPoint(TargetPoint* self);
 void UnregisterTargetPoint(TargetPoint* self);

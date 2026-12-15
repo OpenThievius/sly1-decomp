@@ -12,6 +12,7 @@
 #include "collider.h"
 #include "time_polynomial.h"
 #include "value_range.h"
+struct Camera;          // camera.h
 
 struct AnimationPlayer; // attachment.h
 struct MemberObject;    // class 0x77 (transform_object.h)
@@ -147,7 +148,7 @@ void InitExplosiveShot(ExplosiveShot* self);                                // i
 void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);        // load method
 void UnregisterExplosiveShot(ExplosiveShot* self);                          // unregister method
 void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 x);               // move method
-void ApplyExplosiveShotAttachments(ExplosiveShot* self, void* in1, void* in2);    // transform method
+void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* in1, void* in2);  // transform method
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* key);              // ignores-contact test
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // ignores-contact test
 void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);             // contact-value method

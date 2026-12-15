@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct Camera;
 struct ClockwerkBoss;
 struct ClockwerkHead;
 struct HitRequest;
@@ -13,6 +14,7 @@ struct Jetpack;
 struct ObjectEvent;
 struct ObjectNotice;
 struct PadRecord;
+struct ScaledTransform;
 struct Vec4;
 
 void InitJetpack(Jetpack* self);
@@ -24,7 +26,7 @@ void UpdateJetpack(Jetpack* self, f32 dt);
 void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad);
 void FinishJetpackHit(Jetpack* self);
 void HandleJetpackActivation(Jetpack* self, void* active);
-void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform);
+void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transform);
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind);
 s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request);
 void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* message);

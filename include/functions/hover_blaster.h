@@ -7,12 +7,14 @@
 #include "common.h"
 
 struct BodyContact;
+struct Camera;
 struct ChainLink;
 struct HitRequest;
 struct HoverBlaster;
 struct ObjectNotice;
 struct PadRecord;
 struct PlacedObject;
+struct ScaledTransform;
 
 void InitChainLink(ChainLink* self);
 void StartChainLink(ChainLink* self);
@@ -25,7 +27,7 @@ void ResetHoverBlasterOrientation(HoverBlaster* self);
 void FinishHoverBlasterHit(HoverBlaster* self);
 void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad);
 void SetHoverBlasterTracked(HoverBlaster* self, void* activator);
-void ApplyHoverBlasterTint(HoverBlaster* self, void* cam, void* xf);
+void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf);
 void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved);
 s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind);
 void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other);

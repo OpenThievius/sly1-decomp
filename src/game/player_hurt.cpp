@@ -481,9 +481,9 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 
 // Ends a death sub-state: sets the object's crossfade ratio to 1 through its tree and loses a life
 // (LoseLife).
-void FinishPlayerDeath(void* self)
+void FinishPlayerDeath(Player* self)
 {
-    SetCrossfadeRatioDeep((PlacedObject*)self, 1.0f);
+    SetCrossfadeRatioDeep(self, 1.0f);
     LoseLife();
 }
 

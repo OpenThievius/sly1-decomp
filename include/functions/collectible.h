@@ -6,8 +6,10 @@
 
 #include "common.h"
 
+struct BaseObject;
 struct BodyContact;
 struct BufferedStream;
+struct Camera;
 struct ClueBottle;
 struct Collectible;
 struct KeyLock;
@@ -26,7 +28,7 @@ void NotifyCollectibleTarget(Collectible* self);
 s32 GetCollectibleActivationState(Collectible* self);
 void AddCollectibleKey(Collectible* self, s32 key);
 void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* message);
-s32 TestCollectibleIgnoresContact(Collectible* self, void* other);
+s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other);
 void LatchCollectibleContact(Collectible* self, BodyContact* contact, s32 side);
 void InitPersistentCollectible(PersistentCollectible* self);
 void CopyPersistentCollectible(PersistentCollectible* self, PersistentCollectible* src);
@@ -51,7 +53,7 @@ void MarkClueBottleFound(ClueBottle* self);
 void GetClueBottleFound(ClueBottle* self, s32* found);
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved);
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event);
-void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn);
+void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn);
 void CollectAllClueBottles(void);
 void SetVaultRewards(u32 value);
 s32 IsLastVaultLocked(s32 reward);

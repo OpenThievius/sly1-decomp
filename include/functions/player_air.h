@@ -20,7 +20,7 @@ struct Vec4;
 void StepPlayerInAir(Player* self);
 void ControlPlayerInAir(Player* self, PadRecord* pad);
 s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec4* offset);
-s32 TestProbeSegmentsAgainstColliders(Collider* self, void* point, Quad16* src);
+s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Quad16* src);
 s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset);
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos);
 s32 ChoosePlayerNextState(Player* self);

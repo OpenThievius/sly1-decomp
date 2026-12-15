@@ -16,7 +16,7 @@ ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTabl
 ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable* key);
 ContactRow* FindContactRow(Collider* self, Collider* other);
 s32 GetContactRowHead(Collider* self, Collider* other);
-void AddColliderToSweepAxes(World* self, void* collider);
+void AddColliderToSweepAxes(World* self, Collider* collider);
 void RemoveColliderFromSweepAxes(World* self, void* owner);
 void MarkSweepAxesUnsorted(World* self);
 void SortSweepAxes(World* self);

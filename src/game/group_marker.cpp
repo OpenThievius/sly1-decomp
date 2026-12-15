@@ -147,7 +147,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
 
 // Per-frame walk of the world's three lists: calls the draw hook of each object in the first two
 // (resetting the deferred request cursor first) and updates each screen flash of the third.
-void RunWorldFrameLists(World* self, void* camera)
+void RunWorldFrameLists(World* self, Camera* camera)
 {
     ListFrame startFrame;
     ListFrame stepFrame;
@@ -363,7 +363,7 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
 // (BucketDeferredRequests) and runs each entry's callback (a group marker's prepare function or a
 // request's draw); with nothing queued it sends the frame clear packet. The queue is left closed
 // (null) until RunWorldFrameLists reopens it. The camera parameter is unused.
-void SubmitDeferredRequests(World* world, void* camera)
+void SubmitDeferredRequests(World* world, Camera* camera)
 {
     DeferredRequest* list[DEFERRED_REQUEST_CAPACITY + GROUP_MARKER_COUNT];
     UploadLightVolumes(world);

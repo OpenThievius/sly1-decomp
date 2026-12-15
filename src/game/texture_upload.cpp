@@ -452,7 +452,7 @@ void* UploadImagesByMask(u32 mask)
 // page (at least 64 pixels wide), the z buffer there too with z writes off, no offset, the scissor
 // over the texture, a test that writes only the frame (depth test always passing) and the usual
 // blend. The texture's base, width and height come from its TEX0 word.
-void SetupTextureRenderTarget(TextureHeader* src, void* writer)
+void SetupTextureRenderTarget(TextureHeader* src, PacketWriter* writer)
 {
     GsTex0* tex0 = (GsTex0*)&src->tex0;
     s32 width = 1 << tex0->tw;
@@ -460,11 +460,11 @@ void SetupTextureRenderTarget(TextureHeader* src, void* writer)
     if (bufferWidth < width) bufferWidth = width;
     s32 page = (s32)tex0->tbp >> 5; // 32 blocks to a page
     s32 height = 1 << tex0->th;
-    BeginGifTag((PacketWriter*)writer, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_FRAME_2, GS_FRAME(page, bufferWidth / 64));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_ZBUF_2, GS_ZBUF(page, GS_PSMZ32, 1));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_XYOFFSET_2, 0);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_SCISSOR_2, GS_SCISSOR(0, width - 1, 0, height - 1));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_ALPHA_2, GS_ALPHA_NORMAL);
+    BeginGifTag(writer, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
+    AddGifRegisterWrite(writer, GS_FRAME_2, GS_FRAME(page, bufferWidth / 64));
+    AddGifRegisterWrite(writer, GS_ZBUF_2, GS_ZBUF(page, GS_PSMZ32, 1));
+    AddGifRegisterWrite(writer, GS_XYOFFSET_2, 0);
+    AddGifRegisterWrite(writer, GS_SCISSOR_2, GS_SCISSOR(0, width - 1, 0, height - 1));
+    AddGifRegisterWrite(writer, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(writer, GS_ALPHA_2, GS_ALPHA_NORMAL);
 }

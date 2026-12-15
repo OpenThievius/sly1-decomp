@@ -147,9 +147,9 @@ void QueueObjectRemovalAtStart(BaseObject* self)
 
 // The same, only when the level's assist level (LevelRecord::assistLevel, 0 to 1) lies in the
 // range: an object the level has only at some assist levels.
-void QueueObjectRemovalIfAssistInRange(BaseObject* self, void* levelRange)
+void QueueObjectRemovalIfAssistInRange(BaseObject* self, ValueRange* levelRange)
 {
-    if (IsInsideRange((ValueRange*)levelRange, g_currentLevel->assistLevel)) {
+    if (IsInsideRange(levelRange, g_currentLevel->assistLevel)) {
         QueueObjectRemovalAtStart(self);
     }
 }
@@ -996,10 +996,10 @@ void GetLightSecondLevel(Light* self, f32* level)
 }
 
 // Takes a color as RGB (0..255), converts it to HSV and sets it as the light's color.
-void SetLightColorRgb(Light* self, void* rgb)
+void SetLightColorRgb(Light* self, ColorQuad* rgb)
 {
     Quad16 hsv;
-    ConvertRgb255ToHsv255((ColorQuad*)rgb, (f32*)&hsv);
+    ConvertRgb255ToHsv255(rgb, (f32*)&hsv);
     SetLightColor(self, &hsv);
 }
 

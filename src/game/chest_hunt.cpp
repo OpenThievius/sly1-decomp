@@ -201,9 +201,9 @@ void DeliverCrabChest(ChestHuntManager* self, Crab* obj);
 void RemoveHitCrab(ChestHuntManager* self, Crab* obj);
 void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* obj);
 void ActivateCrabTube(void* controller, Crab* crab);
-void GrabCrabChest(void* controller, void* crab);
+void GrabCrabChest(void* controller, Crab* crab);
 void DropCrabChest(void* controller, void* crab);
-s32 PairChestWithNearestCrab(void* self, void* child);
+s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* child);
 s32 PairCrabWithNearestChest(void* self, void* child);
 void SetCrabState(Crab* self, s32 mode);
 s32 ChooseCrabState(Crab* self);
@@ -1279,10 +1279,9 @@ static inline Collider* PartnerOf(Crab* self)
 
 // State 4 entry: the crab grabs its partner: the partner becomes its child, stops
 // moving and spinning and is pinned in place; plays the grab sound.
-void GrabCrabChest(void* controller, void* crab)
+void GrabCrabChest(void* controller, Crab* grabber)
 {
     // The calls may change the link, so each step reads the partner afresh
-    Crab* grabber = (Crab*)crab;
     PartnerOf(grabber)->desc->reparent(PartnerOf(grabber), grabber);
     PartnerOf(grabber)->desc02()->setVelocity(PartnerOf(grabber), &g_zeroVector);
     PartnerOf(grabber)->desc02()->setSpin(PartnerOf(grabber), &g_zeroVector);
@@ -1442,14 +1441,12 @@ void LinkCrabAndChest(ChestHuntManager* self, Crab* obj, Crab* target)
 // A waiting treasure chest looks for a seeker: the wandering crab without a partner nearest
 // it on the ground becomes its partner and starts chasing it; the target moves to claimedChests.
 // Gives 1, or 0 when no crab wanders free.
-s32 PairChestWithNearestCrab(void* self, void* child)
+s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
 {
     ListFrame frame;
-    ChestHuntManager* controller = (ChestHuntManager*)self;
-    Crab* target = (Crab*)child;
     f32 best = F32_MAX;
     Crab* found = NULL;
-    for (Crab* seeker = controller->activeCrabsHead; seeker != NULL; seeker = seeker->nextActive) {
+    for (Crab* seeker = self->activeCrabsHead; seeker != NULL; seeker = seeker->nextActive) {
         if (seeker->partner == NULL && seeker->state == CRAB_WANDERING) {
             f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
             if (dist < best) {
@@ -1463,8 +1460,8 @@ s32 PairChestWithNearestCrab(void* self, void* child)
     }
     target->partner = found;
     found->partner = target;
-    RemoveFromList((ObjectList*)controller->waitingChests, target);
-    AppendToList((ObjectList*)controller->claimedChests, target);
+    RemoveFromList((ObjectList*)self->waitingChests, target);
+    AppendToList((ObjectList*)self->claimedChests, target);
     SetCrabState(found, CRAB_CHASING);
     return 1;
 }
@@ -1504,10 +1501,9 @@ void RandomizeCrabRoamPoint(ChestHuntManager* self, Crab* obj)
 
 // The controller's current pose (a property target of the object host: its fields are read and
 // set through it): poses of 0xC0 bytes from +0x3E0, poseIndex picks one.
-void* GetChestHuntManagerPose(void* self)
+void* GetChestHuntManagerPose(ChestHuntManager* self)
 {
-    ChestHuntManager* controller = (ChestHuntManager*)self;
-    return &controller->poseA[controller->poseIndex * 48];
+    return &self->poseA[self->poseIndex * 48];
 }
 
 // The crab's init method: collider set-up, no state yet (-1), a new roaming point every 1 to

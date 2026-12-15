@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BufferedStream;
+struct Camera;
 struct CameraController;
 struct CameraPlacement;
 struct CameraZone;
@@ -26,11 +27,11 @@ void InitCameraZone(CameraZone* self);
 void UnregisterCameraZone(CameraZone* self);
 void LoadCameraZone(CameraZone* self, BufferedStream* stream);
 void StartCameraZone(CameraZone* self);
-void SetCameraZoneState(void* selfv, s32 state);
-void SetCameraZoneForcedState(void* selfv, s32 value);
+void SetCameraZoneState(CameraZone* self, s32 state);
+void SetCameraZoneForcedState(CameraZone* self, s32 value);
 void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB);
 void UpdateCameraZone(CameraZone* self, f32 dt);
-void DrawCameraZone(CameraZone* self, void* camera, ScaledTransform* matrix);
+void DrawCameraZone(CameraZone* self, Camera* camera, ScaledTransform* matrix);
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen);
 void SetCameraZoneLookScale(CameraZone* self, f32 value);
 void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* eye, Vec4* out, Vec4* dir);

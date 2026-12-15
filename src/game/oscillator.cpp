@@ -577,17 +577,17 @@ void* GetCurrentOscillatorWobble(void* self, s32 forWrite)
 
 // The setter of the current entry's wavelength property: its wave number is the reciprocal of the
 // wavelength (0 for 0).
-void SetOscillatorWavelength(void* self, f32 wavelength)
+void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
 {
-    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWave((Oscillator*)self, 1);
+    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWave(self, 1);
     if (wavelength == 0.0f) entry->waveNumber = 0.0f;
     else entry->waveNumber = 1.0f / wavelength;
 }
 
 // The getter of the current entry's wavelength property: the reciprocal of its wave number (0 for 0).
-void GetOscillatorWavelength(void* self, f32* out)
+void GetOscillatorWavelength(Oscillator* self, f32* out)
 {
-    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWave((Oscillator*)self, 1);
+    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWave(self, 1);
     f32 waveNumber = entry->waveNumber;
     if (waveNumber == 0.0f) *out = 0.0f;
     else *out = 1.0f / waveNumber;

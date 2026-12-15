@@ -11,7 +11,7 @@ struct ScreenElement;
 
 void InitGlobalElementStack(void);
 void InitElementStack(ElementStack* self);
-void ResumeElementStackState(void* self);
+void ResumeElementStackState(ElementStack* self);
 void UpdateElementStack(ElementStack* self);
 void PushStackElement(ElementStack* self, ScreenElement* element);
 void PopStackElement(ElementStack* self);

@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct Camera;
 struct DeferredRequest;
 struct PacketWriter;
 struct World;
@@ -13,7 +14,7 @@ struct World;
 void QueueDeferredRequest(DeferredRequest* request);
 int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b);
 s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out);
-void RunWorldFrameLists(World* self, void* camera);
+void RunWorldFrameLists(World* self, Camera* camera);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 void ClearFrameOnce(void);
@@ -23,7 +24,7 @@ void PreparePortraitGroup(DeferredRequest* marker);
 void PrepareStandardGroup(DeferredRequest* marker);
 void PrepareAlternateBlockGroup(DeferredRequest* marker);
 void PrepareUnzoomedGroup(DeferredRequest* marker);
-void SubmitDeferredRequests(World* world, void* camera);
+void SubmitDeferredRequests(World* world, Camera* camera);
 void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* writer);
 void InitGroupMarkers(void);
 

@@ -393,7 +393,7 @@ void CollideEffects(EffectOwner* self)
 
 // The effect owner's draw method: draws every effect of its list whose start time has passed (each
 // kind's draw).
-void DrawEffects(EffectOwner* self, void* camera, void* matrix)
+void DrawEffects(EffectOwner* self, Camera* camera, void* matrix)
 {
     ListFrame walk;
     BeginListWalk::Of(&walk, &self->effects);
@@ -1013,7 +1013,7 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 // The draw method of the streak kinds: a beam from where the velocity had it a moment ago (its age
 // or tailTime back, whichever is shorter) to its point, as wide as its size curve and as bright as
 // its alpha curve now. The effect is removed when either reaches zero.
-void DrawStreakEffect(Effect* self, void* camera)
+void DrawStreakEffect(Effect* self, PlacedObject* camera)
 {
     Vec4 tail;
     f32 age = g_gameTime - self->start;
@@ -1029,7 +1029,7 @@ void DrawStreakEffect(Effect* self, void* camera)
     if (alpha <= 0.0f || width <= 0.0f) {
         RemoveEffect(self);
     } else {
-        DrawBeamBetweenPoints((PlacedObject*)self->object, (PlacedObject*)camera, &tail, &self->pos, width, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, camera, &tail, &self->pos, width, alpha);
     }
 }
 
@@ -1489,14 +1489,14 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
 
 // Draw method of the emitter effect: its position turned by its orientation, in the frame of
 // the object it is tied to (host), drawn unrotated.
-void DrawEmitterEffect(Effect* self, void* camera)
+void DrawEmitterEffect(Effect* self, Camera* camera)
 {
     Vec4 pos;
     Mat3 rot;
     Vu0::Q(pos) = Vu0::Rotate(self->rotation, Vu0::Q(self->pos));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->host->worldPos));
     rot = g_identityMatrix;
-    DrawEffectAt(self, (Camera*)camera, &pos, (f32 (*)[4])&rot);
+    DrawEffectAt(self, camera, &pos, (f32 (*)[4])&rot);
 }
 
 // Init method of the long streak effect (kind 17): a streak effect's whose streak reaches
@@ -1836,7 +1836,7 @@ void CopyEffectSourceIds(Effect* self, EffectSpawnerRecord* src)
 
 // Draw method of the projectile effect: drawn along its direction of travel (velocity), its up
 // facing back toward the camera when facesCamera is set, along Z otherwise.
-void DrawProjectileEffect(Effect* self, void* camera)
+void DrawProjectileEffect(Effect* self, Camera* camera)
 {
     Vec4 upHint;
     Mat3 rot;
@@ -1852,7 +1852,7 @@ void DrawProjectileEffect(Effect* self, void* camera)
     }
     Vu0::Q(*upHintAt) = hint;
     BuildBasisFromXAndZHint(&self->velocity, &upHint, &rot);
-    DrawEffectAt(self, (Camera*)camera, &self->pos, (f32 (*)[4])&rot);
+    DrawEffectAt(self, camera, &self->pos, (f32 (*)[4])&rot);
 }
 
 // Makes a hit mark (kind 20) showing markObject where the effect hit another object: a random
@@ -1860,7 +1860,7 @@ void DrawProjectileEffect(Effect* self, void* camera)
 // z along the normal) at a random roll, and held in the frame of the object hit (host) so it
 // moves with it. Gives it through *out when out is set (null when markObject is 0 or no effect
 // could be made). On a steep surface it also slides slowly down.
-void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4* point, Vec4* normal, Effect** out)
+void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* other, Vec4* point, Vec4* normal, Effect** out)
 {
     Effect* mark = NULL;
     if (markObject != NULL) {
@@ -1870,7 +1870,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
             Mat3 basis;
             Vec4 angles;
             Mat3 roll;
-            TransformPointBetweenFrames(NULL, (PlacedObject*)other, point, &local);
+            TransformPointBetweenFrames(NULL, other, point, &local);
             // A random size around the hitting effect's current one, fading out over 5 seconds.
             f32 age = (g_gameTime - self->start) / self->life;
             f32* sizeCurve = self->scaleCurve;
@@ -1880,7 +1880,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
             mark->object = markObject;
             mark->life = 5.0f;
             mark->scaleCurve[2] = -size;
-            mark->host = (PlacedObject*)other;
+            mark->host = other;
             // Lie flat on the surface, at a random roll.
             basis.r[2] = *normal;
             BuildPerpendicularPair(normal, basis.r, &g_unitXVector, &g_unitZVector);
@@ -1922,7 +1922,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
 // Contact method of the projectile effect: passes through objects whose root is of one of the
 // four classes of g_effectImpactIgnoredKinds (gives 0); otherwise leaves a hit mark of its mark
 // object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_LIQUID_VOLUME, and removes itself (gives 1).
-s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* normal)
+s32 HandleEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
     u32 i;
     for (i = 0; i < 4; i++) {
@@ -1931,7 +1931,7 @@ s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* nor
         }
     }
     if (IsObjectOfKind(other, CLASS_LIQUID_VOLUME) == 0) {
-        AttachHitMarkEffect(self, self->host, other, (Vec4*)point, (Vec4*)normal, NULL);
+        AttachHitMarkEffect(self, self->host, other, point, normal, NULL);
     }
     RemoveEffect(self);
     return 1;
@@ -1952,7 +1952,7 @@ void UpdateEffectUntilDetached(Effect* self, f32 dt)
 
 // Draw method of the hit mark: its position and rotation, kept in the frame of the object it
 // sits on, converted to world coordinates.
-void DrawHitMarkEffect(Effect* self, void* camera)
+void DrawHitMarkEffect(Effect* self, Camera* camera)
 {
     struct {
         Vec4 pos;
@@ -1961,7 +1961,7 @@ void DrawHitMarkEffect(Effect* self, void* camera)
 
     TransformPointBetweenFrames(self->host, NULL, &self->pos, &world.pos);
     TransformRotationBetweenFrames(self->host, NULL, (Mat3*)self->rotation, &world.rot);
-    DrawEffectAt(self, (Camera*)camera, &world.pos, (f32 (*)[4])&world.rot);
+    DrawEffectAt(self, camera, &world.pos, (f32 (*)[4])&world.rot);
 }
 
 // Spawner-record method of the tumbling effect (kind 21): a random orientation, built around a
@@ -2055,9 +2055,8 @@ void MoveTumblingEffect(Effect* self, f32 dt)
 // Impact handler of the tumbling effect: ignores bees (0x40) and turning colliders (6),
 // else attaches a hit mark, re-expresses its rotation in the struck object's frame and removes the
 // effect.
-s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* normal)
+s32 HandleTumblingEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    PlacedObject* other = (PlacedObject*)hit;
     Effect* mark;
 
     if (IsObjectOfKind(other->root, CLASS_BEE) != 0) {
@@ -2066,7 +2065,7 @@ s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* norma
     if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
     }
-    AttachHitMarkEffect(self, self->object, other, (Vec4*)point, (Vec4*)normal, &mark);
+    AttachHitMarkEffect(self, self->object, other, point, normal, &mark);
     if (mark != NULL) {
         TransformRotationBetweenFrames(NULL, other, (Mat3*)mark->rotation, (Mat3*)mark->rotation);
     }
@@ -2126,9 +2125,8 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 // Spawner-record method of the streaked effect (kind 23), a fast shot: starts at the record's
 // point (kept in its target's frame, converted to world coordinates) with no drag, and takes
 // the record's bounce flag (mode) and whether it strikes what it hits (strikes).
-void PlaceEffectAtSource(Effect* self, void* record)
+void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 {
-    EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
     TransformPointBetweenFrames((PlacedObject*)src->target, NULL, &src->sourcePoint, &self->pos);
     self->dragBits = 0;
     self->spinDragBits = 0;
@@ -2225,13 +2223,13 @@ s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, void* poin
 
 // Draw method of the spinning effect: drawn at its point lifted along Z by its radius, so that it
 // rests on the ground it bounces on.
-void DrawSpinningEffect(Effect* self, void* camera)
+void DrawSpinningEffect(Effect* self, Camera* camera)
 {
     Vec4 pos;
     Vec4 radius;
     Vu0::Q(radius) = Vu0::FromFloatAt(self->radius);
     Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(g_unitZVector), Vu0::Q(radius));
-    DrawEffectAt(self, (Camera*)camera, &pos, (f32 (*)[4])self->rotation);
+    DrawEffectAt(self, camera, &pos, (f32 (*)[4])self->rotation);
 }
 
 // Init method of the facing effect (kind 25), a sprite turned to the camera: lives 0.5 s, with its
@@ -2405,7 +2403,7 @@ void UpdateDelayedEffect(Effect* self)
 }
 
 // Draw method of the delayed effect: drawn only once its start time has come.
-void DrawDelayedEffect(Effect* self, void* camera)
+void DrawDelayedEffect(Effect* self, Camera* camera)
 {
     if (g_gameTime < self->start) {
         return;
@@ -2415,9 +2413,8 @@ void DrawDelayedEffect(Effect* self, void* camera)
 
 // Spawner-record method of the message effect (kind 27): finds the object it sends messages to
 // (host; by the record's id and target) and takes the record's message rate.
-void ResolveEffectTarget(Effect* self, void* record)
+void ResolveEffectTarget(Effect* self, EffectSpawnerRecord* src)
 {
-    EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
     self->host = (PlacedObject*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->target);
     self->messageRate = src->messageRate;
 }

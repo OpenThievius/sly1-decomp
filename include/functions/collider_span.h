@@ -15,7 +15,7 @@ struct SpanEvent;
 struct Vec4;
 
 Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out);
-s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 max, ColliderSpan* out);
+s32 CollectSpansFromList(Vec4* from, Vec4* to, s32 count, Collider** list, s32 max, ColliderSpan* out);
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);
 s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, Vec4* to, s32 max, ColliderSpan* out);
 s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32 max, ColliderSpan* out);

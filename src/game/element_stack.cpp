@@ -63,9 +63,9 @@ void InitElementStack(ElementStack* self)
 }
 
 // Enters play, which resumes the saved state when there is one.
-void ResumeElementStackState(void* self)
+void ResumeElementStackState(ElementStack* self)
 {
-    SetElementStackState((ElementStack*)self, ELEMENT_STACK_PLAY);
+    SetElementStackState(self, ELEMENT_STACK_PLAY);
 }
 
 // Once a frame, from the main loop: the element stack reads the pad (the real one when routing bit

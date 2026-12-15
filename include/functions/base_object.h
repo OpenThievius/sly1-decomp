@@ -7,12 +7,14 @@
 #include "common.h"
 
 struct BaseObject;
+struct ColorQuad;
 struct Light;
 struct LinePoints;
 struct ObjectCallback;
 struct Quad16;
 struct ScriptValueNode;
 struct U64P;
+struct ValueRange;
 struct World;
 
 void InitObject(BaseObject* self);
@@ -22,7 +24,7 @@ void AttachObject(BaseObject* self);
 void RegisterObject(BaseObject* self);
 void RemoveObjectFromParentList(BaseObject* self);
 void QueueObjectRemovalAtStart(BaseObject* self);
-void QueueObjectRemovalIfAssistInRange(BaseObject* self, void* levelRange);
+void QueueObjectRemovalIfAssistInRange(BaseObject* self, ValueRange* levelRange);
 void DetachObject(BaseObject* self);
 void UnregisterObject(BaseObject* self);
 void StartAndDetachObject(BaseObject* self);
@@ -85,7 +87,7 @@ void UpdateLightTangents(Light* self);
 void UpdateLightBounds(Light* self);
 void SetLightOuterLevels(Light* self, f32 level);
 void GetLightSecondLevel(Light* self, f32* level);
-void SetLightColorRgb(Light* self, void* rgb);
+void SetLightColorRgb(Light* self, ColorQuad* rgb);
 void GetLightColorRgb(u8* self, f32* rgb);
 
 #endif

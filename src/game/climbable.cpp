@@ -97,10 +97,10 @@ void ReparentPointObject(PointObject* self, BaseObject* value)
 }
 
 // Converts the point's position, in place, from the frame of other to world space.
-void ConvertPointObjectPosition(PointObject* self, void* other)
+void ConvertPointObjectPosition(PointObject* self, PlacedObject* other)
 {
     Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)other, NULL, pos, pos);
+    TransformPointBetweenFrames(other, NULL, pos, pos);
 }
 
 // Loads the point and then reads its text string from the stream (a 16-bit string in PAL).

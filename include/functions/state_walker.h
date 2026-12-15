@@ -38,7 +38,7 @@ void SpawnInitialStateWalker(StateGraph* self);
 StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playFlags);
 void* FindStateWalkerForObject(StateGraph* self, void* object);
 s32 FindStateEntryIndex(StateGraph* self, s32 key);
-s32 FindStateEntryIndexOrZero(void* self, s32 key);
+s32 FindStateEntryIndexOrZero(StateGraph* self, s32 key);
 u32 GetStateEntryKey(StateGraph* self, s32 index);
 void DestroyStateWalker(StateWalker* self);
 void SetStateWalkerTarget(StateWalker* self, s32 key);

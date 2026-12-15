@@ -9,6 +9,7 @@
 struct BaseObject;
 struct BinocucomLabel;
 struct Climbable;
+struct PlacedObject;
 struct PointObject;
 struct Vec4;
 
@@ -22,7 +23,7 @@ void CopyClimbable(Climbable* self, Climbable* src);
 void LoadPointObject(PointObject* self, void* other);
 void ConvertPositionToWorld(BaseObject* self, Vec4* out);
 void ReparentPointObject(PointObject* self, BaseObject* value);
-void ConvertPointObjectPosition(PointObject* self, void* other);
+void ConvertPointObjectPosition(PointObject* self, PlacedObject* other);
 void LoadBinocucomLabel(BinocucomLabel* self, void* other);
 void ResetBinocucomLabelToHalf(BinocucomLabel* self);
 

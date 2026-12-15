@@ -8,17 +8,19 @@
 #include <vu0.h>
 
 struct Bee;
+struct BufferedStream;
+struct Camera;
 struct Collider;
 struct ObjectEvent;
 
 void InitBee(Bee* self);
-void LoadBee(Bee* self, void* stream);
+void LoadBee(Bee* self, BufferedStream* stream);
 void CopyBee(Bee* self, Bee* src);
 void SetBeeHandle(Bee* self, s32 stop);
 void StartBee(Bee* self);
 void StepBee(Bee* self, f32 dt);
 void UpdateBee(Bee* self, f32 dt);
-void DrawBee(Bee* self, void* camera, void* quads);
+void DrawBee(Bee* self, Camera* camera, void* quads);
 s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event);
 void SetBeeState(Bee* self, s32 state);
 void SendBeeMessage(Bee* self);

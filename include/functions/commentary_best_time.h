@@ -13,6 +13,6 @@ void InitSprintCaption(SprintCaption* self);
 void UpdateSprintCaption(SprintCaption* self);
 void SetSprintCaptionState(SprintCaption* self, s32 newState);
 void DrawSprintCaption(SprintCaption* self);
-void FinishSprint(void* self);
+void FinishSprint(SprintCaption* self);
 
 #endif

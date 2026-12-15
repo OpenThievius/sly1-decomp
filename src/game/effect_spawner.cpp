@@ -832,9 +832,9 @@ void GetEffectSpawnerEnabled(EffectSpawner* self, s32* out)
 }
 
 // Stores whether the spawner is held in *out.
-void GetEffectSpawnerHeld(void* self, s32* out)
+void GetEffectSpawnerHeld(EffectSpawner* self, s32* out)
 {
-    *out = IsEffectSpawnerHeld((EffectSpawner*)self);
+    *out = IsEffectSpawnerHeld(self);
 }
 
 // Re-arms the spawner after a change: clears the changed mark, hands the record's look to its
@@ -897,15 +897,15 @@ void SetSpawnRecordKind(EffectSpawnerRecord* self, s32 kind)
 }
 
 // Sets the effect kind on the spawner's own spawn record.
-void SetEffectSpawnerKind(void* self, s32 kind)
+void SetEffectSpawnerKind(EffectSpawner* self, s32 kind)
 {
-    SetSpawnRecordKind(GetOwnSpawnRecord((EffectSpawner*)self, 1), kind);
+    SetSpawnRecordKind(GetOwnSpawnRecord(self, 1), kind);
 }
 
 // Sets the effect kind on the member's own spawn record.
-void SetOwnedSpawnRecordKind(void* self, s32 kind)
+void SetOwnedSpawnRecordKind(RecordMember* self, s32 kind)
 {
-    SetSpawnRecordKind((EffectSpawnerRecord*)GetOwnedSpawnRecord((RecordMember*)self, 1), kind);
+    SetSpawnRecordKind((EffectSpawnerRecord*)GetOwnedSpawnRecord(self, 1), kind);
 }
 
 // Splashes for an object in a liquid volume that splashes (LiquidVolume::splashes), each frame of
@@ -2039,13 +2039,12 @@ void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message)
 }
 
 // Gives the member's sound record, creating it on first use.
-s32 GetOrCreateSoundParams(void* self)
+s32 GetOrCreateSoundParams(HoldingMember* self)
 {
-    HoldingMember* member = (HoldingMember*)self;
-    if (member->soundParams == 0) {
-        InitSoundParams((SoundRecord**)&member->soundParams);
+    if (self->soundParams == 0) {
+        InitSoundParams((SoundRecord**)&self->soundParams);
     }
-    return member->soundParams;
+    return self->soundParams;
 }
 
 // The sound a spawner member plays (HoldingMember::soundParams): the sound, two radii, a volume and a pitch.

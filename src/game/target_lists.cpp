@@ -175,7 +175,7 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
 // Finds the arc length along a target curve nearest the active switched collider (the player),
 // kept TARGET_CURVE_END_MARGIN from the ends of an open curve, and puts the place and heading at
 // that length (PlaceOnTargetCurve) in posOut and angleOut. The length is stored in *lengthOut.
-void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* posOut, void* angleOut)
+void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* posOut, void* angleOut)
 {
     CurveProbe probe;
     PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
@@ -198,7 +198,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* 
         }
         probe.length = length;
     }
-    PlaceOnTargetCurve(self, (Vec4*)posOut, (f32*)angleOut, probe.length);
+    PlaceOnTargetCurve(self, posOut, (f32*)angleOut, probe.length);
     *lengthOut = probe.length;
 }
 

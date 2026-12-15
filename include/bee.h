@@ -21,6 +21,8 @@
 
 #include "transform_object.h"
 #include "collider.h"
+struct BufferedStream;  // buffered_stream.h
+struct Camera;          // camera.h
 struct PlayingSound;    // playing_sound.h
 
 // Two floats the level data keeps as one doubleword (a range, a pair of times): InitBee
@@ -108,10 +110,10 @@ typedef char check_Bee[sizeof(Bee) == 0x6A0 ? 1 : -1];
 // (The event handler, HandleBeeObjectEvent, takes a message record only that file knows.)
 void InitBee(Bee* self);                       // class 0x40's init method
 void CopyBee(Bee* self, Bee* src);    // class 0x40's copy method
-void LoadBee(Bee* self, void* stream);         // class 0x40's load method
+void LoadBee(Bee* self, BufferedStream* stream); // class 0x40's load method
 void StartBee(Bee* self);                      // class 0x40's start method
 void UpdateBee(Bee* self, f32 dt);             // class 0x40's update method
 void SetBeeHandle(Bee* self, s32 stop);        // class 0x40's freeze method
-void DrawBee(Bee* self, void* camera, void* quads); // class 0x40's draw method
+void DrawBee(Bee* self, Camera* camera, void* quads); // class 0x40's draw method
 
 #endif

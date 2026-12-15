@@ -541,7 +541,7 @@ s32 g_mzRubyPendingMusicSection = 0;
 s32 g_mzRubyUnusedWords[4] = { 1, 2, 0, 0 };   // unread
 // Mz. Ruby's transform method: while hurt she builds her own placed-object transform with its inner
 // fade cleared and applies that, otherwise it applies the one given.
-void ApplyMzRubyBossTransform(MzRubyBoss* self, void* cam, void* xf)
+void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, void* xf)
 {
     ScaledTransform own;
     void* applied = xf;
@@ -550,7 +550,7 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, void* cam, void* xf)
         own.innerFade = 0.0f;
         applied = &own;
     }
-    ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)applied);
+    ApplyPlacedObjectTransform(self, cam, (ScaledTransform*)applied);
 }
 
 // Mz. Ruby's draw method: draws the agent, and while hurt also queues a deferred request (group

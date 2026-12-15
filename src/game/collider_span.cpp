@@ -69,14 +69,14 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Coll
 // Collects the spans of the segment between from and to against every collider of the list that
 // takes part in queries (neither COLLIDER_FLAG_BODY_UNTOUCHABLE nor COLLIDER_FLAG_PART_UNTOUCHABLE),
 // merging the overlapping ones, at most max in all, into out. Gives how many there are.
-s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 max, ColliderSpan* out)
+s32 CollectSpansFromList(Vec4* from, Vec4* to, s32 count, Collider** list, s32 max, ColliderSpan* out)
 {
     s32 total = 0;
     const u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE | COLLIDER_FLAG_PART_UNTOUCHABLE;
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
         if ((collider->colliderFlags & untouchable) == 0) {
-            s32 added = CollectColliderSpans(collider, (Vec4*)from, (Vec4*)to, max - total, out + total);
+            s32 added = CollectColliderSpans(collider, from, to, max - total, out + total);
             if (added != 0) {
                 if (total != 0) {
                     added = MergeOverlappingSpans(total + added, out);

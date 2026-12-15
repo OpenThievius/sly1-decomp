@@ -624,7 +624,7 @@ void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
 // HOVER_BLASTER_HIT_COLOR by the product of two curves: one of the time since the hit state ended
 // (held at its start while still in it), the other of a cosine pulsing from the hit (10 radians
 // a second); untinted it is the model color.
-void ApplyHoverBlasterTint(HoverBlaster* self, void* cam, void* xf)
+void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf)
 {
     Rgba4 out;
     Rgba4 hitColor;
@@ -652,7 +652,7 @@ void ApplyHoverBlasterTint(HoverBlaster* self, void* cam, void* xf)
             out = g_defaultOutlineColor.color;
         }
         SetObjectTreeRecordValue(self, *(u32*)&out);
-        ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)xf);
+        ApplyPlacedObjectTransform(self, cam, xf);
     }
 }
 

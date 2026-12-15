@@ -540,9 +540,9 @@ void LoadLevelMusic(KeyRecord* self)
 
 // Requests the level music of a key record, waits for its bank to finish loading and starts its
 // voice (sound 0 of the bank) at full volume. LoadWorld calls it once every object has started.
-void StartLevelMusic(void* self)
+void StartLevelMusic(KeyRecord* self)
 {
-    LoadLevelMusic((KeyRecord*)self);
+    LoadLevelMusic(self);
     if (self == NULL) return;
     WaitForLevelMusicLoad();
     if (g_levelMusicPlayState == LEVEL_MUSIC_LOADED) {

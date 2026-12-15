@@ -71,7 +71,7 @@ enum TurretVanKey {
 
 
 void SetTurretVanMode(TurretVan* self, s32 n);
-void ThrowPlayerFromTurretVan(void* walker, void* player);
+void ThrowPlayerFromTurretVan(PlacedObject* walker, Player* player);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
@@ -293,7 +293,7 @@ void HandleTurretVanActivation(TurretVan* self, void* active)
 // TURRET_VAN_TINT_COLOR by a weight, the product of a fade curve (of the time since the fade began,
 // at half speed; held at 0 while hit) and a pulse curve (of the cosine of the time since the pulse
 // began, at 10 radians per second), each clamped to 0..1.
-void ApplyTurretVanTint(TurretVan* self, void* camera, void* transform)
+void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transform)
 {
     Rgba4 color;
     u8 tint[4];
@@ -320,14 +320,14 @@ void ApplyTurretVanTint(TurretVan* self, void* camera, void* transform)
         color = g_defaultOutlineColor.color;
     }
     SetObjectTreeRecordValue(self, *(u32*)&color);
-    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
+    ApplyPlacedObjectTransform(self, camera, transform);
 }
 
 // Captures the path follower's pose and gives the aim part's world position as the pose's position.
-void CaptureTurretVanTarget(TurretVan* self, void* pose)
+void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose)
 {
-    Vec4* position = &((ColliderPose*)pose)->position;
-    CapturePathFollowerPose((PathFollower*)self, (ColliderPose*)pose);
+    Vec4* position = &(pose)->position;
+    CapturePathFollowerPose((PathFollower*)self, pose);
     *position = self->aimPart->worldPos;
 }
 
@@ -352,13 +352,12 @@ void FinishTurretVanHit(TurretVan* self)
 // The knockback's callback, which throws the player from the walker: the jump velocity that takes
 // him to a fixed point of the walker's frame (300 behind, 200 up) over an apex of 150, a heading
 // facing back along it, and PLAYER_SUBSTATE_KNOCKED_BACK.
-void ThrowPlayerFromTurretVan(void* walker, void* playerObject)
+void ThrowPlayerFromTurretVan(PlacedObject* walker, Player* player)
 {
-    Player* player = (Player*)playerObject;
     Vec4 launchPoint;
     Vec4 velocity;
 
-    TransformPointBetweenFrames((PlacedObject*)walker, NULL, &g_turretVanThrowPoint, &launchPoint);
+    TransformPointBetweenFrames(walker, NULL, &g_turretVanThrowPoint, &launchPoint);
     ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_turretVanThrowApexHeight);
     player->desc02()->setVelocity(player, &velocity);
     f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);

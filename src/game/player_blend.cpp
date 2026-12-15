@@ -21,7 +21,7 @@
 
 extern "C" f32 ConvertDoubleToFloat(double x);
 extern "C" double ConvertFloatToDouble(f32 x);
-void InterpolateBlendEntryPosition(void* collider, void* items, f32 a, f32 b, s32 i, s32 j, void* out);
+void InterpolateBlendEntryPosition(TurningCollider* collider, PlayerBlendItem* items, f32 a, f32 b, s32 i, s32 j, Vec4* out);
 
 s32 g_playerBlendMarkerIdsA[2] = {286, 287};
 s32 g_playerBlendMarkerIdsB[2] = {288, 289};
@@ -131,11 +131,10 @@ void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, f32* scale, Vec4* o
 }
 // The probe vertex's place at two blend factors of a pair of blend entries: the entries'
 // velocities and key midpoints blended by the factors, carried into the player's heading frame.
-void InterpolateBlendEntryPosition(void* collider, void* entries, f32 a, f32 b, s32 i, s32 j, void* outPos)
+void InterpolateBlendEntryPosition(TurningCollider* self, PlayerBlendItem* entries, f32 a, f32 b, s32 i, s32 j, Vec4* outPos)
 {
-    TurningCollider* self = (TurningCollider*)collider;
-    PlayerBlendItem* first = &((PlayerBlendItem*)entries)[i];
-    PlayerBlendItem* second = &((PlayerBlendItem*)entries)[j];
+    PlayerBlendItem* first = &(entries)[i];
+    PlayerBlendItem* second = &(entries)[j];
     f32 inv = 1.0f - b;
     f32 firstSpan = inv * first->firstKeySpan;
     f32 secondSpan = b * second->firstKeySpan;
@@ -156,7 +155,7 @@ void InterpolateBlendEntryPosition(void* collider, void* entries, f32 a, f32 b, 
     Vu0::Q(mid) = Vu0::MulXSum(firstMid, firstMidWeight, secondMid, secondMidWeight);
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(start));
     Vu0::Q(turned) = Vu0::Rotate(self->headingMatrix, Vu0::Q(offset));
-    Vu0::Q(*(Vec4*)outPos) = Vu0::Add(Vu0::Q(*self->probeVertex), Vu0::Q(turned));
+    Vu0::Q(*outPos) = Vu0::Add(Vu0::Q(*self->probeVertex), Vu0::Q(turned));
 }
 
 // Casts the segment from one point to another against the colliders in its bounding box; gives 1
@@ -224,7 +223,7 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, 
 // stands against the entries' positions and whether the segments between them hit a collider
 // (FindObjectAlongSegment), turns them into the weights of a 3 by 2 grid (FillOuterProductTable)
 // and, when any weight changed, sets them and the player's heading velocity.
-void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend, void* player)
+void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend, AnimationPlayer* player)
 {
     f32 columnWeight;
     f32 lastRowWeight;
@@ -258,7 +257,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         // The first key range of each of the blend's two sequences; both fractions are of the
         // length of the first sequence's second range.
         BlendSequence* spans = blend->sequences;
-        f32 now = ((AnimationPlayer*)player)->time;
+        f32 now = (player)->time;
         f32 untilFirst = spans[0].ranges[0].start - now;
         if (untilFirst <= 0.0f) {
             untilFirst += blend->length;

@@ -560,7 +560,7 @@ f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t)
 // its box and stops at the first span hit more than 100 units from the arc's start (a hit within 50
 // of the point after the arc also counts). Gives 1 when the walk stopped before the end of the arc
 // (blocked), 0 when it is clear.
-s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, void* start, void* startVel, Vec4* end, void* endVel, Vec4* afterPoint)
+s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint)
 {
     Vec4 lo;
     Vec4 hi;
@@ -572,10 +572,10 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     // The colliders in the box around the arc (and the point after it).
     PushBackMemoryMark();
     if (afterPoint != NULL) {
-        Vu0::Q(lo) = Vu0::Min(Vu0::Q(*(Vec4*)start), Vu0::Min(Vu0::Q(*end), Vu0::Q(*afterPoint)));
-        Vu0::Q(hi) = Vu0::Max(Vu0::Q(*(Vec4*)start), Vu0::Max(Vu0::Q(*end), Vu0::Q(*afterPoint)));
+        Vu0::Q(lo) = Vu0::Min(Vu0::Q(*start), Vu0::Min(Vu0::Q(*end), Vu0::Q(*afterPoint)));
+        Vu0::Q(hi) = Vu0::Max(Vu0::Q(*start), Vu0::Max(Vu0::Q(*end), Vu0::Q(*afterPoint)));
     } else {
-        lo = *(Vec4*)start;
+        lo = *start;
         hi = *end;
     }
     GatherCollidersInBox(self->world, (Collider*)self, &lo, &hi, (s32 (*)(void*, Collider*))filter, filterContext, &count, &list);
@@ -583,7 +583,7 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     // the walk.
     f32 t = 0.0f;
     for (;;) {
-        EvaluateHermiteVectorSegment(duration, t, 1.0f, (const Vec4*)start, (const Vec4*)startVel, end, (const Vec4*)endVel, &arcPoint, NULL, NULL);
+        EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &arcPoint, NULL, NULL);
         if (t != 0.0f) {
             if (FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, &hit) != NULL) {
                 if (OBSTRUCTION_END_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end))))) {

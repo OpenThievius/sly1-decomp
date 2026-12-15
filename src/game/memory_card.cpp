@@ -283,10 +283,10 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result);
 s32 SyncMemoryCardResult(s32 noWait, s32 call, s32* out);
 s32 FinishMemoryCardCall(s32 value, s32 call, s32* out);
 void InitMemoryCard(MemoryCard* self, s32 port, s32 slot);
-s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs);
+s32 CompareMemoryCardEntryTimes(CardFileInfo* lhs, CardFileInfo* rhs);
 void SetMemoryCardState(MemoryCard* self, s32 value);
 void SetMemoryCardDisplayMode(MemoryCard* self, s32 value);
-s32 LoadMemoryCardSaveSlots(void* self);
+s32 LoadMemoryCardSaveSlots(MemoryCard* self);
 s32 SaveGameToMemoryCardSlot(MemoryCard* self);
 s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count);
 s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut);
@@ -297,9 +297,9 @@ s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* inf
 s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress);
 s32 WriteMemoryCardSlot(void* owner, void* path, void* progress, void* infoOut);
 s32 PollMemoryCard(MemoryCard* self);
-s32 GetMemoryCardFreeBytes(void* owner, s32* bytesOut);
-s32 FormatMemoryCard(void* owner);
-s32 CreateMemoryCardDirectory(void* owner, void* path);
+s32 GetMemoryCardFreeBytes(MemoryCard* owner, s32* bytesOut);
+s32 FormatMemoryCard(MemoryCard* owner);
+s32 CreateMemoryCardDirectory(MemoryCard* owner, void* path);
 s32 OpenMemoryCardFile(void* owner, const char* name, s32 mode, s32* fd);
 s32 CloseMemoryCardFile(void* owner, s32 fd);
 s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got);
@@ -673,10 +673,8 @@ void UpdateMemoryCard(MemoryCard* self)
 
 // Compares two file info records (CardFileInfo) by their modification times: the year, then the
 // month, day, hour, minute and second in turn; the first difference is the result.
-s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs)
+s32 CompareMemoryCardEntryTimes(CardFileInfo* left, CardFileInfo* right)
 {
-    CardFileInfo* left = (CardFileInfo*)lhs;
-    CardFileInfo* right = (CardFileInfo*)rhs;
     s32 difference = left->modifiedYear - right->modifiedYear;
     if (difference) return difference;
     difference = left->modifiedMonth - right->modifiedMonth;
@@ -825,9 +823,8 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 // save directory it gives MEMORY_CARD_NOT_FOUND, and asks for the full state when the card lacks the
 // room to make one; otherwise it reads each slot file (ReadMemoryCardSlotFile; a slot that fails
 // is left reset) and asks for the loaded state.
-s32 LoadMemoryCardSaveSlots(void* card)
+s32 LoadMemoryCardSaveSlots(MemoryCard* self)
 {
-    MemoryCard* self = (MemoryCard*)card;
     CardFileName slotPath;
     s32 result;
     s32 slotIndex;
@@ -1200,9 +1197,8 @@ s32 PollMemoryCard(MemoryCard* self)
 
 // Reads the card info; *bytesOut gets the free space in bytes, or 0 on an error. A newly inserted
 // formatted card counts as success, a newly inserted unformatted one as unformatted.
-s32 GetMemoryCardFreeBytes(void* owner, s32* bytesOut)
+s32 GetMemoryCardFreeBytes(MemoryCard* card, s32* bytesOut)
 {
-    MemoryCard* card = (MemoryCard*)owner;
     s32 result = FinishMemoryCardCall(GetCardInfo(card->port, card->slot, &card->cardType, &card->freeBlocks, &card->formatted), MEMORY_CARD_CALL_GET_INFO, NULL);
     switch (result) {
     case MEMORY_CARD_CHANGED_FORMATTED: result = MEMORY_CARD_OK; break;
@@ -1213,17 +1209,15 @@ s32 GetMemoryCardFreeBytes(void* owner, s32* bytesOut)
 }
 
 // Formats the card and waits for it.
-s32 FormatMemoryCard(void* owner)
+s32 FormatMemoryCard(MemoryCard* card)
 {
-    MemoryCard* card = (MemoryCard*)owner;
     s32 result = RequestCardFormat(card->port, card->slot);
     return FinishMemoryCardCall(result, MEMORY_CARD_CALL_FORMAT, NULL);
 }
 
 // Makes a directory on the card; one that already exists counts as success.
-s32 CreateMemoryCardDirectory(void* owner, void* path)
+s32 CreateMemoryCardDirectory(MemoryCard* card, void* path)
 {
-    MemoryCard* card = (MemoryCard*)owner;
     s32 result = FinishMemoryCardCall(MakeCardDirectory(card->port, card->slot, (const char*)path), MEMORY_CARD_CALL_MAKE_DIRECTORY, NULL);
     return result == MEMORY_CARD_ALREADY_EXISTS ? MEMORY_CARD_OK : result;
 }

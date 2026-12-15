@@ -26,7 +26,7 @@ void ContinueAfterPlayerKnockdown(Player* self);
 void RecoverPlayerOrDie(Player* self);
 void RestorePlayerMotionAfterHold(Player* self);
 s32 IsPlayerImmuneToHit(Player* self, s32 kind);
-void FinishPlayerDeath(void* self);
+void FinishPlayerDeath(Player* self);
 s32 CompareSortedTargets(RingEntry* a, RingEntry* b);
 void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
 void DrawPlayerShockRing(DeferredRequest* request);

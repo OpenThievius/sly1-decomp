@@ -144,7 +144,7 @@ extern u8 g_frameClearPacket[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sound_system.h"
-void SetWorldActiveFollower(World* self, void* follower);
+void SetWorldActiveFollower(World* self, PlacedObject* follower);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 void InitContactTables(World* self);
 void SetWorldGravityZ(World* self, f32 z);
@@ -1306,14 +1306,14 @@ void FreeTouchNodes(World* self, TouchedObjectLink* node)
 // Makes total-1 copies of the source object (CreateObjectCopy; the source itself is the first of
 // the total) in a freshly allocated array and records the array and count as the world's next
 // clone batch, which PopSpawnedClone hands out.
-void PushCloneBatch(World* self, void* source, s32 total)
+void PushCloneBatch(World* self, BaseObject* source, s32 total)
 {
     CloneBatch batch;
     batch.count = total - 1;
     if (batch.count > 0) {
         batch.values = (PlacedObject**)AllocateFrontMemory(batch.count * sizeof(PlacedObject*));
         for (s32 i = 0; i < batch.count; i++) {
-            batch.values[i] = (PlacedObject*)CreateObjectCopy((BaseObject*)source, self, NULL);
+            batch.values[i] = (PlacedObject*)CreateObjectCopy(source, self, NULL);
         }
     }
     self->cloneBatches[self->cloneBatchCount++] = batch;
@@ -1601,12 +1601,12 @@ void SkipBufferedBlocks(BufferedStream* self)
 // language, its characters 16-bit Unicode code points), so loading a world of another language is
 // what changes the language of the game's text; the table is allocated in front memory as the
 // world loads. pal_text.h names the ids the code uses.
-void LoadTextTable(void* stream)
+void LoadTextTable(BufferedStream* stream)
 {
-    g_textTableCount = ReadBufferedU16((BufferedStream*)stream);
+    g_textTableCount = ReadBufferedU16(stream);
     g_textTableEntries = (s32*)AllocateFrontMemory(g_textTableCount * 4);
     for (s32 i = 0; i < g_textTableCount; i++) {
-        ReadBufferedWideString((BufferedStream*)stream, (void**)&g_textTableEntries[i]);
+        ReadBufferedWideString(stream, (void**)&g_textTableEntries[i]);
     }
 }
 
@@ -1868,11 +1868,11 @@ void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag)
 
 // Draws a curve (two points and their tangents, SampleCurvePoints over duration) as 9 projected
 // line segments through 10 samples, in the color color (path debug drawing, path_curve.cpp).
-void DrawProjectedCurve(void* start, void* startTangent, void* end, void* endTangent, void* color, u8* camera, s32 unused6, f32 duration)
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, void* color, u8* camera, s32 unused6, f32 duration)
 {
     CurveFrame frame;
 
-    SampleCurvePoints(duration, (const Vec4*)start, (const Vec4*)startTangent, (const Vec4*)end, (const Vec4*)endTangent, 10, (Vec4*)frame.pts, 0.0f, duration);
+    SampleCurvePoints(duration, start, startTangent, end, endTangent, 10, (Vec4*)frame.pts, 0.0f, duration);
     for (u32 i = 1; i < 10; i++) {
         frame.c = *(U32P*)color;
         DrawProjectedLine((Vec4*)&frame.pts[i - 1], (Vec4*)&frame.pts[i], &frame.c, camera, 1);
@@ -1895,14 +1895,13 @@ void SetWorldLightingParamB(World* self, f32 value)
 
 // Sets the world's sound level, forces the previous-level cache to refresh (-100 is a level never
 // set), gives the music its full volume back (VOLUME_ROW_SOUND_LEVEL) and sends the rounded level to the IOP.
-void SetWorldSoundLevel(void* self, f32 level)
+void SetWorldSoundLevel(World* self, f32 level)
 {
-    World* world = (World*)self;
 
-    world->soundLevel = level;
+    self->soundLevel = level;
     g_previousSoundLevel = -100;
     SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
-    SendIopSoundLevel((s32)(world->soundLevel + 0.5f));
+    SendIopSoundLevel((s32)(self->soundLevel + 0.5f));
 }
 
 // Script built-ins: what the level with the id has done (LevelFlag bits of its record).
@@ -2152,9 +2151,9 @@ void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry)
 }
 
 // Makes an object the world's active follower (NotifyWorldActiveFollower calls it).
-void SetWorldActiveFollower(World* self, void* follower)
+void SetWorldActiveFollower(World* self, PlacedObject* follower)
 {
-    self->activeFollower = (PlacedObject*)follower;
+    self->activeFollower = follower;
 }
 
 // Calls the active follower's showScreenElements method, if there is a follower and a method.

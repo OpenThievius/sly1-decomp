@@ -13,6 +13,7 @@
 #define EFFECT_OWNER_H
 
 #include "collider.h"
+struct Camera;          // camera.h
 
 struct Effect;   // the records of effects (include/effect.h)
 
@@ -31,6 +32,6 @@ typedef char check_EffectOwner[sizeof(EffectOwner) == 0x570 ? 1 : -1];
 void InitEffectOwner(EffectOwner* self);                      // class 0x1E's init method
 void ReleaseEffectOwner(EffectOwner* self);                   // class 0x1E's unregister method
 void UpdateEffectOwner(EffectOwner* self, f32 t);             // class 0x1E's update method
-void DrawEffects(EffectOwner* self, void* camera, void* matrix); // class 0x1E's draw method
+void DrawEffects(EffectOwner* self, Camera* camera, void* matrix); // class 0x1E's draw method
 
 #endif

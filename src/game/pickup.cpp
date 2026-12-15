@@ -157,11 +157,11 @@ void InitConveyorBelt(ConveyorBelt* self)
 }
 
 // Loads the collider, then the two texture-scroll factors.
-void LoadConveyorBelt(ConveyorBelt* self, void* stream)
+void LoadConveyorBelt(ConveyorBelt* self, BufferedStream* stream)
 {
-    LoadCollider(self, (BufferedStream*)stream);
-    self->factorX = ReadBufferedFloat((BufferedStream*)stream);
-    self->factorY = ReadBufferedFloat((BufferedStream*)stream);
+    LoadCollider(self, stream);
+    self->factorX = ReadBufferedFloat(stream);
+    self->factorY = ReadBufferedFloat(stream);
 }
 
 // Starts the placed object and sets its texture scrolling.
@@ -237,7 +237,7 @@ void InitPickup(Pickup* self)
 }
 
 // Marks the object, loads the placed object and resolves its links.
-void LoadPickup(Pickup* self, void* stream)
+void LoadPickup(Pickup* self, BufferedStream* stream)
 {
     SetAimSpotEnabled(self, 1);
     LoadPlacedObject(self, stream);
@@ -245,12 +245,12 @@ void LoadPickup(Pickup* self, void* stream)
 }
 
 // Copies the placed object but keeps this pickup's own list link and collected flag index.
-void CopyPickup(Pickup* self, void* other)
+void CopyPickup(Pickup* self, PlacedObject* other)
 {
     s32 flagIndex = self->collectedFlagIndex;
     u64 savedLink;
     __builtin_memcpy(&savedLink, self->listLink, 8);
-    CopyPlacedObject(self, (PlacedObject*)other);
+    CopyPlacedObject(self, other);
     __builtin_memcpy(self->listLink, &savedLink, 8);
     self->collectedFlagIndex = flagIndex;
 }
@@ -745,7 +745,7 @@ static inline void SetScaleFromCurve(Quad16* scale, Pickup* self)
 // Draw hook that scales an awarded lucky charm: while orbiting it grows (over g_pickupGrowTime
 // seconds from the state's start), while arriving it shrinks (over g_pickupArriveTime), applied to
 // the draw transform; does nothing for objects flagged hidden (bit 32).
-void ApplyPickupScale(Pickup* self, void* camera, void* transform)
+void ApplyPickupScale(Pickup* self, Camera* camera, void* transform)
 {
     if (self->flags & PLACED_FLAG_HIDDEN) return;
     s32 state = self->state;
@@ -767,7 +767,7 @@ void ApplyPickupScale(Pickup* self, void* camera, void* transform)
         break;
     }
     }
-    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
+    ApplyPlacedObjectTransform(self, camera, (ScaledTransform*)transform);
 }
 
 // The pickup's state setter (the subclasses' setters end in it): leaving a state that has

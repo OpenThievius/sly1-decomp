@@ -347,15 +347,15 @@ s32 AddMurrayObject(Murray* self, Agent* item)
 }
 
 // Script setter: the frame CHASE heads for and FACE_TARGET faces along.
-void SetMurrayStateTarget(Murray* self, void* value)
+void SetMurrayStateTarget(Murray* self, BaseObject* value)
 {
-    self->stateTarget = (BaseObject*)value;
+    self->stateTarget = value;
 }
 
 // Script setter: the frame RETURN heads for and IDLE faces along.
-void SetMurrayTarget(Murray* self, void* value)
+void SetMurrayTarget(Murray* self, BaseObject* value)
 {
-    self->walkTarget = (BaseObject*)value;
+    self->walkTarget = value;
 }
 
 // Murray's startEffect method: starts the switched collider's effect; mode 0 also

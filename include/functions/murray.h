@@ -8,6 +8,7 @@
 
 struct Agent;
 struct Animation;
+struct BaseObject;
 struct HitRequest;
 struct Murray;
 struct ObjectEvent;
@@ -26,8 +27,8 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* ev);
 s32 HasAttachedSeekingTarget(Murray* self);
 s32 CanMurrayAttackTarget(void);
 s32 AddMurrayObject(Murray* self, Agent* item);
-void SetMurrayStateTarget(Murray* self, void* value);
-void SetMurrayTarget(Murray* self, void* value);
+void SetMurrayStateTarget(Murray* self, BaseObject* value);
+void SetMurrayTarget(Murray* self, BaseObject* value);
 void StartMurrayEffect(Murray* self, s32 flag, PlacedObject* extra);
 s32 GetMurrayStateKind(Murray* self);
 void HandleMurrayNotification(Murray* self, s32 code, ObjectNotice* req);
