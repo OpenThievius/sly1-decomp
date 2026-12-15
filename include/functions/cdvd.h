@@ -30,7 +30,7 @@ s32 InitDiscLibrary(s32 mode);
 s32 WaitDiscReady(s32 mode);
 u32 SendDiscSCommand22(u32 value);
 s32 GetDiscReadPosition(void);
-s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, struct DiscReadMode* mode);
+s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, const struct DiscReadMode* mode);
 s32 GetDiscStatus(void);
 s32 GetDiscError(void);
 s32 StopDiscRead(void);

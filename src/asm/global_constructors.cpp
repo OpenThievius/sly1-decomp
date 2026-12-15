@@ -117,8 +117,7 @@ static SavedContext s_savedContext;
 // After each write of a COP0 register, and after the special registers, sync.p waits for the
 // write to take effect before what depends on it.
 //
-// The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $3 is
-// $v1, $25 $t9, $26 $k0, $27 $k1 and $29 $sp.
+// Registers are written by number: $3 is $v1, $25 $t9, $26 $k0, $27 $k1 and $29 $sp.
 __asm__(
     "\t.text\n"
     "\t.set noreorder\n"

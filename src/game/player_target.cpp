@@ -50,14 +50,14 @@
 
 // What a target cost search (FindLocalMinimum) hands its scorer (ScoreRailAt, ScoreTargetPointAt,
 // ScoreTargetCurveAt): the player, the target, and the velocity the landing is scored with.
-struct TargetCostContext { Player* player; BaseObject* target; u8 pad08[0x10 - 8]; Vec4 velocity; };
+struct TargetCostContext { Player* player; BaseObject* target; Vec4 velocity; };
 // What ScoreRailAt and the point/curve scorers place: the landing point (and a rail's step).
 struct ObjectPlacementScore { Vec4 point; Vec4 step; f32 result; };
 struct PointPlacementScore { Vec4 point; f32 result; };
 
 // What ScoreLeapTimeToPoint reads: the player, the frame the point is in, and the point. The leap's
 // time goes to ScorePlayerLeapToPoint beside it.
-struct LeapTimeScoreArgs { Player* self; BaseObject* frame; u8 pad08[8]; Vec4 point; };
+struct LeapTimeScoreArgs { Player* self; BaseObject* frame; Vec4 point; };
 
 // What ScoreClimbableAt reads: the player and the climbable.
 struct ClimbableScoreContext {
@@ -425,8 +425,9 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t)
 
 // The score of landing on a rail at time t: places the player on the rail and rates the landing
 // (ScorePlayerTargetPlacement).
-f32 ScoreRailAt(TargetCostContext* self, f32 t)
+f32 ScoreRailAt(void* context, f32 t)
 {
+    TargetCostContext* self = (TargetCostContext*)context;
     ObjectPlacementScore score;
     PlaceOnRail(self->player, (Rail*)self->target, &score.point, &score.step, t);
     ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, &score.step, NULL, &score.result, NULL, NULL);
@@ -434,8 +435,9 @@ f32 ScoreRailAt(TargetCostContext* self, f32 t)
 }
 
 // Same as ScoreRailAt for a target point at parameter t.
-f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
+f32 ScoreTargetPointAt(void* context, f32 t)
 {
+    TargetCostContext* self = (TargetCostContext*)context;
     PointPlacementScore score;
     PlaceOnTargetPoint((TargetPoint*)self->target, &score.point, NULL, t);
     ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, NULL, NULL, &score.result, NULL, NULL);
@@ -443,8 +445,9 @@ f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
 }
 
 // Same as ScoreRailAt for a target curve at parameter t.
-f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t)
+f32 ScoreTargetCurveAt(void* context, f32 t)
 {
+    TargetCostContext* self = (TargetCostContext*)context;
     PointPlacementScore score;
     PlaceOnTargetCurve((TargetCurve*)self->target, &score.point, NULL, t);
     ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, NULL, NULL, &score.result, NULL, NULL);
@@ -527,8 +530,9 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point,
 }
 
 // The score of a leap to the path's point at parameter t (ScorePlayerLeapToPoint).
-f32 ScoreLeapTimeToPoint(LeapTimeScoreArgs* args, f32 t)
+f32 ScoreLeapTimeToPoint(void* context, f32 t)
 {
+    LeapTimeScoreArgs* args = (LeapTimeScoreArgs*)context;
     f32 score;
     ScorePlayerLeapToPoint(args->self, args->frame, t, &args->point, &score, NULL, NULL);
     return score;
@@ -537,8 +541,9 @@ f32 ScoreLeapTimeToPoint(LeapTimeScoreArgs* args, f32 t)
 // The best (lowest) score of a leap to a climbable at length t: takes the climbable's point there
 // and searches the leap's time for a local minimum of ScoreLeapTimeToPoint, in the climbable's
 // frame, and gives back the score found.
-f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t)
+f32 ScoreClimbableAt(void* context, f32 t)
 {
+    ClimbableScoreContext* self = (ClimbableScoreContext*)context;
     ClimbableScoreFrame frame;
     Climbable* climbable = self->target;
     PathCurve* curve = climbable->curve;
@@ -550,7 +555,7 @@ f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t)
     frame.args.frame = climbable->parent;
     frame.args.point = frame.point;
 
-    FindLocalMinimum((MinimumFn)ScoreLeapTimeToPoint, &frame.args, LEAP_TIME_GUESS, timeStep, timeStep, LEAP_TIME_MAX, NULL, &frame.score);
+    FindLocalMinimum(ScoreLeapTimeToPoint, &frame.args, LEAP_TIME_GUESS, timeStep, timeStep, LEAP_TIME_MAX, NULL, &frame.score);
     return frame.score;
 }
 
@@ -738,7 +743,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         f32 start = railStartT;
         f32 step = GetPathCurveSearchStep(rail->curve);
         f32 lo = rail->curve->vt->timeAtLength(rail->curve, g_railEdgeInset);
-        FindLocalMinimum((MinimumFn)ScoreRailAt, &ctx, start, step, lo,
+        FindLocalMinimum(ScoreRailAt, &ctx, start, step, lo,
                          rail->curve->vt->timeAtLength(rail->curve, rail->curve->vt->endLength(rail->curve) - g_railEdgeInset),
                          &railBestT, &cost);
         if (rail != keep) {
@@ -796,7 +801,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         args.self = self;
         args.frame = candidate->parent;
         args.point = candidate->pos;
-        FindLocalMinimum((MinimumFn)ScoreLeapTimeToPoint, &args, LEAP_TIME_GUESS, LEAP_TIME_STEP, LEAP_TIME_MIN, LEAP_TIME_MAX, &leapTime, &cost);
+        FindLocalMinimum(ScoreLeapTimeToPoint, &args, LEAP_TIME_GUESS, LEAP_TIME_STEP, LEAP_TIME_MIN, LEAP_TIME_MAX, &leapTime, &cost);
         ScorePlayerLeapToPoint(self, args.frame, leapTime, &args.point, NULL, &landPoint, &landVel);
         if (candidate != keep) {
             if (cost >= g_targetMaxCost) {
@@ -841,7 +846,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         }
         nearSearch.self = self;
         nearSearch.target = candidate;
-        FindLocalMinimum((MinimumFn)ScoreClimbableAt, &nearSearch, climbStartLength, CLIMB_SEARCH_STEP, CLIMB_EDGE_INSET, candidate->curve->vt->endLength(candidate->curve) - CLIMB_EDGE_INSET,
+        FindLocalMinimum(ScoreClimbableAt, &nearSearch, climbStartLength, CLIMB_SEARCH_STEP, CLIMB_EDGE_INSET, candidate->curve->vt->endLength(candidate->curve) - CLIMB_EDGE_INSET,
                          &climbBestLength, &cost);
         if (candidate != keep) {
             if (cost >= g_targetMaxCost) {
@@ -857,7 +862,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         if (candidate->curve->vt->sampleAtLength) {
             candidate->curve->vt->sampleAtLength(candidate->curve, climbBestLength, &args.point, NULL);
         }
-        FindLocalMinimum((MinimumFn)ScoreLeapTimeToPoint, &args, LEAP_TIME_GUESS, LEAP_TIME_STEP, LEAP_TIME_MIN, LEAP_TIME_MAX, &leapTime, NULL);
+        FindLocalMinimum(ScoreLeapTimeToPoint, &args, LEAP_TIME_GUESS, LEAP_TIME_STEP, LEAP_TIME_MIN, LEAP_TIME_MAX, &leapTime, NULL);
         ScorePlayerLeapToPoint(self, args.frame, leapTime, &args.point, NULL, &landPoint, &landVel);
         if (candidate != keep) {
             TransformPointBetweenFrames((PlacedObject*)candidate->parent, NULL, &args.point, &targetWorldPos);
@@ -886,7 +891,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             continue;
         }
         // The search starts at the player's bearing round the circle.
-        MinimumFn scorer = (MinimumFn)ScoreTargetPointAt;
+        MinimumFn scorer = ScoreTargetPointAt;
         Vu0::Set(fromPoint, Vu0::Sub(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(targetPos)).q);
         ctx.velocity = self->velocity;
         ctx.player = self;
@@ -933,7 +938,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.player = self;
         ctx.velocity = self->velocity;
         ctx.target = candidate;
-        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, &ctx, curveStartLength, g_curveSearchStep, CURVE_EDGE_INSET, candidate->curve->vt->endLength(candidate->curve) - CURVE_EDGE_INSET,
+        FindLocalMinimum(ScoreTargetCurveAt, &ctx, curveStartLength, g_curveSearchStep, CURVE_EDGE_INSET, candidate->curve->vt->endLength(candidate->curve) - CURVE_EDGE_INSET,
                          &curveBestLength, &cost);
         cost = cost * weight;
         if (candidate != keep) {

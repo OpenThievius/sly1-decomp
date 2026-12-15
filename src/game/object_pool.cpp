@@ -44,8 +44,6 @@
 #define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds after which a launched explosive blows at the latest, by default
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
 
-struct ReleasedObject;
-
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no
 // upper clamp on the lead time, the heading record), a 5 s lifetime, and queues
@@ -458,36 +456,6 @@ s32 HasObjectPoolChoice(ObjectPool* self)
     return self->chosenObject != NULL;
 }
 
-struct ReleasedObjectClass {
-    u8 pad00[8];
-    u32 flags;                      // 0x08
-    u8 pad0C[0x18 - 0x0C];
-    void (*addToParent)(ReleasedObject* self);                 // 0x18: slot 2, into the parent's list (BaseObjectDescriptor::addToParent)
-    u8 pad1C[0x84 - 0x1C];
-    void (*setPosition)(ReleasedObject* self, Vec4* pos);     // 0x84: slot 29 (PlacedObjectDescriptor::setPosition)
-    void (*setRotation)(ReleasedObject* self, void* rot);     // 0x88: slot 30, the orientation
-    void (*copyFrameFrom)(ReleasedObject* self, Vec4* v);     // 0x8C: slot 31
-    void (*setVelocity)(ReleasedObject* self, Vec4* vel);     // 0x90: slot 32
-    void (*setSpin)(ReleasedObject* self, Vec4* spin);        // 0x94: slot 33
-    u8 pad98[0x130 - 0x98];
-    void (*launch)(ReleasedObject* self, void* frame, void* at);  // 0x130: slot 72 of class 0x3C, launch it at a point (LaunchExplosiveShot)
-};
-struct ReleasedObject {
-    ReleasedObjectClass* desc;
-    u8 pad004[0x190 - 0x004];
-    Vec4 initialPos;               // 0x190: PlacedObject::initialPos
-    u8 pad1A0[0x1D0 - 0x1A0];
-    Vec4 initialAngles;            // 0x1D0: PlacedObject::initialAngles
-    u8 pad1E0[0x224 - 0x1E0];
-    LinkRecord* linkRecord;        // 0x224: PlacedObject::linkRecord
-    u8 pad228[0x554 - 0x228];
-    f32 blastTime;                  // 0x554: Explosive::blastTime, the game time at which a launched explosive blows at the latest
-    u8 pad558[0x690 - 0x558];
-    f32 speed;                      // 0x690
-    u8 pad694[0x6E4 - 0x694];
-    void* allowedContact;           // 0x6E4: ExplosiveShot::allowedContact (class 0x3C)
-};
-
 // v made a unit vector, or the fallback when shorter than 1e-4; its length.
 static inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
 {
@@ -513,13 +481,13 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     Vec4 aimPoint;
     Vec4 dir;
     Mat3 launchRot;
-    ReleasedObject* obj = (ReleasedObject*)pool->chosenObject;
+    PlacedObject* obj = pool->chosenObject;
     if (obj == NULL) {
         ChooseObjectPoolItem(pool);
         if (pool->chosenObject == NULL) {
             return 0;
         }
-        obj = (ReleasedObject*)pool->chosenObject;
+        obj = pool->chosenObject;
     }
     // Where it starts, and the target point brought aimPoint the reach the target's distance gives
     GetObjectPoolLaunchTransform(&pool->launch, &launchPos, launchRot.r, pool->launchFrame);
@@ -529,8 +497,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatMoved(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
     // An explosive shot launched by a collider ignores that collider as its allowed contact
-    if (pool->parent != NULL && ((PlacedObject*)pool->parent)->root != NULL && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE_SHOT)) {
-        obj->allowedContact = ((PlacedObject*)pool->parent)->root;
+    if (pool->parent != NULL && ((PlacedObject*)pool->parent)->root != NULL && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
+        ((ExplosiveShot*)obj)->allowedContact = ((PlacedObject*)pool->parent)->root;
     }
     // Launched in a moving frame: the object's position and rotation follow that frame
     if (pool->launchFrame != NULL) {
@@ -543,8 +511,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     // Put it in the world at the launch point
     obj->desc->addToParent(obj);
     SetColliderAnchors((Collider*)obj, 0, NULL, 0, NULL);
-    obj->desc->setPosition(obj, &launchPos);
-    obj->desc->setRotation(obj, &launchRot);
+    obj->desc02()->setPosition(obj, &launchPos);
+    obj->desc02()->setRotation(obj, &launchRot);
     // A shared pool gives it the starting pose saved for its entry
     if (pool->share != NULL && pool->share->shared != 0) {
         ObjectPoolPose* pose = pool->share->chosenPose;
@@ -556,14 +524,14 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         Vec4 vel;
         Vec4 spin;
         ComputeObjectMotionInFrame(pool->launch.placedObject, NULL, &pool->launch.placedObject->worldPos, &vel, &spin, NULL, NULL);
-        obj->desc->setVelocity(obj, &vel);
-        obj->desc->setSpin(obj, &spin);
+        obj->desc02()->setVelocity(obj, &vel);
+        obj->desc02()->setSpin(obj, &spin);
     } else {
         if (aimAtTarget != 0) {
             ObjectPoolHeading* heading = &pool->heading;
             // Homing and straight shots fly straight, by yaw and pitch (the heading record's, else
             // toward the target) at a speed (the record's, else their own)
-            if (IsObjectOfKind((BaseObject*)obj, CLASS_HOMING_SHOT) || IsObjectOfKind((BaseObject*)obj, CLASS_STRAIGHT_SHOT)) {
+            if (IsObjectOfKind(obj, CLASS_HOMING_SHOT) || IsObjectOfKind(obj, CLASS_STRAIGHT_SHOT)) {
                 Vec4 delta;
                 Vec4 scale;
                 Mat3 headingRot;
@@ -584,7 +552,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
                     speed = heading->speed;
                 } else {
-                    speed = obj->speed;
+                    speed = ((ExplosiveShot*)obj)->initialSpeed;
                 }
                 BuildYawPitchMatrix(yaw, pitch, &headingRot);
                 Vu0::Q(scale) = Vu0::FromFloat(speed);
@@ -612,7 +580,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 }
             }
         }
-        obj->desc->setVelocity(obj, &pool->launch.velocity);
+        obj->desc02()->setVelocity(obj, &pool->launch.velocity);
         // A spin of random axis and of a size in the spin range, or the preset spin
         if (0.0f < pool->launch.spinRange.hi) {
             Vec4 spin;
@@ -621,47 +589,47 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             spin.y = RandomFloatInRange(-1.0f, 1.0f);
             spin.z = RandomFloatInRange(-1.0f, 1.0f);
             Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(spinSize)));
-            obj->desc->setSpin(obj, &spin);
+            obj->desc02()->setSpin(obj, &spin);
         } else {
-            obj->desc->setSpin(obj, &pool->launch.spin);
+            obj->desc02()->setSpin(obj, &pool->launch.spin);
         }
     }
     // An explosive blows at the latest after its lifetime (its blast time; UpdateExplosive)
-    if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE)) {
-        obj->blastTime = g_gameTime + pool->launch.lifetime;
+    if (0.0f < pool->launch.lifetime && IsObjectOfKind(obj, CLASS_EXPLOSIVE)) {
+        ((Explosive*)obj)->blastTime = g_gameTime + pool->launch.lifetime;
     }
     // An explosive shot heads for the target point, or, homing, for the target's frame
-    if (IsObjectOfKind((BaseObject*)obj, CLASS_EXPLOSIVE_SHOT)) {
+    if (IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
         switch (pool->target.aimMode) {
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
         default:
-            obj->desc->launch(obj, NULL, &aimPoint);
+            ((const ExplosiveShotDescriptor*)obj->desc)->launch((ExplosiveShot*)obj, NULL, &aimPoint);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
-            void* frame = pool->target.frameObject;
-            void* point;
+            PlacedObject* frame = pool->target.frameObject;
+            Vec4* point;
             if (frame != NULL || pool->target.aimSpot == NULL) {
                 point = &pool->target.point;
             } else {
-                frame = pool->target.aimSpot->parent;
+                frame = (PlacedObject*)pool->target.aimSpot->parent;
                 point = &pool->target.aimSpot->pos;
             }
-            obj->desc->launch(obj, frame, point);
+            ((const ExplosiveShotDescriptor*)obj->desc)->launch((ExplosiveShot*)obj, frame, point);
             break;
         }
         }
     }
     // A launched guard starts in state 16 (AGENT_STATE_HURT, as if knocked flying [inference]); a
     // cone guard then always sees its target (CanConeGuardSeeTarget)
-    if (IsObjectOfKind((BaseObject*)obj, CLASS_AGENT)) {
+    if (IsObjectOfKind(obj, CLASS_AGENT)) {
         ChangeAgentState((Agent*)obj, AGENT_STATE_HURT, NULL);
-        if (IsObjectOfKind((BaseObject*)obj, CLASS_CONE_AGENT)) {
+        if (IsObjectOfKind(obj, CLASS_CONE_AGENT)) {
             ((ConeGuard*)obj)->launched = 1;
         }
     }
     // The script event, with the launched object as its argument
-    ReleasedObject** launched = &obj;
+    PlacedObject** launched = &obj;
     TriggerScriptEvent((BaseObject*)pool, SCRIPT_EVENT_LAUNCHED, 1, &launched);
     ClearObjectPoolChoice(pool);
     return 1;

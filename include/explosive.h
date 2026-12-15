@@ -89,6 +89,13 @@ struct Explosive : Collider {
     ExplosiveAimSpotHit* aimSpotHits; // 0x68C: aimSpotHitCount of them (0xC0 bytes allocated when active)
 };
 
+struct ExplosiveShot;
+
+// Class 0x3C's descriptor: 0x03's slots, then its own.
+struct ExplosiveShotDescriptor : ColliderDescriptor {
+    void (*launch)(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset); // 0x130: slot 72, head for a point in an object's frame (LaunchExplosiveShot, LaunchStraightShot, LaunchHomingShot)
+};
+
 // Class 0x3C, the explosive shot: an explosive an object pool fires (LaunchChosenPoolObject). The
 // launch hands it a target object and point (anchorObject, anchorOffset) and starts its linked
 // animation; while ready it faces its velocity. It ignores contacts with the launcher's root

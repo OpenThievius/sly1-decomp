@@ -27,7 +27,7 @@ void SetUpTlb(void);
 void ClearHeapBaseRecordWord(void);
 void PrintToDebugConsole(const u8* text);
 void StoreChannelWord(CommandPacket* packet, CommandChannel* channel);
-s32 StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel);
+void StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel);
 s32 GetChannelWord(s32 index);
 void InitCommandChannel(void);
 void ShutDownCommandChannel(void);

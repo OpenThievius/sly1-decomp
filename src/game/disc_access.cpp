@@ -187,7 +187,7 @@ void StepDiscSectorCheck(void)
     case DISC_CHECK_STATE_READ_SECTOR:
         if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN) {
             if (RefreshDiscStatus() != 0) {
-                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (DiscReadMode*)&g_discReadMode) == 1) {
+                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
                     g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
                 }
             }
@@ -249,7 +249,7 @@ void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
-        result = StartDiscRead(sector, count, buffer, (DiscReadMode*)&g_discReadMode);
+        result = StartDiscRead(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
         if (result != 1) { SyncDiscRead(0); g_discReadErrors[0] = GetDiscReadError(); }
     } while (result != 1);
@@ -260,7 +260,7 @@ void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     s32 result;
     do {
-        result = ReadDiscSectors(sector, count, buffer, (DiscReadMode*)&g_discReadMode);
+        result = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
         if (result != 1) { SyncDiscNCommand(0); g_discReadErrors[0] = GetDiscError(); }
     } while (result != 1);

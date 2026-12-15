@@ -21,8 +21,8 @@
 #include "double_bits.h"
 #include "math_constants.h"
 
-// size: GetAimYawCurve/GetAimPitchCurve copy it as a 16-byte vector
-Quad16 g_zeroQuad = {0};
+// The zero vector, the curve GetAimYawCurve and GetAimPitchCurve give an object without aim.
+Vec4 g_zeroQuad = {0};
 Vec4 g_unitXQuad = { 1.0f, 0.0f, 0.0f, 0.0f };
 ValueRange g_unitRange = { 0.0f, 1.0f };
 ValueRange g_signedUnitRange = { -1.0f, 1.0f };

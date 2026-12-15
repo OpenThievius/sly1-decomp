@@ -602,7 +602,7 @@ s32 GetDiscReadPosition(void)
 
 /* Starts a read of sectors into a buffer, the buffer and the request written back from the
  * data cache first; the end callback copies the tail. */
-s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode)
+s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, const DiscReadMode* mode)
 {
     ReadRequest* request = (ReadRequest*)g_discReadRequest;
     s32 size;

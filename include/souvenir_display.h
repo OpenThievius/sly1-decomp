@@ -25,7 +25,7 @@ struct Souvenir { SouvenirFn* descriptor; };
 // for the boss.
 struct SouvenirDisplay : PlacedObject {
     Souvenir* souvenirs[9];  // 0x2D0: objects 0x51A to 0x522
-    u8 pad2F4[0x300 - 0x2F4];
+    u8 souvenirsPadding[0x300 - 0x2F4];
 };
 
 typedef char check_SouvenirDisplay[sizeof(SouvenirDisplay) == 0x300 ? 1 : -1];

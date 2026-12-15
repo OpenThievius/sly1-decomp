@@ -41,10 +41,9 @@ void IgnoreStackLocal(Vec4* local);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
 #include <placed_object.h>
-#include <shapes.h>
 #include <value_range.h>
 
-extern Quad16 g_zeroQuad;
+extern Vec4 g_zeroQuad;
 extern Vec4 g_unitXQuad;
 extern ValueRange g_unitRange;
 extern ValueRange g_signedUnitRange;

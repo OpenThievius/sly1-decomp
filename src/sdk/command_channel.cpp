@@ -67,7 +67,7 @@ struct CommandChannel {
     HandlerSlot* user;
     s32 userCount;
     s32* words;
-    s32 pad20[2];         // 0x20: never written or read
+    s32 reserved[2];      // 0x20: never written or read
 };
 
 // The request InitCommandChannel sends the IOP: the header and the receive buffer's address.
@@ -162,9 +162,9 @@ void StoreChannelWord(CommandPacket* packet, CommandChannel* channel)
 
 // Command handler for system command 0: stores the IOP's address of its channel (the packet's index
 // word) in the channel record, where SendCommandPacket takes its DMA destination from.
-s32 StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel)
+void StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel)
 {
-    return channel->iop = packet->index;
+    channel->iop = packet->index;
 }
 
 // The command channel's word at an index (0 to 31), as the IOP last stored it with command 1;
@@ -206,7 +206,7 @@ void InitCommandChannel(void)
     for (i = 0; i < COMMAND_CHANNEL_WORD_COUNT; i++) {
         g_commandChannelWords[i] = 0;
     }
-    g_commandSystemSlots[COMMAND_SYSTEM_SET_IOP_ADDRESS].handler = (CommandHandler)StoreIopChannelAddress;
+    g_commandSystemSlots[COMMAND_SYSTEM_SET_IOP_ADDRESS].handler = StoreIopChannelAddress;
     g_commandSystemSlots[COMMAND_SYSTEM_SET_WORD].handler = StoreChannelWord;
     g_commandSystemSlots[COMMAND_SYSTEM_SET_IOP_ADDRESS].arg = &g_commandChannel;
     g_commandSystemSlots[COMMAND_SYSTEM_SET_WORD].arg = &g_commandChannel;

@@ -14,6 +14,7 @@ struct ScreenElement;
 
 
 #include <base_object.h>
+#include <disc_read_mode.h>
 #include <identity_key.h>
 #include <key_record.h>
 #include <level_entry.h>
@@ -25,7 +26,7 @@ extern const KeyRecord g_soundBankKeys[7];
 extern const s32 g_soundEntryForcedLoops[772];
 extern const void* const g_classDescriptorTable[149];
 extern const u32 g_crc32Table[256];
-extern const u32 g_discReadMode;
+extern const DiscReadMode g_discReadMode;
 extern const u32 g_discCheckSector;
 extern const u32 g_discCheckExpectedCrc[2];
 #ifdef VERSION_EU

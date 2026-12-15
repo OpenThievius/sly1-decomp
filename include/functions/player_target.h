@@ -7,25 +7,22 @@
 #include "common.h"
 
 struct BaseObject;
-struct ClimbableScoreContext;
 struct FootProbe;
-struct LeapTimeScoreArgs;
 struct OwnerSnapshotAttachment;
 struct PadRecord;
 struct Player;
 struct Rail;
-struct TargetCostContext;
 struct Vec4;
 
 s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode);
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t);
-f32 ScoreRailAt(TargetCostContext* self, f32 t);
-f32 ScoreTargetPointAt(TargetCostContext* self, f32 t);
-f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t);
+f32 ScoreRailAt(void* context, f32 t);
+f32 ScoreTargetPointAt(void* context, f32 t);
+f32 ScoreTargetCurveAt(void* context, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel);
-f32 ScoreLeapTimeToPoint(LeapTimeScoreArgs* args, f32 t);
-f32 ScoreClimbableAt(ClimbableScoreContext* self, f32 t);
+f32 ScoreLeapTimeToPoint(void* context, f32 t);
+f32 ScoreClimbableAt(void* context, f32 t);
 s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
 s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
