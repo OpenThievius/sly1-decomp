@@ -137,7 +137,7 @@ u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
 // Adds to a GIF packet the texture set-up of a texture table's image entry and palette cell: TEX0,
 // TEX1 (bilinear) and CLAMP (by the table's flags), in drawing context 2 for a record of kind
 // ANIM_RECORD_CONTEXT2, else context 1. BuildAnimRecordGifPackets calls it for each frame.
-void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, PacketWriter* packet)
+void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, GifWriter* packet)
 {
     GifWord tex0;
     GifWord tex1;
@@ -442,15 +442,14 @@ void SwitchActiveImageMask(s32 mask)
     }
 }
 
-// Starts a packet of an animated record's frame in the frame's slot of one of its packet buffers.
-static inline void StartFramePacket(PacketWriter* packet, AnimRecordEntry* entry, s32 frame)
+// Puts a new packet of an animated record's frame in the frame's slot of one of its packet buffers.
+static inline void StartFramePacket(GifWriter* packet, AnimRecordEntry* entry, s32 frame)
 {
-    InitGifPacket(packet);
     UsePacketBufferMemory(packet, entry->type, entry->data + frame * entry->type);
 }
 
 // Closes a frame's packet and starts its next one in the next packet buffer's slot.
-static inline void StartNextFramePacket(PacketWriter* packet, AnimRecordEntry* entry, s32 frame)
+static inline void StartNextFramePacket(GifWriter* packet, AnimRecordEntry* entry, s32 frame)
 {
     CloseDmaTag(packet);
     ClearPacketBuffer(packet);
@@ -477,8 +476,6 @@ static inline void StartNextFramePacket(PacketWriter* packet, AnimRecordEntry* e
 // Layered records get three packets a frame, four-pass ones four. Does nothing for a mask of 0.
 void BuildAnimRecordGifPackets(s32 mask)
 {
-    PacketWriter packet;
-    u8 halfColor[4];
     s32 i;
     s32 frame;
     AnimRecord* record;
@@ -503,7 +500,8 @@ void BuildAnimRecordGifPackets(s32 mask)
             case ANIM_RECORD_TEXTURED_A:
             case ANIM_RECORD_TEXTURED_B:
             case ANIM_RECORD_TEXTURED_C:
-            case ANIM_RECORD_FIXED_TEST:
+            case ANIM_RECORD_FIXED_TEST: {
+                GifWriter packet;
                 StartFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
@@ -542,10 +540,12 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 CloseDmaTag(&packet);
                 break;
+            }
             // Four packets: the textured pass (or a plain one that sets the destination's color),
             // a second plain one, a fogged pass in half the record's color, and the reserved
             // tags of the strips and fans drawn with them.
-            case ANIM_RECORD_FOUR_PASS:
+            case ANIM_RECORD_FOUR_PASS: {
+                GifWriter packet;
                 StartFramePacket(&packet, entry, frame);
                 if (record->flags & ANIM_RECORD_FLAG_TEXTURED) {
                     ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
@@ -579,6 +579,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColorBits);
                 AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
+                u8 halfColor[4];
                 halfColor[0] = (record->color[0] + 1) >> 1;
                 halfColor[1] = (record->color[1] + 1) >> 1;
                 halfColor[2] = (record->color[2] + 1) >> 1;
@@ -599,10 +600,12 @@ void BuildAnimRecordGifPackets(s32 mask)
                 ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
                 CloseDmaTag(&packet);
                 break;
+            }
             // One textured packet without reserved tags: the destination-alpha test, and a normal
             // blend (kind 2) or the destination brightened by the source's alpha (kind 3).
             case ANIM_RECORD_BLENDED:
-            case ANIM_RECORD_BRIGHTENED:
+            case ANIM_RECORD_BRIGHTENED: {
+                GifWriter packet;
                 StartFramePacket(&packet, entry, frame);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 1, 1, 1, GS_ZTEST_GEQUAL));
@@ -612,11 +615,13 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
-                CloseGifTag(&packet, 1);
+                packet.Close(1);
                 break;
+            }
             // Three textured packets: the image (fogged), then palette cells 1 and 2 (or the
             // linked record's image) added over it without fog.
             case ANIM_RECORD_LAYERED: {
+                GifWriter packet;
                 StartFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
                                      GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
@@ -670,7 +675,8 @@ void BuildAnimRecordGifPackets(s32 mask)
                 break;
             }
             // One textured packet in drawing context 2, blended normally.
-            case ANIM_RECORD_CONTEXT2:
+            case ANIM_RECORD_CONTEXT2: {
+                GifWriter packet;
                 StartFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_CONTEXT2, 0, 3, TEXTURED_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
@@ -679,9 +685,11 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 CloseDmaTag(&packet);
                 break;
+            }
             // One untextured packet that keeps the destination's color. Its buffer holds one
             // packet (LoadScreenResources) [inference: such records have one frame].
-            case ANIM_RECORD_UNTEXTURED:
+            case ANIM_RECORD_UNTEXTURED: {
+                GifWriter packet;
                 StartFramePacket(&packet, entry, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, GIF_REGS3(GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
@@ -689,6 +697,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
                 CloseDmaTag(&packet);
                 break;
+            }
             }
         }
     }

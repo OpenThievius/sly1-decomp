@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_00152810	InitDmaChannels	enables DMA with ResetDmaController(1), then stores the channel pointer for ids 0, 1, 2, 8, 9 into the VIF0, VIF1, GIF, from-SPR and to-SPR tables; sits in the start-up function table g_startupInitializers
-func_00152888	InitPacketBuffer	clears the open-tag and mode words, installs the table g_packetWriterVtable and clears begin, cur and end
+func_00152888	InitPacketBuffer	PacketWriter's constructor: clears the closing-pad and own-packet flags, stores the vtable g_packetWriterVtable and clears begin, cur and end
 func_001528C8	ClearPacketBuffer	zeroes begin, end, the open-tag pointer and the cursor
 func_001528E0	RewindPacketBuffer	drops the open tag and moves the cursor back to the buffer's start
 func_001528F0	AllocatePacketBuffer	allocates count * 16 bytes with ReservePermanentMemory and sets begin, cur and end
@@ -17,4 +17,4 @@ func_00152CA0	AddDmaReturnTag	closes the open tag and writes a return tag (0x600
 func_00152CE0	AppendPacketQuadwords	copies a number of quadwords to the packet buffer's cursor (+0x0C) and moves the cursor past them (CopyQuadwords)
 func_00152D30	AddDmaEndTag	closes the open tag and writes an end tag (0x70000000) at the buffer's cursor
 func_00152D70	CloseDmaTag	pads the cursor to 16 bytes and ORs the open tag's quadword count (distance from the tag / 16 - 1) into its first word
-func_00152E18	SkipDisplayListWriterSlot	slot 3 of the display-list writer's base table g_packetWriterVtable: does nothing
+func_00152E18	SkipDisplayListWriterSlot	PacketWriter::Close, entry 1 of g_packetWriterVtable: does nothing

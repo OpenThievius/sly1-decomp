@@ -10,8 +10,8 @@ struct BufferedStream;
 struct BumpAllocator;
 struct Font;
 struct FontGlyph;
+struct GifWriter;
 struct LayoutRgba;
-struct PacketWriter;
 struct TextBoxLayout;
 struct TextReader;
 struct Vec4U;
@@ -34,15 +34,15 @@ f32 MeasureFontString(Font* self, const char* text);
 f32 MeasureFontStringHeight(Font* self, u8* text, f32 width);
 s32 WrapFontString(Font* self, u8* text, f32 limit);
 #ifdef VERSION_EU
-void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer);
+void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 #else
-void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer);
+void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 #endif
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
 void PopFontScale(Font* font);
 void CopyFont(Font* self, Font* dst);
-s32 AddFontImagesToFrame(Font* self, PacketWriter* writer);
-void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer);
+s32 AddFontImagesToFrame(Font* self, GifWriter* writer);
+void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer);
 void LoadFont(Font* font, BufferedStream* stream);
 void UploadFontImages(Font* self, BumpAllocator* vram);
 #ifdef VERSION_EU
@@ -76,7 +76,7 @@ s32 WrapTextLines(TextReader* self, f32 limit);
 f32 MeasureTextHeight(TextReader* self, f32 limit);
 f32 MeasureTextWidth(TextReader* self);
 void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight);
-void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer);
+void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 void UploadAllFontImages(void);
 
 #ifdef VERSION_EU
@@ -87,7 +87,7 @@ void StoreTextReaderChar(PalTextReader* self, u16 ch);
 u8* AdvanceTextReader(PalTextReader* self, s32 n);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
 void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer);
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, GifWriter* writer);
 #endif
 
 #endif

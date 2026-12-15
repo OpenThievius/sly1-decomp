@@ -739,7 +739,7 @@ void SetHideoutCaptionOpen(HideoutCaption* self, s32 open)
 // PAL: the 16-bit text, through PAL's text reader and layout.
 // PAL's layout (LayoutBuilder) with its draw through PAL's wrapped text.
 struct PalCaptionLayout : LayoutBuilder {
-    void Draw(PalTextReader* reader, s32 z, PacketWriter* gs) { DrawWrappedAlignedText(reader, this, (Vec4U*)z, gs); }
+    void Draw(PalTextReader* reader, s32 z, GifWriter* gs) { DrawWrappedAlignedText(reader, this, (Vec4U*)z, gs); }
 };
 
 void DrawHideoutCaption(HideoutCaption* self)

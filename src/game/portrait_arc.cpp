@@ -92,9 +92,9 @@ extern f32 g_lightSecondAngle;
 extern f32 g_lightThirdLevel;
 extern f32 g_lightThirdAngle;
 
-void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* buf, s32 a);
-void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf);
-void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf);
+void WriteArcOutlineVertices(PortraitArc* self, GifWriter* buf, s32 a);
+void WriteArcPointVertices(PortraitArc* self, GifWriter* buf);
+void WriteArcTickVertices(PortraitArc* self, GifWriter* buf);
 void DrawArcOutlinePacket(DeferredRequest* request);
 void EndArcMaskPacket(DeferredRequest* request);
 void SetArcSpecialObject(PortraitArc* self, void* special);
@@ -200,7 +200,7 @@ void GetArcVisibleRange(PortraitArc* self, s32* first, s32* last)
 // Writes the vertices of the arc's backing at depth `depth` (DrawArcOutlinePacket): while the
 // Binocucom shows a cutscene caption, the element's whole box; otherwise a strip between the arc's
 // edge and the shown part of its half circle, one row per point.
-void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* packet, s32 depth)
+void WriteArcOutlineVertices(PortraitArc* self, GifWriter* packet, s32 depth)
 {
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         f32 top = self->shownY;
@@ -242,7 +242,7 @@ void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* packet, s32 depth)
 // Writes the arc's points (DrawArc): a quad from the arc's edge to each shown point,
 // its color taken from the point's own toward gray by its level, then sparkle dots scattered at
 // random over each point's span, more the brighter the point.
-void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
+void WriteArcPointVertices(PortraitArc* self, GifWriter* buf)
 {
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
@@ -326,7 +326,7 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
 // g_binocucomBlueColor while its speaker talks and to g_binocucomDarkBlue otherwise, from a flat cap at
 // the edge by the first visible point, a tick pointing out from each visible point, to a cap past
 // the last.
-void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
+void WriteArcTickVertices(PortraitArc* self, GifWriter* buf)
 {
     GsColor tickColor;
     f32 amount;
@@ -392,7 +392,7 @@ void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
 // then writes the arc's points and ticks to the GS packet.
 void DrawArc(PortraitArc* self)
 {
-    PacketWriter* gs = &g_gsPacketWriter;
+    GifWriter* gs = &g_gsPacketWriter;
     if (IsArcDrawAllowed()) {
         BeginGifTag(gs, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(gs, GS_TEST_1, ARC_TEST_COLOR_ONLY);
@@ -759,7 +759,6 @@ done:
 // [inference: a mask the speaker is drawn through].
 void DrawArcOutlinePacket(DeferredRequest* request)
 {
-    PacketWriter buf;
     s32 first, last;
     PortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
@@ -777,7 +776,7 @@ void DrawArcOutlinePacket(DeferredRequest* request)
         }
     }
     PushBackMemoryMark();
-    InitGifPacket(&buf);
+    GifWriter buf;
     AllocateTempPacketBuffer(&buf, 0x100);
     // The element's box clipped to the screen
     f32 screenOrigin = 0.0f;
@@ -823,7 +822,6 @@ void DrawArcOutlinePacket(DeferredRequest* request)
 // goes back to the whole screen. Nothing is drawn when no point shows.
 void EndArcMaskPacket(DeferredRequest* request)
 {
-    PacketWriter buf;
     s32 first, last;
     PortraitArc* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
@@ -831,7 +829,7 @@ void EndArcMaskPacket(DeferredRequest* request)
         return;
     }
     PushBackMemoryMark();
-    InitGifPacket(&buf);
+    GifWriter buf;
     AllocateTempPacketBuffer(&buf, 0x200);
     // The element's box clipped to the screen
     f32 screenOrigin = 0.0f;

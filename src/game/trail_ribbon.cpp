@@ -5,6 +5,7 @@
 // translucent draw group. Its name is ours, after its role.
 #include "common.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "camera.h"
 #include "shapes.h"
 #include "vertex_batch.h"

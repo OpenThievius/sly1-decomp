@@ -1223,10 +1223,9 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
     s32 rows = height / 16;
     s32 row;
     s32 column;
-    PacketWriter packet;
+    GifWriter packet;
 
     // The transfers' destination buffer and size.
-    InitGifPacket(&packet);
     UsePacketBufferMemory(&packet, MOVIE_UPLOAD_PACKET_SIZE, packetMemory);
     BeginDmaTag(&packet);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
@@ -1258,8 +1257,7 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
 // width and height.
 void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 {
-    PacketWriter packet;
-    InitGifPacket(&packet);
+    GifWriter packet;
     UsePacketBufferMemory(&packet, MOVIE_DRAW_PACKET_SIZE, packetMemory);
     BeginDmaTag(&packet);
     // The texture and how it is drawn: clamped, filtered, blended, with no depth test.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The GS display registers and the fade packet.
+// The GS display registers.
 #ifndef GS_DISPLAY_H
 #define GS_DISPLAY_H
 
@@ -14,8 +14,6 @@ enum DisplayFieldMode {
     DISPLAY_FIELD_MODE_FLIP_IN_VBLANK = 3,  // shows the next buffer; ApplyPendingDisplayFlip finishes the flip
 };
 
-struct PacketWriter;
-struct FadePacket : PacketWriter { s32 value; u8 pad[0x3F0]; };
 struct GsPrivRegs {
     GsPmode pmode; u8 pad0[0x70 - 8];
     GsDispFb dispfb1; u8 pad1[8];

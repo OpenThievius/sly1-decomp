@@ -10,7 +10,6 @@ struct DmaChannel;
 struct PacketWriter;
 
 void InitDmaChannels();
-PacketWriter* InitPacketBuffer(PacketWriter* self);
 void ClearPacketBuffer(PacketWriter* self);
 void RewindPacketBuffer(PacketWriter* self);
 void AllocatePacketBuffer(PacketWriter* self, s32 count);
@@ -27,6 +26,5 @@ void AddDmaReturnTag(PacketWriter* self);
 void AppendPacketQuadwords(PacketWriter* self, s32 n, void* src);
 void AddDmaEndTag(PacketWriter* self);
 void CloseDmaTag(PacketWriter* self);
-void SkipDisplayListWriterSlot();
 
 #endif

@@ -72,7 +72,7 @@ typedef char check_FontGlyph[sizeof(FontGlyph) == 8 ? 1 : -1];   // `n << 3` byt
 struct FontScale { f32 x, y; };
 
 struct Vec4U;
-struct PacketWriter;
+class GifWriter;
 struct FrameStyle;
 struct TextBoxLayout;
 
@@ -99,17 +99,17 @@ struct FontBase {
     virtual f32 Width(s32 c) = 0;
     // Starts a run of characters: the clip rectangle (none for null), then what the font draws
     // with.
-    virtual void Begin(Vec4U* clip, PacketWriter* writer);
+    virtual void Begin(Vec4U* clip, GifWriter* writer);
     // Continues a run in this font after the text changed font.
-    virtual void Flush(PacketWriter* writer) = 0;
+    virtual void Flush(GifWriter* writer) = 0;
     // Draws the character c at x, y in the color; returns its advance.
-    virtual f32 Draw(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer) = 0;
+    virtual f32 Draw(f32 x, f32 y, s32 c, u32 color, GifWriter* writer) = 0;
     // Ends a run: the full screen again when it had a clip rectangle.
-    virtual void End(Vec4U* clip, PacketWriter* writer);
+    virtual void End(Vec4U* clip, GifWriter* writer);
     // Draws the character c turned a quarter turn at x, y, as a packet of its own.
-    virtual void DrawTurned(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer) = 0;
+    virtual void DrawTurned(f32 x, f32 y, s32 c, u32 color, GifWriter* writer) = 0;
     // Draws a frame in the style around the layout's rectangle.
-    virtual void DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer) = 0;
+    virtual void DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer) = 0;
 };
 
 // A loaded font: its images, its texture word and its glyph table. Clone allocates 0x88 bytes;
@@ -133,11 +133,11 @@ struct Font : FontBase {
     Font* Clone(f32 scaleX, f32 scaleY);
     s32 Has(s32 c);
     f32 Width(s32 c);
-    void Begin(Vec4U* clip, PacketWriter* writer);
-    void Flush(PacketWriter* writer);
-    f32 Draw(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer);
-    void DrawTurned(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer);
-    void DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
+    void Begin(Vec4U* clip, GifWriter* writer);
+    void Flush(GifWriter* writer);
+    f32 Draw(f32 x, f32 y, s32 c, u32 color, GifWriter* writer);
+    void DrawTurned(f32 x, f32 y, s32 c, u32 color, GifWriter* writer);
+    void DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
 };
 
 // The level's fonts, an array of g_fontCount fonts LoadFonts allocates (font.cpp defines the

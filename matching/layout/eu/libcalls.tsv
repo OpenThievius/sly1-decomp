@@ -58,6 +58,7 @@ __rtti_user	func_002014F8	fill in the type information of a class with no base
 __rtti_class	func_002014B0	fill in the type information of a class with several bases
 _vt$4Font	D_0024CA50	vtable of the font (src/game/font.cpp writes it; LoadFonts's `new Font[]` builds fonts with it)
 _vt$8FontBase	D_0024CAA8	vtable of the font's abstract base (src/game/font.cpp writes it)
+_vt$12PacketWriter	D_0024C910	vtable of the packet writer, which the VIF writer shares (src/game/packet_writer.cpp writes it; src/game/vif_writer.cpp's VifWriter constructor stores it)
 __pure_virtual	func_001FD1B8	what an abstract method's vtable slot holds (HandleAbstractCall)
 __builtin_new	func_0018DDE8	operator new (AllocateObjectMemory): the font's Clone allocates with it
 __builtin_vec_new	func_001FEC68	operator new[] (AllocateOrThrow): LoadFonts allocates the fonts with it

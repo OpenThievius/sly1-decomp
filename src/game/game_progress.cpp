@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The level names, the game progress pointers and the code around them, the GIF packet writer
-// with its method table g_gifPacketMethods, and the vertex batch. Its name is ours, after its
+// (GifWriter), and the vertex batch. Its name is ours, after its
 // largest family, the game progress (the level entries, the completion and the saved counts); the
 // object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
@@ -101,8 +101,8 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/pause_menu.h"
 void ResetGameProgress(void* self);
 void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
-void AddGifRegisterWrite(PacketWriter* self, s32 reg, u64 data);
-void AddGifXyzfEntry(PacketWriter* self, s32 x, s32 y, s32 z, s32 fog);
+void AddGifRegisterWrite(GifWriter* self, s32 reg, u64 data);
+void AddGifXyzfEntry(GifWriter* self, s32 x, s32 y, s32 z, s32 fog);
 
 // This file's functions.
 void QueueObjectForRegroup(World* owner, PlacedObject* obj);
@@ -155,23 +155,21 @@ s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
 void ClearRecordBody(CollisionMesh* self);
 s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOut, MeshEdge** out);
-PacketWriter* InitGifPacket(PacketWriter* self);
-void EndGifPacket(PacketWriter* self);
-void CloseGifTag(PacketWriter* writer, s32 endPacket);
-void CountGifEntry(PacketWriter* self, s32 format, s32 reg);
-void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
-void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers);
-void AddGifRgbaEntry(PacketWriter* self, u32 value);
-void AddGifUvEntry(PacketWriter* self,s32 u,s32 v);
-void AddGifStEntry(PacketWriter* self,f32 s,f32 t,f32 q);
-void AddGifXyzEntry(PacketWriter* self, s32 x, s32 y, u64 z);
-void AddGifXyzfEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog);
-void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog);
-void AddGifRegisterWrite(PacketWriter* self, u64 reg, u64 data);
-void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers);
-void AddGifRegListFloat(PacketWriter* self, s32 tag, f32 value);
-void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v);
-void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog);
+void EndGifPacket(GifWriter* self);
+void CountGifEntry(GifWriter* self, s32 format, s32 reg);
+void ReserveGifPackedData(GifWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
+void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers);
+void AddGifRgbaEntry(GifWriter* self, u32 value);
+void AddGifUvEntry(GifWriter* self,s32 u,s32 v);
+void AddGifStEntry(GifWriter* self,f32 s,f32 t,f32 q);
+void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z);
+void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog);
+void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog);
+void AddGifRegisterWrite(GifWriter* self, u64 reg, u64 data);
+void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers);
+void AddGifRegListFloat(GifWriter* self, s32 tag, f32 value);
+void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v);
+void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog);
 void DestroyVertexBatch(VertexBatch* self, s32 flag);
 void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot);
 void ResetVertexBatch(VertexBatch* batch);
@@ -1309,24 +1307,18 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
     return found;
 }
 
-extern const Fn_Table g_gifPacketMethods[6] = { NULL, NULL, NULL, (Fn_Table)(void (*)(PacketWriter* f, s32 n))CloseGifTag, NULL, NULL };
-
-// Initializes a packet writer for GIF data (its method table closes tags with CloseGifTag) with
-// no tag open.
-PacketWriter* InitGifPacket(PacketWriter* self)
+// A GIF writer, with no tag open: closing a DMA tag closes its GIF tag first.
+GifWriter::GifWriter()
 {
-    InitPacketBuffer(self);
-    self->closesThroughTable = 1;
-    self->vt = (const PacketWriterVt*)g_gifPacketMethods;
-    self->openTag = NULL;
-    self->registerCount = 0;
-    self->entryCount = 0;
-    return self;
+    closesOwnPacket = 1;
+    openTag = NULL;
+    registerCount = 0;
+    entryCount = 0;
 }
 
 // Closes the writer's open GIF tag and ends the packet; with no tag open it first writes a one-
 // register A+D tag so the packet still ends properly.
-void EndGifPacket(PacketWriter* self)
+void EndGifPacket(GifWriter* self)
 {
     if (self->openTag != NULL) {
         self->Close(1);
@@ -1338,17 +1330,17 @@ void EndGifPacket(PacketWriter* self)
 
 // Closes the open GIF tag: pads the data to a quadword, then stores into the tag the loop count
 // (entries / registers) and, if endPacket is set, the end-of-packet bit.
-void CloseGifTag(PacketWriter* writer, s32 endPacket)
+void GifWriter::Close(s32 endPacket)
 {
-    if (writer->openTag == NULL)
+    if (openTag == NULL)
         return;
-    u32 loops = writer->entryCount / writer->registerCount;
-    u32 cursor = writer->curU;
-    if (cursor & 0xF) {
-        writer->curU = cursor + 8;
+    u32 loops = entryCount / registerCount;
+    u8* cursor = cur;
+    if ((uptr)cursor & 0xF) {
+        cur = cursor + 8;
         *(u64*)cursor = 0;
     }
-    u32* tag = writer->openTag;
+    u32* tag = openTag;
     u32 word;
     if (endPacket) {
         word = *tag;
@@ -1358,7 +1350,7 @@ void CloseGifTag(PacketWriter* writer, s32 endPacket)
     }
     word |= loops;
     *tag = word;
-    writer->openTag = NULL;
+    openTag = NULL;
 }
 
 // CountGifEntry's format argument.
@@ -1369,12 +1361,12 @@ enum GifEntryFormat {
 
 // Counts one entry on the open tag; the format (GifEntryFormat) and the register (GifRegister) the
 // entry writes are not read.
-void CountGifEntry(PacketWriter* self, s32 format, s32 reg) { ++self->entryCount; }
+void CountGifEntry(GifWriter* self, s32 format, s32 reg) { ++self->entryCount; }
 
 // Writes a PACKED GIF tag for loopCount loops of registerCount registers (prim, register
 // descriptors registers) after closing any open tag, and gives back through out the start of the
 // room reserved for the data, which it then skips.
-void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 loopCount, s32 registerCount, u64 registers, u8** out)
+void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 registerCount, u64 registers, u8** out)
 {
     self->Close(0);
 
@@ -1391,8 +1383,8 @@ void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 loopCount, s32 regis
 }
 
 // Closes any open GIF tag and starts a new PACKED one at the writer's cursor (the prim word, the
-// register count and the register descriptors); CloseGifTag fills in its loop count later.
-void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers)
+// register count and the register descriptors); Close fills in its loop count later.
+void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers)
 {
     self->Close(0);
     u8* tagStart = self->cur;
@@ -1402,14 +1394,14 @@ void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers)
     // the tag's two doublewords: packet data, not an object
     *(s64*)tagStart = tag;
     *(u64*)(tagStart + 8) = registers;
-    self->block = tagStart;
+    self->openTag = (u32*)tagStart;
     self->registerCount = registerCount;
     self->entryCount = 0;
 }
 
 // Appends one RGBAQ entry: the four bytes of the packed color, each widened to a word, as one
 // quadword.
-void AddGifRgbaEntry(PacketWriter* self, u32 color)
+void AddGifRgbaEntry(GifWriter* self, u32 color)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_RGBAQ);
     u32* entry = (u32*)self->cur;
@@ -1421,7 +1413,7 @@ void AddGifRgbaEntry(PacketWriter* self, u32 color)
 }
 
 // Appends one UV entry (the texel coordinates) to the open tag.
-void AddGifUvEntry(PacketWriter* self, s32 u, s32 v)
+void AddGifUvEntry(GifWriter* self, s32 u, s32 v)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_UV);
     s32* entry = (s32*)self->cur;
@@ -1431,7 +1423,7 @@ void AddGifUvEntry(PacketWriter* self, s32 u, s32 v)
 }
 
 // Appends one ST entry (s, t, q floats) to the open tag.
-void AddGifStEntry(PacketWriter* self, f32 s, f32 t, f32 q)
+void AddGifStEntry(GifWriter* self, f32 s, f32 t, f32 q)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_ST);
     f32* entry = (f32*)self->cur;
@@ -1442,7 +1434,7 @@ void AddGifStEntry(PacketWriter* self, f32 s, f32 t, f32 q)
 }
 
 // Appends one XYZ2 entry to the open tag: x and y words, then z as a doubleword.
-void AddGifXyzEntry(PacketWriter* self, s32 x, s32 y, u64 z)
+void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZ2);
     u8* entry = self->cur;
@@ -1455,7 +1447,7 @@ void AddGifXyzEntry(PacketWriter* self, s32 x, s32 y, u64 z)
 
 // Appends one XYZF2 entry (x, y, z, then the 8-bit fog value shifted left 4) to the open tag as
 // one quadword.
-void AddGifXyzfEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
+void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
     u32* entry = (u32*)self->cur;
@@ -1472,7 +1464,7 @@ void AddGifXyzfEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
 
 // Appends one XYZF2 entry to the open tag; like AddGifXyzfEntry with a 24-bit z, and the vertex
 // does not kick a primitive.
-void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
+void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
     u32* entry = (u32*)self->cur;
@@ -1484,32 +1476,32 @@ void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
 }
 
 // Appends an A+D entry: the data, then the register (GsRegister) it goes to.
-void AddGifRegisterWrite(PacketWriter* self, u64 reg, u64 data)
+void AddGifRegisterWrite(GifWriter* self, u64 reg, u64 data)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_AD);
-    u64* entry = self->curDwords;
-    self->curDwords = entry + 2;
+    u64* entry = (u64*)self->cur;
+    self->cur = (u8*)(entry + 2);
     entry[0] = data;
     entry[1] = reg;
 }
 
 // Closes any open tag and starts a REGLIST-format GIF tag with registerCount registers (registers is
 // its register descriptor word); the entry count is reset.
-void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers)
+void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)
 {
     self->Close(0);
-    u64* tag = self->curDwords;
-    self->curDwords = tag + 2;
+    u64* tag = (u64*)self->cur;
+    self->cur = (u8*)(tag + 2);
     tag[1] = registers;
     tag[0] = ((u64)registerCount << GIF_TAG_NREG_SHIFT) | ((u64)GIF_FLG_REGLIST << GIF_TAG_FLG_SHIFT);
     self->registerCount = registerCount;
-    self->last = tag;
+    self->openTag = (u32*)tag;
     self->entryCount = 0;
 }
 
 // Appends one 64-bit REGLIST entry: low in the low word and the float's bits in the high word
 // (an RGBAQ entry: the color, then q).
-void AddGifRegListFloat(PacketWriter* self, s32 low, f32 value)
+void AddGifRegListFloat(GifWriter* self, s32 low, f32 value)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_RGBAQ);
     s32 bits = *(s32*)&value;
@@ -1522,33 +1514,33 @@ void AddGifRegListFloat(PacketWriter* self, s32 low, f32 value)
 
 // Appends one UV entry in a REGLIST tag, packed into one 64-bit word (u in the low half, v from
 // bit 16).
-void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v)
+void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_UV);
     u64 packed = (u64)u | (u64)(v << 16);
-    u64* entry = self->curDwords;
-    self->curDwords = entry + 1;
+    u64* entry = (u64*)self->cur;
+    self->cur = (u8*)(entry + 1);
     *entry = packed;
 }
 
 // Appends one XYZF2 entry in a REGLIST tag, packed into a single 64-bit word (x, y, a 24-bit z,
 // then fog in the top byte).
-void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog)
+void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_XYZF2);
     u64 xy = (u64)x | (u64)(y << 16);
     u64 depth = z & 0xFFFFFF;
-    u64* entry = self->curDwords;
-    self->curDwords = entry + 1;
+    u64* entry = (u64*)self->cur;
+    self->cur = (u8*)(entry + 1);
     *entry = (xy | (depth << 32)) | ((u64)fog << 56);
 }
 
 // Closes any open tag and writes an IMAGE-format GIF tag for count quadwords.
-void AddGifImageTag(PacketWriter* self, s32 count)
+void AddGifImageTag(GifWriter* self, s32 count)
 {
     self->Close(0);
-    u64* tag = self->curDwords;
-    self->curDwords = tag + 2;
+    u64* tag = (u64*)self->cur;
+    self->cur = (u8*)(tag + 2);
     tag[0] = (u64)count | ((u64)GIF_FLG_IMAGE << GIF_TAG_FLG_SHIFT);
     tag[1] = 0;
 }
@@ -1831,7 +1823,7 @@ void FlushVertexBatch(VertexBatch* batch)
     {
         // Send the batch's own words to VU memory, then the vertices by the record kind's packet.
         FlipVifBaseOffset();
-        PacketWriter* writer = &g_vifPacketWriter;
+        VifWriter* writer = &g_vifPacketWriter;
         s32 size = WriteVifUnpackHeader(writer, VIF_UNPACK_V4_32, VERTEX_BATCH_HEADER_QUADS, 0);
         WordCopy::Words((s32*)writer->cur, (s32*)batch, size >> 2);
         writer->cur += size;

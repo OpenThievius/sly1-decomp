@@ -15,7 +15,6 @@
 #include "gs_double_buffer.h"
 #include "gs_registers.h"
 #include "ee_registers.h"
-#include "dma_chain_block.h"
 #include "functions/game_progress.h"
 #include "functions/packet_writer.h"
 #include "screen_to_gs.h"
@@ -290,10 +289,9 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 // with. The color is blended when its alpha is below 0x80.
 void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
 {
-    PacketWriter packet;
+    GifWriter packet;
     s32 x;
 
-    InitGifPacket(&packet);
     UsePacketBufferMemory(&packet, SCREEN_CLEAR_PACKET_QWORDS, buffer);
     BeginGifTag(&packet, (s8)color->a >= 0 ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_RGBAQ, (u64)color->r | ((u64)color->g << 8) | ((u64)color->b << 16) | ((u64)color->a << 24));
@@ -381,15 +379,14 @@ void SendPacketToBothBuffers(void* chain)
 // g_blackClearPacket, sent to both buffers (ResetDisplayBuffers calls it).
 void SendDisplayResetPacket(void)
 {
-    DmaChainBlock writer;
-    DmaChainBlock chain;
+    PacketWriter writer;
+    Quad16 chain[2];
 
-    InitPacketBuffer((PacketWriter*)&writer);
-    UsePacketBufferMemory((PacketWriter*)&writer, 2, &chain);
-    AddDmaRefTag((PacketWriter*)&writer, SCREEN_CLEAR_PACKET_QWORDS, g_blackClearPacket);
-    AddDmaEndTag((PacketWriter*)&writer);
-    DetachPacketBuffer((PacketWriter*)&writer, NULL, NULL);
-    SendPacketToBothBuffers(&chain);
+    UsePacketBufferMemory(&writer, 2, chain);
+    AddDmaRefTag(&writer, SCREEN_CLEAR_PACKET_QWORDS, g_blackClearPacket);
+    AddDmaEndTag(&writer);
+    DetachPacketBuffer(&writer, NULL, NULL);
+    SendPacketToBothBuffers(chain);
 }
 
 // Fades the screen to black over the given seconds, one step a field (DISPLAY_FIELD_RATE fields a
@@ -398,11 +395,11 @@ void SendDisplayResetPacket(void)
 // the field correction off first.
 void FadeScreenToBlack(f32 seconds)
 {
-    FadePacket packet;
+    GifWriter writer;
+    Quad16 packet[0x40];
     s32 i = 0;
     s32 steps;
 
-    InitGifPacket(&packet);
     steps = (s32)(seconds * DISPLAY_FIELD_RATE);
     SignalDisplaySync();
     g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
@@ -413,16 +410,16 @@ void FadeScreenToBlack(f32 seconds)
             f32 scaled = fraction * 255.0f;
             s32 alpha = (s32)(fraction * scaled);
             i++;
-            UsePacketBufferMemory(&packet, 0x40, &packet.value);
-            BeginDmaTag(&packet);
+            UsePacketBufferMemory(&writer, 0x40, packet);
+            BeginDmaTag(&writer);
             // The sprite is taller than the screen, so it covers it whole
-            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &packet);
-            BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-            AddGifRegisterWrite(&packet, GS_FINISH, 0);
-            EndGifPacket(&packet);
-            AddDmaEndTag(&packet);
-            DetachPacketBuffer(&packet, NULL, NULL);
-            SendGsPacketAndWait(g_gifChannel, &packet.value);
+            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &writer);
+            BeginGifTag(&writer, 0, 1, GIF_REG_AD);
+            AddGifRegisterWrite(&writer, GS_FINISH, 0);
+            EndGifPacket(&writer);
+            AddDmaEndTag(&writer);
+            DetachPacketBuffer(&writer, NULL, NULL);
+            SendGsPacketAndWait(g_gifChannel, packet);
             FlipDisplayFrame();
         } while (i < steps);
     }

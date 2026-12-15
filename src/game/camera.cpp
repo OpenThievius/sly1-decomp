@@ -17,6 +17,7 @@
 #include "mesh_hit_entry.h"
 #include "model_part.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
 #include "functions/camera_controller.h"

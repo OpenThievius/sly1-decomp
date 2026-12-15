@@ -37,9 +37,9 @@ src/game/game_progress.cpp	}	68	#endif	\nLINKER_REMNANT(func_eu_00160710);\n	\n
 src/game/game_progress.cpp	#endif	8	#ifdef VERSION_EU	\nLINKER_REMNANT(func_00160178);\n\n	\n
 src/game/game_progress.cpp	}	83	u32 GetLevelFlags(s32 id)	\nLINKER_REMNANT(func_001601D0);\n\n	\n
 src/game/game_progress.cpp	}	126	#define PLAYED_FLAG_FIRST_ID 0x33B	\nLINKER_REMNANT(func_00160C90);\n\n	\n
-src/game/game_progress.cpp	}	168	void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers)	\nLINKER_REMNANT(func_00161760);\n\n	\n
-src/game/game_progress.cpp	}	170	void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v)	\nLINKER_REMNANT(func_00161858);\n\n	\n
-src/game/game_progress.cpp	}	172	void AddGifImageTag(PacketWriter* self, s32 count)	\nLINKER_REMNANT(func_00161950);\n\n	\n
+src/game/game_progress.cpp	}	168	void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)	\nLINKER_REMNANT(func_00161760);\n\n	\n
+src/game/game_progress.cpp	}	170	void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)	\nLINKER_REMNANT(func_00161858);\n\n	\n
+src/game/game_progress.cpp	}	172	void AddGifImageTag(GifWriter* self, s32 count)	\nLINKER_REMNANT(func_00161950);\n\n	\n
 src/game/game_progress.cpp	}	202	void SetVertexColor(VertexBatch* batch, void* color)	\nLINKER_REMNANT(func_001626A0);\n\n	\n
 src/game/guard_squad.cpp	}	73		\nLINKER_REMNANT(func_001CC3F8);\n	
 src/game/heap.cpp	}	5	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
@@ -79,7 +79,7 @@ src/game/mz_ruby_boss.cpp	}	127		\nLINKER_REMNANT(func_001ED638);\n
 src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* list, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
 src/game/object_properties.cpp	}	80		\nLINKER_REMNANT(func_001C27A8);\n	
 src/game/packet_writer.cpp	}	16	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n
-src/game/packet_writer.cpp	void SkipDisplayListWriterSlot() {}	1	DmaChannel* g_vif0Channel = NULL;	\nLINKER_REMNANT(func_00152E20);\n\n	\n
+src/game/packet_writer.cpp	void PacketWriter::Close(s32 endPacket) {}	1	DmaChannel* g_vif0Channel = NULL;	\nLINKER_REMNANT(func_00152E20);\n\n	\n
 src/game/pad_input.cpp	}	60	void ResetPadStepRepeat(PadRecord* pad) { pad->stepX = 0; pad->stepY = 0; }	\nLINKER_REMNANT(func_0016EC80);\n\n	\n
 src/game/pad_input.cpp	}	84	void ResetButtonCodes(void)	\nLINKER_REMNANT(func_0016F1F0);\n\n	\n
 src/game/pad_input.cpp	}	99	void ShowPasswordMessage(void)	\nLINKER_REMNANT(func_0016F470);\n\n	\n
@@ -114,7 +114,7 @@ src/game/value_pools.cpp	}	33	f32* AcquireMatrixPayload(void)	\nLINKER_REMNANT(f
 src/game/value_pools.cpp	}	40	f32* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
 src/game/value_pools.cpp	}	43	f32* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
 src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
-src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(PacketWriter* writer, s32 target)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
+src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* writer, s32 target)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
 src/game/warp_menu.cpp	}	139		\n// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes\n// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
 src/game/world.cpp	}	110	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world.cpp	}	289	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n

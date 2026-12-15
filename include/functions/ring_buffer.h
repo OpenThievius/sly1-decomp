@@ -6,17 +6,15 @@
 
 #include "common.h"
 
-struct MemoryReader;
+struct ByteSource;
 struct RingBuffer;
 struct TransferSink;
 
 void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer);
 void ResetRingBuffer(RingBuffer* ring);
-s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader);
+s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source);
 s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink);
 s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src);
 void ConsumeSpan(RingBuffer* ring, s32 count);
-s32 ReadMemoryReader(MemoryReader* self, s32 want, void* dst);
-int ReadNothing();
 
 #endif

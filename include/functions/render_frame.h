@@ -6,15 +6,17 @@
 
 #include "common.h"
 
+struct GifWriter;
 struct PacketWriter;
 struct RenderFrame;
+struct VifWriter;
 
 s32 CaptureStaticLighting(s32 cause);
 void InitRenderFrames(void);
 void BeginRenderFrame(void);
 void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end);
-void WriteGsFinishPacket(PacketWriter* self, u32* outCount, u8** outBegin);
-void CloseDrawBuffer(PacketWriter* writer, u32* outCount, u8** outBegin);
+void WriteGsFinishPacket(VifWriter* self, u32* outCount, u8** outBegin);
+void CloseDrawBuffer(GifWriter* writer, u32* outCount, u8** outBegin);
 void SubmitRenderFrame(void);
 void ActivateRenderFrame(RenderFrame* self);
 void VerifyCodeChecksum(void);
@@ -23,7 +25,5 @@ void SendRenderFrameToDma(RenderFrame* self, s32 flag);
 void ReleaseFrameNodes(RenderFrame* self);
 void DrainRenderFrames(s32 flag);
 void BlendPreviousFrame(void);
-void ConstructPacketWriters(s32 initialize, s32 priority);
-void ResetPacketWriters(void);
 
 #endif

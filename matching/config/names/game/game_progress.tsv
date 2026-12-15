@@ -53,9 +53,9 @@ func_00160DA0	LoseLife	lowers g_saveData->lives (0x19E0) by one, ends any framed
 func_00160E80	ClearRecordBody	zeroes the six words from +0x04 to +0x18 of a collision mesh, its vertex, face and edge counts and tables (InitCollider, calls it on the collider's mesh)
 func_00160EA0	CopyMeshTransformed	original assembly: copies a mesh's point, face, normal and plane arrays (counts at +0x4 and +0xC) into front memory (CopyToFrontMemory) and, given a matrix, transforms the points (w 1) and the face normals (w 0) by it and recomputes each face's plane distance; CopyCollider, LoadCollider and CopyColliderMeshesInFrame call it
 func_00161028	CollectEntriesForKey	runs a query over src's data and gathers up to maxOut distinct entries whose k0 or k1 equals key into out, returning the count
-func_001611B8	InitGifPacket	runs the base buffer set-up InitPacketBuffer, switches on the GIF-mode flag, installs the table g_gifPacketMethods and clears the tag fields at 0x1C..0x24
-func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the table's close entry with flag 1
-func_00161278	CloseGifTag	slot 3 of g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (f24 / f20) and, when n is set, bit 15 into the open tag's first word
+func_001611B8	InitGifPacket	GifWriter's constructor: runs PacketWriter's (InitPacketBuffer), sets the own-packet flag, stores the vtable g_gifPacketMethods and clears the tag fields at 0x1C..0x24
+func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the writer's virtual Close with flag 1
+func_00161278	CloseGifTag	GifWriter::Close, entry 1 of g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (f24 / f20) and, when n is set, bit 15 into the open tag's first word
 func_001612E8	CountGifEntry	increments the entry counter at +0x24 of the packet; every Add* writer below calls it first
 func_001612F8	ReserveGifPackedData	closes any open tag, writes a tag with nloop, nreg and prim, stores the pointer past it in *out and advances the cursor over nloop * nreg quadwords
 func_001613C0	BeginGifTag	closes any open tag then writes a new one: prim a1 at bit 47, register count a2 at bit 60, register list a3, remembering it as the open tag

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The memory that loading a level, drawing the game and playing a movie take in turn
-// (g_sharedBuffers, render_frame.cpp): no two of them run at once, so they share one block of
+// (g_sharedBuffers, group_marker.cpp): no two of them run at once, so they share one block of
 // 0x340C00 bytes. Loading streams the level file through all of it (camera_zone.cpp); while the
 // game runs it holds each render frame's GS and VIF packets and light captures and the deferred
 // requests (render_frame.cpp, group_marker.cpp); while a movie plays, the movie player's stream,

@@ -360,8 +360,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     // edge and 60 up from the bottom one.
     PushBackMemoryMark();
     f32 stepWidth = 1.0f / 24.0f;
-    PacketWriter gs;
-    InitGifPacket(&gs);
+    GifWriter gs;
     UsePacketBufferMemory(&gs, 0x800, AllocateBackMemory(0x8000));
     BeginGifTag(&gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
     AddGifRegisterWrite(&gs, GS_TEST_1, GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
@@ -433,7 +432,7 @@ static inline void ResetCompassStripLayout(TextBoxLayout* l, s32 color)
 }
 
 // As US's (DrawBinocucomCompass), on PAL's screen: the window at y 8 to 42.2 is lines 4 to 22.
-void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 {
     s32 i;
     f32 windowLeft = 273.0f;
@@ -530,7 +529,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_FULL_SCREEN);
 }
 #else
-void DrawBinocucomCompass(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 {
     TextBoxLayout layout;
     s32 i;
@@ -709,7 +708,7 @@ static inline void ResetControlLabelsLayout(TextBoxLayout* l, s32 color)
     SetTextLayoutVerticalPlacement(l, 0);
 }
 
-void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
 {
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
@@ -792,7 +791,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     PopFontScale(textFont);
 }
 #else
-void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
 {
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
@@ -881,7 +880,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
 // palette's two colors (palette 0 differs in state 5) and, in states other than 5, rows of small
 // tick strokes to the sides and up and down. It also advances colorPhase, by 3 a second or by 6
 // while the right stick zooms.
-void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
 {
     GsColor darkColor;
     GsColor brightColor;
@@ -1076,7 +1075,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
 // Draws the Binocucom's rim into the GS packet: the eyepieces' glowing edge, two strips 4 wide
 // along each notched edge (inner, then outer; top, then bottom) across the screen at 24 steps,
 // shaded across their width between three blues a quarter turn apart along colorPhase.
-void DrawBinocucomRim(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
 {
     GsColor outerColor;
     GsColor middleColor;
@@ -1209,11 +1208,11 @@ s32 CompareObjectsFarthestFirst(void** a, void** b)
 struct FontVtableSlot {
     s16 delta;
     s16 index;
-    void (*drawFrame)(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
+    void (*drawFrame)(Font* self, FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
 };
 
 // FrameStyleBox::Draw as the point labels call it, reading DrawFrame from the font's vtable.
-static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* gs)
+static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* gs)
 {
     if (style->font != NULL) {
         const FontVtableSlot* vtable =
@@ -1246,7 +1245,7 @@ static inline void ResetMarkerLabelLayout(TextBoxLayout* l)
     SetTextLayoutVerticalPlacement(l, 0);
 }
 
-void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
 {
     BinocucomLabel* points[32];
     Vec4 position;
@@ -1332,7 +1331,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     }
 }
 #else
-void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
 {
     BinocucomLabel* points[32];
     Vec4 position;
@@ -1443,7 +1442,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
 // up, down) below the reticle, each one's glow ramped toward 1 while a wanted clue bottle or
 // breakable lies off screen that way (arrowWanted, set by UpdateBinocucomMarkersOfKind), its color
 // pulsing.
-void DrawBinocucomRewardOverlays(BinocucomScreen* self, PacketWriter* gs)
+void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
 {
     if (self->state == BINOCUCOM_STATE_LOOK)
     {

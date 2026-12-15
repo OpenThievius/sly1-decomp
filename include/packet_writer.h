@@ -1,57 +1,57 @@
 // SPDX-License-Identifier: CC0-1.0
-// The packet writer (PacketWriter), the display-list writer (a C++ object with one virtual, vptr at +0x18), two GCC
-// vtables: g_packetWriterVtable (the base: InitPacketBuffer and InitPacketWriter store it) and g_gifPacketMethods (the
-// writer InitGifPacket makes). Written for this project from what the game's code does.
-//
-// A plain struct with an explicit vptr: the entries are GCC 2.95's {s16 delta; s16 index; fn},
-// entry 0 being {offset-to-top, rtti} = {0, 0, 0}, so the one virtual is entry 1, called as
-// `vt->close.fn((u8*)self + vt->adj1, flag)`. No `virtual`, so GCC emits no vtable of its own
-// (the tables are defined in packet_writer.cpp and game_progress.cpp).
+// The packet writers: the display-list writer (PacketWriter), which fills a buffer with a DMA
+// chain, and its two kinds, the GIF writer (GifWriter), which writes GS data under GIF tags, and
+// the VIF writer (VifWriter), which writes VIF codes. Written for this project from what the
+// game's code does.
 //
 // The writer appends 64-bit words at `cur`; a packet starts with a header word whose count
-// CloseGifTag patches when the packet is closed.
+// CloseDmaTag patches when the packet is closed. Closing a DMA tag first ends the writer's own
+// packet: a VIF writer pads its data to a quadword, a GIF writer closes its open GIF tag (Close).
 #ifndef PACKET_WRITER_H
 #define PACKET_WRITER_H
 
 #include "common.h"
 
-struct PacketWriter;
+class PacketWriter {
+public:
+    PacketWriter();
 
-struct PacketWriterVt {
-    s16 adj0; s16 idx0; void* fn0;                                              // 0x00
-    s16 adj1; s16 idx1; void (*close)(PacketWriter* self, s32 flag);            // 0x08
-};
-
-// Two of these sit on a caller's stack as 0x30 bytes (BuildTexturePackets and UploadFontImages), so the
-// object is 0x30 bytes with the last 8 unused.
-struct PacketWriter {
     u8* end;                // 0x00: end of the buffer (UsePacketBufferMemory sets begin and cur to its base)
     u8* begin;              // 0x04: start of the buffer
     s32* openHeader;        // 0x08: the open packet's header word (CloseDmaTag)
-    union {
-        u8* cur;            // 0x0C: where the next word goes
-        u64* curDwords;
-        u32 curU;           // (CloseGifTag pads it as an address)
-        s32 curS;           // (CloseDmaTag)
-    };
+    u8* cur;                // 0x0C: where the next word goes
     s32 padsOnClose;        // 0x10: nonzero: closing pads `cur` to 16 bytes (CloseDmaTag)
-    s32 closesThroughTable; // 0x14: nonzero (set by InitGifPacket): closing calls the virtual (CloseDmaTag)
-    const PacketWriterVt* vt; // 0x18
-    union {
-        u32* openTag;       // 0x1C: the open packet's header word (CloseGifTag)
-        u8* block;          // (BeginGifTag)
-        u64* last;          // (BeginGifRegListTag)
-        s32 mask;           // the VIF writer (g_packetWriterVtable): the mask WriteVifStmask set, which WriteVifUnpackHeader marks its unpacks with
-    };
-    u32 registerCount;      // 0x20: the packet's element count (CloseGifTag's divisor)
-    u32 entryCount;         // 0x24: the words written
-    u8 pad28[8];            // 0x28
+    s32 closesOwnPacket;    // 0x14: nonzero (a GIF writer): closing a DMA tag calls Close first
 
-    // The one virtual, through its table's entry 1 (AddGifImageTag calls it with 0).
-    void Close(s32 flag) { vt->close((PacketWriter*)((u8*)this + vt->adj1), flag); }
+    // Ends the writer's own packet before its DMA tag is closed; endPacket marks it as the last.
+    // The plain writer has none.
+    virtual void Close(s32 endPacket);
 };
 
-typedef char check_PacketWriter[sizeof(PacketWriter) == 0x30 ? 1 : -1];
+// A writer of GS data under GIF tags (the GS writer, and the packets the drawing code builds).
+class GifWriter : public PacketWriter {
+public:
+    GifWriter();
+
+    u32* openTag;           // 0x1C: the open GIF tag's first word (Close)
+    u32 registerCount;      // 0x20: the open tag's registers (Close's divisor)
+    u32 entryCount;         // 0x24: the entries written under it
+
+    // Closes the open GIF tag: its loop count, and with endPacket the end of the packet.
+    void Close(s32 endPacket);
+};
+
+// A writer of VIF codes (the VIF writer, and the model packets).
+class VifWriter : public PacketWriter {
+public:
+    VifWriter();
+
+    s32 mask;               // 0x1C: the mask WriteVifStmask set, which WriteVifUnpackHeader marks its unpacks with
+    u32 registerCount;      // 0x20: 0 here, 1 from SubmitDeferredRequests; nothing reads it
+};
+
+typedef char check_GifWriter[sizeof(GifWriter) == 0x28 ? 1 : -1];
+typedef char check_VifWriter[sizeof(VifWriter) == 0x24 ? 1 : -1];
 
 // The address a DMA tag takes for a buffer: the physical address, the low 28 bits of the pointer.
 // The cast between a pointer and an integer is the operation itself (a mask on the address).

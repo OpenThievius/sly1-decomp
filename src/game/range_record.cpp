@@ -368,7 +368,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
 {
     if (self->link != NULL) {
         if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-            PacketWriter packet;
+            VifWriter packet;
             FrameTarget spareEntry;
             Vec4 eye;
             Mat3 basis;
@@ -377,7 +377,6 @@ void BuildRangeRecordPacket(RangeRecord* self)
             RangeUniforms* uniforms;
             // A VIF packet in the record's own block: the uniforms, the linked mesh's data (copied
             // through its mesh queue entry, or a spare one) and the range microprogram
-            InitPacketWriter(&packet);
             FrameTarget* meshEntry = self->meshQueueEntry;
             if (meshEntry == NULL) {
                 meshEntry = &spareEntry;

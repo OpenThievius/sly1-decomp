@@ -7,6 +7,7 @@
 #include "world_load_request.h"
 #include "warp_page.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "world.h"
 #include "step_sequence.h"
 #include "game_clock.h"

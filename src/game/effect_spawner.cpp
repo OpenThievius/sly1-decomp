@@ -28,6 +28,7 @@
 #include "flashlight_beam.h"
 #include "world.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "camera.h"
 #include "deferred_request.h"
 #include "screen_flash.h"
@@ -2511,7 +2512,7 @@ void DrawScreenFill(DeferredRequest* request)
     ScreenFillPacket packet;
     packet.color = request->col;
     FillScreenColor(packet.buf, &packet.color.rgba, 0);
-    PacketWriter* writer = &g_vifPacketWriter;
+    VifWriter* writer = &g_vifPacketWriter;
     BeginDmaTag(writer);
     WriteVifDirect(writer, sizeof(packet.buf) / 16, &packet, 0);  // in quadwords
     CloseDmaTag(writer);

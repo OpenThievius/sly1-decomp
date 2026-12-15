@@ -391,7 +391,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
 
 // Draws a frame style's box through its font, when the style has a font.
 struct FrameFont {
-    static void Draw(FrameStyle* style, LayoutBuilder* layout, PacketWriter* packet)
+    static void Draw(FrameStyle* style, LayoutBuilder* layout, GifWriter* packet)
     {
         if (style->font != NULL) {
             style->font->DrawFrame(style, layout, packet);

@@ -721,8 +721,7 @@ void NoteLightLightingChange(Light* self)
 // and level samples, the mode's direction or range data and starts the mode's VU program.
 void RefreshLightShape(Light* self)
 {
-    PacketWriter writer;
-    InitPacketWriter(&writer);
+    VifWriter writer;
     NoteLightLightingChange(self);
     if (LIGHT_EPSILON < self->firstAngle && LIGHT_EPSILON < self->hsv.z) {
         self->shape = LIGHT_SHAPE_FIRST;

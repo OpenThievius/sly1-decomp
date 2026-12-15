@@ -93,9 +93,6 @@ extern s32 g_bootSwapWarningClosed;
 #define PAL_AUTOSAVE_VOICE_RECORD 6
 #endif
 
-// The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
-struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
-
 // The speeds the screen-position page moves the screen at (x is g_screenAdjustRateX); the
 // second word is never read.
 struct ScreenAdjustRate { f32 verticalRate; f32 unused; };
@@ -596,21 +593,21 @@ void EndLoadProgress(LoadProgress* progress)
 // loaded in the bar color, the rest in the color of the current stall count (0, 1, 2 or more).
 void DrawLoadProgressBar(LoadProgress* progress)
 {
-    BarPacket packet;
+    Quad16 packet[0x40];
     s32 barWidth;
     s32 loadedWidth;
-    BarColor restColor;
 
     // The whole bar's width (310 pixels for the first count) and the loaded part's.
     barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
     loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
-    InitGifPacket(&packet.f);
-    UsePacketBufferMemory(&packet.f, 0x40, &packet);
-    BeginDmaTag(&packet.f);
+    GifWriter writer;
+    UsePacketBufferMemory(&writer, 0x40, packet);
+    BeginDmaTag(&writer);
     // The loaded part, from the left edge.
     WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
-                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &packet.f);
+                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
     // The part still to load turns from color0 to color1 to color2 while the count stalls.
+    BarColor restColor;
     if (progress->stalls <= 0) {
         restColor = progress->color0;
     } else if (progress->stalls == 1) {
@@ -619,12 +616,12 @@ void DrawLoadProgressBar(LoadProgress* progress)
         restColor = progress->color2;
     }
     WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
-                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &packet.f);
-    EndGifPacket(&packet.f);
-    AddDmaEndTag(&packet.f);
-    CloseDmaTag(&packet.f);
-    DetachPacketBuffer(&packet.f, NULL, NULL);
-    SendPacketToBothBuffers(&packet);
+                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
+    EndGifPacket(&writer);
+    AddDmaEndTag(&writer);
+    CloseDmaTag(&writer);
+    DetachPacketBuffer(&writer, NULL, NULL);
+    SendPacketToBothBuffers(packet);
 }
 
 #ifdef VERSION_EU

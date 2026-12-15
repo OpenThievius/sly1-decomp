@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The render frames: the two render frames and their lists, building, closing and submitting a
 // frame's GS and VIF buffers, the code checksum, the render thread and the blit to the display,
-// ending with the static initializer that sets up the GS and VIF packet writers,
-// g_gsPacketWriter and g_vifPacketWriter. The name is ours, after its role.
+// and the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter. The name is ours,
+// after its role.
 #include "common.h"
 #include "particle_chunk.h"
 #include "crc32.h"
@@ -46,49 +46,11 @@
 // codes are not named elsewhere].
 #define SCREEN_OWNER_RENDER_FRAMES 3
 
-// The world and the camera (globals.h, which this file does not include: it defines the packet
-// writers that header declares as PacketWriter, at their own sizes, below).
-
-// The two packet writers this file defines, as the program lays them out: records of 0x28 and
-// 0x24 bytes. The GS writer is a GIF writer: InitGifPacket sets its fields through the entry count
-// at 0x24 (CountGifEntry, CloseGifTag). The VIF writer ends with the count at 0x20
-// (InitPacketWriter sets it, SubmitDeferredRequests sets it to 1). The other files and the
-// functions take both as PacketWriter (packet_writer.h), the 0x30-byte writer that functions keep
-// as locals (UploadFontImages, FadeScreenToBlack, the masked-image packets); these are its first
-// 0x28 and 0x24 bytes.
-struct GsWriterState {
-    u8* end;                    // 0x00
-    u8* begin;                  // 0x04
-    s32* packetHeader;          // 0x08
-    u8* cur;                    // 0x0C
-    s32 padsOnClose;            // 0x10
-    s32 callsCloseHook;         // 0x14
-    const PacketWriterVt* vt;   // 0x18
-    u32* openHeader;            // 0x1C
-    u32 elementCount;           // 0x20
-    u32 entryCount;             // 0x24: the GIF entry count
-};
-
-struct VifWriterState {
-    u8* end;                    // 0x00
-    u8* begin;                  // 0x04
-    s32* packetHeader;          // 0x08
-    u8* cur;                    // 0x0C
-    s32 padsOnClose;            // 0x10
-    s32 callsCloseHook;         // 0x14
-    const PacketWriterVt* vt;   // 0x18
-    u32* openHeader;            // 0x1C
-    u32 elementCount;           // 0x20
-};
-
-typedef char check_GsWriterState[sizeof(GsWriterState) == 0x28 ? 1 : -1];
-typedef char check_VifWriterState[sizeof(VifWriterState) == 0x24 ? 1 : -1];
-
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
 
-extern GsWriterState g_gsPacketWriter;
-extern VifWriterState g_vifPacketWriter;
+extern GifWriter g_gsPacketWriter;
+extern VifWriter g_vifPacketWriter;
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 extern DmaChannel* g_vif1Channel;
@@ -106,7 +68,6 @@ extern s32 g_frameDoneSemaphore;
 extern volatile s32 g_renderThreadWaiting;
 extern RenderFrame* g_drawingFrame;
 extern s32 g_fieldOffsetMode;
-SharedBuffers g_sharedBuffers __attribute__((aligned(128)));
 extern u32 g_renderFrameIndex;
 extern s32 g_nextBuildFrameIndex;
 extern s32 g_displayFrameCounter;
@@ -227,11 +188,11 @@ void BeginRenderFrame(void)
     frame->uploadedFonts = 0;
     frame->imageMask = areaMask;
     frame->hasMaskedImages = 0;
-    UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
-    UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
+    UsePacketBufferMemory(&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
+    UsePacketBufferMemory(&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
     g_buildLightCaptures = g_buildFrame->lightCaptures;
-    BeginDmaTag((PacketWriter*)&g_gsPacketWriter);
-    BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
+    BeginDmaTag(&g_gsPacketWriter);
+    BeginDmaTag(&g_vifPacketWriter);
 }
 
 // Adds a DMA reference tag for the data from value to end (in quadwords) unless it is the same
@@ -247,11 +208,10 @@ void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end)
 // Builds a small GIF packet that writes FINISH, puts it in the VIF stream after
 // a flush, adds the group microprogram's DMA reference when it changed and an end tag, then
 // detaches the packet buffer.
-void WriteGsFinishPacket(PacketWriter* self, u32* outCount, u8** outBegin)
+void WriteGsFinishPacket(VifWriter* self, u32* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
-    PacketWriter gif;
-    InitGifPacket(&gif);
+    GifWriter gif;
     UsePacketBufferMemory(&gif, 8, mem);
     BeginGifTag(&gif, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gif, GS_FINISH, 0);
@@ -265,7 +225,7 @@ void WriteGsFinishPacket(PacketWriter* self, u32* outCount, u8** outBegin)
 
 // Ends a draw packet: a one-register tag writing FINISH, the packet end, a DMA
 // end tag, and detaches the buffer.
-void CloseDrawBuffer(PacketWriter* writer, u32* outCount, u8** outBegin)
+void CloseDrawBuffer(GifWriter* writer, u32* outCount, u8** outBegin)
 {
     BeginGifTag(writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(writer, GS_FINISH, 0);
@@ -279,8 +239,8 @@ void CloseDrawBuffer(PacketWriter* writer, u32* outCount, u8** outBegin)
 // the render thread.
 void SubmitRenderFrame(void)
 {
-    WriteGsFinishPacket((PacketWriter*)&g_vifPacketWriter, &g_buildFrame->vifPacketSize, NULL);
-    CloseDrawBuffer((PacketWriter*)&g_gsPacketWriter, &g_buildFrame->gsPacketSize, NULL);
+    WriteGsFinishPacket(&g_vifPacketWriter, &g_buildFrame->vifPacketSize, NULL);
+    CloseDrawBuffer(&g_gsPacketWriter, &g_buildFrame->gsPacketSize, NULL);
     g_buildFrame->releasedObjects = g_deferredReleaseListA;
     ClearList(&g_deferredReleaseListA);
     g_buildFrame->detachedRecords = g_deferredReleaseListB;
@@ -482,9 +442,8 @@ static inline u64 TextureFromFrame(const u64& frame)
 // so the screen elements are blended too.
 void BlendPreviousFrame(void)
 {
-    PacketWriter writer;
+    GifWriter writer;
     Quad16 packet[100];
-    InitGifPacket(&writer);
     UsePacketBufferMemory(&writer, 100, packet);
     BeginDmaTag(&writer);
     // Set up a textured copy between the two buffers: z writes masked, the displayed buffer's
@@ -523,28 +482,9 @@ void BlendPreviousFrame(void)
     SendGsPacketAndWait(g_gifChannel, packet);
 }
 
-// The static initializer of the GS and VIF packet writers (run with initialize 1 and priority
-// 0xFFFF).
-void ConstructPacketWriters(s32 initialize, s32 priority)
-{
-    if (priority == 0xFFFF && initialize != 0) {
-        InitGifPacket((PacketWriter*)&g_gsPacketWriter);
-        InitPacketWriter((PacketWriter*)&g_vifPacketWriter);
-    }
-}
-
-// Run at start-up, with the static initializers (tools/constructors.py).
-void ResetPacketWriters(void) __attribute__((constructor));
-
-// The startup constructor: builds the two packet writers.
-void ResetPacketWriters(void)
-{
-    ConstructPacketWriters(1, 0xFFFF);
-}
-
 // The file's globals.
-GsWriterState g_gsPacketWriter = {NULL};
-VifWriterState g_vifPacketWriter = {NULL};
+GifWriter g_gsPacketWriter;
+VifWriter g_vifPacketWriter;
 s32 g_frameCount = 1;
 LightCaptureRecord* g_buildLightCaptures = NULL;
 LightCaptureRecord* g_drawLightCaptures = NULL;

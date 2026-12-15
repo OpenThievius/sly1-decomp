@@ -25,7 +25,7 @@ D_0024C720	0024C720	204	.rodata	src/game/chicken_hunt.cpp
 D_0024C7EC	0024C7EC	24	.rodata	src/game/path_curve.cpp
 D_0024C810	0024C810	56	.rodata	src/game/dart.cpp
 D_0024C850	0024C850	192	.rodata	src/game/step_sequence.cpp
-D_0024C910	0024C910	32	.rodata	src/game/packet_writer.cpp
+D_0024C910	0024C910	24	.rodata	src/game/packet_writer.cpp
 D_0024C930	0024C930	20	.rodata	src/game/active_set_solver.cpp
 D_0024C950	0024C950	100	.rodata	src/game/effect_spawner.cpp
 D_0024C9C0	0024C9C0	144	.rodata	src/game/bee.cpp

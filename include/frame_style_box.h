@@ -9,7 +9,7 @@
 #include "font_frame.h"
 
 struct FrameStyleBox {
-    static void Draw(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer)
+    static void Draw(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer)
     {
         Font* font = style->font;
         if (font != NULL) {

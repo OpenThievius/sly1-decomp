@@ -94,7 +94,7 @@ FontGlyph* FindFontGlyph(Font* self, u16 key);
 #else
 FontGlyph* FindFontGlyph(Font* self, u8 key);
 #endif
-s32 AddFontImagesToFrame(Font* self, PacketWriter* writer);
+s32 AddFontImagesToFrame(Font* self, GifWriter* writer);
 s32 WrapFontString(Font* self, u8* text, f32 limit);
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
 s32 ReadTextChar(TextReader* self);
@@ -102,7 +102,7 @@ Font* FindFontByKeyChar(s32 keyChar);
 void PopFontScale(Font* font);
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
-                   f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer);
+                   f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer);
 
 // A character's glyph, the character passed as a signed char (FindFontGlyph itself takes it
 // unsigned). PAL's characters are 16-bit, and so are the keys its FindFontGlyph takes.
@@ -207,7 +207,7 @@ void CopyFontMetrics(Font* src, Font* dst)
 
 // Limits drawing (the GS's scissor) to the clip rectangle rect (x, y, width, height, in screen
 // units, y converted to the field's lines); does nothing for a null rectangle.
-void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
+void FontBase::Begin(Vec4U* rect, GifWriter* writer)
 {
     if (rect != NULL) {
         s32 right = (s32)(rect->x + rect->z) - 1;
@@ -220,7 +220,7 @@ void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
 }
 
 // Ends a text draw by restoring the full-screen scissor when a clip rectangle was set.
-void FontBase::End(Vec4U* clip, PacketWriter* writer)
+void FontBase::End(Vec4U* clip, GifWriter* writer)
 {
     if (clip != NULL) {
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
@@ -325,7 +325,7 @@ s32 WrapFontString(Font* self, u8* text, f32 limit)
 #ifdef VERSION_EU
 // PAL: the same drawing, reading the bytes unsigned, with PAL's layout: its horizontal alignment in
 // the base's verticalAlign word, its vertical one in verticalPlacement.
-void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     f32 penX;
     f32 penY;
@@ -384,7 +384,7 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Pa
     self->End(clip, writer);
 }
 #else
-void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     const char* cursor;
     const char* next;
@@ -508,7 +508,7 @@ f32 Font::Width(s32 key)
 
 // Adds the font's image and palette transfers to the packet unless this frame already has them
 // (tracked by the font's mask bit); returns whether it added them.
-s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
+s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
 {
     s32 added = (g_buildFrame->uploadedFonts & self->mask) == 0;
     if (added != 0) {
@@ -528,7 +528,7 @@ s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
 // Starts a text draw: sets the clip rectangle, adds the font's images if needed (waiting for
 // their upload), and writes the GS state (alpha test, blending, texture, filtering, clamping,
 // sprites) and the register list of the glyph sprites that follow.
-void Font::Begin(Vec4U* clip, PacketWriter* writer)
+void Font::Begin(Vec4U* clip, GifWriter* writer)
 {
     FontBase::Begin(clip, writer);
     s32 uploaded = AddFontImagesToFrame(this, writer);
@@ -551,7 +551,7 @@ void Font::Begin(Vec4U* clip, PacketWriter* writer)
 
 // When the text reader switches font in the middle of a draw, adds the new font's images if
 // needed and points the GS at its texture before the sprites go on.
-void Font::Flush(PacketWriter* writer)
+void Font::Flush(GifWriter* writer)
 {
     s32 uploaded = AddFontImagesToFrame(this, writer);
     BeginGifTag(writer, 6, 1, GIF_REG_AD);
@@ -567,7 +567,7 @@ void Font::Flush(PacketWriter* writer)
 // right corners) at x, y with the font's scale and the color, when it is on the screen.
 // Returns the advance (glyph width plus 1, or the font's default advance for a missing glyph,
 // times the scale).
-f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
+f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
     if (glyph != NULL) {
@@ -592,7 +592,7 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 // Draws one glyph turned a quarter turn (its width runs up the screen and its height across) at
 // x, y with the color, when it is on the screen, as a packet of its own: the font's images when
 // not yet in this frame, the GS state and a textured four-corner strip.
-void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
+void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
     if (glyph != NULL) {
@@ -647,7 +647,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 // Writes one sprite of a frame: the color, then the texture area u0, v0 to u1, v1 (in texels)
 // on the screen rectangle from x0, y0 to x1, y1.
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
-                   f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer)
+                   f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer)
 {
     color = FontColorToGs(color);
     AddGifRegListFloat(writer, color, 0.0f);
@@ -660,7 +660,7 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
 // Draws a text frame (a border cut from one font glyph, FrameStyle) around the layout's
 // rectangle with the style's padding and scale: the glyph's texture rectangle is cut at its
 // middle into corners and edges, drawn as nine sprites around and over the rectangle.
-void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer)
+void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, style->glyph);
     if (glyph != NULL) {
@@ -740,23 +740,23 @@ void LoadFont(Font* font, BufferedStream* stream)
 // data in the font for AddFontImagesToFrame.
 void UploadFontImages(Font* self, BumpAllocator* vram)
 {
-    FontUploadFrame packet;
+    GifWriter packet;
+    Quad16 memory[0x10];
     s32 address;
 
-    InitGifPacket(&packet.a);
     address = AllocateBump(vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);
     self->texWord = self->imgA->texWord;
-    UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
-    StartImageUpload(self->imgA, address, &packet.a);
-    DetachPacketBufferCopy(&packet.a, &self->imageTagCount, NULL, &self->imageTagData, 7);
+    UsePacketBufferMemory(&packet, sizeof(memory) / 16, memory);
+    StartImageUpload(self->imgA, address, &packet);
+    DetachPacketBufferCopy(&packet, &self->imageTagCount, NULL, &self->imageTagData, 7);
     if (self->imgB != NULL) {
         address = AllocateBump(vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
         self->texWord |= self->imgB->texWord;
-        UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
-        StartPaletteUpload(self->imgB, address, &packet.a);
-        DetachPacketBufferCopy(&packet.a, &self->paletteTagCount, NULL, &self->paletteTagData, 7);
+        UsePacketBufferMemory(&packet, sizeof(memory) / 16, memory);
+        StartPaletteUpload(self->imgB, address, &packet);
+        DetachPacketBufferCopy(&packet, &self->paletteTagCount, NULL, &self->paletteTagData, 7);
     }
 }
 
@@ -1423,7 +1423,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
 // Draws a reader's text word-wrapped and aligned inside PAL's layout, one character at a time
 // through the font's virtual calls: the lines are the layout's record (BreakTextIntoLines), or one
 // line of the whole text's width when it has none.
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer)
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, GifWriter* writer)
 {
     PalTextLine single;
     PalTextLine* line;
@@ -1596,7 +1596,7 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
 // Draws the text of a reader in a layout: it first measures each line's width, then positions the
 // lines from the layout's alignment (start, center or end horizontally and vertically) and draws
 // each character with its font and color.
-void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     f32 lineWidths[64];
     LayoutRgba color;

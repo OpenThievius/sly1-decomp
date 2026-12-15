@@ -37,6 +37,7 @@ s32 g_projectionConstantsUploaded;
 s32 g_colorCleared __attribute__((aligned(16)));
 s32 g_depthCleared;
 u32 g_cameraUploadedThisFrame;
+SharedBuffers g_sharedBuffers __attribute__((aligned(128)));
 extern u8 g_frameClearPacket[];
 extern u8 g_depthClearPacket[];
 extern u8 g_groupMicroprogram[];
@@ -213,7 +214,7 @@ void UploadProjectionConstants(void)
 {
     if (g_projectionConstantsUploaded == 0) {
         g_projectionConstantsUploaded = 1;
-        PacketWriter* writer = &g_vifPacketWriter;
+        VifWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifBaseOffset(writer, 0, 0);
         CopyWordsToWriter(writer, 8, 1, (u32*)g_projectionScale, 0);
@@ -245,14 +246,14 @@ void UploadCameraOncePerFrame(void)
 void ClearFrameOnce(void)
 {
     if (g_colorCleared == 0) {
-        PacketWriter* writer = &g_vifPacketWriter;
+        VifWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_frameClearPacket, 0);
         CloseDmaTag(writer);
         g_colorCleared = 1;
         g_depthCleared = 1;
     } else if (g_depthCleared == 0) {
-        PacketWriter* writer = &g_vifPacketWriter;
+        VifWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifFlush(writer);
         WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_depthClearPacket, 0);
@@ -277,7 +278,7 @@ void PrepareBackgroundGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
-    PacketWriter* writer = &g_vifPacketWriter;
+    VifWriter* writer = &g_vifPacketWriter;
     AddDmaRefTagIfChanged(writer, g_groupMicroprogram, g_groupMicroprogramEnd);
     g_colorCleared = 1;
     g_buildFrame->hasMaskedImages = 1;
@@ -329,7 +330,7 @@ void PrepareAlternateBlockGroup(DeferredRequest* marker)
 // UNZOOMED_GROUP_ZOOM (restored afterwards).
 void PrepareUnzoomedGroup(DeferredRequest* marker)
 {
-    PacketWriter* writer = &g_vifPacketWriter;
+    VifWriter* writer = &g_vifPacketWriter;
     AddDmaRefTagIfChanged(writer, g_groupMicroprogram, g_groupMicroprogramEnd);
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
@@ -384,7 +385,7 @@ void SubmitDeferredRequests(World* world, Camera* camera)
 
 // Writes a flat-colored rectangle sprite from (x0, y0) to (x1, y1) in screen coordinates and an
 // RGBA color to the GS packet, alpha-blended unless the alpha is 255.
-void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* writer)
+void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, GifWriter* writer)
 {
     u32 color;
     BeginGifTag(writer, alpha < 0xFF ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 5,
@@ -407,12 +408,11 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
 // requests']. Runs once at start-up (g_startupInitializers).
 void InitGroupMarkers(void)
 {
-    PacketWriter writer;
+    GifWriter writer;
     s32 i;
 
     // The GIF tag of the projection constants: textured, fogged, blended gouraud fans of
     // coordinates, color and position.
-    InitGifPacket(&writer);
     UsePacketBufferMemory(&writer, 1, g_projectionExtraConstants);
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_FOG | GS_PRIM_BLEND, 0, 3,
                          GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);

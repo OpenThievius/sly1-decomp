@@ -8,7 +8,7 @@
 
 struct Camera;
 struct DeferredRequest;
-struct PacketWriter;
+struct GifWriter;
 struct World;
 
 void QueueDeferredRequest(DeferredRequest* request);
@@ -25,7 +25,7 @@ void PrepareStandardGroup(DeferredRequest* marker);
 void PrepareAlternateBlockGroup(DeferredRequest* marker);
 void PrepareUnzoomedGroup(DeferredRequest* marker);
 void SubmitDeferredRequests(World* world, Camera* camera);
-void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* writer);
+void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, GifWriter* writer);
 void InitGroupMarkers(void);
 
 #endif

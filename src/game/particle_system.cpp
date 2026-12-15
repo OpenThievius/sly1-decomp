@@ -119,9 +119,8 @@ s32 g_alphaStatePacket2 = 0;
 // and hands the buffer over through outPacket.
 void BuildAlphaStatePacket(s32 index, void* outPacket)
 {
-    PacketWriter writer;
+    GifWriter writer;
 
-    InitGifPacket(&writer);
     AllocatePacketBuffer(&writer, 4);
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_TEST_1, GS_TEST(1, GS_ATEST_GEQUAL, 0x80, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));

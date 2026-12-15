@@ -13,6 +13,7 @@
 #include "game_progress.h"
 #include "gs_registers.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "camera.h"
 #include "ramp_profile.h"
 #include "transform_object.h"

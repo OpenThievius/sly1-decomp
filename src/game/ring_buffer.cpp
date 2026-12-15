@@ -8,11 +8,6 @@
 
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
-// The file's constants: the vtable of the reader's base (its one virtual,
-// ReadNothing, returns 0; nothing builds that class) and the memory reader's (g_memoryReaderMethods).
-extern const Fn_Table g_baseReaderMethods[6] = { NULL, NULL, NULL, (Fn_Table)ReadNothing, NULL, NULL };
-extern const Fn_Table g_memoryReaderMethods[6] = { NULL, NULL, NULL, (Fn_Table)ReadMemoryReader, NULL, NULL };
-
 // Sets the ring's size and buffer and resets it.
 void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer)
 {
@@ -33,10 +28,10 @@ void ResetRingBuffer(RingBuffer* ring)
 }
 
 // Reads up to maxBytes bytes (all of the free space where maxBytes is not positive or exceeds it)
-// from the reader into the ring buffer, one contiguous run at a time up to the wrap point. Advances
+// from the source into the ring buffer, one contiguous run at a time up to the wrap point. Advances
 // writePos and the filled/written/space counters; gives back the bytes read. A non-positive
 // maxBytes makes it do a single pass.
-s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
+s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source)
 {
     s32 total = 0;
     s32 remaining = maxBytes;
@@ -46,8 +41,7 @@ s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
     while (remaining != 0) {
         s32 untilWrap = self->size - self->writePos;
         s32 chunk = remaining < untilWrap ? remaining : untilWrap;
-        // The reader's virtual read, called on the reader adjusted by the vtable's this-offset
-        s32 got = reader->methods->read((MemoryReader*)((u8*)reader + reader->methods->adj1), chunk, self->buf + self->writePos);
+        s32 got = source->Read(chunk, self->buf + self->writePos);
         if (got == 0) {
             break;
         }
@@ -104,7 +98,6 @@ s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src)
 {
     if (count != 0) {
         MemoryReader reader;
-        reader.methods = (const MemoryReaderMethods*)g_memoryReaderMethods;
         reader.base = (u8*)src;
         reader.remain = count;
         reader.size = count;
@@ -127,22 +120,21 @@ void ConsumeSpan(RingBuffer* ring, s32 count)
     ring->held -= count;
 }
 
-// Reads up to want bytes from the memory reader into dst, advances it and gives back the count
-// read.
-s32 ReadMemoryReader(MemoryReader* self, s32 want, void* dst)
+// Copies up to want bytes of the block into dst, moves past them and gives back the count copied.
+s32 MemoryReader::Read(s32 want, void* dst)
 {
-    s32 count = self->remain;
+    s32 count = remain;
     if (want < count) {
         count = want;
     }
-    CopyBytes(dst, self->base + self->pos, count);
-    self->pos += count;
-    self->remain -= count;
+    CopyBytes(dst, base + pos, count);
+    pos += count;
+    remain -= count;
     return count;
 }
 
-// A reader that gives back no data: always 0.
-int ReadNothing()
+// An empty source has no bytes to give: always 0.
+s32 EmptySource::Read(s32 count, void* dst)
 {
     return 0;
 }

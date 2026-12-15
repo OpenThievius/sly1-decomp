@@ -14,7 +14,8 @@
 #include "common.h"
 #include "font.h"
 
-struct PacketWriter;
+class GifWriter;
+class VifWriter;
 struct Player;
 struct Vec4;
 
@@ -31,12 +32,10 @@ extern const Vec4 g_unitZVector;  // 0 0 1 0
 extern const Vec4 g_zeroVector;   // 0 0 0 0
 extern const Vec4 g_unitScale;    // 1 1 1 0: a scale of one, and the factor of a box's corners
 
-// The two packet streams (PacketWriter, packet_writer.h): 20 views of g_vifPacketWriter in 6 files, 6 of g_gsPacketWriter in
-// 4. Their objects are 0x24 and 0x28 bytes (the VIF writer ends with the count at 0x20, the GS
-// writer, a GIF writer, with the entry count at 0x24): render_frame.cpp, which does not include
-// this header, defines both at those sizes.
-extern PacketWriter g_vifPacketWriter;
-extern PacketWriter g_gsPacketWriter;
+// The two packet streams the frame's drawing writes (packet_writer.h; render_frame.cpp defines
+// them): VIF codes for VU1, and GS data for the GIF.
+extern VifWriter g_vifPacketWriter;
+extern GifWriter g_gsPacketWriter;
 
 // The image records LoadImageRecordsB and LoadImageRecordsA allocate (AllocateZeroedFrontMemory: count * 0x18 and
 // count * 0x20) and PlaceMaskedImages, UploadImagesByMask, ReadImageRecordB, ReadImageRecordA read: the 24- and

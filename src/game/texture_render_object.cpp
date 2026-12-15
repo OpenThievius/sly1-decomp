@@ -37,11 +37,6 @@ void InitTextureRenderObject(TextureRenderObject* self)
 // draw group, which runs before the frame's own projection constants are uploaded.
 void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 {
-    PacketWriter gifWriter;
-    PacketWriter vifWriter;
-    Vec4U projectionScale;
-    Vec4U projectionOffset;
-    Quad4 gifTag;
     TextureHeader* tex;
     s32 i;
     u64 bits;
@@ -59,8 +54,11 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     // UploadProjectionConstants otherwise writes (VU1 addresses 0 and 1: the scale and offset onto
     // GS coordinates, centered on the texture rather than the screen; 0xC: the clipper's GIF tag,
     // here for context 2).
-    InitGifPacket(&gifWriter);
-    InitPacketWriter(&vifWriter);
+    GifWriter gifWriter;
+    VifWriter vifWriter;
+    Vec4U projectionScale;
+    Vec4U projectionOffset;
+    Quad4 gifTag;
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&gifWriter, 0x40);
     AllocateTempPacketBuffer(&vifWriter, 0x40);

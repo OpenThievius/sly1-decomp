@@ -7,24 +7,24 @@
 #include "common.h"
 
 struct PacketWriter;
+struct VifWriter;
 
-PacketWriter* InitPacketWriter(PacketWriter* self);
-void PadPacketToQuadSlot(PacketWriter* writer, s32 target);
-void WriteVifBaseOffset(PacketWriter* writer, u32 base, u32 offset);
-void WriteVifMscal(PacketWriter* writer, void* program);
-void WriteVifMscalf(PacketWriter* writer, void* program);
-void WriteVifFlush(PacketWriter* writer);
-void WriteVifFlushA(PacketWriter* writer);
-void WriteVifFlushE(PacketWriter* writer);
-void WriteVifStcycl(PacketWriter* writer, u32 cycleLength, u32 writeLength);
-void WriteVifStrow(PacketWriter* writer, u32* row);
-void WriteVifStmask(PacketWriter* self, s32 value);
-s32 WriteVifUnpackHeader(PacketWriter* self, s32 format, s32 count, s32 address);
-void ReserveVifUnpack(PacketWriter* writer, s32 format, s32 size, s32 address, s32* outSize, u8** outCursor);
-void CopyWordsToWriter(PacketWriter* writer, s32 format, s32 size, u32* src, s32 address);
-void WriteVifUnpack(PacketWriter* self, s32 format, s32 count, void* data, s32 address, s32* out);
-void WriteVifDirect(PacketWriter* self, s32 count, void* data, s32 interrupt);
-void WriteVifDirectRef(PacketWriter* self, s32 count, void* data, s32 interrupt);
-void WriteVifDirectFromWriter(PacketWriter* self, PacketWriter* source);
+void PadPacketToQuadSlot(VifWriter* writer, s32 target);
+void WriteVifBaseOffset(VifWriter* writer, u32 base, u32 offset);
+void WriteVifMscal(VifWriter* writer, void* program);
+void WriteVifMscalf(VifWriter* writer, void* program);
+void WriteVifFlush(VifWriter* writer);
+void WriteVifFlushA(VifWriter* writer);
+void WriteVifFlushE(VifWriter* writer);
+void WriteVifStcycl(VifWriter* writer, u32 cycleLength, u32 writeLength);
+void WriteVifStrow(VifWriter* writer, u32* row);
+void WriteVifStmask(VifWriter* self, s32 value);
+s32 WriteVifUnpackHeader(VifWriter* self, s32 format, s32 count, s32 address);
+void ReserveVifUnpack(VifWriter* writer, s32 format, s32 size, s32 address, s32* outSize, u8** outCursor);
+void CopyWordsToWriter(VifWriter* writer, s32 format, s32 size, u32* src, s32 address);
+void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 address, s32* out);
+void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt);
+void WriteVifDirectRef(VifWriter* self, s32 count, void* data, s32 interrupt);
+void WriteVifDirectFromWriter(VifWriter* self, PacketWriter* source);
 
 #endif

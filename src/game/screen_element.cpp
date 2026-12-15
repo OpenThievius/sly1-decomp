@@ -2200,7 +2200,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
     // over a map page of the warp menu)
     if (self->announce == 0) {
-        PacketWriter* gs = &g_gsPacketWriter;
+        GifWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
         WarpPageList* mapScreens = &g_mapScreenList;
         if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == 2) {
@@ -2266,7 +2266,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
     // over a map page of the warp menu)
     if (self->announce == 0) {
-        PacketWriter* gs = &g_gsPacketWriter;
+        GifWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
         if (g_mapScreenList.open != 0 && g_mapScreenList.current != NULL && g_mapScreenList.current->mode == 2) {
             barFade = 1.0f;
@@ -2714,7 +2714,7 @@ void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, void* color
     AddGifRgbaEntry(&g_gsPacketWriter, ((u32)((rgba[3] + 1) & 0x1FE) << 23) | (rgba[2] << 16) | (rgba[1] << 8) | rgba[0]);
     AddGifXyzfEntry(&g_gsPacketWriter, x0, y0, z0, 0);
     AddGifXyzfEntry(&g_gsPacketWriter, x1, y1, z1, 0);
-    CloseGifTag(&g_gsPacketWriter, 0);
+    g_gsPacketWriter.Close(0);
 }
 
 f32 g_letterPopDuration = 0.1f;

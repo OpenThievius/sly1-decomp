@@ -7,15 +7,15 @@
 #include "common.h"
 
 struct DeferredRequest;
-struct PacketWriter;
+struct GifWriter;
 struct PortraitArc;
 
 void InitArcPoints(PortraitArc* self, s32 kind);
 void CreateArcLight(PortraitArc* self);
 void GetArcVisibleRange(PortraitArc* self, s32* first, s32* last);
-void WriteArcOutlineVertices(PortraitArc* self, PacketWriter* packet, s32 depth);
-void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf);
-void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf);
+void WriteArcOutlineVertices(PortraitArc* self, GifWriter* packet, s32 depth);
+void WriteArcPointVertices(PortraitArc* self, GifWriter* buf);
+void WriteArcTickVertices(PortraitArc* self, GifWriter* buf);
 void DrawArc(PortraitArc* self);
 void SetArcFade(PortraitArc* self, s32 fade);
 void ApplyArcTarget(PortraitArc* self);

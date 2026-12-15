@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The font upload frame, and the style of a text frame.
+// The style of a text frame.
 #ifndef FONT_FRAME_H
 #define FONT_FRAME_H
 
@@ -7,8 +7,6 @@
 #include "packet_writer.h"
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-struct FontUploadFrame { PacketWriter a; u8 buf[0x100]; };
 
 // The style of a text frame, the box a menu, caption or HUD element draws around its text: the
 // font that draws it (a screen element keeps a pointer to the style as its frame and calls the

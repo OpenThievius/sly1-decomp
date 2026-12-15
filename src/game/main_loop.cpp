@@ -193,8 +193,6 @@ s32 CompareObjectsForSort(Light** a, Light** b)
 void UploadLightVolumes(World* world)
 {
     ListFrame frame;
-    PacketWriter writer;
-    LightVector position;
     s32 unpackSize;
     u8* out;
     s32 count = 0;
@@ -254,7 +252,8 @@ void UploadLightVolumes(World* world)
         }
     }
     // Send every light's data to VU0 memory in one unpack and wait for it.
-    InitPacketWriter(&writer);
+    VifWriter writer;
+    LightVector position;
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&writer, LIGHT_PACKET_QUADWORDS);
     BeginDmaTag(&writer);

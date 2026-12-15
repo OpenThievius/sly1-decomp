@@ -11,6 +11,7 @@ address	size	align	before
 00249EE4	12	16	src/game/chicken_hunt.cpp .rodata
 00249FD4	12	16	src/game/dart.cpp .rodata
 0024A018	8	16	src/game/step_sequence.cpp .rodata
+0024A0F8	8	16	src/game/active_set_solver.cpp .rodata
 0024A114	12	16	src/game/effect_spawner.cpp .rodata
 0024A184	12	16	src/game/bee.cpp .rodata
 0024A7E8	8	16	src/game/carmelita.cpp .rodata

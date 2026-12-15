@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // The DMA channels the game keeps (InitDmaChannels) and the display-list writer (PacketWriter,
-// packet_writer.h): its buffers and the DMA tags it opens and closes, and its base vtable
-// g_packetWriterVtable, whose one method SkipDisplayListWriterSlot is here. Its name is ours, after
-// the writer.
+// packet_writer.h): its buffers, the DMA tags it opens and closes, and its virtual Close. Its name
+// is ours, after the writer.
 #include "common.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
 #include "dma_channel.h"
 #include "functions/heap.h"
-// An entry of a vtable as this file defines g_packetWriterVtable (packet_writer.h).
-#include "vtable_entry.h"
 
 // This file's data, defined at its end.
 extern DmaChannel* g_vif0Channel;
@@ -26,7 +23,6 @@ extern "C" void ResetGsPaths();
 // This file's functions, called before their definitions.
 void ClearPacketBuffer(PacketWriter* self);
 void CloseDmaTag(PacketWriter* self);
-void SkipDisplayListWriterSlot();
 
 // Resets the DMA controller and GS paths and keeps the channel records of VIF0, VIF1, GIF, from-SPR
 // and to-SPR (channels 0, 1, 2, 8 and 9).
@@ -41,16 +37,13 @@ void InitDmaChannels()
     g_toSprChannel = GetDmaChannel(DMA_CHANNEL_TO_SPR);
 }
 
-extern const VtableEntry g_packetWriterVtable[4] = {{0, NULL}, {0, SkipDisplayListWriterSlot}, {0, NULL}, {0, NULL}};
-
-// Clears the buffer and installs the packet writer's method table.
-PacketWriter* InitPacketBuffer(PacketWriter* self)
+// A writer with no buffer yet, which neither pads nor closes a packet of its own when it closes a
+// DMA tag.
+PacketWriter::PacketWriter()
 {
-    self->padsOnClose = 0;
-    self->closesThroughTable = 0;
-    self->vt = (const PacketWriterVt*)g_packetWriterVtable;
-    ClearPacketBuffer(self);
-    return self;
+    padsOnClose = 0;
+    closesOwnPacket = 0;
+    ClearPacketBuffer(this);
 }
 
 // Forgets the buffer's memory: begin, cursor, end and open tag are zeroed.
@@ -127,7 +120,7 @@ void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin)
 void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 flags)
 {
     CloseDmaTag(self);
-    u32 n = (self->curU - (u32)self->begin) >> 4;
+    u32 n = ((u32)self->cur - (u32)self->begin) >> 4;
     if (count != NULL) {
         *count = n;
     }
@@ -231,30 +224,30 @@ void AddDmaEndTag(PacketWriter* self)
 }
 
 // Ends the open DMA tag: pads the write cursor with zero words to a quadword, then stores in the
-// tag the quadwords written after it and forgets it. A GIF writer (closesThroughTable) closes
-// through its virtual method instead of padding.
+// tag the quadwords written after it and forgets it. A GIF writer (closesOwnPacket) closes its
+// GIF tag instead of padding.
 void CloseDmaTag(PacketWriter* self)
 {
     if (self->padsOnClose != 0) {
-        s32 cursor = self->curS;
-        if ((cursor & 0xF) != 0) {
+        u8* cursor = self->cur;
+        if (((uptr)cursor & 0xF) != 0) {
             *(s32*)cursor = 0;
             cursor += 4;
-            while ((cursor & 0xF) != 0) { *(s32*)cursor = 0; cursor += 4; }
+            while (((uptr)cursor & 0xF) != 0) { *(s32*)cursor = 0; cursor += 4; }
         }
-        self->curS = cursor;
-    } else if (self->closesThroughTable != 0) {
+        self->cur = cursor;
+    } else if (self->closesOwnPacket != 0) {
         self->Close(0);
     }
     s32* header = self->openHeader;
     if (header != NULL) {
-        *header = *header | (((self->curS - (s32)header) >> 4) - 1);
+        *header = *header | (((self->cur - (u8*)header) >> 4) - 1);
         self->openHeader = NULL;
     }
 }
 
-// An empty method.
-void SkipDisplayListWriterSlot() {}
+// The plain writer has no packet of its own to end.
+void PacketWriter::Close(s32 endPacket) {}
 
 // The DMA channel records InitDmaChannels keeps.
 DmaChannel* g_vif0Channel = NULL;

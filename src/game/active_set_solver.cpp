@@ -76,7 +76,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
 {
     PartDrawFrame frame;
     TextureRenderObject* object = self->textureObject;
-    AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
+    AddDmaRefTag(&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
     FillMemory(&frame.request, 0, sizeof(frame.request));
     frame.request.kind = PART_DRAW_FRAME_KIND;
     frame.request.fn = DrawModelPart;
@@ -89,15 +89,15 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     frame.matrix[1] = frame.product[1];
     frame.matrix[2] = frame.product[2];
     frame.matrix[3] = frame.product[3];
-    BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
-    WriteVifBaseOffset((PacketWriter*)&g_vifPacketWriter, 0, 0);
+    BeginDmaTag(&g_vifPacketWriter);
+    WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
     CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)frame.matrix, 4);
-    CloseDmaTag((PacketWriter*)&g_vifPacketWriter);
+    CloseDmaTag(&g_vifPacketWriter);
     for (s32 partIndex = 0; partIndex < object->drawPartCount; partIndex++) {
         frame.request.part = &object->drawParts[partIndex];
         DrawModelPart(&frame.request);
     }
-    AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
+    AddDmaRefTag(&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
 }
 
 // Sets up the solver for count constraints: clears the record, allocates (from back memory) room

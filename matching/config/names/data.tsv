@@ -530,8 +530,8 @@ D_00249CE8	g_moveLabel	the text "Move" DrawBinocucomZoomGaugeAndLabels draws in 
 D_00249CF0	g_zoomLabel	the text "Zoom" DrawBinocucomZoomGaugeAndLabels draws in state 1 right of the center, at 320 + g_binocucomStickLabelOffset[0], beside the right stick's glyph (the right stick zooms)
 D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
-D_00249D80	g_baseReaderMethods	the GCC vtable of the memory reader's base class, its entry 1 being ReadNothing; nothing builds that class, the memory reader's own table is g_memoryReaderMethods
-D_00249D98	g_memoryReaderMethods	method table installed in the MemoryReader FillRingBufferFromMemory builds; slot 1 is ReadMemoryReader
+D_00249D80	g_baseReaderMethods	the vtable of EmptySource (include/memory_reader.h), the byte source with no bytes, its entry 1 being ReadNothing; nothing builds that class
+D_00249D98	g_memoryReaderMethods	the vtable of MemoryReader (include/memory_reader.h), stored in the reader FillRingBufferFromMemory builds; entry 1 is ReadMemoryReader
 D_00249DD0	g_storedPointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint starts the nearest distance from its first word, and returns it when the object stores no point
 D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDiscPath copies to the start of its buffer before appending the name
 D_00249E28	g_discPathFormat	the format string "%s\\%s" FormatToString builds the path with (disc_access.cpp 208)
@@ -539,7 +539,7 @@ D_00249E30	g_discDevicePrefix	the string "cdrom0:" used as the path's first part
 D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when the flag is clear (209)
 D_00249E48	g_unusedSpanLimit	F32_MAX, the second word of collider_span.cpp's .rodata after D_00249E44 (the F32_MAX FindNearestSpanObject loads); no code or data of US or PAL refers to it [inference: a constant of a function the linker stripped, func_00142990 or func_00142EC8 being what is left of one] (no reader)
 D_00249F00	g_defaultChickenHuntParams	44-word parameter block the gauge manager's constructor copies into both of its parameter sets
-D_0024A0E0	g_packetWriterVtable	base vtable InitPacketBuffer stores in every PacketWriter's vt (4 entries, only slot 1, SkipDisplayListWriterSlot, filled); packet_writer.cpp defines it
+D_0024A0E0	g_packetWriterVtable	PacketWriter's vtable (include/packet_writer.h), which its constructor InitPacketBuffer stores and the VIF writer shares (InitPacketWriter); entry 1 is SkipDisplayListWriterSlot; packet_writer.cpp's compiler-written _vt$12PacketWriter
 D_0024A218	g_beeNoLandingDistance	{F32_MAX, 0}: FindBeeLandingPoint starts its nearest-perch distance at the first word and finds a landing place only when the best distance is below it
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
 D_0024A2D0	g_levelNameSplash	the name of one of the 46 levels in g_levelInfos
@@ -588,7 +588,7 @@ D_0024A648	g_levelNameBentleyComesThrough	the name of one of the 46 levels in g_
 D_0024A660	g_levelNameATemporaryTruce	the name of one of the 46 levels in g_levelInfos
 D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelInfos
 D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelInfos
-D_0024A6F8	g_gifPacketMethods	method table InitGifPacket installs; slot 3 is CloseGifTag
+D_0024A6F8	g_gifPacketMethods	GifWriter's vtable (include/packet_writer.h), which its constructor InitGifPacket stores; entry 1 is CloseGifTag; game_progress.cpp's compiler-written _vt$9GifWriter
 D_0024A7E0	g_unusedChainLimitLow	-F32_MAX, the first of two words after InitHookSpot's F32_MAX (0x24A7DC) in two_bone_chain.cpp's .rodata; no code or data of US or PAL refers to it, through its own address or D_0024A7DC's [inference: a constant of a function the linker stripped, func_0016C4D8 being what is left of one] (no reader)
 D_0024A7E4	g_unusedChainLimitHigh	-F32_MAX after D_0024A7E0, the last word of two_bone_chain.cpp's .rodata before the linker's padding; no code or data of US or PAL refers to it (no reader)
 D_0024A848	g_passwordMessageFormat	"The password is: %s" format ShowPasswordMessage prints the decoded password with
