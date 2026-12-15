@@ -57,6 +57,7 @@
 #include "functions/world.h"
 #include "screen_to_gs.h"
 #include "sound_volume_channel.h"
+#include "shared_buffers.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #include "pal_text.h"
@@ -138,14 +139,7 @@ enum MovieStreamState {
 #define MOVIE_MASTER_VOLUME 0x200   // IOP_VOLUME_CHANNEL_MASTER, turned down to half meanwhile
 #define IOP_ALL_VOICES 0xFFFFFFFF
 #define MOVIE_HEADER_SIZE 0x28
-#ifdef VERSION_EU
-#define MOVIE_DATA_RING_SIZE 0x20000
-#else
-#define MOVIE_DATA_RING_SIZE 0xC000
-#endif
-#define MOVIE_VIDEO_RING_SIZE 0x30000
 #define UNCACHED_ADDRESS(address) ((s32)(address) | 0x20000000)
-#define MOVIE_DECODER_WORK_SIZE 0x152F68
 #define MOVIE_MAX_MACROBLOCKS 0x4B0 // DecodeMpegPicture's limit: 40 x 30 macroblocks, the 640 x 480 of every movie
 // What FlushMovieToIpu gathers in the video ring before draining it to the IPU, the most one
 // IPU transfer takes, and the zeros that end the data.
@@ -160,29 +154,18 @@ enum MovieStreamState {
 // The size of the image transfer of one 16x16 macroblock: 16 * 16 32-bit pixels in quadwords.
 #define MOVIE_BLOCK_QWORDS 0x40
 #define MOVIE_BLOCK_BYTES 0x400
-// The packets' buffer sizes (UsePacketBufferMemory).
-#define MOVIE_UPLOAD_PACKET_SIZE 0x1C28
-#define MOVIE_DRAW_PACKET_SIZE 0x12
 
 // AdvanceCodeChecksum's range: the executable's code, from just after its first words.
 #define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
 
-u8 g_movieDataRingBuffer[0xC000] __attribute__((aligned(64)));
 extern DmaChannel* g_gifChannel;
-u8 g_movieCrcTable[0x20CA0] __attribute__((aligned(32)));
 extern s32 g_fieldOffsetMode;
 extern const u32 g_movieKeys[128];
-u8 g_packetBufferMemory[0x8040] __attribute__((aligned(128)));
 extern s32 g_discSectorCheckState;
-u8 g_movieDecodeThreadStack[0x1000] __attribute__((aligned(128)));
 extern u8 g_globalPointer[];
 extern s32 g_movieDecodeThread;
-u8 g_movieDecoderWork[0xEBFC0] __attribute__((aligned(64)));
-u8 g_moviePictureBuffer[0x12C000] __attribute__((aligned(64)));
-u8 g_movieVideoRingBuffer[0x30000] __attribute__((aligned(64)));
-u8 g_movieUploadPacket[0x1C280] __attribute__((aligned(64)));
-u8 g_movieDrawPacket[0x120] __attribute__((aligned(64)));
 extern u8 g_movieChecksumLength[];
+u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((aligned(128)));
 
 extern "C" void SyncDataCache(s32 mode);
 extern "C" void* StartIopDma(IopDmaTransfer* span, s32 count);
@@ -1002,7 +985,7 @@ s32 StartMovieStream(MovieStream* self)
     self->state = MOVIE_STREAM_HEADER;
     self->streamId = MOVIE_STREAM_ID_UNKNOWN;
     InitRingBuffer(&self->headerRing, MOVIE_HEADER_SIZE, self->header);
-    InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_movieDataRingBuffer);
+    InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_sharedBuffers.movie.dataRing);
 #else
     ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0x400, 0, 2, 2);
     if (ringBase < 0) {
@@ -1010,7 +993,7 @@ s32 StartMovieStream(MovieStream* self)
     } else {
         self->state = MOVIE_STREAM_HEADER;
         InitRingBuffer(&self->headerRing, MOVIE_HEADER_SIZE, self->header);
-        InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_movieDataRingBuffer);
+        InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_sharedBuffers.movie.dataRing);
         InitIopRingSink(&self->sink, MOVIE_IOP_RING_SIZE, ringBase);
     }
 #endif
@@ -1349,7 +1332,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
     SetScreenOwner(MOVIE_SCREEN_OWNER);
     self->movieIndex = FindKeyIndex(key);
     // Open the movie's sectors and set up the decoder; a missing stream gives an error sound.
-    InitStreamReader(&reader, g_packetBufferMemory);
+    InitStreamReader(&reader, g_sharedBuffers.movie.streamBuffer);
     if (KeyIdOfMovie(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
         InitMoviePlayback(self, &reader);
         // Step the decoder a frame at a time; a movie watched before may be skipped.
@@ -1410,9 +1393,9 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
 #endif
     // Buffers, rings and the audio stream.
     self->reader = (StreamReaderWindow*)reader;
-    self->decoderWork = g_movieDecoderWork;
-    self->picture = g_moviePictureBuffer;
-    InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED_ADDRESS(g_movieVideoRingBuffer));
+    self->decoderWork = g_sharedBuffers.movie.decoderWork;
+    self->picture = g_sharedBuffers.movie.picture;
+    InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED_ADDRESS(g_sharedBuffers.movie.videoRing));
     StartMovieStream(&self->stream);
     // The decoder and its callbacks, fed until it stops asking for data.
     InitMpegLibrary();
@@ -1437,14 +1420,14 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     }
 #endif
     // The two GS packets, and the CRC-32 table of the code checksum over the executable.
-    self->uploadPacket = g_movieUploadPacket;
-    self->drawPacket = g_movieDrawPacket;
+    self->uploadPacket = g_sharedBuffers.movie.uploadPacket;
+    self->drawPacket = g_sharedBuffers.movie.drawPacket;
     g_fieldOffsetMode = 0;
     g_moviePlayer.checksumCursor = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.checksumRemaining = (s32)g_movieChecksumLength;
     g_moviePlayer.checksum = CRC32_INITIAL;
     // Each entry: its index shifted through the polynomial bit by bit.
-    u8* table = g_movieCrcTable;
+    u8* table = g_sharedBuffers.movie.crcTable;
     s32 i = 0;
     s32 next;
     do {
@@ -1468,7 +1451,7 @@ void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->checksumRemaining > 0) {
         s32 remain = self->checksumRemaining - 4;
-        const u8* table = g_movieCrcTable;
+        const u8* table = g_sharedBuffers.movie.crcTable;
         u8* bytes = self->checksumCursor;
         u8* next = bytes + 4;
         u32 crc0 = self->checksum;

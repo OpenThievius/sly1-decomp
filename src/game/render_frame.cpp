@@ -34,16 +34,8 @@
 #include "ee_registers.h"
 #include "screen_to_gs.h"
 #include "gs_display.h"
+#include "shared_buffers.h"
 
-// The two render frames: the game builds one while the render thread draws the other.
-#define RENDER_FRAME_COUNT 2
-// Each frame's buffers in their memory blocks: the GS packet (in quadwords and in bytes), the VIF
-// packet and the light capture records (0x10600 bytes, 4,192 records of LightCaptureRecord).
-#define GS_PACKET_QUADWORDS 0x8000
-#define VIF_PACKET_QUADWORDS 0x10000
-#define GS_PACKET_BYTES (GS_PACKET_QUADWORDS * 16)
-#define VIF_PACKET_BYTES (VIF_PACKET_QUADWORDS * 16)
-#define LIGHT_CAPTURE_BYTES 0x10600
 // The link offsets of the three release lists' items: released objects, detached records and
 // deferred range records.
 #define RELEASED_OBJECT_LINK 0x630
@@ -113,8 +105,7 @@ extern s32 g_frameDoneSemaphore;
 extern volatile s32 g_renderThreadWaiting;
 extern RenderFrame* g_drawingFrame;
 extern s32 g_fieldOffsetMode;
-u8 g_vifPacketMemory[0x66FC0] __attribute__((aligned(128)));
-u8 g_lightCaptureMemory[0x20C00] __attribute__((aligned(128)));
+SharedBuffers g_sharedBuffers __attribute__((aligned(128)));
 extern u32 g_renderFrameIndex;
 extern s32 g_nextBuildFrameIndex;
 extern s32 g_displayFrameCounter;
@@ -190,9 +181,9 @@ void InitRenderFrames(void)
     // Each frame's packet buffers, frame data and the lists of what it holds back until drawn.
     for (u32 i = 0; i < RENDER_FRAME_COUNT; i++) {
         RenderFrame* frame = &g_renderFrames[i];
-        frame->gsPacket = g_packetBufferMemory + i * GS_PACKET_BYTES;
-        frame->vifPacket = g_vifPacketMemory + i * VIF_PACKET_BYTES;
-        frame->lightCaptures = g_lightCaptureMemory + i * LIGHT_CAPTURE_BYTES;
+        frame->gsPacket = g_sharedBuffers.render.gsPackets[i];
+        frame->vifPacket = g_sharedBuffers.render.vifPackets[i];
+        frame->lightCaptures = g_sharedBuffers.render.lightCaptures[i];
         SetListLinkOffset(&frame->releasedObjects, RELEASED_OBJECT_LINK);
         SetListLinkOffset(&frame->detachedRecords, DETACHED_RECORD_LINK);
         SetListLinkOffset(&frame->deferredReleases, DEFERRED_RELEASE_LINK);
@@ -205,7 +196,7 @@ void InitRenderFrames(void)
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
     // The CRC-32 table VerifyCodeChecksum uses, in the GS packet memory before any packet.
-    u32* table = (u32*)g_packetBufferMemory;
+    u32* table = (u32*)g_sharedBuffers.render.gsPackets[0];
     for (s32 byte = 0; byte < 256; byte++) {
         u32 crc = byte;
         s32 offset = byte * sizeof(u32);
@@ -321,7 +312,7 @@ void ActivateRenderFrame(RenderFrame* self)
 // result is not 0 (the code ends with the word that brings a whole CRC to 0).
 void VerifyCodeChecksum(void)
 {
-    const u8* table = g_packetBufferMemory;
+    const u8* table = g_sharedBuffers.render.gsPackets[0];
     s32 remaining = (s32)g_codeChecksumSize;
     u32 crc = CRC32_INITIAL;
     u32* cursor = (u32*)CODE_START_ADDRESS;

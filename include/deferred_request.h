@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x80-byte requests QueueDeferredRequest (group_marker.cpp) queues in the table at g_deferredRequests (.bss),
+// The 0x80-byte requests QueueDeferredRequest (group_marker.cpp) queues in the table of the game's
+// shared buffers (SharedBuffers::render.deferredRequests, shared_buffers.h),
 // 16-aligned; UpdateScreenFlash fills one. Written for this project from what the game's code does.
 #ifndef DEFERRED_REQUEST_H
 #define DEFERRED_REQUEST_H
@@ -44,6 +45,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
 
 typedef char check_DeferredRequest[sizeof(DeferredRequest) == 0x80 ? 1 : -1];
 
-extern DeferredRequest g_deferredRequests[];    // .bss
+// The deferred request table holds this many entries; requests beyond it are dropped.
+#define DEFERRED_REQUEST_CAPACITY 0x400
 
 #endif

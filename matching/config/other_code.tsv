@@ -3,5 +3,3 @@
 # retail's code and has no row here; src/asm/ and the VU section are our own and need none.
 # version: us or eu; function: the readable name (no argument types); file: the source file.
 version	function	file	reason
-us	__static_initialization_and_destruction_0	src/game/movie_player.cpp	The game's build compiles the file with -fconserve-space (config/cflags.tsv) so that its 2.6 MB of zeroed buffers stay out of the executable's data; with that flag GCC 2.95 guards the construction of g_moviePlayer with a sentry (__sng_moviePlayer), six instructions retail does not have. Retail compiled the file without the flag (matching/config/cflags.tsv).
-eu	__static_initialization_and_destruction_0	src/game/movie_player.cpp	As for us.

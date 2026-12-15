@@ -62,8 +62,8 @@ it names no address of retail. This build compiles the same files through
   the constructor list (`src/sdk/constructor_list.cpp`), which the game's build writes from its
   objects instead (`tools/constructors.py`).
 - **Common symbols.** Retail leaves some globals to the linker as common symbols, after every
-  file's `.bss`; `src/` defines each in the file that uses it, and the game's flags give those
-  files `-fconserve-space`. `matching/config/commons.txt` lists them: `mcompile.py` drops their
+  file's `.bss`; `src/` defines each in the file that uses it, and the game's flags give the files
+  with large ones `-fconserve-space`. `matching/config/commons.txt` lists them: `mcompile.py` drops their
   definitions from each unit, so the unit refers to retail's symbol, and
   `matching/config/cflags.tsv` gives those files retail's flags.
 - **Retail's assemblers.** Retail's code went through assemblers that never padded a short loop

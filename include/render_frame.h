@@ -65,9 +65,5 @@ extern RenderFrame* g_buildFrame;   // render_frame.cpp
 extern LightCaptureRecord* g_buildLightCaptures; // render_frame.cpp
 extern s32 g_frameCount;            // the frames run so far (render_frame.cpp; main_loop.cpp counts)
 extern s32 g_lightingChangeFrame;   // g_frameCount when the lighting last changed (main_loop.cpp)
-// The memory of the frames' GS packet buffers (gsPacket, 0x80000 bytes each, InitRenderFrames), which
-// no C defines. InitRenderFrames first writes the CRC-32 table VerifyCodeChecksum reads into it; the
-// movie player (PlayMovie) and the world loader (RunPendingWorldLoad) use it as a stream buffer.
-extern u8 g_packetBufferMemory[];
 
 #endif

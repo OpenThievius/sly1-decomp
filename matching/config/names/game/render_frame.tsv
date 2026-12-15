@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_0015E6A8	CaptureStaticLighting	the VIF1 interrupt handler InitRenderFrames installs: DrawModelPart ends a recollected strip's static-light pass with a FLUSHE carrying the interrupt bit and a light capture record; the handler packs the lit colors from the record's VU1 data memory addresses (0x1100C000 on) into the strip cache's two color cursors, moves g_drawLightCaptures on and restarts the VIF1 (FBRST STC)
-func_0015E810	InitRenderFrames	gives each of the two render frames its buffers and three lists, creates the empty global lists, starts the render thread and its two semaphores and fills the CRC-32 table g_packetBufferMemory
+func_0015E810	InitRenderFrames	gives each of the two render frames its buffers and three lists, creates the empty global lists, starts the render thread and its two semaphores and fills the CRC-32 table at the start of the first GS packet (g_sharedBuffers)
 func_0015E9F0	BeginRenderFrame	calls AwaitSemaphore on the semaphore g_frameDoneSemaphore, takes the next of the two RenderFrame records in turn into g_buildFrame, empties it (ReleaseFrameNodes), clears its flags and points the buffer writers g_gsPacketWriter and g_vifPacketWriter at its two buffers
 func_0015EAE0	AddDmaRefTagIfChanged	adds a DMA ref tag of (end-value+15)/16 quadwords only when value differs from the last one remembered in g_lastDmaRefStart
 func_0015EB20	WriteGsFinishPacket	builds a GIF packet with one register write to GS register 0x61 (FINISH), writes it through VIF direct, adds a DMA end tag and detaches the buffer

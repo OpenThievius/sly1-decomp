@@ -30,7 +30,7 @@ enum DrawGroup {
 };
 
 // The deferred request queue's cursor, a quadword of its own: the next free entry of
-// g_deferredRequests, or null while the queue is closed.
+// g_sharedBuffers.render.deferredRequests, or null while the queue is closed.
 struct DeferredQueue {
     DeferredRequest* next;  // 0x00
     u8 pad04[0x10 - 0x04];

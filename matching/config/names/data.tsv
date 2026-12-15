@@ -1352,7 +1352,7 @@ D_0026ABD8	g_aimBlendGridRangeCounts	the key-range count per key sequence StartA
 D_0026ABE0	g_aimBlendGridRangeOffsets	the offset of the key ranges in each blend slot StartAimBlendGrid passes BuildCombinedBlendAnimation (rangeOffsets)
 D_0026ABF0	g_projectionScale	DrawProjectedLine multiplies the projected x by it; UploadProjectionConstants also passes it as the scale quad of a request
 D_0026AC00	g_projectionOffset	DrawProjectedLine adds its x after scaling by g_projectionScale; UploadProjectionConstants passes it with it
-D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of g_deferredRequests; QueueDeferredRequest stores a request there and advances it, RunWorldFrameLists resets it to the array's start, SubmitDeferredRequests clears it
+D_0026AC10	g_deferredQueue	the deferred request queue's cursor in a quadword: its first word points to the next free 128-byte entry of the deferred request table (g_sharedBuffers); QueueDeferredRequest stores a request there and advances it, RunWorldFrameLists resets it to the array's start, SubmitDeferredRequests clears it
 D_0026AC20	g_projectionExtraConstants	the 12 words UploadProjectionConstants copies to the packet after the projection scale and offset (217)
 D_0026AC30	g_groupMarkers	18 DeferredRequests, one marker per group of the deferred requests: InitGroupMarkers sets each one's callback to the function that prepares its group and its group to -1, BucketDeferredRequests puts a marker with a callback in front of its group's requests in the sorted list, and SubmitDeferredRequests calls it as it calls a request
 D_0026B530	g_defaultEffectAlphaCurve	quadratic curve (1, 1.666667, -2.666667) InitEffect copies into every effect's +0x40, the alpha curve DrawPhasedEffect evaluates over the life fraction until a kind replaces it
@@ -2087,17 +2087,7 @@ D_002C2A28	g_heapLock	InitRecursiveLock is called on it from the heap init (Init
 D_002C2A34	g_backMarkIndex	PushBackMemoryMark increments it before storing, PopBackMemoryMark decrements it, and the heap init sets it to -1.
 D_002C2A38	g_backMarks	PushBackMemoryMark stores the back cursor in the slot named by g_backMarkIndex and PopBackMemoryMark reads it back.
 D_002C2B00	g_movieDecodeThreadStack	CreateMovieDecodeThread passes it as the stack (size 0x1000) of the thread it creates.
-D_002C3B00	g_packetBufferMemory	memory InitRenderFrames splits into the two 0x80000-byte GS packet buffers (RenderFrame::gsPacket); also used first as the CRC table and as the stream buffer of the movie player and the buffered stream
-D_002CBB40	g_movieDataRingBuffer	the buffer StartMovieStream sets up as the audio stream's data ring: 0xC000 bytes in US, 0x20000 in PAL (MOVIE_DATA_RING_SIZE)
-D_002D7B40	g_movieDecoderWork	InitMoviePlayback assigns it to the player's decoderWork, the work area (0x152F68 bytes) CreateMpegDecoder lays the decoder and its picture buffers out in
-D_003C3B00	g_vifPacketMemory	memory InitRenderFrames splits into the two 0x100000-byte VIF packet buffers (RenderFrame::vifPacket) of the render frames
-D_0042AAC0	g_movieVideoRingBuffer	the 0x30000-byte buffer (uncached address) InitMoviePlayback sets up as the video ring, which the IPU's input DMA reads
-D_0045AAC0	g_moviePictureBuffer	InitMoviePlayback assigns it to the player's picture, the buffer DecodeMpegPicture converts each picture into and UploadMovieFrame's packet uploads from
-D_00586AC0	g_movieUploadPacket	InitMoviePlayback assigns it to the player's uploadPacket, the GS packet UploadMovieFrame builds and the decode thread sends
-D_005A2D40	g_movieDrawPacket	InitMoviePlayback assigns it to the player's drawPacket, the GS packet DrawMovieFrame builds and the decode thread sends
-D_005A2E60	g_movieCrcTable	the 256-word CRC-32 table InitMoviePlayback builds (polynomial 0xEDB88320) and AdvanceCodeChecksum reads one word per byte from
-D_005C3B00	g_lightCaptureMemory	memory InitRenderFrames splits into the two render frames' 0x10600-byte blocks of light capture records (RenderFrame::lightCaptures)
-D_005E4700	g_deferredRequests	the 1024-entry table of 0x80-byte requests QueueDeferredRequest fills and BucketDeferredRequests sorts into buckets by group
+D_002C3B00	g_sharedBuffers	the 0x340C00 bytes three phases take in turn: RunPendingWorldLoad streams the level through all of it; InitRenderFrames splits it into the two frames' 0x80000-byte GS packets, 0x100000-byte VIF packets and 0x10600-byte light captures, and QueueDeferredRequest fills the 1024 0x80-byte requests after them, which end it; PlayMovie and InitMoviePlayback lay the movie's stream buffer, data ring, decoder work area (0x152F68 bytes, running over the VIF packets), video ring, picture, packets and CRC table over it
 D_00604700	g_defaultSwitchedColliderData	what GetActiveSwitchedColliderData returns when there is no active switched collider (switched_collider.cpp 379)
 D_00604780	g_colorCleared	ClearFrameOnce sends g_frameClearPacket while it is 0 and sets it; PrepareBackgroundGroup sets it without a clear (the background group draws the color); SubmitDeferredRequests clears it each frame
 D_00604784	g_depthCleared	ClearFrameOnce sets it with either clear; while it is 0 after g_colorCleared was set by the background group, ClearFrameOnce sends g_depthClearPacket after a flush; SubmitDeferredRequests clears it each frame

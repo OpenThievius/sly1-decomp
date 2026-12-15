@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The deferred requests (QueueDeferredRequest queues one in g_deferredRequests,
+// The deferred requests (QueueDeferredRequest queues one in the shared buffers' table,
 // BucketDeferredRequests sorts them by group), the VIF set-up each group's marker runs
 // (PrepareBasicGroup ... PrepareUnzoomedGroup, called with the marker, which they do not use), a
 // GS sprite writer (WriteColoredSpritePacket) and the init function of the game's table
@@ -31,9 +31,7 @@
 #include "functions/vif_writer.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
-
-// The deferred requests (deferred_request.h).
-DeferredRequest g_deferredRequests[0x20000 / sizeof(DeferredRequest)] __attribute__((aligned(128)));
+#include "shared_buffers.h"
 
 s32 g_projectionConstantsUploaded;
 s32 g_colorCleared __attribute__((aligned(16)));
@@ -62,18 +60,16 @@ DeferredQueue g_deferredQueue;
 s32 g_projectionExtraConstants[4];
 DeferredRequest g_groupMarkers[18];
 
-// The deferred request table holds this many entries; requests beyond it are dropped.
-#define DEFERRED_REQUEST_CAPACITY 0x400
 // The number of draw groups (and group markers).
 #define GROUP_MARKER_COUNT 18
 
 // Queues a copy of a draw request for SubmitDeferredRequests, when the table has room.
-// g_deferredQueue points at the next free 128-byte entry of g_deferredRequests; the copy is
+// g_deferredQueue points at the next free 128-byte entry of the request table; the copy is
 // written through the uncached segment.
 void QueueDeferredRequest(DeferredRequest* request)
 {
     DeferredRequest* slot = g_deferredQueue.next;
-    if ((u32)(slot - g_deferredRequests) < DEFERRED_REQUEST_CAPACITY) {
+    if ((u32)(slot - g_sharedBuffers.render.deferredRequests) < DEFERRED_REQUEST_CAPACITY) {
         g_deferredQueue.next = slot + 1;
         *(DeferredRequest*)((u32)slot | EE_UNCACHED) = *request;
     }
@@ -158,7 +154,7 @@ void RunWorldFrameLists(World* self, Camera* camera)
     startFrame.list = (ObjectList*)startList;
     s32 outerFrame = (s32)g_activeListFrames;
     s32 startOffset = ((ObjectList*)startList)->offset;
-    g_deferredQueue.next = g_deferredRequests;
+    g_deferredQueue.next = g_sharedBuffers.render.deferredRequests;
     g_activeListFrames = &startFrame;
     startFrame.prev = (ListFrame*)outerFrame;
     startFrame.offset = startOffset;
@@ -367,13 +363,13 @@ void SubmitDeferredRequests(World* world, Camera* camera)
 {
     DeferredRequest* list[DEFERRED_REQUEST_CAPACITY + GROUP_MARKER_COUNT];
     UploadLightVolumes(world);
-    s32 queuedCount = g_deferredQueue.next - g_deferredRequests;
+    s32 queuedCount = g_deferredQueue.next - g_sharedBuffers.render.deferredRequests;
     g_colorCleared = 0;
     g_depthCleared = 0;
     g_cameraUploadedThisFrame = 0;
     g_projectionConstantsUploaded = 0;
     g_vu1BufferBase = 0x214;
-    s32 count = BucketDeferredRequests(queuedCount, g_deferredRequests, (void**)list);
+    s32 count = BucketDeferredRequests(queuedCount, g_sharedBuffers.render.deferredRequests, (void**)list);
     g_vifPacketWriter.registerCount = 1;
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 i = 0; i < count; i++) {

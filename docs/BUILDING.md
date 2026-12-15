@@ -120,10 +120,14 @@ Apart from `src/asm/` and the VU section, the game's build compiles the same sou
 matching build, so its functions must be retail's code at other addresses (AGENTS.md, "Rules").
 `matching/tools/address_check.py` compares each with retail's, relocations aside, whatever its
 size, and fails on any whose words differ unless `matching/config/other_code.tsv` gives the
-reason. One does now, in both versions: the static initializer of `src/game/movie_player.cpp`.
-The game's build compiles that file with `-fconserve-space`, so that its 2.6 MB of zeroed buffers
-stay out of the executable's data, and with that flag GCC 2.95 guards the construction of
-`g_moviePlayer` with a sentry that retail, compiled without the flag, does not have.
+reason. None does now. (`-fconserve-space`, which keeps a file's large zeroed buffers out of the
+executable's data, is not given to a file that constructs a global: with it, GCC 2.95 guards the
+construction with a sentry retail does not have.)
+
+Retail's globals are not always each its own memory. The game's largest buffers are one block
+that loading a level, drawing the game and playing a movie take in turn (`g_sharedBuffers`,
+`include/shared_buffers.h`), and the source defines it as one union of the three layouts, so the
+game's build lays it out as retail does.
 
 The compiler's choice between two equally good registers can depend on how a name is spelled.
 The matching build spells every global and function by its address name

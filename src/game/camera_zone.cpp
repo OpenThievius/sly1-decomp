@@ -30,6 +30,7 @@
 #include "ramp_profile.h"
 #include "value_range.h"
 #include "render_frame.h"
+#include "shared_buffers.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/signal_repeater.h"
@@ -1217,7 +1218,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             progressColor3.v = 0x3F3F;
             progressColor4.v = 0x3F;
             InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
-            InitBufferedStream(&stream, 0x340C00, g_packetBufferMemory,
+            InitBufferedStream(&stream, sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
                                BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
             stream.SetProgress(&progress);
             if (stream.progress != NULL) BeginLoadProgress(stream.progress);
