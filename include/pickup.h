@@ -12,8 +12,7 @@
 // kinds set no bit. Dropped coins and the lucky charm 100 coins buy come from copies
 // FillPickupDropPool makes (0x23 coins, 5 charms); every pickup that goes gone with notPooled
 // clear joins the same pool, the only source of dropped extra lives (GatherFreePickups,
-// ScatterPickups). Each class's fields follow its parent's; the pads keep every field at its
-// offset. Class 0x55 sits under 0x02 (include/placed_object.h).
+// ScatterPickups). Each class's fields follow its parent's. Class 0x55 sits under 0x02 (include/placed_object.h).
 #ifndef PICKUP_H
 #define PICKUP_H
 
@@ -40,9 +39,9 @@ enum PickupWalkerKey {
 struct PickupListenerMessage {
     s32 state;              // 0x00
     Pickup* sender;         // 0x04: the pickup
-    u8 pad08[0x40 - 0x08];
+    u8 reserved[0x40 - 0x08];
     s32 units;              // 0x40: the whole units counted so far (message 0x81, PICKUP_STATE_PULLED)
-    u8 pad44[0x50 - 0x44];
+    u8 reservedEnd[0x50 - 0x44];
 };
 
 // What a pickup tells when it is collected (collectListener) or counts (countListener): an object
@@ -120,13 +119,11 @@ struct ExtraLifePickup : Pickup {
     f32 lifetimeMin;        // 0x390: 4 seconds
     f32 lifetimeMax;        // 0x394: 6 seconds
     f32 lifetimeLeft;       // 0x398
-    u8 pad39C[0x3A0 - 0x39C];
 };
 struct CoinPickup : Pickup {
     f32 lifetimeMin;        // 0x390: 8 seconds
     f32 lifetimeMax;        // 0x394: 10 seconds
     f32 lifetimeLeft;       // 0x398
-    u8 pad39C[0x3A0 - 0x39C];
 };
 
 typedef char check_Pickup[sizeof(Pickup) == 0x390 ? 1 : -1];

@@ -12,7 +12,7 @@ struct GifWriter;
 struct World;
 
 void QueueDeferredRequest(DeferredRequest* request);
-int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b);
+s32 CompareEntriesByValueDescending(void* a, void* b);
 s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out);
 void RunWorldFrameLists(World* self, Camera* camera);
 void UploadProjectionConstants(void);

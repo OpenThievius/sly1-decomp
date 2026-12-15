@@ -750,13 +750,13 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
 // The distance from the listener to a position as heard through the camera: the part along the camera's axis is
 // scaled down by 1 / ((1 - z) + z * 10), z being the camera controller's zoom fraction, so a
 // zoomed-in view hears things along the view axis as nearer.
-f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position)
+f32 MeasureCameraWeightedDistance(void* listener, void* position)
 {
     Vec4 offset;
     Vec4 weighted;
     Vec4 alongScale;
     Camera* camera = g_camera;
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*position), Vu0::Q(*listener));
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*(Vec4*)position), Vu0::Q(*(Vec4*)listener));
     f32 zoom = camera->targetController.zoomFraction;
     u128 side = Vu0::Sub(Vu0::Q(offset), Vu0::MulX(Vu0::Q(camera->forward), Vu0::Dot(Vu0::Q(offset), Vu0::Q(camera->forward))));
     Vu0::Q(alongScale) = Vu0::FromFloat(1.0f / ((1.0f - zoom) + zoom * 10.0f));
@@ -822,8 +822,7 @@ ListenerDistanceFn ChooseSoundListenerFunction(void)
     s32 mode = PeekStackValue(&g_camera->targetController);
     if (mode >= 3) return MeasureListenerDistance;
     if (mode <= 0) return MeasureListenerDistance;
-    // the function takes Vec4 pointers; callers see it as taking the listener and position
-    return (ListenerDistanceFn)MeasureCameraWeightedDistance;
+    return MeasureCameraWeightedDistance;
 }
 
 // The distance from the listener to position, by the function ChooseSoundListenerFunction picks.

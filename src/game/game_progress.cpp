@@ -1506,7 +1506,7 @@ void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* ro
 {
     FlushVertexBatch(batch);
     BuildMatrixFromRotationAndTranslation(pos, rot, (Mat4A*)batch->transform);
-    InvertRigidTransform((Vec4*)pos, (Mat3*)rot, (Quad16*)batch->rigidInverse);
+    InvertRigidTransform((Vec4*)pos, (Mat3*)rot, (Mat4A*)batch->rigidInverse);
 }
 
 // What a vertex batch's record kind (VertexBatch::record, AnimRecordKind) picks: kind 0

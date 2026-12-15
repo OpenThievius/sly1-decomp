@@ -6,8 +6,7 @@
 // when a shot hits the object the script sets (weakPoint) [inference: the spot Carmelita marks]. Written for this project from what the game's code does
 // (src/game/clockwerk_boss.cpp).
 //
-// Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its offset.
+// Its fields follow class 0x03's; its size is the one the descriptor gives.
 #ifndef CLOCKWERK_BOSS_H
 #define CLOCKWERK_BOSS_H
 
@@ -30,7 +29,6 @@ struct ClockwerkBoss : Collider {
     PlacedObject* weakPoint; // 0x608: set by the script (a pointer property, type 0x2003); a shot counts only when its event's target is this object (HandleClockwerkBossObjectEvent)
     Animation* hitAnimation; // 0x60C: the animation a hit plays (SetClockwerkBossHitAnimation finds it by id)
     AnimationPlayer* hitPlayer; // 0x610: its player (PlayClockwerkBossHitAnimation), stopped once its speed has run to 0
-    u8 pad614[0x620 - 0x614];
 };
 
 typedef char check_ClockwerkBoss[sizeof(ClockwerkBoss) == 0x620 ? 1 : -1];

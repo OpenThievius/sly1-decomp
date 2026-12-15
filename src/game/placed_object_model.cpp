@@ -1134,7 +1134,7 @@ void BindAttachmentTargets(AttachmentCopy* self, PlacedObject* ctx)
         entry->target = found;
         if (found != NULL) {
             BuildMatrixFromRotationAndTranslation(&ctx->worldPos, &ctx->worldRot, &ownerFrame);
-            InvertRigidTransform(&entry->target->worldPos, &entry->target->worldRot, (Quad16*)&targetInverse);
+            InvertRigidTransform(&entry->target->worldPos, &entry->target->worldRot, &targetInverse);
             entry->offsetMatrix = MultiplyMatrices(targetInverse, ownerFrame);
         }
     }
@@ -1321,9 +1321,9 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
     AttachmentCopy* model = (AttachmentCopy*)self->model;
 
     if (model->targetCount > 0) {
-        InvertRigidTransform(&self->worldPos, &self->worldRot, (Quad16*)&toObject);
+        InvertRigidTransform(&self->worldPos, &self->worldRot, &toObject);
         if (parent != NULL) {
-            InvertRigidTransform(&parent->pos, &parent->rot, (Quad16*)&toParent);
+            InvertRigidTransform(&parent->pos, &parent->rot, &toParent);
         } else {
             toParent = toObject;
         }
@@ -1601,7 +1601,7 @@ void DrawModelPart(ModelPartRequest* self)
 
     // 1. The header batch.
     header.m = self->m;
-    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&header.inverse);
+    InvertRigidTransform(&self->m.m[3], &self->m, &header.inverse);
     header.fog = part->fog;
     staticLightCount = 0;
     lightCount = 0;

@@ -79,7 +79,7 @@ struct AttachedTransformFrame {
     Mat3 rotation;          // 0x30: its rotation (the identity without one)
     Mat4A attachedTransform; // 0x60: rotation and position as one matrix
     Mat4A objectTransform;  // 0xA0: the object's own transform, then the combined one
-    u8 padE0[0xF0 - 0xE0];
+    u8 reserved[0xF0 - 0xE0];
     Mat4A combined;         // 0xF0: attachedTransform applied to objectTransform
 };
 typedef char check_AttachedTransformFrame[sizeof(AttachedTransformFrame) == 0x130 ? 1 : -1];
@@ -1102,8 +1102,9 @@ void UpdateMovieStream(MovieStream* self)
 // Stream callback of the video (MOVIE_STREAM_VIDEO): puts a packet's payload into the video ring
 // if it has room; 1 when it did, otherwise 0, which stops the demultiplexer until the IPU drains
 // the ring.
-s32 AcceptMovieDataIntoRing(MpegHandle* decoder, MpegStreamPacket* block, MoviePlayer* player)
+s32 AcceptMovieDataIntoRing(MpegHandle* decoder, MpegStreamPacket* block, void* arg)
 {
+    MoviePlayer* player = (MoviePlayer*)arg;
     if ((u32)player->videoRing.space >= (u32)block->payloadSize) {
         FillRingBufferFromMemory(&player->videoRing, block->payloadSize, block->payload);
         return 1;
@@ -1113,8 +1114,9 @@ s32 AcceptMovieDataIntoRing(MpegHandle* decoder, MpegStreamPacket* block, MovieP
 
 // Stream callback of the audio: hands a packet's payload to the movie stream; its 0 (the data
 // ring is full) stops the demultiplexer the same way.
-s32 PassMovieDataToStream(MpegHandle* decoder, MpegStreamPacket* block, MoviePlayer* player)
+s32 PassMovieDataToStream(MpegHandle* decoder, MpegStreamPacket* block, void* arg)
 {
+    MoviePlayer* player = (MoviePlayer*)arg;
     return FeedMovieStream(&player->stream, block->payloadSize, block->payload);
 }
 
@@ -1359,14 +1361,14 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     // The decoder and its callbacks, fed until it stops asking for data.
     InitMpegLibrary();
     CreateMpegDecoder(&self->decoder, self->decoderWork, MOVIE_DECODER_WORK_SIZE);
-    SetStreamCallback(&self->decoder, MOVIE_STREAM_VIDEO, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
+    SetStreamCallback(&self->decoder, MOVIE_STREAM_VIDEO, 0, AcceptMovieDataIntoRing, self);
 #ifdef VERSION_EU
     for (channel = 0; g_languageCount >= channel; channel++) {
-        SetStreamCallback(&self->decoder, MOVIE_STREAM_AUDIO, channel, (MpegStreamFn)PassMovieDataToStream, self);
-        SetStreamCallback(&self->decoder, MOVIE_STREAM_LANGUAGE_AUDIO, channel, (MpegStreamFn)PassMovieDataToStream, self);
+        SetStreamCallback(&self->decoder, MOVIE_STREAM_AUDIO, channel, PassMovieDataToStream, self);
+        SetStreamCallback(&self->decoder, MOVIE_STREAM_LANGUAGE_AUDIO, channel, PassMovieDataToStream, self);
     }
 #else
-    SetStreamCallback(&self->decoder, MOVIE_STREAM_AUDIO, 0, (MpegStreamFn)PassMovieDataToStream, self);
+    SetStreamCallback(&self->decoder, MOVIE_STREAM_AUDIO, 0, PassMovieDataToStream, self);
 #endif
     SetMpegCallback(&self->decoder, MPEG_MESSAGE_STALL, (void*)FlushMovieToIpu, self);
     SetMpegCallback(&self->decoder, MPEG_MESSAGE_COLOR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);

@@ -35,7 +35,7 @@ static __inline__ u32 ReadTagLo(void)
 
 // cache 0x14 (DXWBIN, data cache index writeback invalidate): writes the line the index (plus a
 // constant offset, which selects the way) selects back to memory if it is dirty, and invalidates
-// it. The memory clobber keeps the compiler's own memory accesses on their side of it.
+// it; no memory access is moved across it.
 static __inline__ void WriteBackInvalidateDataIndex(u32 index, s32 way)
 {
     __asm__ volatile("cache 0x14, %1(%0)" : : "r"(index), "i"(way) : "memory");

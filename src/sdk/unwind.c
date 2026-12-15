@@ -19,7 +19,7 @@ typedef struct CommonInfo {
         s32 word;   /* as the record is parsed */
         u16 column; /* as the caller reads it */
     } returnColumn;
-    s32 pad14[3];
+    s32 reserved[3];
 } CommonInfo;
 
 /* A common record as it starts in the table: its length, its id, the version byte and the
@@ -49,7 +49,6 @@ typedef struct UnwindState {
 typedef struct UnwindWork {
     UnwindState state;
     struct UnwindWork* saved;
-    s32 pad2F4;
 } UnwindWork;
 
 /* The records of a table being listed: the list, the room for a second one, and the range. */

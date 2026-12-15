@@ -77,10 +77,10 @@ void QueueDeferredRequest(DeferredRequest* request)
 
 // Sort comparison for pointers to deferred requests: larger depth first, ties broken by address
 // (in entries of 128 bytes).
-int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b)
+s32 CompareEntriesByValueDescending(void* a, void* b)
 {
-    DeferredRequest* left = *a;
-    DeferredRequest* right = *b;
+    DeferredRequest* left = *(DeferredRequest**)a;
+    DeferredRequest* right = *(DeferredRequest**)b;
     if (right->depth < left->depth) return -1;
     if (left->depth < right->depth) return 1;
     return ((s32)left - (s32)right) >> 7;
@@ -90,7 +90,7 @@ int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b)
 static inline void SortGroupByDepth(void** out, s32* groupFirst, s32* groupEnd, s32 group)
 {
     s32 groupCount = groupEnd[group] - groupFirst[group];
-    HeapSortRecords(&out[groupFirst[group]], groupCount, sizeof(void*), (SortCompareFn)CompareEntriesByValueDescending);
+    HeapSortRecords(&out[groupFirst[group]], groupCount, sizeof(void*), CompareEntriesByValueDescending);
 }
 
 // Sorts the frame's deferred draw requests by their group (0 to 17) into out: each non-empty
