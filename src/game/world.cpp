@@ -607,7 +607,7 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
         for (s32 i = 0; i < 3; i++) {
             Vu0::StoreX(axisLength[i], Vu0::Length(Vu0::Q(self->worldRot.r[i])));
         }
-        BuildPlacedObjectTransform(self, (Quad16*)scale, &transform);
+        BuildPlacedObjectTransform(self, scale, &transform);
         RotateMatrixUpright(&self->worldRot, NULL, &rot);
         f32 scaleX = axisLength[2] >? axisLength[0];
         f32 scaleY = axisLength[2] >? axisLength[1];

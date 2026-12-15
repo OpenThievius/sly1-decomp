@@ -740,7 +740,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     f32 xyScale = object->xyScale;
     if (0.0f < xyScale) {
         object->xyScale = xyScale * size;
-        SubmitScaledPlacedObjectTransform(object, cam, draw.q);
+        SubmitScaledPlacedObjectTransform(object, cam, &draw);
         object->xyScale = xyScale;
     }
     return 1;

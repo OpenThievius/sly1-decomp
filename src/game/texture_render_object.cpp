@@ -144,7 +144,7 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix
         FillMemory(&request, 0, sizeof(request));
         request.callback = DrawPlacedObjectParts;
         request.group = DRAW_GROUP_TEXTURE_TARGETS;
-        BuildPlacedObjectTransform(self, (Quad16*)matrix, (ScaledTransform*)&request.block);
+        BuildPlacedObjectTransform(self, (ScaledTransform*)matrix, (ScaledTransform*)&request.block);
         request.textureObject = self;
         QueueDeferredRequest(&request);
     }

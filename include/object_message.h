@@ -65,7 +65,6 @@ struct SlotMessage {
         s32 flags;          // 0x00: what RunAnimationEvent fills (1 owner, 4 vb, 8|0x10 scale, 0x20 linkedObject)
     };
     BaseObject* owner;      // 0x04
-    u8 pad08[0x10 - 0x08];
     Vec4 va;                // 0x10: as floats (kind 6: HandleCrabHit, ApplyTreasureChestHit)
     Vec4 vb;                // 0x20
     f32 scale;              // 0x30: a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's
@@ -79,7 +78,7 @@ struct SlotMessage {
                             // spawn message makes its record's found[2] (SPAWN_MESSAGE_FOUND)
     SpawnFrame* frame;      // 0x3C: a frame a spawn message's points are placed in (SPAWN_MESSAGE_FRAME)
     s32 count;              // 0x40: a spawn message's number of effects (SPAWN_MESSAGE_COUNT)
-    u8 pad44[0x50 - 0x44];
+    u8 reserved[0xC];       // 0x44
 };
 
 #endif

@@ -22,10 +22,9 @@ struct TeleportVolume : Collider {
     s32 acceptsListed;      // 0x550: 1 when the lists name what it ignores (TestTeleportVolumeIgnoresContact), 0 when it ignores all but them
     ObjectIdList objectIds; // 0x554: object ids (AddTeleportVolumeId)
     ObjectIdList classIds;  // 0x568: class ids (AddTeleportVolumeClassId)
-    u8 pad57C[0x580 - 0x57C];
+    u8 reserved[4];         // 0x57C
     s32 mode;               // 0x580: TeleportVolumeMode: TELEPORT_AT_POINT when pos holds the place, taken from
                             // the one point child, TELEPORT_AT_FOUND when found holds the object found by id
-    u8 pad584[0x590 - 0x584];
     union {
         s32 id;             // 0x590: -1 at set-up, then the id to find
         PlacedObject* found; // 0x590: the object found by that id (mode 2): the place is its position
@@ -33,7 +32,7 @@ struct TeleportVolume : Collider {
     };
     PlacedObject* pendingTarget;     // 0x5A0: the object that touched it, which the update method moves to the place, then keeps in placedTarget
     PlacedObject* placedTarget;      // 0x5A4: the last object it moved; while that is within twice its own outer radius of the place, no contact takes another
-    u8 pad5A8[0x5B0 - 0x5A8];
+    u8 reservedTail[8];     // 0x5A8
 };
 
 typedef char check_TeleportVolume[sizeof(TeleportVolume) == 0x5B0 ? 1 : -1];

@@ -165,7 +165,7 @@ struct AnimRecord {
     u8 color[4];            // 0x08: halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
     u32 maskC;              // 0x0C: a range record that links it is drawn when it has 0x10000000 or every bit of the camera's mask (RangeRecordMatchesKinds)
     s16 linkKey;            // 0x10: the key of the record a kind 0 record takes its third pass's textures from (BuildAnimRecordGifPackets)
-    u8 pad12[0x13 - 0x12];
+    u8 reserved;            // 0x12
     u8 nelem;               // 0x13: the elements at 0x14
     TextureTable* elems;    // 0x14: nelem texture tables of 0x14 bytes (ReadTextureTable reads them)
     s32 entCount;           // 0x18: the number of entries at 0x1C
@@ -284,7 +284,7 @@ struct StripPoint {
 // The texture coordinates of a point of the strip (0xC bytes; UpdateTriangleAnimatorCursor reads u and v).
 struct StripCoord {
     f32 u, v;               // 0x00
-    u8 pad08[0x0C - 0x08];
+    u8 reserved[4];         // 0x08
 };
 
 // Type 8 (g_triangleAnimatorMethods, 0x50): the coordinates of the point where a segment between two objects

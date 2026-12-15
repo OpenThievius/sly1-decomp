@@ -544,7 +544,7 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, void* xf)
     ScaledTransform own;
     void* applied = xf;
     if (self->state == AGENT_STATE_HURT) {
-        BuildPlacedObjectTransform(self, (Quad16*)xf, &own);
+        BuildPlacedObjectTransform(self, (ScaledTransform*)xf, &own);
         own.innerFade = 0.0f;
         applied = &own;
     }

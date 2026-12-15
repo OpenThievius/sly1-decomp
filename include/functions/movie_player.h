@@ -18,6 +18,7 @@ struct MpegMessage;
 struct MpegStreamPacket;
 struct PlacedObject;
 struct SteeredShot;
+struct StreamReader;
 struct Vec4;
 
 #ifdef VERSION_EU
@@ -63,7 +64,7 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height);
 void QueueMovie(MoviePlayer* self, void* key);
 void PlayQueuedMovies(MoviePlayer* self);
 void PlayMovie(MoviePlayer* self, IdentityKey* key);
-void InitMoviePlayback(MoviePlayer* self, void* reader);
+void InitMoviePlayback(MoviePlayer* self, StreamReader* reader);
 void AdvanceCodeChecksum(MoviePlayer* self);
 void StepMovieFrame(MoviePlayer* self);
 void FinishMovie(MoviePlayer* self);

@@ -52,9 +52,9 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             return;
         }
         item = (BlendEntry*)(items + i * stride);
-        if (item->animation != NULL) break;
+        if (item->clip != NULL) break;
     }
-    Animation* firstSource = item->animation;
+    Animation* firstSource = item->clip;
     PushBackMemoryMark();
     // The blend record, its copy of the items and its key sequences.
     BlendAnimation* blend = (BlendAnimation*)CreateTypedRecord(CLASS_BLEND_ANIMATION, owner->world, owner, -1, -1);
@@ -74,7 +74,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     s32 totalTracks = 0;
     for (i = 0; i < count; i++) {
         item = (BlendEntry*)(items + i * stride);
-        if (item->animation != NULL) totalTracks += item->animation->trackCount;
+        if (item->clip != NULL) totalTracks += item->clip->trackCount;
     }
     scratchTracks = (AnimationTrack*)AllocateZeroedBackMemory(totalTracks * sizeof(AnimationTrack));
     s32 usedTracks = 0;
@@ -83,9 +83,9 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     // curve. A combined curve is closed only when every source's curve is.
     for (i = 0; i < count; i++) {
         item = (BlendEntry*)(items + i * stride);
-        if (item->animation == NULL) continue;
-        for (s32 j = 0; j < item->animation->trackCount; j++) {
-            AnimationTrack* source = &item->animation->tracks[j];
+        if (item->clip == NULL) continue;
+        for (s32 j = 0; j < item->clip->trackCount; j++) {
+            AnimationTrack* source = &item->clip->tracks[j];
             if (source->pos == NULL && source->rot == NULL && source->chainTwist == NULL && source->morph == NULL) continue;
             // The combined track of the same target, or a new one.
             AnimationTrack* combined;
@@ -99,7 +99,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             if (source->pos != NULL) {
                 if (combined->pos == NULL) {
                     BlendedPositionCurve* curve = (BlendedPositionCurve*)CreatePositionCurve(CURVE_KIND_BLEND);
-                    curve->blend = (BlendConfig*)blend;
+                    curve->blend = blend;
                     curve->sequence = blend->sequences;
                     curve->targets = (PositionCurve**)AllocateZeroedFrontMemory(count * sizeof(PositionCurve*));
                     curve->closed = 1;
@@ -111,7 +111,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             if (source->rot != NULL) {
                 if (combined->rot == NULL) {
                     BlendedRotationCurve* curve = (BlendedRotationCurve*)CreateRotationCurve(CURVE_KIND_BLEND);
-                    curve->blend = (BlendConfig*)blend;
+                    curve->blend = blend;
                     curve->sequence = blend->sequences;
                     curve->targets = (RotationCurve**)AllocateZeroedFrontMemory(count * sizeof(RotationCurve*));
                     curve->closed = 1;
@@ -123,7 +123,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             if (source->chainTwist != NULL) {
                 if (combined->chainTwist == NULL) {
                     AngleBlendScalarCurve* curve = (AngleBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_ANGLE_BLEND);
-                    curve->blend = (BlendConfig*)blend;
+                    curve->blend = blend;
                     curve->sequence = blend->sequences;
                     curve->targets = (ScalarCurve**)AllocateZeroedFrontMemory(count * sizeof(ScalarCurve*));
                     combined->chainTwist = curve;
@@ -141,7 +141,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
                         ScalarCurve* combinedCurve = combined->morph[channel];
                         if (combinedCurve == NULL) {
                             ValueBlendScalarCurve* curve = (ValueBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_VALUE_BLEND);
-                            curve->blend = (BlendConfig*)blend;
+                            curve->blend = blend;
                             curve->sequence = blend->sequences;
                             curve->targets = (ScalarCurve**)AllocateZeroedFrontMemory(count * sizeof(ScalarCurve*));
                             curve->index = channel;
@@ -194,7 +194,7 @@ void FillBlendItemKeyRanges(s32 stride, s32 count, u8* items, s32 rangeOffset, s
             remaining = markerCount;
             do {
                 remaining--;
-                range->start = GetAnimationMarkerTime(item->animation, *marker);
+                range->start = GetAnimationMarkerTime(item->clip, *marker);
                 marker++;
                 range++;
             } while (remaining != 0);

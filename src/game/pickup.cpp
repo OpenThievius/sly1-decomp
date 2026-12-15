@@ -735,7 +735,7 @@ void ApplyPickupScale(Pickup* self, Camera* camera, void* transform)
             SetScaleFromCurve<&g_pickupArriveTime, g_pickupArriveScaleCurve>(&scale, self);
         }
         BuildScaledTransformMatrix((f32*)&g_zeroVector, (f32 (*)[4])&g_identityMatrix, (f32*)&scale, (f32 (*)[4])&scaleMatrix);
-        BuildPlacedObjectTransform(self, (Quad16*)transform, &scaled);
+        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &scaled);
         *(Mat4A*)&scaled = MultiplyMatrices(*(Mat4A*)&scaled, scaleMatrix);
         transform = &scaled;
         break;

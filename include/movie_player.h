@@ -15,7 +15,7 @@
 #include "stream_sink.h"
 
 struct IdentityKey;
-struct StreamReaderWindow;
+struct StreamReader;
 
 // A ring buffer in the IOP's memory, read through the SIF, which the movie's audio plays from.
 // PAL's sink also keeps the audio's format and its parameters, copied from the audio stream's
@@ -88,7 +88,7 @@ struct MoviePlayer {
     u32 movieIndex;             // 0x00: the playing movie's index in g_movieKeys (PlayMovie)
     IdentityKey* queued;        // 0x04: the movie to play next; main_loop.cpp plays it when set
     IdentityKey* queuedNext;    // 0x08: the movie to play after it (QueueMovieWithSuccessor)
-    StreamReaderWindow* reader; // 0x0C: the stream the movie is read from (InitMoviePlayback)
+    StreamReader* reader;   // 0x0C: the stream the movie is read from (InitMoviePlayback)
     MpegHandle decoder;         // 0x10: the MPEG decoder (CreateMpegDecoder); its picture size and
                                 //       index tell StepMovieFrame what to build
     u8* decoderWork;            // 0x58: the decoder's work memory

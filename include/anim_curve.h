@@ -19,6 +19,7 @@
 
 struct BufferedStream;     // the level stream a curve is read from (ReadBufferedS16 and friends)
 struct Animation;
+struct BlendAnimation;
 struct PositionCurve;
 struct RotationCurve;
 struct ScaleCurve;
@@ -96,27 +97,11 @@ struct LinearScalarCurve : ScalarCurve {
 };
 
 // The blend curves (the scalar kinds 3 and 4, and kind 2 of the position and rotation curves) see
-// the blend animation they belong to (BlendAnimation, animation.h) through these views, which
-// this header can name before animation.h: its length, and its items, each a weight and a clip
-// first (BlendEntry), itemCount of them itemStride bytes apart.
-struct BlendSource {
-    u8 pad00[0x34];         // 0x00
-    f32 length;             // 0x34: Animation::length, seconds
-};
+// the blend animation they belong to (BlendAnimation, animation.h): its length, and its items, each
+// a weight and a clip first (BlendEntry), itemCount of them itemStride bytes apart.
 struct BlendEntry {
     f32 weight;             // 0x00: the item's share of the blend, 0 skips it
-    union {
-        BlendSource* clip;  // 0x04: the item's animation, whose curves the blend's slot i holds
-        Animation* animation; // 0x04: the same, as its Animation (BuildCombinedBlendAnimation)
-    };
-};
-struct BlendConfig {
-    u8 pad00[0x34];         // 0x00
-    f32 length;             // 0x34: the blend's length, the weighted sum of its clips' (ComputeBlendedDuration)
-    u8 pad38[0xB0 - 0x38];  // 0x38
-    s32 itemStride;         // 0xB0: BlendAnimation::itemStride
-    s32 itemCount;          // 0xB4: BlendAnimation::itemCount
-    u8* items;              // 0xB8: BlendAnimation::itemWeights, a BlendEntry first in each
+    Animation* clip;        // 0x04: the item's animation, whose curves the blend's slot i holds
 };
 // A key range of a blend: a stretch of a cycle between two markers. In an item it is the clip's own
 // (FillBlendItemKeyRanges: the time of one marker and the time to the next, round the clip's end for
@@ -137,7 +122,7 @@ struct BlendSequence {
 // Kinds 3 and 4: a weighted mix of other scalar curves, one for each item of the blend
 // (EvaluateAngleBlendCurve mixes angles, EvaluateValueBlendCurve sums values).
 struct AngleBlendScalarCurve : ScalarCurve {
-    BlendConfig* blend;    // 0x08: the blend animation whose items weight the targets
+    BlendAnimation* blend;    // 0x08: the blend animation whose items weight the targets
     BlendSequence* sequence; // 0x0C: the key sequence that maps the blend's time onto each clip's, or 0
     ScalarCurve** targets; // 0x10: item i's curve, or 0 (the owner's own value stands in)
 };
@@ -173,7 +158,6 @@ struct PositionCurve {
 // value and inTangent).
 struct __attribute__((aligned(16))) VectorKey {
     f32 time;               // 0x00
-    u8 pad04[0x10 - 0x04];  // 0x04
     Vec4 value;             // 0x10: a position, Euler angles (radians) or a scale per axis
     Vec4 inTangent;         // 0x20: the slope into the key, per second
     Vec4 outTangent;        // 0x30: the slope out of the key, per second
@@ -183,10 +167,9 @@ struct __attribute__((aligned(16))) VectorKey {
 // reads them, GatherAxisCurveTimes gathers their key times).
 // closed: the first and last values are under 1.0 apart (or there are none).
 struct AxisPositionCurve : PositionCurve {
-    u8 pad0C[0x10 - 0x0C];     // 0x0C
     Vec4 base;                 // 0x10
     ScalarCurve* axis[3];      // 0x20
-    u8 pad2C[0x30 - 0x2C];     // 0x2C
+    u8 reserved[4];            // 0x2C
 };
 
 // Kind 1 (g_positionCurveKind1Methods, 0x14 bytes).
@@ -199,7 +182,7 @@ struct VectorKeyPositionCurve : PositionCurve {
 // Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): a blend, never read from the stream; BuildCombinedBlendAnimation
 // makes it (EvaluateBlendedPositionCurve evaluates it).
 struct BlendedPositionCurve : PositionCurve {
-    BlendConfig* blend;     // 0xC: the blend animation whose items weight the targets
+    BlendAnimation* blend;     // 0xC: the blend animation whose items weight the targets
     BlendSequence* sequence; // 0x10: the key sequence that maps the blend's time onto each clip's, or 0
     PositionCurve** targets; // 0x14: item i's curve, or 0 (the owner's own position stands in)
 };
@@ -230,10 +213,9 @@ struct RotationCurve {
 // Kind 0 (g_rotationCurveKind0Methods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
 // curve ends where it began (ReadAxisRotationCurve).
 struct AxisRotationCurve : RotationCurve {
-    u8 pad0C[0x10 - 0x0C];     // 0x0C
     Vec4 base;                 // 0x10
     ScalarCurve* axis[3];      // 0x20
-    u8 pad2C[0x30 - 0x2C];     // 0x2C
+    u8 reserved[4];            // 0x2C
 };
 
 // Kind 1 (g_rotationCurveKind1Methods, 0x14 bytes): keys as the position curves' kind 1.
@@ -245,7 +227,7 @@ struct KeyedRotationCurve : RotationCurve {
 
 // Kind 2 (g_rotationCurveKind2Methods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
 struct BlendedRotationCurve : RotationCurve {
-    BlendConfig* blend;     // 0x0C: the blend animation whose items weight the targets
+    BlendAnimation* blend;     // 0x0C: the blend animation whose items weight the targets
     BlendSequence* sequence; // 0x10: as BlendedPositionCurve::sequence
     RotationCurve** targets; // 0x14: item i's curve, or 0 (the owner's own angles stand in)
     s32 multiplyRotations;  // 0x18: 0 averages the items' Euler angles; set (SetBlendRotationsComposed),
@@ -271,10 +253,9 @@ struct ScaleCurve {
 
 // Kind 0 (g_scaleCurveKind0Methods, 0x30 bytes): as the position curves' kind 0.
 struct AxisScaleCurve : ScaleCurve {
-    u8 pad08[0x10 - 0x08];     // 0x08
     Vec4 base;                 // 0x10
     ScalarCurve* axis[3];      // 0x20
-    u8 pad2C[0x30 - 0x2C];     // 0x2C
+    u8 reserved[4];            // 0x2C
 };
 
 // Kind 1 (g_scaleCurveKind1Methods, 0x10 bytes): keys as the position curves' kind 1.

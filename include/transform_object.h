@@ -20,7 +20,6 @@ struct SlotMessage;    // object_message.h
 // 0x73: position and orientation; InitTransformObject sets the orientation to identity
 // (g_identityMatrix), ReparentObjectKeepingTransform/TransformObjectIntoFrame move both into and out of the parent's frame.
 struct TransformObject : BaseObject {
-    u8 pad34[0x40 - 0x34];
     Vec4 pos;               // 0x40
     Mat3 rot;               // 0x50
 };
@@ -39,7 +38,7 @@ struct MeshObject : TransformObject {
 // reads both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers
 // itself in World::ratHoles (its register and unregister methods, RegisterRatHole).
 struct RatHole : MeshObject {
-    u8 pad90[0xA0 - 0x90];
+    u8 reserved[0x10];      // 0x90
 };
 
 // 0x74 (0x100 bytes): a set of objects of its own. Loading (LoadArrivalPoint) makes each
@@ -59,7 +58,7 @@ struct TransformSet : TransformObject {
     s32 arrivalId;          // 0xB0: the id FindArrivalPoint matches (a fade's arrival key)
     s32 keyedCount;         // 0xB4: the entries in keyed
     WalkerTargetEntry keyed[4]; // 0xB8: the keyed walker targets
-    u8 padF8[0x100 - 0xF8];
+    u8 reserved[8];         // 0xF8
 };
 
 struct MemberGroup;
@@ -67,7 +66,7 @@ struct MemberGroup;
 // 0x77: a member of a group (class 0x78, LoadGroupMembers and FindOrBuildMemberGroup fill it).
 struct MemberObject : TransformObject {
     MemberGroup* group;             // 0x80
-    u8 pad84[0x90 - 0x84];
+    u8 reserved[0xC];               // 0x84
 };
 
 // 0x78: a group of up to eight members; copying it copies them (CopyGroupMembers), messages
@@ -75,7 +74,7 @@ struct MemberObject : TransformObject {
 struct MemberGroup : MemberObject {
     s32 count;              // 0x90
     MemberObject* members[8]; // 0x94
-    u8 padB4[0xC0 - 0xB4];
+    u8 reserved[0xC];       // 0xB4
 };
 
 // A spawn record's particle colors as ReadSpawnRecordColors fills them (LoadEffectSpawner,
@@ -84,7 +83,7 @@ struct MemberGroup : MemberObject {
 // ApplySpawnRecordLook reads through LookSourceTail into the particle system (EmitParticleChunk
 // then picks from the system's copy).
 struct SpawnRecordColors {
-    u8 pad0[0x4C];
+    u8 recordFields[0x4C];  // 0x00: the spawn record's fields before its colors
     s32 colorCount;         // 0x4C: the stream's count of colors, at most 32 kept
     U32P* colors;           // 0x50: colorCount four-byte colors from the stream
     s32 pairedColors;       // 0x54: the stream byte before the colors; set, the colors go in pairs
@@ -97,7 +96,7 @@ struct RecordMember : MemberObject {
     EffectSpawnerRecord* rec;   // 0x90: shared with its copies (CopyRecordMember counts them; GetOwnedSpawnRecord makes it its own before a change)
     s32 targetId;               // 0x94
     s32 memberTargetId;         // 0x98
-    u8 pad9C[0xA0 - 0x9C];
+    u8 reserved[4];             // 0x9C
 };
 
 // 0x7A: three more ids, a delay for messages, and two objects it holds.
@@ -112,13 +111,15 @@ struct HoldingMember : RecordMember {
     s32 chained;            // 0xBC: set, a spawn message chains the two objects it holds to the effects
     BaseObject* effectOwner; // 0xC0
     BaseObject* particleOwner; // 0xC4
-    u8 padC8[0xD0 - 0xC8];
+    u8 reserved[8];         // 0xC8
 };
 
 // The list link at 0x80 of an aim spot (g_aimSpotList links through it), an unaligned doubleword
 // that a copy keeps.
+struct AimSpot;
 struct __attribute__((packed)) AimSpotLink {
-    s64 v;
+    AimSpot* next;          // 0x00
+    AimSpot* prev;          // 0x04
 };
 
 // Class 0x75 (0xA0 bytes), an aim spot: a point with a radius that the player's attacks hit and
@@ -130,7 +131,7 @@ struct AimSpot : TransformObject {
     s32 attackMask;         // 0x88: the AttackKinds it answers to (all but the hook and the landing at set-up)
     f32 radius;             // 0x8C: 25.0 at set-up
     s32 enabled;            // 0x90
-    u8 pad94[0xA0 - 0x94];
+    u8 reserved[0xC];       // 0x94
 };
 
 // HookSpot::swingFacing: the way the player faces as he catches the hook (SetPlayerState).
@@ -145,21 +146,21 @@ enum SwingFacing {
 // it is taken as a target (InitHookSpot).
 struct HookSpot : AimSpot {
     s32 swingFacing;        // 0xA0: a SwingFacing
-    u8 padA4[0xA8 - 0xA4];
+    u8 swingReserved[4];    // 0xA4
     s32 grabSound;          // 0xA8: 8, played as the player catches it (SetPlayerState)
     s32 releaseSound;       // 0xAC: 9, played as the player lets go (SetPlayerCaneMode)
     f32 linkOffset;         // 0xB0: how far the link's end stands off the hook: it shortens the swing's
                             // length (SwingPlayerOnHook) and moves the pose's end out along the link (ComputeHookArmPose) [inference]
     f32 maxHeightAbove;     // 0xB4: no limit at set-up (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0xB8: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
-    u8 padBC[0xC0 - 0xBC];
+    u8 reserved[4];         // 0xBC
 };
 
 // The list every registered aim spot is on (InitAimSpotList links it through 0x80, RegisterAimSpot
 // appends, UnregisterAimSpot removes): a list head, then the rest of its 16-byte label.
 struct AimSpotList {
     ObjectList list;        // 0x00
-    u8 pad0C[0x10 - 0x0C];
+    u8 reserved[4];         // 0x0C
 };
 
 // Each class ends at its descriptor's size.

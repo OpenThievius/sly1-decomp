@@ -22,7 +22,6 @@ struct Crab : Collider {
     SpawnPoint* tube; // 0x560: the tube (spawn point, class 0x44) it came out of, then the one it carries its chest to
     f32 maxSpeed;   // 0x564: the fastest it steers (SteerCrabWithinArea)
     f32 maxTurn;    // 0x568: the fastest it turns, in radians a second (SteerCrabWithinArea)
-    u8 pad56C[0x570 - 0x56C];
     Vec4 steerTarget;  // 0x570: the offset state 2 steers to (UpdateCrab); its y (0x574) is scaled by the controller's
     f32 nextOffsetTime; // 0x580: the clock time after which state 2 moves the offset on (UpdateCrab)
     f32 offsetWaitMin; // 0x584: 1.0 at set-up
@@ -44,7 +43,7 @@ struct Crab : Collider {
         Crab* nextActive;  // 0x5B0: the link of the controller's active list
         UnalignedDword keptBytes;  // 0x5B0: kept across the copy method (CopyCrab)
     };
-    u8 pad5B8[0x5C0 - 0x5B8];
+    u8 reserved[8];         // 0x5B8
 };
 
 typedef char check_Crab[sizeof(Crab) == 0x5C0 ? 1 : -1];

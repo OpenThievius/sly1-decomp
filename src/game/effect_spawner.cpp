@@ -2925,7 +2925,7 @@ void DrawFlashlightBeam(FlashlightBeam* self, void* camera, ScaledTransform* tra
 {
     ScaledDrawFrame frame;
     BuildUniformScaleAboutPoint(NULL, frame.scale, self->currentScale);
-    BuildPlacedObjectTransform(self, (Quad16*)transform, &frame.transform);
+    BuildPlacedObjectTransform(self, transform, &frame.transform);
     // The product goes into the frame's own rows, then is copied over the transform.
     ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform.q, frame.scale);
     frame.transform.q[0] = frame.product[0];

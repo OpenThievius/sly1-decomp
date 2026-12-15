@@ -71,7 +71,7 @@ enum PadConnectionStep {
 };
 
 struct PadRecord {
-    u8 pad00[0x04];
+    u8 reserved[4];         // 0x00
     s32 port;               // 0x04: InitPadRecord, UpdatePadConnection, PollPadInput
     s32 slot;               // 0x08: InitPadRecord, UpdatePadConnection, PollPadInput
     u8* buffer;             // 0x0C: the 64-byte aligned buffer InitPadRecord gives the pad library
@@ -92,7 +92,6 @@ struct PadRecord {
     f32 stickMagnitude;     // 0x48
     u8 stickPrevRawX;       // 0x4C: PollPadInput
     u8 stickPrevRawY;       // 0x4D
-    u8 pad4E[0x50 - 0x4E];
     s32 stickActive;        // 0x50: set once the left stick has read off center or moved (ReadAnalogStick), cleared when the pad becomes ready
     ValueRange stickRanges[4]; // 0x54: the left stick's widest reach seen each way along four directions (ReadAnalogStick), reset to -0.75 and 0.75 when the pad becomes ready
     f32 secondStickX;       // 0x74: PollPadInput
@@ -100,14 +99,12 @@ struct PadRecord {
     f32 secondStickMagnitude; // 0x7C: TestStepWaitConditions, PollPadInput
     u8 secondStickPrevRawX; // 0x80: PollPadInput
     u8 secondStickPrevRawY; // 0x81
-    u8 pad82[0x84 - 0x82];
     s32 secondStickActive;  // 0x84: the same for the right stick
     ValueRange secondStickRanges[4]; // 0x88: the same for the right stick
     u16 buttons;            // 0xA8: PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
     u16 pressed;            // 0xAA: the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
     u16 released;           // 0xAC: PollPadInput
     u8 pressure[0xBA - 0xAE]; // 0xAE: PollPadInput, GetPadButtonAnalog
-    u8 padBA[0xBC - 0xBA];
     PadPatternPlayer* patternPlayer; // 0xBC: InitPadRecord, UpdatePadConnection, StartPadRecordPattern
     s32 patternsEnabled;    // 0xC0: set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration
                             // pattern while it is set, StartPadRecordPattern starts one only then

@@ -932,7 +932,7 @@ void DrawSearchlight(Searchlight* self, PlacedObject* camera, Quad16* transform)
     ScaledTransform drawTransform;
     Collider* drawn;
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        BuildPlacedObjectTransform(self, transform, &drawTransform);
+        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &drawTransform);
         switch (self->state) {
         case SECURITY_DEVICE_STATE_BEGIN:
         case SECURITY_DEVICE_STATE_ALARM_BEGIN: {
