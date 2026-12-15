@@ -1540,7 +1540,7 @@ void ResetPlayerCameraZone(Player* self)
     zone->updatesInAir = 0;
     zone->limitEnabled = 0;
     zone->frameAngleStepLimit = 0;
-    zone->angleBits = 0;
+    zone->orbitAngle = 0.0f;
     SetCameraZoneForcedState(zone, CAMERA_ZONE_STATE_OFF);
 }
 

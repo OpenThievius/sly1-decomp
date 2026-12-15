@@ -2,10 +2,9 @@
 // The system instructions the libraries' C (and a few game functions) use, as inline-assembly
 // helpers. Written for this project from the game's code.
 //
-// Each helper is one __asm__ statement for an instruction or a short sequence the compiler
-// cannot emit. They are volatile: each reads or changes the processor's state (the COP0
-// registers, the interrupt enable, the order of memory operations), so the compiler must
-// neither drop nor move them. C and C++ both include it (the libraries have .c files), so the
+// Each helper is one __asm__ statement for a system instruction or a short sequence of them.
+// Each reads or changes the processor's state (the COP0 registers, the interrupt enable, the
+// order of memory operations). C and C++ both include it (the libraries have .c files), so the
 // helpers are plain static inline functions.
 #ifndef SYSTEM_H
 #define SYSTEM_H
@@ -57,8 +56,8 @@ static __inline__ void SetTlbWired(u32 n)
 }
 
 // li $3, -0x2F; syscall: the kernel's call for the current thread's id from an interrupt
-// handler (the negative number is the interrupt-context form). Its result is in $v0, which the
-// caller keeps from there (WakeThreadOrQueueWake copies it with daddu), so the value is bound to $2.
+// handler (the negative number is the interrupt-context form). Its result is the thread id
+// (WakeThreadOrQueueWake).
 // The other of the two one-function system sequences (see SetTlbWired).
 static __inline__ s32 CurrentThreadIdFromInterrupt(void)
 {

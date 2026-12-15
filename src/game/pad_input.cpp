@@ -389,10 +389,10 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
         RequestPadPattern(self->patternPlayer, self->port, self->slot);
     }
     if (newMode == PAD_MODE_READY) {
-        self->lastReadTimeBits = 0;
+        self->lastReadTime = 0.0f;
         self->secondStickActive = 0;
         self->stickActive = 0;
-        self->buttonsSigned = 0;
+        self->buttons = 0;
         for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
             self->secondStickRanges[i].lo = -STICK_START_REACH;
             self->stickRanges[i].lo = -STICK_START_REACH;

@@ -100,8 +100,7 @@ struct Turret; // below
 // one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when
 // no collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
 // (include/shapes.h); those at 0x20 and 0x50 are plain. SpawnSurfaceContactEffects
-// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles; one of the two is a union's member
-// (0x44 is kept).
+// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles.
 struct EffectSpawnData {
     Quadratic16 speed;      // 0x00: x and y the range of each spawn's speed, z the flatten of its velocity's z
                             // (SpawnPlacement::speed, flatten)
@@ -585,7 +584,7 @@ struct Player : TurningCollider {
     PlacedObject* cane;     // 0x23D0: the cane (link 0x16F): the trail follows it, the tip hangs from it
     PlacedObject* caneTip;  // 0x23D4: its tip (link 0x170): what reaches a hook and picks an attack's side
     PlacedObject* climbCane; // 0x23D8: the cane on a climbable (link 0x173), swapped in for PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE [inference]
-    s32 f23DC;              // 0x23DC
+    s32 hurtExitMark;       // 0x23DC: set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState); never read
     Vec4 climbHandPoint;    // 0x23E0: armPartA's point in pathIdleAnim, in the player's frame, x averaged with climbFootPoint's and y zeroed (CreatePlayerClimbBlend): where the player holds the path
     Vec4 climbFootPoint;    // 0x23F0: footB's point in the same, likewise
     Vec4 pathPoseOffset;    // 0x2400: the hand point's gap from the climbable on grabbing (SetPlayerState), eased to zero each frame (ControlPlayerClimbing) so that the grab closes smoothly; PinPlayerToClimbable and AddPlayerObjectContacts add it
@@ -605,7 +604,7 @@ struct Player : TurningCollider {
     ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water): Sly's ringed tail, the chain links the levels hang under Sly (the developers name his tail's code as the fire slugs' and the van's raccoon tail's, the two other users of chain links)
     ChainLink* secondChain; // 0x2494: link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // 0x2498: set by a jump, cleared by the double jump and the air moves
-    f32 f249C;              // 0x249C
+    f32 airEntryMark;       // 0x249C: set to F32_MAX on entering PLAYER_STATE_AIR (SetPlayerState); never read
     Collider* ledgeCollider; // 0x24A0: the collider whose ledge the player holds
     u8 pad24A4[0x24B0 - 0x24A4];
     u8 ledgeLocalPoint[0x10]; // 0x24B0: filled by TransformPointBetweenFrames (PrunePlayerContacts)

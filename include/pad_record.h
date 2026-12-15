@@ -79,10 +79,7 @@ struct PadRecord {
     s32 connectionMode;     // 0x14: PadConnectionMode; PAD_MODE_SEARCHING while no usable pad is set up, which HandleHideoutCaptionInput, HandleMovieSelectorInput, UpdateElementStack and HandleWarpMenuInput test; StartPadRecordPattern
     s32 connectionStep;     // 0x18: PadConnectionStep; PollPadInput, StartPadRecordPattern, GetPadButtonAnalog
     f32 connectionChangeTime; // 0x1C: the elapsed time of the last change of mode or step (SetPadConnectionState; UpdatePadConnection's two-second limit)
-    union {
-        s32 lastReadTimeBits; // 0x20: the same, cleared as an integer when the pad becomes ready (SetPadConnectionState)
-        f32 lastReadTime;   // 0x20: the elapsed time of the last read that worked (PollPadInput); 0 until then, which keeps the sticks centered (ReadAnalogStick)
-    };
+    f32 lastReadTime;       // 0x20: the elapsed time of the last read that worked (PollPadInput); 0 until then, which keeps the sticks centered (ReadAnalogStick)
     f32 lastActiveTime;     // 0x24: the elapsed time of the last read with a button down or a stick pushed (PollPadInput)
     s32 stepX;              // 0x28: ResetPadStepRepeat
     s32 stepY;              // 0x2C: ResetPadStepRepeat, GetPadVerticalStep
@@ -106,10 +103,7 @@ struct PadRecord {
     u8 pad82[0x84 - 0x82];
     s32 secondStickActive;  // 0x84: the same for the right stick
     ValueRange secondStickRanges[4]; // 0x88: the same for the right stick
-    union {
-        s16 buttonsSigned;  // 0xA8: the same, cleared as a signed half when the pad becomes ready (SetPadConnectionState)
-        u16 buttons;        // 0xA8: PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
-    };
+    u16 buttons;            // 0xA8: PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
     u16 pressed;            // 0xAA: the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
     u16 released;           // 0xAC: PollPadInput
     u8 pressure[0xBA - 0xAE]; // 0xAE: PollPadInput, GetPadButtonAnalog

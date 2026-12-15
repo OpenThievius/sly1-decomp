@@ -46,7 +46,7 @@ struct __attribute__((aligned(16))) FollowCameraSettings {
     f32 distance;           // 0x00: how far along the rail each side's camera is from the rail
                             // angle (side 1 ahead, side 2 behind); its magnitude is the camera's
                             // distance when it turns freely without a rail
-    u8 d4[0xC];
+    u8 pad4[0xC];
     f32 orbitPoly[12];      // 0x10: the orbit's polynomial rows, one of four floats per coordinate
                             // (PlaceFollowCameraOnRail); orbitPoly[8], the z row's constant term, is
                             // also the free camera's height without a rail
@@ -57,15 +57,15 @@ struct __attribute__((aligned(16))) FollowCameraSettings {
                             // for the look point (BlendFollowCameraLookPoint)
     f32 turnRate;           // 0x64: the free turn's scale while the placement allows it
     f32 followSpeed;        // 0x68: scales how fast the camera drifts toward a side
-    u8 d6C[0x4];
+    u8 pad6C[0x4];
     f32 lookScaleX;         // 0x70: the look point's offset along the rail frame's x, y and z, as a
     f32 lookScaleY;         // 0x74  scale of the target's frame coordinates (BlendFollowCameraLookPoint's
     f32 lookScaleZ;         // 0x78  linear terms); SetCameraZoneLookScale sets x and y to a value
                             // and z to 1
-    u8 d7C[0x4];
+    u8 pad7C[0x4];
     f32 springStiffness;    // 0x80: the distance and height springs' stiffness and damping, times
     f32 springDamping;      // 0x84  the camera's (g_cameraAimSpringStiffness, ...Damping)
-    u8 d88[0x8];
+    u8 pad88[0x8];
 };
 
 typedef char check_FollowCameraSettings[sizeof(FollowCameraSettings) == 0x90 ? 1 : -1];
@@ -98,10 +98,7 @@ struct CameraZone : PlacedObject {
     s32 onOffState;         // 0x394: the current state (CameraZoneState)
     s32 forcedState;        // 0x398: -1 at construction
     f32 stateChangeTime;    // 0x39C: the game time of the last state change
-    union {
-        s32 angleBits;      // 0x3A0: the same, cleared as an integer (ResetPlayerCameraZone)
-        f32 orbitAngle;     // 0x3A0: the angle round the object the camera is at (UpdateCameraZoneRailPosition)
-    };
+    f32 orbitAngle;         // 0x3A0: the angle round the object the camera is at (UpdateCameraZoneRailPosition)
     u8 pad3A4[0x3B0 - 0x3A4];
     Mat3 fixedFrame;        // 0x3B0: the fixed camera frame a stream without a list gives
     Vec4 frameOrigin;       // 0x3E0: and its origin

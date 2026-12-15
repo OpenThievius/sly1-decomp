@@ -147,7 +147,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub);
 void ApplyPlayerAttackHits(Player* self);
 void RunPlayerQueuedActivations(Player* self);
 
-// size: pointer, word accesses only
 Player* g_player = NULL;
 f32 g_airSteerSpeed = 455.0f;
 f32 g_jumpKind3AirSteerScale = 0.699999988f;
@@ -416,7 +415,6 @@ f32 g_leapSoundPitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
 f32 g_knockedTurnCurve[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
 f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
-// read as a scalar (SetPlayerState), so a word
 s32 g_freezeShockedAnimation = 0;
 
 // The player's init method (class 0x07), run when the object is created, after the turning
@@ -726,7 +724,7 @@ void StepPlayer(Player* self, f32 dt)
             // Rolling: spin about the axis across the heading (a quarter turn from it) at the
             // rate that rolls the ball at the speed the stick asks for.
             ComputePolarOffset((Vec3*)&frame.r[0], self->heading + HALF_PI, self->stickLevel * g_rollSpeed / self->sphereRadius, 0.0f);
-            u8* gainTable = (u8*)g_rollSpinGain;
+            f32* gainTable = g_rollSpinGain;
             StoreFloatAsQuadword((u128*)&levelWord, self->stickLevel);
             level = levelWord;
             CopyQuadword((u128*)&gain, gainTable);
@@ -3385,7 +3383,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Out of a hurt: the tail chains hang normally again, pickups can be reached, and the pulse fades.
         case PLAYER_STATE_HURT:
-            self->f23DC = -1;
+            self->hurtExitMark = -1;
             if (self->tailChain != NULL) {
                 self->tailChain->gravity = g_zeroVector;
             }
@@ -3555,7 +3553,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->landHard = -1;
             self->canDoubleJump = 0;
-            self->f249C = F32_MAX;
+            self->airEntryMark = F32_MAX;
             break;
         // Onto a hook: the swing blend at its middle, the arm and cane held on the hook, facing
         // the way the hook allows (or the stick picks), and a link to whatever moves the hook.

@@ -113,7 +113,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
             for (s32 i = 0; i < CHICKEN_FLEE_HEADINGS; i++) {
                 SetSinCosPair(angle, &dir);
                 f32 score = 0.0f;
-                Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(*(Vec4*)&dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
+                Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
                 // A wall within the first three quarters of the probe costs up to 4, the closer the more
                 if (self->pathGraph != NULL) {
                     ColliderSpan spans[8];

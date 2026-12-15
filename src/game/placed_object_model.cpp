@@ -527,7 +527,7 @@ void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 v
     u32 buf[4];
     s32 i;
     Vec3* out;
-    s32 off = 0x2B;
+    s32 unpackOffset = 0x2B;
 
     ReserveVifUnpack(pkt, 0xD, 2, 0x16, NULL, (u8**)&hdr->unpack);
     FillMemory(hdr->unpack, 0, 0x10);
@@ -558,27 +558,27 @@ void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 v
     CopyWordsToWriter(pkt, 0xC, 2, (u32*)gif.begin, 0x23);
     CopyWordsToWriter(pkt, 0xC, 2, (u32*)(gif.begin + 0x40), 0x27);
 
-    hdr->unpack[0] = off;
-    off += vertexCount;
-    hdr->unpack[1] = off;
+    hdr->unpack[0] = unpackOffset;
+    unpackOffset += vertexCount;
+    hdr->unpack[1] = unpackOffset;
     CopyWordsToWriter(pkt, 8, vertexCount, (u32*)vecs, hdr->unpack[0]);
     if (hdr->nbones > 0)
     {
-        hdr->unpack[4] = off;
-        off += hdr->nbones * 4;
-        hdr->unpack[5] = off;
+        hdr->unpack[4] = unpackOffset;
+        unpackOffset += hdr->nbones * 4;
+        hdr->unpack[5] = unpackOffset;
         ClearQuad(buf);
-        off += vertexCount;
+        unpackOffset += vertexCount;
         WriteVifStrow(pkt, buf);
         WriteVifStmask(pkt, g_outlineStmasks[hdr->nbones]);
         CopyWordsToWriter(pkt, g_outlineWeightFormats[hdr->nbones], vertexCount, (u32*)data, hdr->unpack[5]);
         WriteVifStmask(pkt, 0);
     }
-    s32 end = off + extra;
+    s32 end = unpackOffset + extra;
     if (self->weightCount != 0)
     {
-        hdr->unpack[5] = off;
-        hdr->unpack[6] = self->weightCount + off;
+        hdr->unpack[5] = unpackOffset;
+        hdr->unpack[6] = self->weightCount + unpackOffset;
         for (i = 0; i < self->weightCount; i++)
         {
             CopyWordsToWriter(pkt, 0, 1, (u32*)&i, 0x1D);
@@ -595,7 +595,7 @@ void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 v
             WriteVifFlushE(pkt);
         }
     }
-    hdr->unpack[2] = off;
+    hdr->unpack[2] = unpackOffset;
     hdr->unpack[3] = end;
     CopyWordsToWriter(pkt, 0xE, extra, (u32*)extraData, hdr->unpack[2]);
     WriteOutlineMscal(mode, pkt);
@@ -1128,7 +1128,7 @@ void StartAttachments(AttachmentCopy* self, PlacedObject* ctx)
         if (animator != NULL) {
             animator->methods->bind(animator);
         }
-        BuildAttachmentDmaChain(self, part, (u8*)self->poses + i * 0x28, ctx);
+        BuildAttachmentDmaChain(self, part, &self->poses[i], ctx);
     }
     for (ModelLink* link = self->head; link != NULL; link = link->next) {
         void* oscillator = FindFirstObjectById(ctx->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->id, ctx);
@@ -1207,7 +1207,7 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
     }
     *tail = NULL;
     for (i = 0; i < self->count; i++) {
-        CopyAttachmentPart(self, &self->parts[i], (u8*)self->poses + i * 0x28);
+        CopyAttachmentPart(self, &self->parts[i], &self->poses[i]);
     }
     CollectNonNullRefs(self);
 }
@@ -1247,7 +1247,7 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
     }
     for (s32 i = 0; i < part->nstrips; i++) {
         ModelStrip* strip = &part->strips[i];
-        u8* packets = (u8*)record->strips + i * 0x30;
+        MeshRangeCache* packets = &record->strips[i];
         // Each of the strip's three packets is copied; the strips queued into the old packet are
         // queued again (once) into the copy, against the mesh strip their source lies in, and the
         // attachment streams' pointers follow.
@@ -1296,7 +1296,7 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
                 }
             }
         }
-        BuildPartVifPackets(part, strip, (MeshRangeCache*)packets);
+        BuildPartVifPackets(part, strip, packets);
     }
 }
 
