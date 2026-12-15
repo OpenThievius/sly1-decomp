@@ -42,7 +42,7 @@ struct PlacedObject;    // placed_object.h
 struct BaseObject;
 struct SprintHourglass; // pickup.h
 
-struct Font;        // the font (include/font.h): a game object with a GCC vtable at +0x4C
+struct Font;        // the font (include/font.h): a game object with a vtable at +0x4C
 struct FrameStyle;  // a text frame's style (include/font_frame.h)
 struct WarpPage;    // a warp page, class 0x67 (include/warp_page.h)
 struct PadRecord;   // the pad's state (include/pad_record.h)

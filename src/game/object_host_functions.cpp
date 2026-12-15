@@ -460,7 +460,7 @@ ScriptValue StartScriptSoundWithParams(PlacedObject* obj, s32 count, ScriptValue
 {
     ScriptValue result;
     Kinds5 kinds;
-    U64P pair;
+    ValueRange pair;
     s32 soundId;
     f32 outerRange, innerRange, baseVolume;
     kinds = g_startScriptSoundWithParamsArgKinds.kinds;
@@ -3339,7 +3339,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SendScriptMemberGroupTwoVectorMessage; p->putter = 6; p++;
     // Lights.
     p->type = ARG_WORD | 0x1A; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(Light, mode); p->putter = (sptr)SetLightKind; p->offset = (sptr)SetLightKind; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, color); p->putter = (sptr)SetLightColor; p->offset = offsetof(Light, color); p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, hsv); p->putter = (sptr)SetLightColor; p->offset = offsetof(Light, hsv); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, secondLevel); p->putter = (sptr)SetLightSecondLevel; p->offset = offsetof(Light, secondLevel); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, thirdLevel); p->putter = (sptr)SetLightThirdLevel; p->offset = offsetof(Light, thirdLevel); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FIELD; p->getter = offsetof(Light, firstAngle); p->putter = (sptr)SetLightFirstAngle; p->offset = offsetof(Light, firstAngle); p++;

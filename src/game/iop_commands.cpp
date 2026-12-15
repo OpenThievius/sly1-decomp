@@ -692,7 +692,7 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
         PollIopCommands();
         SyncDataCache(0);
     }
-    ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
+    ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
     while (IsRemoteCallPending(&g_iopCommandRpc)) {
         PRINT_IOP_DEBUG(g_rpcCollisionMessage);
         PollIopCommands();
@@ -721,7 +721,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 
     // Nothing in flight and nothing to carry: send it alone at once.
     if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == NULL && len == 0 && callback == NULL) {
-        ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
+        ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
         while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
             PRINT_IOP_DEBUG(g_rpcCollisionMessage);
             PollIopCommands();

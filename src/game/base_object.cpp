@@ -222,7 +222,7 @@ s32 IsObjectAttached(BaseObject* self)
         } else {
             // The world's root list (World::rootObjects).
             list = node->world;
-            list = (u8*)list + offsetof(World, rootObjects);
+            list = &((World*)list)->rootObjects;
         }
         if (IsInList((ObjectList*)list, node) == 0) {
             return 0;
@@ -403,7 +403,7 @@ void GetObjectAliasId(BaseObject* self, s32* aliasId)
 // The list arrives as QueuedCall's third word (thirdArg, a 32-bit word on the PS2, where RunQueuedCalls
 // passes it on unchanged): TriggerScriptEvent queues the call with the list's address in that word
 // (or 0), so the word is a pointer here. AppendQueuedCall takes its words as s32 because the other
-// queued calls (all but this one) pass plain integers; on a 64-bit build the word is a hazard.
+// queued calls (all but this one) pass plain integers.
 void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
 {
     ScriptValue handler;
@@ -506,7 +506,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
     ScriptValue handler;
-    s32 listWord;
+    s32 list;
 
     if (self->scriptScope == NULL || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
@@ -515,11 +515,11 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     if (SuppressScriptEvent(self, event, argCount, args) == 0) {
         if (argCount != 0) {
             handler = BuildScriptListFromValues(argCount, (s32*)g_classPropertyLists.scriptEventArgKinds + g_scriptEventArgKindOffsets[event], (sptr*)args);
-            listWord = (s32)handler.p;
+            list = (s32)handler.p;
         } else {
-            listWord = 0;
+            list = 0;
         }
-        AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, listWord);
+        AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, list);
     }
 }
 
@@ -592,8 +592,8 @@ void InitLight(Light* self)
 {
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->mode = 0;
-    self->direction = *(const Quad16*)&g_unitZVector;
-    self->upVector = *(const Quad16*)&g_unitYVector;
+    self->direction = g_unitZVector;
+    self->upVector = g_unitYVector;
     self->rangeMin = 200.0f;
     self->rangeMax = 2000.0f;
     self->secondAngle = 240.0f;
@@ -750,7 +750,7 @@ void RefreshLightShape(Light* self)
     // Mode 0 [inference: a directional light]: its direction.
     case LIGHT_KIND_DIRECTIONAL: {
         Vec4 dir;
-        TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->direction, &dir);
+        TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
         CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x19);
         WriteVifMscal(&writer, g_coneProgramMode0);
         break;
@@ -770,9 +770,9 @@ void RefreshLightShape(Light* self)
     case LIGHT_KIND_SPOT_ROUND: {
         Vec4 dir;
         Vec4 up;
-        TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->direction, &dir);
+        TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(-1.0f));
-        TransformDirectionBetweenFrames(self, NULL, (Vec4*)&self->upVector, &up);
+        TransformDirectionBetweenFrames(self, NULL, &self->upVector, &up);
         BuildBasisFromXAndZHint(&dir, &up, &self->basis);
         BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
         Vec4& far = self->planes[4];
@@ -828,10 +828,10 @@ void SetLightKind(Light* self, s32 mode)
     UpdateLightBounds(self);
 }
 
-// Stores the color (a Quad16 in HSV) and rebuilds the shape.
-void SetLightColor(Light* self, Quad16* src)
+// Stores the color (in HSV) and rebuilds the shape.
+void SetLightColor(Light* self, Vec4* src)
 {
-    *(Quad16*)self->color = *src;
+    self->hsv = *src;
     RefreshLightShape(self);
 }
 
@@ -872,7 +872,7 @@ void SetLightThirdAngle(Light* self, f32 angle)
 
 // Stores the direction as given and its negated unit vector (the Z axis when it is too short),
 // then rebuilds the shape and bounds.
-void SetLightDirection(Light* self, Quad16* dir)
+void SetLightDirection(Light* self, Vec4* dir)
 {
     self->givenDirection = *dir;
     u128 dirQ = Vu0::Q(*dir);
@@ -882,7 +882,7 @@ void SetLightDirection(Light* self, Quad16* dir)
         Vu0::Q(invNegLen) = Vu0::FromFloat(-1.0f / len);
         Vu0::Q(self->direction) = Vu0::MulX(dirQ, Vu0::Q(invNegLen));
     } else {
-        self->direction = *(const Quad16*)&g_unitZVector;
+        self->direction = g_unitZVector;
     }
     RefreshLightShape(self);
     UpdateLightBounds(self);
@@ -923,7 +923,7 @@ void SetLightInnerAngle(Light* self, f32 angle)
 }
 
 // Stores the up vector (the spot's roll) and rebuilds the shape and bounds.
-void SetLightUpVector(Light* self, Quad16* src)
+void SetLightUpVector(Light* self, Vec4* src)
 {
     self->upVector = *src;
     RefreshLightShape(self);
@@ -998,13 +998,13 @@ void GetLightSecondLevel(Light* self, f32* level)
 // Takes a color as RGB (0..255), converts it to HSV and sets it as the light's color.
 void SetLightColorRgb(Light* self, ColorQuad* rgb)
 {
-    Quad16 hsv;
-    ConvertRgb255ToHsv255(rgb, (f32*)&hsv);
+    Vec4 hsv;
+    ConvertRgb255ToHsv255(rgb, &hsv.x);
     SetLightColor(self, &hsv);
 }
 
 // Writes the light's color, stored as HSV, into out as RGB (0..255).
-void GetLightColorRgb(u8* self, f32* rgb)
+void GetLightColorRgb(Light* self, f32* rgb)
 {
-    ConvertHsv255ToRgb255((ColorQuad*)&((Light*)self)->hsv, rgb);
+    ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, rgb);
 }

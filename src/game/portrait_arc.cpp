@@ -176,7 +176,7 @@ void CreateArcLight(PortraitArc* self)
     SetupScreenElementText(self);
     self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, 0x201, -1);
     SetLightKind(self->light, 1);
-    SetLightColor(self->light, (Quad16*)&g_lightColor);
+    SetLightColor(self->light, &g_lightColor);
     SetLightFirstAngle(self->light, g_lightFirstAngle);
     SetLightSecondLevel(self->light, g_lightSecondLevel);
     SetLightSecondAngle(self->light, g_lightSecondAngle);

@@ -977,7 +977,7 @@ void DrawDroppingEffect(Effect* self, void* camera)
         f32 lifeFraction = (g_gameTime - self->start) / self->life;
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
-        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT], (PlacedObject*)camera, &self->prevPos, &self->pos, 0.1f, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT], (Camera*)camera, &self->prevPos, &self->pos, 0.1f, alpha);
     }
 }
 
@@ -1029,7 +1029,7 @@ void DrawStreakEffect(Effect* self, PlacedObject* camera)
     if (alpha <= 0.0f || width <= 0.0f) {
         RemoveEffect(self);
     } else {
-        DrawBeamBetweenPoints((PlacedObject*)self->object, camera, &tail, &self->pos, width, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, (Camera*)camera, &tail, &self->pos, width, alpha);
     }
 }
 
@@ -1246,7 +1246,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
             farEnd = &self->prevPos;
             break;
         }
-        DrawBeamBetweenPoints((PlacedObject*)self->object, (PlacedObject*)cam, &self->pos, (Vec4*)farEnd, size * 100.0f, alpha * fade);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, cam, &self->pos, (Vec4*)farEnd, size * 100.0f, alpha * fade);
         return;
     }
     RemoveEffect(self);
@@ -2147,7 +2147,7 @@ void DrawStreakedEffect(Effect* self, void* camera)
         Vu0::Q(dir) = velocity;
         Vu0::Q(dir) = Vu0::DivX(velocity, Vu0::Length(velocity));
         Vu0::Q(tail) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(100.0f));
-        DrawBeamBetweenPoints((PlacedObject*)beam, (PlacedObject*)camera, &tail, &self->pos, 10.0f, 1.0f);
+        DrawBeamBetweenPoints((PlacedObject*)beam, (Camera*)camera, &tail, &self->pos, 10.0f, 1.0f);
     } else {
         Mat3 rot;
         BuildBasisFromXAndYHint(&self->velocity, &((Camera*)camera)->forward, &rot);

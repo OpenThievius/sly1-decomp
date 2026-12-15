@@ -630,10 +630,10 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
             TransformPointBetweenFrames(self, NULL, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
         if (self->frontBeam != NULL) {
-            DrawBeamBetweenPoints(self->frontBeam, (PlacedObject*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->frontBeam, (Camera*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
         }
         if (self->rearBeam != NULL) {
-            DrawBeamBetweenPoints(self->rearBeam, (PlacedObject*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->rearBeam, (Camera*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
         }
     }
 }
@@ -1536,7 +1536,7 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
 // Gives a default light the shared color, angles and levels.
 static inline void SetDefaultLightLook(Light* light)
 {
-    SetLightColor(light, (Quad16*)&g_lightColor);
+    SetLightColor(light, &g_lightColor);
     SetLightFirstAngle(light, g_lightFirstAngle);
     SetLightSecondLevel(light, g_lightSecondLevel);
     SetLightSecondAngle(light, g_lightSecondAngle);
@@ -1555,7 +1555,7 @@ void CreateLights(World* self)
     if (g_lightMask & 1) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetDefaultLightLook(light);
-        SetLightDirection(light, (Quad16*)&g_lightDirection);
+        SetLightDirection(light, &g_lightDirection);
     }
     if (g_lightMask & 2) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
@@ -1568,7 +1568,7 @@ void CreateLights(World* self)
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetLightKind(light, 2);
         SetDefaultLightLook(light);
-        SetLightDirection(light, (Quad16*)&g_lightDirection);
+        SetLightDirection(light, &g_lightDirection);
         SetLightRange(light, (U64P*)g_lightMode2Range);
         light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
     }
@@ -1576,7 +1576,7 @@ void CreateLights(World* self)
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetLightKind(light, 3);
         SetDefaultLightLook(light);
-        SetLightDirection(light, (Quad16*)&g_lightDirection);
+        SetLightDirection(light, &g_lightDirection);
         SetLightRange(light, (U64P*)g_lightMode3Range);
         light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
     }

@@ -11,10 +11,10 @@ struct ColorQuad;
 struct Light;
 struct LinePoints;
 struct ObjectCallback;
-struct Quad16;
 struct ScriptValueNode;
 struct U64P;
 struct ValueRange;
+struct Vec4;
 struct World;
 
 void InitObject(BaseObject* self);
@@ -71,23 +71,23 @@ void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, 
 void NoteLightLightingChange(Light* self);
 void RefreshLightShape(Light* self);
 void SetLightKind(Light* self, s32 mode);
-void SetLightColor(Light* self, Quad16* src);
+void SetLightColor(Light* self, Vec4* src);
 void SetLightSecondLevel(Light* self, f32 level);
 void SetLightThirdLevel(Light* self, f32 level);
 void SetLightFirstAngle(Light* self, f32 angle);
 void SetLightSecondAngle(Light* self, f32 angle);
 void SetLightThirdAngle(Light* self, f32 angle);
-void SetLightDirection(Light* self, Quad16* dir);
+void SetLightDirection(Light* self, Vec4* dir);
 void SetLightValue(Light* self, s32 value);
 void SetLightRange(Light* self, U64P* src);
 void SetLightOuterAngle(Light* self, f32 angle);
 void SetLightInnerAngle(Light* self, f32 angle);
-void SetLightUpVector(Light* self, Quad16* src);
+void SetLightUpVector(Light* self, Vec4* src);
 void UpdateLightTangents(Light* self);
 void UpdateLightBounds(Light* self);
 void SetLightOuterLevels(Light* self, f32 level);
 void GetLightSecondLevel(Light* self, f32* level);
 void SetLightColorRgb(Light* self, ColorQuad* rgb);
-void GetLightColorRgb(u8* self, f32* rgb);
+void GetLightColorRgb(Light* self, f32* rgb);
 
 #endif

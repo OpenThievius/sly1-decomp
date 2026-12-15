@@ -66,8 +66,7 @@ struct CommandChannel {
     HandlerSlot* user;
     s32 userCount;
     s32* words;
-    s32 f20;              // 0x20: never written or read
-    s32 f24;              // 0x24: the same
+    s32 pad20[2];         // 0x20: never written or read
 };
 
 // The request InitCommandChannel sends the IOP: the header and the receive buffer's address.
@@ -239,7 +238,7 @@ void InitCommandChannel(void)
     WriteIopRegister(IOP_REGISTER_SAVED_IOP_ADDRESS, g_commandChannel.iop);
     WriteIopRegister(IOP_REGISTER_SAVED_EE_ADDRESS, (u32)&g_commandChannel);
     g_commandRequest.buffer = g_commandReceiveBuffer;
-    g_commandRequest.header.senderWord = 0;
+    g_commandRequest.header.option = 0;
     SendCommand(COMMAND_INIT_CHANNEL, &g_commandRequest, sizeof(g_commandRequest), NULL, 0, 0);
 }
 

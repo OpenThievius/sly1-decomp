@@ -529,7 +529,7 @@ void DrawLaser(Laser* self, void* camera, ScaledTransform* transform)
                 u128 end = Vu0::Q(points[k + 1]);
                 Vu0::Q(points[k + 1]) = Vu0::MulXSum(start, startWeight, end, endWeight);
             }
-            DrawBeamBetweenPoints(beamObject, (PlacedObject*)camera, &points[k], &points[k + 1], 1.0f, transform != NULL ? ((ScaledTransform*)transform)->outerFade : 1.0f);
+            DrawBeamBetweenPoints(beamObject, (Camera*)camera, &points[k], &points[k + 1], 1.0f, transform != NULL ? ((ScaledTransform*)transform)->outerFade : 1.0f);
             drawnLength += segmentLength;
             if (rampLength < drawnLength) break;
         }
@@ -989,7 +989,7 @@ void DrawSearchlight(Searchlight* self, PlacedObject* camera, Quad16* transform)
                     }
                     Vec4 tail;
                     Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(reached));
-                    DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &(g_player)->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
+                    DrawBeamBetweenPoints(self->zapBeamObject, (Camera*)camera, &tail, &(g_player)->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
                 }
                 width = SEARCHLIGHT_THINNEST;
                 scale.z = scale.y = width;

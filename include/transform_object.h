@@ -5,8 +5,7 @@
 // project from what the game's code does.
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its offset. Fields are named for what the code does with
-// them; step 6 of the roadmap may rename them.
+// pads keep every field at its offset.
 #ifndef TRANSFORM_OBJECT_H
 #define TRANSFORM_OBJECT_H
 

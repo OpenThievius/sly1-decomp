@@ -4,8 +4,7 @@
 // inlined, as trail_ribbon.cpp has it). Written for this project from what the game's code does.
 //
 // Ranges sit at Agent+0x738, in g_lateralOffsetRange, g_unitRange (the clamp of the g_currentLevel record's
-// word 0x10, assist_controller.cpp) and eight times in PadRecord (pad_record.h). placed_object.cpp copies
-// g_unitRange as one unaligned doubleword (a U64P, GetAimYawLimits and GetAimPitchLimits): that view stays the file's.
+// word 0x10, assist_controller.cpp) and eight times in PadRecord (pad_record.h).
 #ifndef VALUE_RANGE_H
 #define VALUE_RANGE_H
 

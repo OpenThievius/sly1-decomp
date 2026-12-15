@@ -144,7 +144,7 @@ void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in,
 void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
 void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* spin, Vec4* accel, Vec4* spinAccel);
-void ConvertVectorsBetweenObjectFrames(BaseObject* vec, BaseObject* motion, void* c, void* inVel, void* inSpin, s32 inAccel, s32 inSpinAccel, u8* outVel, u8* outSpin, s32 outAccel, s32 outSpinAccel);
+void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, Vec4* point, Vec4* inVel, Vec4* inSpin, Vec4* inAccel, Vec4* inSpinAccel, Vec4* outVel, Vec4* outSpin, Vec4* outAccel, Vec4* outSpinAccel);
 void SetOrientationSourceMode(PlacedObject* self, s32 value);
 void SetRotationRamp(PlacedObject* self, RampProfile* src);
 void SetGroupActivityMode(PlacedObject* self, u32 value);
@@ -224,8 +224,8 @@ struct TakeFrameLocals {
     Vec4 rotW;      // the rotation's fourth row, unset
 };
 
-// The frame of the four scaled-spring setters: the default profile, the argument as a quadword
-// (moved whole, lq/sq) and their product.
+// The working values of the four scaled-spring setters: the default profile, the argument and
+// their product.
 struct ScaledSpringFrame { SpringGains r; u128 a; u128 b; };
 
 // SetRotationDegrees' angles in radians and the rotation they make.
@@ -244,18 +244,18 @@ static inline s32 SetValueMode(Attachment* a, s32 v)
 // The color presets SetColorPreset loads by index (each record's first word is its index);
 // EnsureColorRecord starts a new record from COLOR_PRESET_NEW_RECORD.
 ColorRecord g_colorPresets[COLOR_PRESET_COUNT] = {
-    { { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42F00000, 0x433E0000, 0x42E60000, 0x00000000, 0x42F00000, 0x433E0000, 0x42700000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
-    { { 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x437F0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
-    { { 0x00000002, 0x00000000, 0x00000000, 0x00000000, 0x42F00000, 0x437F0000, 0x437F0000, 0x00000000, 0x42F00000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
-    { { 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x43700000, 0x437F0000, 0x437F0000, 0x00000000, 0x43700000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
-    { { 0x00000004, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x437F0000, 0x437F0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
-    { { 0x00000005, 0x00000000, 0x00000000, 0x00000000, 0x43960000, 0x437F0000, 0x437F0000, 0x00000000, 0x43960000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } }
+    { 0, { 0 }, { 120.0f, 190.0f, 115.0f, 0.0f }, { 120.0f, 190.0f, 60.0f, 0.0f }, 2.0f },
+    { 1, { 0 }, { 0.0f, 0.0f, 255.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 2, { 0 }, { 120.0f, 255.0f, 255.0f, 0.0f }, { 120.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 3, { 0 }, { 240.0f, 255.0f, 255.0f, 0.0f }, { 240.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 4, { 0 }, { 0.0f, 255.0f, 255.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 5, { 0 }, { 300.0f, 255.0f, 255.0f, 0.0f }, { 300.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
 };
 
-// RunAnimationEvent's stop flag and the script event's argument, side by side in the frame.
+// RunAnimationEvent's stop flag and the script event's argument.
 struct EndEventLocals { s32 stop; s32 eventArg; };
 
-// RunAnimationEvent's one scratch block in the frame, shared by the kinds: a request, a pose
+// RunAnimationEvent's scratch block, shared by the kinds: a request, a pose
 // sample's vectors, a notification (ObjectNotice) or a script event's two pointers.
 union EventScratch {
     SlotMessage req;
@@ -932,7 +932,7 @@ void StartPlacedObject(PlacedObject* self)
         }
         if (self->soundRecord != NULL) {
             SoundRecord* sound = self->soundRecord;
-            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
         }
     }
     if (self->valueCount != 0) {
@@ -1079,7 +1079,7 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
 void ClearObjectRecordValues(PlacedObject* self)
 {
     for (s32 i = 0; i < self->drawPartCount; i++) {
-        ModelPartState* state = (ModelPartState*)((u8*)self->partStates + i * sizeof(ModelPartState));
+        ModelPartState* state = &self->partStates[i];
         state->lightFrame = -1;
     }
 }
@@ -1161,7 +1161,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     if (self->rangeRecord != NULL) {
         SetRangeRecordPosition(self->rangeRecord, &self->worldPos);
         // A directed range record (its anim record's kind 3) faces along -z and takes the y axis
-        if (self->rangeRecord->link != NULL && *(u8*)self->rangeRecord->link == 3) {
+        if (self->rangeRecord->link != NULL && self->rangeRecord->link->kind == ANIM_RECORD_BRIGHTENED) {
             Vec4 dir;
             Vu0::Q(dir) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-1.0f));
             SetRangeRecordDirection(self->rangeRecord, &dir);
@@ -1374,11 +1374,8 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* sr
 // PlacedObject's transform method, the base draw: the culling by the camera's planes and the
 // distance fades (into the transform's outerFade and innerFade), the world node's level, the parent's
 // unscaling, the attachment's matrix, the draw method, then each child drawn with its transform.
-// The child's matrix is MultiplyMatrices by value, nested
-// where the child is relative to its parent.
-//
-// The offset from the camera is in two variables, offset and its copy q; the two assignments to q
-// marked DEAD below recompute the offset from the rebuilt transform and are never read.
+// A child that follows the frame is placed through the inverse of its parent's world transform.
+// After each fade q, the offset from the camera, is taken again from the rebuilt transform.
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
@@ -1438,8 +1435,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
             xf = &faded;
             faded.outerFade *= fade;
-            // DEAD: not read (see above).
-            q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(cam->position));
+            q = Vu0::Sub(Vu0::Q(xf->q[3]), Vu0::Q(cam->position));
         }
         if (self->fadeDistanceNear < self->fadeDistanceFar) {
             if (ComputeCameraDistanceFade(cam, offset, &fade, self->boundRadius, self->fadeDistanceNear) == 0) {
@@ -1449,8 +1445,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
                 xf = &faded;
                 faded.innerFade *= fade;
-                // DEAD: not read (see above).
-                q = Vu0::Sub(Vu0::Q(*(Vec4*)&xf->q[3]), Vu0::Q(cam->position));
+                    q = Vu0::Sub(Vu0::Q(xf->q[3]), Vu0::Q(cam->position));
             }
         }
     }
@@ -1706,14 +1701,14 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
 // Draws a flat beam (the object's model) from one point to another: a basis whose long axis is the
 // span scaled by 0.01 and whose width axis, scaled by width, lies across the line of sight from the
 // viewer; queued with the fade. Nothing is drawn when the span lies along the line of sight.
-void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* viewer, Vec4* from, Vec4* to, f32 width, f32 fade)
+void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4* to, f32 width, f32 fade)
 {
     Mat3 basis;
     Vec4 toStart;
     ScaledTransform out;
     const Vec4* fallback = &g_zeroVector;
     Vu0::Q(basis.r[2]) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
-    Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(*(Vec4*)&viewer->activeRootLink));
+    Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(viewer->position));
     u128 side = Vu0::Cross(Vu0::Q(toStart), Vu0::Q(basis.r[2]));
     Vu0::Q(basis.r[1]) = side;
     u128 len = Vu0::Length(side);
@@ -1940,10 +1935,10 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         InsertAttachment(self, self->ownValueAttachment);
     }
     if (src->rangeRecord) {
-        u8* record = (u8*)TakePoolSlot(&self->world->rangeRecordPool);
+        RangeRecord* record = (RangeRecord*)TakePoolSlot(&self->world->rangeRecordPool);
         CopyMemory(record, src->rangeRecord, sizeof(RangeRecord));
-        ClearListLinks((ListLink*)&((RangeRecord*)record)->next);
-        self->rangeRecord = (RangeRecord*)record;
+        ClearListLinks((ListLink*)&record->next);
+        self->rangeRecord = record;
         AppendToList(&self->world->rangeRecords, record);
     }
     if (src->soundRecord) {
@@ -1973,7 +1968,7 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
         if (sound != NULL) {
             if (g_gameClock.time != 0.0f) {
                 if (sound->sound == NULL) {
-                    StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
+                    StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
                 }
             }
         }
@@ -2079,7 +2074,7 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     TakeFrameLocals frame;
     TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &other->worldPos, &frame.pos);
     TransformRotationBetweenFrames(NULL, (PlacedObject*)self->parent, &other->worldRot, &frame.rot);
-    ConvertVectorsBetweenObjectFrames(other->parent, self->parent, &other->worldPos, &other->velocity, &other->angularVelocity, 0, 0, (u8*)&frame.vel, (u8*)&frame.spin, 0, 0);
+    ConvertVectorsBetweenObjectFrames(other->parent, self->parent, &other->worldPos, &other->velocity, &other->angularVelocity, NULL, NULL, &frame.vel, &frame.spin, NULL, NULL);
     self->desc02()->setPosition(self, &frame.pos);
     self->desc02()->setRotation(self, &frame.rot);
     self->desc02()->setVelocity(self, &frame.vel);
@@ -2422,68 +2417,68 @@ void ReleaseAnimationDrivenAttachments(Player* self)
 // their common ancestor: each given vector (velocity, spin, acceleration, spin acceleration) is
 // rotated into the ancestor, from's own motion at point is added, to's motion there is taken
 // away, and the result is rotated into to. A null vector is skipped. CopyPlacedObjectFrame uses
-// it for the velocity and the spin. The parameter types are those the callers' declarations need.
-void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, void* point, void* inVel, void* inSpin, s32 inAccel, s32 inSpinAccel, u8* outVel, u8* outSpin, s32 outAccel, s32 outSpinAccel)
+// it for the velocity and the spin.
+void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, Vec4* point, Vec4* inVel, Vec4* inSpin, Vec4* inAccel, Vec4* inSpinAccel, Vec4* outVel, Vec4* outSpin, Vec4* outAccel, Vec4* outSpinAccel)
 {
     Vec4 vec[4];
     Vec4 motion[4];
     BaseObject* root = FindCommonAncestor(from, to);
     // Each vector into the common ancestor's frame
     if (inVel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, (Vec4*)inVel, &vec[0]);
+        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inVel, &vec[0]);
     }
     if (inSpin != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, (Vec4*)inSpin, &vec[1]);
+        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inSpin, &vec[1]);
     }
-    if (inAccel != 0) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, (Vec4*)inAccel, &vec[2]);
+    if (inAccel != NULL) {
+        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inAccel, &vec[2]);
     }
-    if (inSpinAccel != 0) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, (Vec4*)inSpinAccel, &vec[3]);
+    if (inSpinAccel != NULL) {
+        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inSpinAccel, &vec[3]);
     }
     // Plus from's motion at the point, less to's
     if (from != NULL) {
-        ComputeObjectMotionInFrame((PlacedObject*)from, (PlacedObject*)root, (Vec4*)point, inVel != NULL ? &motion[0] : NULL, inSpin != NULL ? &motion[1] : NULL, inAccel != 0 ? &motion[2] : NULL, inSpinAccel != 0 ? &motion[3] : NULL);
+        ComputeObjectMotionInFrame((PlacedObject*)from, (PlacedObject*)root, point, inVel != NULL ? &motion[0] : NULL, inSpin != NULL ? &motion[1] : NULL, inAccel != NULL ? &motion[2] : NULL, inSpinAccel != NULL ? &motion[3] : NULL);
         if (inVel != NULL) {
             Vu0::Q(vec[0]) = Vu0::Add(Vu0::Q(vec[0]), Vu0::Q(motion[0]));
         }
         if (inSpin != NULL) {
             Vu0::Q(vec[1]) = Vu0::Add(Vu0::Q(vec[1]), Vu0::Q(motion[1]));
         }
-        if (inAccel != 0) {
+        if (inAccel != NULL) {
             Vu0::Q(vec[2]) = Vu0::Add(Vu0::Q(vec[2]), Vu0::Q(motion[2]));
         }
-        if (inSpinAccel != 0) {
+        if (inSpinAccel != NULL) {
             Vu0::Q(vec[3]) = Vu0::Add(Vu0::Q(vec[3]), Vu0::Q(motion[3]));
         }
     }
     if (to != NULL) {
-        ComputeObjectMotionInFrame((PlacedObject*)to, (PlacedObject*)root, (Vec4*)point, outVel != NULL ? &motion[0] : NULL, outSpin != NULL ? &motion[1] : NULL, outAccel != 0 ? &motion[2] : NULL, outSpinAccel != 0 ? &motion[3] : NULL);
+        ComputeObjectMotionInFrame((PlacedObject*)to, (PlacedObject*)root, point, outVel != NULL ? &motion[0] : NULL, outSpin != NULL ? &motion[1] : NULL, outAccel != NULL ? &motion[2] : NULL, outSpinAccel != NULL ? &motion[3] : NULL);
         if (outVel != NULL) {
             Vu0::Q(vec[0]) = Vu0::Sub(Vu0::Q(vec[0]), Vu0::Q(motion[0]));
         }
         if (outSpin != NULL) {
             Vu0::Q(vec[1]) = Vu0::Sub(Vu0::Q(vec[1]), Vu0::Q(motion[1]));
         }
-        if (outAccel != 0) {
+        if (outAccel != NULL) {
             Vu0::Q(vec[2]) = Vu0::Sub(Vu0::Q(vec[2]), Vu0::Q(motion[2]));
         }
-        if (outSpinAccel != 0) {
+        if (outSpinAccel != NULL) {
             Vu0::Q(vec[3]) = Vu0::Sub(Vu0::Q(vec[3]), Vu0::Q(motion[3]));
         }
     }
     // Then into to's frame
     if (outVel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[0], (Vec4*)outVel);
+        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[0], outVel);
     }
     if (outSpin != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[1], (Vec4*)outSpin);
+        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[1], outSpin);
     }
-    if (outAccel != 0) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[2], (Vec4*)outAccel);
+    if (outAccel != NULL) {
+        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[2], outAccel);
     }
-    if (outSpinAccel != 0) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[3], (Vec4*)outSpinAccel);
+    if (outSpinAccel != NULL) {
+        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[3], outSpinAccel);
     }
 }
 
@@ -2607,7 +2602,7 @@ Attachment* CreateTrackAttachment(BaseObject* item)
 void LoadPlacedObject(PlacedObject* self, void* r)
 {
     BufferedStream* stream = (BufferedStream*)r;
-    ReadBufferedRotation3(stream, (u8*)&self->rot);
+    ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     self->visibilityMaskMode = ReadBufferedU8(stream);
     self->areaCullMode = ReadBufferedU8(stream);
@@ -2666,8 +2661,8 @@ void LoadFollowRecord(PlacedObject* self, void* r)
         Mat3* second = &record->m[1];
         record->m[0] = g_identityMatrix;
         *second = g_identityMatrix;
-        if (flags & LINK_FIRST_OFFSET) ReadBufferedRotation3(stream, (u8*)&record->m[0]);
-        if (flags & LINK_SECOND_OFFSET) ReadBufferedRotation3(stream, (u8*)second);
+        if (flags & LINK_FIRST_OFFSET) ReadBufferedRotation3(stream, &record->m[0]);
+        if (flags & LINK_SECOND_OFFSET) ReadBufferedRotation3(stream, second);
         if (flags & LINK_FOLLOWS_FRAME) {
             s32 id = ReadBufferedS16(stream);
             if (id != -1) {
@@ -3446,16 +3441,16 @@ void GetAimYawCurve(PlacedObject* self, Quad16* out)
 }
 
 // Stores the aim attachment's yaw limits (creating the attachment if needed).
-void SetAimYawLimits(PlacedObject* self, U64P* src)
+void SetAimYawLimits(PlacedObject* self, ValueRange* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->yaw.limitPair = *src;
+    self->aimAttachment->yaw.limits = *src;
 }
 
 // Gives the aim attachment's yaw limits, or the default unit range when the object has none.
-void GetAimYawLimits(PlacedObject* self, U64P* out)
+void GetAimYawLimits(PlacedObject* self, ValueRange* out)
 {
-    U64P* src = self->aimAttachment != NULL ? &self->aimAttachment->yaw.limitPair : (U64P*)&g_unitRange;
+    ValueRange* src = self->aimAttachment != NULL ? &self->aimAttachment->yaw.limits : &g_unitRange;
     *out = *src;
 }
 
@@ -3474,16 +3469,16 @@ void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 }
 
 // Stores the aim attachment's pitch limits (creating the attachment if needed).
-void SetAimPitchLimits(PlacedObject* self, U64P* src)
+void SetAimPitchLimits(PlacedObject* self, ValueRange* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->pitch.limitPair = *src;
+    self->aimAttachment->pitch.limits = *src;
 }
 
 // Gives the aim attachment's pitch limits, or the default unit range when the object has none.
-void GetAimPitchLimits(PlacedObject* self, U64P* out)
+void GetAimPitchLimits(PlacedObject* self, ValueRange* out)
 {
-    U64P* src = self->aimAttachment != NULL ? &self->aimAttachment->pitch.limitPair : (U64P*)&g_unitRange;
+    ValueRange* src = self->aimAttachment != NULL ? &self->aimAttachment->pitch.limits : &g_unitRange;
     *out = *src;
 }
 
@@ -3648,7 +3643,7 @@ void RestartSoundWithId(PlacedObject* self, s32 soundId)
     StopSoundRecord(self->soundRecord->sound, 0);
     self->soundRecord->soundId = soundId;
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, NULL);
+    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->interval.lo, NULL);
 }
 
 // Gives the sound's id, -1 when the object has no sound record.
@@ -3678,7 +3673,7 @@ void SetSoundInnerRange(PlacedObject* self, f32 range)
 }
 
 // Stores the pair of values at 0x14 of the object's sound record (made if needed).
-void SetSoundRecordPair(PlacedObject* self, U64P* pair)
+void SetSoundRecordPair(PlacedObject* self, ValueRange* pair)
 {
     EnsureSoundRecord(self);
     self->soundRecord->interval = *pair;
@@ -3746,21 +3741,20 @@ void GetSoundStartPitch(PlacedObject* self, f32* out)
 }
 
 // Gives the pair at 0x14 of the sound record, or (-1, -1) when the object has none.
-void GetSoundRecordPair(PlacedObject* self, U64P* out)
+void GetSoundRecordPair(PlacedObject* self, ValueRange* out)
 {
     SoundRecord* record = self->soundRecord;
     if (record != NULL) {
         *out = record->interval;
     } else {
-        f32* pair = (f32*)out;
-        pair[0] = -1.0f;
-        pair[1] = -1.0f;
+        out->lo = -1.0f;
+        out->hi = -1.0f;
     }
 }
 
 // Sets the object's sound record (sound id, outer and inner range, base volume and the pair at
 // 0x14), stops any sound that is playing and starts it again with the new values.
-void StartSoundWithParams(PlacedObject* self, s32 soundId, U64P* pair, f32 outerRange, f32 innerRange, f32 volume)
+void StartSoundWithParams(PlacedObject* self, s32 soundId, ValueRange* pair, f32 outerRange, f32 innerRange, f32 volume)
 {
     EnsureSoundRecord(self);
     self->soundRecord->soundId = soundId;
@@ -3770,7 +3764,7 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, U64P* pair, f32 outer
     self->soundRecord->interval = *pair;
     StopSoundRecord(self->soundRecord->sound, 0);
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, NULL);
+    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->interval.lo, NULL);
 }
 
 // Stops the object's sound if it has a sound record.
@@ -3804,29 +3798,29 @@ void SetColorPreset(PlacedObject* self, s32 preset)
 void GetColorPreset(PlacedObject* self, s32* out) { *out = self->colorRecord ? self->colorRecord->preset : -1; }
 
 // Stores the color record's first color (made if needed).
-void SetColorRecordFirstColor(PlacedObject* self, Quad16* input)
+void SetColorRecordFirstColor(PlacedObject* self, Vec4* input)
 {
     EnsureColorRecord(self);
-    *(Quad16*)&self->colorRecord->firstColor = *input;
+    self->colorRecord->firstColor = *input;
 }
 
 // Gives the color record's first color (zero when the object has no record).
-void GetColorRecordFirstColor(PlacedObject* self, Quad16* out)
+void GetColorRecordFirstColor(PlacedObject* self, Vec4* out)
 {
-    *out = *(Quad16*)(self->colorRecord ? &self->colorRecord->firstColor : &g_zeroVector);
+    *out = *(self->colorRecord ? &self->colorRecord->firstColor : &g_zeroVector);
 }
 
 // Stores the color record's second color (made if needed).
-void SetColorRecordSecondColor(PlacedObject* self, Quad16* input)
+void SetColorRecordSecondColor(PlacedObject* self, Vec4* input)
 {
     EnsureColorRecord(self);
-    *(Quad16*)&self->colorRecord->secondColor = *input;
+    self->colorRecord->secondColor = *input;
 }
 
 // Gives the color record's second color (zero when the object has no record).
-void GetColorRecordSecondColor(PlacedObject* self, Quad16* out)
+void GetColorRecordSecondColor(PlacedObject* self, Vec4* out)
 {
-    *out = *(Quad16*)(self->colorRecord ? &self->colorRecord->secondColor : &g_zeroVector);
+    *out = *(self->colorRecord ? &self->colorRecord->secondColor : &g_zeroVector);
 }
 
 // Stores the color record's factor (made if needed).
@@ -4647,11 +4641,11 @@ s32 HasAnimationScreenFade(Animation* self)
     s32 n = self->timedCount;
     if (n > 0) {
         s32 i = 0;
-        u8* kind = (u8*)&self->timedList->kind;
+        s32* kind = &self->timedList->kind;
         do {
             i++;
-            if (*(s32*)kind == ANIM_EVENT_SCREEN_FADE) return 1;
-            kind += sizeof(AnimEvent);
+            if (*kind == ANIM_EVENT_SCREEN_FADE) return 1;
+            kind += sizeof(AnimEvent) / sizeof(*kind);
         } while (i < n);
     }
     return 0;
@@ -4877,14 +4871,14 @@ void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount
 {
     s32 found = 0;
     s32 i;
-    u8* kind;
+    s32* kind;
     // Count the object-callback events
     if (self->timedCount > 0) {
         i = self->timedCount;
-        kind = (u8*)&self->timedList->kind;
+        kind = &self->timedList->kind;
         do {
-            if (*(s32*)kind == ANIM_EVENT_OBJECT_CALLBACK) found++;
-            kind += sizeof(AnimEvent);
+            if (*kind == ANIM_EVENT_OBJECT_CALLBACK) found++;
+            kind += sizeof(AnimEvent) / sizeof(*kind);
         } while (--i != 0);
     }
     if (outCount != NULL) {

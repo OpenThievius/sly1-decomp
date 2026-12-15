@@ -9,6 +9,7 @@
 
 #include "common.h"
 #include "shapes.h"   // U64P
+#include "value_range.h"
 struct PlayingSound;    // playing_sound.h
 
 struct SoundRecord {
@@ -17,17 +18,10 @@ struct SoundRecord {
     f32 innerRange;         // 0x08
     f32 baseVolume;         // 0x0C
     f32 pitch;              // 0x10
-    union {
-        U64P interval;      // 0x14: intervalMin and intervalMax as one pair, moved with ldl/ldr
-                            // (SetSoundRecordPair, GetSoundRecordPair, StartSoundWithParams)
-        struct {
-            f32 intervalMin;  // 0x14: the low and high seconds between a repeating sound's plays
-            s32 intervalMax;  // 0x18  (StartSoundEffect's interval pair); -1.0 at set-up for none
-                              // (InitSoundParams)
-        };
-    };
-    PlayingSound* sound;    // 0x1C: the sound playing (StartSoundEffect; HandlePlacedObjectNotification,
-                            //       SetPlacedObjectFrozen)
+    ValueRange interval;    // 0x14: the low and high seconds between a repeating sound's plays
+                            // (StartSoundEffect's interval pair); a low of -1.0 at set-up for none
+                            // (InitSoundParams)
+    PlayingSound* sound;    // 0x1C: the sound playing (HandlePlacedObjectNotification, SetPlacedObjectFrozen)
     f32 startParam;         // 0x20
 };
 

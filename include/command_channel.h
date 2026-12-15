@@ -16,7 +16,7 @@ typedef struct CommandPacketHeader {
     s32 sizeCount;  // 0x00
     s32 addr;       // 0x04
     s32 cmd;        // 0x08
-    s32 senderWord; // 0x0C: a word the sender sets
+    s32 option;     // 0x0C: a value the sender sets
 } CommandPacketHeader;
 
 // A packet of one of the channel's own commands: the header, then an index and a value

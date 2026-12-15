@@ -252,7 +252,6 @@ struct AimAxis {
     Vec4 curve;             // 0x00: the quadratic's coefficients, constant first (x + t * (y + t * z))
     union {
         ValueRange limits;  // 0x10: the low and high the result is clamped to
-        U64P limitPair;     // 0x10: the same, as the setters and getters copy it (one unaligned doubleword)
         s32 limitWords[2];  // 0x10: the same, cleared as integers (ResolveFlashlightGuardObjects)
     };
     u8 pad18[0x20 - 0x18];  // 0x18

@@ -92,18 +92,14 @@ struct WorldObjectNode {
 };
 
 // The 0x40-byte color record at +0x288 (EnsureColorRecord makes it from preset
-// COLOR_PRESET_NEW_RECORD); the presets g_colorPresets are records of this shape, given as words.
+// COLOR_PRESET_NEW_RECORD); the presets g_colorPresets are records of this shape.
 struct __attribute__((aligned(16))) ColorRecord {
-    union {
-        s32 w[16];          // 0x00: the record as its presets give it
-        struct {
-            s32 preset;     // 0x00: the preset's index, -1 when none (SetColorPreset)
-            u8 pad04[0x10 - 0x04];
-            Vec4 firstColor; // 0x10: a color (SetColorRecordFirstColor)
-            Vec4 secondColor; // 0x20: a second one (SetColorRecordSecondColor)
-            f32 factor;     // 0x30: 2.0 in the presets (SetColorRecordFactor)
-        };
-    };
+    s32 preset;             // 0x00: the preset's index, -1 when none (SetColorPreset)
+    u8 pad04[0x10 - 0x04];
+    Vec4 firstColor;        // 0x10: a color (SetColorRecordFirstColor)
+    Vec4 secondColor;       // 0x20: a second one (SetColorRecordSecondColor)
+    f32 factor;             // 0x30: 2.0 in the presets (SetColorRecordFactor)
+    u8 pad34[0x40 - 0x34];
 };
 
 // The color presets (g_colorPresets, placed_object.cpp), and the one a new record starts from.

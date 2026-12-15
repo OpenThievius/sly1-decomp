@@ -212,7 +212,7 @@ extern "C" void InitRemoteCalls(s32 mode)
         return;
     }
     RemoteCallPacket* packet = (RemoteCallPacket*)g_remoteRequestPackets + 1;
-    packet->header.senderWord = 1;
+    packet->header.option = 1;
     SendCommand(REMOTE_CMD_EE_READY, packet, sizeof(packet->header), NULL, 0, 0);
     while (GetChannelWord(0) == 0) {
     }

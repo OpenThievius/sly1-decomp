@@ -50,10 +50,7 @@ struct Light : PlacedObject {
     s32 mode;               // 0x2D0: LightKind; 0 at setup
     s32 shape;              // 0x2D4: LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)
     u8 pad2D8[0x2E0 - 0x2D8];
-    union {
-        u32 color[4];       // 0x2E0: as words (SetLightColor)
-        Vec4 hsv;           // 0x2E0: hue, saturation and value, 0 to 255 (ConvertHsv255ToRgb255); the value is the first level
-    };
+    Vec4 hsv;               // 0x2E0: hue, saturation and value, 0 to 255 (SetLightColor, ConvertHsv255ToRgb255); the value is the first level
     f32 secondLevel;        // 0x2F0: paired with secondAngle
     f32 thirdLevel;         // 0x2F4: paired with 360 less thirdAngle
     f32 firstAngle;         // 0x2F8: 180.0 at setup
@@ -67,13 +64,13 @@ struct Light : PlacedObject {
                             // CompareObjectsForSort sorts the lights by; compared by the copy method
     s32 sortKey;            // 0x308: the second sort key; nonzero, its group is keyed (UploadLightVolumes)
     u8 pad30C[0x310 - 0x30C];
-    Quad16 givenDirection;  // 0x310: the direction SetLightDirection stores; direction is its negated unit vector
-    Quad16 direction;       // 0x320: the light's unit direction in its own frame, for the directional and spot kinds (RefreshLightShape); g_unitZVector at setup
+    Vec4 givenDirection;    // 0x310: the direction SetLightDirection stores; direction is its negated unit vector
+    Vec4 direction;         // 0x320: the light's unit direction in its own frame, for the directional and spot kinds (RefreshLightShape); g_unitZVector at setup
     f32 rangeMin;           // 0x330: 200.0 at setup
     f32 rangeMax;           // 0x334: 2000.0 at setup
     f32 outerAngle;         // 0x338: 60.0 at setup
     f32 innerAngle;         // 0x33C
-    Quad16 upVector;        // 0x340: the up direction RefreshLightShape takes with it; g_unitYVector at setup
+    Vec4 upVector;          // 0x340: the up direction RefreshLightShape takes with it; g_unitYVector at setup
     f32 tangentX;           // 0x350
     f32 tangentY;           // 0x354
     f32 innerRatioRoot;     // 0x358

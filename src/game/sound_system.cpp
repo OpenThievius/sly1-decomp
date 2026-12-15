@@ -265,7 +265,7 @@ void InitSoundParams(SoundRecord** self)
     (*self)->baseVolume = 1.0f;
     (*self)->pitch = 0;
     (*self)->sound = NULL;
-    (*self)->intervalMin = -1.0f;
+    (*self)->interval.lo = -1.0f;
     (*self)->startParam = 0;
 }
 
