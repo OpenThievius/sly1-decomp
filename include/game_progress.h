@@ -169,7 +169,7 @@ struct GameProgress {
 #define GAME_PROGRESS_FORMAT 0x12
 
 // A counter record (ResetCounter, IncrementCounter, ReleaseCounterRef): a word nothing reads, then
-// the count. g_sprintSpeedUpCounter is one, its count g_timerRateExponent: alarms
+// the count. g_sprintSpeedUpCounter is one, its count the exponent of the sprint timer's rate: alarms
 // add one as they start sounding and take it off when disabled (SetAlarmState, placed_object.cpp).
 struct Counter {
     u8 pad00[4];

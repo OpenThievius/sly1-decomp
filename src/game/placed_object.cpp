@@ -117,8 +117,8 @@
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
-extern u8 g_sprintSpeedUpCounter[];
+extern FlagTable g_flagTable;   // signal_repeater.cpp
+extern Counter g_sprintSpeedUpCounter; // game_progress.cpp
 extern const Fn_Table g_trackPoseSourceMethods[10];
 RangeRecord g_sharedRangeRecord __attribute__((aligned(32)));
 extern u8 g_aimSwitchPoseSourceMethods[];
@@ -241,14 +241,13 @@ static inline s32 SetValueMode(Attachment* a, s32 v)
     return o != v;
 }
 
-ColorRecord g_colorPresets[4] = {
+// The color presets SetColorPreset loads by index (each record's first word is its index);
+// EnsureColorRecord starts a new record from COLOR_PRESET_NEW_RECORD.
+ColorRecord g_colorPresets[COLOR_PRESET_COUNT] = {
     { { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x42F00000, 0x433E0000, 0x42E60000, 0x00000000, 0x42F00000, 0x433E0000, 0x42700000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
     { { 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x437F0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
     { { 0x00000002, 0x00000000, 0x00000000, 0x00000000, 0x42F00000, 0x437F0000, 0x437F0000, 0x00000000, 0x42F00000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
-    { { 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x43700000, 0x437F0000, 0x437F0000, 0x00000000, 0x43700000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } }
-};
-
-ColorRecord g_defaultColorRecord[2] = {
+    { { 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x43700000, 0x437F0000, 0x437F0000, 0x00000000, 0x43700000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
     { { 0x00000004, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x437F0000, 0x437F0000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } },
     { { 0x00000005, 0x00000000, 0x00000000, 0x00000000, 0x43960000, 0x437F0000, 0x437F0000, 0x00000000, 0x43960000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } }
 };
@@ -412,7 +411,7 @@ void ResolveAlarmObjects(Alarm* self)
 // state stops the siren, its sound level and its walker targets; each state then sends the state
 // graph's walker to its own node and tells the devices: idle sets them back to idle mode,
 // disabled shuts them down, sounding switches them to alarm mode. Sounding adds one to the count
-// at +4 of g_sprintSpeedUpCounter (g_timerRateExponent) and going from sounding straight to disabled
+// of g_sprintSpeedUpCounter and going from sounding straight to disabled
 // takes one off: the Master Thief Sprint countdown runs at 2 to that power (UpdateSprintCaption),
 // so each alarm that starts sounding doubles its speed.
 void SetAlarmState(Alarm* self, s32 state)
@@ -431,7 +430,7 @@ void SetAlarmState(Alarm* self, s32 state)
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
-            ReleaseCounterRef((Counter*)g_sprintSpeedUpCounter);
+            ReleaseCounterRef(&g_sprintSpeedUpCounter);
         }
         break;
     }
@@ -468,7 +467,7 @@ void SetAlarmState(Alarm* self, s32 state)
         SwitchAlarmDevicesToAlarm(self);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
-        IncrementCounter((Counter*)g_sprintSpeedUpCounter);
+        IncrementCounter(&g_sprintSpeedUpCounter);
         break;
     }
 }
@@ -3786,7 +3785,7 @@ void EnsureColorRecord(PlacedObject* self)
 {
     if (!self->colorRecord) {
         self->colorRecord = (ColorRecord*)AllocateFrontMemory(sizeof(ColorRecord));
-        *self->colorRecord = g_defaultColorRecord[0];
+        *self->colorRecord = g_colorPresets[COLOR_PRESET_NEW_RECORD];
         self->colorRecord->preset = -1;
     }
 }

@@ -51,10 +51,7 @@ enum SignalRepeaterStateKey {
 // The loader's link table of class 0x38, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).
 u32 g_signalRepeaterLinks[4] = { 2, 0x545, 0x5A8, 0 };
-// The one FlagTable is defined as two byte arrays, split at its point (0x210); the other files
-// declare it as FlagTable.
-u8 g_flagTable[528] = {0};
-u8 g_flagTableSaved[544] = {0};
+FlagTable g_flagTable = { { 0 } };
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a
 // huge value and no fade recorded.
@@ -182,7 +179,7 @@ s32 TestPointAgainstObjectShape(PlacedObject* self, void* point)
 void InitSignalRepeater(SignalRepeater* self)
 {
     InitCollider(self);
-    self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
+    self->flagIndex = TakeFlagTableIndex(&g_flagTable);
     self->arrivalId = -1;
     self->ordinal = self->world->signalRepeaterCount++;
     SetColliderAnchors(self, 3, NULL, 3, NULL);
@@ -271,7 +268,7 @@ void StartSignalRepeater(SignalRepeater* self)
     if (self->stateGraph != NULL) {
         self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
 
-        if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) != 0)
+        if (TestFlagTableBit(&g_flagTable, self->flagIndex) != 0)
             SetStateWalkerTarget(self->walker, SIGNAL_REPEATER_STATE_ACTIVE_BEFORE);
     }
 }
@@ -311,7 +308,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     }
     // Already active: it may activate again only after the table has changed and the player is
     // 1000 units or more from the saved point, which is then forgotten
-    FlagTable* table = (FlagTable*)g_flagTable;
+    FlagTable* table = &g_flagTable;
     if (TestFlagTableBit(table, self->flagIndex)) {
         if (table->changed == 0) {
             return;
@@ -326,7 +323,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     for (s32 i = 0; i < self->triggerCount; i++) {
         void* shape = self->triggers[i];
         if (TestPointAgainstObjectShape((PlacedObject*)shape, &player->worldPos)) {
-            GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTableSaved);
+            GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTable.point);
             ActivateSignalRepeater(self);
             break;
         }
@@ -359,11 +356,11 @@ void ActivateSignalRepeater(SignalRepeater* self)
     LowerAssistForProgress(&g_assistController, self);
     s32 stateKey;
     if (self->walker != NULL) {
-        stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED : SIGNAL_REPEATER_STATE_ACTIVATED;
+        stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED : SIGNAL_REPEATER_STATE_ACTIVATED;
     }
     // The snapshot names the outermost alias of the repeater's tree when its arrival point is inside it
     s32 aliasId = -1;
-    SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
+    SetFlagTableBit(&g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf(self->arrivalPoint, self)) {
         for (BaseObject* node = self; node != NULL; node = node->parent) {
             ObjectAlias* alias = node->alias;
@@ -375,7 +372,7 @@ void ActivateSignalRepeater(SignalRepeater* self)
             aliasId = self->id;
         }
     }
-    SaveFlagTableSnapshot((FlagTable*)g_flagTable, self->arrivalId, aliasId);
+    SaveFlagTableSnapshot(&g_flagTable, self->arrivalId, aliasId);
     for (s32 i = 0; i < self->animationCount; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
     }

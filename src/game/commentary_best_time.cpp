@@ -48,7 +48,7 @@
 // The buffer the best time is written into.
 struct BestTimeTextBuffer { char c[0x40]; };
 
-extern s32 g_timerRateExponent;
+extern Counter g_sprintSpeedUpCounter; // game_progress.cpp
 
 extern "C" f32 Power(f32 x, f32 y);
 void SetSprintCaptionState(SprintCaption* self, s32 newState);
@@ -242,7 +242,7 @@ void UpdateSprintCaption(SprintCaption* self)
             SetSprintCaptionState(self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
-        SetTimerRate(timer, -Power(2.0f, (f32)g_timerRateExponent));
+        SetTimerRate(timer, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         visible = AreMenusAndFadeClear();
         if (visible) {
             timer->vt->show(timer);
@@ -297,7 +297,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
-        SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
+        SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);
         LevelRecord* level = g_currentLevel;

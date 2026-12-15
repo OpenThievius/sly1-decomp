@@ -741,7 +741,6 @@
 #define g_steeringHeadingCurve                            D_00260EE0
 #define g_steeringHeadingLimits                           D_00260EF0
 #define g_colorPresets                                    D_00260F00
-#define g_defaultColorRecord                              D_00261000
 #define g_checksumMismatch                                D_00261080
 #define g_binocucomStickLabelOffset                       D_00261090
 #define g_binocucomTopEdgeParabola                        D_002610A0
@@ -803,7 +802,6 @@
 #define g_discReadErrors                                  D_002613F8
 #define g_signalRepeaterLinks                             D_00261410
 #define g_flagTable                                       D_00261420
-#define g_flagTableSaved                                  D_00261630
 #define g_timeScale                                       D_00261850
 #define g_stepScale                                       D_00261854
 #define g_gameClock                                       D_00261858
@@ -948,7 +946,6 @@
 #define g_previousEpisodeIndex                            D_002623CC
 #define g_missingLevelName                                D_002623D0
 #define g_sprintSpeedUpCounter                            D_002623D8
-#define g_timerRateExponent                               D_002623DC
 #define g_defaultOutlineColor                             D_002623E0
 #define g_unusedOutlineWord                               D_002623E4
 #define g_outlineStmasks                                  D_002623E8
@@ -960,13 +957,7 @@
 #define g_vu1BufferBase                                   D_00262474
 #define g_displayFieldReload                              D_00262480
 #define g_displayFieldCountdown                           D_00262484
-#define g_displayRegisters                                D_00262490
-#define g_drawRegistersTag0                               D_002624E0
-#define g_drawRegisters0                                  D_002624F0
-#define g_drawRegisters0Zbuf                              D_00262500
-#define g_drawRegistersTag1                               D_002625D0
-#define g_drawRegisters1                                  D_002625E0
-#define g_drawRegisters1Zbuf                              D_002625F0
+#define g_displayDoubleBuffer                             D_00262490
 #define g_displayFrameCounter                             D_002626C0
 #define g_drawFieldParity                                 D_002626C4
 #define g_displayFieldParity                              D_002626C8
@@ -1860,7 +1851,6 @@
 #define g_followCameraRetryDelay                          D_00275974
 #define g_followCameraPushDisabled                        D_00275978
 #define g_cameraZoneSettingsDefaults                      D_00275980
-#define g_followCameraOrbitLimits                         D_002759C0
 #define g_cameraZoneLeadCurveDefault                      D_00275A10
 #define g_cameraZoneLeadRangeDefault                      D_00275A20
 #define g_followCameraTurnLimit                           D_00275A28

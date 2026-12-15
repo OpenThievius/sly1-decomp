@@ -91,8 +91,8 @@ struct WorldObjectNode {
     f32 rate;               // 0x08
 };
 
-// The 0x40-byte color record at +0x288 (EnsureColorRecord makes it from g_defaultColorRecord[0]); the presets
-// g_colorPresets are records of this shape, given as words.
+// The 0x40-byte color record at +0x288 (EnsureColorRecord makes it from preset
+// COLOR_PRESET_NEW_RECORD); the presets g_colorPresets are records of this shape, given as words.
 struct __attribute__((aligned(16))) ColorRecord {
     union {
         s32 w[16];          // 0x00: the record as its presets give it
@@ -105,6 +105,10 @@ struct __attribute__((aligned(16))) ColorRecord {
         };
     };
 };
+
+// The color presets (g_colorPresets, placed_object.cpp), and the one a new record starts from.
+#define COLOR_PRESET_COUNT 6
+#define COLOR_PRESET_NEW_RECORD 4
 
 // Class 0x02's descriptor: the root's slots, then twenty more (slot n at 0x10 + 4n), named for
 // what their methods do (config/names/).

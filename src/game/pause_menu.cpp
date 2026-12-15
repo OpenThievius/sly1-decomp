@@ -77,6 +77,7 @@
 #include "functions/world.h"
 #include "path_race.h"
 #include "screen_to_gs.h"
+#include "gs_double_buffer.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
@@ -91,18 +92,6 @@ extern s32 g_bootSwapWarningClosed;
 // The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
 #define PAL_AUTOSAVE_VOICE_RECORD 6
 #endif
-
-// The two DISPLAY registers at g_displayRegisters (the screen's position: DX, 12 bits, and DY,
-// 11 bits), one described with 32-bit bit-fields, the other with 64-bit ones: the display fields
-// of display.cpp's two DisplayRegs (gs_display.h, GsDisplay at +0x18 and +0x40).
-struct DisplayReg64 { u64 x : 12; u64 y : 11; u64 rest : 41; };
-struct DisplayReg32 { u32 x : 12; u32 y : 11; u32 rest : 9; u32 hi; } __attribute__((aligned(8)));
-struct DisplayPositionRegs {
-    u8 pad0[0x18];
-    DisplayReg32 displayRegA;
-    u8 pad20[0x20];
-    DisplayReg64 displayRegB;
-};
 
 // The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
 struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
@@ -193,7 +182,7 @@ enum PauseMenuChoice {
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
 // Other files' data.
-extern DisplayPositionRegs g_displayRegisters;
+extern DisplayDoubleBuffer g_displayDoubleBuffer; // display.cpp
 extern u8 g_hideoutLevelKey[];
 extern u8 g_fadeRampProfile[];
 
@@ -1213,8 +1202,8 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 #endif
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         // The picture's position now (DISPLAY's DX and DY), to move from and to go back to.
-        g_screenAdjustX = g_screenAdjustSavedX = (f32)g_displayRegisters.displayRegA.x;
-        g_screenAdjustY = g_screenAdjustSavedY = (f32)g_displayRegisters.displayRegA.y;
+        g_screenAdjustX = g_screenAdjustSavedX = (f32)g_displayDoubleBuffer.display[0].position.display.x;
+        g_screenAdjustY = g_screenAdjustSavedY = (f32)g_displayDoubleBuffer.display[0].position.display.y;
         break;
     }
     case PAUSE_MENU_PAGE_NONE:
@@ -1442,19 +1431,19 @@ void UpdatePauseMenu(PauseMenu* self)
         f32 newY = ClampHelper::Of(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
         g_screenAdjustY = newY;
         {
-            DisplayPositionRegs* regs = &g_displayRegisters;
+            DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
             s32 x = ConvertFloatToU32(g_screenAdjustX);
-            DisplayReg64 displayB = regs->displayRegB;
-            DisplayReg32 displayA = regs->displayRegA;
+            GsDisplayPosition64 displayB = sets[1].position64.display;
+            GsDisplayPosition displayA = sets[0].position.display;
             displayB.x = x;
             displayA.x = x;
-            regs->displayRegB = displayB;
-            regs->displayRegA = displayA;
+            sets[1].position64.display = displayB;
+            sets[0].position.display = displayA;
             s32 y = ConvertFloatToU32(newY);
             displayB.y = y & ~1;
             displayA.y = y & 0x7FE;
-            regs->displayRegB = displayB;
-            regs->displayRegA = displayA;
+            sets[1].position64.display = displayB;
+            sets[0].position.display = displayA;
         }
         break;
     }
@@ -2453,19 +2442,19 @@ void CancelPauseMenuPage(PauseMenu* self)
     // Screen position: put the picture back where it was when the page opened (both DISPLAY
     // registers get the saved x, then the saved y).
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
-        DisplayPositionRegs* regs = &g_displayRegisters;
+        DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
         s32 savedX = ConvertFloatToU32(g_screenAdjustSavedX);
-        DisplayReg64 displayB = regs->displayRegB;
-        DisplayReg32 displayA = regs->displayRegA;
+        GsDisplayPosition64 displayB = sets[1].position64.display;
+        GsDisplayPosition displayA = sets[0].position.display;
         displayB.x = savedX;
         displayA.x = savedX;
-        regs->displayRegB = displayB;
-        regs->displayRegA = displayA;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
         s32 savedY = ConvertFloatToU32(g_screenAdjustSavedY);
         displayB.y = savedY;
         displayA.y = savedY;
-        regs->displayRegB = displayB;
-        regs->displayRegA = displayA;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         break;
     }

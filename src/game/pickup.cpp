@@ -82,7 +82,7 @@ struct __attribute__((packed)) CaptionBoxView {
     f32 rate;
 };
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp
 extern s32 g_memoryChecksumFailed;
 
 void ApplyConveyorBeltScroll(ConveyorBelt* self);

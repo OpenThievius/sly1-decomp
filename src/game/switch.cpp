@@ -66,7 +66,7 @@
 #define SWITCH_AXIS_PICK 0.9f               // a hinge axis this close to X or Y is taken as that axis
 #define SWITCH_TIP_LENGTH 100.0f            // how far out the limit test points are
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arccosine(f32 x);

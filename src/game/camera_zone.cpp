@@ -84,8 +84,8 @@ struct ProgressStream : BufferedStream {
     void SetProgress(LoadProgress* p) { progress = p; }
 };
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
-extern u8 g_sprintSpeedUpCounter[];
+extern FlagTable g_flagTable;   // signal_repeater.cpp
+extern Counter g_sprintSpeedUpCounter; // game_progress.cpp
 extern f32 g_cameraAimSpringStiffness;
 extern f32 g_cameraAimSpringDamping;
 
@@ -97,13 +97,18 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
 s32 g_followCameraPushDisabled = 0;
-// The follow camera's default settings: the first 0x40 bytes of the 0x90 InitCameraZone and
-// GetCameraZoneSettings read; the rest are g_followCameraOrbitLimits' words (orbitRange at the float
-// maximum, screen offset (0, -0.1), lookAheadBlend 1, turnRate 1, followSpeed 1, unit look scales
-// and spring factors).
-f32 g_cameraZoneSettingsDefaults[16] = { -450.0f, 0, 0, 0, 0, 1.0f, 0, 0, 0, 1.0f, 0, 0, 125.0f, 1.0f, 0, 0 };
-f32 g_followCameraOrbitLimits[20] = { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, 0, -0.1f,
-                        1.0f, 1.0f, 1.0f, 0, 1.0f, 1.0f, 1.0f, 0, 1.0f, 1.0f, 0, 0 };
+// The follow camera's default settings (InitCameraZone, GetCameraZoneSettings): the camera 450
+// back and 125 up from the look point, an unbounded orbit, the screen offset (0, -0.1), and unit
+// blends, rates, look scales and spring factors.
+FollowCameraSettings g_cameraZoneSettingsDefaults = {
+    -450.0f, { 0 },
+    { 0, 1.0f, 0, 0, 0, 1.0f, 0, 0, 125.0f, 1.0f, 0, 0 },
+    { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX },
+    0, -0.1f,
+    1.0f, 1.0f, 1.0f, { 0 },
+    1.0f, 1.0f, 1.0f, { 0 },
+    1.0f, 1.0f, { 0 }
+};
 f32 g_cameraZoneLeadCurveDefault[4] = { 0, 0.5f, 0, 0 };
 f32 g_cameraZoneLeadRangeDefault[2] = { 0, F32_MAX };
 f32 g_followCameraTurnLimit = 2.5f;
@@ -118,7 +123,7 @@ RampProfile g_followCameraAngleRamp = { 2.5f, 0.0f, 0.35f, 15.0f };
 Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
 
 // Gives the block at 0x2F0 of the object, or the default block when there is no object.
-void* GetCameraZoneSettings(CameraZone* self) { return self ? (void*)&self->cameraSettings : (void*)g_cameraZoneSettingsDefaults; }
+void* GetCameraZoneSettings(CameraZone* self) { return self ? &self->cameraSettings : &g_cameraZoneSettingsDefaults; }
 
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.
 struct OrbitPoly {
@@ -147,7 +152,7 @@ void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* o
         s32 savedCylindrical = object->usesCylindricalFrame;
         object->usesCylindricalFrame = 0;
         ComputeCameraZoneRailCoordinates(object, out, &railPos, &dir);
-        PlaceFollowCameraOnRail(object->orbitAngle, 0.0f, object, (f32*)&railPos, poly.f, g_followCameraOrbitLimits, FOLLOW_CAMERA_MODE_SIDE_1, out);
+        PlaceFollowCameraOnRail(object->orbitAngle, 0.0f, object, (f32*)&railPos, poly.f, g_cameraZoneSettingsDefaults.orbitRange, FOLLOW_CAMERA_MODE_SIDE_1, out);
         object->usesCylindricalFrame = savedCylindrical;
     }
 }
@@ -158,7 +163,7 @@ void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* o
 void InitCameraZone(CameraZone* self)
 {
     InitPlacedObject(self);
-    self->cameraSettings = *(FollowCameraSettings*)g_cameraZoneSettingsDefaults;
+    self->cameraSettings = g_cameraZoneSettingsDefaults;
     self->limitRampTime = 2.0f;
     self->limitSpeed = 1.0f;
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
@@ -1254,7 +1259,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
-    ResetCounter((Counter*)g_sprintSpeedUpCounter);
+    ResetCounter(&g_sprintSpeedUpCounter);
     RestoreHideoutCamera(&g_hideoutCaptionText);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_gameClock.step);

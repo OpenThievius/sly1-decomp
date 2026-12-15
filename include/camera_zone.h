@@ -38,7 +38,7 @@ enum FollowCameraMode {
     FOLLOW_CAMERA_MODE_FREE = 4
 };
 
-// The 0x90 bytes at 0x2F0, copied from the table at g_cameraZoneSettingsDefaults at construction:
+// The 0x90 bytes at 0x2F0, copied from g_cameraZoneSettingsDefaults at construction:
 // the camera settings the follow camera controller (camera_zone.cpp) reads. With no zone (the
 // follow controller CAMERA_KEY_FOLLOW pushes) GetCameraZoneSettings gives those defaults: the
 // camera 450 back and 125 up from the look point.

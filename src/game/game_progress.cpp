@@ -87,7 +87,7 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 
 struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 pad4[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 pad12[6]; };
 
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp
 extern u8 g_hideoutLevelKey[];
 extern u8 g_flushBatchProgram[];
 extern u8 g_unlitBatchProgram[];
@@ -213,8 +213,7 @@ EpisodeRecord* g_currentEpisode = g_saveDataBlock.episodes;
 LevelRecord* g_currentLevel = g_saveDataBlock.episodes[0].levels;
 s32 g_previousEpisodeIndex = -1;
 char g_missingLevelName[8] = "<none>";
-u8 g_sprintSpeedUpCounter[4] = { 0 };
-s32 g_timerRateExponent = 0;
+Counter g_sprintSpeedUpCounter = { { 0 }, 0 };
 #ifdef VERSION_EU
 // PAL only: the language being played, its index in g_languageIds (SelectLanguage,
 // SelectLanguageFromSystem and RunResetGameSession write it).
@@ -989,7 +988,7 @@ void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
     ((PtrP*)&g_memoryCard.saveSlot)->v = NULL;
-    ClearTwoWords(g_sprintSpeedUpCounter);
+    ClearTwoWords(&g_sprintSpeedUpCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;
     g_previousEpisodeIndex = -1;
@@ -1037,7 +1036,7 @@ void ResumeAtSavedLevel(void)
         key = (IdentityKey*)&g_frontEndLevelKey;
 #endif
     }
-    ClearTwoWords(g_sprintSpeedUpCounter);
+    ClearTwoWords(&g_sprintSpeedUpCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SameIdentityKey::Of(key, &g_worldLoadRequest.current)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {

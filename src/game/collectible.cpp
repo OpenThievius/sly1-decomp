@@ -83,7 +83,7 @@ enum CollectibleActivationState {
 #define SOUND_LAST_BOTTLE_RECORDED 0x6A
 #define SOUND_LAST_BOTTLE_COLLECTED 0x21
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp
 extern s32 g_memoryChecksumFailed;
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);

@@ -28,7 +28,7 @@
 #include "math_constants.h"
 
 // Other files' data.
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
+extern FlagTable g_flagTable;   // signal_repeater.cpp
 PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point);
 
 ObjectLink g_raleighBossLinks[8] = {
