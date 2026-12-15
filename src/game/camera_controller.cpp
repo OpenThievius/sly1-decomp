@@ -189,7 +189,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
 // g_cameraStartPitch), stops the turn and zoom, sets the zoom range (the current zoom down to it
 // over maxMagnification), anchors the look at the target point and sets the close near distance (the
 // old one is kept).
-void ActivateTargetCameraController(TargetCameraController* self)
+void ActivateTargetCameraController(TargetCameraController* self, void* arg)
 {
     Camera* cam = self->owner;
     VectorToAngles(&cam->forward, &self->yaw, &self->pitch);
@@ -583,7 +583,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
 // Deactivation (deactivate): stops its two sounds (the second fades out), puts the camera at the
 // eye point looking at the target point, gives back the zoom and (unless something else changed it)
 // the near distance, and drops the anchor.
-void DeactivateTargetCameraController(TargetCameraController* self)
+void DeactivateTargetCameraController(TargetCameraController* self, void* arg)
 {
     Vec4 target = GetCameraControllerTargetPoint(self);
     Vec4 eye = GetTargetCameraControllerEyePoint(self);
@@ -610,7 +610,7 @@ void InitFrameCameraController(FrameCameraController* self, Camera* owner)
 
 // Activation of the frame controller: anchors the camera's look at the previous position of the
 // collider on top of the camera's stack.
-void ActivateFrameCameraController(FrameCameraController* self)
+void ActivateFrameCameraController(FrameCameraController* self, void* arg)
 {
     Camera* cam = self->owner;
     SetCameraLookAnchor(cam, &cam->stack[0].target->previousPos);
@@ -642,7 +642,7 @@ void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* p
 void ActivateValueCameraController(ValueCameraController* self, void* target) { self->ptr = (PlacedObject*)target; }
 
 // The value controller's deactivate: clears its value word.
-void DeactivateValueCameraController(ValueCameraController* self) { self->value = 0; }
+void DeactivateValueCameraController(ValueCameraController* self, void* arg) { self->value = 0; }
 
 // Places the camera for the camera shot (class 0x4E) that pushed the controller: at the shot's
 // position, looking from its anchor (a point in its frame) at the object it found (a placed

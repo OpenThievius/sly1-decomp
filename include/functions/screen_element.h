@@ -71,25 +71,17 @@ void InitGauge(GaugeBar* self);
 void DecrementGaugeCount(GaugeBar* self);
 void DrawGauge(GaugeBar* self);
 void InitFramedElement(ButtonHintElement* self);
-void SetCaptionTextAndSize(ButtonHintElement* self, const char* text);
+void SetCaptionTextAndSize(ButtonHintElement* self, const ElementChar* text);
 void DrawElementWithFadedFrame(ButtonHintElement* self);
 void InitPointerTextCaption(PointerTextCaption* self);
-#ifdef VERSION_EU
-void SetElementTextAfterSlideOut(PointerTextCaption* self, const u16* text);
-#else
-void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text);
-#endif
+void SetElementTextAfterSlideOut(PointerTextCaption* self, const ElementChar* text);
 void SetElementModeApplyingPendingText(PointerTextCaption* self, s32 mode);
 s32 AreElementsTogetherOrPending(PointerTextCaption* self, ScreenElement* other);
 void ShowElementUnlessTextPending(PointerTextCaption* self);
 void HideElementOrDropPendingText(PointerTextCaption* self);
 void DrawSlidingGlyphElement(PointerTextCaption* self);
 void InitCopiedTextCaption(CopiedTextCaption* self);
-#ifdef VERSION_EU
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const u16* text);
-#else
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text);
-#endif
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const ElementChar* text);
 void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas);
 void SetElementTextFromPackedEntry(ScreenElement* self, s32 levelId);
 void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level);

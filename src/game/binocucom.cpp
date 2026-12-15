@@ -1902,7 +1902,7 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 // PAL: 16-bit text (GetWideStringLength, CopyWideString), the line record at 0x408, state and textSince at
 // 0x570/0x578, line breaks laid out by BreakTextIntoLines, no line-start scan.
 
-void SetBinocucomText(BinocucomScreen* self, const u16* text)
+void SetBinocucomText(BinocucomScreen* self, const ElementChar* text)
 {
     f32 scale;
     f32 width;
@@ -1924,7 +1924,7 @@ void SetBinocucomText(BinocucomScreen* self, const u16* text)
     self->textSince = g_gameClock.time;
 }
 #else
-void SetBinocucomText(BinocucomScreen* self, const char* text)
+void SetBinocucomText(BinocucomScreen* self, const ElementChar* text)
 {
     s32 index;
     s32 c;

@@ -8,6 +8,7 @@
 
 struct GameProgress;
 struct LoadProgress;
+struct PadRecord;
 struct PauseMenu;
 struct Rgba;
 struct StateWalker;
@@ -34,7 +35,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
 void SetPauseMenuOpen(PauseMenu* self, s32 open);
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void StartPauseMenuExitFade(void);
-void UpdatePauseMenu(PauseMenu* self);
+void UpdatePauseMenu(PauseMenu* self, PadRecord* input);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page);
 void SetPauseMenuMode(PauseMenu* self, s32 mode);
 void ShowPauseMenu(PauseMenu* self);

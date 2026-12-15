@@ -543,7 +543,7 @@ void GetNoRotationCurveTimes(RotationCurve* self, s32* outCount, f32** outTimes)
 }
 
 // Does nothing: the empty scale curve's evaluation.
-void EvaluateNoScaleCurve(ScaleCurve* self, PlacedObject* owner, void* mode, void* out, f32 factor)
+void EvaluateNoScaleCurve(ScaleCurve* self, PlacedObject* owner, s32 flags, void* outScale, f32 key)
 {
 }
 
@@ -590,7 +590,7 @@ void ReadHermiteScalarCurve(HermiteScalarCurve* self, BufferedStream* src)
 // Evaluates a Hermite scalar curve at key (its eval method): a segment whose first key is
 // SCALAR_KEY_HOLD holds that key's value, any other is the Hermite curve between its two keys.
 // Value to *outValue, slope to *outSlope (either may be null).
-void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 diff;
     f32 delta;
@@ -646,7 +646,7 @@ void ReadBezierScalarCurve(BezierScalarCurve* self, BufferedStream* src)
 // Evaluates a Bezier scalar curve at key: a segment whose first key is SCALAR_KEY_HOLD holds that
 // key's value, any other is solved as the Bezier curve from the first key's out-handle to the
 // second's in-handle. Value to *outValue, slope to *outSlope (either may be null).
-void EvaluateBezierScalarCurve(BezierScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateBezierScalarCurve(BezierScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 diff;
     f32 delta;
@@ -681,7 +681,7 @@ void GetBezierScalarCurveTimes(BezierScalarCurve* self, s32* outCount, f32** out
 // Evaluates a piecewise linear scalar curve (kind 2) at key: the value to outValue and the slope
 // (the change to the next key's value over the segment's length, times scale) to outSlope; either
 // may be null. A segment of almost no length gives its first key's value and slope 0.
-void EvaluateLinearScalarCurve(LinearScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateLinearScalarCurve(LinearScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 diff;
     f32 delta;
@@ -852,7 +852,7 @@ void GetVectorKeyTimes(s32 count, VectorKey* keys, s32* outCount, f32** outTimes
 
 // Evaluates the three per-axis curves, then tells the owner through its adjustAttachedPosition method if it has
 // one.
-void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, s32 flags, f32* outValues, f32* outSlopes, f32 key, f32 scale)
+void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValues, f32* outSlopes)
 {
     EvaluateAxisCurves(self->axis, owner, flags, &self->base, outValues, outSlopes, key, scale);
     if (owner && owner->desc02()->adjustAttachedPosition)
@@ -890,7 +890,7 @@ void GetAxisPositionCurveTimes(AxisPositionCurve* self, s32* outCount, f32** out
 }
 
 // Evaluates the key curve, then tells the owner through its adjustAttachedPosition method if it has one.
-void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* owner, s32 flags, f32* outValues, f32* outSlopes, f32 key, f32 scale)
+void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValues, f32* outSlopes)
 {
     EvaluateVectorKeyCurve(self->count, self->keys, flags, outValues, outSlopes, key, scale);
     if (owner && owner->desc02()->adjustAttachedPosition)
@@ -1090,7 +1090,7 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
 // (FindCyclicRangeIndex finds range r, start S_r, length D_r, and u = (time - S_r) / D_r) and the
 // item plays its own range r (start s_ir, length d_ir: t_i = s_ir + u d_ir, less L_i once past
 // it, rate d_ir / D_r), so every clip passes its markers (FillBlendItemKeyRanges) together.
-void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 time, f32 scale)
+void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owner, f32 time, f32 scale, s32 flags, Vec4* outPosition, Vec4* outVelocity)
 {
     Vec4 position;
     Vec4 velocity;
@@ -1292,7 +1292,7 @@ enum {
 // the mean toward its own angle by w_k / (W + w_k) of the wrapped difference (W the weights before
 // it; the first item's angle is taken as it is), and the mean is wrapped again, so angles either
 // side of +-pi average across it. A missing target stands in with the owner's link record angle.
-void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 time, f32 scale)
+void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f32 time, f32 scale, s32 flags, f32* outAngle, f32* outSlope)
 {
     f32 slopeSum = 0.0f;
     f32 angle = 0.0f;
@@ -1374,7 +1374,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s
 // EvaluateBlendedPositionCurve: outValue gets the weighted sum of the values (a missing target
 // stands in with the owner's defaultValues[index]) and outSlope the weighted sum of the slopes;
 // either may be null.
-void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 time, f32 scale)
+void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, f32 time, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 slopeSum = 0.0f;
     f32 valueSum = 0.0f;
@@ -2154,7 +2154,7 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
 
 // Gives the snapshot position and velocity, then lets the owner adjust them (its
 // adjustAttachedPosition method) if it has that method.
-void GetSnapshotPosition(OwnerSnapshotAttachment* self, Vec4* outPosition, Vec4* outVelocity)
+void GetSnapshotPosition(OwnerSnapshotAttachment* self, f32 t, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = self->pos;
     *outVelocity = self->vec;
@@ -2167,7 +2167,7 @@ void GetSnapshotPosition(OwnerSnapshotAttachment* self, Vec4* outPosition, Vec4*
 
 // Gives the snapshot orientation and spin, then lets the owner adjust them (its
 // applyFrameOffsetToPose method).
-void GetSnapshotRotation(OwnerSnapshotAttachment* self, Mat3* outRotation, Vec4* outSpin)
+void GetSnapshotRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->rot;
     *outSpin = self->rotVec;
@@ -2219,7 +2219,7 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
 
 // Gives the linked position and velocity, then calls the owner's adjustAttachedPosition method
 // if it has one.
-void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* outPosition, Vec4* outVelocity)
+void GetLinkedPosition(OwnerPointerAttachment* self, f32 t, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = *self->pos;
     *outVelocity = *self->vec;
@@ -2230,7 +2230,7 @@ void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* outPosition, Vec4* ou
 
 // Gives the linked orientation and spin, then lets the owner adjust them (its
 // applyFrameOffsetToPose method).
-void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* outRotation, Vec4* outSpin)
+void GetLinkedRotation(OwnerPointerAttachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = *self->rot;
     *outSpin = *self->rotVec;
@@ -2362,7 +2362,7 @@ void InitAimPoseSource(TiltValueAttachment* self, PlacedObject* owner)
 // Gives a rotation that points the owner along its velocity with up taken against gravity (the
 // collider's or the world's), tilted toward the change in velocity of the position source over
 // sampleTime seconds, scaled by tiltScale; the spin is zero.
-void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* spin)
+void GetAimPoseRotation(TiltValueAttachment* self, f32 t, Mat3* out, Vec4* spin)
 {
     Vec4 up;
     Vec4 aheadVelocity;
@@ -2412,7 +2412,7 @@ void CopyTrackPoseSource(TrackFollowAttachment* self, Attachment* src)
 // Gives the position and velocity of the pose source's animation track at the player's time (moved
 // ahead by lead seconds, with the loop mode applied, and while in the timed blend further ahead by
 // the time left to its end); if the track has no position curve it gives the owner's own.
-void GetTrackPosition(TrackFollowAttachment* self, Vec4* outPosition, Vec4* outVelocity, f32 lead)
+void GetTrackPosition(TrackFollowAttachment* self, f32 lead, Vec4* outPosition, Vec4* outVelocity)
 {
     AnimationPlayer* player = self->player;
     AnimationTrack* track = &player->anim->tracks[self->index];
@@ -2441,7 +2441,7 @@ void GetTrackPosition(TrackFollowAttachment* self, Vec4* outPosition, Vec4* outV
 // Gives the rotation and spin of the pose source's animation track at the player's time (moved
 // ahead by lead seconds, with the loop mode applied, and while in the timed blend further ahead by
 // the time left to its end); if the track has no rotation curve it gives the owner's own.
-void GetTrackRotation(TrackFollowAttachment* self, Mat3* outRotation, Vec4* outSpin, f32 lead)
+void GetTrackRotation(TrackFollowAttachment* self, f32 lead, Mat3* outRotation, Vec4* outSpin)
 {
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
@@ -2494,7 +2494,7 @@ void GetTrackScaleMatrix(TrackFollowAttachment* self, Mat3* out)
     AnimationTrack* track = &player->anim->tracks[self->index];
     ScaleCurve* curve = track->scale;
     if (curve) {
-        curve->vt->eval(curve, owner, NULL, out, player->time);
+        curve->vt->eval(curve, owner, 0, out, player->time);
     } else {
         GetIdentityMatrix(self, out);
     }

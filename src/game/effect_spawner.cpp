@@ -2277,7 +2277,7 @@ void DispatchDelayedMessages(World* self)
 }
 
 // Loads the base animator, then the second record key, scale, low and high limits and the limit.
-void LoadCrossfadeAnimator(CrossfadeAnimator* self, AnimatorParams* src)
+void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)
 {
     LoadAnimatorBase(self, src);
     self->cursor2.flags = self->cursor.flags;

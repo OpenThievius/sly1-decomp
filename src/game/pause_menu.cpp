@@ -1260,7 +1260,7 @@ void StartPauseMenuExitFade(void)
 }
 
 // Its pad handler: the menu's input each frame while it is on top of the element stack.
-void UpdatePauseMenu(PauseMenu* self)
+void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
 {
     MenuPage* row = &g_pauseMenuPages[self->page];
 

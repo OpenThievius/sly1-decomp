@@ -163,7 +163,7 @@ typedef void (*PathSample)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
 typedef void (*PathDraw)(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest);
 typedef void (*PathTransform)(PathCurve* self, Mat4A* from, Mat4A* to);
 typedef f32 (*PathArcAt)(PathCurve* self, f32 t);
-typedef f32 (*PathFill)(PathCurve* self);
+typedef void (*PathFill)(PathCurve* self);
 typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 

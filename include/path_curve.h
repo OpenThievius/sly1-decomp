@@ -33,7 +33,7 @@ enum PathCurveKind {
 #define SPLINE_SEGMENT_SAMPLE_COUNT 20
 
 // The table (14 slots, 4 bytes each), with the parameters both kinds' functions take; kind 1's
-// functions take its SplinePathCurve, and in fillLengths kind 1's returns nothing. endTime and
+// functions take its SplinePathCurve. endTime and
 // endLength are shared by both kinds. The searches findNearestPoint, findNearestNearTime and
 // findNearestNearLength find the point of the curve nearest pos (its difference from pos
 // constrained by anchor when there is one) and give that point, the curve's direction there, its
@@ -49,7 +49,7 @@ struct PathCurveVt {
     f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // the time of an arc length
     f32 (*endTime)(PathCurve* self);                                             // last time (GetPathCurveEndTime)
     f32 (*endLength)(PathCurve* self);                                           // last arc length (GetPathCurveEndLength)
-    f32 (*fillLengths)(PathCurve* self);                                         // after loading: fills the arc lengths
+    void (*fillLengths)(PathCurve* self);                                        // after loading: fills the arc lengths
     void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // the nearest point
     void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // the nearest point, from time t
     void (*findNearestNearLength)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // the nearest point, from an arc length

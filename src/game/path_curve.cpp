@@ -492,10 +492,10 @@ f32 GetPathCurveTimeAtLength(PathCurve* self, f32 length)
     return INTERPOLATE_KEYS(self->times, segment, offset / span);
 }
 
-// Fills the curve's length table from its points and gives back the total length.
-f32 FillPathCurveLengths(PathCurve* self)
+// Fills the curve's length table from its points.
+void FillPathCurveLengths(PathCurve* self)
 {
-    return AccumulateSegmentLengths(self->count, self->points, self->lengths);
+    AccumulateSegmentLengths(self->count, self->points, self->lengths);
 }
 
 // Finds the point of the path curve nearest to pos (its findNearestPoint method; outPos and outDir
