@@ -1393,7 +1393,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
                 ((Effect*)trail)->vt->init((Effect*)trail, &effect->pos, effect->scaleCurve[0] * 0.5f, NULL);
                 SetTrailSegmentAnchor(trail, 1, effect);
             }
-            if (effect->vt->applySpawnerRecord) ((void (*)(Effect*, EffectSpawnerRecord*))effect->vt->applySpawnerRecord)(effect, self);
+            if (effect->vt->applySpawnerRecord) effect->vt->applySpawnerRecord(effect, self);
         }
         // An owner left with no effects is dropped.
         if (IsListEmpty(&owner->effects)) {

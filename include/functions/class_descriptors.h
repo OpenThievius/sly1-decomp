@@ -10,18 +10,19 @@
 #include <anim_curve.h>
 #include <attachment.h>
 #include <base_object.h>
+#include <camera_controller.h>
 #include <class_descriptor.h>
 #include <cursor_animator.h>
-#include <fn_table.h>
+#include <effect.h>
 #include <path_curve.h>
 #include <screen_element.h>
 
 extern const ClassDescriptor<2> g_unusedClassDescriptor;
-extern const Fn_Table g_cameraControllerMethods[6];
-extern const Fn_Table g_targetCameraControllerMethods[6];
-extern const Fn_Table g_frameCameraControllerMethods[6];
-extern const Fn_Table g_valueCameraControllerMethods[6];
-extern const Fn_Table g_followCameraControllerMethods[6];
+extern const CameraControllerVt g_cameraControllerMethods;
+extern const CameraControllerVt g_targetCameraControllerMethods;
+extern const CameraControllerVt g_frameCameraControllerMethods;
+extern const CameraControllerVt g_valueCameraControllerMethods;
+extern const CameraControllerVt g_followCameraControllerMethods;
 extern const ClassHead g_classRoot;
 extern const ClassDescriptor<28> g_objectClass;
 extern const ClassDescriptor<48> g_placedObjectClass;
@@ -84,6 +85,7 @@ extern const AttachmentMethods g_ownerPoseSourceMethods;
 extern const AttachmentMethods g_snapshotPoseSourceMethods;
 extern const AttachmentMethods g_linkedPoseSourceMethods;
 extern const AttachmentMethods g_identityPoseSourceMethods;
+extern const AttachmentAndCurveBases g_aimPoseSourceBases;
 extern const ScalarCurveVt g_scalarCurveKind0Methods;
 extern const ScalarCurveVt g_scalarCurveKind1Methods;
 extern const ScalarCurveVt g_scalarCurveKind2Methods;
@@ -106,33 +108,33 @@ extern const ClassHead g_stateWalkerMethods;
 extern const ClassDescriptor<72> g_drawForwardingColliderClass;
 extern const ClassDescriptor<48> g_drawForwardingObjectClass;
 extern const ClassDescriptor<72> g_effectOwnerClass;
-extern const Fn_Table g_basicEffectMethods[8];
-extern const Fn_Table g_fallingEffectMethods[8];
-extern const Fn_Table g_risingEffectMethods[8];
-extern const Fn_Table g_impactEffectMethods[8];
-extern const Fn_Table g_growingEffectMethods[8];
-extern const Fn_Table g_shrinkingFallEffectMethods[8];
-extern const Fn_Table g_droppingEffectMethods[8];
-extern const Fn_Table g_streakEffectMethods[8];
-extern const Fn_Table g_scaledEffectMethods[8];
-extern const Fn_Table g_trailSegmentEffectMethods[8];
-extern const Fn_Table g_spawningEffectMethods[8];
-extern const Fn_Table g_followUpEffectMethods[8];
-extern const Fn_Table g_wideTrailSegmentEffectMethods[8];
-extern const Fn_Table g_shortFallingEffectMethods[8];
-extern const Fn_Table g_emitterEffectMethods[8];
-extern const Fn_Table g_cameraSpaceEffectMethods[8];
-extern const Fn_Table g_longStreakEffectMethods[8];
-extern const Fn_Table g_phasedEffectMethods[8];
-extern const Fn_Table g_projectileEffectMethods[8];
-extern const Fn_Table g_hitMarkEffectMethods[8];
-extern const Fn_Table g_tumblingEffectMethods[8];
-extern const Fn_Table g_aimedEffectMethods[8];
-extern const Fn_Table g_streakedEffectMethods[8];
-extern const Fn_Table g_spinningEffectMethods[8];
-extern const Fn_Table g_facingEffectMethods[8];
-extern const Fn_Table g_delayedEffectMethods[8];
-extern const Fn_Table g_messageEffectMethods[8];
+extern const EffectKindMethods g_basicEffectMethods;
+extern const EffectKindMethods g_fallingEffectMethods;
+extern const EffectKindMethods g_risingEffectMethods;
+extern const EffectKindMethods g_impactEffectMethods;
+extern const EffectKindMethods g_growingEffectMethods;
+extern const EffectKindMethods g_shrinkingFallEffectMethods;
+extern const EffectKindMethods g_droppingEffectMethods;
+extern const EffectKindMethods g_streakEffectMethods;
+extern const EffectKindMethods g_scaledEffectMethods;
+extern const EffectKindMethods g_trailSegmentEffectMethods;
+extern const EffectKindMethods g_spawningEffectMethods;
+extern const EffectKindMethods g_followUpEffectMethods;
+extern const EffectKindMethods g_wideTrailSegmentEffectMethods;
+extern const EffectKindMethods g_shortFallingEffectMethods;
+extern const EffectKindMethods g_emitterEffectMethods;
+extern const EffectKindMethods g_cameraSpaceEffectMethods;
+extern const EffectKindMethods g_longStreakEffectMethods;
+extern const EffectKindMethods g_phasedEffectMethods;
+extern const EffectKindMethods g_projectileEffectMethods;
+extern const EffectKindMethods g_hitMarkEffectMethods;
+extern const EffectKindMethods g_tumblingEffectMethods;
+extern const EffectKindMethods g_aimedEffectMethods;
+extern const EffectKindMethods g_streakedEffectMethods;
+extern const EffectKindMethods g_spinningEffectMethods;
+extern const EffectKindMethods g_facingEffectMethods;
+extern const EffectKindMethods g_delayedEffectMethods;
+extern const EffectKindMethods g_messageEffectMethods;
 extern const ClassDescriptor<48> g_particleSystemClass;
 extern const ClassDescriptor<48> g_effectSpawnerClass;
 extern const ClassDescriptor<28> g_memberObjectClass;

@@ -88,7 +88,7 @@ void SetCameraControllerValue(CameraController* self, s32 value)
 }
 
 // Does nothing: a controller with no per-frame update.
-void UpdateIdleCameraController(CameraController* self, u8* eye, u8* tail, f32 dt)
+void UpdateIdleCameraController(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
 }
 
@@ -620,7 +620,7 @@ void ActivateFrameCameraController(FrameCameraController* self)
 // the eye is at the object's position plus mountOffset turned by the object's frame, looking 10
 // units ahead along the object's frame turned by the controller's frame. The orbit's springs
 // stiffen over one second from the switch, from stiffness 20 and damping -7 to 100 and -15.
-void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
+void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
     Camera* cam = self->owner;
     PlacedObject* frame = cam->stack[0].target;
@@ -648,7 +648,7 @@ void DeactivateValueCameraController(ValueCameraController* self) { self->value 
 // position, looking from its anchor (a point in its frame) at the object it found (a placed
 // object, or a point's world position) or, with neither, along its forward and up hints turned by
 // its matrix. Ends with SetCameraPlacement.
-void UpdateValueCameraController(ValueCameraController* self)
+void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
     Vec4 lookFrom;
     Mat3 basis;
