@@ -11,11 +11,12 @@
 #define GLOBALS_H
 
 #include "base_object.h"
-#include "hit_request.h"
 #include "common.h"
-#include "mesh_feature.h"
-#include "packet_writer.h"
 #include "font.h"
+
+struct PacketWriter;
+struct Player;
+struct Vec4;
 
 // The player, an object of class 0x07 (switched_collider.h): its views reach 0x2758..0x275C, inside the class's
 // 0x2BF0 bytes and past the 0x720 of its parent 0x06; no class derives from 0x07, and

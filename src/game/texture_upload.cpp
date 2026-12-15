@@ -4,6 +4,7 @@
 // render target. The name is ours, after its role.
 #include "common.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "ee_registers.h"
 #include "strip_mesh.h"
 #include "bump_allocator.h"

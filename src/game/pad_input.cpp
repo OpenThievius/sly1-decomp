@@ -7,7 +7,6 @@
 #include "button_code.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "collider.h"
 #include "shapes.h"
 #include "value_range.h"
 #include "ramp_profile.h"

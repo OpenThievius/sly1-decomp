@@ -4,8 +4,7 @@
 #define TEXTURE_UPLOAD_PACKET_H
 
 #include "common.h"
-
-struct PacketWriter;
+#include "packet_writer.h"
 
 // The GS register TEX0 an image or palette record keeps (ImageRecord at 0x18, PaletteRecord at
 // 0x10), as BuildPaletteTexRegister and BuildImageTexRegister fill it: the base, width and format,

@@ -29,7 +29,6 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "value_range.h"
-#include "render_frame.h"
 #include "shared_buffers.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"

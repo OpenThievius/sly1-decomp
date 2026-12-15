@@ -11,6 +11,8 @@
 #include "collider_pose.h"
 #include "ramp_profile.h"
 
+struct Collider;   // collider.h
+
 // The record of the target in action (Camera::placement, 0x50 bytes), which the top controller's
 // update gets each frame: the target's capture-pose method (+0x124, TargetCaptureFn) captures the
 // pose (UpdateCamera, GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's

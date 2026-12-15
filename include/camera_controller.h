@@ -18,6 +18,7 @@
 #include "common.h"
 #include "placed_object.h"   // Vec4
 
+struct Collider;   // collider.h
 struct Camera;     // the camera, class 0x6D (include/camera.h), the owner of its controllers
 struct CameraController;
 struct CameraPlacement;    // the target's placement record (include/camera.h)
