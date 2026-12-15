@@ -16,7 +16,7 @@ struct PlacedObject;
 // A list of object pointers allocated to size (ResolveLookupIds appends to it): an activation
 // group's members as RegisterObjectGroup and UnregisterObjectGroup take them.
 struct FoundList {
-    u8 pad0[8];
+    u8 reserved[8];
     s32 count;              // 0x08
     union {
         BaseObject** items; // 0x0C

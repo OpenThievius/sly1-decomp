@@ -351,7 +351,7 @@ void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* 
     case EXPLOSIVE_POSE_FACE_HIT: {
         // Turn the world rotation so its z axis lies along the hit (up when none is given),
         // then express it in the frame its rotation is kept in.
-        BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : (Vec4*)&g_unitZVector, &turn);
+        BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
         MulPoseRows(self, turn, self->worldRot);
         LinkRecord* rec = self->linkRecord;
         void* frame = (rec != NULL && (rec->flags & LINK_FOLLOW_ROTATION) != 0) ? rec->followed : self->parent;

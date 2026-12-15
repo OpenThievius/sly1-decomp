@@ -110,7 +110,7 @@ struct EffectKindMethods {
 struct __attribute__((aligned(16))) CollectFlightParams {
     f32 rows[24];                   // 0x00
     void (*onArrive)(void* owner);  // 0x60: hands the player what was collected
-    u8 pad64[0x70 - 0x64];          // 0x64
+    u8 reserved[0x70 - 0x64];       // 0x64
 };
 
 struct Effect {
@@ -124,7 +124,7 @@ struct Effect {
     f32 life;               // 0x1C: how long it lasts (UpdateEffect)
     BaseObject* object;     // 0x20: the object it shows, one of the world's keyed objects (g_currentWorld + 0x1CEC ..): drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     Collider* target;       // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
-    u8 pad28[0x30 - 0x28];  // 0x28
+    u8 reserved0[0x30 - 0x28]; // 0x28
     union {
         Vec4 scaleCurveQuad;  // 0x30
         f32 scaleCurve[3];  // 0x30: its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
@@ -135,21 +135,21 @@ struct Effect {
     Vec4 prevPos;             // 0x90: the point it was at last frame
     Vec4 velocity;            // 0xA0
     f32 drag;               // 0xB0: its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block BuildVelocityStepMatrix reads (MoveEffect)
-    u8 padB4[0xC0 - 0xB4];  // 0xB4
+    u8 dragRest[0xC0 - 0xB4]; // 0xB4
     Vec4 acceleration;      // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 2, 6, 14 and 26, half of it for 7, -0.2 of it for 3
     f32 swirlRate;          // 0xD0: with drag and acceleration, the VelocityStep BuildVelocityStepMatrix reads
                             // (MoveEffect): the turn of the velocity about swirlAxis, radians a second
-    u8 padD4[0xE0 - 0xD4];  // 0xD4
+    u8 swirlRateRest[0xE0 - 0xD4]; // 0xD4
     Vec4 swirlAxis;         // 0xE0
     s32 swirlMode;          // 0xF0: 1 takes swirlAxis in swirlFrame's axes
     BaseObject* swirlFrame; // 0xF4
-    u8 padF8[0x100 - 0xF8]; // 0xF8
+    u8 reserved1[0x100 - 0xF8]; // 0xF8
     Vec4 spin;             // 0x100: a spin the effect turns by (MoveEffect)
     f32 spinDrag;           // 0x110: its spin's drag, per second (MoveEffect)
     Oscillator* oscillator;     // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
     ObjectCallback* hooks;      // 0x118: run at its end with OBJECT_NOTIFY_EFFECT_ENDED (ReleaseEffect): the listeners
                                 //        (AddEffectListener) and callbacks (AddEffectCallback)
-    u8 pad11C[0x120 - 0x11C];   // 0x11C
+    u8 reserved2[0x120 - 0x11C]; // 0x11C
     union {
         f32 radius;         // 0x120: kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)
         f32 tailTime;       // 0x120: kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
@@ -180,7 +180,7 @@ struct Effect {
         f32 turnAngle;      // 0x130: kind 26: the angle it turns by over its life, about turnAxis (TakeDelayedEffectSourcePose)
     };
     BaseObject* source;     // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
-    u8 pad138[0x140 - 0x138];   // 0x138
+    u8 reserved3[0x140 - 0x138]; // 0x138
 };
 
 // A point of a convex hull seen from the camera (ComputeHullSeenFromCamera, ComputeProjectedHull,
@@ -191,7 +191,7 @@ struct HullPoint {
     Vec4 world;             // 0x00
     Vec4 screen;            // 0x10
     f32 angle;              // 0x20
-    u8 pad24[0x30 - 0x24];
+    u8 reserved[0x30 - 0x24];
 };
 
 typedef char check_CollectFlightParams[sizeof(CollectFlightParams) == 0x70 && __alignof__(CollectFlightParams) == 16 ? 1 : -1];

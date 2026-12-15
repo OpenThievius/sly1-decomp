@@ -17,7 +17,7 @@
 struct SpanEvent {
     f32 time;
     s32 end;
-    u8 pad0[8];
+    u8 reserved[8];
     Vec4 point;
     Vec4 normal;
 };

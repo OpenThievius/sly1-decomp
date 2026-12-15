@@ -24,7 +24,7 @@ struct GraphLink { GraphPoint* a; GraphPoint* b; f32 length; };
 
 // A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there. LoadPointGraph
 // leaves room for one link more than it reads: FindPointGraphPath links a search's goal there.
-struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
+struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 reserved[8]; };
 
 // A triangle (12 bytes, PointGraph::tris): its three corners (PickRandomPointOnPointGraph).
 struct GraphTri { GraphPoint* corner[3]; };

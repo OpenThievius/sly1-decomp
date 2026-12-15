@@ -59,12 +59,12 @@ struct StripUnpack {
                         //       vertex count in off[1] each builder writes (BuildStripMeshPacket,
                         //       BuildLitStripMeshPacket) [inference: the quadwords of a vertex]
     u16 litScale;       // 0x12: the lit builder's ModelStrip::litScale scaled from 0..255 to 0..0x7FA6
-    u16 pad14[2];
+    u16 reserved[2];
 };
 // An entry of a model's links (AttachmentCopy::targets, 0x90 bytes): the object found by id
 // (BindAttachmentTargets), a matrix (0x10), and ownerSpaceMatrix (0x50), the object's frame in the
 // owner's space times that matrix, written by UpdateAttachmentFrames.
-struct AttachmentTarget { PlacedObject* target; u8 pad4[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
+struct AttachmentTarget { PlacedObject* target; u8 reserved[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
 // A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level stream,
 // CopyAttachmentBlock copies it when the object is cloned.
@@ -75,7 +75,7 @@ struct AttachmentCopy {
     s32 count;              // 0x0C: the parts
     ModelPart* parts;       // 0x10
     ModelPartState* poses;  // 0x14: the parts' states (PlacedObject::partStates)
-    u8 pad18[0x38 - 0x18];  // 0x18
+    u8 reserved[0x38 - 0x18]; // 0x18
     u32 outlineFlags;       // 0x38: 1 hides the outlines, 2 draws them in outlineColor (DrawModelPart)
     u8 outlineColor[4];     // 0x3C: r, g, b, a: the outline color with flag 2
     s32 weightCount;        // 0x40

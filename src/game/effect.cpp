@@ -504,7 +504,7 @@ void EndEffect(Effect* self, s32 hit)
 
 // Cuts the effect's remaining life down to newRemaining seconds, if it is longer, keeping the
 // fraction of its curves already played: the life is stretched so that newRemaining is the same
-// fraction of it as the time left was, and the start moved back to match.
+// fraction of it as the time left was, and the start moved back by the same stretch.
 void ShortenEffectLife(Effect* self, f32 newRemaining)
 {
     f32 age = g_gameClock.time - self->start;
@@ -2242,7 +2242,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         // Turn to face the camera; its size and alpha come from its age and its distance (in
         // thousands of units).
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(pos));
-        BuildBasisFromXAndZHint(&toCamera, (const Vec4*)&g_unitZVector, &basis);
+        BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
         f32 age = (g_gameTime - self->start) / self->life;
         f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
         f32 size = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, age);

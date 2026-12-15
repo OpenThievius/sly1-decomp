@@ -13,7 +13,7 @@ struct Animation;
 struct BlendItemSlot {
     f32 weight;             // 0x00
     Animation* clip;        // 0x04
-    u8 pad08[4];
+    u8 reserved[4];
 };
 
 #endif

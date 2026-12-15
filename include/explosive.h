@@ -33,7 +33,7 @@ struct ExplosiveAimSpotHit {
     Vec4 normal;            // 0x10: the sphere's normal there
     f32 depth;              // 0x20: point . normal, the contact's depth
     PlacedObject* key;      // 0x24: the spot's owner object
-    u8 pad28[8];
+    u8 reserved[8];
 };
 
 typedef char check_ExplosiveAimSpotHit[sizeof(ExplosiveAimSpotHit) == 0x30 ? 1 : -1];
@@ -66,10 +66,10 @@ struct Explosive : Collider {
     Collider* debris[16];   // 0x57C: its children of class 0x27 (Debris) that the start method found: the debris the blast scatters
     MemberObject* memberGroup; // 0x5BC: the member object (class 0x77) or member group (class 0x78) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
-    u8 pad5C4[0x5D0 - 0x5C4];
+    u8 reserved0[0x5D0 - 0x5C4];
     ExplosiveCurve speedCurve; // 0x5D0
     ValueRange speedRange;  // 0x5E0
-    u8 pad5E8[0x5F0 - 0x5E8];
+    u8 reserved1[0x5F0 - 0x5E8];
     ExplosiveCurve spinCurve; // 0x5F0
     ValueRange spinRange;   // 0x600
     s32 poseMode;           // 0x608: ExplosivePoseMode: how RecordExplosiveHitPose takes the pose
@@ -103,7 +103,7 @@ struct ExplosiveShotDescriptor : ColliderDescriptor {
 struct ExplosiveShot : Explosive {
     f32 initialSpeed;       // 0x690: a launch speed: Carmelita launches a straight shot (class 0x3D) at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
     PlacedObject* anchorObject; // 0x694: the target object the launch gives (none for a point in the world); a homing shot (0x3E) flies to its frame
-    u8 pad698[0x6A0 - 0x698];
+    u8 reserved2[0x6A0 - 0x698];
     Vec4 anchorOffset;      // 0x6A0: the target point the launch gives, in anchorObject's frame (in the world without one)
     Animation* animation;   // 0x6B0: the animation slot 0x130 starts into animationPlayer
     AnimationPlayer* animationPlayer; // 0x6B4: the player of that animation; given back by the unregister method (StopAnimationPlayer)
@@ -113,7 +113,7 @@ struct ExplosiveShot : Explosive {
     s32 ignoredKindCount;   // 0x6D0: the kinds in ignoredKinds
     s32 ignoredKinds[4];    // 0x6D4: object kinds it ignores (AddShotIgnoredKind, TestExplosiveShotIgnoresContact)
     PlacedObject* allowedContact; // 0x6E4: an object it always ignores (TestExplosiveShotIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
-    u8 pad6E8[0x6F0 - 0x6E8];
+    u8 reserved3[0x6F0 - 0x6E8];
 };
 
 // Classes 0x3D and 0x3E share this layout. The straight shot (0x3D) flies without gravity and
@@ -137,7 +137,7 @@ struct SteeredShot : ExplosiveShot {
 struct ExplosiveHat : Explosive {
     f32 startTime;          // 0x690: the clock when DropPlayerExplosiveHat dropped it; its steering gains grow over the first quarter second
     s32 running;            // 0x694: 1 from the drop until it touches something (StopExplosiveHat, HandleExplosiveHatNotification)
-    u8 pad698[0x6A0 - 0x698];
+    u8 reserved[0x6A0 - 0x698];
 };
 
 typedef char check_Explosive[sizeof(Explosive) == 0x690 ? 1 : -1];

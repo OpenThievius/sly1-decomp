@@ -41,7 +41,7 @@ struct BlendQuad {
 struct BlendedPair {
     f32 value[4];  // 0x00
     BlendQuad q;   // 0x10
-    f32 pad1C;     // 0x1C
+    f32 reserved;  // 0x1C
 };
 
 // The six blends at 0x560, in the order the controller's tuning values come from them.
@@ -62,8 +62,7 @@ struct ChestHuntManager : PlacedObject {
     s32 submarineId;  // 0x2D8
     s32 targetId;         // 0x2DC
     s32 idCount;          // 0x2E0
-    s32 ids[1];           // 0x2E4: the tubes' ids (AppendChestHuntTubeId)
-    u8 pad2E8[0x330 - 0x2E8];
+    s32 ids[(0x330 - 0x2E4) / 4]; // 0x2E4: the tubes' ids (AppendChestHuntTubeId)
     Vec4 spawnCenter; // 0x330: the center new objects start around
     // 0x340: the radius of the circle around spawnCenter: a new object starts beyond it (plus
     // its own radius at 0x3D0), and SteerCrabWithinArea turns a crab's path
@@ -106,7 +105,7 @@ struct ChestHuntManager : PlacedObject {
     s32 chestsSpawned; // 0x3BC
     s32 deliveredCount; // 0x3C0
     s32 openedCount; // 0x3C4
-    u8 pad3C8[0x3D0 - 0x3C8];
+    u8 reserved0[0x3D0 - 0x3C8];
     union {
         Vec4 assistCurveQuad;         // 0x3D0: set from g_unitXQuad (1, 0, 0: poseB whatever the assist)
         ChestHuntAssistCurve assistCurve; // 0x3D0: the same, read as the curve
@@ -135,7 +134,7 @@ struct ChestHuntManager : PlacedObject {
     // 0x33B, 0x33E or 0x33D, as the box's child, which other code reads as one); state 5 starts the
     // target only while it is not playing (state 3) [inference: its class is not checked]
     StepSequence* link; // 0x658
-    u8 pad65C[0x660 - 0x65C];
+    u8 reserved1[0x660 - 0x65C];
 };
 
 typedef char check_ChestHuntManager[sizeof(ChestHuntManager) == 0x660 ? 1 : -1];

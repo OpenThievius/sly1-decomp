@@ -67,7 +67,7 @@ extern "C" u32 GetSystemLanguage(void);
 // vertex area, as packed words copied whole. BatchVertexWords has a constructor, so it cannot be
 // a member of VertexBatch's unions.
 struct AppendVertexBatch {
-    u8 pad0[0xF8];
+    u8 head[0xF8];          // 0x00: VertexBatch up to record
     AnimRecord* record;     // 0xF8: VertexBatch::record
     BatchVertexWords cur;   // 0xFC: VertexBatch::x to the flag at 0x120
     s32 count;              // 0x124: VertexBatch::vertexCount
@@ -77,12 +77,12 @@ struct AppendVertexBatch {
 // A point and a fourth word, as the vertex packets write them.
 struct VifPoint { Vec3 v; f32 w; };
 // The unlit header as VU1 reads it (TOP+0x0B..0x0D).
-struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 frameOffsets[4]; u16 arrayCount; u8 pad3[6]; };
+struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 reserved0[4]; u16 frameOffsets[4]; u16 arrayCount; u8 reserved1[6]; };
 
 // The lit header as VU1 reads it (TOP+0x0B..0x0D, docs/VU_MICROCODE.md): arraysEnd (0x0B.y) is where
 // the lit programs' per-vertex loops stop, lightAccumulators (0x0C.w) the quadword per vertex of light
 // (group_main.vsm: A_Ambient clears it, A_Mode1 sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
-struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 pad4[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 pad12[6]; };
+struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 reserved1[6]; };
 
 extern u8 g_flushBatchProgram[];
 extern u8 g_unlitBatchProgram[];
@@ -813,9 +813,9 @@ void FadeOutToGoalMovie(s32 goal)
     case LEVEL_FLAG_SPRINT: break;  // every sprint: no movie here (UnlockGoalRewards unlocks two)
     }
 #ifdef VERSION_EU
-    StartLevelFade((IdentityKey*)&g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade(const_cast<IdentityKey*>(&g_hideoutLevelKey[g_languageIndex]), -1, SCREEN_FADE_STYLE_SLOW);
 #else
-    StartLevelFade((IdentityKey*)&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade(const_cast<IdentityKey*>(&g_hideoutLevelKey), -1, SCREEN_FADE_STYLE_SLOW);
 #endif
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
@@ -932,9 +932,9 @@ void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
 #ifdef VERSION_EU
-    StartLevelFade((IdentityKey*)&g_frontEndLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade(const_cast<IdentityKey*>(&g_frontEndLevelKey[g_languageIndex]), -1, SCREEN_FADE_STYLE_QUICK);
 #else
-    StartLevelFade((IdentityKey*)&g_frontEndLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade(const_cast<IdentityKey*>(&g_frontEndLevelKey), -1, SCREEN_FADE_STYLE_QUICK);
 #endif
 }
 
@@ -953,9 +953,9 @@ void ResumeAtSavedLevel(void)
     IdentityKey* key = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == NULL) {
 #ifdef VERSION_EU
-        key = (IdentityKey*)&g_frontEndLevelKey + g_languageIndex;
+        key = const_cast<IdentityKey*>(&g_frontEndLevelKey[g_languageIndex]);
 #else
-        key = (IdentityKey*)&g_frontEndLevelKey;
+        key = const_cast<IdentityKey*>(&g_frontEndLevelKey);
 #endif
     }
     ClearTwoWords(&g_sprintSpeedUpCounter);
@@ -1505,7 +1505,7 @@ void DestroyVertexBatch(VertexBatch* self, s32 flag)
 void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot)
 {
     FlushVertexBatch(batch);
-    BuildMatrixFromRotationAndTranslation(pos, rot, (Mat4A*)batch);
+    BuildMatrixFromRotationAndTranslation(pos, rot, (Mat4A*)batch->transform);
     InvertRigidTransform((Vec4*)pos, (Mat3*)rot, (Quad16*)batch->rigidInverse);
 }
 
