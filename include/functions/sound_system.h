@@ -28,7 +28,7 @@ void ClearStreamVoicePending(s32 reply, s64 callbackArg);
 s32 IsStreamVoiceLocked(void);
 void StartLockedStreamVoice(KeyRecord* self);
 void StopLockedStreamVoice(void);
-void StartStreamVoice(KeyRecord* self);
+void StartStreamVoice(const KeyRecord* self);
 s32 CheckStreamVoicePending(void);
 void ApplySoundRecordVolumePan(PlayingSound* self);
 void PlaceStreamVoiceAtObject(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange);

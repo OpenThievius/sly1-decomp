@@ -19,33 +19,10 @@
 struct BufferedStream;
 struct ObjectPool;      // object_pool.h
 struct ObjectNotice;    // object_message.h
-struct StateEntry;      // state_graph.h
+struct StateGraph;      // state_graph.h
 
 struct CarmelitaPerchZone;
 struct CarmelitaAttackPattern; // class 0x64 (carmelita_attack_pattern.h)
-
-// The 0x14-byte entries of the records at +0x550 (LoadCarmelitaRecords looks for the one whose two
-// ends have the ids 0x2EF and 0x2F0 and reads a float at +0x34 of the object its first word
-// points to).
-struct LeadTimeRef {
-    u8 pad00[0x34];
-    f32 leadTime;           // 0x34
-};
-
-struct FollowerStateEdge {
-    LeadTimeRef* ref;       // 0x00
-    s32 a;                  // 0x04
-    s32 b;                  // 0x08
-    u8 pad0C[0x14 - 0x0C];
-};
-
-// The follower's view of its StateGraph (state_graph.h): edgeCount and edges at 0x3C and 0x40.
-struct FollowerStateGraph {
-    u8 pad0[0x38];
-    StateEntry* states;     // 0x38: StateGraph::states, the state table GetStateEntryKey reads through the graph
-    s32 count;              // 0x3C
-    FollowerStateEdge* items; // 0x40
-};
 
 // The spin limits the step method turns the follower toward its heading with
 // (TurnColliderTowardRotation's gain): the top spin, the spin it starts from and the time to reach
@@ -66,7 +43,7 @@ enum CarmelitaMode {
 };
 
 struct Carmelita : Collider {
-    FollowerStateGraph* stateGraph; // 0x550: loaded (table g_carmelitaLoadLinks, id 0x2EE)
+    StateGraph* stateGraph; // 0x550: loaded (table g_carmelitaLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
     CarmelitaPerchZone* followedObject; // 0x558: the perch zone (class 0x2A) it follows (SetFollowedObject)
     ObjectList followables; // 0x55C: the perch zones that are on, linked at their +0x7B0 (init, HandleCarmelitaPerchZoneNotification)
@@ -90,7 +67,7 @@ struct Carmelita : Collider {
     s32 mode;               // 0x598: a CarmelitaMode; -1 at set-up
     f32 modeStartTime;      // 0x59C: the clock's time when the mode changed (SetCarmelitaMode); never read
     f32 heading;            // 0x5A0: read by the step method (BuildAxisAngleMatrix)
-    f32 leadTime;           // 0x5A4: the load method reads it from stateGraph's entry
+    f32 leadTime;           // 0x5A4: the load method takes the length of the turn-to-leap edge's animation
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0
     f32 arrivalTime;        // 0x5AC
     union {
@@ -107,7 +84,7 @@ struct Carmelita : Collider {
         };
     };
     s32 stepHalted;         // 0x5D8: the step method does nothing more when it is set
-    u8 pad5DC[0x5E0 - 0x5DC];
+    u8 reserved[0x5E0 - 0x5DC];
 };
 
 typedef char check_Carmelita[sizeof(Carmelita) == 0x5E0 ? 1 : -1];

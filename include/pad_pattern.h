@@ -11,7 +11,7 @@
 // A step of a pad pattern: the two bytes the actuators get, and how long they keep them.
 struct PadStep {
     u8 bytes[2];            // 0x00
-    u8 pad02[0x04 - 0x02];
+    u8 reserved[2];         // 0x02: zero in every pattern
     f32 delay;              // 0x04
 };
 
@@ -33,7 +33,7 @@ enum PadPatternState {
 // The pad pattern player (0x20 bytes, PadRecord::patternPlayer): the pad it drives, its state, the
 // pattern and its step, the time left to play and the time left in the step (or before stopping).
 struct PadPatternPlayer {
-    u8 pad00[0x04];
+    u8 reserved[0x04];
     s32 port;               // 0x04: PadRecord::port (RequestPadPattern)
     s32 slot;               // 0x08: PadRecord::slot
     s32 state;              // 0x0C: PadPatternState

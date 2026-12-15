@@ -68,7 +68,6 @@ struct FormatSpec {
     s32 vectorCount; // 0x24: a vector's count (3, or 4 for an upper-case letter)
     s32 matrixRows; // 0x28: a matrix's rows ('v' for one)
     u8 conv;        // 0x2C: the conversion letter, in lower case
-    s8 pad2D[3];
     s32 upper;      // 0x30: the letter was upper case
 };
 

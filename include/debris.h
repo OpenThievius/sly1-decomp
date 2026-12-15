@@ -10,21 +10,16 @@
 
 #include "collider.h"
 
-// The masked collider that held the piece (Debris::holder, set by AttachMaskedColliderChildren), as
-// TestDebrisIgnoresContact reads it.
-struct DebrisHolder {
-    u8 pad0[0x694];
-    s32 allowsDebrisContacts; // 0x694: set, the debris it held ignore every other debris piece (TestDebrisIgnoresContact)
-};
+struct MaskedCollider;  // masked_collider.h
 
 struct Debris : Collider {
     s32 state;              // 0x550: 0 until released, 1 flying, 2 fading out; SetDebrisState sets it
     f32 stamp;              // 0x554: the clock when the state changed (g_gameTime)
     f32 limit;              // 0x558: how long state 1 lasts at most (10 by default)
     f32 param;              // 0x55C: the fade-out time handed to FadeOutPlacedObject when the state becomes 2 (1.5 by default)
-    DebrisHolder* holder;   // 0x560: the masked collider that held it, or none (AttachMaskedColliderChildren)
+    MaskedCollider* holder; // 0x560: the masked collider that held it, or none (AttachMaskedColliderChildren)
     s32 acceptAll;          // 0x564: set, it ignores even other debris (TestDebrisIgnoresContact)
-    u8 pad568[0x570 - 0x568];
+    u8 reserved[0x570 - 0x568];
 };
 
 typedef char check_Debris[sizeof(Debris) == 0x570 ? 1 : -1];

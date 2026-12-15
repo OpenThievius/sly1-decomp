@@ -54,11 +54,11 @@ void GetClueBottleFound(ClueBottle* self, s32* found);
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved);
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event);
 void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn);
-void CollectAllClueBottles(void);
-void SetVaultRewards(u32 value);
+void CollectAllClueBottles(s32 arg);
+void SetVaultRewards(s32 value);
 s32 IsLastVaultLocked(s32 reward);
 void MarkEpisodeVisited(s32 index);
-void UnlockAllLevels();
+void UnlockAllLevels(s32 arg);
 
 #include <effect.h>
 #include <object_link.h>

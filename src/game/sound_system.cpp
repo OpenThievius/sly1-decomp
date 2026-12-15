@@ -333,7 +333,7 @@ void StopLockedStreamVoice(void)
 // Starts a spoken line: the streamed voice at a key record's disc location. Unless a locked one
 // plays, it stops the current stream voice and starts the record's stream, marking it pending until the stream reports its start
 // (ClearStreamVoicePending). Does nothing for an empty key.
-void StartStreamVoice(KeyRecord* self)
+void StartStreamVoice(const KeyRecord* self)
 {
     if (g_streamVoiceLocked != 0) {
         return;

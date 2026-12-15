@@ -2295,7 +2295,7 @@ void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in,
 
 // The direction in from's frame (the world's for none) in to's frame: through from's rotation,
 // then through the transpose of to's.
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out)
+void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, const Vec4* in, Vec4* out)
 {
     Vec4 world;
     Vec4 local;

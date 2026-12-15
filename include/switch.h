@@ -55,7 +55,7 @@ enum ZoneMode {
 // +0x5C0 in 0x29): what turning on (side 0) and off (side 1) does. Its helpers take the record's
 // address.
 struct TriggerZoneRecord {
-    u8 pad00[4];
+    u8 reserved[4];
     Collider* owner;        // 0x04: the switch or volume it is in (CollectZoneChildren)
     ZoneSideRecord pairs[2]; // 0x08, 0x90: the clips each side plays (ZONE_SIDE_ACTIVATE, ZONE_SIDE_DEACTIVATE)
     f32 clipSpeed;          // 0x118: the speed the zone plays its clips at (FindOrCreateSeekedAnimationPlayer's speed, RunZoneRecordEntries)
@@ -64,12 +64,12 @@ struct TriggerZoneRecord {
     f32 stamp;              // 0x124: the clock when the mode changed (g_gameTime)
     f32 duration;           // 0x128: how long it stays done (ZONE_MODE_DONE) before it resets; negative, for good
     s32 mode;               // 0x12C: a ZoneMode; SetZoneMode changes it
-    u8 pad130[4];
+    u8 modeReserved[4];
     s32 silent;             // 0x134: set, activating plays no sound
     s32 reversed;           // 0x138: non-zero reverses the direction (RunZoneRecordEntries)
     s32 staysActive;        // 0x13C: set, activating leaves it on instead of done
     s32 sequenceId;         // 0x140: the step sequence activating triggers and deactivating resets; -1 at set-up
-    u8 pad144[4];
+    u8 sequenceReserved[4];
     s32 walkerTargetCount;  // 0x148: the entries of walkerTargets (UpsertKeyedEntry)
     WalkerTargetEntry walkerTargets[8]; // 0x14C: objects' state walkers and their on and off states (SetGatheredWalkerTargets)
 };
@@ -107,13 +107,13 @@ struct Switch : Collider {
     s32 kindsOut[8];        // 0x790
     s32 targetIndex;        // 0x7B0: the end a slider or lever springs toward: 0 off, 1 on (StepSwitch)
     s32 slidePointCount;    // 0x7B4: the number of slidePoints
-    u8 pad7B8[0x7C0 - 0x7B8];
+    u8 slideReserved[0x7C0 - 0x7B8];
     union {
         SwitchSlidePoint slidePoints[8]; // 0x7C0: a slider's points, the off end first (AddSwitchSlidePoint inserts)
         struct {
-            u8 pad7C0[0x7E0 - 0x7C0];
+            u8 leverReserved[0x7E0 - 0x7C0];
             s32 leverRotationCount; // 0x7E0: a lever's rotations
-            u8 pad7E4[0x7F0 - 0x7E4];
+            u8 leverCountReserved[0x7F0 - 0x7E4];
             ZoneRotationEntry leverRotations[2]; // 0x7F0: a lever's rotations, the off end first (StartSwitch reads the last one's rows)
         };
     };
@@ -126,7 +126,7 @@ struct Switch : Collider {
     Vec4 secondLimitNormal; // 0x870: the same at the second point: a slider's: -firstLimitNormal; a lever's:
                             //        the next row (StartSwitch)
     HookSpot* hook;         // 0x880: the last hook (class 0x76) among its children (StartSwitch); a hook switch is on while the player swings on it (Player::swingHook, UpdateSwitch), and its done time waits while he does
-    u8 pad884[0x890 - 0x884];
+    u8 reserved[0x890 - 0x884];
 };
 
 typedef char check_Zone28[sizeof(TriggerZoneRecord) == 0x1CC ? 1 : -1];

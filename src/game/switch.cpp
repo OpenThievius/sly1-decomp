@@ -182,7 +182,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         if (IsObjectOfKind(child, CLASS_AIM_SPOT)) continue;
         if (IsObjectOfKind(child, CLASS_HOLDING_MEMBER)) continue;
         if (IsObjectOfKind(child, CLASS_OBJECT_GROUP)) continue;
-        if (IsObjectOfKind(child, CLASS_DEBRIS)) ((Debris*)child)->holder = (DebrisHolder*)self;
+        if (IsObjectOfKind(child, CLASS_DEBRIS)) ((Debris*)child)->holder = self;
         // File it under the slot keyed for it, or a new slot. A slot that keeps its child in the
         // world goes straight on to the next child.
         for (i = 0; i < self->slotCount; i++) {
@@ -612,7 +612,7 @@ s32 TestDebrisIgnoresContact(Debris* self, Collider* src)
 {
     if (src->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
     if (self->acceptAll != 0) return 1;
-    DebrisHolder* holder = self->holder;
+    MaskedCollider* holder = self->holder;
     if (holder == NULL || holder->allowsDebrisContacts == 0) {
         if (IsObjectOfKind(src, CLASS_DEBRIS) != 0) return 0;
     }

@@ -836,7 +836,7 @@ void SaveColliderPreviousPosition(Collider* self)
 // its position before the move), then a quadword SetColliderPosition leaves unset and no listener
 // reads.
 struct ColliderMoveNote : MoveNotice {
-    u8 pad20[0x30 - 0x20];
+    u8 reserved[0x30 - 0x20];
 };
 
 // Moves the collider to a new position: snaps the camera when a camera-followed collider jumps
@@ -1940,7 +1940,7 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
         // The normal is stored, then normalized in place.
         Vu0::Q(face->normal) = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));
         Vu0::Q(face->normal) = Vu0::DivX(Vu0::Q(face->normal), Vu0::Sqrt(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(face->normal))));
-        *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(verts[face->ref])));
+        Vu0::StoreX(face->dist, Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(verts[face->ref])));
     }
 }
 
@@ -2028,9 +2028,9 @@ s32 HandleObjectEvent(Collider* self, ObjectEvent* ev)
 // (InitColliderMeshMotion).
 void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
 {
-    Vec4 frame[4];
+    Mat4A frame;
     CollisionMesh mesh;
-    BuildMatrixFromRotationAndTranslation(&src->pos, &src->rot, (Mat4A*)frame);
+    BuildMatrixFromRotationAndTranslation(&src->pos, &src->rot, &frame);
     f32 farthestSq = 0.0f;
     for (s32 i = 0; i < src->mesh.vertCount; i++) {
         Vec4* vert = &src->mesh.verts[i];
@@ -2042,9 +2042,9 @@ void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
     self->sphereRadius = Fpu::Sqrt(farthestSq);
     mesh = src->mesh;
     mesh.vertCount += extra;
-    CopyMeshTransformed(&mesh, (s32)frame, &self->mesh);
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)frame);
-    CopyMeshTransformed(&self->mesh, (s32)frame, &self->meshCopy);
+    CopyMeshTransformed(&mesh, (s32)&frame, &self->mesh);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &frame);
+    CopyMeshTransformed(&self->mesh, (s32)&frame, &self->meshCopy);
     self->stateBits = 0;
     CloneTreeNodes(&src->meshCopy, &src->tree, &self->meshCopy, &self->tree);
     CloneTreeNodes(&src->mesh2Copy, &src->tree2, &self->mesh2Copy, &self->tree2);

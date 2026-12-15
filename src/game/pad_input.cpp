@@ -111,23 +111,23 @@ u16 g_padButtonMasks[12] = {
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_LEFT, PAD_BUTTON_CIRCLE
 u16 g_reloadButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
-ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, (ButtonCodeFn)ReloadLevel, 0x0 } };
+ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, ReloadLevel, 0x0 } };
 u16 g_disableCodesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
-ButtonCodeSlot g_disableCodesButtonCode = { { g_disableCodesButtonSequence, 0xB, (ButtonCodeFn)DisableButtonCodes, 0x0 } };
+ButtonCodeSlot g_disableCodesButtonCode = { { g_disableCodesButtonSequence, 0xB, DisableButtonCodes, 0x0 } };
 u16 g_lowGravityButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_LEFT };
-ButtonCodeSlot g_lowGravityButtonCode = { { g_lowGravityButtonSequence, 0xB, (ButtonCodeFn)SetButtonCodeFlags, BUTTON_CODE_FLAG_LOW_GRAVITY | BUTTON_CODE_FLAG_RELOAD } };
+ButtonCodeSlot g_lowGravityButtonCode = { { g_lowGravityButtonSequence, 0xB, SetButtonCodeFlags, BUTTON_CODE_FLAG_LOW_GRAVITY | BUTTON_CODE_FLAG_RELOAD } };
 u16 g_slipperyObjectsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_RIGHT };
-ButtonCodeSlot g_slipperyObjectsButtonCode = { { g_slipperyObjectsButtonSequence, 0xB, (ButtonCodeFn)SetButtonCodeFlags, BUTTON_CODE_FLAG_SLIPPERY_OBJECTS } };
+ButtonCodeSlot g_slipperyObjectsButtonCode = { { g_slipperyObjectsButtonSequence, 0xB, SetButtonCodeFlags, BUTTON_CODE_FLAG_SLIPPERY_OBJECTS } };
 u16 g_infiniteCharmsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_CIRCLE };
-ButtonCodeSlot g_infiniteCharmsButtonCode = { { g_infiniteCharmsButtonSequence, 0xB, (ButtonCodeFn)SetButtonCodeFlags, BUTTON_CODE_FLAG_INFINITE_CHARMS } };
+ButtonCodeSlot g_infiniteCharmsButtonCode = { { g_infiniteCharmsButtonSequence, 0xB, SetButtonCodeFlags, BUTTON_CODE_FLAG_INFINITE_CHARMS } };
 u16 g_allClueBottlesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_UP };
-ButtonCodeSlot g_allClueBottlesButtonCode = { { g_allClueBottlesButtonSequence, 0xB, (ButtonCodeFn)CollectAllClueBottles, 0x0 } };
+ButtonCodeSlot g_allClueBottlesButtonCode = { { g_allClueBottlesButtonSequence, 0xB, CollectAllClueBottles, 0x0 } };
 u16 g_allPagesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_DOWN };
-ButtonCodeSlot g_allPagesButtonCode = { { g_allPagesButtonSequence, 0xB, (ButtonCodeFn)SetVaultRewards, VAULT_REWARD_ALL } };
+ButtonCodeSlot g_allPagesButtonCode = { { g_allPagesButtonSequence, 0xB, SetVaultRewards, VAULT_REWARD_ALL } };
 u16 g_allLevelsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_TRIANGLE };
-ButtonCodeSlot g_allLevelsButtonCode = { { g_allLevelsButtonSequence, 0xB, (ButtonCodeFn)UnlockAllLevels, 0x0 } };
+ButtonCodeSlot g_allLevelsButtonCode = { { g_allLevelsButtonSequence, 0xB, UnlockAllLevels, 0x0 } };
 u16 g_passwordMessageButtonSequence[16] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE };
-ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, 0xD, (ButtonCodeFn)ShowPasswordMessage, 0x0 };
+ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, 0xD, ShowPasswordMessage, 0x0 };
 // size: s32 flags, word accesses only
 s32 g_buttonCodeFlags = 0;
 // size: s32 flags, word accesses only
@@ -789,7 +789,7 @@ void RunCompletedButtonCode(void)
 }
 
 // The code ending in Start: turns every code's effect off and reloads the level.
-void DisableButtonCodes(void)
+void DisableButtonCodes(s32 arg)
 {
     g_buttonCodeFlags = 0;
     ReloadLevel(0);
@@ -809,7 +809,7 @@ void SetButtonCodeFlags(s32 flags)
 // (PASSWORD_LEVEL) once the story is done and every vault opened (ComputeCompletedGoals), with 99
 // coins and no lives left, it shows "The password is: chetkido" in the button hint for 10
 // seconds. The word is kept scrambled (each byte xor PASSWORD_SCRAMBLE) and decoded here.
-void ShowPasswordMessage(void)
+void ShowPasswordMessage(s32 arg)
 {
     char text[0x40];
     PasswordLetter password[0x10];
