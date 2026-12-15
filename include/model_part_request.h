@@ -15,21 +15,21 @@ struct ModelPart;           // model_part.h
 struct ModelPartState;      // model_part.h
 
 struct __attribute__((aligned(16))) ModelPartRequest {
-    void (*fn)(ModelPartRequest* self); // 0x00: DrawModelPart, which SubmitDeferredRequests calls as a DeferredRequest's callback
-    f32 dist;               // 0x04: the sort depth: the part's own, or its squared distance from the camera
-    s32 kind;               // 0x08: the draw group (ModelPart::kind)
-    ScaledTransform block;  // 0x10: the object's transform and the part's two fades (the outer one the
+    void (*fn)(ModelPartRequest* self); // DrawModelPart, which SubmitDeferredRequests calls as a DeferredRequest's callback
+    f32 dist;               // the sort depth: the part's own, or its squared distance from the camera
+    s32 kind;               // the draw group (ModelPart::kind)
+    ScaledTransform block;  // the object's transform and the part's two fades (the outer one the
                             // strips' alpha, the inner one, times the outer, the outlines'), as the queuers
                             // build it; DrawModelPart copies the matrix into the part's header
     union {
-        Vec4 pos;           // 0x60: the part's center in the world, as the queuers place it
-        Quad16 center;      // 0x60: the same, as DrawModelPart copies it into the part's header
+        Vec4 pos;           // the part's center in the world, as the queuers place it
+        Quad16 center;      // the same, as DrawModelPart copies it into the part's header
     };
-    PlacedObject* obj;      // 0x70: the object drawn; a collider with face references (Collider::faceStarts)
+    PlacedObject* obj;      // the object drawn; a collider with face references (Collider::faceStarts)
                             // keeps the range records per strip (MeshRangeCache)
-    AttachmentCopy* model;  // 0x74: its model (PlacedObject::model)
-    ModelPart* part;        // 0x78
-    ModelPartState* state;  // 0x7C: the part's state, 0 for none
+    AttachmentCopy* model;  // its model (PlacedObject::model)
+    ModelPart* part;
+    ModelPartState* state;  // the part's state, 0 for none
 };
 
 typedef char check_ModelPartRequest[sizeof(ModelPartRequest) == 0x80 ? 1 : -1];

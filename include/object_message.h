@@ -34,22 +34,22 @@ struct PatrolStop;      // patrol_stop.h
 // of their own (MoveNotice, HitNotice).
 struct ObjectNotice {
     union {
-        AnimationPlayer* player; // 0x00: an animation's notifications
-        Collider* source;   // 0x00: the liquid volume or the masked collider
-        PatrolStop* stop;   // 0x00: OBJECT_NOTIFY_STATE_CHANGED
+        AnimationPlayer* player; // an animation's notifications
+        Collider* source;   // the liquid volume or the masked collider
+        PatrolStop* stop;   // OBJECT_NOTIFY_STATE_CHANGED
     };
     union {
-        Collider* object;   // 0x04: the collider in or out of the liquid, the object released
-        PlacedObject* reached; // 0x04: OBJECT_NOTIFY_ANIMATION_OBJECT: the object the clip reached
+        Collider* object;   // the collider in or out of the liquid, the object released
+        PlacedObject* reached; // OBJECT_NOTIFY_ANIMATION_OBJECT: the object the clip reached
                             //       (FindFirstObjectById; a patrol stop for an agent's patrol clip)
-        f32 time;           // 0x04: OBJECT_NOTIFY_ANIMATION_MARKER
-        s32 value;          // 0x04: OBJECT_NOTIFY_ANIMATION_MESSAGE: the event's secondArg
-        s32 oldState;       // 0x04: OBJECT_NOTIFY_STATE_CHANGED
+        f32 time;           // OBJECT_NOTIFY_ANIMATION_MARKER
+        s32 value;          // OBJECT_NOTIFY_ANIMATION_MESSAGE: the event's secondArg
+        s32 oldState;       // OBJECT_NOTIFY_STATE_CHANGED
     };
     union {
-        s32 code;           // 0x08: the marker's code (OBJECT_NOTIFY_ANIMATION_MARKER)
-        f32 eventTime;      // 0x08: OBJECT_NOTIFY_ANIMATION_OBJECT
-        s32 state;          // 0x08: OBJECT_NOTIFY_STATE_CHANGED
+        s32 code;           // the marker's code (OBJECT_NOTIFY_ANIMATION_MARKER)
+        f32 eventTime;      // OBJECT_NOTIFY_ANIMATION_OBJECT
+        s32 state;          // OBJECT_NOTIFY_STATE_CHANGED
     };
 };
 
@@ -61,24 +61,24 @@ struct ObjectNotice {
 // percent, the collider (linkedObject), a frame and a count.
 struct SlotMessage {
     union {
-        s32 kind;           // 0x00
-        s32 flags;          // 0x00: what RunAnimationEvent fills (1 owner, 4 vb, 8|0x10 scale, 0x20 linkedObject)
+        s32 kind;
+        s32 flags;          // what RunAnimationEvent fills (1 owner, 4 vb, 8|0x10 scale, 0x20 linkedObject)
     };
-    BaseObject* owner;      // 0x04
-    Vec4 va;                // 0x10: as floats (kind 6: HandleCrabHit, ApplyTreasureChestHit)
-    Vec4 vb;                // 0x20
-    f32 scale;              // 0x30: a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's
+    BaseObject* owner;
+    Vec4 va;                // as floats (kind 6: HandleCrabHit, ApplyTreasureChestHit)
+    Vec4 vb;
+    f32 scale;              // a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's
                             // scale (SPAWN_MESSAGE_SCALE, SPAWN_MESSAGE_EFFECT_SCALE); a zone's releaseScale (kind 9,
                             // HandleMaskedColliderActivation); an explosive's blastStrength (kind 9, DetonateExplosive)
     union {
-        f32 radius;         // 0x34: the zone's radius (kind 9, HandleMaskedColliderActivation); an explosive's blastRadius
-        f32 percent;        // 0x34: a spawn message's scale in percent, used when scale is 0 (SPAWN_MESSAGE_SCALE)
+        f32 radius;         // the zone's radius (kind 9, HandleMaskedColliderActivation); an explosive's blastRadius
+        f32 percent;        // a spawn message's scale in percent, used when scale is 0 (SPAWN_MESSAGE_SCALE)
     };
-    Collider* linkedObject; // 0x38: an object found by id (flag 0x20, RunAnimationEvent's event 48), which a
+    Collider* linkedObject; // an object found by id (flag 0x20, RunAnimationEvent's event 48), which a
                             // spawn message makes its record's found[2] (SPAWN_MESSAGE_FOUND)
-    SpawnFrame* frame;      // 0x3C: a frame a spawn message's points are placed in (SPAWN_MESSAGE_FRAME)
-    s32 count;              // 0x40: a spawn message's number of effects (SPAWN_MESSAGE_COUNT)
-    u8 reserved[0xC];       // 0x44
+    SpawnFrame* frame;      // a frame a spawn message's points are placed in (SPAWN_MESSAGE_FRAME)
+    s32 count;              // a spawn message's number of effects (SPAWN_MESSAGE_COUNT)
+    u8 reserved[0xC];
 };
 
 #endif

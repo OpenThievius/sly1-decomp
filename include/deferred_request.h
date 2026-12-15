@@ -17,16 +17,16 @@ struct PortraitArc;         // portrait_arc.h
 struct TrailRing;           // trail_ring.h
 
 struct __attribute__((aligned(16))) DeferredRequest {
-    void (*callback)(DeferredRequest* request); // 0x00: the request's draw function, called with the request (SubmitDeferredRequests):
+    void (*callback)(DeferredRequest* request); // the request's draw function, called with the request (SubmitDeferredRequests):
                             // DrawPlacedObjectParts, DrawScreenFill (UpdateScreenFlash), DrawTrailRibbon, the bosses' and
                             // Sly's ring draws; DrawModelPart takes it through its own type (ModelPartRequest);
                             // a group marker's prepares its group (InitGroupMarkers)
-    f32 depth;              // 0x04: the object's distance along the camera's view direction, set by
+    f32 depth;              // the object's distance along the camera's view direction, set by
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareEntriesByValueDescending)
-    s32 group;              // 0x08
-    u8 groupPadding[0x10 - 0x0C]; // to the 16-aligned block
-    ScaledTransform block;  // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
+    s32 group;
+    u8 groupPadding[4]; // to the 16-aligned block
+    ScaledTransform block;  // the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
                             // a particle system's request keeps only its fade in block.outerFade
                             // (QueueParticleSystemDraw, WriteParticlePacket)
     union {                 // 0x60: what the callback works on, the one its queuer stores:
@@ -40,7 +40,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
         PortraitArc* arc;   //       QueueArcDraw: DrawArcOutlinePacket, EndArcMaskPacket
         TrailRing* trail;   //       QueueTrailRibbonDraw, DrawTrailRibbon
     };
-    u8 reserved[0x80 - 0x64];
+    u8 reserved[28];
 };
 
 typedef char check_DeferredRequest[sizeof(DeferredRequest) == 0x80 ? 1 : -1];

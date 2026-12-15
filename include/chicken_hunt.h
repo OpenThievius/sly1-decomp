@@ -44,31 +44,31 @@ struct ChickenHuntQuadratic {
 // The level's script reads and writes the fields through GetChickenHuntParams.
 // g_defaultChickenHuntParams (chicken_hunt.cpp) gives the defaults.
 struct __attribute__((aligned(16))) ChickenHuntParams {
-    f32 maxChickensFrom;    // 0x00: the most chickens out at once (8 by default)
-    f32 maxChickensTo;      // 0x04: (6)
+    f32 maxChickensFrom;    // the most chickens out at once (8 by default)
+    f32 maxChickensTo;      // (6)
     u8 maxChickensRest[8];
-    ChickenHuntQuadratic maxChickensCurve; // 0x10
+    ChickenHuntQuadratic maxChickensCurve;
     u8 maxChickensCurveRest[4];
-    ChickenHuntPair delayFrom; // 0x20: the wait between two chickens (0.3 to 0.6 s)
-    ChickenHuntPair delayTo; // 0x28: (0.8 to 1.3 s)
-    ChickenHuntQuadratic delayCurve; // 0x30
+    ChickenHuntPair delayFrom; // the wait between two chickens (0.3 to 0.6 s)
+    ChickenHuntPair delayTo; // (0.8 to 1.3 s)
+    ChickenHuntQuadratic delayCurve;
     u8 delayCurveRest[4];
-    f32 roosterTrigger;     // 0x40: the progress past which the bomb roosters start coming (0.3)
-    ChickenHuntPair waitFrom; // 0x44: the wait before the next pair of roosters (3.5 to 5 s; 12 s
+    f32 roosterTrigger;     // the progress past which the bomb roosters start coming (0.3)
+    ChickenHuntPair waitFrom; // the wait before the next pair of roosters (3.5 to 5 s; 12 s
                             //       in the assisted set, InitChickenHuntManager)
-    ChickenHuntPair waitTo; // 0x4C: (2 to 2.5 s; 12 s assisted)
+    ChickenHuntPair waitTo; // (2 to 2.5 s; 12 s assisted)
     u8 waitRest[0xC];
-    ChickenHuntQuadratic waitCurve; // 0x60
+    ChickenHuntQuadratic waitCurve;
     u8 waitCurveRest[4];
-    f32 roosterSpeedFrom;   // 0x70: the speed a running bomb rooster's clip plays at (0.85)
-    f32 roosterSpeedTo;     // 0x74: (1.0)
+    f32 roosterSpeedFrom;   // the speed a running bomb rooster's clip plays at (0.85)
+    f32 roosterSpeedTo;     // (1.0)
     u8 roosterSpeedRest[8];
-    ChickenHuntQuadratic roosterSpeedCurve; // 0x80
+    ChickenHuntQuadratic roosterSpeedCurve;
     u8 roosterSpeedCurveRest[4];
-    f32 chickenSpeedFrom;   // 0x90: the speed a running chicken's clip plays at (0.8)
-    f32 chickenSpeedTo;     // 0x94: (1.0)
+    f32 chickenSpeedFrom;   // the speed a running chicken's clip plays at (0.8)
+    f32 chickenSpeedTo;     // (1.0)
     u8 chickenSpeedRest[8];
-    ChickenHuntQuadratic chickenSpeedCurve; // 0xA0
+    ChickenHuntQuadratic chickenSpeedCurve;
     u8 chickenSpeedCurveRest[4];
 };
 typedef char check_ChickenHuntParams[sizeof(ChickenHuntParams) == 0xB0 ? 1 : -1];
@@ -92,48 +92,48 @@ struct ChickenHuntAssistCurve {
 // clears `taken` when it is done with it (EnterChickenState, EnterBombRoosterState through BombRooster::slot).
 struct ChickenHuntSpawn {
     union {
-        s32 id;             // 0x00: the object's id, until StartChickenHuntManager finds it
-        BaseObject* obj;    // 0x00
+        s32 id;             // the object's id, until StartChickenHuntManager finds it
+        BaseObject* obj;
     };
-    BaseObject* anchor;     // 0x04: the object whose position and rotation the agent takes
-    Animation* animation;   // 0x08: the animation played as an agent comes out
-    AnimationPlayer* key;   // 0x0C: that animation's player while it runs
-    s32 taken;              // 0x10: an agent holds the slot
+    BaseObject* anchor;     // the object whose position and rotation the agent takes
+    Animation* animation;   // the animation played as an agent comes out
+    AnimationPlayer* key;   // that animation's player while it runs
+    s32 taken;              // an agent holds the slot
 };
 
 struct ChickenHuntManager : PlacedObject {
-    s32 chickenCount;       // 0x2D0: the chickens whacked (CountWhackedChicken)
-    s32 chickenGoal;        // 0x2D4: 50 at setup
-    f32 timeLimit;          // 0x2D8: 90.0 at setup
-    s32 spawnCount;         // 0x2DC: spawns in use
-    ChickenHuntSpawn spawns[16]; // 0x2E0
-    ObjectPool* bombRoosterPool; // 0x420: the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
-    ObjectPool* chickenPool; // 0x424: the pool of chickens (ReleaseChickenAtRandomSpawn)
-    StateGraph* stageGraph; // 0x428: the graph of its stages (a link resolved at start)
-    StateWalker* stageWalker; // 0x42C: its stage walker (ChickenHuntStage)
-    s32 lastStage;          // 0x430: the stage read from the walker
-    f32 chickenDelayMin;    // 0x434: the shortest wait between two chickens (ComputeChickenHuntRates)
-    f32 chickenDelayMax;    // 0x438: the longest
-    f32 roosterWaitMin;     // 0x43C: the shortest wait before the next pair of roosters
-    f32 roosterWaitMax;     // 0x440: the longest
-    f32 roosterRunSpeed;    // 0x444: the speed a released rooster's running clip plays at (BombRooster::runSpeed)
-    f32 chickenRunSpeed;    // 0x448: the animation speed of a chicken running (EnterChickenState)
-    s32 maxChickens;        // 0x44C: the most chickens out at once
-    s32 maxBombRoosters;    // 0x450: 2 at setup
-    s32 chickensOut;        // 0x454
-    s32 bombRoostersOut;    // 0x458: lowered as each rooster goes (RemoveBombRooster)
-    f32 nextRoosterTime;    // 0x45C: TIME_NEVER (the largest float) at setup
-    f32 nextChickenTime;    // 0x460
-    s32 roostersStarted;    // 0x464: 0 at setup
-    u8 reserved0[0x470 - 0x468];
-    ChickenHuntAssistCurve assistCurve; // 0x470: the assisted set's weight by the assist level
-    u8 assistCurveRest[0x480 - 0x47C];
-    ChickenHuntParams baseParams; // 0x480: the set at no assist
-    ChickenHuntParams assistedParams; // 0x530: the set at full assist (rooster waits of 12 s)
-    ChickenHuntParams blend; // 0x5E0: the two sets blended by assistCurve (StartChickenHuntManager)
-    s32 editedSet;          // 0x690: the set the script's parameter properties reach, 0 base or 1
+    s32 chickenCount;       // the chickens whacked (CountWhackedChicken)
+    s32 chickenGoal;        // 50 at setup
+    f32 timeLimit;          // 90.0 at setup
+    s32 spawnCount;         // spawns in use
+    ChickenHuntSpawn spawns[16];
+    ObjectPool* bombRoosterPool; // the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
+    ObjectPool* chickenPool; // the pool of chickens (ReleaseChickenAtRandomSpawn)
+    StateGraph* stageGraph; // the graph of its stages (a link resolved at start)
+    StateWalker* stageWalker; // its stage walker (ChickenHuntStage)
+    s32 lastStage;          // the stage read from the walker
+    f32 chickenDelayMin;    // the shortest wait between two chickens (ComputeChickenHuntRates)
+    f32 chickenDelayMax;    // the longest
+    f32 roosterWaitMin;     // the shortest wait before the next pair of roosters
+    f32 roosterWaitMax;     // the longest
+    f32 roosterRunSpeed;    // the speed a released rooster's running clip plays at (BombRooster::runSpeed)
+    f32 chickenRunSpeed;    // the animation speed of a chicken running (EnterChickenState)
+    s32 maxChickens;        // the most chickens out at once
+    s32 maxBombRoosters;    // 2 at setup
+    s32 chickensOut;
+    s32 bombRoostersOut;    // lowered as each rooster goes (RemoveBombRooster)
+    f32 nextRoosterTime;    // TIME_NEVER (the largest float) at setup
+    f32 nextChickenTime;
+    s32 roostersStarted;    // 0 at setup
+    u8 reserved0[8];
+    ChickenHuntAssistCurve assistCurve; // the assisted set's weight by the assist level
+    u8 assistCurveRest[4];
+    ChickenHuntParams baseParams; // the set at no assist
+    ChickenHuntParams assistedParams; // the set at full assist (rooster waits of 12 s)
+    ChickenHuntParams blend; // the two sets blended by assistCurve (StartChickenHuntManager)
+    s32 editedSet;          // the set the script's parameter properties reach, 0 base or 1
                             // assisted (GetChickenHuntParams); a script property
-    u8 reserved1[0x6A0 - 0x694];
+    u8 reserved1[12];
 };
 
 typedef char check_ChickenHuntManager[sizeof(ChickenHuntManager) == 0x6A0 ? 1 : -1];

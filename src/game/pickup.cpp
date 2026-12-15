@@ -70,9 +70,9 @@
 // message it sends the world's object (World::keyedObjects[30], its receiveMessage method: kind 1
 // and itself), and the code GetStateWalkerCurrentKey gives it at 0x50.
 struct NotifyFrame {
-    SlotMessage note;       // 0x00
-    s32 code;               // 0x50
-    u8 reserved[0x60 - 0x54];
+    SlotMessage note;
+    s32 code;
+    u8 reserved[12];
 };
 
 #include "functions/sound_system.h"

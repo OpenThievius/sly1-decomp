@@ -19,12 +19,12 @@ enum SprTransferState {
 };
 
 struct SprTransfer {
-    DmaTag* tags;           // 0x00: the chain's tags
-    s32 base;               // 0x04: the scratchpad address of the first block's tag
-    u32 addrs[8];           // 0x08: each block's address, after its 16-byte tag
-    s32 sizes[8];           // 0x28: each block's size, rounded up to 16
-    s32 count;              // 0x48: the number of blocks
-    s32 state;              // 0x4C: 1 sent in, 3 sending back (StartFromSprChain), 2 while its parts or blocks are worked on, 0 done
+    DmaTag* tags;           // the chain's tags
+    s32 base;               // the scratchpad address of the first block's tag
+    u32 addrs[8];           // each block's address, after its 16-byte tag
+    s32 sizes[8];           // each block's size, rounded up to 16
+    s32 count;              // the number of blocks
+    s32 state;              // 1 sent in, 3 sending back (StartFromSprChain), 2 while its parts or blocks are worked on, 0 done
 };
 
 #endif

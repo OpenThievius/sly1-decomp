@@ -22,7 +22,7 @@ struct Vec4;
 // A list head (SetListLinkOffset(g_climbables, 0x38) sets it up, climbable.cpp defines it): 0xC
 // bytes like every other.
 struct ClimbableList {
-    ObjectList list;            // 0x00
+    ObjectList list;
 };
 
 #endif

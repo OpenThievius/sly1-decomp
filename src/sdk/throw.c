@@ -46,20 +46,20 @@ typedef struct UnwindEntry {
  * with other types: the save kinds as signed bytes (unsigned ones, as unwind.c has them, change
  * three of its functions), the offset at 0x08 by its low word, the slots from 0x10 also as words. */
 typedef struct __attribute__((aligned(8))) UnwindFrame {
-    s32 cfa;                /* 0x00 */
-    UnwindEntry* entry;     /* 0x04 */
-    s32 cfaAdjust;          /* 0x08 */
-    s32 cfaAdjustHigh;      /* 0x0C: the high word of the 64-bit offset unwind.c writes at 0x08 */
+    s32 cfa;
+    UnwindEntry* entry;
+    s32 cfaAdjust;
+    s32 cfaAdjustHigh;      /* the high word of the 64-bit offset unwind.c writes at 0x08 */
     union {
-        s32 words[0xA2];    /* 0x10 */
+        s32 words[0xA2];
         struct {
-            s32 reserved[2]; /* 0x10: words[0] and words[1] */
-            s64 tbl[80];    /* 0x18 */
+            s32 reserved[2]; /* words[0] and words[1] */
+            s64 tbl[80];
         } wide;
     } saved;
-    u16 cfaReg;             /* 0x298: the register the frame address is kept relative to */
-    u16 returnReg;          /* 0x29A: the register holding the return address */
-    s8 how[0x54];           /* 0x29C: a RegisterSaveKind for each register */
+    u16 cfaReg;             /* the register the frame address is kept relative to */
+    u16 returnReg;          /* the register holding the return address */
+    s8 how[0x54];           /* a RegisterSaveKind for each register */
 } UnwindFrame;
 
 typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];
@@ -68,10 +68,10 @@ typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];
  * the chain of handlers at 4, the record of the exception being handled at 8
  * (include/exception_record.h) and the index a throw recorded at 0xC. */
 typedef struct EhContext {
-    s32 handler;            /* 0x00 */
-    void** chain;           /* 0x04 */
-    ExceptionRecordHeader* active; /* 0x08 */
-    s32 pending;            /* 0x0C */
+    s32 handler;
+    void** chain;
+    ExceptionRecordHeader* active;
+    s32 pending;
 } EhContext;
 
 typedef struct CodeAddress CodeAddress;
@@ -124,9 +124,9 @@ void DoNothingForExceptionRuntime(void) {}
  * bytes. */
 typedef struct ExceptionBlock {
     s32 reserved;
-    u8* storage;            /* 0x04: points to inlineStorage */
+    u8* storage;            /* points to inlineStorage */
     s32 reserved2[2];
-    s32 inlineStorage[2];   /* 0x10 */
+    s32 inlineStorage[2];
 } ExceptionBlock;
 
 typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];

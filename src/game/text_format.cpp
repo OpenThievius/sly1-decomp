@@ -58,19 +58,19 @@ enum FormatLength {
 // FormatConversionArg hands it to the writer of its kind (FormatStringArg strings, FormatIntegerArg
 // integers, FormatFloatArg floats).
 struct FormatSpec {
-    s32 left;       // 0x00: '-'
-    s32 plus;       // 0x04: '+'
-    s32 space;      // 0x08: ' '
-    s32 alt;        // 0x0C: '#'
-    s32 zero;       // 0x10: '0'
-    s32 noprec;     // 0x14: the precision given as zero
-    s32 width;      // 0x18
-    s32 prec;       // 0x1C
-    s32 length;     // 0x20: 1 'h', 2 'l' or 'L'
-    s32 vectorCount; // 0x24: a vector's count (3, or 4 for an upper-case letter)
-    s32 matrixRows; // 0x28: a matrix's rows ('v' for one)
-    u8 conv;        // 0x2C: the conversion letter, in lower case
-    s32 upper;      // 0x30: the letter was upper case
+    s32 left;       // '-'
+    s32 plus;       // '+'
+    s32 space;      // ' '
+    s32 alt;        // '#'
+    s32 zero;       // '0'
+    s32 noprec;     // the precision given as zero
+    s32 width;
+    s32 prec;
+    s32 length;     // 1 'h', 2 'l' or 'L'
+    s32 vectorCount; // a vector's count (3, or 4 for an upper-case letter)
+    s32 matrixRows; // a matrix's rows ('v' for one)
+    u8 conv;        // the conversion letter, in lower case
+    s32 upper;      // the letter was upper case
 };
 
 // Writes count copies of ch to the buffer, stopping early when one is not taken (FormatStringArg's

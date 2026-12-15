@@ -33,20 +33,20 @@ struct GraphTri { GraphPoint* corner[3]; };
 // plane tree over its triangles (LoadPointGraph reads each one's plane, then its two sides, each
 // another face, a GraphTri tagged with bit 0, or 0).
 struct PointGraph {
-    s32 pointCount;         // 0x00
-    GraphPoint* points;     // 0x04
-    s32 linkCount;          // 0x08
-    s32 outerLinkCount;     // 0x0C: the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
-    u8* links;              // 0x10
-    s32 triCount;           // 0x14
-    u8* tris;               // 0x18
-    s32 faceCount;          // 0x1C
-    PlaneNode* faces;       // 0x20
+    s32 pointCount;
+    GraphPoint* points;
+    s32 linkCount;
+    s32 outerLinkCount;     // the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
+    u8* links;
+    s32 triCount;
+    u8* tris;
+    s32 faceCount;
+    PlaneNode* faces;
 };
 
 // 0x8A: the graph, right after the root's fields.
 struct PointGraphObject : BaseObject {
-    PointGraph graph;       // 0x34
+    PointGraph graph;
 };
 
 typedef char check_PointGraphObject[sizeof(PointGraphObject) == 0x58 ? 1 : -1];

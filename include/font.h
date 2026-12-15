@@ -30,42 +30,42 @@ enum FontId {
 // An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages
 // reads it and AddFontImagesToFrame sends the two words at +0x10 to the packet.
 struct ImageRecord {
-    u16 width;              // 0x0
-    u16 height;             // 0x2
-    u32 flags;                       // 0x4
-    u8 pixelFormat;                  // 0x8
-    u8 bufferWidth;                  // 0x9
-    u16 bumpSize;                    // 0x0A
-    u32 bytes;                       // 0x0C: its size (ReadImageRecordA)
+    u16 width;
+    u16 height;
+    u32 flags;
+    u8 pixelFormat;
+    u8 bufferWidth;
+    u16 bumpSize;
+    u32 bytes;                       // its size (ReadImageRecordA)
     union {
-        s32 dataOffset; // 0x10: as read from the file, an offset
+        s32 dataOffset; // as read from the file, an offset
         u8* data;       // the pixels, made absolute in the level's image data by ReadImageRecordA
     };
-    s32 blockCount;     // 0x14: the size in 16-byte blocks (ReadImageRecordA)
-    u64 texWord;        // 0x18
+    s32 blockCount;     // the size in 16-byte blocks (ReadImageRecordA)
+    u64 texWord;
 };
 typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-byte records (g_imageRecordsA, LoadFont)
 
 // A palette record (g_imageRecordsB holds them; a font points to one at +0x58; same readers).
 struct PaletteRecord {
-    u32 flags;                 // 0x0
-    u16 colorCount;            // 0x4
-    u16 bumpSize;              // 0x06
+    u32 flags;
+    u16 colorCount;
+    u16 bumpSize;
     union {
-        s32 dataOffset; // 0x08: as read from the file, an offset
+        s32 dataOffset; // as read from the file, an offset
         u8* data;       // the colors, made absolute in the level's image data by ReadImageRecordB
     };
-    s32 blockCount;     // 0x0C
-    u64 texWord;        // 0x10: the CLUT bits of the GS TEX0 word
+    s32 blockCount;
+    u64 texWord;        // the CLUT bits of the GS TEX0 word
 };
 typedef char check_PaletteRecord[sizeof(PaletteRecord) == 0x18 ? 1 : -1];   // 24-byte records (g_imageRecordsB, LoadFont)
 
 // A glyph of the table at +0x7C, 8 bytes, sorted by key (FindFontGlyph searches it).
 struct FontGlyph {
-    u16 key;            // 0x00
-    u16 u;              // 0x02
-    u16 v;              // 0x04
-    u16 w;              // 0x06
+    u16 key;
+    u16 u;
+    u16 v;
+    u16 w;
 };
 typedef char check_FontGlyph[sizeof(FontGlyph) == 8 ? 1 : -1];   // `n << 3` bytes loaded (LoadFont)
 
@@ -78,17 +78,17 @@ struct TextBoxLayout;
 
 // The metrics every font has and the methods a font draws text with.
 struct FontBase {
-    s32 headerTag;          // 0x00: byte 4 of the font's header (LoadFont); never read
-    s32 advance;            // 0x04: width of a character the table lacks (Width, Draw)
-    s32 height;             // 0x08: line height in texels
-    s32 depth;              // 0x0C: how many scales the stack holds
-    FontScale stack[4];     // 0x10: the pushed (x, y) scales
-    s32 useTestWord;        // 0x30
-    u8 useTestWordPadding[4];          // 0x34
-    u64 testWord;           // 0x38: the GS TEST word drawn with when useTestWord is set (Font::Begin)
-    s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry
-    f32 sx;                 // 0x44: horizontal scale
-    f32 sy;                 // 0x48: vertical scale
+    s32 headerTag;          // byte 4 of the font's header (LoadFont); never read
+    s32 advance;            // width of a character the table lacks (Width, Draw)
+    s32 height;             // line height in texels
+    s32 depth;              // how many scales the stack holds
+    FontScale stack[4];     // the pushed (x, y) scales
+    s32 useTestWord;
+    u8 useTestWordPadding[4];
+    u64 testWord;           // the GS TEST word drawn with when useTestWord is set (Font::Begin)
+    s32 drawZ;              // the texture word passed to AddGifXyzfRegListEntry
+    f32 sx;                 // horizontal scale
+    f32 sy;                 // vertical scale
                             // 0x4C: the vtable pointer
 
     // A new copy of the font, its scales multiplied by scaleX and scaleY.
@@ -115,20 +115,20 @@ struct FontBase {
 // A loaded font: its images, its texture word and its glyph table. Clone allocates 0x88 bytes;
 // a text reader holds one for the font codes of its text (TextReader::inlineFont).
 struct Font : FontBase {
-    s32 id;                 // 0x50: index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
-    ImageRecord* imgA;      // 0x54
-    PaletteRecord* imgB;    // 0x58
-    u8 imgBPadding[4];         // 0x5C
-    u64 texWord;            // 0x60: the GS TEX0 word (bits 30..33 give the texture size)
-    s32 imageTagCount;      // 0x68
-    u8* imageTagData;       // 0x6C: a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
+    s32 id;                 // index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
+    ImageRecord* imgA;
+    PaletteRecord* imgB;
+    u8 imgBPadding[4];
+    u64 texWord;            // the GS TEX0 word (bits 30..33 give the texture size)
+    s32 imageTagCount;
+    u8* imageTagData;       // a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
                             //       UploadFontImages); AddFontImagesToFrame sends it
-    s32 paletteTagCount;    // 0x70
-    u8* paletteTagData;     // 0x74: the same for the palettes' packet
-    s32 glyphCount;         // 0x78
-    FontGlyph* glyphs;      // 0x7C
-    u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent
-    u8 reserved[4];         // 0x84
+    s32 paletteTagCount;
+    u8* paletteTagData;     // the same for the palettes' packet
+    s32 glyphCount;
+    FontGlyph* glyphs;
+    u32 mask;               // bit in g_buildFrame->flags marking the state as sent
+    u8 reserved[4];
 
     Font* Clone(f32 scaleX, f32 scaleY);
     s32 Has(s32 c);

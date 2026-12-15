@@ -1527,12 +1527,12 @@ void AdvanceEffectPhases(Effect* self, f32 dt)
 // piece starts, the point whose x and y head to the next one and whose z is its width, then
 // what DrawPhasedEffect works out for it.
 struct PhasedEffectPoint {
-    Vec4 base;              // 0x00
-    Vec4 at;                // 0x10
-    f32 heading;            // 0x20: the angle to the next point, 0 to 2 pi
-    f32 length;             // 0x24: the distance to the next point in x and y
-    f32 turn;               // 0x28: the turn to the next point's heading, over its width
-    s32 id;                 // 0x2C
+    Vec4 base;
+    Vec4 at;
+    f32 heading;            // the angle to the next point, 0 to 2 pi
+    f32 length;             // the distance to the next point in x and y
+    f32 turn;               // the turn to the next point's heading, over its width
+    s32 id;
 };
 
 // Draw method of the phased effect (kind 18): asks its source for the loop of points, works out

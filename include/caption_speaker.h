@@ -20,28 +20,28 @@
 // state graph it finds (CreateStateWalker).
 struct StateWalker;
 struct CaptionSpeaker : PlacedObject {
-    Rgba color;             // 0x2D0: the caption text color; 0x80808080 at set-up (InitCaptionSpeaker); a
+    Rgba color;             // the caption text color; 0x80808080 at set-up (InitCaptionSpeaker); a
                             //       caption step copies it to the Binocucom screen's text color when the object
                             //       speaks (StartSequenceStep)
-    f32 arcZoom;            // 0x2D4: 0.5 at set-up; the camera zoom a caption arc draws it at (QueueArcDraw)
-    f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; the depth a caption arc unprojects its box point at
+    f32 arcZoom;            // 0.5 at set-up; the camera zoom a caption arc draws it at (QueueArcDraw)
+    f32 closeUpDistance;    // 400.0 at set-up; the depth a caption arc unprojects its box point at
                             //       (QueueArcDraw); 4/9 of it is how far the camera stands from
                             //       it in a caption close-up (UpdateTargetCameraController's mode 4,
                             //       where it is an arc's target)
-    f32 arcBoxU;            // 0x2DC: 0.5 at set-up; where across the arc's box it stands, 0 to 1 (QueueArcDraw);
+    f32 arcBoxU;            // 0.5 at set-up; where across the arc's box it stands, 0 to 1 (QueueArcDraw);
                             //       the hacking avatar drives it by the stick
-    f32 arcBoxV;            // 0x2E0: 0.5 at set-up; and down the box (QueueArcDraw)
-    Vec4 arcOffset;         // 0x2F0: (0, 0, 50) at set-up; the arc's light's offset in the camera's frame (QueueArcDraw)
-    Vec4 arcPoint;          // 0x300: (100, 80, 50) at set-up; the arc's light's point in the arc's special object's
+    f32 arcBoxV;            // 0.5 at set-up; and down the box (QueueArcDraw)
+    Vec4 arcOffset;         // (0, 0, 50) at set-up; the arc's light's offset in the camera's frame (QueueArcDraw)
+    Vec4 arcPoint;          // (100, 80, 50) at set-up; the arc's light's point in the arc's special object's
                             //       frame in a cutscene caption (QueueArcDraw)
-    Vec4 closeUpOffset;     // 0x310: added to the close-up camera's point (mode 4)
-    f32 closeUpScreenX;     // 0x320: 0.3 at set-up; where it sits across the close-up's screen
+    Vec4 closeUpOffset;     // added to the close-up camera's point (mode 4)
+    f32 closeUpScreenX;     // 0.3 at set-up; where it sits across the close-up's screen
                             //       (0 left, 1 right: the view turns by twice it less one)
-    f32 closeUpScreenY;     // 0x324: 0.5 at set-up; and up the screen
-    f32 closeUpRoll;        // 0x328: the close-up camera's roll about its forward axis
-    s32 linkId;             // 0x32C: the id of the state graph its state walker walks; -1 at set-up
-    BaseObject* linkTarget; // 0x330: what FindFirstObjectById returns for linkId; never read (the setter uses its local)
-    StateWalker* link;      // 0x334: its walker on that state graph (CreateStateWalker), 0 for none; a speaker step
+    f32 closeUpScreenY;     // 0.5 at set-up; and up the screen
+    f32 closeUpRoll;        // the close-up camera's roll about its forward axis
+    s32 linkId;             // the id of the state graph its state walker walks; -1 at set-up
+    BaseObject* linkTarget; // what FindFirstObjectById returns for linkId; never read (the setter uses its local)
+    StateWalker* link;      // its walker on that state graph (CreateStateWalker), 0 for none; a speaker step
                             //       sends it to SPEAKER_PORTRAIT_STATE
 };
 

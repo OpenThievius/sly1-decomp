@@ -18,15 +18,15 @@ struct StateWalker;      // state_walker.h
 // A state graph of the hideout (a link of g_hideoutLinks) and the walker SetupHideoutChoices makes
 // on it (CreateStateWalker): the walker moves to a choice's states (g_hideoutChoiceKeys).
 struct ChoiceWalker {
-    StateGraph* graph;      // 0x00
-    StateWalker* walker;    // 0x04
+    StateGraph* graph;
+    StateWalker* walker;
 };
 
 // A step sequence as SetupHideoutChoices sees it: one not yet played (its played flag, playedSlot,
 // clear) may become the pending sequence; HandleHideoutCaptionInput triggers it (TriggerStepSequence).
 struct ChoiceSequence {
     u8 pad[0x304];
-    s32* playedSlot;        // 0x304: StepSequence::playedSlot
+    s32* playedSlot;        // StepSequence::playedSlot
 };
 
 // 0x69: after loading (its start method) it sets two bits of the parent's doubleword at 0x2C8, sets
@@ -40,24 +40,24 @@ struct ChoiceSequence {
 // confirming it sends walker 3 to its confirm state (ConfirmHideoutChoice) [inference: Murray and
 // what he does there].
 struct Hideout : PlacedObject {
-    s32 choice;             // 0x2D0: the current choice (-1 after loading; SetHideoutChoice)
-    s32 keyIndex;           // 0x2D4: which state of the choice walker 0 goes to: CHOICE_KEY_BROWSE, CHOICE_KEY_CONFIRMED
-    f32 choiceTime;         // 0x2D8: the clock when the choice was set
-    ChoiceWalker walkers[4]; // 0x2DC: the graphs of objects 0x4F9 to 0x4FC
-    s32 lastChoice;         // 0x2FC: the last choice the cursor reaches (SetupHideoutChoices counts down from 5);
+    s32 choice;             // the current choice (-1 after loading; SetHideoutChoice)
+    s32 keyIndex;           // which state of the choice walker 0 goes to: CHOICE_KEY_BROWSE, CHOICE_KEY_CONFIRMED
+    f32 choiceTime;         // the clock when the choice was set
+    ChoiceWalker walkers[4]; // the graphs of objects 0x4F9 to 0x4FC
+    s32 lastChoice;         // the last choice the cursor reaches (SetupHideoutChoices counts down from 5);
                             // in US the episode there is Murray's while it is not yet open
-    s32 murrayChoice;       // 0x300: the choice walkers 2 and 3 stand at; while it is an episode not yet entered its
+    s32 murrayChoice;       // the choice walkers 2 and 3 stand at; while it is an episode not yet entered its
                             // caption is "Murray" (ShowHideoutCaptions) and confirming it sends walker 3 to its
                             // confirm state
-    u8 reserved[0x308 - 0x304];
-    ChoiceSequence* pendingSequence; // 0x308: chosen at set-up, run once by HandleHideoutCaptionInput
-    u8 sequenceReserved[0x310 - 0x30C];
-    BaseObject* episodeObjects[5];   // 0x310: objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
+    u8 reserved[4];
+    ChoiceSequence* pendingSequence; // chosen at set-up, run once by HandleHideoutCaptionInput
+    u8 sequenceReserved[4];
+    BaseObject* episodeObjects[5];   // objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
                                      // each to the world (addToParent) once its episode has been entered
-    Animation* episodeStartAnimations[6]; // 0x324: by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
+    Animation* episodeStartAnimations[6]; // by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
                                           // the movies), played when an episode not yet entered is confirmed
-    ChoiceSequence* sequences[4]; // 0x33C: step sequences 0x33B to 0x33E, the candidates for pendingSequence
-    u8 tailPadding[0x350 - 0x34C];
+    ChoiceSequence* sequences[4]; // step sequences 0x33B to 0x33E, the candidates for pendingSequence
+    u8 tailPadding[4];
 };
 
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];

@@ -50,12 +50,12 @@ struct IopResetCommand {
     union {
         u64 hdr;
         s32 words[2];
-        u8 packetSize; // 0x00: the header's first byte
+        u8 packetSize; // the header's first byte
     };
-    s32 cmd;      // 0x08
+    s32 cmd;
     s32 reserved;
-    s32 len;      // 0x10: the argument's length
-    void* option; // 0x14: the second argument
+    s32 len;      // the argument's length
+    void* option; // the second argument
     u8 text[0x50];
     u8 rest[0x418];
 };

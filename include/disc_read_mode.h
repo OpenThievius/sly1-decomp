@@ -10,10 +10,10 @@
 #include "common.h"
 
 typedef struct __attribute__((aligned(4))) DiscReadMode {
-    u8 tries;       // 0x00
-    u8 speed;       // 0x01
-    u8 pattern;     // 0x02
-    u8 reserved;    // 0x03
+    u8 tries;
+    u8 speed;
+    u8 pattern;
+    u8 reserved;
 } DiscReadMode;
 
 #endif

@@ -22,18 +22,18 @@ struct TextReader {
     TextReader(char* string, Font* font);
 
     union {
-        s32 text;           // 0x00: the string the reader was built on, RewindTextReader
-        char* start;        // 0x00: the text's start, as WrapTextLines backs up to it
+        s32 text;           // the string the reader was built on, RewindTextReader
+        char* start;        // the text's start, as WrapTextLines backs up to it
     };
-    char* cur;              // 0x04: ReadTextChar
-    Font* font;             // 0x08: ReadTextChar, SumTextWidth, DrawAlignedText
-    Font* defaultFont;      // 0x0C: the font the reader was built with; ReadTextChar, MeasureTextHeight, MeasureText
-    Font inlineFont;        // 0x10: ReadTextChar, DrawAlignedText
-    s32 fontChanged;        // 0x98: RewindTextReader, ReadTextChar, DrawAlignedText
-    Rgba color;             // 0x9C: the color characters are drawn in (ReadTextChar)
-    Rgba baseColor;         // 0xA0: the color a ~RRGGBB code set
-    Rgba defaultColor;      // 0xA4: the color ~. and the end of a code go back to
-    Rgba inlineFontColor;   // 0xA8: the color (with the current alpha) an inline font draws in
+    char* cur;              // ReadTextChar
+    Font* font;             // ReadTextChar, SumTextWidth, DrawAlignedText
+    Font* defaultFont;      // the font the reader was built with; ReadTextChar, MeasureTextHeight, MeasureText
+    Font inlineFont;        // ReadTextChar, DrawAlignedText
+    s32 fontChanged;        // RewindTextReader, ReadTextChar, DrawAlignedText
+    Rgba color;             // the color characters are drawn in (ReadTextChar)
+    Rgba baseColor;         // the color a ~RRGGBB code set
+    Rgba defaultColor;      // the color ~. and the end of a code go back to
+    Rgba inlineFontColor;   // the color (with the current alpha) an inline font draws in
 };
 
 #endif

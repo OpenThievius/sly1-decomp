@@ -707,10 +707,10 @@ void UpdateLandMine(LandMine* self, f32 dt)
 
 // An entry of the tree walk's stack: the part of the segment from start on, in a subtree.
 struct TreeWalkEntry {
-    FaceTreeNode* node;     // 0x00: the subtree still to walk (0: the segment is in a leaf)
-    f32 start;              // 0x04: where the part starts
-    FaceTreeNode* solid;    // 0x08: the node behind whose face the part lies (0: in front)
-    MeshFace* face;         // 0x0C: the face crossed at start
+    FaceTreeNode* node;     // the subtree still to walk (0: the segment is in a leaf)
+    f32 start;              // where the part starts
+    FaceTreeNode* solid;    // the node behind whose face the part lies (0: in front)
+    MeshFace* face;         // the face crossed at start
 };
 
 // The point a fraction t along the segment from segStart to segEnd.

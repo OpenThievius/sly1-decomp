@@ -146,7 +146,7 @@ struct IconFileName {
 
 struct IconSysHeader {
     s32 magic;
-    u8 magicTerminator;     // 0x004: the 0 after the magic "PS2D", copied with it from g_iconSysMagic
+    u8 magicTerminator;     // the 0 after the magic "PS2D", copied with it from g_iconSysMagic
     s16 titleBreakOffset;
     u8 reserved[4];
     s32 backgroundAlpha;
@@ -194,9 +194,9 @@ struct IconSysHeader {
     f32 ambientGreen;
     f32 ambientBlue;
     u8 ambientUnused[4];
-    u16 title[0x22];        // 0x0C0: the title in character codes (ConvertStringToCharCodes)
+    u16 title[0x22];        // the title in character codes (ConvertStringToCharCodes)
     IconFileName listIconName;
-    u8 listIconNameRest[0x38]; // 0x10C: the rest of the 64-byte file name field
+    u8 listIconNameRest[0x38]; // the rest of the 64-byte file name field
     IconFileName copyIconName;
     u8 copyIconNameRest[0x38];
     IconFileName deleteIconName;
@@ -225,8 +225,8 @@ struct CardDirEntry {
     u16 modifiedYear;
     s32 size;
     u16 attributes;
-    u8 reserved[0x20 - 0x16];
-    u8 name[0x10];          // 0x20
+    u8 reserved[10];
+    u8 name[0x10];
 };
 
 typedef char check_CardDirEntry[sizeof(CardDirEntry) == 0x30 ? 1 : -1];

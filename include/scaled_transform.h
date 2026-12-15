@@ -12,11 +12,11 @@
 #include "shapes.h"
 
 struct __attribute__((aligned(16))) ScaledTransform {
-    Mat4A matrix;           // 0x00: the 4x4 transform, rotation rows 0 to 2 and the position in row 3
-    f32 outerFade;          // 0x40: the alpha of the part's strips (DrawModelPart's header alphaScale); a part
+    Mat4A matrix;           // the 4x4 transform, rotation rows 0 to 2 and the position in row 3
+    f32 outerFade;          // the alpha of the part's strips (DrawModelPart's header alphaScale); a part
                             // with less than 1 is drawn in a blended kind
-    f32 innerFade;          // 0x44: the alpha of its outlines, times outerFade once queued
-    u8 reserved[8];         // 0x48
+    f32 innerFade;          // the alpha of its outlines, times outerFade once queued
+    u8 reserved[8];
 };
 
 #endif

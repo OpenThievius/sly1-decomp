@@ -29,21 +29,21 @@ enum DartState {
 };
 
 struct Dart : Collider {
-    s32 state;              // 0x550: SetDartState (-1 at set-up, 0 on entering the world)
-    f32 stateTime;          // 0x554: the clock when the state changed (g_gameTime)
-    f32 flightSpeed;        // 0x558: thrown, the speed it flies at toward flightTarget (UpdateThrownDart)
-    f32 throwEventValue;    // 0x55C: handed to SendPointEventToWorldListener when it is thrown (ThrowHeldDart)
-    f32 landEventValue;     // 0x560: handed to SendPointEventToWorldListener when it lands (UpdateThrownDart)
-    f32 fadeOutTime;        // 0x564: handed to FadeOutPlacedObject when the state becomes 5
-    f32 delay;              // 0x568: the update method waits this long in state 4
-    UnalignedDword ownWords; // 0x56C: the object's own eight bytes at an odd word offset, kept across a copy (CopyDart)
-    Animation* landingClip; // 0x574: the clip it plays as it comes to rest on a barrel (UpdateThrownDart)
-    AnimationPlayer* landingPlayer; // 0x578: the player of its landing clip, whose end (notification 6) clears it (the notification handler)
-    Collider* flightTarget; // 0x57C: thrown (state 2), the object it flies at (UpdateThrownDart); cleared when the state leaves 2
-    f32 flightTime;         // 0x580: thrown, the time it takes to reach its target at flightSpeed (ThrowHeldDart)
-    f32 aimHeight;          // 0x584: thrown, the height above flightTarget it aims at (UpdateThrownDart)
-    DartShooter* taker;     // 0x588: the dart shooter (class 0x23) that took it (AcquireDart; TestDartShooterIgnoresContact)
-    MemberObject* memberGroup; // 0x58C: the member (class 0x77) or member group (0x78) FindOrBuildMemberGroup finds (the load method); told where it landed (UpdateThrownDart)
+    s32 state;              // SetDartState (-1 at set-up, 0 on entering the world)
+    f32 stateTime;          // the clock when the state changed (g_gameTime)
+    f32 flightSpeed;        // thrown, the speed it flies at toward flightTarget (UpdateThrownDart)
+    f32 throwEventValue;    // handed to SendPointEventToWorldListener when it is thrown (ThrowHeldDart)
+    f32 landEventValue;     // handed to SendPointEventToWorldListener when it lands (UpdateThrownDart)
+    f32 fadeOutTime;        // handed to FadeOutPlacedObject when the state becomes 5
+    f32 delay;              // the update method waits this long in state 4
+    UnalignedDword ownWords; // the object's own eight bytes at an odd word offset, kept across a copy (CopyDart)
+    Animation* landingClip; // the clip it plays as it comes to rest on a barrel (UpdateThrownDart)
+    AnimationPlayer* landingPlayer; // the player of its landing clip, whose end (notification 6) clears it (the notification handler)
+    Collider* flightTarget; // thrown (state 2), the object it flies at (UpdateThrownDart); cleared when the state leaves 2
+    f32 flightTime;         // thrown, the time it takes to reach its target at flightSpeed (ThrowHeldDart)
+    f32 aimHeight;          // thrown, the height above flightTarget it aims at (UpdateThrownDart)
+    DartShooter* taker;     // the dart shooter (class 0x23) that took it (AcquireDart; TestDartShooterIgnoresContact)
+    MemberObject* memberGroup; // the member (class 0x77) or member group (0x78) FindOrBuildMemberGroup finds (the load method); told where it landed (UpdateThrownDart)
 };
 
 typedef char check_Dart[sizeof(Dart) == 0x590 ? 1 : -1];

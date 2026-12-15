@@ -11,11 +11,11 @@
 #include "mesh_feature.h"
 
 struct MeshHitEntry {
-    Vec4 point;             // 0x00
-    Vec4 normal;            // 0x10
-    f32 depth;              // 0x20: how deep the hit is (ComputeCameraHitClearance ramps from it)
-    s32 kind;               // 0x24
-    MeshFeature feature;    // 0x28: the face, edge or vertex hit, by kind (CollectMeshHits); AddMeshContacts
+    Vec4 point;
+    Vec4 normal;
+    f32 depth;              // how deep the hit is (ComputeCameraHitClearance ramps from it)
+    s32 kind;
+    MeshFeature feature;    // the face, edge or vertex hit, by kind (CollectMeshHits); AddMeshContacts
                             //       makes it the contact's featureEnd1
 };
 

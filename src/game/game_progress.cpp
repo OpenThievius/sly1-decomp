@@ -67,11 +67,11 @@ extern "C" u32 GetSystemLanguage(void);
 // vertex area, as packed words copied whole. BatchVertexWords has a constructor, so it cannot be
 // a member of VertexBatch's unions.
 struct AppendVertexBatch {
-    u8 head[0xF8];          // 0x00: VertexBatch up to record
-    AnimRecord* record;     // 0xF8: VertexBatch::record
-    BatchVertexWords cur;   // 0xFC: VertexBatch::x to the flag at 0x120
-    s32 count;              // 0x124: VertexBatch::vertexCount
-    BatchVertexWords recs[1]; // 0x128: VertexBatch::vertex
+    u8 head[0xF8];          // VertexBatch up to record
+    AnimRecord* record;     // VertexBatch::record
+    BatchVertexWords cur;   // VertexBatch::x to the flag at 0x120
+    s32 count;              // VertexBatch::vertexCount
+    BatchVertexWords recs[1]; // VertexBatch::vertex
 };
 
 // A point and a fourth word, as the vertex packets write them.

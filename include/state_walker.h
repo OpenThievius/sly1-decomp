@@ -21,23 +21,23 @@ struct QueuedCall;
 struct ClassHead;       // base_object.h
 
 struct StateWalker {
-    const ClassHead* vt;    // 0x00: g_stateWalkerMethods (CreateStateWalker), a class head of id CLASS_STATE_WALKER_METHODS
-    u8 reserved[0x08 - 0x04];
-    StateWalker* next;      // 0x08: in its graph's list (FindStateWalkerForObject walks it)
-    StateWalker* prev;      // 0x0C: the previous one in its graph's list (the list code keeps it)
-    StateWalker* worldNext; // 0x10: in World::walkerHandles (offset 0x10; FindObjectHandle walks it)
-    StateWalker* worldPrev; // 0x14: the previous one in World::walkerHandles
-    StateGraph* owner;      // 0x18: the graph it walks (CreateStateWalker's first argument)
-    BaseObject* object;     // 0x1C: the second: the object it drives, its key in the graph's list
-    s32 playFlags;          // 0x20: the play mode flags each edge's animation player is created with (CreateStateWalker's fourth argument)
-    AnimationPlayer* player; // 0x24: what plays the current edge's animation (StartNextStateWalkerEdge); a
+    const ClassHead* vt;    // g_stateWalkerMethods (CreateStateWalker), a class head of id CLASS_STATE_WALKER_METHODS
+    u8 reserved[4];
+    StateWalker* next;      // in its graph's list (FindStateWalkerForObject walks it)
+    StateWalker* prev;      // the previous one in its graph's list (the list code keeps it)
+    StateWalker* worldNext; // in World::walkerHandles (offset 0x10; FindObjectHandle walks it)
+    StateWalker* worldPrev; // the previous one in World::walkerHandles
+    StateGraph* owner;      // the graph it walks (CreateStateWalker's first argument)
+    BaseObject* object;     // the second: the object it drives, its key in the graph's list
+    s32 playFlags;          // the play mode flags each edge's animation player is created with (CreateStateWalker's fourth argument)
+    AnimationPlayer* player; // what plays the current edge's animation (StartNextStateWalkerEdge); a
                              // message from it names it as its source (HandleTurretVanNotification)
-    s32 currentState;       // 0x28: the index of the state it is in, -1 none (GetStateWalkerCurrentKey)
-    s32 nextState;          // 0x2C: the index of the state at the far end of the edge it is on, -1 none (GetStateWalkerNextKey)
-    s32 targetState;        // 0x30: the index of the state it heads for, -1 none (SetStateWalkerTarget, GetStateWalkerTargetKey)
-    StateEdge* edge;        // 0x34: the edge it is on (StartNextStateWalkerEdge)
-    f32 speed;              // 0x38: 1 at set-up; the speed along an edge
-    QueuedCall* calls;      // 0x3C: told of each change (CallStateWalkerListeners), released with it
+    s32 currentState;       // the index of the state it is in, -1 none (GetStateWalkerCurrentKey)
+    s32 nextState;          // the index of the state at the far end of the edge it is on, -1 none (GetStateWalkerNextKey)
+    s32 targetState;        // the index of the state it heads for, -1 none (SetStateWalkerTarget, GetStateWalkerTargetKey)
+    StateEdge* edge;        // the edge it is on (StartNextStateWalkerEdge)
+    f32 speed;              // 1 at set-up; the speed along an edge
+    QueuedCall* calls;      // told of each change (CallStateWalkerListeners), released with it
 };
 
 typedef char check_StateWalker[sizeof(StateWalker) == 0x40 ? 1 : -1];

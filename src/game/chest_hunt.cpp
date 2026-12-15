@@ -75,15 +75,15 @@
 // The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
 // The first three fields of RampProfile: ControlSubmarine copies only these 12 bytes.
 struct RampParams {
-    f32 maxSpeed;   // 0x00
-    f32 endSpeed;   // 0x04: the speed at the target
-    f32 rampTime;   // 0x08
+    f32 maxSpeed;
+    f32 endSpeed;   // the speed at the target
+    f32 rampTime;
 };
 
 // g_submarineControlRamp: the ramp and an unused fourth float (RampProfile's maxAccel slot).
 struct PaddedRampParams {
-    RampParams ramp;    // 0x00
-    f32 unused;         // 0x0C
+    RampParams ramp;
+    f32 unused;
 };
 
 // The submarine's states (Submarine::state; ChooseSubmarineState).

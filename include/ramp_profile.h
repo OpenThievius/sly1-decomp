@@ -9,10 +9,10 @@
 #include "common.h"
 
 struct RampProfile {
-    f32 maxSpeed;           // 0x00
-    f32 endSpeed;           // 0x04: the speed at the target
-    f32 rampTime;           // 0x08: the seconds it takes to slow from maxSpeed to endSpeed
-    f32 maxAccel;           // 0x0C: 0 for none (ApproachValueClampingVelocity)
+    f32 maxSpeed;
+    f32 endSpeed;           // the speed at the target
+    f32 rampTime;           // the seconds it takes to slow from maxSpeed to endSpeed
+    f32 maxAccel;           // 0 for none (ApproachValueClampingVelocity)
 
     // The first three fields, as a caller fills a profile of its own on the stack
     // (UpdateChestHuntKeyHolder).
@@ -27,9 +27,9 @@ struct RampProfile {
 // The first three fields of a RampProfile, all ApproachValueWithRamp reads: a ramp kept in 12
 // bytes and copied whole (TurningCollider's sink, rest and turn ramps, and their defaults).
 struct RampProfileHead {
-    f32 maxSpeed;           // 0x00
-    f32 endSpeed;           // 0x04
-    f32 rampTime;           // 0x08
+    f32 maxSpeed;
+    f32 endSpeed;
+    f32 rampTime;
 };
 
 #endif

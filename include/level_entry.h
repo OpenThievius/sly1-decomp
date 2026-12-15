@@ -11,16 +11,16 @@
 #include "common.h"
 
 struct LevelEntry {
-    s32 levelId;            // 0x00: FindLevelEntry's key, (episode << 8) | level
-    f32 timerDuration;      // 0x04: the sprint's time, seconds (World::timerDuration; 0 keeps the world's)
+    s32 levelId;            // FindLevelEntry's key, (episode << 8) | level
+    f32 timerDuration;      // the sprint's time, seconds (World::timerDuration; 0 keeps the world's)
 #ifdef VERSION_EU
     // PAL has no record: FindLevelEntry steps 12 bytes up to +0x18C.
-    const char* credits;    // 0x08
+    const char* credits;
 #else
-    // 0x08: the key record (KeyRecord's layout) of the level's commentary, streamed as a voice
+    // the key record (KeyRecord's layout) of the level's commentary, streamed as a voice
     // (World::commentaryRecord, StartLockedStreamVoice); its words 1 and 7 differ while there is one
     u32 commentary[8];
-    const char* credits;    // 0x28: World::creditsText where the world has none
+    const char* credits;    // World::creditsText where the world has none
 #endif
 };
 

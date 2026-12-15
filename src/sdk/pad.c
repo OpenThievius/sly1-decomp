@@ -19,7 +19,7 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 reserved14; /* 0x14, 0x18: cleared by ResetPadModule; nothing reads them */
+    s32 reserved14; /* cleared by ResetPadModule; nothing reads them */
     s32 reserved18;
 } PadSlot;
 

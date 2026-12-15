@@ -8,8 +8,8 @@
 #include "common.h"
 
 struct TargetBinding {
-    s32 key;                // 0x00
-    PlacedObject* object;   // 0x04: the object a track with that key acts on, an object (CreateAnimationPlayer's, the caller's self in StartAnimationFromContext)
+    s32 key;
+    PlacedObject* object;   // the object a track with that key acts on, an object (CreateAnimationPlayer's, the caller's self in StartAnimationFromContext)
 };
 
 #endif

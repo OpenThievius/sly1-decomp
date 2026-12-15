@@ -13,15 +13,15 @@
 // the updates that bring no change; DrawLoadProgressBar draws the part done in
 // the bar color and the rest in one of three colors chosen by that count.
 struct LoadProgress {
-    s32 active;             // 0x00: nonzero while the bar is shown
-    s32 scale;              // 0x04: twice the first value
-    s32 total;              // 0x08: the first value
-    s32 current;            // 0x0C: the last value
-    s32 stalls;             // 0x10: the updates in a row that kept the value
-    Rgba barColor;          // 0x14: the part done
-    Rgba color0;            // 0x18: the rest, no stall
-    Rgba color1;            // 0x1C: the rest, one stall
-    Rgba color2;            // 0x20: the rest, more
+    s32 active;             // nonzero while the bar is shown
+    s32 scale;              // twice the first value
+    s32 total;              // the first value
+    s32 current;            // the last value
+    s32 stalls;             // the updates in a row that kept the value
+    Rgba barColor;          // the part done
+    Rgba color0;            // the rest, no stall
+    Rgba color1;            // the rest, one stall
+    Rgba color2;            // the rest, more
 };
 
 typedef char check_LoadProgress[sizeof(LoadProgress) == 0x24 ? 1 : -1];

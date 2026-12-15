@@ -21,9 +21,9 @@
 #include "common.h"
 
 struct ObjectLink {
-    u32 flags;              // 0x00: 1, 4, 8, 0x10, 0x20 (above)
-    u32 id;                 // 0x04: the id of the object to find
-    u32 offset;             // 0x08: where in the object the found one goes
+    u32 flags;              // 1, 4, 8, 0x10, 0x20 (above)
+    u32 id;                 // the id of the object to find
+    u32 offset;             // where in the object the found one goes
 };
 
 // ObjectLink::flags (not LinkRecord's: a separate field with its own bits).

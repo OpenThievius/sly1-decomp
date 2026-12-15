@@ -49,44 +49,44 @@ enum WarpPageOpenKind {
 // One of the page's eleven entries; PostLoadWarpPage clears its ring scales and draws a phase and a
 // speed at random from a range.
 struct WarpEntry {
-    // 0x00: moves the page's view between the entry (time 0) and the hub (its end) [inference]:
+    // moves the page's view between the entry (time 0) and the hub (its end) [inference]:
     // played backwards to warp to the entry, forwards from the level being left to warp to the hub
     // (UpdateWarpPage), and held at one end while the page opens or closes for a fade
     Animation* animation;
-    PlacedObject* availableObject; // 0x04: a mark whose ramp level eases to availableLevel
-    f32 availableLevel;     // 0x08: 1 while the entry is available (IsWarpEntryAvailable), else 0
-    PlacedObject* cursorObject; // 0x0C: a mark whose ramp level eases to cursorLevel
-    f32 cursorLevel;        // 0x10: 1 while the cursor (or the level being played) is on the entry
-    s32 firstAnchor;        // 0x14: the object whose point the entry is drawn and selected at
-    s32 secondAnchor;       // 0x18: another, which ProjectWarpEntryToScreen takes when asked (no caller does)
-    s32 reachable;          // 0x1C: IsWarpEntryReachable's answer; MoveWarpCursor skips the entry while it is 0, DrawWarpMenu draws only these
-    s32 brightColors;       // 0x20: green rings (entries 0 and 2 to 7, an episode's intro and key levels) rather than gray
-    f32 ringScale;          // 0x24: the size of the entry's rings (and key glyph), eased to ringScaleTarget
-    f32 ringScaleTarget;    // 0x28: 1 while browsing, 0 for the selected entry (the marker stands there) and outside browsing
-    f32 phase;              // 0x2C: the rings' spin angle, 0 to 2 pi at random
-    f32 speed;              // 0x30: its speed, 0.5 to 0.7 at random
+    PlacedObject* availableObject; // a mark whose ramp level eases to availableLevel
+    f32 availableLevel;     // 1 while the entry is available (IsWarpEntryAvailable), else 0
+    PlacedObject* cursorObject; // a mark whose ramp level eases to cursorLevel
+    f32 cursorLevel;        // 1 while the cursor (or the level being played) is on the entry
+    s32 firstAnchor;        // the object whose point the entry is drawn and selected at
+    s32 secondAnchor;       // another, which ProjectWarpEntryToScreen takes when asked (no caller does)
+    s32 reachable;          // IsWarpEntryReachable's answer; MoveWarpCursor skips the entry while it is 0, DrawWarpMenu draws only these
+    s32 brightColors;       // green rings (entries 0 and 2 to 7, an episode's intro and key levels) rather than gray
+    f32 ringScale;          // the size of the entry's rings (and key glyph), eased to ringScaleTarget
+    f32 ringScaleTarget;    // 1 while browsing, 0 for the selected entry (the marker stands there) and outside browsing
+    f32 phase;              // the rings' spin angle, 0 to 2 pi at random
+    f32 speed;              // its speed, 0.5 to 0.7 at random
 };
 
 // 0x67: HandleWarpPageNotification reacts to a message by mode (1, 3 or 4), StartWarpPage enters
 // the page in the table of the pages (slot by id), PostLoadWarpPage sets up the entries.
 struct WarpPage : PlacedObject {
-    s32 mode;               // 0x2D0
-    f32 modeTime;           // 0x2D4: the clock when SetWarpPageMode last entered a mode; never read
-    s32 lastCursor;         // 0x2D8: the cursor UpdateWarpPage last acted on (-1 when WARPING starts)
-    s32 cursor;             // 0x2DC: the entry under the cursor
-    s32 openKind;           // 0x2E0: a WarpPageOpenKind
-    Animation* openAnimation; // 0x2E4: the animation of the page opening (SetWarpPageMode)
-    Animation* closeAnimation; // 0x2E8: the one of it closing; its start events of kind 10 name objects AnnouncePendingWarpEntry restarts
-    AnimationPlayer* closePlayer; // 0x2EC: the player ReplaceAnimationPlayer starts
-    AnimationPlayer* entryPlayer; // 0x2F0: its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
-    s32 slot;               // 0x2F4: the page's episode: 1..5 by id (0x1C6..0x1CA, StartWarpPage; the hideout's five
+    s32 mode;
+    f32 modeTime;           // the clock when SetWarpPageMode last entered a mode; never read
+    s32 lastCursor;         // the cursor UpdateWarpPage last acted on (-1 when WARPING starts)
+    s32 cursor;             // the entry under the cursor
+    s32 openKind;           // a WarpPageOpenKind
+    Animation* openAnimation; // the animation of the page opening (SetWarpPageMode)
+    Animation* closeAnimation; // the one of it closing; its start events of kind 10 name objects AnnouncePendingWarpEntry restarts
+    AnimationPlayer* closePlayer; // the player ReplaceAnimationPlayer starts
+    AnimationPlayer* entryPlayer; // its address goes to ReplaceAnimationPlayer (SetWarpPageMode)
+    s32 slot;               // the page's episode: 1..5 by id (0x1C6..0x1CA, StartWarpPage; the hideout's five
                             // pages need these ids), else GameProgress::episodeIndex
-    WarpEntry entries[WARP_ENTRY_COUNT]; // 0x2F8
-    s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)
-    Vec4 smoothPoint;       // 0x540: the marker's point, eased towards targetPoint
-    Vec4 targetPoint;       // 0x550: the selected entry's first anchor in the page's frame
-    s32 warpChosen;         // 0x560: set once the player has confirmed a warp
-    PlayingSound* sound;    // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
+    WarpEntry entries[WARP_ENTRY_COUNT];
+    s32 selected;           // the selected entry (-1 for none, SetWarpPageSelectedEntry)
+    Vec4 smoothPoint;       // the marker's point, eased towards targetPoint
+    Vec4 targetPoint;       // the selected entry's first anchor in the page's frame
+    s32 warpChosen;         // set once the player has confirmed a warp
+    PlayingSound* sound;    // the page's sound (StartSoundEffect, StopSoundRecord)
 };
 
 typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];

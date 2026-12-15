@@ -36,15 +36,15 @@
 
 // The 0x10 bytes at the start of a font in the stream LoadFont reads (the glyph table follows).
 struct FontHeader {
-    u16 imageIndex;      // 0x0: the entry of g_imageRecordsA
-    u16 paletteIndex;    // 0x2: the entry of g_imageRecordsB, 0xFFFF for none
-    u8 b4;               // 0x4: copied to the font's f00
-    u8 advance;          // 0x5
-    u8 height;           // 0x6
-    u8 id;               // 0x7: the index in g_fonts
-    f32 scale;           // 0x8
-    u16 glyphCount;      // 0xC
-    u16 reserved;        // 0xE
+    u16 imageIndex;      // the entry of g_imageRecordsA
+    u16 paletteIndex;    // the entry of g_imageRecordsB, 0xFFFF for none
+    u8 b4;               // copied to the font's f00
+    u8 advance;
+    u8 height;
+    u8 id;               // the index in g_fonts
+    f32 scale;
+    u16 glyphCount;
+    u16 reserved;
 };
 
 // The number of fonts the registry holds, one per escape key of the text reader's "&" code.

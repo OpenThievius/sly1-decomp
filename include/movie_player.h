@@ -24,10 +24,10 @@ struct StreamReader;
 class IopRingSink : public TransferSink {
 public:
 #ifdef VERSION_EU
-    s32 format;             // 0x04: PAL only: the audio's format (0x10: in blocks per channel)
-    s32 sampleRate;         // 0x08: PAL only: sent to the IOP with the channel count for format 0x10 (UpdateMovieStream)
-    s32 channels;           // 0x0C: PAL only: the audio's channel count
-    s32 interleave;         // 0x10: PAL only: the bytes of one channel's run in the interleaved data (SplitMovieAudioChannels)
+    s32 format;             // PAL only: the audio's format (0x10: in blocks per channel)
+    s32 sampleRate;         // PAL only: sent to the IOP with the channel count for format 0x10 (UpdateMovieStream)
+    s32 channels;           // PAL only: the audio's channel count
+    s32 interleave;         // PAL only: the bytes of one channel's run in the interleaved data (SplitMovieAudioChannels)
 #endif
     s32 iopBase;
     s32 capacity;
@@ -46,12 +46,12 @@ public:
 // words, two words of -1, then the tag "SSbd" and the size of the audio data. PAL's per-language
 // audio carries format 0x10 at 44100 Hz, the rest format 1 at 48000 Hz; all are 2 channels.
 struct PalMovieStreamHeader {
-    char tag[4];            // 0x00: "SShd"
-    s32 headerSize;         // 0x04: 0x18
-    s32 format;             // 0x08
-    s32 sampleRate;         // 0x0C
-    s32 channels;           // 0x10
-    s32 interleave;         // 0x14
+    char tag[4];            // "SShd"
+    s32 headerSize;         // 0x18
+    s32 format;
+    s32 sampleRate;
+    s32 channels;
+    s32 interleave;
 };
 #endif
 
@@ -68,41 +68,41 @@ public:
 // starts at 0x08, its rings at 0x30 and 0x50, its sink (0x30 bytes) at 0x70 and the saved volumes
 // at 0xA0 and 0xA4.
 struct MovieStream {
-    s32 state;              // 0x00: a MovieStreamState (movie_player.cpp)
+    s32 state;              // a MovieStreamState (movie_player.cpp)
 #ifdef VERSION_EU
-    s32 streamId;           // 0x04: PAL only: the audio track the data must carry (-1 until known)
+    s32 streamId;           // PAL only: the audio track the data must carry (-1 until known)
 #endif
-    u8 header[0x28];        // 0x04: the header ring's memory
-    RingBuffer headerRing;  // 0x2C
-    RingBuffer dataRing;    // 0x4C
-    IopRingSink sink;       // 0x6C: where the data ring drains
-    s32 savedMovieVolume;   // 0x8C: IOP volume channel 2 before the movie [inference: the movie's audio
+    u8 header[0x28];        // the header ring's memory
+    RingBuffer headerRing;
+    RingBuffer dataRing;
+    IopRingSink sink;       // where the data ring drains
+    s32 savedMovieVolume;   // IOP volume channel 2 before the movie [inference: the movie's audio
                             // channel, MOVIE_SOUND_CHANNEL]
-    s32 savedMasterVolume;  // 0x90: IOP volume channel 8 (the master, PAL's 16) before the movie
+    s32 savedMasterVolume;  // IOP volume channel 8 (the master, PAL's 16) before the movie
 };
 
 // The offsets are US's; PAL's stream is 0x14 bytes longer, so the fields after it sit 0x14 later
 // (uploadPacket at 0x128, threadStep at 0x148, checksum at 0x14C), and PAL's player, without the
 // tail padding, is 0x158 bytes (US 0x148), as PAL's labels show (g_movieChecksumFailed at +0x158).
 struct MoviePlayer {
-    u32 movieIndex;             // 0x00: the playing movie's index in g_movieKeys (PlayMovie)
-    const IdentityKey* queued;  // 0x04: the movie to play next; main_loop.cpp plays it when set
-    const IdentityKey* queuedNext; // 0x08: the movie to play after it (QueueMovieWithSuccessor)
-    StreamReader* reader;   // 0x0C: the stream the movie is read from (InitMoviePlayback)
-    MpegHandle decoder;         // 0x10: the MPEG decoder (CreateMpegDecoder); its picture size and
+    u32 movieIndex;             // the playing movie's index in g_movieKeys (PlayMovie)
+    const IdentityKey* queued;  // the movie to play next; main_loop.cpp plays it when set
+    const IdentityKey* queuedNext; // the movie to play after it (QueueMovieWithSuccessor)
+    StreamReader* reader;   // the stream the movie is read from (InitMoviePlayback)
+    MpegHandle decoder;         // the MPEG decoder (CreateMpegDecoder); its picture size and
                                 //       index tell StepMovieFrame what to build
-    u8* decoderWork;            // 0x58: the decoder's work memory
-    u8* picture;                // 0x5C: where a picture is decoded to
-    RingBuffer videoRing;       // 0x60: the video data on its way to the IPU
-    MovieStream stream;         // 0x80
-    u8* uploadPacket;           // 0x114: the GS packet that uploads a picture (UploadMovieFrame)
-    u8* drawPacket;             // 0x118: the GS packet that draws it (DrawMovieFrame)
+    u8* decoderWork;            // the decoder's work memory
+    u8* picture;                // where a picture is decoded to
+    RingBuffer videoRing;       // the video data on its way to the IPU
+    MovieStream stream;
+    u8* uploadPacket;           // the GS packet that uploads a picture (UploadMovieFrame)
+    u8* drawPacket;             // the GS packet that draws it (DrawMovieFrame)
     u8 reserved[0x14];
-    s32 frameSemaphore;         // 0x130: posted for each picture, which the decode thread sends
-    volatile s32 threadStep;    // 0x134: the decode thread's step (0, 1, 2); FinishMovie waits for 0
-    u32 checksum;               // 0x138: AdvanceCodeChecksum's running CRC-32
-    u8* checksumCursor;         // 0x13C: the next word it checks
-    s32 checksumRemaining;      // 0x140: the bytes left to check
+    s32 frameSemaphore;         // posted for each picture, which the decode thread sends
+    volatile s32 threadStep;    // the decode thread's step (0, 1, 2); FinishMovie waits for 0
+    u32 checksum;               // AdvanceCodeChecksum's running CRC-32
+    u8* checksumCursor;         // the next word it checks
+    s32 checksumRemaining;      // the bytes left to check
 };
 
 #endif

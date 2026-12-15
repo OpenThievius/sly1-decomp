@@ -25,23 +25,23 @@
 // the volume itself, then its floaters.
 struct LiquidVolumeGroup {
     u8 reserved[8];
-    s32 count;              // 0x08
-    Collider** items;       // 0x0C: a block of 0x80 bytes (StartLiquidVolume): the volume, then its floaters (RegisterLiquidVolumeGroup)
+    s32 count;
+    Collider** items;       // a block of 0x80 bytes (StartLiquidVolume): the volume, then its floaters (RegisterLiquidVolumeGroup)
 };
 
 struct LiquidVolume : Collider {
-    ColliderAttachment* floaters; // 0x550: the colliders floating in it (linked at ColliderAttachment::nextOwn)
-    LiquidVolumeGroup group; // 0x554
-    u8 groupPadding[0x570 - 0x564]; // to the 16-aligned flowVelocity
-    Vec4 flowVelocity;      // 0x570: the liquid's own velocity, in the volume's frame (a script property);
+    ColliderAttachment* floaters; // the colliders floating in it (linked at ColliderAttachment::nextOwn)
+    LiquidVolumeGroup group;
+    u8 groupPadding[12]; // to the 16-aligned flowVelocity
+    Vec4 flowVelocity;      // the liquid's own velocity, in the volume's frame (a script property);
                             //        GetLiquidFlowAtPoint starts from it, and floaters are dragged toward it
-    s32 splashes;           // 0x580: nonzero (the class default), a collider falling in makes a splash
+    s32 splashes;           // nonzero (the class default), a collider falling in makes a splash
                             //        (UpdateLiquidVolume) and one moving in it keeps splashing (SpawnSurfaceContactEffects)
-    s32 splashSoundEnabled; // 0x584: 1 at set-up: those splashes play a sound
-    s32 splashBurstEnabled; // 0x588: 1 at set-up: a fast one throws droplets up too
-    s32 drownsPlayer;       // 0x58C: nonzero (the class default), the player whose feet are inside its plane tree is
+    s32 splashSoundEnabled; // 1 at set-up: those splashes play a sound
+    s32 splashBurstEnabled; // 1 at set-up: a fast one throws droplets up too
+    s32 drownsPlayer;       // nonzero (the class default), the player whose feet are inside its plane tree is
                             //        handed a HIT_KIND_WATER hit (UpdatePlayerWaterContact)
-    HazardReturnPoints trackedNodes; // 0x590: the places the player is put back at after that hit (InitLiquidVolume)
+    HazardReturnPoints trackedNodes; // the places the player is put back at after that hit (InitLiquidVolume)
 };
 
 typedef char check_LiquidVolume[sizeof(LiquidVolume) == 0x6B0 ? 1 : -1];

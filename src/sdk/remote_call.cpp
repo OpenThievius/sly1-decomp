@@ -58,7 +58,7 @@ struct RemoteCallPacket {
     s32 recvBytes;
     s32 wantsReply;
     s32 serverRecord;
-    s32 reserved[2];        // 0x38: never written; 0 in every request sent, the pool being .bss
+    s32 reserved[2];        // never written; 0 in every request sent, the pool being .bss
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
@@ -72,11 +72,11 @@ struct IopCallPacket {
     u32 self;
     s32 id;
     u32 client;
-    u32 cmd;                // 0x20: a call's address of the data here; a lookup's service id
-    s32 iopAddrOrRecord;    // 0x24: a call's IOP address for the data; a lookup reply's record
-    s32 countOrCallAddr;    // 0x28: a call's byte count; a lookup reply's call address
-    s32 replyWord;          // 0x2C: a lookup reply's copy of the record's replyWord
-    s32 reserved[4];        // 0x30: never written or read here; 0 in every reply sent
+    u32 cmd;                // a call's address of the data here; a lookup's service id
+    s32 iopAddrOrRecord;    // a call's IOP address for the data; a lookup reply's record
+    s32 countOrCallAddr;    // a call's byte count; a lookup reply's call address
+    s32 replyWord;          // a lookup reply's copy of the record's replyWord
+    s32 reserved[4];        // never written or read here; 0 in every reply sent
 };
 
 struct ServiceGroup;
@@ -89,23 +89,23 @@ struct ServiceGroup;
 // in its word 0x34, as CallRemoteService sends the record its own lookup got. QueueServerRequest
 // copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
-    u32 key;                // 0x00: the service id a lookup asks for (FindRemoteService)
-    s32 reserved1;          // 0x04: never written or read here
-    s32 callAddr;           // 0x08: where the IOP sends a call's data (the lookup reply's call address)
-    s32 sendBytes;          // 0x0C: the queued call's byte count of that data
-    s32 reserved2;          // 0x10: never written or read here
-    s32 replyWord;          // 0x14: sent as a lookup reply's third word (IopCallPacket::replyWord)
-    s32 reserved3;          // 0x18: never written or read here
-    s32 client;             // 0x1C: the queued call's client
-    s32 senderPacket;       // 0x20: the queued call's self word, the sender's packet
-    s32 cmd;                // 0x24: the queued call's command
-    s32 recvAddr;           // 0x28
-    s32 recvBytes;          // 0x2C
-    s32 wantsReply;         // 0x30
-    s32 flags;              // 0x34: the queued call's flags word
-    ServiceRecord* next;    // 0x38: the next record of its group (FindRemoteService)
-    s32 nextQueued;         // 0x3C: the next record queued after it (QueueServerRequest)
-    ServiceGroup* group;    // 0x40: the queue QueueServerRequest uses, its group [inference: see ServiceGroup]
+    u32 key;                // the service id a lookup asks for (FindRemoteService)
+    s32 reserved1;          // never written or read here
+    s32 callAddr;           // where the IOP sends a call's data (the lookup reply's call address)
+    s32 sendBytes;          // the queued call's byte count of that data
+    s32 reserved2;          // never written or read here
+    s32 replyWord;          // sent as a lookup reply's third word (IopCallPacket::replyWord)
+    s32 reserved3;          // never written or read here
+    s32 client;             // the queued call's client
+    s32 senderPacket;       // the queued call's self word, the sender's packet
+    s32 cmd;                // the queued call's command
+    s32 recvAddr;
+    s32 recvBytes;
+    s32 wantsReply;
+    s32 flags;              // the queued call's flags word
+    ServiceRecord* next;    // the next record of its group (FindRemoteService)
+    s32 nextQueued;         // the next record queued after it (QueueServerRequest)
+    ServiceGroup* group;    // the queue QueueServerRequest uses, its group [inference: see ServiceGroup]
 };
 
 // A group of service records and the thread that serves their calls. FindRemoteService reads its
@@ -114,12 +114,12 @@ struct ServiceRecord {
 // QueueServerRequest uses (0x00, 0x04, 0x0C, 0x10) and those FindRemoteService uses (0x08, 0x14)
 // fill 0x00 to 0x17 without overlapping, and no code of the game makes either.]
 struct ServiceGroup {
-    s32 threadId;           // 0x00: the thread QueueServerRequest wakes, negative for none
-    s32 threadBusy;         // 0x04: set while the thread is busy, which is then not woken
-    ServiceRecord* entries; // 0x08: the group's first record (FindRemoteService)
-    s32 firstQueued;        // 0x0C: the first record with a queued call, 0 when none
-    s32 lastQueued;         // 0x10: the last one
-    ServiceGroup* next;     // 0x14: the next group (FindRemoteService)
+    s32 threadId;           // the thread QueueServerRequest wakes, negative for none
+    s32 threadBusy;         // set while the thread is busy, which is then not woken
+    ServiceRecord* entries; // the group's first record (FindRemoteService)
+    s32 firstQueued;        // the first record with a queued call, 0 when none
+    s32 lastQueued;         // the last one
+    ServiceGroup* next;     // the next group (FindRemoteService)
 };
 
 // The client's state: the next packet id, the pool of request packets, the reply ring and the
@@ -128,26 +128,26 @@ struct RemoteCallState {
     s32 nextId;
     RemoteCallPacket* packets;
     s32 packetCount;
-    s32 reserved0C;         // 0x0C: cleared by InitRemoteCalls, never read
-    s32 reserved10;         // 0x10: the same
+    s32 reserved0C;         // cleared by InitRemoteCalls, never read
+    s32 reserved10;         // the same
     IopCallPacket* replies;
     s32 replyCount;
     RemoteCallPacket* thirdPool;
     s32 thirdPoolCount;
     s32 replyCursor;
     ServiceGroup* serviceGroups;
-    u8 reserved[0x40 - 0x2C]; // 0x2C
+    u8 reserved[20];
 };
 
 // The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the service
 // record it calls at 0x34.
 struct ServerRequestPacket {
-    CommandPacketHeader header;     // 0x00
-    s32 flags;              // 0x10
-    s32 self;               // 0x14: the sender's own address of the packet
-    s32 id;                 // 0x18
-    s32 client;             // 0x1C
-    s32 cmd;                // 0x20
+    CommandPacketHeader header;
+    s32 flags;
+    s32 self;               // the sender's own address of the packet
+    s32 id;
+    s32 client;
+    s32 cmd;
     s32 sendBytes;
     s32 recvAddr;
     s32 recvBytes;

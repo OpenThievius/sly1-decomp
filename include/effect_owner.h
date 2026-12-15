@@ -18,12 +18,12 @@ struct Camera;          // camera.h
 struct Effect;   // the records of effects (include/effect.h)
 
 struct EffectOwner : Collider {
-    s32 exclusive;          // 0x550: 0 or 1, as the world hands the object out (AcquireEffectOwner sets it);
+    s32 exclusive;          // 0 or 1, as the world hands the object out (AcquireEffectOwner sets it);
                             // CollideEffects only runs for 1
-    f32 boundsMargin;       // 0x554: the margin added to its bounds
-    ObjectList effects;     // 0x558: the Effect records of its owners (link offset 0x10, SetListLinkOffset)
-    EffectOwner* nextFree;  // 0x564: the next object in the world's unused list (+0x1B38)
-    u8 reserved[0x570 - 0x568];
+    f32 boundsMargin;       // the margin added to its bounds
+    ObjectList effects;     // the Effect records of its owners (link offset 0x10, SetListLinkOffset)
+    EffectOwner* nextFree;  // the next object in the world's unused list (+0x1B38)
+    u8 reserved[8];
 };
 
 typedef char check_EffectOwner[sizeof(EffectOwner) == 0x570 ? 1 : -1];

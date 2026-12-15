@@ -20,10 +20,10 @@ public:
 // The bytes of a block of memory, read from its start.
 class MemoryReader : public ByteSource {
 public:
-    u8* base;               // 0x04: the bytes
-    s32 size;               // 0x08: how many bytes it was made with (set, never read)
-    s32 pos;                // 0x0C: how far it has read
-    s32 remain;             // 0x10: bytes left
+    u8* base;               // the bytes
+    s32 size;               // how many bytes it was made with (set, never read)
+    s32 pos;                // how far it has read
+    s32 remain;             // bytes left
 
     s32 Read(s32 count, void* dst);
 };

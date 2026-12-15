@@ -709,11 +709,11 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
 
 // A vertex contact kept until the edges are done.
 struct VertexHit {
-    s32 index;              // 0x00
+    s32 index;
     u8 indexPadding[0xC];
-    Vec4 point;             // 0x10
-    Vec4 normal;            // 0x20
-    f32 depth;              // 0x30
+    Vec4 point;
+    Vec4 normal;
+    f32 depth;
     u8 depthPadding[0xC];
 };
 

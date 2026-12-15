@@ -37,11 +37,11 @@ enum PickupWalkerKey {
 // SetSprintHourglassState, SetExtraLifePickupState): the new state and the sender, or 0x81 and the whole units counted while
 // pulled (UpdatePickup).
 struct PickupListenerMessage {
-    s32 state;              // 0x00
-    Pickup* sender;         // 0x04: the pickup
-    u8 reserved[0x40 - 0x08];
-    s32 units;              // 0x40: the whole units counted so far (message 0x81, PICKUP_STATE_PULLED)
-    u8 reservedEnd[0x50 - 0x44];
+    s32 state;
+    Pickup* sender;         // the pickup
+    u8 reserved[56];
+    s32 units;              // the whole units counted so far (message 0x81, PICKUP_STATE_PULLED)
+    u8 reservedEnd[12];
 };
 
 // What a pickup tells when it is collected (collectListener) or counts (countListener): an object
@@ -69,44 +69,44 @@ enum PickupState {
 
 // 0x55: the base pickup.
 struct Pickup : PlacedObject {
-    s32 state;              // 0x2D0: a PickupState
-    f32 stateSince;         // 0x2D4: the clock when the state was set
-    s32 initialState;       // 0x2D8: the state StartPickup sets
-    s32 idleKey;            // 0x2DC: the walker key state 0 starts, -1 for PICKUP_KEY_IDLE; a script property
-    f32 walkerTimeOffset;   // 0x2E0: how far a new walker starts in; i times g_scatterStagger for the i-th scattered (ScatterPickups); a script property
-    StateGraph* stateGraph; // 0x2E4: the graph of its state walker (SetPickupState)
-    StateWalker* stateWalker; // 0x2E8: its state walker (CreateStateWalker in SetPickupState), none in states without a key
-    BaseObject* aimSpot;    // 0x2EC: its aim spot (class 0x75, LoadPickup enables it), in the world only at rest, while vanishing and a second into a fall, so that attacks aim at it and hit it (SetPickupState)
-    Vec4 motionPos;         // 0x2F0: its position in free motion, pushed clear of what it overlaps (BouncePickupOffSurfaces); while orbiting the orbit's angle, radius and height around the charm anchor, while arriving its offset from it (SetPickupState)
-    Vec4 motionVel;         // 0x300: the rate of motionPos, split along the push of a bounce (BouncePickupOffSurfaces)
-    Vec4 motionAccel;       // 0x310: added to motionVel per second (MovePickup): g_pickupFallAcceleration while falling, else zero (SetPickupState)
-    f32 glintChance;        // 0x320: the chance of a glint (effect 0x19) as its face turns past the camera [inference: a glint]
-    PlacedObject* glintAnchorAway; // 0x324: where the glint goes when it turns away from the camera
-    PlacedObject* glintAnchorToward; // 0x328: and toward it (UpdatePickup)
-    s32 belowCameraPlane;   // 0x32C: which side of the camera's plane it was last frame
-    f32 lastGlintTime;      // 0x330: the time of the last glint
-    s32 notPooled;          // 0x334: a script property set in the level's data: when it goes gone it does not join the drop pool, and FillPickupDropPool does not copy it
-    s32 pooled;             // 0x338: set (1) once it has entered PICKUP_STATE_GONE with notPooled clear, and never cleared: one of the drop pool, which GatherFreePickups reuses; a pooled coin or extra life at rest counts its lifetime down
-    s32 landed;             // 0x33C: set once a falling bounce off a floor comes out slower than minBounceSpeed (BouncePickupOffSurfaces); the fall then ends at rest when it rises slower than 25 (UpdatePickup)
-    s32 collectible;        // 0x340: touch and strikes collect it only when set (a script property); a nitro clears it
-    f32 maxBounceSpeed;     // 0x344: 250, 300 or 500 by the pickup's kind (the subclass's Init) [inference: the counterpart of minBounceSpeed]; never read
-    f32 minBounceSpeed;     // 0x348: the least speed a bounce off the floor keeps (BouncePickupOffSurfaces)
-    f32 collisionRadius;    // 0x34C: the sphere it bounces with
-    f32 touchRadius;        // 0x350: how close the reaching object's mesh must come to collect it (CollectPickupNearPlayer)
-    f32 bounceRetention;    // 0x354: the share of the speed into a surface a bounce sends back
-    f32 slideRetention;     // 0x358: the share of the speed along it a bounce keeps
-    f32 spinAngle;          // 0x35C: an angle about spinAxis, eased to 0 while orbiting (MovePickup)
-    Vec4 spinAxis;          // 0x360: its axis: the turn still to make toward facing the charm anchor as the orbit starts (SetPickupState)
-    s32 orbitSettled;       // 0x370: set once an orbiting charm has come to rest beside Sly (MovePickup)
+    s32 state;              // a PickupState
+    f32 stateSince;         // the clock when the state was set
+    s32 initialState;       // the state StartPickup sets
+    s32 idleKey;            // the walker key state 0 starts, -1 for PICKUP_KEY_IDLE; a script property
+    f32 walkerTimeOffset;   // how far a new walker starts in; i times g_scatterStagger for the i-th scattered (ScatterPickups); a script property
+    StateGraph* stateGraph; // the graph of its state walker (SetPickupState)
+    StateWalker* stateWalker; // its state walker (CreateStateWalker in SetPickupState), none in states without a key
+    BaseObject* aimSpot;    // its aim spot (class 0x75, LoadPickup enables it), in the world only at rest, while vanishing and a second into a fall, so that attacks aim at it and hit it (SetPickupState)
+    Vec4 motionPos;         // its position in free motion, pushed clear of what it overlaps (BouncePickupOffSurfaces); while orbiting the orbit's angle, radius and height around the charm anchor, while arriving its offset from it (SetPickupState)
+    Vec4 motionVel;         // the rate of motionPos, split along the push of a bounce (BouncePickupOffSurfaces)
+    Vec4 motionAccel;       // added to motionVel per second (MovePickup): g_pickupFallAcceleration while falling, else zero (SetPickupState)
+    f32 glintChance;        // the chance of a glint (effect 0x19) as its face turns past the camera [inference: a glint]
+    PlacedObject* glintAnchorAway; // where the glint goes when it turns away from the camera
+    PlacedObject* glintAnchorToward; // and toward it (UpdatePickup)
+    s32 belowCameraPlane;   // which side of the camera's plane it was last frame
+    f32 lastGlintTime;      // the time of the last glint
+    s32 notPooled;          // a script property set in the level's data: when it goes gone it does not join the drop pool, and FillPickupDropPool does not copy it
+    s32 pooled;             // set (1) once it has entered PICKUP_STATE_GONE with notPooled clear, and never cleared: one of the drop pool, which GatherFreePickups reuses; a pooled coin or extra life at rest counts its lifetime down
+    s32 landed;             // set once a falling bounce off a floor comes out slower than minBounceSpeed (BouncePickupOffSurfaces); the fall then ends at rest when it rises slower than 25 (UpdatePickup)
+    s32 collectible;        // touch and strikes collect it only when set (a script property); a nitro clears it
+    f32 maxBounceSpeed;     // 250, 300 or 500 by the pickup's kind (the subclass's Init) [inference: the counterpart of minBounceSpeed]; never read
+    f32 minBounceSpeed;     // the least speed a bounce off the floor keeps (BouncePickupOffSurfaces)
+    f32 collisionRadius;    // the sphere it bounces with
+    f32 touchRadius;        // how close the reaching object's mesh must come to collect it (CollectPickupNearPlayer)
+    f32 bounceRetention;    // the share of the speed into a surface a bounce sends back
+    f32 slideRetention;     // the share of the speed along it a bounce keeps
+    f32 spinAngle;          // an angle about spinAxis, eased to 0 while orbiting (MovePickup)
+    Vec4 spinAxis;          // its axis: the turn still to make toward facing the charm anchor as the orbit starts (SetPickupState)
+    s32 orbitSettled;       // set once an orbiting charm has come to rest beside Sly (MovePickup)
     union {
-        u8 listLink[8];     // 0x374: the whole 8-byte list link, which CopyPickup saves and puts back unaligned
-        Pickup* nextPickup; // 0x374: the link in the world's pickup list (World::pickupList)
+        u8 listLink[8];     // the whole 8-byte list link, which CopyPickup saves and puts back unaligned
+        Pickup* nextPickup; // the link in the world's pickup list (World::pickupList)
     };
-    s32 collectedFlagIndex; // 0x37C: its flag-table bit (InitPickup takes it), set when an extra life is collected
-    PickupListener* collectListener; // 0x380: told when it is collected
-    PickupListener* countListener; // 0x384: told the whole units countAccum counts while pulled (UpdatePickup)
-    f32 countRate;          // 0x388: units counted per second while pulled, 30 at set-up; a script property
-    f32 countAccum;         // 0x38C: countRate per second, added up while pulled
+    s32 collectedFlagIndex; // its flag-table bit (InitPickup takes it), set when an extra life is collected
+    PickupListener* collectListener; // told when it is collected
+    PickupListener* countListener; // told the whole units countAccum counts while pulled (UpdatePickup)
+    f32 countRate;          // units counted per second while pulled, 30 at set-up; a script property
+    f32 countAccum;         // countRate per second, added up while pulled
 };
 
 struct LuckyCharmPickup : Pickup {};
@@ -116,14 +116,14 @@ struct NitroPickup : Pickup {};
 
 // 0x57 and 0x58: a dropped one lasts a random time between two limits, then vanishes.
 struct ExtraLifePickup : Pickup {
-    f32 lifetimeMin;        // 0x390: 4 seconds
-    f32 lifetimeMax;        // 0x394: 6 seconds
-    f32 lifetimeLeft;       // 0x398
+    f32 lifetimeMin;        // 4 seconds
+    f32 lifetimeMax;        // 6 seconds
+    f32 lifetimeLeft;
 };
 struct CoinPickup : Pickup {
-    f32 lifetimeMin;        // 0x390: 8 seconds
-    f32 lifetimeMax;        // 0x394: 10 seconds
-    f32 lifetimeLeft;       // 0x398
+    f32 lifetimeMin;        // 8 seconds
+    f32 lifetimeMax;        // 10 seconds
+    f32 lifetimeLeft;
 };
 
 typedef char check_Pickup[sizeof(Pickup) == 0x390 ? 1 : -1];

@@ -1428,17 +1428,17 @@ void FlipVifBaseOffset(void)
 // VertexBatch up to 0xB0, which the same microprograms read, with this drawer's own types for
 // the fields.
 struct PartHeaderBatch {
-    Mat4A m;                // 0x00
-    Mat4A inverse;          // 0x40: m's rigid inverse
-    QuadP fog;              // 0x80
-    f32 alphaScale;         // 0x90: the request's outerFade, at VertexBatch::alphaScale's place in the same
+    Mat4A m;
+    Mat4A inverse;          // m's rigid inverse
+    QuadP fog;
+    f32 alphaScale;         // the request's outerFade, at VertexBatch::alphaScale's place in the same
                             // header: B_ScaleBaseColors multiplies each vertex's alpha by it
-    s32 mode;               // 0x94
-    s32 cullBackfaces;      // 0x98: 1 drops the triangles facing away (B_CullBackface, TOP+9.z)
-    s32 lightCount;         // 0x9C
+    s32 mode;
+    s32 cullBackfaces;      // 1 drops the triangles facing away (B_CullBackface, TOP+9.z)
+    s32 lightCount;
     union {
-        Quad16 center;      // 0xA0
-        struct { f32 pad[3]; f32 worldValue; } w; // 0xAC: 1.0 for a part with flag 4, else World::value
+        Quad16 center;
+        struct { f32 pad[3]; f32 worldValue; } w; // 1.0 for a part with flag 4, else World::value
     };
 };
 // The header batch's size in quadwords (PartHeaderBatch).

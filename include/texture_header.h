@@ -9,10 +9,10 @@
 #include "common.h"
 
 struct TextureHeader {
-    u16 w;                  // 0x00: BuildTexturePackets
-    u16 h;                  // 0x02
-    u8 reservedAfterSize[0x18 - 0x04];
-    u64 tex0;               // 0x18: BuildTexturePackets, SetupTextureRenderTarget
+    u16 w;                  // BuildTexturePackets
+    u16 h;
+    u8 reservedAfterSize[20];
+    u64 tex0;               // BuildTexturePackets, SetupTextureRenderTarget
 };
 
 #endif

@@ -70,43 +70,43 @@ enum CardOperation {
 // The read and close commands send the file's descriptor first; the read adds its length and the
 // buffer and reply table.
 struct CardReadRequest {
-    s32 fd;           // 0x00
+    s32 fd;
     u8 unused1[8];
-    s32 size;         // 0x0C: the length asked for
+    s32 size;         // the length asked for
     u8 unused2[8];
-    void* buf;        // 0x18: the buffer the IOP fills
-    void* tab;        // 0x1C: the reply table the completion handler reads
+    void* buf;        // the buffer the IOP fills
+    void* tab;        // the reply table the completion handler reads
 };
 // The write sends the first bytes (up to 16, to align the rest) inside the request, and the
 // address and length of the rest.
 struct CardWriteRequest {
-    s32 fd;           // 0x00
+    s32 fd;
     u8 unused1[8];
-    s32 restSize;     // 0x0C: the bytes after the head
+    s32 restSize;     // the bytes after the head
     u8 unused2[4];
-    u32 headSize;     // 0x14: the bytes carried in head
-    s32 restAddr;     // 0x18: the address the IOP reads the rest from
+    u32 headSize;     // the bytes carried in head
+    s32 restAddr;     // the address the IOP reads the rest from
     u8 unused3[4];
-    u8 head[16];      // 0x20
+    u8 head[16];
 };
 // The query of a card's information: which of its three results (the card's type, its free
 // blocks, whether it is formatted; PollMemoryCard's names) the caller wants, and where the server
 // writes them.
 struct CardInfoRequest {
     u8 unused1[4];
-    s32 port;         // 0x04
-    s32 slot;         // 0x08
-    s32 wantFormatted;  // 0x0C: 1 when the caller gave a destination for the formatted flag
-    s32 wantFreeBlocks; // 0x10: the same for the free block count
-    s32 wantType;       // 0x14: the same for the card's type
+    s32 port;
+    s32 slot;
+    s32 wantFormatted;  // 1 when the caller gave a destination for the formatted flag
+    s32 wantFreeBlocks; // the same for the free block count
+    s32 wantType;       // the same for the card's type
     u8 unused2[4];
-    s32 table;        // 0x1C: the address of the transfer buffer
+    s32 table;        // the address of the transfer buffer
 };
 // The format request: the port and the slot.
 struct CardFormatRequest {
     u8 unused[4];
-    s32 port;         // 0x04
-    s32 slot;         // 0x08
+    s32 port;
+    s32 slot;
 };
 // The request buffer, as each command fills it.
 union CardRequest {
@@ -119,20 +119,20 @@ union CardRequest {
 
 // A request that carries a name: five words, then the name.
 struct CardNameRequest {
-    s32 port;         // 0x00
-    s32 slot;         // 0x04
-    s32 openFlags;    // 0x08: the open flags; for a directory read, 1 to go on with the previous
+    s32 port;
+    s32 slot;
+    s32 openFlags;    // the open flags; for a directory read, 1 to go on with the previous
                       // listing (ListMemoryCardDirectory)
-    s32 entryCount;   // 0x0C: the entries a directory read asks for
-    s32 entries;      // 0x10: the address the IOP writes the entries to
-    char name[0x400]; // 0x14
+    s32 entryCount;   // the entries a directory read asks for
+    s32 entries;      // the address the IOP writes the entries to
+    char name[0x400];
 };
 
 // The server's reply: the result of the call, then the versions in the binding's reply.
 struct CardReply {
-    s32 result;           // 0x00
-    s32 serverVersion;    // 0x04
-    s32 managerVersion;   // 0x08
+    s32 result;
+    s32 serverVersion;
+    s32 managerVersion;
     u8 reserved[0x34];
 };
 

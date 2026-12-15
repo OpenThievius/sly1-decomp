@@ -23,9 +23,9 @@ struct Vec4;
 
 // A point the ring goes around: an object's position (+0x140) and how far its offsets reach.
 struct RingAnchor {
-    s32 objectId;           // 0x00: the id the object is found by (FindFirstObjectById)
-    f32 scale;              // 0x04
-    PlacedObject* obj;      // 0x08
+    s32 objectId;           // the id the object is found by (FindFirstObjectById)
+    f32 scale;
+    PlacedObject* obj;
 };
 
 // A row's color: four bytes, set as one word.
@@ -36,18 +36,18 @@ struct RingColor {
 
 // A row of the ring's strip.
 struct RingRow {
-    Quadratic16 shape;      // 0x00: the radius, x over the depth plus y and z times the length
-    f32 v;                  // 0x10: the texture's v
-    f32 lift;               // 0x14: along +z
-    RingColor color;        // 0x18
+    Quadratic16 shape;      // the radius, x over the depth plus y and z times the length
+    f32 v;                  // the texture's v
+    f32 lift;               // along +z
+    RingColor color;
 };
 
 struct RingParams {
-    s32 mode;               // 0x00: 1, u from the angle's distance to pi/2; otherwise from the angle
-    f32 uScale;             // 0x04
-    f32 rate;               // 0x08: u's scroll per second
-    RingRow rows[3];        // 0x10
-    AnimRecord* textures[2]; // 0x70: one strip drawn for each that is set
+    s32 mode;               // 1, u from the angle's distance to pi/2; otherwise from the angle
+    f32 uScale;
+    f32 rate;               // u's scroll per second
+    RingRow rows[3];
+    AnimRecord* textures[2]; // one strip drawn for each that is set
 };
 
 typedef char check_RingRow[sizeof(RingRow) == 0x20 ? 1 : -1];

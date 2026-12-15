@@ -16,17 +16,17 @@
 struct Font;
 
 struct FrameStyle {
-    Font* font;             // 0x00
+    Font* font;
 #ifdef VERSION_EU
-    u8 glyph;               // 0x04: the same, read unsigned in PAL's build (Font::DrawFrame)
+    u8 glyph;               // the same, read unsigned in PAL's build (Font::DrawFrame)
 #else
-    s8 glyph;               // 0x04: the character of the font glyph the box is cut from
+    s8 glyph;               // the character of the font glyph the box is cut from
 #endif
-    f32 paddingX;           // 0x08
-    f32 paddingY;           // 0x0C
-    f32 scaleX;             // 0x10
-    f32 scaleY;             // 0x14
-    Rgba color;             // 0x18
+    f32 paddingX;
+    f32 paddingY;
+    f32 scaleX;
+    f32 scaleY;
+    Rgba color;
 };
 
 // The two glyphs a frame is cut from, '-' and '=' [inference: the box's edges in one line or two].

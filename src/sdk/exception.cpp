@@ -27,14 +27,14 @@ typedef void (*UnexpectedHandler)(void) __attribute__((noreturn));
 // whether a handler has caught it, the next record, how many handlers hold it, and the copy of
 // the thrown value.
 struct ThrownException {
-    ExceptionRecordHeader header;   // 0x00
-    void* object;           // 0x08: the object the handler matched (set by MatchPendingThrowType)
-    const type_info* type;  // 0x0C: the thrown type
-    void (*cleanup)(void*, s32); // 0x10: destroys the thrown object
-    s32 caught;             // 0x14: 1 while a handler runs (BeginCatchHandler), 0 before and after
-    ThrownException* next;  // 0x18: the next record in the chain
-    s64 refs;               // 0x20: the handlers that hold the record
-    void* value;            // 0x28: the thrown value
+    ExceptionRecordHeader header;
+    void* object;           // the object the handler matched (set by MatchPendingThrowType)
+    const type_info* type;  // the thrown type
+    void (*cleanup)(void*, s32); // destroys the thrown object
+    s32 caught;             // 1 while a handler runs (BeginCatchHandler), 0 before and after
+    ThrownException* next;  // the next record in the chain
+    s64 refs;               // the handlers that hold the record
+    void* value;            // the thrown value
 };
 
 // ExceptionRecordHeader::kind and HandlerSpanTable::kind of an exception this runtime threw

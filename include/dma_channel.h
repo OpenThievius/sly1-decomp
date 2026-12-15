@@ -11,9 +11,9 @@
 #include "common.h"
 
 struct DmaChannel {
-    s32 chcr;               // 0x00: its control register (bit 6 cleared or set)
-    u8 transferRegisters[0x80 - 0x04]; // 0x04: MADR, QWC, TADR, ASR0 and ASR1, left to the DMA library
-    s32 sadr;               // 0x80: the scratchpad address
+    s32 chcr;               // its control register (bit 6 cleared or set)
+    u8 transferRegisters[124]; // MADR, QWC, TADR, ASR0 and ASR1, left to the DMA library
+    s32 sadr;               // the scratchpad address
 };
 
 #endif

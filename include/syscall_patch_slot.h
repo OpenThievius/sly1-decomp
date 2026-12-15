@@ -26,8 +26,8 @@
 #define RESUME_FROM_SAVED_CONTEXT_RESTORE 0x40
 
 struct SyscallPatchSlot {
-    s32 key;        // 0x00: the system call's number
-    s32 value;      // 0x04: its handler
+    s32 key;        // the system call's number
+    s32 value;      // its handler
 };
 
 #endif

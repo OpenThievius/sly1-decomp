@@ -26,9 +26,9 @@ struct GsTex0 {
 // The start of a queued mesh strip's packet: two GIF tags, whose first words SubmitMeshQueueEntry
 // marks as ending the packet (bit 15, EOP) when the entry has a flag, adding the flag to the first.
 struct QueuedGifTags {
-    s32 firstTag;           // 0x00: the first GIF tag's first word
-    u8 firstTagRest[0xC];   // 0x04: the rest of the first GIF tag
-    s32 secondTag;          // 0x10: the second GIF tag's first word
+    s32 firstTag;           // the first GIF tag's first word
+    u8 firstTagRest[0xC];   // the rest of the first GIF tag
+    s32 secondTag;          // the second GIF tag's first word
 };
 
 #endif

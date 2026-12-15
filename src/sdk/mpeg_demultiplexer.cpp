@@ -48,31 +48,31 @@ struct StreamIdMask { u64 id; u64 mask; };
 // What the pack header yields: its clock's 9-bit extension, its low 32 bits and its top bit, and
 // whether a system header follows.
 struct PackHeaderInfo {
-    s32 clockExtension;     // 0x00
-    s32 clockLow;           // 0x04
-    s32 clockHigh;          // 0x08
-    s32 hasSystemHeader;    // 0x0C
+    s32 clockExtension;
+    s32 clockLow;
+    s32 clockHigh;
+    s32 hasSystemHeader;
 };
 
 // A packet's header: its stream id, its length, its scrambling, its time stamps (-1 when it has
 // none), and the positions, in bits, of its payload and of the header itself.
 struct PacketHeader
 {
-    u64 id;                 // 0x00
-    s32 length;             // 0x08
-    s32 scrambling;         // 0x0C
-    s64 pts;                // 0x10
-    s64 dts;                // 0x18
-    s32 payloadPosition;    // 0x20
-    s32 payloadSize;        // 0x24
-    s32 position;           // 0x28
+    u64 id;
+    s32 length;
+    s32 scrambling;
+    s64 pts;
+    s64 dts;
+    s32 payloadPosition;
+    s32 payloadSize;
+    s32 position;
 };
 
 // What DemultiplexPacks keeps of the pack and the packet it is on.
 struct DemuxRecord {
-    PackHeaderInfo pack;    // 0x00
-    u8 reserved[8];         // 0x10
-    PacketHeader packet;    // 0x18
+    PackHeaderInfo pack;
+    u8 reserved[8];
+    PacketHeader packet;
 };
 
 // The lengths of the optional fields.

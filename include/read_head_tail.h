@@ -12,12 +12,12 @@
 #include "common.h"
 
 typedef struct ReadHeadTail {
-    s32 headSize;       // 0x00
-    s32 tailSize;       // 0x04
-    u8* headDst;        // 0x08
-    u8* tailDst;        // 0x0C
-    u8 head[0x40];      // 0x10
-    u8 tail[0x40];      // 0x50
+    s32 headSize;
+    s32 tailSize;
+    u8* headDst;
+    u8* tailDst;
+    u8 head[0x40];
+    u8 tail[0x40];
 } ReadHeadTail;
 
 #endif

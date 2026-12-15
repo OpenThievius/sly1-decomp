@@ -19,20 +19,20 @@ struct LevelInfo {
     // with entries 0xAC apart up to +0x1EE8; another reader reads the id at +0xA0.
     // The shared code PAL keeps (ConfirmHideoutChoice) reads the first key's words 1 and 7.
     union {
-        IdentityKey keys[PAL_LANGUAGE_COUNT];   // 0x00
-        IdentityKey key;    // 0x00: the first language's key
+        IdentityKey keys[PAL_LANGUAGE_COUNT];
+        IdentityKey key;    // the first language's key
     };
-    s32 id;                 // 0xA0: (episode << 8) | level
-    s32 nameId;             // 0xA4: the level's name, as a text id (GetLevelName): PAL_TEXT_LEVEL_NAMES
+    s32 id;                 // (episode << 8) | level
+    s32 nameId;             // the level's name, as a text id (GetLevelName): PAL_TEXT_LEVEL_NAMES
                             // plus the entry's index in g_levelInfos (pal_text.h)
 #else
-    IdentityKey key;        // 0x00: the world's key; FindLevelInfoByKey compares its words 2 and 6
-    s32 id;                 // 0x20: (episode << 8) | level
-    const char* name;       // 0x24: "A Stealthy Approach", ...
+    IdentityKey key;        // the world's key; FindLevelInfoByKey compares its words 2 and 6
+    s32 id;                 // (episode << 8) | level
+    const char* name;       // "A Stealthy Approach", ...
 #endif
     union {
-        u32 flags;          // 0x28 (PAL 0xA8): LevelFlag bits: what the level has
-        s32 signedFlags;    // 0x28 (PAL 0xA8): the same, read signed (CountEpisodeLevelFlags)
+        u32 flags;          // LevelFlag bits: what the level has
+        s32 signedFlags;    // the same, read signed (CountEpisodeLevelFlags)
     };
 };
 

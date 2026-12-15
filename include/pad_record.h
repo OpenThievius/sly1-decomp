@@ -71,42 +71,42 @@ enum PadConnectionStep {
 };
 
 struct PadRecord {
-    u8 reserved[4];         // 0x00
-    s32 port;               // 0x04: InitPadRecord, UpdatePadConnection, PollPadInput
-    s32 slot;               // 0x08: InitPadRecord, UpdatePadConnection, PollPadInput
-    u8* buffer;             // 0x0C: the 64-byte aligned buffer InitPadRecord gives the pad library
-    s32 deviceType;         // 0x10: the report's controller-type byte at the last read (PollPadInput), 0 when the connection starts over (SetPadConnectionState)
-    s32 connectionMode;     // 0x14: PadConnectionMode; PAD_MODE_SEARCHING while no usable pad is set up, which HandleHideoutCaptionInput, HandleMovieSelectorInput, UpdateElementStack and HandleWarpMenuInput test; StartPadRecordPattern
-    s32 connectionStep;     // 0x18: PadConnectionStep; PollPadInput, StartPadRecordPattern, GetPadButtonAnalog
-    f32 connectionChangeTime; // 0x1C: the elapsed time of the last change of mode or step (SetPadConnectionState; UpdatePadConnection's two-second limit)
-    f32 lastReadTime;       // 0x20: the elapsed time of the last read that worked (PollPadInput); 0 until then, which keeps the sticks centered (ReadAnalogStick)
-    f32 lastActiveTime;     // 0x24: the elapsed time of the last read with a button down or a stick pushed (PollPadInput)
-    s32 stepX;              // 0x28: ResetPadStepRepeat
-    s32 stepY;              // 0x2C: ResetPadStepRepeat, GetPadVerticalStep
-    f32 nextStepTimeX;      // 0x30: HandleMovieSelectorInput, HandleWarpMenuInput
-    f32 stepDelayX;         // 0x34
-    f32 nextStepTimeY;      // 0x38: HandleMovieSelectorInput, GetPadVerticalStep, HandleWarpMenuInput
-    f32 stepDelayY;         // 0x3C
-    f32 stickX;             // 0x40: TestStepWaitConditions, PollPadInput, GetPadVerticalStep
-    f32 stickY;             // 0x44
-    f32 stickMagnitude;     // 0x48
-    u8 stickPrevRawX;       // 0x4C: PollPadInput
-    u8 stickPrevRawY;       // 0x4D
-    s32 stickActive;        // 0x50: set once the left stick has read off center or moved (ReadAnalogStick), cleared when the pad becomes ready
-    ValueRange stickRanges[4]; // 0x54: the left stick's widest reach seen each way along four directions (ReadAnalogStick), reset to -0.75 and 0.75 when the pad becomes ready
-    f32 secondStickX;       // 0x74: PollPadInput
-    f32 secondStickY;       // 0x78: DrawBinocucomReticle, PollPadInput
-    f32 secondStickMagnitude; // 0x7C: TestStepWaitConditions, PollPadInput
-    u8 secondStickPrevRawX; // 0x80: PollPadInput
-    u8 secondStickPrevRawY; // 0x81
-    s32 secondStickActive;  // 0x84: the same for the right stick
-    ValueRange secondStickRanges[4]; // 0x88: the same for the right stick
-    u16 buttons;            // 0xA8: PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
-    u16 pressed;            // 0xAA: the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
-    u16 released;           // 0xAC: PollPadInput
-    u8 pressure[0xBA - 0xAE]; // 0xAE: PollPadInput, GetPadButtonAnalog
-    PadPatternPlayer* patternPlayer; // 0xBC: InitPadRecord, UpdatePadConnection, StartPadRecordPattern
-    s32 patternsEnabled;    // 0xC0: set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration
+    u8 reserved[4];
+    s32 port;               // InitPadRecord, UpdatePadConnection, PollPadInput
+    s32 slot;               // InitPadRecord, UpdatePadConnection, PollPadInput
+    u8* buffer;             // the 64-byte aligned buffer InitPadRecord gives the pad library
+    s32 deviceType;         // the report's controller-type byte at the last read (PollPadInput), 0 when the connection starts over (SetPadConnectionState)
+    s32 connectionMode;     // PadConnectionMode; PAD_MODE_SEARCHING while no usable pad is set up, which HandleHideoutCaptionInput, HandleMovieSelectorInput, UpdateElementStack and HandleWarpMenuInput test; StartPadRecordPattern
+    s32 connectionStep;     // PadConnectionStep; PollPadInput, StartPadRecordPattern, GetPadButtonAnalog
+    f32 connectionChangeTime; // the elapsed time of the last change of mode or step (SetPadConnectionState; UpdatePadConnection's two-second limit)
+    f32 lastReadTime;       // the elapsed time of the last read that worked (PollPadInput); 0 until then, which keeps the sticks centered (ReadAnalogStick)
+    f32 lastActiveTime;     // the elapsed time of the last read with a button down or a stick pushed (PollPadInput)
+    s32 stepX;              // ResetPadStepRepeat
+    s32 stepY;              // ResetPadStepRepeat, GetPadVerticalStep
+    f32 nextStepTimeX;      // HandleMovieSelectorInput, HandleWarpMenuInput
+    f32 stepDelayX;
+    f32 nextStepTimeY;      // HandleMovieSelectorInput, GetPadVerticalStep, HandleWarpMenuInput
+    f32 stepDelayY;
+    f32 stickX;             // TestStepWaitConditions, PollPadInput, GetPadVerticalStep
+    f32 stickY;
+    f32 stickMagnitude;
+    u8 stickPrevRawX;       // PollPadInput
+    u8 stickPrevRawY;
+    s32 stickActive;        // set once the left stick has read off center or moved (ReadAnalogStick), cleared when the pad becomes ready
+    ValueRange stickRanges[4]; // the left stick's widest reach seen each way along four directions (ReadAnalogStick), reset to -0.75 and 0.75 when the pad becomes ready
+    f32 secondStickX;       // PollPadInput
+    f32 secondStickY;       // DrawBinocucomReticle, PollPadInput
+    f32 secondStickMagnitude; // TestStepWaitConditions, PollPadInput
+    u8 secondStickPrevRawX; // PollPadInput
+    u8 secondStickPrevRawY;
+    s32 secondStickActive;  // the same for the right stick
+    ValueRange secondStickRanges[4]; // the same for the right stick
+    u16 buttons;            // PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
+    u16 pressed;            // the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
+    u16 released;           // PollPadInput
+    u8 pressure[12]; // PollPadInput, GetPadButtonAnalog
+    PadPatternPlayer* patternPlayer; // InitPadRecord, UpdatePadConnection, StartPadRecordPattern
+    s32 patternsEnabled;    // set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration
                             // pattern while it is set, StartPadRecordPattern starts one only then
 };
 

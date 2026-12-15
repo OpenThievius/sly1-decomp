@@ -9,9 +9,9 @@
 #include "common.h"
 
 struct ThresholdRange {
-    f32 threshold;         // 0x00: the first entry whose threshold is <= the value is taken
-    s32 low;               // 0x04: the lower bound of the count range
-    s32 high;              // 0x08: the upper bound
+    f32 threshold;         // the first entry whose threshold is <= the value is taken
+    s32 low;               // the lower bound of the count range
+    s32 high;              // the upper bound
 };
 
 typedef char check_ThresholdRange[sizeof(ThresholdRange) == 0xC ? 1 : -1];

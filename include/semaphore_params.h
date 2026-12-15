@@ -8,12 +8,12 @@
 #include "common.h"
 
 typedef struct SemaphoreParams {
-    s32 count;       // 0x00
-    s32 maxCount;    // 0x04
-    s32 initCount;   // 0x08
-    s32 waitThreads; // 0x0C
-    u32 attr;        // 0x10
-    u32 option;      // 0x14
+    s32 count;
+    s32 maxCount;
+    s32 initCount;
+    s32 waitThreads;
+    u32 attr;
+    u32 option;
 } SemaphoreParams;
 
 #endif

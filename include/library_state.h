@@ -16,16 +16,16 @@ typedef struct LibraryStream {
 } LibraryStream;
 
 typedef struct LibraryState {
-    s32 error;                          // 0x000: the error number
-    LibraryStream* streams[3];          // 0x004: streamRecords' three records
-    u32 reservedAfterStreams[9];               // 0x010
-    const char* currentLocale;          // 0x034: the locale's name, "C"; no code of the game reads it
-    u32 reservedAfterLocale[8];               // 0x038
-    u32 randomSeed;                     // 0x058: SeedRandom's, 1 at first
-    u32 reservedAfterSeed[0x5E];               // 0x05C
-    s32* signalHandlers;                // 0x1D4: the 32 signal handlers, made on first use (MakeSignalTable)
-    u32 reservedAfterSignals[3];               // 0x1D8
-    LibraryStream streamRecords[3];     // 0x1E4
+    s32 error;                          // the error number
+    LibraryStream* streams[3];          // streamRecords' three records
+    u32 reservedAfterStreams[9];
+    const char* currentLocale;          // the locale's name, "C"; no code of the game reads it
+    u32 reservedAfterLocale[8];
+    u32 randomSeed;                     // SeedRandom's, 1 at first
+    u32 reservedAfterSeed[0x5E];
+    s32* signalHandlers;                // the 32 signal handlers, made on first use (MakeSignalTable)
+    u32 reservedAfterSignals[3];
+    LibraryStream streamRecords[3];
 } LibraryState;
 
 typedef char check_LibraryState[sizeof(LibraryState) == 0x2EC ? 1 : -1];

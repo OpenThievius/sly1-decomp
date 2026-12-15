@@ -13,9 +13,9 @@
 struct BufferedStream;
 
 struct Padlock : PlacedObject {
-    StateGraph* stateGraph; // 0x2D0: what its state walker is made from (StartKeyLock)
-    StateWalker* walker;    // 0x2D4: its state walker (StartKeyLock)
-    PlacedObject* keyTarget; // 0x2D8: the object of link id 0x22D (g_padlockStartLinks): where the
+    StateGraph* stateGraph; // what its state walker is made from (StartKeyLock)
+    StateWalker* walker;    // its state walker (StartKeyLock)
+    PlacedObject* keyTarget; // the object of link id 0x22D (g_padlockStartLinks): where the
                             //        key scene's key effects fly to and from (HandlePlayerNotification)
 };
 

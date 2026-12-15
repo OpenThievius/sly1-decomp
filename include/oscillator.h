@@ -50,30 +50,30 @@ struct NoiseBlend { f32 lo; f32 hi; f32 bias; s32 count; NoiseOctave octaves[NOI
 // B, the offset and the rate of change at its phase; a wobble writes its frame A's matrix (less
 // the identity), a turn by one noisy angle about an axis tilted by another.
 struct OscillatorEntry {
-    s32 kind;               // 0x00: OscillatorEntryKind
-    s32 frame;              // 0x04: the frames it writes (Oscillator's framesA and framesB)
+    s32 kind;               // OscillatorEntryKind
+    s32 frame;              // the frames it writes (Oscillator's framesA and framesB)
     union {
-        Vec4 waveAxis;      // 0x10: wave: the axis along which a point's position adds to the phase
-        Vec4 turnAxis;      // 0x10: wobble: the axis it turns about, before the tilt
+        Vec4 waveAxis;      // wave: the axis along which a point's position adds to the phase
+        Vec4 turnAxis;      // wobble: the axis it turns about, before the tilt
     };
     union {
         struct {
-            Vec4 cosineA;   // 0x20: wave: the cosine term's vector of the frames A rows
-            Vec4 cosineB;   // 0x30: wave: the cosine term's vector of the frames B rows
-            Vec4 sineA;     // 0x40: wave: the sine term's vector of the frames A rows
-            Vec4 sineB;     // 0x50: wave: the sine term's vector of the frames B rows
-            s32 row;        // 0x60: wave: the first of the two rows it writes
-            f32 waveNumber; // 0x64: wave: the waves per unit along waveAxis, the reciprocal of
+            Vec4 cosineA;   // wave: the cosine term's vector of the frames A rows
+            Vec4 cosineB;   // wave: the cosine term's vector of the frames B rows
+            Vec4 sineA;     // wave: the sine term's vector of the frames A rows
+            Vec4 sineB;     // wave: the sine term's vector of the frames B rows
+            s32 row;        // wave: the first of the two rows it writes
+            f32 waveNumber; // wave: the waves per unit along waveAxis, the reciprocal of
                             //       its wavelength (SetOscillatorWavelength)
-            f32 frequency;  // 0x68: how fast the phase advances with the game clock
-            f32 phaseOffset; // 0x6C: the phase added to the clock term
+            f32 frequency;  // how fast the phase advances with the game clock
+            f32 phaseOffset; // the phase added to the clock term
         };
         struct {
-            Vec4 tiltAxis;  // 0x20: wobble: the axis the tilt turns turnAxis about
-            NoiseBlend angleNoise; // 0x30: wobble: the turn's angle
+            Vec4 tiltAxis;  // wobble: the axis the tilt turns turnAxis about
+            NoiseBlend angleNoise; // wobble: the turn's angle
         };
     };
-    NoiseBlend tiltNoise;   // 0x80: wobble: the tilt's angle
+    NoiseBlend tiltNoise;   // wobble: the tilt's angle
 };
 typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 
@@ -83,22 +83,22 @@ typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 // startWeight to endWeight, and the frame. A placed object an oscillator moves holds its
 // part at PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
 struct OscPart {
-    PlacedObject* obj;      // 0x00
-    ModelPart* mesh;        // 0x04: the part it moves (ModelPart::link is this record)
-    s32 id;                 // 0x08: ModelLink::id, the oscillator's id
-    Oscillator* owner;      // 0x0C: the oscillator whose list holds the part (AttachPartToOscillator)
-    s32 extraCount;         // 0x10: ModelLink::extraCount
-    s32 secondStream;       // 0x14: ModelLink::secondStream
-    s32 firstStream;        // 0x18: ModelLink::firstStream
-    u8 reserved[4];         // 0x1C
-    s32 mode;               // 0x20: OscillatorPartMode
-    f32 endDistance;        // 0x24: the distance at which the vertex weight is endWeight
-    f32 endWeight;          // 0x28: the weight at endDistance
-    f32 startDistance;      // 0x2C: the distance at which the vertex weight is startWeight
-    f32 startWeight;        // 0x30: the weight at startDistance
-    Mat4A frame;            // 0x40: the part's frame, a 4x4 matrix: the weight axis is taken back through its inverse, and with the mesh's matrix it gives the vertices' frame (RefreshOscillatorFrames)
-    ModelLink* modelNext;   // 0x80: ModelLink::next, the model's own list of these records
-    OscPart* next;          // 0x84: the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
+    PlacedObject* obj;
+    ModelPart* mesh;        // the part it moves (ModelPart::link is this record)
+    s32 id;                 // ModelLink::id, the oscillator's id
+    Oscillator* owner;      // the oscillator whose list holds the part (AttachPartToOscillator)
+    s32 extraCount;         // ModelLink::extraCount
+    s32 secondStream;       // ModelLink::secondStream
+    s32 firstStream;        // ModelLink::firstStream
+    u8 reserved[4];
+    s32 mode;               // OscillatorPartMode
+    f32 endDistance;        // the distance at which the vertex weight is endWeight
+    f32 endWeight;          // the weight at endDistance
+    f32 startDistance;      // the distance at which the vertex weight is startWeight
+    f32 startWeight;        // the weight at startDistance
+    Mat4A frame;            // the part's frame, a 4x4 matrix: the weight axis is taken back through its inverse, and with the mesh's matrix it gives the vertices' frame (RefreshOscillatorFrames)
+    ModelLink* modelNext;   // ModelLink::next, the model's own list of these records
+    OscPart* next;          // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
 };
 
 // 0x8D: a mesh deformer. Its entries (0xD0 bytes each, at +0x50) are waves and wobbles; the level
@@ -111,18 +111,18 @@ struct OscPart {
 // colliders, effects and the swamp skiff move with the drawn surface. It moves no object itself.
 // InitOscillator (the init method) sets the pending id, the current entry and the last time to -1.
 struct Oscillator : BaseObject {
-    f32 lastTime;           // 0x34: the clock time EvaluateOscillator last ran at (-1.0 at set-up)
-    s32 entryCount;         // 0x38: the entries
-    s32 nextId;             // 0x3C: the next entry id (an X entry takes it, a YZ entry uses one up)
-    s32 pendingId;          // 0x40: the id the next X entry takes as its pair (-1 for none)
-    OscillatorEntry entries[8]; // 0x50: the entries
-    s32 currentEntry;       // 0x6D0: the index of the current entry (-1 for none)
-    OscillatorFrame framesA[4]; // 0x6E0: per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
+    f32 lastTime;           // the clock time EvaluateOscillator last ran at (-1.0 at set-up)
+    s32 entryCount;         // the entries
+    s32 nextId;             // the next entry id (an X entry takes it, a YZ entry uses one up)
+    s32 pendingId;          // the id the next X entry takes as its pair (-1 for none)
+    OscillatorEntry entries[8]; // the entries
+    s32 currentEntry;       // the index of the current entry (-1 for none)
+    OscillatorFrame framesA[4]; // per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
                             //        three-component offset and rate rows, a wobble's turn matrix less the identity
-    OscillatorFrame framesB[4]; // 0x7E0: a wave's second set of rows, two components each (the entry's pairs at
+    OscillatorFrame framesB[4]; // a wave's second set of rows, two components each (the entry's pairs at
                             //        +0x30 and +0x50 [inference: a texture-coordinate offset])
-    OscPart* partList;      // 0x8E0: the parts the oscillator moves, linked by next (AttachPartToOscillator)
-    s32 framesDirty;        // 0x8E4: set when an entry changed (RefreshOscillatorFrames)
+    OscPart* partList;      // the parts the oscillator moves, linked by next (AttachPartToOscillator)
+    s32 framesDirty;        // set when an entry changed (RefreshOscillatorFrames)
 };
 
 typedef char check_Oscillator[sizeof(Oscillator) == 0x8F0 ? 1 : -1];

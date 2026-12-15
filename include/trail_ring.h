@@ -23,26 +23,26 @@ struct TrailPoint { f32 time; f32 alpha; u8 reserved[8]; f32 firstEdge[4]; f32 s
 // StartPlayer copies each curve as 16 bytes (sq): the polynomial and the 4 bytes after it, so
 // each is a TimePolynomial together with the whole vector it is set as.
 struct TrailRing {
-    PlacedObject* target;   // 0x00: the object the trail follows (the player's cane)
-    AnimRecord* batchMode;  // 0x04: the batch mode SetVertexBatchMode takes (the player's is FindAnimRecord(0x15A))
-    s32 oldest;             // 0x08
-    s32 next;               // 0x0C
-    f32 edgeAlphaScale;     // 0x10: the alpha of a point's second edge, as a share of the first's (0.5 for the player)
-    f32 edgeSpread;         // 0x14: when above 0, the two edges are pushed apart along the camera's 0xA0
-    s32 edgeCount;          // 0x18: the edges in use (1 or 2)
+    PlacedObject* target;   // the object the trail follows (the player's cane)
+    AnimRecord* batchMode;  // the batch mode SetVertexBatchMode takes (the player's is FindAnimRecord(0x15A))
+    s32 oldest;
+    s32 next;
+    f32 edgeAlphaScale;     // the alpha of a point's second edge, as a share of the first's (0.5 for the player)
+    f32 edgeSpread;         // when above 0, the two edges are pushed apart along the camera's 0xA0
+    s32 edgeCount;          // the edges in use (1 or 2)
     u8 edgeCountPadding[4]; // to the 16-aligned offsets
-    Vec4 edgeOffsets[2];   // 0x20: the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)
+    Vec4 edgeOffsets[2];   // the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)
     union {
-        TimePolynomial speedAlpha; // 0x40: a new point's alpha over the trail's speed (AddTrailPoint)
-        Vec4 speedAlphaCurve;      // 0x40: the same as StartPlayer sets it (g_caneTrailSpeedAlphaCurve)
+        TimePolynomial speedAlpha; // a new point's alpha over the trail's speed (AddTrailPoint)
+        Vec4 speedAlphaCurve;      // the same as StartPlayer sets it (g_caneTrailSpeedAlphaCurve)
     };
     union {
-        TimePolynomial ageAlpha;   // 0x50: a point's alpha over its age (DrawTrailRibbon)
-        Vec4 ageAlphaCurve;        // 0x50: the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
+        TimePolynomial ageAlpha;   // a point's alpha over its age (DrawTrailRibbon)
+        Vec4 ageAlphaCurve;        // the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
     };
-    TrailPoint elems[TRAIL_RING_SIZE]; // 0x60
-    Vec4 lastPos;          // 0xC60: the position of the last update (AddTrailPoint)
-    Mat3 lastRot;          // 0xC70: and its rotation
+    TrailPoint elems[TRAIL_RING_SIZE];
+    Vec4 lastPos;          // the position of the last update (AddTrailPoint)
+    Mat3 lastRot;          // and its rotation
 };
 typedef char check_TrailRing[sizeof(TrailRing) == 0xCA0 ? 1 : -1];
 

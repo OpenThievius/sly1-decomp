@@ -15,13 +15,13 @@
 // limits it to one to two frames (1/60 to 1/30 s, PAL 1/50 to 1/25): a frame that takes longer
 // than two slows the game down rather than letting it jump ahead.
 struct GameClock {
-    s32 running;            // 0x00: nonzero while the game time runs (SetGameClockScale: the time scale above 0); StepTimer
-    f32 time;               // 0x04: the game time since the world loaded (RunPendingWorldLoad sets it to 0), the sum of dt; StepTimer (g_gameTime)
-    f32 dt;                 // 0x08: the game step: the real step times g_stepScale and g_timeScale, 0 while stopped (paused); UpdateWorld, AddElapsedTime, StepTimer
-    f32 previousDt;         // 0x0C: the last step's dt (AdvanceGameClock copies dt here); never read
-    f32 elapsed;            // 0x10: the sum of every step, never reset: the real time, each frame's step clamped to one to two frames, except that a game step of a frame or more counts instead (1.5 times real time with the speed-up power-up); AdvanceGameClockElapsed adds the unclamped real step while a movie plays. The pad, the menus and the button codes time themselves by it
-    f32 step;               // 0x14: the real step limited to one to two frames, or dt when that is at least one frame (AdvanceGameClockElapsed sets the real step unclamped): the step of what runs while paused (UpdateWorldStepLists, objects on the frame-step clock, the camera's ramps)
-    s64 lastTick;           // 0x18: the cycle count of the last step (AdvanceGameClock, AdvanceGameClockElapsed)
+    s32 running;            // nonzero while the game time runs (SetGameClockScale: the time scale above 0); StepTimer
+    f32 time;               // the game time since the world loaded (RunPendingWorldLoad sets it to 0), the sum of dt; StepTimer (g_gameTime)
+    f32 dt;                 // the game step: the real step times g_stepScale and g_timeScale, 0 while stopped (paused); UpdateWorld, AddElapsedTime, StepTimer
+    f32 previousDt;         // the last step's dt (AdvanceGameClock copies dt here); never read
+    f32 elapsed;            // the sum of every step, never reset: the real time, each frame's step clamped to one to two frames, except that a game step of a frame or more counts instead (1.5 times real time with the speed-up power-up); AdvanceGameClockElapsed adds the unclamped real step while a movie plays. The pad, the menus and the button codes time themselves by it
+    f32 step;               // the real step limited to one to two frames, or dt when that is at least one frame (AdvanceGameClockElapsed sets the real step unclamped): the step of what runs while paused (UpdateWorldStepLists, objects on the frame-step clock, the camera's ramps)
+    s64 lastTick;           // the cycle count of the last step (AdvanceGameClock, AdvanceGameClockElapsed)
 };
 
 // The clock's time (g_gameClock.time) read as a variable of its own, a name the linker script

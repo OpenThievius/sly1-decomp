@@ -68,8 +68,8 @@ enum FileRequestCode {
 
 // An open handle of the table g_fileHandleTable: the IOP's handle and whether it is in use.
 struct FileHandleEntry {
-    s32 id;       // 0x00
-    s32 used;     // 0x04: 0 when free, else the open flags
+    s32 id;
+    s32 used;     // 0 when free, else the open flags
     u8 reserved[8];
 };
 
@@ -97,7 +97,7 @@ struct FileControlRequest {
     s32 id;
     s32 mode;
     FileControlBlock blk;
-    s32 reserved[2];    // 0x414: cleared by ControlFile before each request, never read
+    s32 reserved[2];    // cleared by ControlFile before each request, never read
     s32 size;
 };
 
@@ -109,7 +109,7 @@ struct FileReadRequest {
     s32 id;
     void* buf;
     s32 size;
-    s32 reserved;       // 0x18: not set by ReadFile; sent as an earlier request left it
+    s32 reserved;       // not set by ReadFile; sent as an earlier request left it
     s32 index;
 };
 
@@ -153,8 +153,8 @@ union FileRequest {
 
 // What the handler of the command 0x80000013 is given with a command: a function and its argument.
 struct FileCommandCall {
-    void (*fn)(void* arg);  // 0x00: run when set
-    void* arg;              // 0x04
+    void (*fn)(void* arg);  // run when set
+    void* arg;
 };
 
 #include "functions/remote_call.h"

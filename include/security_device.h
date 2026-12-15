@@ -60,31 +60,31 @@ enum SearchlightZapStep {
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
 // 0x30). The alarm calls slots 73 to 76 (placed_object.cpp).
 struct SecurityDeviceDescriptor : ColliderDescriptor {
-    void (*chooseNextState)(SecurityDevice* self, s32* state);  // 0x130: slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
-    void (*setAlarmMode)(SecurityDevice* self, s32 alarmMode);  // 0x134: slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
-    void (*shutDown)(SecurityDevice* self);                     // 0x138: slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
-    void (*switchToAlarm)(SecurityDevice* self);                // 0x13C: slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
-    void (*setAlarm)(SecurityDevice* self, Alarm* alarm); // 0x140: slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
-    void (*enterState)(SecurityDevice* self, s32 state);        // 0x144: slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
+    void (*chooseNextState)(SecurityDevice* self, s32* state);  // slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
+    void (*setAlarmMode)(SecurityDevice* self, s32 alarmMode);  // slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
+    void (*shutDown)(SecurityDevice* self);                     // slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
+    void (*switchToAlarm)(SecurityDevice* self);                // slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
+    void (*setAlarm)(SecurityDevice* self, Alarm* alarm); // slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
+    void (*enterState)(SecurityDevice* self, s32 state);        // slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
 };
 
 struct SecurityDevice : Collider {
-    Alarm* alarm;    // 0x550: the alarm the device belongs to (setAlarm); tripping the device sets it sounding
-    s32 alarmMode;          // 0x554: 0 idle (states 0 to 3), 1 alarm (states 4 to 7); 0 at set-up
-    s32 state;              // 0x558: a SecurityDeviceState, -1 at set-up
-    f32 stateStartTime;     // 0x55C: the time the state was entered
-    s32 initialState;       // 0x560: the state enterState is called with when the device starts; -1 waits for the alarm to arm it (ResetAlarmDevices)
-    ObjectIdList acceptedObjectIds; // 0x564: object ids that trip it (AddSecurityDeviceAcceptedObjectId)
-    ObjectIdList excludedObjectIds; // 0x578: object ids it ignores (AddSecurityDeviceExcludedObjectId)
-    ObjectIdList acceptedClassIds; // 0x58C: class ids that trip it (AddSecurityDeviceAcceptedClassId)
-    ObjectIdList excludedClassIds; // 0x5A0: class ids it ignores (AddSecurityDeviceExcludedClassId)
-    s32 acceptsAll;         // 0x5B4: when set, every object is accepted (IsObjectInAcceptLists)
-    f32 beginDuration;      // 0x5B8: how long the device takes to come on
-    f32 endDuration;        // 0x5BC: how long it takes to go out
-    s32 keptOff;            // 0x5C0: set when the device is shut down by its alarm being disabled just then: off, it does not begin again (searchlight, floor sensor)
-    PlayingSound* sound;    // 0x5C4: a sound (StartSoundEffect starts it, StopSoundRecord stops it)
-    AnimationPlayer* heldTrack; // 0x5C8: the track the device rides, stopped while Sly is hurt (StopTrackPlayer)
-    f32 heldTrackSpeed;     // 0x5CC: that track's speed, given back once he recovers
+    Alarm* alarm;    // the alarm the device belongs to (setAlarm); tripping the device sets it sounding
+    s32 alarmMode;          // 0 idle (states 0 to 3), 1 alarm (states 4 to 7); 0 at set-up
+    s32 state;              // a SecurityDeviceState, -1 at set-up
+    f32 stateStartTime;     // the time the state was entered
+    s32 initialState;       // the state enterState is called with when the device starts; -1 waits for the alarm to arm it (ResetAlarmDevices)
+    ObjectIdList acceptedObjectIds; // object ids that trip it (AddSecurityDeviceAcceptedObjectId)
+    ObjectIdList excludedObjectIds; // object ids it ignores (AddSecurityDeviceExcludedObjectId)
+    ObjectIdList acceptedClassIds; // class ids that trip it (AddSecurityDeviceAcceptedClassId)
+    ObjectIdList excludedClassIds; // class ids it ignores (AddSecurityDeviceExcludedClassId)
+    s32 acceptsAll;         // when set, every object is accepted (IsObjectInAcceptLists)
+    f32 beginDuration;      // how long the device takes to come on
+    f32 endDuration;        // how long it takes to go out
+    s32 keptOff;            // set when the device is shut down by its alarm being disabled just then: off, it does not begin again (searchlight, floor sensor)
+    PlayingSound* sound;    // a sound (StartSoundEffect starts it, StopSoundRecord stops it)
+    AnimationPlayer* heldTrack; // the track the device rides, stopped while Sly is hurt (StopTrackPlayer)
+    f32 heldTrackSpeed;     // that track's speed, given back once he recovers
 
     const SecurityDeviceDescriptor* desc30() const { return (const SecurityDeviceDescriptor*)desc; }
 };
@@ -92,64 +92,64 @@ struct SecurityDevice : Collider {
 // A laser beam's cut effect: an effect spawner child of the laser (copied for every beam after
 // the first) that the beam holds at the point where an object cuts it in alarm mode.
 struct LaserCutEffect {
-    BaseObject* spawner;    // 0x00: the effect spawner
-    s32 needsLockedBody;    // 0x04: the spawner's id is 0x289: only a body flagged COLLIDER_FLAG_LOCKED_TO_BODY holds it
+    BaseObject* spawner;    // the effect spawner
+    s32 needsLockedBody;    // the spawner's id is 0x289: only a body flagged COLLIDER_FLAG_LOCKED_TO_BODY holds it
 };
 
 // A laser beam: the path curve it runs along and where an object cut it.
 struct LaserBeam {
-    PathCurveObject* curveObject; // 0x00: the path curve object (kind 0) the beam runs along
-    f32 fullLength;         // 0x04: the curve's length, the beam's at full reach (ComputeLaserBeamReach)
-    f32 drawnLength;        // 0x08: the length last drawn while on, from which the endings shrink it
-    Collider* cutBy;        // 0x0C: the object that cut the beam at the last trace (TraceLaserBeams), or 0
-    Vec4 cutPoint;          // 0x10: where it cut the beam
-    s32 cutSegment;         // 0x20: index of the curve segment it cut
-    s32 cutEffectCount;     // 0x24
-    LaserCutEffect cutEffects[5]; // 0x28: at most four are filled (PostLoadLaser)
+    PathCurveObject* curveObject; // the path curve object (kind 0) the beam runs along
+    f32 fullLength;         // the curve's length, the beam's at full reach (ComputeLaserBeamReach)
+    f32 drawnLength;        // the length last drawn while on, from which the endings shrink it
+    Collider* cutBy;        // the object that cut the beam at the last trace (TraceLaserBeams), or 0
+    Vec4 cutPoint;          // where it cut the beam
+    s32 cutSegment;         // index of the curve segment it cut
+    s32 cutEffectCount;
+    LaserCutEffect cutEffects[5]; // at most four are filled (PostLoadLaser)
 };
 
 // 0x31, the laser: up to 16 beams, traced once every 1/30 s (the lasers of the world staggered
 // over it, list at +0x1CA8, link at 0xAF0).
 struct Laser : SecurityDevice {
-    s32 sensesPlayer;       // 0x5D0: loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
-    s32 beamCount;          // 0x5D4
-    u8 reserved1[0x5E0 - 0x5D8];
-    LaserBeam beams[16]; // 0x5E0
-    s32 maxBeamPoints;      // 0xAE0: the point count of its longest curve, the size of the point buffers
-    PlacedObject* idleBeamObject; // 0xAE4: the beam object drawn in idle mode (states 0 to 3)
-    PlacedObject* alarmBeamObject; // 0xAE8: the beam object drawn in alarm mode (states 4 to 7)
-    f32 alarmEndDuration;   // 0xAEC: how long the beams take to go out in alarm mode
-    Laser* listNext;   // 0xAF0: the link in the world's list at +0x1CA8
-    u8 reserved2[0xAF8 - 0xAF4];
-    s32 inList;             // 0xAF8: 1 while it is in the list
-    f32 nextStepTime;       // 0xAFC: when it next traces its beams
-    s32 watchesPlayerOnly;  // 0xB00: only the player is accepted (IsSoleAcceptedObject): the beams are traced against him alone
-    f32 fade;               // 0xB04: 1.0 at set-up; caps the beams' reach
-    f32 fadeRate;           // 0xB08: added to the fade each second (SetLaserFadeInTime, SetLaserFadeOutTime)
-    u8 reserved3[0xB10 - 0xB0C];
+    s32 sensesPlayer;       // loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
+    s32 beamCount;
+    u8 reserved1[8];
+    LaserBeam beams[16];
+    s32 maxBeamPoints;      // the point count of its longest curve, the size of the point buffers
+    PlacedObject* idleBeamObject; // the beam object drawn in idle mode (states 0 to 3)
+    PlacedObject* alarmBeamObject; // the beam object drawn in alarm mode (states 4 to 7)
+    f32 alarmEndDuration;   // how long the beams take to go out in alarm mode
+    Laser* listNext;   // the link in the world's list at +0x1CA8
+    u8 reserved2[4];
+    s32 inList;             // 1 while it is in the list
+    f32 nextStepTime;       // when it next traces its beams
+    s32 watchesPlayerOnly;  // only the player is accepted (IsSoleAcceptedObject): the beams are traced against him alone
+    f32 fade;               // 1.0 at set-up; caps the beams' reach
+    f32 fadeRate;           // added to the fade each second (SetLaserFadeInTime, SetLaserFadeOutTime)
+    u8 reserved3[4];
 };
 
 // 0x32, the searchlight: its light is the collider, a shape along its x axis scaled across (y and z) as it
 // comes on, goes out and zaps. Two objects it resolves at start (g_searchlightLinks: +0x5D0 and
 // +0x5D4), the zap's step at +0x5D8 (EnterSearchlightZapStep) and the steps' three times.
 struct Searchlight : SecurityDevice {
-    Collider* alarmModel;   // 0x5D0: the object drawn in alarm mode (link 0x28C); the searchlight itself by default
-    PlacedObject* zapBeamObject; // 0x5D4: the object the zap's beam to the player is drawn with (DrawBeamBetweenPoints, link 0x28D); the world's keyed object 11 by default
-    s32 zapStep;            // 0x5D8: a SearchlightZapStep, -1 at set-up
-    f32 zapStepStartTime;   // 0x5DC: the time it was entered
-    f32 shrinkDuration;     // 0x5E0: how long the light takes to shrink to its thinnest
-    f32 beamDuration;       // 0x5E4: how long the beam takes to reach Sly
-    f32 growDuration;       // 0x5E8: how long the light takes to grow back
-    u8 reserved[0x5F0 - 0x5EC];
+    Collider* alarmModel;   // the object drawn in alarm mode (link 0x28C); the searchlight itself by default
+    PlacedObject* zapBeamObject; // the object the zap's beam to the player is drawn with (DrawBeamBetweenPoints, link 0x28D); the world's keyed object 11 by default
+    s32 zapStep;            // a SearchlightZapStep, -1 at set-up
+    f32 zapStepStartTime;   // the time it was entered
+    f32 shrinkDuration;     // how long the light takes to shrink to its thinnest
+    f32 beamDuration;       // how long the beam takes to reach Sly
+    f32 growDuration;       // how long the light takes to grow back
+    u8 reserved[4];
 };
 
 // A range of a floor sensor's frames (SetFloorSensorFrame): the first and the last, the time it
 // takes, and how it loops (0 around, 1 back and forth).
 struct FrameRange {
-    s32 first;              // 0x00: -1 at set-up
-    s32 last;               // 0x04: -1 at set-up
-    f32 duration;           // 0x08
-    s32 mode;               // 0x0C
+    s32 first;              // -1 at set-up
+    s32 last;               // -1 at set-up
+    f32 duration;
+    s32 mode;
 };
 
 // 0x33, the floor sensor (Bentley's "electronic floor sensors"; the levels place them in A Rocky
@@ -157,17 +157,17 @@ struct FrameRange {
 // armed for armedDuration, blinks out over its end duration (where touching it trips nothing),
 // stays off for restartDelay and comes on again, showing a frame range of its own in each state.
 struct FloorSensor : SecurityDevice {
-    FrameRange armedFrames; // 0x5D0: shown while armed
-    FrameRange alarmFrames; // 0x5E0: shown while alarm-armed
-    FrameRange offFrames;   // 0x5F0: shown while beginning and off
-    s32 blinkFrame;         // 0x600: the frame the endings alternate with the armed range; -1 at set-up
-    f32 blinkRate;          // 0x604: blinks a second in the endings
-    f32 armedDuration;      // 0x608: how long it stays armed before blinking out; negative, until its alarm switches it to alarm mode (SwitchFloorSensorToAlarm)
-    f32 restartDelay;       // 0x60C: how long it stays off before coming on again
-    CursorAnimator* frameAnimator; // 0x610: the frame-run animator of PlacedObject's list at 0x280 that SetFloorSensorFrame steps
-    f32 armedStartTime;     // 0x614: when the armed state it left began, for the endings' blink
-    s32 tripped;            // 0x618: set by a trip, which leaves it armed (EnterFloorSensorState); a tripped sensor trips no more until it has been off or, when it has no armed time of its own, is switched to alarm mode
-    u8 reserved[0x620 - 0x61C];
+    FrameRange armedFrames; // shown while armed
+    FrameRange alarmFrames; // shown while alarm-armed
+    FrameRange offFrames;   // shown while beginning and off
+    s32 blinkFrame;         // the frame the endings alternate with the armed range; -1 at set-up
+    f32 blinkRate;          // blinks a second in the endings
+    f32 armedDuration;      // how long it stays armed before blinking out; negative, until its alarm switches it to alarm mode (SwitchFloorSensorToAlarm)
+    f32 restartDelay;       // how long it stays off before coming on again
+    CursorAnimator* frameAnimator; // the frame-run animator of PlacedObject's list at 0x280 that SetFloorSensorFrame steps
+    f32 armedStartTime;     // when the armed state it left began, for the endings' blink
+    s32 tripped;            // set by a trip, which leaves it armed (EnterFloorSensorState); a tripped sensor trips no more until it has been off or, when it has no armed time of its own, is switched to alarm mode
+    u8 reserved[4];
 };
 
 typedef char check_Desc30[sizeof(SecurityDeviceDescriptor) == 0x148 ? 1 : -1];

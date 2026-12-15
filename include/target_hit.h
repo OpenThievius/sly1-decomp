@@ -14,14 +14,14 @@ struct BaseObject;
 
 struct TargetHit {
     union {
-        Vec4 objectQuad;            // 0x00: the first quad, copied whole (TossPlayerAtTarget)
+        Vec4 objectQuad;            // the first quad, copied whole (TossPlayerAtTarget)
         struct {
-            BaseObject* obj;        // 0x00: the object aimed at, none for a point on the ground
-            f32 curveDistance;      // 0x04: the distance along the object's curve (a climbable, a
+            BaseObject* obj;        // the object aimed at, none for a point on the ground
+            f32 curveDistance;      // the distance along the object's curve (a climbable, a
                                     // target curve or point, CLASS_PATH_CURVE_OBJECT)
         };
     };
-    Vec4 point;                     // 0x10: the point the arc goes to: ComputeTargetArc's landing for a
+    Vec4 point;                     // the point the arc goes to: ComputeTargetArc's landing for a
                                     // candidate, the target itself when there is no object
 };
 
