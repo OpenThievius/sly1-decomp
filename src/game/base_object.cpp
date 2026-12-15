@@ -657,7 +657,7 @@ void CopyLight(Light* self, Light* other)
     if (changed) {
         RemoveLightFromWorldList(self);
     }
-    LightSaved keep = self->saved;
+    LightListLink keep = self->saved;
     CopyPlacedObject(self, other);
     self->saved = keep;
     if (changed) {

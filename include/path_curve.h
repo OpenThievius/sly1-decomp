@@ -20,6 +20,7 @@ struct Vec4;
 struct BufferedStream;
 struct Quad16;
 struct Mat4A;
+struct U32P;
 struct VectorConstraint;   // an axis and how a difference is constrained by it (collider.cpp)
 
 // The kinds CreatePathCurve makes (the byte the level stream gives).
@@ -42,7 +43,7 @@ struct PathCurveVt {
     void (*read)(PathCurve* self, BufferedStream* stream);                       // 0x00: load, then calls fillLengths (ReadPathCurve, ReadSplinePathCurve)
     void (*sampleAtTime)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);          // 0x04: the point and direction at a time
     void (*sampleAtLength)(PathCurve* self, f32 length, Vec4* pos, Vec4* dir);   // 0x08: the point and direction at an arc length
-    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* color, s32 depthTest); // 0x0C: draws segment idx through matrix (kind 1 ignores depthTest)
+    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, U32P* color, s32 depthTest); // 0x0C: draws segment idx through matrix (kind 1 ignores depthTest)
     void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);            // 0x10: moves the points from one frame to another
     f32 (*lengthAtTime)(PathCurve* self, f32 t);                                 // 0x14: arc length at a time
     f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // 0x18: the time of an arc length
@@ -72,11 +73,11 @@ struct PathCurve {
 struct SplinePathCurve : PathCurve {
     Vec4* inTan;            // 0x1C: count tangents of 16 bytes
     Vec4* outTan;           // 0x20
-    u8 pad24[0x30 - 0x24];
+    u8 reservedAfterTangents[0x30 - 0x24];
     f32 samples[SPLINE_SEGMENT_SAMPLE_COUNT][4];    // 0x30: the samples of one segment
     f32 sampleLengths[SPLINE_SEGMENT_SAMPLE_COUNT]; // 0x170: their arc lengths
     s32 sampledSegment;       // 0x1C0: the segment sampled, or -1
-    u8 pad1C4[0x1D0 - 0x1C4];
+    u8 reservedTail[0x1D0 - 0x1C4];
 };
 
 typedef char check_PathCurve[sizeof(PathCurve) == 0x1C ? 1 : -1];

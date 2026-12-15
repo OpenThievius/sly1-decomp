@@ -11,7 +11,7 @@
 struct TextureHeader {
     u16 w;                  // 0x00: BuildTexturePackets
     u16 h;                  // 0x02
-    u8 pad04[0x18 - 0x04];
+    u8 reservedAfterSize[0x18 - 0x04];
     u64 tex0;               // 0x18: BuildTexturePackets, SetupTextureRenderTarget
 };
 

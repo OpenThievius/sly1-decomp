@@ -33,7 +33,7 @@ f32 GetMatrixRotationCosine(f32* m);
 void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
 void MatrixToEulerAngles(Mat4* self, Vec3* out);
 void OrthonormalizeMatrix(Mat3* m);
-void MultiplyTransposedByMatrix3x3(Mat3* a, Mat3* b, Mat3* out);
+void MultiplyTransposedByMatrix3x3(Mat3* a, const Mat3* b, Mat3* out);
 void MultiplyInverseFrameByMatrix(Mat4A* frame, Mat4A* matrix, Quad16* out);
 void VectorToAngles(const Vec4* v, f32* heading, f32* elevation);
 void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out);

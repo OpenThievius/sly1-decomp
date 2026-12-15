@@ -108,7 +108,7 @@ FollowCameraSettings g_cameraZoneSettingsDefaults = {
     1.0f, 1.0f, { 0 }
 };
 f32 g_cameraZoneLeadCurveDefault[4] = { 0, 0.5f, 0, 0 };
-f32 g_cameraZoneLeadRangeDefault[2] = { 0, F32_MAX };
+ValueRange g_cameraZoneLeadRangeDefault = { 0, F32_MAX };
 f32 g_followCameraTurnLimit = 2.5f;
 f32 g_followCameraAimGain = 2.5f;
 f32 g_followCameraStepRate[4] = { 15.0f, 0.0f, 0.0f, 0.0f };
@@ -169,7 +169,7 @@ void InitCameraZone(CameraZone* self)
     self->holdSpeed = 1.0f;
     self->axisMode = -1;
     self->leadCurve = *(CameraZoneQuadratic*)g_cameraZoneLeadCurveDefault;
-    self->leadRange = *(CameraZonePackedRange*)g_cameraZoneLeadRangeDefault;
+    self->leadRange = g_cameraZoneLeadRangeDefault;
     self->forcedState = CAMERA_ZONE_NOT_FORCED;
 }
 
@@ -664,7 +664,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         f32 distance = Vu0::ToFloatMoved(length);
         f32* poly = object->leadCurve.coef;
         f32 value = poly[0] + distance * (poly[1] + distance * poly[2]);
-        f32 leadLength = ((ValueRange*)&object->leadRange)->Clamp(value);
+        f32 leadLength = object->leadRange.Clamp(value);
         Vu0::Set(lead, Vu0::MulX(Vu0::Vec::Of(toObject).q, Vu0::Scalar(leadLength)));
     } else {
         lead = placement->pose.dir;

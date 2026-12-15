@@ -42,7 +42,7 @@ struct ButtonCode {
 // A record followed by the 4 bytes that keep the next data block 8-aligned.
 struct ButtonCodeSlot {
     ButtonCode rec;         // 0x00
-    u8 pad1C[4];            // 0x1C
+    u8 reserved[4];          // 0x1C
 };
 
 typedef char check_ButtonCode[sizeof(ButtonCode) == 0x1C ? 1 : -1];

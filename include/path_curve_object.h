@@ -19,7 +19,11 @@ struct CameraZone;    // class 0x63 (camera_zone.h)
 // g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
 // parent's copy, restored); the copy moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
-struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
+struct PathCurveObject;
+struct __attribute__((packed)) PathCurveObjectLink {
+    PathCurveObject* next;  // 0x00
+    PathCurveObject* prev;  // 0x04
+};
 
 // 0x6E: LoadPathCurveObject makes the curve of the kind the stream names and lets it read itself
 // (the curve's read method); ReparentPathCurveObject tells it (transformPoints) the frames of the
@@ -61,7 +65,7 @@ struct Climbable : PathCurveObject {
     s32 skipsTargetMemo;    // 0x60: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 steerGuideId;       // 0x64: the id of steerGuide, -1 for none
     PathCurveObject* steerGuide; // 0x68: the curve whose direction on screen ControlPlayerClimbing reads the stick against in place of the climbable's own, when set (StartClimbable resolves it)
-    u8 pad6C[0x70 - 0x6C];
+    u8 reservedTail[0x70 - 0x6C];
 };
 
 // 0x71, a rail: a curve the player leaps onto (PLAYER_SUBSTATE_LEAP_TO_RAIL) and rides in

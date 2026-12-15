@@ -14,11 +14,11 @@
 #ifndef SOUND_LEVEL_H
 #define SOUND_LEVEL_H
 
-#include "common.h"
+#include "base_object.h"
 
 struct SoundLevelEntry {
     s32 level;              // 0x00: -20 to 0x6B (PushSoundLevel)
-    u8 pad4[8];
+    ListLink link;          // 0x04: the link in World::soundLevelEntries
 };
 
 typedef char check_SoundLevelEntry[sizeof(SoundLevelEntry) == 0xC ? 1 : -1];

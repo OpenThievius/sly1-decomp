@@ -54,6 +54,7 @@ void ReloadLevel(s32 mode);
 #include <camera_zone.h>
 #include <placed_object.h>
 #include <ramp_profile.h>
+#include <value_range.h>
 #include <world_load_request.h>
 
 extern f32 g_followCameraMoveCooldown;
@@ -61,7 +62,7 @@ extern f32 g_followCameraRetryDelay;
 extern s32 g_followCameraPushDisabled;
 extern FollowCameraSettings g_cameraZoneSettingsDefaults;
 extern f32 g_cameraZoneLeadCurveDefault[4];
-extern f32 g_cameraZoneLeadRangeDefault[2];
+extern ValueRange g_cameraZoneLeadRangeDefault;
 extern f32 g_followCameraTurnLimit;
 extern f32 g_followCameraAimGain;
 extern f32 g_followCameraStepRate[4];

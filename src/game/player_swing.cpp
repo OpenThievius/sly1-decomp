@@ -668,8 +668,8 @@ void UpdateHookArmPose(Player* self)
     Mat3 caneRot;
     ComputeHookArmPose(self, &armPos, &armRot, &caneRot);
     Vu0::Q(self->linkPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->linkPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, NULL);
-    ApproachRotationWithRamp(&self->linkArmRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
-    ApproachRotationWithRamp(&self->linkCaneRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
+    ApproachRotationWithRamp(&self->linkArmRotation, &g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
+    ApproachRotationWithRamp(&self->linkCaneRotation, &g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
     Vu0::Q(self->snapshotPoseFirst->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
     MulRotationInto(self->snapshotPoseFirst, self->linkArmRotation, armRot);
     MulRotationInto(self->snapshotPoseSecond, self->linkCaneRotation, caneRot);
