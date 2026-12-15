@@ -28,12 +28,12 @@ enum PayloadSlotSize {
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from
 // which the Release functions index the reference counts), their first slots and their reference
 // counts (one byte per slot).
-FreeListPool g_vectorPayloadPool __attribute__((aligned(8)));
-FreeListPool g_matrixPayloadPool __attribute__((aligned(8)));
-FreeListPool g_quadraticPayloadPool __attribute__((aligned(8)));
-FreeListPool g_pairPayloadPool __attribute__((aligned(8)));
-FreeListPool g_triplePayloadPool __attribute__((aligned(8)));
-u8* g_vectorPayloadRefCounts __attribute__((aligned(16)));
+FreeListPool g_vectorPayloadPool;
+FreeListPool g_matrixPayloadPool;
+FreeListPool g_quadraticPayloadPool;
+FreeListPool g_pairPayloadPool;
+FreeListPool g_triplePayloadPool;
+u8* g_vectorPayloadRefCounts;
 u8* g_matrixPayloadRefCounts;
 u8* g_quadraticPayloadRefCounts;
 u8* g_pairPayloadRefCounts;

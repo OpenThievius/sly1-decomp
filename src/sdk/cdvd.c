@@ -116,7 +116,7 @@ s32 EnableInterrupts(void);
 
 /* The data starts on 64 bytes; the words the end callback writes in the interrupt (whether a
  * command is busy, its status) are volatile. */
-char g_discLibraryIdentification[16] __attribute__((aligned(64))) = "PsIIlibcdvd 2420";
+char g_discLibraryIdentification[16] = "PsIIlibcdvd 2420";
 s32 g_discMessagesEnabled = 0;
 s32 g_discCallbackPending = 0;
 u32 g_discSLastCommand = 0;

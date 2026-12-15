@@ -167,7 +167,7 @@ enum MovieStreamState {
 
 extern u8 g_globalPointer[];
 extern u8 g_movieChecksumLength[];
-u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((aligned(128)));
+u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((aligned(16)));
 
 extern "C" void SyncDataCache(s32 mode);
 extern "C" void* StartIopDma(IopDmaTransfer* span, s32 count);

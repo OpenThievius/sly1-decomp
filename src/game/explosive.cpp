@@ -76,7 +76,7 @@
 #define EXPLOSIVE_DEFAULT_SOUND_VOLUME 1.0f
 
 // The file's globals: class 0x3B's set-up values, then the constants of its blast.
-ValueRange g_explosiveMassRange __attribute__((aligned(16))) = { 50.0f, 5000.0f };
+ValueRange g_explosiveMassRange = { 50.0f, 5000.0f };
 ExplosiveCurve g_explosiveScatterSpeedCurve = { { 500.0f, 1.8f, 0.0f }, 0.0f };
 ExplosiveCurve g_explosiveScatterSpinCurve = { { 0.5f, 0.2f, 0.0f }, 0.0f };
 ValueRange g_explosiveScatterSpeedRange = { 600.0f, 1400.0f };

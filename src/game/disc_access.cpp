@@ -15,7 +15,7 @@
 
 // Defined in global_tables.cpp: the read mode every read here
 // passes, the checked sector and its CRC-32.
-u8 g_discCheckSectorBuffer[0x800] __attribute__((aligned(128)));
+u8 g_discCheckSectorBuffer[0x800] __attribute__((aligned(64)));
 
 #include "functions/pause_menu.h"
 #include "functions/cdvd.h"

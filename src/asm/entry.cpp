@@ -58,7 +58,7 @@ struct ProgramArguments {
     s32 words[81];
 };
 extern "C" {
-ProgramArguments g_programArguments __attribute__((aligned(128)));
+ProgramArguments g_programArguments;
 }
 
 extern "C" s32 EnableInterrupts(void);

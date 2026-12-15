@@ -30,9 +30,9 @@
 #include "functions/world_update.h"
 
 // The memory check's place, what is left of it and its sum.
-u32* g_memoryChecksumCursor __attribute__((aligned(16)));
+u32* g_memoryChecksumCursor;
 s32 g_memoryChecksumRemaining;
-u32 g_memoryChecksumValue __attribute__((aligned(8)));
+u32 g_memoryChecksumValue;
 
 // Other files' data.
 extern u8 g_memoryChecksumLength[];

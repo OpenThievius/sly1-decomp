@@ -45,9 +45,9 @@
 #define DISPLAY_FIELD_RATE 59.999996f
 #endif
 
-u8 g_blackClearPacket[0x2C0] __attribute__((aligned(32)));
-u8 g_frameClearPacket[0x2C0] __attribute__((aligned(32)));
-u8 g_depthClearPacket[0x2C0] __attribute__((aligned(32)));
+u8 g_blackClearPacket[0x2C0] __attribute__((aligned(16)));
+u8 g_frameClearPacket[0x2C0] __attribute__((aligned(16)));
+u8 g_depthClearPacket[0x2C0] __attribute__((aligned(16)));
 
 extern "C" void SyncDataCache(s32 mode);
 extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);

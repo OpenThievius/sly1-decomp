@@ -115,8 +115,8 @@ extern IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS];
 // The RPC clients of the IOP: InitIopCommandChannels binds the two (BindRemoteService) and waits for
 // the client's server word, which the bind fills in once the IOP's server answers; IsRemoteCallPending
 // tells whether a call is still in progress and CallRemoteService makes one.
-RemoteCallClient g_iopCommandRpc __attribute__((aligned(8)));
-RemoteCallClient g_iopBankLoadRpc __attribute__((aligned(16)));
+RemoteCallClient g_iopCommandRpc;
+RemoteCallClient g_iopBankLoadRpc;
 
 // The kernel's and the disc library's calls.
 extern "C" void SyncDataCache(s32 mode);

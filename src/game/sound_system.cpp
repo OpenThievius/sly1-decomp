@@ -114,10 +114,10 @@ struct RandomWalkRows { s32 v[2 * RANDOM_WALK_CENTER + 1]; };
 typedef char check_RandomWalkSteps[sizeof(RandomWalkSteps) == 42 * 4 ? 1 : -1];
 
 // The sound banks, the looping sound entries and the music.
-s32 g_soundBankHandles[SOUND_BANK_COUNT] __attribute__((aligned(16)));   // each bank's handle, 0 while not loaded
-s32 g_soundBankLoaded[SOUND_BANK_COUNT] __attribute__((aligned(16)));    // set by a bank's first load
-s32 g_soundEntryLoops[0xC10 / sizeof(s32)] __attribute__((aligned(16)));  // whether each entry loops (EnsureSoundBankLoaded)
-s32 g_musicParams[0x60 / sizeof(s32)] __attribute__((aligned(32)));
+s32 g_soundBankHandles[SOUND_BANK_COUNT];   // each bank's handle, 0 while not loaded
+s32 g_soundBankLoaded[SOUND_BANK_COUNT];    // set by a bank's first load
+s32 g_soundEntryLoops[0xC10 / sizeof(s32)];  // whether each entry loops (EnsureSoundBankLoaded)
+s32 g_musicParams[0x60 / sizeof(s32)];
 
 // The data of other files.
 extern SoundEntry g_soundEntries[];

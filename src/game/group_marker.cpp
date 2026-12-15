@@ -41,10 +41,10 @@
 #include "shared_buffers.h"
 
 s32 g_projectionConstantsUploaded;
-s32 g_colorCleared __attribute__((aligned(16)));
+s32 g_colorCleared;
 s32 g_depthCleared;
 u32 g_cameraUploadedThisFrame;
-SharedBuffers g_sharedBuffers __attribute__((aligned(128)));
+SharedBuffers g_sharedBuffers;
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 extern u8 g_alternateMicroprogram[];

@@ -131,7 +131,7 @@
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
-RangeRecord g_sharedRangeRecord __attribute__((aligned(32)));
+RangeRecord g_sharedRangeRecord;
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
 extern const Fn_Table g_aimPoseSourceBases[26];
 extern u8 g_codeChecksumLength[];

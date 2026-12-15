@@ -115,7 +115,7 @@ static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)
 }
 
 // The game's progress, the block a memory card slot saves.
-GameProgress g_saveDataBlock __attribute__((aligned(32)));
+GameProgress g_saveDataBlock;
 
 #ifdef VERSION_EU
 #include "pal_language.h"

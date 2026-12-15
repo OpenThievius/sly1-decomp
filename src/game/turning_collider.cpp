@@ -31,7 +31,7 @@
 #include "functions/global_tables.h"
 #include "math_constants.h"
 
-s32 g_lastFootstepSoundId __attribute__((aligned(8)));
+s32 g_lastFootstepSoundId;
 
 // The time a foot probe's hit keeps while it has found nothing: later than any hit.
 #define FOOT_PROBE_NO_HIT F32_MAX
