@@ -775,7 +775,7 @@ void* GetSoundListenerPosition(void)
 {
     SwitchedCollider* collider = (SwitchedCollider*)GetActiveSwitchedCollider();
     void* listener;
-    if (collider != NULL && collider->desc05()->isCameraFree(collider) != 0) {
+    if (collider != NULL && collider->descriptor()->isCameraFree(collider) != 0) {
         listener = &collider->worldPos;
     } else {
         listener = &g_camera->position;

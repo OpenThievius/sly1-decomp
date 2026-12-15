@@ -151,7 +151,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     score = score + wallCost * 4.0f;
                 }
                 // Crossing the target's path over the next 3 seconds costs up to 3
-                Chicken* target = (Chicken*)self->desc08()->selectTarget(self);
+                Chicken* target = (Chicken*)self->descriptor()->selectTarget(self);
                 if (target != NULL) {
                     Vec4 pathEnd;
                     Vec from = Vec::Of(target->worldPos);
@@ -234,7 +234,7 @@ s32 CanChickenSeeTarget(Chicken* self)
     case AGENT_STATE_HURT:
         return 0;
     }
-    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
+    PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0;
     }
@@ -314,7 +314,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
         HitRequestBuffer hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
         next = AGENT_STATE_DEFEATED;
-        player->desc05()->applyHit(player, &hit);
+        player->descriptor()->applyHit(player, &hit);
     }
     // The chain reaction through the roosters it touches (World::chickenHuntAgents)
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
@@ -346,7 +346,7 @@ s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
     if (source == player) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
-        source->desc05()->applyHit(source, &hit);
+        source->descriptor()->applyHit(source, &hit);
     }
     return 1;
 }
@@ -507,7 +507,7 @@ void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
             ReleaseChickenAtRandomSpawn(self);
         }
         SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-        player->desc05()->getHitPhase(player);
+        player->descriptor()->getHitPhase(player);
     }
 }
 
@@ -620,10 +620,10 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         rotation = &rot;
         GetObjectWorldPosition(spawn->anchor, position);
         GetObjectWorldRotation(spawn->anchor, rotation);
-        rooster->desc02()->setPosition(rooster, position);
-        rooster->desc02()->setRotation(rooster, rotation);
-        rooster->desc02()->setVelocity(rooster, &g_zeroVector);
-        rooster->desc02()->setSpin(rooster, &g_zeroVector);
+        rooster->descriptor()->setPosition(rooster, position);
+        rooster->descriptor()->setRotation(rooster, rotation);
+        rooster->descriptor()->setVelocity(rooster, &g_zeroVector);
+        rooster->descriptor()->setSpin(rooster, &g_zeroVector);
         if (released == 0) {
             firstSpawnPos = pos;
         }
@@ -667,10 +667,10 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     LaunchChosenPoolObject(pool, 0);
     GetObjectWorldPosition(spawn->anchor, &position);
     GetObjectWorldRotation(spawn->anchor, &rotation);
-    chicken->desc02()->setPosition(chicken, &position);
-    chicken->desc02()->setRotation(chicken, &rotation);
-    chicken->desc02()->setVelocity(chicken, &g_zeroVector);
-    chicken->desc02()->setSpin(chicken, &g_zeroVector);
+    chicken->descriptor()->setPosition(chicken, &position);
+    chicken->descriptor()->setRotation(chicken, &rotation);
+    chicken->descriptor()->setVelocity(chicken, &g_zeroVector);
+    chicken->descriptor()->setSpin(chicken, &g_zeroVector);
     CreateAnimationPlayerWithoutPresetTargets(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
     AddAnimationPlayerRecordCallback(spawn->key, (PlacedObject**)self);
     self->chickensOut = self->chickensOut + 1;
@@ -712,7 +712,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         GetStateWalkerCurrentKey(self->stageWalker, &currentKey);
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
         SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-        s32 hitPhase = player->desc05()->getHitPhase(player);
+        s32 hitPhase = player->descriptor()->getHitPhase(player);
         if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != COLLIDER_HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
             s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL, CHICKEN_HUNT_GATHER_MAX, roosters);

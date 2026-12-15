@@ -1306,7 +1306,7 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
         for (i = 0; i < model->targetCount; i++) {
             AttachmentTarget* entry = &model->targets[i];
             if (entry->target != NULL) {
-                entry->target->desc02()->updateLinkConstraint(entry->target);
+                entry->target->descriptor()->updateLinkConstraint(entry->target);
                 LinkRecord* link = entry->target->linkRecord;
                 if (link != NULL && (link->flags & LINK_OWN_DRAW_MATRIX) && link->hasDrawMatrix != 0) {
                     attachedFrame = link->drawMatrix;

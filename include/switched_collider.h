@@ -266,46 +266,102 @@ struct __attribute__((packed)) AgentListLink {
     u64 value;
 };
 
-// Class 0x05's descriptor: 0x03's slots, then twelve more (slot n at 0x10 + 4n), named for what
-// their methods do (config/names/).
-struct SwitchedColliderDescriptor : ColliderDescriptor {
-    void (*handleActivation)(SwitchedCollider* self, s32 mode);  // slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...)
-    void (*control)(SwitchedCollider* self, f32 dt, PadRecord* pad); // slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05)
-    s32 (*isCameraFree)(SwitchedCollider* self);                 // slot 74 (IsSwitchedColliderCameraFree, IsPlayerCameraFree)
-    s32 (*isImmuneToHit)(SwitchedCollider* self, s32 kind);      // slot 75, whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...)
-    s32 (*applyHit)(SwitchedCollider* self, void* arg);          // slot 76, take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...)
-    s32 (*getHitPhase)(SwitchedCollider* self);                  // slot 77, 0 not hit, 1 hit, 2 dying (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns 0)
-    void (*startEffect)(SwitchedCollider* self, s32 mode, PlacedObject* other); // slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...)
-    void (*setMode)(SwitchedCollider* self, s32 state);          // slot 79, the mode at +0x600 (SetSwitchedColliderMode)
-    void (*finishHit)(SwitchedCollider* self);                   // slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...)
-    void (*getInteractFlags)(SwitchedCollider* self, void* other, s32* flags); // slot 81, fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider)
-    void (*receiveNode)(SwitchedCollider* self, void* node);     // slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text
-    SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetTurretTarget)
+// The types of the switched collider's slots, each taking the object as SwitchedCollider.
+typedef void (*SwitchedColliderFn)(SwitchedCollider* self);
+typedef void (*SwitchedColliderModeFn)(SwitchedCollider* self, s32 mode);
+typedef void (*SwitchedColliderControlFn)(SwitchedCollider* self, f32 dt, PadRecord* pad);
+typedef s32 (*SwitchedColliderTestFn)(SwitchedCollider* self);
+typedef s32 (*SwitchedColliderHitKindFn)(SwitchedCollider* self, s32 kind);
+typedef s32 (*SwitchedColliderHitFn)(SwitchedCollider* self, void* arg);
+typedef void (*SwitchedColliderEffectFn)(SwitchedCollider* self, s32 mode, PlacedObject* other);
+typedef void (*SwitchedColliderInteractFn)(SwitchedCollider* self, void* other, s32* flags);
+typedef void (*SwitchedColliderNodeFn)(SwitchedCollider* self, void* node);
+typedef SwitchedCollider* (*SwitchedColliderTargetFn)(SwitchedCollider* self);
+
+// The slots class 0x05 adds, 72 to 83 (slot n at 0x10 + 4n), named for what their methods do
+// (config/names/).
+#define SWITCHED_COLLIDER_DESCRIPTOR_SLOTS \
+    SwitchedColliderModeFn handleActivation; /* slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...) */ \
+    SwitchedColliderControlFn control; /* slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05) */ \
+    SwitchedColliderTestFn isCameraFree; /* slot 74 (IsSwitchedColliderCameraFree, IsPlayerCameraFree) */ \
+    SwitchedColliderHitKindFn isImmuneToHit; /* slot 75, whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...) */ \
+    SwitchedColliderHitFn applyHit; /* slot 76, take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...) */ \
+    SwitchedColliderTestFn getHitPhase; /* slot 77, 0 not hit, 1 hit, 2 dying (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns 0) */ \
+    SwitchedColliderEffectFn startEffect; /* slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...) */ \
+    SwitchedColliderModeFn setMode; /* slot 79, the mode at +0x600 (SetSwitchedColliderMode) */ \
+    SwitchedColliderFn finishHit;   /* slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...) */ \
+    SwitchedColliderInteractFn getInteractFlags; /* slot 81, fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider) */ \
+    SwitchedColliderNodeFn receiveNode; /* slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text */ \
+    SwitchedColliderTargetFn getTarget; /* slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetTurretTarget) */
+
+// The descriptor of class 0x05 and of the switched colliders with no slots of their own.
+struct SwitchedColliderDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    SWITCHED_COLLIDER_DESCRIPTOR_SLOTS
 };
 
-// Class 0x06's descriptor (also 0x07's and 0x14's): four more slots.
-struct TurningColliderDescriptor : SwitchedColliderDescriptor {
-    void (*buildHeadingMatrix)(TurningCollider* self);  // slot 84, the matrix from the heading (BuildTurningColliderHeadingMatrix)
-    s32 (*getContactMode)(TurningCollider* self);       // slot 85, the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode)
-    s32 (*isGroundContact)(TurningCollider* self, BodyContact* contact, s32 end); // slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact)
-    s32 (*canSeeTarget)(Agent* self);                   // slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests)
+// The types of the turning collider's slots, each taking the object as TurningCollider, and of
+// the agent's, as Agent.
+typedef void (*TurningColliderFn)(TurningCollider* self);
+typedef s32 (*TurningColliderTestFn)(TurningCollider* self);
+typedef s32 (*TurningColliderContactTestFn)(TurningCollider* self, BodyContact* contact, s32 end);
+typedef s32 (*AgentTestFn)(Agent* self);
+typedef void (*AgentFn)(Agent* self);
+typedef void (*AgentStateFn)(Agent* self, s32 state, void* context);
+typedef void (*AgentGoalFn)(Agent* self, s32 on);
+typedef void* (*AgentTargetFn)(Agent* self);
+
+// The slots class 0x06 adds, 84 to 87 (classes 0x07 and 0x14 have the same).
+#define TURNING_COLLIDER_DESCRIPTOR_SLOTS \
+    TurningColliderFn buildHeadingMatrix; /* slot 84, the matrix from the heading (BuildTurningColliderHeadingMatrix) */ \
+    TurningColliderTestFn getContactMode; /* slot 85, the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode) */ \
+    TurningColliderContactTestFn isGroundContact; /* slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact) */ \
+    AgentTestFn canSeeTarget;       /* slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests) */
+
+// The descriptor of class 0x06, the player's (0x07) and the hover blaster's (0x14).
+struct TurningColliderDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    SWITCHED_COLLIDER_DESCRIPTOR_SLOTS
+    TURNING_COLLIDER_DESCRIPTOR_SLOTS
 };
 
-// Class 0x08's descriptor (and its subclasses'): twelve more slots. Agent is a character the AI
-// drives (see struct Agent): the guards, the bosses and the minigame creatures.
-struct AgentDescriptor : TurningColliderDescriptor {
-    s32 (*answerSearchPoll)(Agent* self);   // slot 88, whether the guard is done searching (AnswerAgentSearchPoll)
-    s32 (*chooseState)(Agent* self);        // slot 89, the next state (ChooseAgentState)
-    void (*updateState)(Agent* self);       // slot 90, run the state each frame (UpdateAgentState, UpdateRaleighBossState, ...)
-    void (*leaveState)(Agent* self, s32 state, void* context); // slot 91 (LeaveAgentState)
-    void (*enterState)(Agent* self, s32 old, void* context); // slot 92 (EnterAgentState)
-    s32 (*canAttackTarget)(Agent* self);    // slot 93 (CanAgentAttackTarget)
-    void (*updateGoal)(Agent* self, s32 on); // slot 94, the goal from the target, the patrol clip or the search spot (UpdateAgentGoal)
-    void (*buildPath)(Agent* self);         // slot 95, the path from the position to the snapped goal (BuildAgentPath)
-    void (*landLeap)(Agent* self);          // slot 96, a leap has landed (LandAgentLeap, LandRaleighBossLeap)
-    void (*leapToPathPoint)(Agent* self);   // slot 97, launch a leap at the next path point (LeapAgentToPathPoint)
-    void* (*selectTarget)(Agent* self);     // slot 98, choose the target (SelectAgentTarget)
-    void* m63;                              // slot 99, 0 in all 12 classes that have it, 0x08 to 0x13 (classes.tsv), and never called
+// The slots class 0x08 adds, 88 to 99. Agent is a character the AI drives (see struct Agent): the
+// guards, the bosses and the minigame creatures.
+#define AGENT_DESCRIPTOR_SLOTS \
+    AgentTestFn answerSearchPoll;   /* slot 88, whether the guard is done searching (AnswerAgentSearchPoll) */ \
+    AgentTestFn chooseState;        /* slot 89, the next state (ChooseAgentState) */ \
+    AgentFn updateState;            /* slot 90, run the state each frame (UpdateAgentState, UpdateRaleighBossState, ...) */ \
+    AgentStateFn leaveState;        /* slot 91 (LeaveAgentState) */ \
+    AgentStateFn enterState;        /* slot 92 (EnterAgentState) */ \
+    AgentTestFn canAttackTarget;    /* slot 93 (CanAgentAttackTarget) */ \
+    AgentGoalFn updateGoal;         /* slot 94, the goal from the target, the patrol clip or the search spot (UpdateAgentGoal) */ \
+    AgentFn buildPath;              /* slot 95, the path from the position to the snapped goal (BuildAgentPath) */ \
+    AgentFn landLeap;               /* slot 96, a leap has landed (LandAgentLeap, LandRaleighBossLeap) */ \
+    AgentFn leapToPathPoint;        /* slot 97, launch a leap at the next path point (LeapAgentToPathPoint) */ \
+    AgentTargetFn selectTarget;     /* slot 98, choose the target (SelectAgentTarget) */ \
+    void* m63;                      /* slot 99, 0 in all 12 classes that have it, 0x08 to 0x13 (classes.tsv), and never called */
+
+// The descriptor of class 0x08 and its subclasses'.
+struct AgentDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    SWITCHED_COLLIDER_DESCRIPTOR_SLOTS
+    TURNING_COLLIDER_DESCRIPTOR_SLOTS
+    AGENT_DESCRIPTOR_SLOTS
 };
 
 struct SwitchedCollider : Collider {
@@ -320,7 +376,7 @@ struct SwitchedCollider : Collider {
     PlacedObject* charmLossObject; // link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
     u8 reserved2[8];
 
-    const SwitchedColliderDescriptor* desc05() const { return (const SwitchedColliderDescriptor*)desc; }
+    const SwitchedColliderDescriptor* descriptor() const { return (const SwitchedColliderDescriptor*)desc; }
 };
 
 struct TurningCollider : SwitchedCollider {
@@ -362,7 +418,7 @@ struct TurningCollider : SwitchedCollider {
     RampProfileHead restRamp; // the ramp the ground push eases to toward rest
     u8 reserved4[4];
 
-    const TurningColliderDescriptor* desc06() const { return (const TurningColliderDescriptor*)desc; }
+    const TurningColliderDescriptor* descriptor() const { return (const TurningColliderDescriptor*)desc; }
 };
 
 // An entry of the player's two-entry path blend (+0x103C): its weight, its animation and the
@@ -821,7 +877,7 @@ struct Agent : TurningCollider {
     s32 alignsToFloor;      // set, UpdateAgent turns it to the floor's normal
     u8 reserved7[4];
 
-    const AgentDescriptor* desc08() const { return (const AgentDescriptor*)desc; }
+    const AgentDescriptor* descriptor() const { return (const AgentDescriptor*)desc; }
 };
 
 struct Rat;

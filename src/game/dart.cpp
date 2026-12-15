@@ -177,7 +177,7 @@ void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other)
     Vec4 push;
     Vec4* awayPtr = &away;
     *(Vu0::Vec*)awayPtr = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
-    const PlacedObjectDescriptor* desc = other->desc02();
+    const PlacedObjectDescriptor* desc = other->descriptor();
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_launchHorizontalSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_launchLiftSpeed));
     desc->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
@@ -206,7 +206,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             HitRequest request;
             InitHitRequest(&request, HIT_KIND_KNOCKBACK, self);
             request.callback = (void (*)())LaunchObjectFromDart;
-            g_player->desc05()->applyHit(g_player, &request);
+            g_player->descriptor()->applyHit(g_player, &request);
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
             // Caught: a sound (and a rumble when Sly carries the barrel), room made by fading
             // the earliest object it holds, then this one rests on it, playing its landing clip.
@@ -221,8 +221,8 @@ void UpdateThrownDart(Dart* self, f32 dt)
                 }
             }
             self->desc->reparent(self, touched);
-            self->desc02()->setVelocity(self, &g_zeroVector);
-            self->desc02()->setSpin(self, &g_zeroVector);
+            self->descriptor()->setVelocity(self, &g_zeroVector);
+            self->descriptor()->setSpin(self, &g_zeroVector);
             SetColliderAnchors(self, 3, NULL, 3, NULL);
             SetDartState(self, DART_STATE_LANDED);
             if (self->landingClip != NULL) {
@@ -297,9 +297,9 @@ void UpdateThrownDart(Dart* self, f32 dt)
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::ScalarAt(self->flightSpeed);
     Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)), Vec::Of(g_zeroVector)).q, speed));
-    self->desc02()->setVelocity(self, &velocity);
+    self->descriptor()->setVelocity(self, &velocity);
     BuildBasisFromX(&velocity, &facing);
-    self->desc02()->setRotation(self, &facing);
+    self->descriptor()->setRotation(self, &facing);
 }
 
 // Class 0x23's init method: sets up the collider with no template object yet.
@@ -327,9 +327,9 @@ void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
                 } else {
                     self->aimPart->aimAttachment->hold = 1;
                     self->aimPart->aimAttachment->hasTarget = 0;
-                    self->aimPart->desc02()->setPosition(self->aimPart, &self->aimPart->initialPos);
-                    self->aimPart->desc02()->setRotation(self->aimPart, &self->aimPart->initialRot);
-                    self->aimPartMount->desc02()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
+                    self->aimPart->descriptor()->setPosition(self->aimPart, &self->aimPart->initialPos);
+                    self->aimPart->descriptor()->setRotation(self->aimPart, &self->aimPart->initialRot);
+                    self->aimPartMount->descriptor()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
                 }
             }
         }
@@ -547,10 +547,10 @@ s32 AcquireDart(DartShooter* self)
     object->desc->addToParent(object);
     object->desc->reparent(object, self->savedParent);
     SetColliderAnchors(object, 3, NULL, 3, NULL);
-    object->desc03()->setPosition(object, &self->savedPos);
-    object->desc03()->setRotation(object, &self->savedRot);
-    object->desc03()->setVelocity(object, &g_zeroVector);
-    object->desc03()->setSpin(object, &g_zeroVector);
+    object->descriptor()->setPosition(object, &self->savedPos);
+    object->descriptor()->setRotation(object, &self->savedRot);
+    object->descriptor()->setVelocity(object, &g_zeroVector);
+    object->descriptor()->setSpin(object, &g_zeroVector);
     SetDartState(object, DART_STATE_HELD);
     self->heldObject = object;
     self->acquireTime = g_gameClock.time;
@@ -599,7 +599,7 @@ void ThrowHeldDart(DartShooter* self)
     aimPoint.z += height;
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(thrown->worldPos));
     BuildBasisFromX(&toAim, &facing);
-    thrown->desc02()->setRotation(thrown, &facing);
+    thrown->descriptor()->setRotation(thrown, &facing);
     thrown->flightTime = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
     TransformDirectionBetweenFrames(target->root, NULL, &target->root->velocity, &targetVelocity);
     Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::ScalarAt(thrown->flightTime));
@@ -608,7 +608,7 @@ void ThrowHeldDart(DartShooter* self)
     thrown->flightTime = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
     Vu0::Q(toAim) = Vu0::DivX(Vu0::Q(toAim), Vu0::Length(Vu0::Q(toAim)));
     Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::ScalarAt(thrown->flightSpeed));
-    thrown->desc02()->setVelocity(thrown, &velocity);
+    thrown->descriptor()->setVelocity(thrown, &velocity);
     SetDartState(thrown, DART_STATE_THROWN);
     thrown->flightTarget = (Collider*)target;
     thrown->aimHeight = height;

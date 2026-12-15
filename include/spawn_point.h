@@ -5,7 +5,7 @@
 // skiff puts its piranhas at one (StartSwampSkiff, SpawnPiranhaAtRandomNode). It has two states, 0
 // idle and 1 in use, and an animation state graph whose walker follows the state. Written for this
 // project from what the game's code does; one struct. Its descriptor has class 0x03's slots
-// (desc03()).
+// (ColliderDescriptor).
 #ifndef SPAWN_POINT_H
 #define SPAWN_POINT_H
 

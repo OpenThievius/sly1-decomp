@@ -213,7 +213,7 @@ void RunPlayerCallback(Player* self)
 // event 0x17, on which the guards taunt.
 s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 {
-    if (self->desc05()->isImmuneToHit(self, msg->kind) != 0) {
+    if (self->descriptor()->isImmuneToHit(self, msg->kind) != 0) {
         return 0;
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
@@ -296,8 +296,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             self->savedVelocity = self->velocity;
             self->savedSpin = self->angularVelocity;
         }
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         switch (msg->kind) {
         case HIT_KIND_SHOCK:
             id = PLAYER_SUBSTATE_HURT_SHOCKED;
@@ -321,7 +321,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_SINK:
-        self->desc02()->setVelocity(self, (Vec4*)g_sinkVelocity);
+        self->descriptor()->setVelocity(self, (Vec4*)g_sinkVelocity);
         if (HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -404,7 +404,7 @@ void ContinueAfterPlayerKnockdown(Player* self)
 void RecoverPlayerOrDie(Player* self)
 {
     if (HasLuckyCharm()) {
-        self->desc05()->finishHit(self);
+        self->descriptor()->finishHit(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
@@ -415,10 +415,10 @@ void RecoverPlayerOrDie(Player* self)
 // Charm takes the hit, else dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
 void RestorePlayerMotionAfterHold(Player* self)
 {
-    self->desc02()->setVelocity(self, &self->savedVelocity);
-    self->desc02()->setSpin(self, &self->savedSpin);
+    self->descriptor()->setVelocity(self, &self->savedVelocity);
+    self->descriptor()->setSpin(self, &self->savedSpin);
     if (HasLuckyCharm()) {
-        self->desc05()->finishHit(self);
+        self->descriptor()->finishHit(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }

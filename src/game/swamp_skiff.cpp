@@ -730,10 +730,10 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     AppendToList(&self->usedSpawnNodes, node);
     // The piranha appears there, at rest
     piranha->desc->addToParent(piranha);
-    piranha->desc02()->setPosition(piranha, &node->worldPos);
-    piranha->desc02()->setRotation(piranha, &node->worldRot);
-    piranha->desc02()->setVelocity(piranha, &g_zeroVector);
-    piranha->desc02()->setSpin(piranha, &g_zeroVector);
+    piranha->descriptor()->setPosition(piranha, &node->worldPos);
+    piranha->descriptor()->setRotation(piranha, &node->worldRot);
+    piranha->descriptor()->setVelocity(piranha, &g_zeroVector);
+    piranha->descriptor()->setSpin(piranha, &g_zeroVector);
     ChangeAgentState(piranha, PIRANHA_STATE_AT_SPAWN_NODE, NULL);
     piranha->node = node;
     SetSpawnPointState(node, 1);
@@ -914,7 +914,7 @@ void StepPiranha(Piranha* self, f32 dt)
             AddColliderForce(self, &force);
         }
         for (ColliderAttachment* link = self->attached; link != NULL; link = link->next) {
-            link->owner->desc03()->stepAttached(link->owner, link, dt);
+            link->owner->descriptor()->stepAttached(link->owner, link, dt);
         }
     } else {
         StepAgent(self, dt);
@@ -1005,7 +1005,7 @@ void LeavePiranhaState(Piranha* self, s32 mode)
         ReleasePiranhaSpawnNode((SwampSkiff*)skiff, self);
         Vec4 velocity = self->velocity;
         velocity.z = 0;
-        self->desc02()->setVelocity(self, &velocity);
+        self->descriptor()->setVelocity(self, &velocity);
     }
     LeaveAgentState(self, mode);
 }

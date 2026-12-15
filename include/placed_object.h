@@ -29,6 +29,8 @@ struct OscPart;             // the oscillator part at +0x278 (oscillator.h)
 struct RampProfile;         // the ramps at +0x21C and +0x220 (ramp_profile.h)
 struct FaceTreeNode;        // the face tree at +0x8C (collider.h)
 struct ScaledTransform;     // what the queue-model-parts method queues the model parts with (scaled_transform.h)
+struct Camera;              // what the draw methods draw for (camera.h)
+struct ParentFrame;         // the frame the attachments are updated in (model_build.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
@@ -100,35 +102,64 @@ struct __attribute__((aligned(16))) ColorRecord {
 #define COLOR_PRESET_COUNT 6
 #define COLOR_PRESET_NEW_RECORD 4
 
-// Class 0x02's descriptor: the root's slots, then twenty more (slot n at 0x10 + 4n), named for
-// what their methods do (config/names/).
-struct PlacedObjectDescriptor : BaseObjectDescriptor {
-    void (*stepBeforeMove)(PlacedObject* self);              // slot 28, run by slot 27 with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...)
-    void (*setPosition)(PlacedObject* self, const Vec4* pos); // slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition)
-    void (*setRotation)(PlacedObject* self, const Mat3* rot);     // slot 30, set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation)
-    void (*copyFrameFrom)(PlacedObject* self, PlacedObject* other); // slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame)
-    void (*setVelocity)(PlacedObject* self, const Vec4* v);  // slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity)
-    void (*setSpin)(PlacedObject* self, const Vec4* v);      // slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin)
-    void (*getPositionAt)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel); // slot 34, the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it)
-    void (*getRotationAt)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin); // slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it)
-    void (*applyTransform)(PlacedObject* self, void* a, ScaledTransform* m); // slot 36, the slot before the draw slot, with the transform m (or 0) (ApplyPlacedObjectTransform and 11 overrides)
-    void (*draw)(PlacedObject* self, void* a, ScaledTransform* m); // slot 37, called by slot 36 with its transform m (or 0) (DrawPlacedObject, DrawCollider and 17 overrides)
-    void (*queueModelParts)(PlacedObject* self, void* a, ScaledTransform* m); // slot 38, queue the model parts' draws with the transform m, or 0 for the object's own frame; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws, which ignores m)
-    void (*updateAttachmentFrames)(PlacedObject* self, void* frame); // slot 39 (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames)
-    // slot 40, 0 in every class: the attachments that give a position (GetSnapshotPosition
-    // and the other pose sources of pose_source.cpp) hand it what they give when it is set, as
-    // they hand slot 41 the orientation, for the owner to adjust [inference].
-    void (*adjustAttachedPosition)(PlacedObject* self, Vec4* pos, Vec4* vec);
-    void (*applyFrameOffsetToPose)(PlacedObject* self, Mat3* rot, Vec4* v); // slot 41, the orientation an attachment gives, offset by the +0x224 record's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it)
-    void (*removeFrameOffsetFromPose)(PlacedObject* self, void* out); // slot 42, undo slot 41 (RemoveObjectFrameOffsetFromPose)
-    void (*chooseActiveAttachments)(PlacedObject* self);     // slot 43, pick the attachments that give the position, orientation and values (ChooseActiveAttachments)
-    void (*updateLinkConstraint)(PlacedObject* self);        // slot 44 (UpdateLinkConstraint, SimulateChain); slot 37 calls it
-    s32 (*handleEvent)(PlacedObject* self, ObjectEvent* ev); // slot 45, take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent)
-    void (*showScreenElements)(PlacedObject* self);          // slot 46, 0 in class 0x02: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower
-    // 0xCC: slot 47, 0 in class 0x02; colliders and pickups fill it differently.
+// The types of the placed object's slots, each taking the object as PlacedObject.
+typedef void (*PlacedObjectFn)(PlacedObject* self);
+typedef void (*PlacedObjectMoveFn)(PlacedObject* self, f32 dt, s32 flag);
+typedef void (*PlacedObjectStepFn)(PlacedObject* self, f32 dt);
+typedef void (*PlacedObjectVectorFn)(PlacedObject* self, const Vec4* v);
+typedef void (*PlacedObjectRotationFn)(PlacedObject* self, const Mat3* rot);
+typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
+typedef void (*PlacedObjectPositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
+typedef void (*PlacedObjectRotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
+typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, ScaledTransform* m);
+typedef void (*PlacedObjectAttachmentFramesFn)(PlacedObject* self, ParentFrame* frame);
+typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
+typedef void (*PlacedObjectOffsetPoseFn)(PlacedObject* self, Mat3* rot, Vec4* v);
+typedef void (*PlacedObjectMatrixFn)(PlacedObject* self, Mat3* rot);
+typedef s32 (*PlacedObjectEventFn)(PlacedObject* self, ObjectEvent* ev);
+typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
+
+// The slots class 0x02 adds, 27 to 46 (slot n at 0x10 + 4n), named for what their methods do
+// (config/names/); slot 27 is the object's mover, where classes that are not placed have their
+// message receiver. Every placed descriptor lists them after the object slots.
+#define PLACED_OBJECT_DESCRIPTOR_SLOTS \
+    PlacedObjectMoveFn move;        /* slot 27, move the object over a frame (MovePlacedObject and its overrides) */ \
+    PlacedObjectStepFn stepBeforeMove; /* slot 28, run by slot 27 with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...) */ \
+    PlacedObjectVectorFn setPosition; /* slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition) */ \
+    PlacedObjectRotationFn setRotation; /* slot 30, set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation) */ \
+    PlacedObjectPairFn copyFrameFrom; /* slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame) */ \
+    PlacedObjectVectorFn setVelocity; /* slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity) */ \
+    PlacedObjectVectorFn setSpin;   /* slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin) */ \
+    PlacedObjectPositionAtFn getPositionAt; /* slot 34, the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it) */ \
+    PlacedObjectRotationAtFn getRotationAt; /* slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it) */ \
+    PlacedObjectDrawFn applyTransform; /* slot 36, the slot before the draw slot, with the transform m (or 0) (ApplyPlacedObjectTransform and 11 overrides) */ \
+    PlacedObjectDrawFn draw;        /* slot 37, called by slot 36 with its transform m (or 0) (DrawPlacedObject, DrawCollider and 17 overrides) */ \
+    PlacedObjectDrawFn queueModelParts; /* slot 38, queue the model parts' draws with the transform m, or 0 for the object's own frame; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws, which ignores m) */ \
+    PlacedObjectAttachmentFramesFn updateAttachmentFrames; /* slot 39, the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames) */ \
+    /* slot 40, 0 in every class: the attachments that give a position (GetSnapshotPosition */ \
+    /* and the other pose sources of pose_source.cpp) hand it what they give when it is set, as */ \
+    /* they hand slot 41 the orientation, for the owner to adjust [inference]. */ \
+    PlacedObjectPoseFn adjustAttachedPosition; \
+    PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* slot 41, the orientation an attachment gives, offset by the +0x224 record's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it) */ \
+    PlacedObjectMatrixFn removeFrameOffsetFromPose; /* slot 42, undo slot 41 (RemoveObjectFrameOffsetFromPose) */ \
+    PlacedObjectFn chooseActiveAttachments; /* slot 43, pick the attachments that give the position, orientation and values (ChooseActiveAttachments) */ \
+    PlacedObjectFn updateLinkConstraint; /* slot 44 (UpdateLinkConstraint, SimulateChain); slot 37 calls it */ \
+    PlacedObjectEventFn handleEvent; /* slot 45, take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent) */ \
+    PlacedObjectFn showScreenElements; /* slot 46, 0 in class 0x02: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower */
+
+// The descriptor of class 0x02 and of the placed classes with no slots of their own: the object
+// slots, the placed object's, then slot 47, 0 in all of them. Colliders (collider.h) and pickups
+// (pickup.h) fill slot 47 differently; a reader holding either as a placed object calls it by the
+// name of what it holds.
+struct PlacedObjectDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
     union {
-        void (*applyPendingMove)(PlacedObject* self, s32 flag);  // class 0x03: add the pending move and turn, then tell the parts (ApplyColliderPendingMove)
-        void (*setState)(PlacedObject* self, s32 state);         // the pickups (classes 0x55 to 0x5A): leave the old state, enter a PickupState (SetPickupState and its overrides)
+        PlacedObjectStateFn applyPendingMove; // slot 47 of a collider: add the pending move and turn, then tell the parts (ApplyColliderPendingMove)
+        PlacedObjectStateFn setState;         // slot 47 of a pickup: leave the old state, enter a PickupState (SetPickupState and its overrides)
     };
 };
 
@@ -289,7 +320,7 @@ struct PlacedObject : BaseObject {
         };
     };
 
-    const PlacedObjectDescriptor* desc02() const { return (const PlacedObjectDescriptor*)desc; }
+    const PlacedObjectDescriptor* descriptor() const { return (const PlacedObjectDescriptor*)desc; }
 };
 
 typedef char check_PlacedObject[sizeof(PlacedObject) == 0x2D0 ? 1 : -1];

@@ -67,6 +67,19 @@ enum PickupState {
     PICKUP_STATE_PULLED = 7,        // closing in on the cane's tip, counted at countRate; no code sets it, a level script can (the state property sets through the set-state method)
 };
 
+typedef void (*PickupStateFn)(Pickup* self, s32 state);
+
+// The descriptor of class 0x55 and its subclasses: the placed object's slots, then the set-state
+// slot.
+struct PickupDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    PickupStateFn setState;         // slot 47, leave the old state, enter a PickupState (SetPickupState and its overrides)
+};
+
 // 0x55: the base pickup.
 struct Pickup : PlacedObject {
     s32 state;              // a PickupState
@@ -107,6 +120,8 @@ struct Pickup : PlacedObject {
     PickupListener* countListener; // told the whole units countAccum counts while pulled (UpdatePickup)
     f32 countRate;          // units counted per second while pulled, 30 at set-up; a script property
     f32 countAccum;         // countRate per second, added up while pulled
+
+    const PickupDescriptor* descriptor() const { return (const PickupDescriptor*)desc; }
 };
 
 struct LuckyCharmPickup : Pickup {};
@@ -127,6 +142,7 @@ struct CoinPickup : Pickup {
 };
 
 typedef char check_Pickup[sizeof(Pickup) == 0x390 ? 1 : -1];
+typedef char check_PickupDescriptor[sizeof(PickupDescriptor) == 0xD0 ? 1 : -1];
 typedef char check_LuckyCharmPickup[sizeof(LuckyCharmPickup) == 0x390 ? 1 : -1];
 typedef char check_ExtraLifePickup[sizeof(ExtraLifePickup) == 0x3A0 ? 1 : -1];
 typedef char check_CoinPickup[sizeof(CoinPickup) == 0x3A0 ? 1 : -1];

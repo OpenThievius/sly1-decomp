@@ -680,7 +680,7 @@ void QueueArcDraw(PortraitArc* self)
             // Its light at the aim point plus the speaker's offset turned into the camera's frame
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->current->arcOffset)));
-            self->light->desc02()->setPosition(self->light, &pos);
+            self->light->descriptor()->setPosition(self->light, &pos);
             break;
         }
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
@@ -693,7 +693,7 @@ void QueueArcDraw(PortraitArc* self)
             }
             BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, &place.matrix);
             TransformPointBetweenFrames(self->special, NULL, &self->current->arcPoint, &pos);
-            self->light->desc02()->setPosition(self->light, &pos);
+            self->light->descriptor()->setPosition(self->light, &pos);
             break;
         }
         }
@@ -710,7 +710,7 @@ void QueueArcDraw(PortraitArc* self)
     }
     self->current->flags &= ~PLACED_FLAG_HIDDEN;
     place.outerFade = place.innerFade = 1.0f;
-    self->current->desc02()->applyTransform(self->current, g_camera, &place);
+    self->current->descriptor()->applyTransform(self->current, g_camera, &place);
     self->current->flags |= PLACED_FLAG_HIDDEN;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         DeferredRequest request;

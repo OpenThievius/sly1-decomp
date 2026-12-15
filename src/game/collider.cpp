@@ -73,9 +73,6 @@ struct AnchorPreset { const Vec4* quad; s32 value; };
 // The two counts CollectConnectedColliders fills, kept together.
 struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 
-// What the update pass calls through the mover (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
-typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
-
 // The file's globals.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
 f32 g_colliderRotationGains[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
@@ -148,7 +145,7 @@ void RegisterCollider(Collider* self)
     }
     RegisterPlacedObject(self);
     SetColliderPartListed(self, 1);
-    self->desc03()->savePreviousPosition(self);
+    self->descriptor()->savePreviousPosition(self);
     if (!(self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED)) {
         UpdateAnchorModeFlags(self->root03());
     } else {
@@ -196,7 +193,7 @@ void SetColliderPartListed(Collider* self, s32 flag)
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | ((u64)(flag & 1) << COLLIDER_FLAG_PART_LISTED_BIT);
     ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     Collider* sub = self->root03();
-    sub->desc03()->updateBounds(sub);
+    sub->descriptor()->updateBounds(sub);
 }
 
 // Applies the move and the spin queued in pendingLinear and pendingAngular to the position and rotation (rotating
@@ -232,7 +229,7 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     ListWalkSteps::Begin(&it, &self->children);
     for (PlacedObject* c = (PlacedObject*)ListWalkSteps::Next(&it); c != NULL; c = (PlacedObject*)ListWalkSteps::Next(&it)) {
         if (c->desc->flags & CLASS_FLAG_COLLIDER) {
-            c->desc02()->applyPendingMove(c, moved);
+            c->descriptor()->applyPendingMove(c, moved);
         }
     }
     if (moved && !quiet && self->desc->recomputeFrame != NULL) {
@@ -269,7 +266,7 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
     ListWalkSteps::Begin(&it, &self->children);
     for (PlacedObject* c = (PlacedObject*)ListWalkSteps::Next(&it); c != NULL; c = (PlacedObject*)ListWalkSteps::Next(&it)) {
         if (c->desc->flags & CLASS_FLAG_COLLIDER) {
-            ((Collider*)c)->desc03()->applyPendingImpulse((Collider*)c, moved);
+            ((Collider*)c)->descriptor()->applyPendingImpulse((Collider*)c, moved);
         }
     }
     ListWalkSteps::End(&it);
@@ -311,7 +308,7 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     PlacedObject* c;
     while ((c = (PlacedObject*)ListWalkSteps::Next(&it)) != NULL) {
         if (c->desc->flags & CLASS_FLAG_COLLIDER) {
-            ((Collider*)c)->desc03()->applyPendingImpulseHalfStep((Collider*)c, moved);
+            ((Collider*)c)->descriptor()->applyPendingImpulseHalfStep((Collider*)c, moved);
         }
     }
     if (moved != 0 && flag == 0 && self->desc->recomputeFrame != NULL) {
@@ -457,7 +454,7 @@ void ComputeColliderWorldFrame(Collider* self)
 void RecomputeColliderFrame(Collider* self)
 {
     RecomputePlacedObjectFrame(self);
-    self->root03()->desc03()->updateBounds(self->root03());
+    self->root03()->descriptor()->updateBounds(self->root03());
     ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     MarkSweepAxesUnsorted(self->world);
 }
@@ -487,7 +484,7 @@ void NotifyContactHandlers(Collider* self)
                 for (s32 end = 0; end < 2; end++) {
                     Collider* handler = FindHandlerForSlot(contact->end[end].part, (s32)&((ColliderDescriptor*)0)->handleContact);
                     if (handler != NULL) {
-                        ColliderContactFn handle = handler->desc03()->handleContact;
+                        ColliderContactFn handle = handler->descriptor()->handleContact;
                         if (handle != NULL) {
                             handle(handler, contact, end);
                         }
@@ -726,12 +723,12 @@ void StepCollider(Collider* self, f32 dt)
     }
     for (ColliderAttachment* node = self->attached; node != NULL; node = node->next) {
         Collider* owner = node->owner;
-        owner->desc03()->stepAttached(owner, node, dt);
+        owner->descriptor()->stepAttached(owner, node, dt);
     }
 }
 
 // Class 0x03's draw method: draws the collider as a placed object.
-void DrawCollider(Collider* self, void* camera, ScaledTransform* transform)
+void DrawCollider(Collider* self, Camera* camera, ScaledTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
 }
@@ -864,7 +861,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
         Collider* part = (Collider*)root->parts.head;
         while (part != NULL) {
             if (self == root || self == part || IsObjectDescendantOf(part, self) != 0) {
-                ((ColliderDescriptor*)part->desc)->savePreviousPosition(part);
+                part->descriptor()->savePreviousPosition(part);
             }
             part = (Collider*)part->partLink.next;
         }
@@ -896,7 +893,7 @@ void PlaceColliderClearOfContacts(Collider* self, const Vec4* start, const Vec4*
     Vec4 pos = *start;
     s32 triesLeft = 9;
     do {
-        self->desc02()->setPosition(self, &pos);
+        self->descriptor()->setPosition(self, &pos);
         UpdateWorldContacts(self->world, 0);
         for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
             for (BodyContact* contact = row->head; contact != NULL; contact = contact->next) {
@@ -1370,7 +1367,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
         Mat3 r;
         Vec4 axis;
         Vec4 torque;
-        self->desc03()->applyFrameOffsetToPose(self, &m, NULL);
+        self->descriptor()->applyFrameOffsetToPose(self, &m, NULL);
         BuildShortestArcRotation(&g_unitZVector, &normal, &r);
         m = RotateRowsBy(r, m);
         f32 angle = Arccosine(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldRot.r[2]), Vu0::Vec::Of(m.r[2]))));
@@ -1460,9 +1457,9 @@ void LoadCollider(Collider* self, BufferedStream* in)
     ReadFaceTree(in, &self->mesh2Copy, &self->tree2);
     LoadPlacedObject(self, in);
     SetColliderPartListed(self, 1);
-    self->desc03()->savePreviousPosition(self);
+    self->descriptor()->savePreviousPosition(self);
     if (self->parent == NULL) {
-        self->desc03()->updateBounds(self);
+        self->descriptor()->updateBounds(self);
         InitContactPairFlags(self->world, self);
     }
 }
@@ -1637,7 +1634,7 @@ void SetColliderKindContactsDropped(Collider* self, s32 value)
 void ResolveContactHandler(Collider* self)
 {
     ListFrame frame;
-    const ColliderDescriptor* desc = self->desc03();
+    const ColliderDescriptor* desc = self->descriptor();
     if (desc->handleContact != NULL || desc->computeContactValue != NULL || desc->resolveContact != NULL) {
         self->handler = self;
     } else if (desc->clampContactLimit != NULL) {
@@ -1836,7 +1833,7 @@ void UpdateTouchingParts(Collider* self)
 
 // The hit preparation: asked to fill in the hit a contacted part of it deals, a plain collider
 // deals none (0), and the caller asks its parent next.
-s32 PrepareColliderHit(Collider* self, void* source, HitRequest* offer)
+s32 PrepareColliderHit(Collider* self, BodyContact* contact, HitRequest* offer)
 {
     return 0;
 }
@@ -2140,7 +2137,7 @@ void NumberColliderParts(Collider* self, s32* index, Collider** list)
     (*index)++;
     for (Collider* child = (Collider*)self->children.head; child; child = (Collider*)child->next)
         if (child->desc->flags & CLASS_FLAG_COLLIDER)
-            child->desc03()->numberParts(child, index, list);
+            child->descriptor()->numberParts(child, index, list);
 }
 
 // The velocity a row's linear and angular parts give the world point: linear plus angular
@@ -2157,7 +2154,7 @@ void ComputeColliderPointVelocity(Collider* body, Vec4* point, ImpulseRow* row, 
 // point's offset from the part. Parts locked to their parent take none of their own, and the walk
 // stops at one locked all the way to the body. BuildContactItemRows calls it with the solver
 // item and its flags as mode.
-void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ActiveSetItem* item, ImpulseRow* rows)
+void ComputeColliderImpulseResponse(Collider* self, s32 mode, BodyContact* c, s32 idx, ActiveSetItem* item, ImpulseRow* rows)
 {
     Vec4 push;
     Vec4 linear;
@@ -2196,7 +2193,7 @@ void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 id
 // the motion it gets from its parent's row: the parent's velocity at the part's position and
 // the parent's spin, through the part's anchors. A part with an offset and an unlocked angular anchor
 // also gets the spin a push on its offset gives it.
-void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider** list, ImpulseRow* rows)
+void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** list, ImpulseRow* rows)
 {
     Vec4 vel;
     Vec4 spin;
@@ -2267,8 +2264,8 @@ static inline void LimitContactItemByHandlers(BodyContact* c, ActiveSetItem* ite
 {
     for (s32 e = 0; e < 2; e++) {
         Collider* handler = FindHandlerForSlot(c->end[e].part, (s32)&((ColliderDescriptor*)0)->clampContactLimit);
-        if (handler != NULL && handler->desc03()->clampContactLimit != NULL) {
-            handler->desc03()->clampContactLimit(handler, passFlags, item, e, dt);
+        if (handler != NULL && handler->descriptor()->clampContactLimit != NULL) {
+            handler->descriptor()->clampContactLimit(handler, passFlags, item, e, dt);
         }
     }
 }
@@ -2341,7 +2338,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         Collider* part = parts[k];
         part->solverIndex = k;
         lists[k] = AllocateBackMemory(MAX_BODY_PARTS * sizeof(Collider*));
-        part->desc03()->numberParts(part, &counts[k], (Collider**)lists[k]);
+        part->descriptor()->numberParts(part, &counts[k], (Collider**)lists[k]);
     }
     for (i = 0; i < n; i++) {
         contacts[i]->groupIndex = i;
@@ -2385,7 +2382,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         RunActiveSetSolver(&solver, SOLVE_DEPTH, n, contacts, counts, lists);
         ApplySolvedImpulsesToParts(&solver, nParts, counts, (Collider***)lists, 100.0f, 1.0f);
         for (s32 j = 0; j < nParts; j++) {
-            parts[j]->desc03()->applyPendingMove(parts[j], 0);
+            parts[j]->descriptor()->applyPendingMove(parts[j], 0);
         }
         // A depth pass alone ends here.
         if (flags == SOLVE_DEPTH) {
@@ -2430,9 +2427,9 @@ done:
         Collider* part = parts[i];
         part->solverIndex = -1;
         if (flags & SOLVE_HALF_STEP) {
-            part->desc03()->applyPendingImpulseHalfStep(part, 0);
+            part->descriptor()->applyPendingImpulseHalfStep(part, 0);
         } else if (flags & SOLVE_VELOCITY) {
-            part->desc03()->applyPendingImpulse(part, 0);
+            part->descriptor()->applyPendingImpulse(part, 0);
         }
         for (s32 j = 0; j < counts[i]; j++) {
             ((Collider**)lists[i])[j]->index = -1;
@@ -2692,7 +2689,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         for (Collider* node = (Collider*)ListWalkSteps::Next(&fr); node; node = (Collider*)ListWalkSteps::Next(&fr)) {
             if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                 if (node->restFrames < 2) {
-                    ((ColliderStepFn)node->desc->move)(node, 0, g_gameClock.dt);
+                    node->descriptor()->move(node, g_gameClock.dt, 0);
                 }
             }
         }
@@ -2714,7 +2711,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
                 if (j >= counts.flaggedCount) continue;
             }
             for (i = 0; i < counts.queuedCount; i++) {
-                ((ColliderStepFn)queue[i]->desc->move)(queue[i], 0, g_gameClock.dt);
+                queue[i]->descriptor()->move(queue[i], g_gameClock.dt, 0);
             }
         }
         ProcessColliderGroup(self, counts.queuedCount, queue, dt, flags);

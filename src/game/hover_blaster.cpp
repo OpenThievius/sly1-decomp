@@ -396,14 +396,14 @@ void StartHoverBlaster(HoverBlaster* self)
 
     StartTurningCollider(self);
     ResolveObjectLinks(self, sizeof(g_hoverBlasterLinks) / sizeof(g_hoverBlasterLinks[0]), g_hoverBlasterLinks);
-    ((CopyMeshesFn)self->desc03()->copyMeshesInFrame)(self, self->targetShape, 1);
+    ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
     AddMatrixAttachment(self->primaryPart, 5, (Attachment**)&self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = 1;
     self->primaryPartAttachment->rotationMode = 1;
-    self->primaryPart->desc02()->chooseActiveAttachments(self->primaryPart);
+    self->primaryPart->descriptor()->chooseActiveAttachments(self->primaryPart);
     AddMatrixAttachment(self->secondaryPart, 5, (Attachment**)&self->secondaryPartAttachment);
     self->secondaryPartAttachment->rotationMode = 1;
-    self->secondaryPart->desc02()->chooseActiveAttachments(self->secondaryPart);
+    self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
     self->walker = (StateWalker*)CreateStateWalker(self->walkerGraph, self, -1, 1);
     if (self->parkable == 0 || g_player == NULL) {
         state = HOVER_BLASTER_STATE_STEERED;
@@ -449,12 +449,12 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
                 if (mode == 1 || mode == 4) {
                     InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
                     while (owner != NULL) {
-                        if (owner->desc03()->prepareHit(owner, contact, &hit)) {
+                        if (owner->descriptor()->prepareHit(owner, contact, &hit)) {
                             break;
                         }
                         owner = (Collider*)owner->parent;
                     }
-                    ((ApplyHitFn)self->desc05()->applyHit)(self, &hit);
+                    ((ApplyHitFn)self->descriptor()->applyHit)(self, &hit);
                 }
             }
             contact = contact->next;
@@ -541,9 +541,9 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     GetStateWalkerTargetKey(self->walker, &targetKey);
     if (self->state == HOVER_BLASTER_STATE_HIT) {
         if (currentKey == HOVER_BLASTER_KEY_STAND) {
-            self->desc05()->finishHit(self);
+            self->descriptor()->finishHit(self);
         } else if (self->pressArmed != 0 && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
-            self->desc05()->finishHit(self);
+            self->descriptor()->finishHit(self);
             TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_STAND);
             GetStateWalkerCurrentKey(self->walker, &currentKey);
             GetStateWalkerTargetKey(self->walker, &targetKey);
@@ -696,7 +696,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other)
     f32 lift = g_hoverBlasterLaunchLift;
     horizontal = Vu0::MulX(direction, Vu0::Q(speedVec));
     launch.z = lift;
-    other->desc02()->setVelocity(other, &launch);
+    other->descriptor()->setVelocity(other, &launch);
     other->heading = WrapAngle(ArctangentOfRatio(launch.y, launch.x) + PI);
     TurnColliderTowardHeading(other);
     SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
@@ -710,7 +710,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, HoverBlaster* other)
 // and knocked away (ThrowPlayerFromHoverBlaster). Either way it tells itself of the hit.
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
 {
-    if (self->desc05()->isImmuneToHit(self, req->kind)) {
+    if (self->descriptor()->isImmuneToHit(self, req->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -738,30 +738,30 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         } else {
             Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterPushSpeed)));
         }
-        self->desc02()->setVelocity(self, &push);
+        self->descriptor()->setVelocity(self, &push);
         // The part: pushed along and down, in its parent's frame, and spun about the horizontal
         // axis across the heading.
         Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterBodyPushSpeed)));
         push.z = g_hoverBlasterBodyPushLift;
         TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->primaryPart->parent, &push, &push);
-        self->primaryPart->desc02()->setVelocity(self->primaryPart, &push);
+        self->primaryPart->descriptor()->setVelocity(self->primaryPart, &push);
         Vu0::Set(dir, Vu0::FromFloats(-dir.y, dir.x, 0.0f));
         Vu0::Set(spin, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterBodySpinSpeed)));
         TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->primaryPart->parent, &spin, &spin);
-        self->primaryPart->desc02()->setSpin(self->primaryPart, &spin);
+        self->primaryPart->descriptor()->setSpin(self->primaryPart, &spin);
     }
     HitRequestOrNotice msg;
     if (HasLuckyCharm() || g_player == NULL) {
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_HIT);
     } else {
         g_player->desc->addToParent(g_player);
-        g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
+        g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         ActivateSwitchedCollider(g_player);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
         msg.request.onHit = (void (*)(void*, void*))ThrowPlayerFromHoverBlaster;
-        g_player->desc05()->applyHit(g_player, &msg.request);
+        g_player->descriptor()->applyHit(g_player, &msg.request);
         self->partMode = 3;
     }
     msg.notice.receiver = self;
@@ -783,7 +783,7 @@ void CollectHoverBlasterContacts(HoverBlaster* self)
 // otherwise 0. The bounce is cleared.
 void ComputeHoverBlasterContactValue(HoverBlaster* self, BodyContact* contact, s32 end)
 {
-    if (self->desc06()->isGroundContact(self, contact, end)) {
+    if (self->descriptor()->isGroundContact(self, contact, end)) {
         f32 sinceHit = g_gameTime - self->tintStartTime;
         f32 grip = g_unitRange.Limit(g_hoverBlasterGripCurve[0] + sinceHit * (g_hoverBlasterGripCurve[1] + sinceHit * g_hoverBlasterGripCurve[2]));
         f32 gripScale = g_hoverBlasterGripScale[0];

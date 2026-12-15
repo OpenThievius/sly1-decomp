@@ -246,7 +246,7 @@ void StartPickup(Pickup* self)
             self->initialState = PICKUP_STATE_GONE;
         }
     }
-    self->desc02()->setState(self, self->initialState);
+    self->descriptor()->setState(self, self->initialState);
 }
 
 // Whether two floats are within 0.0001 of each other.
@@ -426,7 +426,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     if (child != NULL) {
         do {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-                child->desc->move(child, dt, 1);
+                child->descriptor()->move(child, dt, 1);
             }
             PlacedObject* next = *(PlacedObject**)frame.cursor;
             frame.cursor = (u8*)next + frame.next_off;
@@ -550,7 +550,7 @@ void CollectPickupNearPlayer(Pickup* self)
             if (!(radius * radius < distSq)) {
                 f32 reach = data->pickupReachRadius;
                 if (distSq < reach * reach) {
-                    self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
+                    self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
                     return;
                 }
                 // The Coin Magnet takes a coin not moving away from it fast
@@ -562,7 +562,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     u128 rel = Vu0::Sub(Vu0::Q(ownVelocity), Vu0::Q(reachVelocity));
                     u128 dir = Vu0::NormalizeOrMoved(offset, fallback);
                     if (-50.0f < Vu0::ToFloat(Vu0::Dot(rel, dir))) {
-                        self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
+                        self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
                         return;
                     }
                 }
@@ -570,7 +570,7 @@ void CollectPickupNearPlayer(Pickup* self)
                 PlacedObject* reachObject = data->pickupReachObject;
                 if ((reachObject->desc->flags & CLASS_FLAG_COLLIDER) != 0 && ((Collider*)reachObject)->tree.nodes != NULL) {
                     if (CollectMeshHits(pos, self->touchRadius, ((Collider*)reachObject)->tree.count, ((Collider*)reachObject)->tree.nodes, NULL, &((Collider*)reachObject)->meshCopy, 1, &hit) != 0) {
-                        self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
+                        self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
                     }
                 }
             }
@@ -584,7 +584,7 @@ s32 HandlePickupContact(Pickup* self, ObjectEvent* ev)
 {
     if (self->collectible != 0) {
         if (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
-            self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
+            self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
         }
     }
     return 1;
@@ -649,12 +649,12 @@ void UpdatePickup(Pickup* self, f32 dt)
     // goes back into the world and it can be collected
     case PICKUP_STATE_FALLING:
         if (g_pickupFallTimeout < g_gameClock.time - self->stateSince) {
-            self->desc02()->setState(self, PICKUP_STATE_GONE);
+            self->descriptor()->setState(self, PICKUP_STATE_GONE);
             break;
         }
         if (self->landed != 0 && self->motionVel.z < 25.0f) {
             self->landed = 0;
-            self->desc02()->setState(self, PICKUP_STATE_IDLE);
+            self->descriptor()->setState(self, PICKUP_STATE_IDLE);
             break;
         }
         BouncePickupOffSurfaces(self);
@@ -668,9 +668,9 @@ void UpdatePickup(Pickup* self, f32 dt)
     // An awarded charm: falls when the reach ends, arrives once settled
     case PICKUP_STATE_ORBITING:
         if (GetActiveSwitchedColliderData()->pickupReachActive == 0) {
-            self->desc02()->setState(self, PICKUP_STATE_FALLING);
+            self->descriptor()->setState(self, PICKUP_STATE_FALLING);
         } else if (self->orbitSettled != 0) {
-            self->desc02()->setState(self, PICKUP_STATE_ARRIVING);
+            self->descriptor()->setState(self, PICKUP_STATE_ARRIVING);
         }
         break;
     // Counted once it has arrived if Sly has room for it, else pushed off to fall
@@ -680,12 +680,12 @@ void UpdatePickup(Pickup* self, f32 dt)
             PlacedObject* reachObject = active->pickupReachObject;
             Vec4 pushVelocity;
             Vu0::Q(pushVelocity) = Vu0::Add(Vu0::Vec::Of(reachObject->velocity), Vu0::Rotate(reachObject->rot, Vu0::Vec::Of(g_charmPushOffOffset))).q;
-            self->desc02()->setVelocity(self, &pushVelocity);
-            self->desc02()->setState(self, PICKUP_STATE_FALLING);
+            self->descriptor()->setVelocity(self, &pushVelocity);
+            self->descriptor()->setState(self, PICKUP_STATE_FALLING);
         } else {
             if (g_pickupArriveTime < g_gameTime - self->stateSince) {
                 g_saveData->luckyCharms++;
-                self->desc02()->setState(self, PICKUP_STATE_GONE);
+                self->descriptor()->setState(self, PICKUP_STATE_GONE);
                 RemoveLuckyCharmPickups(g_currentWorld);
             }
         }
@@ -694,7 +694,7 @@ void UpdatePickup(Pickup* self, f32 dt)
     // Collected when the cane move ends
     case PICKUP_STATE_PULLED:
         if (g_player->caneModeEndTime <= g_gameTime) {
-            self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
+            self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
         }
         break;
     }
@@ -887,7 +887,7 @@ void InitCoinPickup(CoinPickup* self)
 // Ends a coin's vanish: gone.
 void FinishCoinVanish(CoinPickup* self)
 {
-    self->desc02()->setState(self, PICKUP_STATE_GONE);
+    self->descriptor()->setState(self, PICKUP_STATE_GONE);
 }
 
 // The vanishing pickups' notification handler: passes the notification on, and when the state
@@ -928,7 +928,7 @@ void UpdateCoinPickup(CoinPickup* self, f32 dt)
         self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
-        self->desc02()->setState(self, PICKUP_STATE_VANISHING);
+        self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
     }
 }
 
@@ -949,11 +949,11 @@ void AwardLuckyCharm(World* world)
         charm->desc->addToParent(charm);
         charm->desc->reparent(charm, NULL);
         UnprojectCameraPoint(g_camera, g_awardedCharmScreenPoint, &launchPoint);
-        charm->desc02()->setPosition(charm, &launchPoint);
-        charm->desc02()->setRotation(charm, &g_identityMatrix);
-        charm->desc02()->setVelocity(charm, &g_zeroVector);
-        charm->desc02()->setSpin(charm, &g_zeroVector);
-        charm->desc02()->setState(charm, PICKUP_STATE_ORBITING);
+        charm->descriptor()->setPosition(charm, &launchPoint);
+        charm->descriptor()->setRotation(charm, &g_identityMatrix);
+        charm->descriptor()->setVelocity(charm, &g_zeroVector);
+        charm->descriptor()->setSpin(charm, &g_zeroVector);
+        charm->descriptor()->setState(charm, PICKUP_STATE_ORBITING);
         charm->motionVel = g_awardedCharmVelocity;
         QueryVisibilityAreaMask(world->visibilityAreaTree, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
     }
@@ -1118,7 +1118,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         g_keyCountCaption.vt->show(&g_keyCountCaption);
         SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (player != NULL) {
-            player->desc05()->startEffect(player, 0, self);
+            player->descriptor()->startEffect(player, 0, self);
         }
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
         state = PICKUP_STATE_GONE;
@@ -1156,7 +1156,7 @@ void StartSprintHourglass(SprintHourglass* self)
 // Ends the hourglass's vanish: gone.
 void FinishSprintHourglassVanish(SprintHourglass* self)
 {
-    self->desc02()->setState(self, PICKUP_STATE_GONE);
+    self->descriptor()->setState(self, PICKUP_STATE_GONE);
 }
 
 // The hourglass's notification handler: queues FinishSprintHourglassVanish when its vanish ends.
@@ -1172,7 +1172,7 @@ void UpdateSprintHourglass(SprintHourglass* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
-    if (self->world->deadlineTime <= g_gameTime) self->desc02()->setState(self, PICKUP_STATE_VANISHING);
+    if (self->world->deadlineTime <= g_gameTime) self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
 }
 
 // The hourglass's state setter: collected, it starts the Master Thief Sprint (SetSprintCaptionState,
@@ -1233,7 +1233,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     n = 0;
     recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
     for (Pickup* pickup = (Pickup*)self->pickupList.head; pickup != NULL; pickup = pickup->nextPickup) {
-        if (pickup->pooled != 0 && ((BaseObjectDescriptor*)pickup->desc)->id == kind) {
+        if (pickup->pooled != 0 && pickup->desc->head.id == kind) {
             PickupCandidate* candidate = &recs[n++];
             candidate->obj = pickup;
             if (pickup->state == PICKUP_STATE_GONE) {
@@ -1275,13 +1275,13 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         Vec3* motionVel = (Vec3*)&pickup->motionVel;
         pickup->desc->addToParent(pickup);
         pickup->desc->reparent(pickup, NULL);
-        pickup->desc02()->setPosition(pickup, point);
-        pickup->desc02()->setRotation(pickup, &g_identityMatrix);
-        pickup->desc02()->setVelocity(pickup, &g_zeroVector);
-        pickup->desc02()->setSpin(pickup, &g_zeroVector);
+        pickup->descriptor()->setPosition(pickup, point);
+        pickup->descriptor()->setRotation(pickup, &g_identityMatrix);
+        pickup->descriptor()->setVelocity(pickup, &g_zeroVector);
+        pickup->descriptor()->setSpin(pickup, &g_zeroVector);
         pickup->walkerTimeOffset = (f32)i * g_scatterStagger;
         pickup->landed = 0;
-        pickup->desc02()->setState(pickup, PICKUP_STATE_FALLING);
+        pickup->descriptor()->setState(pickup, PICKUP_STATE_FALLING);
         f32 speed = RandomFloatInRange(g_scatterSpeedRange[0], g_scatterSpeedRange[1]);
         f32 lift = RandomFloatInRange(g_scatterLiftRange[0], g_scatterLiftRange[1]);
         ComputePolarOffset(motionVel, angle, speed, lift);
@@ -1306,7 +1306,7 @@ void RemoveLuckyCharmPickups(World* world)
     if (pickup == NULL) return;
     do {
         if (IsObjectOfKind(pickup, CLASS_LUCKY_CHARM_PICKUP) != 0) {
-            pickup->desc02()->setState(pickup, PICKUP_STATE_GONE);
+            pickup->descriptor()->setState(pickup, PICKUP_STATE_GONE);
         }
         pickup = pickup->nextPickup;
     } while (pickup != NULL);
@@ -1330,7 +1330,7 @@ void InitExtraLifePickup(ExtraLifePickup* self)
 // Ends an extra life's vanish: gone.
 void FinishExtraLifeVanish(ExtraLifePickup* self)
 {
-    self->desc02()->setState(self, PICKUP_STATE_GONE);
+    self->descriptor()->setState(self, PICKUP_STATE_GONE);
 }
 
 // An extra life's notification handler: queues FinishExtraLifeVanish when its vanish ends.
@@ -1350,7 +1350,7 @@ void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
         self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
-        self->desc02()->setState(self, PICKUP_STATE_VANISHING);
+        self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
     }
 }
 
@@ -1463,7 +1463,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         Vu0::Q(push) = Vu0::MulX(Vec::Of(vehicle->velocity), pushScale).q;
         f32 minUpward = 0.0f;
         push.z = minUpward >? push.z;
-        self->desc02()->setVelocity(self, &push);
+        self->descriptor()->setVelocity(self, &push);
         if (self->collectListener != NULL) {
             PickupListenerMessage msg;
             msg.state = 1;
@@ -1471,6 +1471,6 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             self->collectListener->vtbl[31](self->collectListener, &msg);
         }
         StartSoundEffect(SOUND_EFFECT_NITRO_PICKUP, NULL, NULL, &self->worldPos, 7500.0f, 2500.0f, 2.0f, g_nitroSoundPitch, 0.0f, NULL, NULL);
-        self->desc02()->setState(self, PICKUP_STATE_GONE);
+        self->descriptor()->setState(self, PICKUP_STATE_GONE);
     }
 }

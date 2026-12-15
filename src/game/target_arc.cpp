@@ -136,7 +136,7 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
     self->selfPoseSource->time = g_gameClock.time + time;
     self->selfPoseSource->pos = endPos;
     self->selfPoseSource->vec = endMotion;
-    self->desc02()->setVelocity(self, &velocity);
+    self->descriptor()->setVelocity(self, &velocity);
     self->contactQuads[0] = target->objectQuad;
     self->contactQuads[1] = target->point;
 

@@ -224,7 +224,7 @@ void StartAgent(Agent* self)
         if (item != NULL) {
             self->targetShape = item;
             self->defaultSecondaryClip = item;
-            self->desc03()->copyMeshesInFrame(self, item, 1);
+            self->descriptor()->copyMeshesInFrame(self, item, 1);
             break;
         }
     }
@@ -420,7 +420,7 @@ void StepAgent(Agent* self, f32 dt)
 // one).
 f32 ComputeAgentTargetBearing(Agent* self)
 {
-    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
+    PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0.0f;
     }
@@ -452,7 +452,7 @@ void SettleAgentState(Agent* self)
     if (self->stateForced != 0) return;
     if (g_player != NULL && g_player->stunActive != 0) return;
     for (;;) {
-        s32 chosen = self->desc08()->chooseState(self);
+        s32 chosen = self->descriptor()->chooseState(self);
         if (chosen == self->state) break;
         ChangeAgentState(self, chosen, NULL);
     }
@@ -508,11 +508,11 @@ void UpdateAgent(Agent* self, f32 dt)
     void* decoy = self->decoyTarget;
     if (decoy == NULL) {
         if (self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
-            Player* target = (Player*)self->desc08()->selectTarget(self);
+            Player* target = (Player*)self->descriptor()->selectTarget(self);
             if (target != NULL && target == g_player) {
                 if (target->decoy != NULL && IsObjectAttached(target->decoy) != 0) {
                     SetAgentDecoyTarget(self, g_player->decoy);
-                    if (self->desc08()->canSeeTarget(self) == 0) {
+                    if (self->descriptor()->canSeeTarget(self) == 0) {
                         SetAgentDecoyTarget(self, NULL);
                     } else {
                         for (s32 i = 0; i < self->squad->members.count; i++) {
@@ -529,7 +529,7 @@ void UpdateAgent(Agent* self, f32 dt)
     }
     // On landing while the loop-back is armed, restart the clip (landLeap, LandAgentLeap).
     if (self->loopBackArmed != 0 && FindColliderFloorContact(self, 0, NULL) != NULL) {
-        self->desc08()->landLeap(self);
+        self->descriptor()->landLeap(self);
     }
     ApplyPendingAgentChanges(self);
     SettleAgentState(self);
@@ -549,8 +549,8 @@ void UpdateAgent(Agent* self, f32 dt)
         self->headingVelocity = g_zeroVector;
     }
     // Goal and state methods, the squad's turn and the attack hits.
-    self->desc08()->updateGoal(self, 0);
-    self->desc08()->updateState(self);
+    self->descriptor()->updateGoal(self, 0);
+    self->descriptor()->updateState(self);
     if (self->squad != NULL) {
         QueueGuardSquadUpdate(self->squad);
     }
@@ -756,7 +756,7 @@ s32 ChooseAgentState(Agent* self)
             case AGENT_SQUAD_STATE_ALERTED:
                 if (self->statePlayer == NULL) {
                     next = AGENT_STATE_FACE_TARGET;
-                } else if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->desc08()->canAttackTarget(self) != 0) {
+                } else if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->descriptor()->canAttackTarget(self) != 0) {
                     next = AGENT_STATE_ATTACK;
                 } else if (HasAgentReachedPathEnd(self) != 0 && self->stateClips[AGENT_STATE_FACE_TARGET].obj != NULL) {
                     next = AGENT_STATE_FACE_TARGET;
@@ -774,7 +774,7 @@ s32 ChooseAgentState(Agent* self)
                 }
                 break;
             case AGENT_SQUAD_STATE_ALERTED:
-                if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->desc08()->canAttackTarget(self) != 0) {
+                if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->descriptor()->canAttackTarget(self) != 0) {
                     next = AGENT_STATE_ATTACK;
                 } else if (self->pathValid == 0 && self->stateClips[AGENT_STATE_CHASE].obj != NULL) {
                     next = AGENT_STATE_CHASE;
@@ -968,7 +968,7 @@ static inline f32 ClampTo(f32 value, const f32* range)
 // pitch out from the horizontal and vertical distance to the goal through two clamped curves.
 void FaceAgentAlongPath(Agent* self)
 {
-    self->desc08()->buildPath(self);
+    self->descriptor()->buildPath(self);
 
     // Skip the path points already within reach (g_agentPathPointReachDistance, 50 in the ground plane).
     for (;;) {
@@ -1040,7 +1040,7 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
     case AGENT_STATE_ATTACK: {
-        PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
+        PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
         if (target != NULL) SetAgentGoalPoint(self, &target->worldPos);
         break;
     }
@@ -1107,7 +1107,7 @@ void PlayAgentPatrolStopAnimation(Agent* self)
 // face the goal point.
 void UpdateAgentState(Agent* self)
 {
-    self->desc08()->selectTarget(self);
+    self->descriptor()->selectTarget(self);
     switch (self->state) {
     case AGENT_STATE_DECIDE:
     case AGENT_STATE_HURT:
@@ -1149,10 +1149,10 @@ void ChangeAgentState(Agent* self, s32 state, void* context)
     self->requestBits &= ~AGENT_REQUEST_CHANGE_STATE;
     if (self->state == state) return;
     s32 oldState = self->state;
-    self->desc08()->leaveState(self, state, context);
+    self->descriptor()->leaveState(self, state, context);
     self->state = state;
     self->stateTime = g_gameClock.time;
-    self->desc08()->enterState(self, oldState, context);
+    self->descriptor()->enterState(self, oldState, context);
     StateChangeArgs args;
     args.oldSlot = &oldState;
     args.stateSlot = &self->state;
@@ -1257,7 +1257,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         secondaryClip = self->defaultSecondaryClip;
     }
     SetTurningColliderTargetShape(self, secondaryClip, 0);
-    self->desc08()->updateGoal(self, 1);
+    self->descriptor()->updateGoal(self, 1);
 
     switch (self->state) {
     case AGENT_STATE_IDLE:
@@ -1484,7 +1484,7 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
 {
     ObjectEvent event;
 
-    if (self->desc05()->isImmuneToHit(self, req->kind) != 0) return 0;
+    if (self->descriptor()->isImmuneToHit(self, req->kind) != 0) return 0;
     FillMemory(&event, 0, sizeof(event));
     event.source = req->source;
     event.target = self;
@@ -1551,7 +1551,7 @@ void LeapAgentToPathPoint(Agent* self)
     // Ballistic launch: v = d / time - gravity * time / 2.
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(toTarget), Vu0::Scalar(1.0f / time), Vu0::Q(self->gravity), Vu0::Scalar(time * -0.5f));
-    self->desc02()->setVelocity(self, &vel);
+    self->descriptor()->setVelocity(self, &vel);
     self->arrivalTime = g_gameClock.time + time;
     f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
     // The landing point and the velocity there (v + gravity * time) end the Hermite curve.
@@ -1701,7 +1701,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(trackVel), reverse);
             Vu0::Q(trackVel) = Vu0::Rotate(self->headingMatrix, Vu0::Q(trackVel));
             Vu0::Q(reverseVector) = reverse;
-            self->desc02()->setVelocity(self, &trackVel);
+            self->descriptor()->setVelocity(self, &trackVel);
             break;
         }
         // Follow the clip's own motion until its FOLLOW_MOTION_OFF marker (sharing the
@@ -1745,7 +1745,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             break;
         // Take-off: launch toward the next path point.
         case ANIMATION_MARKER_TAKE_OFF:
-            self->desc08()->leapToPathPoint(self);
+            self->descriptor()->leapToPathPoint(self);
             break;
         // Arm the loop back: the clip loops (landing back to the airborne loop) until the agent
         // lands.
@@ -1783,7 +1783,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             ObjectPool* pool = self->projectilePool;
             if (pool != NULL) {
                 if (pool->targetId == -1) {
-                    pool->target.frameObject = (PlacedObject*)self->desc08()->selectTarget(self);
+                    pool->target.frameObject = (PlacedObject*)self->descriptor()->selectTarget(self);
                 }
                 LaunchChosenPoolObject(self->projectilePool, 1);
             }
@@ -1795,7 +1795,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
     // A contact began while the loop back is armed: the leap has landed, restart the clip.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->object == self && self->loopBackArmed != 0) {
-            self->desc08()->landLeap(self);
+            self->descriptor()->landLeap(self);
         }
         break;
     // The target was hit on the guards' side: the guards nearer to it taunt sooner, the nearest
@@ -1840,7 +1840,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
 
 // The agent's answerSearchPoll: always AGENT_SEARCH_OVER_NOW, so a squad of plain agents ends its
 // search at once (subclasses override it).
-s32 AnswerAgentSearchPoll(void)
+s32 AnswerAgentSearchPoll(Agent* self)
 {
     return AGENT_SEARCH_OVER_NOW;
 }
@@ -1860,12 +1860,12 @@ static inline f32 Limit(f32 value, f32 lo, f32 hi)
 // projectile to fire.
 s32 CanAgentAttackTarget(Agent* self)
 {
-    SwitchedCollider* target = (SwitchedCollider*)self->desc08()->selectTarget(self);
+    SwitchedCollider* target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0;
     }
     if ((target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) != 0) {
-        if (target->desc05()->getHitPhase(target) != 0) {
+        if (target->descriptor()->getHitPhase(target) != 0) {
             return 0;
         }
     }
@@ -2066,7 +2066,7 @@ void* SelectAgentTarget(Agent* self)
     }
     void* active = GetActiveSwitchedCollider();
     if (active != NULL && active == chosen) {
-        if (((SwitchedCollider*)chosen)->desc05()->getHitPhase((SwitchedCollider*)chosen) == 2) {
+        if (((SwitchedCollider*)chosen)->descriptor()->getHitPhase((SwitchedCollider*)chosen) == 2) {
             chosen = NULL;
         }
     }
@@ -2087,7 +2087,7 @@ void* SelectAgentTarget(Agent* self)
 // Writes the agent's current target (selectTarget) to *out.
 void StoreAgentTarget(Agent* self, s32* out)
 {
-    *out = (s32)self->desc08()->selectTarget(self);
+    *out = (s32)self->descriptor()->selectTarget(self);
 }
 
 // Script built-in: sets the secondary target, which SelectAgentTarget uses when there is no decoy.
@@ -2155,7 +2155,7 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
         out->friction = friction;
         out->bounce = bounce;
     } else {
-        if (self->desc06()->isGroundContact(self, out, end) != 0) {
+        if (self->descriptor()->isGroundContact(self, out, end) != 0) {
             f32 friction = self->groundFriction;
             out->bounce = 0.0f;
             out->friction = friction;
@@ -2212,7 +2212,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
     if (self->contactsDisabled == 0) {
         AddTurningColliderProbeContact(self, other, tree, contacts);
     }
-    if (other != self->desc08()->selectTarget(self)) {
+    if (other != self->descriptor()->selectTarget(self)) {
         if (other->parent != NULL) {
             return;
         }
@@ -2240,7 +2240,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
 // launchVelocity and, for the player (class 7), knocks it back.
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
 {
-    other->desc02()->setVelocity(other, &self->launchVelocity);
+    other->descriptor()->setVelocity(other, &self->launchVelocity);
     if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
@@ -2266,7 +2266,7 @@ inline void InitAgentContactEvent(ObjectEvent* ev, Agent* self, Collider* part)
 // disabled or the guard spares the player.
 void DeliverAgentAttackHits(Agent* self)
 {
-    void* target = self->desc08()->selectTarget(self);
+    void* target = self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return;
     }
@@ -2347,7 +2347,7 @@ void DeliverAgentAttackHits(Agent* self)
                         self->launchVelocity = vel;
                         break;
                     }
-                    ((SwitchedCollider*)part)->desc05()->applyHit((SwitchedCollider*)part, &request);
+                    ((SwitchedCollider*)part)->descriptor()->applyHit((SwitchedCollider*)part, &request);
                 } else {
                     ObjectEvent ev;
                     InitAgentContactEvent(&ev, self, part);
@@ -2398,7 +2398,7 @@ s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer)
 }
 
 // The agent's canSeeTarget: always 0 (subclasses override it).
-s32 CanAgentSeeTarget(void)
+s32 CanAgentSeeTarget(Agent* self)
 {
     return 0;
 }
@@ -2407,7 +2407,7 @@ s32 CanAgentSeeTarget(void)
 // in a context move, by the player's context mode (invisible, sneaking either way, in a barrel).
 s32 IsPlayerHiddenFromAgent(Agent* self)
 {
-    Player* player = (Player*)self->desc08()->selectTarget(self);
+    Player* player = (Player*)self->descriptor()->selectTarget(self);
     if (IsObjectOfKind(player, CLASS_PLAYER) == 0) {
         return 0;
     }

@@ -145,7 +145,7 @@ void UpdateTurret(Turret* self, f32 dt)
     UpdateSwitchedCollider(self, dt);
     SwitchedCollider* target = self->target;
     if (target != NULL) {
-        if (target->desc05()->getHitPhase(target)) {
+        if (target->descriptor()->getHitPhase(target)) {
             found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 8, guards);
             for (i = 0; i < found; i++) {
                 void* guard = guards[i];
@@ -177,8 +177,8 @@ void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
     if (g_player != NULL && g_player->entryQueue != NULL && IsObjectAttached(g_player)) {
         FillMemory(&emptyPad, 0, sizeof(emptyPad));
         Player* player = g_player;
-        if (player->desc05()->control != NULL) {
-            player->desc05()->control(player, dt, &emptyPad);
+        if (player->descriptor()->control != NULL) {
+            player->descriptor()->control(player, dt, &emptyPad);
         }
     }
 }
@@ -229,7 +229,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
     }
     nodeRoot = node->root03();
     chosen = (Collider*)self->pool->chosenObject;
-    if (nodeRoot->desc03()->ignoresContact(nodeRoot, chosen) != 0 || chosen->desc03()->ignoresContact(chosen, nodeRoot) != 0) {
+    if (nodeRoot->descriptor()->ignoresContact(nodeRoot, chosen) != 0 || chosen->descriptor()->ignoresContact(chosen, nodeRoot) != 0) {
         return 0;
     }
     return 1;
@@ -376,7 +376,7 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
 {
     if (self->agent != NULL) {
-        self->agent->desc05()->startEffect(self->agent, mode, other);
+        self->agent->descriptor()->startEffect(self->agent, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
     }

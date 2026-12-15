@@ -805,10 +805,10 @@ void PlaceAtArrivalPoint(TransformSet* self)
         return;
     }
     // Set the player down and take out what the point names.
-    player->desc02()->setRotation(player, &rot);
+    player->descriptor()->setRotation(player, &rot);
     PlaceColliderClearOfContacts(player, &pos, &g_unitZVector);
-    player->desc02()->setVelocity(player, &self->arrivalVelocity);
-    player->desc02()->setSpin(player, &g_zeroVector);
+    player->descriptor()->setVelocity(player, &self->arrivalVelocity);
+    player->descriptor()->setSpin(player, &g_zeroVector);
     ActivateSwitchedCollider(player);
     for (s32 i = 0; i < self->count; i++) {
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objects[i], NULL, 0.0f, 1.0f, 0, NULL);
@@ -1317,7 +1317,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     if (self->partMode != PART_MODE_COPY && self->partMode != PART_MODE_MOVE) {
         return;
     }
-    if (((SwitchedCollider*)player)->desc05()->isImmuneToHit((SwitchedCollider*)player, self->rec.hitKind) != 0) {
+    if (((SwitchedCollider*)player)->descriptor()->isImmuneToHit((SwitchedCollider*)player, self->rec.hitKind) != 0) {
         return;
     }
     // Nothing unless the two bounding spheres meet.
@@ -1397,7 +1397,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     // Hit the player with the zone's kind.
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
-    ((SwitchedCollider*)player)->desc05()->applyHit((SwitchedCollider*)player, &hit);
+    ((SwitchedCollider*)player)->descriptor()->applyHit((SwitchedCollider*)player, &hit);
     FreePooledContactChain((World*)self->world, contacts);
 }
 
@@ -1414,7 +1414,7 @@ void FillTrackedNodes(HazardReturnPoints* self)
 
     BeginListWalk::Of(&walk, &self->owner->children);
     while ((node = ListWalkNextBase::Of(&walk)) != NULL) {
-        s32 classId = node->desc->id;
+        s32 classId = node->desc->head.id;
         if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
             if (self->found < RETURN_POINT_CAPACITY) {
                 self->nodes[self->found++] = node;
@@ -1444,11 +1444,11 @@ void ReturnPlayerToTrackedNode(HazardReturnPoints* record, Player* player)
     ChooseBestTargetCandidate(player, record->found, record->nodes, &target, &distance);
     if (record->dropsPlayer != 0) {
         ComputeTargetArc(player, &target, 0.0f, NULL, &landing, NULL);
-        player->desc02()->setPosition(player, &landing);
-        player->desc02()->setVelocity(player, &g_zeroVector);
-        player->desc02()->setSpin(player, &g_zeroVector);
+        player->descriptor()->setPosition(player, &landing);
+        player->descriptor()->setVelocity(player, &g_zeroVector);
+        player->descriptor()->setSpin(player, &g_zeroVector);
         BuildAxisAngleMatrix(&g_unitZVector, player->heading, &rotation);
-        player->desc02()->setRotation(player, &rotation);
+        player->descriptor()->setRotation(player, &rotation);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {
         TossPlayerAtTarget(player, &target, distance);

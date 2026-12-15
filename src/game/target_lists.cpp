@@ -385,8 +385,8 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
     }
     if (held == 1) {
         self->desc->reparent(self, (BaseObject*)g_player);
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         SetColliderAnchors(self, PART_ANCHOR_PINNED, NULL, PART_ANCHOR_PINNED, NULL);
         RotateMatrixUpright(&g_player->worldRot, NULL, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);

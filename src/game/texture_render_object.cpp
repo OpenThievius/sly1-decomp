@@ -139,7 +139,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix)
 {
     if (self->drawRange != NULL) {
-        self->desc02()->updateAttachmentFrames(self, matrix);
+        self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)matrix);
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.callback = DrawPlacedObjectParts;

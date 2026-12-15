@@ -553,7 +553,7 @@ ScriptValue CopyScriptPlacedObjectFrame(PlacedObject* obj, s32 count, ScriptValu
     PlacedObject* other;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &other);
-    obj->desc02()->copyFrameFrom(obj, other);
+    obj->descriptor()->copyFrameFrom(obj, other);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -752,7 +752,7 @@ ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count,
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    obj->desc20()->handleActivation(obj);
+    obj->descriptor()->handleActivation(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -810,7 +810,7 @@ ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue*
     s32 request;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &request);
-    SetScriptValueBool(&result, obj->desc05()->isImmuneToHit(obj, request));
+    SetScriptValueBool(&result, obj->descriptor()->isImmuneToHit(obj, request));
     return result;
 }
 
@@ -854,7 +854,7 @@ ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, Scr
     s32 mode;
     kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
-    void (*setAlarmMode)(SecurityDevice*, s32) = obj->desc30()->setAlarmMode;
+    void (*setAlarmMode)(SecurityDevice*, s32) = obj->descriptor()->setAlarmMode;
     if (setAlarmMode != NULL) {
         setAlarmMode(obj, mode);
     }
@@ -868,7 +868,7 @@ ScriptValue ShutDownScriptSecurityDevice(SecurityDevice* obj, s32 count, ScriptV
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    void (*shutDown)(SecurityDevice*) = obj->desc30()->shutDown;
+    void (*shutDown)(SecurityDevice*) = obj->descriptor()->shutDown;
     if (shutDown != NULL) {
         shutDown(obj);
     }
@@ -1671,7 +1671,7 @@ ScriptValue LeapScriptAgentToPathPoint(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    obj->desc08()->leapToPathPoint(obj);
+    obj->descriptor()->leapToPathPoint(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

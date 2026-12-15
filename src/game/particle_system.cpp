@@ -490,7 +490,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     } else {
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
-        self->desc02()->setPosition(self, &center);
+        self->descriptor()->setPosition(self, &center);
         self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
     }
 }
@@ -573,7 +573,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     } else {
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
-        self->desc02()->setPosition(self, &center);
+        self->descriptor()->setPosition(self, &center);
         self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
     }
 }

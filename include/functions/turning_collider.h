@@ -8,6 +8,7 @@
 
 struct ActiveSetItem;
 struct BodyContact;
+struct Camera;
 struct Collider;
 struct FaceTreeNode;
 struct FootProbe;
@@ -26,13 +27,13 @@ void SetTurningColliderArmReachLimit(TurningCollider* self, s32 set);
 void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObject* leg, f32 drop, FootProbe* out);
 void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe);
 void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject* foot, FootProbe* probe);
-void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* transform);
+void DrawTurningCollider(TurningCollider* self, Camera* camera, ScaledTransform* transform);
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad);
 void PlayFootstepSound(Player* self, f32* cues, f32 phase);
 void TrackTargetShapeVertexVelocities(TurningCollider* self);
 void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 all);
 void UpdateTurningCollider(TurningCollider* self, f32 dt);
-s32 GetTurningColliderContactMode(void);
+s32 GetTurningColliderContactMode(TurningCollider* self);
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows);
 void SetTurningColliderRotation(TurningCollider* self, const Mat3* rot);
 void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s32 mode);

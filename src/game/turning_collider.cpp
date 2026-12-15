@@ -205,13 +205,13 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
             Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), distance);
             Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos), Vu0::Sub(Vu0::Q(probe->span.q[0]), Vu0::Q(probe->footEnd))), Vu0::Q(dir));
             TransformPointBetweenFrames(NULL, (PlacedObject*)foot->parent, &pos, &pos);
-            foot->desc02()->setPosition(foot, &pos);
+            foot->descriptor()->setPosition(foot, &pos);
             // Cancel the motion into the surface (span.q[2] is its normal)
             ComputeObjectMotionInFrame(foot, NULL, &frameObject->worldPos, &vel, NULL, NULL, NULL);
             f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.q[2])));
             if (depth < 0.0f) {
                 TransformDirectionBetweenFrames(NULL, (PlacedObject*)foot->parent, &probe->span.q[2], &dir);
-                const PlacedObjectDescriptor* desc = foot->desc02();
+                const PlacedObjectDescriptor* desc = foot->descriptor();
                 Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(foot->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
                 desc->setVelocity(foot, &vel);
             }
@@ -220,7 +220,7 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
 }
 
 // Class 0x06's draw method: draws it as a plain collider.
-void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* transform)
+void DrawTurningCollider(TurningCollider* self, Camera* camera, ScaledTransform* transform)
 {
     DrawCollider(self, camera, transform);
 }
@@ -347,7 +347,7 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
 
 // Class 0x06's contact-mode method: the angular anchor mode its contacts' impulse response uses, 3
 // (ANCHOR_LOCKED: no spin from contacts).
-s32 GetTurningColliderContactMode(void) { return 3; }
+s32 GetTurningColliderContactMode(TurningCollider* self) { return 3; }
 
 // Computes the collider's impulse response with its angular anchor's mode temporarily set to the
 // one the class's getContactMode method gives: ANCHOR_LOCKED (3) for class 0x06, so that its
@@ -355,7 +355,7 @@ s32 GetTurningColliderContactMode(void) { return 3; }
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
     s32 old = self->angularAnchorMode;
-    self->angularAnchorMode = self->desc06()->getContactMode(self);
+    self->angularAnchorMode = self->descriptor()->getContactMode(self);
     ComputeColliderImpulseResponse(self, flags, contact, end, item, rows);
     self->angularAnchorMode = old;
 }
@@ -367,7 +367,7 @@ void SetTurningColliderRotation(TurningCollider* self, const Mat3* rot)
     f32 heading = ArctangentOfRatio(rot->r[0].y, rot->r[0].x);
     self->heading = heading;
     self->stickHeading = heading;
-    self->desc06()->buildHeadingMatrix(self);
+    self->descriptor()->buildHeadingMatrix(self);
 }
 
 // Copies the meshes as the base class does, then picks the vertex with the lowest z (stored as
@@ -482,7 +482,7 @@ s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, 
 // isGroundContact accepts it, otherwise neither.
 void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out, s32 end)
 {
-    if (self->desc06()->isGroundContact(self, out, end)) {
+    if (self->descriptor()->isGroundContact(self, out, end)) {
         f32 friction = g_turningColliderContactFriction;
         out->bounce = 0;
         out->friction = friction;
@@ -513,7 +513,7 @@ void BuildTurningColliderHeadingMatrix(TurningCollider* self)
 // Resolves the contact as ground when the class's isGroundContact accepts it.
 void ResolveTurningColliderContact(TurningCollider* self, BodyContact* contact, s32 end)
 {
-    if (self->desc06()->isGroundContact(self, contact, end)) {
+    if (self->descriptor()->isGroundContact(self, contact, end)) {
         ResolveTurningColliderGroundContact(self, contact, end);
     }
 }
@@ -631,7 +631,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
         BodyContact* contact = row != NULL ? row->head : self->extraContacts;
         for (; contact != NULL; contact = contact->next) {
             s32 j = (self != contact->end[0].body);
-            if (self->desc06()->isGroundContact(self, contact, j) != 0) {
+            if (self->descriptor()->isGroundContact(self, contact, j) != 0) {
                 Vec4 arm;
                 Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - j].point));
                 f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
@@ -765,7 +765,7 @@ void TurnColliderTowardHeading(TurningCollider* self)
     Vec4 spin = self->angularVelocity;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnRamp, &spin.z);
-    self->desc02()->setSpin(self, &spin);
+    self->descriptor()->setSpin(self, &spin);
 }
 
 // Gives the rotation matrix of the collider turned toward its heading by at most limit

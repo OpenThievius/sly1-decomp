@@ -264,7 +264,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     }
     // The owner sits at the box's center, its radii reaching the box's corner.
     Vec4 center;
-    const PlacedObjectDescriptor* desc = self->desc02();
+    const ColliderDescriptor* desc = self->descriptor();
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
     desc->setPosition(self, &center);
     f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
@@ -735,7 +735,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     BuildScaledTransformMatrix(pos, rot, &scale, &draw.matrix);
     draw.outerFade = alpha * fade;
     draw.innerFade = 1.0f;
-    object->desc02()->queueModelParts(object, cam, &draw);
+    object->descriptor()->queueModelParts(object, cam, &draw);
     f32 xyScale = object->xyScale;
     if (0.0f < xyScale) {
         object->xyScale = xyScale * size;
@@ -1642,7 +1642,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
                 BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
                 PlacedObject* model = (PlacedObject*)self->object;
-                model->desc02()->queueModelParts(model, cam, &draw);
+                model->descriptor()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
             } while (rest + step < 0.0f);
         }
@@ -1663,7 +1663,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
                 BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
                 PlacedObject* model = (PlacedObject*)self->object;
-                model->desc02()->queueModelParts(model, cam, &draw);
+                model->descriptor()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
             } while (rest + step < 0.0f);
         }
@@ -2257,7 +2257,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
         MulRotationRowsX(&rot, basis, roll);
         BuildScaledTransformMatrix(&pos, &rot, &scale, &draw.matrix);
-        ((PlacedObject*)self->object)->desc02()->queueModelParts((PlacedObject*)self->object, cam, &draw);
+        ((PlacedObject*)self->object)->descriptor()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }
 }
 

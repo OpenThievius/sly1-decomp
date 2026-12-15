@@ -11,6 +11,7 @@ struct AnimRecord;
 struct AnimatorParams;
 struct BaseObject;
 struct BufferedStream;
+struct Camera;
 struct CrossfadeAnimator;
 struct DeferredRequest;
 struct EffectOwnerSlot;
@@ -143,7 +144,7 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other);
 void InitFlashlightBeam(FlashlightBeam* self);
 void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream);
 void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt);
-void DrawFlashlightBeam(FlashlightBeam* self, void* camera, ScaledTransform* transform);
+void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, ScaledTransform* transform);
 s32 IsPointInsideObjectFaces(FlashlightBeam* self, void* point);
 extern f32 g_spawnScaleRatioRange[2];
 

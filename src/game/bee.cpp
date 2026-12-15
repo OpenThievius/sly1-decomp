@@ -214,7 +214,7 @@ void StepBee(Bee* self, f32 dt)
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(self->gravity));
         BuildBasisFromXAndZHint(&vel, &accel, &basis);
         ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_beeRotationRamp, dt, NULL, &spin);
-        self->desc02()->setSpin(self, &spin);
+        self->descriptor()->setSpin(self, &spin);
         break;
     }
     case BEE_STATE_STRUCK:
@@ -371,16 +371,16 @@ void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform)
     switch (self->state) {
     case BEE_STATE_STRUCK: {
         params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeOutCurve);
-        self->struckObject->desc02()->applyTransform(self->struckObject, camera, &params);
+        self->struckObject->descriptor()->applyTransform(self->struckObject, camera, &params);
         break;
     }
     case BEE_STATE_APPEAR: {
         params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeInCurve);
-        self->objs[self->index]->desc02()->applyTransform(self->objs[self->index], camera, &params);
+        self->objs[self->index]->descriptor()->applyTransform(self->objs[self->index], camera, &params);
         break;
     }
     case BEE_STATE_PERCH: {
-        self->altObjects[self->index]->desc02()->applyTransform(self->altObjects[self->index], camera, &params);
+        self->altObjects[self->index]->descriptor()->applyTransform(self->altObjects[self->index], camera, &params);
         break;
     }
     default: {
@@ -389,7 +389,7 @@ void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform)
             f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
             if (1.0f - self->swapTail < fraction) index = self->swapIndex;
         }
-        self->objs[index]->desc02()->applyTransform(self->objs[index], camera, &params);
+        self->objs[index]->descriptor()->applyTransform(self->objs[index], camera, &params);
         break;
     }
     }
@@ -503,9 +503,9 @@ void SetBeeState(Bee* self, s32 state)
     case BEE_STATE_PERCH: {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
-        self->desc02()->setRotation(self, &upright);
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setRotation(self, &upright);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         SetColliderAnchors(self, 3, NULL, 3, NULL);
         self->index = 0;
         self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.lo, self->advanceDelayRange.hi);

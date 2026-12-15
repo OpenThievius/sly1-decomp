@@ -17,6 +17,24 @@
 #include "collider.h"
 
 struct MemberObject;    // transform_object.h
+struct Collectible;
+
+typedef s32 (*CollectibleStateFn)(Collectible* self);
+typedef void (*CollectibleFn)(Collectible* self);
+
+// The descriptor of class 0x2C and its subclasses: the collider's slots, then four of its own.
+struct CollectibleDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    CollectibleStateFn getActivationState; // slot 72, 0 detached, 1 active, 2 inactive (GetCollectibleActivationState, GetPersistentCollectibleActivationState)
+    CollectibleFn collect;          // slot 73, play the member animations and notify the member group (CollectCollectible, CollectPersistentCollectible, CollectClueBottle)
+    CollectibleFn notifyTarget;     // slot 74, send the member group its message (NotifyCollectibleTarget)
+    void* m4B;                      // slot 75, 0 in all three classes; nothing calls it
+};
 
 struct Collectible : Collider {
     f32 reachBonus;         // added to the active collider's pickup reach radius (UpdateCollectible); 100 by default
@@ -35,9 +53,12 @@ struct Collectible : Collider {
     s32 memberAnimationEnded[4]; // HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read
     s32 playerAnimationEnded; // set when the player's state animation player ended (HandleCollectibleNotification); never read
     s32 contactLatched;     // LatchCollectibleContact (the contact-value method)
+
+    const CollectibleDescriptor* descriptor() const { return (const CollectibleDescriptor*)desc; }
 };
 
 typedef char check_Collectible[sizeof(Collectible) == 0x5A0 ? 1 : -1];
+typedef char check_CollectibleDescriptor[sizeof(CollectibleDescriptor) == 0x140 ? 1 : -1];
 
 struct PersistentCollectible : Collectible {
     s32 flagIndex;          // its bit in the flag table g_flagTable (InitPersistentCollectible, TakeFlagTableIndex): set when it is collected, after which it reads as detached

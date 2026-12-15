@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct ClassHead;
 struct ScreenElement;
 
 #ifdef VERSION_EU
@@ -24,7 +25,7 @@ struct ScreenElement;
 
 extern const KeyRecord g_soundBankKeys[7];
 extern const s32 g_soundEntryForcedLoops[772];
-extern const void* const g_classDescriptorTable[149];
+extern const ClassHead* const g_classDescriptorTable[149];
 extern const u32 g_crc32Table[256];
 extern const DiscReadMode g_discReadMode;
 extern const u32 g_discCheckSector;

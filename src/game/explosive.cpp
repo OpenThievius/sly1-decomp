@@ -392,7 +392,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     *(Vu0::Vec*)awayPtr = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_explosiveKnockbackLift));
     ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &push, &push, NULL);
-    other->desc02()->setVelocity(other, &push);
+    other->descriptor()->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
@@ -463,7 +463,8 @@ void DetonateExplosive(Explosive* self)
             HitRequest msg;
             InitHitRequest(&msg, self->hitKind, self);
             msg.callback = (void (*)())ApplyExplosiveKnockback;
-            ((const SwitchedColliderDescriptor*)collider->desc)->applyHit((SwitchedCollider*)collider, &msg);
+            SwitchedCollider* target = (SwitchedCollider*)collider;
+            target->descriptor()->applyHit(target, &msg);
             continue;
         }
         if (collider->mass < self->maxMass && collider->parent == NULL) {
@@ -489,7 +490,7 @@ void DetonateExplosive(Explosive* self)
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
             ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, 0);
             Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
-            ((const PlacedObjectDescriptor*)collider->desc)->setVelocity(collider, &newVelocity);
+            collider->descriptor()->setVelocity(collider, &newVelocity);
             // A random spin in proportion to the push.
             if (EXPLOSIVE_MIN_SPIN_IMPULSE < impulse) {
                 f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
@@ -500,7 +501,7 @@ void DetonateExplosive(Explosive* self)
                 Vu0::Q(spinKick) = Vu0::FromFloats(spinX, spinY, spinZ);
                 ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, 0);
                 Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->angularVelocity), Vu0::Q(spinKick));
-                ((const PlacedObjectDescriptor*)collider->desc)->setSpin(collider, &newSpin);
+                collider->descriptor()->setSpin(collider, &newSpin);
             }
         }
         ObjectEvent ev;
@@ -522,11 +523,11 @@ void DetonateExplosive(Explosive* self)
         else
             frame = (PlacedObject*)self->parent;
         TransformPointBetweenFrames(NULL, frame, pos, &at);
-        ((const PlacedObjectDescriptor*)self->desc)->setPosition(self, &at);
+        self->descriptor()->setPosition(self, &at);
     }
-    ((const PlacedObjectDescriptor*)self->desc)->setRotation(self, rot);
-    ((const PlacedObjectDescriptor*)self->desc)->setVelocity(self, vel);
-    ((const PlacedObjectDescriptor*)self->desc)->setSpin(self, spin);
+    self->descriptor()->setRotation(self, rot);
+    self->descriptor()->setVelocity(self, vel);
+    self->descriptor()->setSpin(self, spin);
     // Announce the blast to the member group or the world's listeners, with its sound.
     if (self->announceBlast != 0) {
         if (self->memberGroup != NULL) {
@@ -565,18 +566,18 @@ void DetonateExplosive(Explosive* self)
             piece->desc->addToParent(piece);
             piece->desc->reparent(piece, NULL);
             SetDebrisState((Debris*)piece, 1);
-            ((const PlacedObjectDescriptor*)piece->desc)->setPosition(piece, &self->worldPos);
+            piece->descriptor()->setPosition(piece, &self->worldPos);
             velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_FORWARD_LAUNCH_SCALE);
             velY = RandomFloatInRange(negSpeed, launchSpeed);
             velZ = RandomFloatInRange(negSpeed, launchSpeed);
             Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
             Vu0::Q(rotatedLaunch) = Vu0::Rotate(self->worldRot, Vu0::Q(launch));
-            ((const PlacedObjectDescriptor*)piece->desc)->setVelocity(piece, &rotatedLaunch);
+            piece->descriptor()->setVelocity(piece, &rotatedLaunch);
             f32 spinX = RandomFloatInRange(negSpin, launchSpin);
             f32 spinY = RandomFloatInRange(negSpin, launchSpin);
             f32 spinZ = RandomFloatInRange(negSpin, launchSpin);
             Vu0::Q(pieceSpin) = Vu0::FromFloats(spinX, spinY, spinZ);
-            ((const PlacedObjectDescriptor*)piece->desc)->setSpin(piece, &pieceSpin);
+            piece->descriptor()->setSpin(piece, &pieceSpin);
         }
     }
     // The explosive itself is gone: off the world, its script hears the event, and it is ready to

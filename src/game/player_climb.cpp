@@ -536,13 +536,13 @@ void GrabClimbable(Player* self, Climbable* path)
     }
     // Turn and move the player so that its hand point is on the path, then grab on.
     ComputeClimbFrameAt(self, path, &rot, self->climbablePos);
-    self->desc02()->setRotation(self, &rot);
+    self->descriptor()->setRotation(self, &rot);
     if (path->curve->vt->sampleAtLength != NULL) {
         path->curve->vt->sampleAtLength(path->curve, self->climbablePos, &pos, NULL);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &localPoint);
     Vu0::Q(localPoint) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(self->climbHandPoint));
     TransformPointBetweenFrames(self, NULL, &localPoint, &worldPos);
-    self->desc02()->setPosition(self, &worldPos);
+    self->descriptor()->setPosition(self, &worldPos);
     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
 }

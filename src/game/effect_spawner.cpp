@@ -2759,7 +2759,7 @@ BaseObject* FindDescendantById(World* self, s32 id, void* root)
 // descends from it (as IsObjectOfKind, by index).
 s32 IsClassOfKind(s32 index, s32 value)
 {
-    const ClassHead* node = ((const ClassHead* const*)g_classDescriptorTable)[index];
+    const ClassHead* node = g_classDescriptorTable[index];
     while (node != NULL) {
         if (node->id != value) {
             node = node->parent;
@@ -2917,7 +2917,7 @@ void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt)
 }
 
 // Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).
-void DrawFlashlightBeam(FlashlightBeam* self, void* camera, ScaledTransform* transform)
+void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, ScaledTransform* transform)
 {
     Mat4A scale;
     ScaledTransform scaled;

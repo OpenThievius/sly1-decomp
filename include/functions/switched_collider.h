@@ -16,11 +16,11 @@ void CopySwitchedCollider(SwitchedCollider* self, SwitchedCollider* src);
 void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* msg);
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator);
 void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt);
-s32 IsSwitchedColliderCameraFree(void);
+s32 IsSwitchedColliderCameraFree(SwitchedCollider* self);
 void ActivateSwitchedColliderUnlessActive(void* self);
-s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self);
-s32 ApplyHitToSwitchedCollider(SwitchedCollider* self);
-s32 HasSwitchedColliderAcceptedRequest(void);
+s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self, s32 kind);
+s32 ApplyHitToSwitchedCollider(SwitchedCollider* self, void* hit);
+s32 HasSwitchedColliderAcceptedRequest(SwitchedCollider* self);
 void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out);
 void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
 void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
@@ -35,13 +35,13 @@ void ActivateSwitchedColliderIndex(s32 index);
 void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
 void ActivateSwitchedCollider(void* value);
 SwitchedColliderData* GetActiveSwitchedColliderData();
-void GetSwitchedColliderInteractFlags(void*, void*, s32* out);
+void GetSwitchedColliderInteractFlags(SwitchedCollider* self, void* other, s32* out);
 void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value);
 void HandleStepSequenceSkipButtons(void* self, PadRecord* pad);
 void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt);
 void FinishSwitchedCollider(SwitchedCollider* self);
 void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
-void* GetSwitchedColliderTarget(SwitchedCollider* self);
+SwitchedCollider* GetSwitchedColliderTarget(SwitchedCollider* self);
 
 #include <effect_spawner.h>
 #include <switched_collider.h>

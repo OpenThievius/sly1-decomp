@@ -511,8 +511,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     // Put it in the world at the launch point
     obj->desc->addToParent(obj);
     SetColliderAnchors((Collider*)obj, 0, NULL, 0, NULL);
-    obj->desc02()->setPosition(obj, &launchPos);
-    obj->desc02()->setRotation(obj, &launchRot);
+    obj->descriptor()->setPosition(obj, &launchPos);
+    obj->descriptor()->setRotation(obj, &launchRot);
     // A shared pool gives it the starting pose saved for its entry
     if (pool->share != NULL && pool->share->shared != 0) {
         ObjectPoolPose* pose = pool->share->chosenPose;
@@ -524,8 +524,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         Vec4 vel;
         Vec4 spin;
         ComputeObjectMotionInFrame(pool->launch.placedObject, NULL, &pool->launch.placedObject->worldPos, &vel, &spin, NULL, NULL);
-        obj->desc02()->setVelocity(obj, &vel);
-        obj->desc02()->setSpin(obj, &spin);
+        obj->descriptor()->setVelocity(obj, &vel);
+        obj->descriptor()->setSpin(obj, &spin);
     } else {
         if (aimAtTarget != 0) {
             ObjectPoolHeading* heading = &pool->heading;
@@ -580,7 +580,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 }
             }
         }
-        obj->desc02()->setVelocity(obj, &pool->launch.velocity);
+        obj->descriptor()->setVelocity(obj, &pool->launch.velocity);
         // A spin of random axis and of a size in the spin range, or the preset spin
         if (0.0f < pool->launch.spinRange.hi) {
             Vec4 spin;
@@ -589,9 +589,9 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             spin.y = RandomFloatInRange(-1.0f, 1.0f);
             spin.z = RandomFloatInRange(-1.0f, 1.0f);
             Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(spinSize)));
-            obj->desc02()->setSpin(obj, &spin);
+            obj->descriptor()->setSpin(obj, &spin);
         } else {
-            obj->desc02()->setSpin(obj, &pool->launch.spin);
+            obj->descriptor()->setSpin(obj, &pool->launch.spin);
         }
     }
     // An explosive blows at the latest after its lifetime (its blast time; UpdateExplosive)
@@ -604,7 +604,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
         default:
-            ((const ExplosiveShotDescriptor*)obj->desc)->launch((ExplosiveShot*)obj, NULL, &aimPoint);
+            ((ExplosiveShot*)obj)->descriptor()->launch((ExplosiveShot*)obj, NULL, &aimPoint);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
             PlacedObject* frame = pool->target.frameObject;
@@ -615,7 +615,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 frame = (PlacedObject*)pool->target.aimSpot->parent;
                 point = &pool->target.aimSpot->pos;
             }
-            ((const ExplosiveShotDescriptor*)obj->desc)->launch((ExplosiveShot*)obj, frame, point);
+            ((ExplosiveShot*)obj)->descriptor()->launch((ExplosiveShot*)obj, frame, point);
             break;
         }
         }

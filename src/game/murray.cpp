@@ -109,12 +109,12 @@ void LeaveMurrayState(Murray* self, s32 mode)
         if (state == AGENT_STATE_HURT) {
             Turret* partner = self->partner;
             if (partner != NULL) {
-                partner->desc05()->finishHit(partner);
+                partner->descriptor()->finishHit(partner);
             }
         }
     } else {
         if (self->keySceneMode == 1) {
-            self->desc05()->setMode(self, 0);
+            self->descriptor()->setMode(self, 0);
         }
     }
 }
@@ -260,7 +260,7 @@ s32 IsMurrayImmuneToHit(Murray* self, s32 kind)
 // shot), then hands it to the agent.
 s32 ApplyHitToMurray(Murray* self, HitRequest* request)
 {
-    if (self->desc05()->isImmuneToHit(self, request->kind)) {
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
     self->hitByTurretShot = 0;

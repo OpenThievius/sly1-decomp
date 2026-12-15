@@ -285,7 +285,7 @@ void MoveObjectToCamera(SkyDome* self, f32 dt)
     if (self->followHeight == 0) {
         position.z = self->worldPos.z;
     }
-    self->desc02()->setPosition(self, &position);
+    self->descriptor()->setPosition(self, &position);
 }
 
 // Links count slots of slotSize bytes from the pool's base into a singly linked free list (each

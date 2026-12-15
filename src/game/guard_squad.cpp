@@ -220,7 +220,7 @@ void QueueGuardSquadUpdate(GuardSquad* self)
 void* GetGuardSquadTarget(GuardSquad* self)
 {
     Agent* first = self->members.found[0];
-    return first->desc08()->selectTarget(first);
+    return first->descriptor()->selectTarget(first);
 }
 
 // The squad's queued update: unless the squad is empty, records whether any member sees the
@@ -292,7 +292,7 @@ s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
     s32 i;
     for (i = 0; i < self->members.count; i++) {
         Agent* member = self->members.found[i];
-        if (member->desc08()->canSeeTarget(member) != 0) {
+        if (member->descriptor()->canSeeTarget(member) != 0) {
             break;
         }
     }
@@ -313,7 +313,7 @@ s32 AreGuardSquadMembersDoneSearching(GuardSquad* self)
     s32 result = 1;
     for (s32 i = 0; i < self->members.count; i++) {
         Agent* member = self->members.found[i];
-        s32 answer = member->desc08()->answerSearchPoll(member);
+        s32 answer = member->descriptor()->answerSearchPoll(member);
         switch (answer) {
         case AGENT_SEARCH_DONE: break;
         case AGENT_SEARCH_GOING_ON: result = 0; break;
@@ -381,7 +381,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
         SetGuardSquadAlarmStates(self, ALARM_MESSAGE_SOUND);
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];
-            if (member->desc08()->canSeeTarget(member) != 0) {
+            if (member->descriptor()->canSeeTarget(member) != 0) {
                 member->alertReactTime = g_gameClock.time;
             } else {
                 f32 delay = RandomFloatInRange(g_guardAlertReactDelayRange[0], g_guardAlertReactDelayRange[1]);

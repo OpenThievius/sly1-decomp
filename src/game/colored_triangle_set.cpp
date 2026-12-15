@@ -193,7 +193,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     collider = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (collider != NULL && (collider = collider->desc05()->getTarget(collider)) != NULL && collider->desc05()->getHitPhase(collider) == 2) {
+    if (collider != NULL && (collider = collider->descriptor()->getTarget(collider)) != NULL && collider->descriptor()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);

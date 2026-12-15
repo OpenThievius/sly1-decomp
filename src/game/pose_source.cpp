@@ -107,11 +107,8 @@ struct PoseLocals {
     Mat3 rot;
 };
 
-// The owner's adjustAttachedPosition and applyFrameOffsetToPose methods are told what was asked.
-typedef void (*PositionToldFn)(PlacedObject* self, Vec4* position, Vec4* velocity);
-
-typedef void (*OrientationToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
-
+// The owner's adjustAttachedPosition method as the linked position calls it, with no arguments
+// besides the owner.
 typedef void (*OwnerToldFn)(PlacedObject* self);
 
 struct KeyedCurveClosure {
@@ -123,7 +120,6 @@ struct KeyedCurveClosure {
 };
 
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
-typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
 
 #include "functions/sort.h"
 #include "functions/class_descriptors.h"
@@ -159,7 +155,7 @@ void InitObjectBuiltinTable(void)
 // init method runs. A world (CLASS_WORLD) is its own world.
 BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s32 id, s32 scriptId)
 {
-    BaseObjectDescriptor* classDesc = ((BaseObjectDescriptor**)g_classDescriptorTable)[classIndex];
+    const BaseObjectDescriptor* classDesc = (const BaseObjectDescriptor*)g_classDescriptorTable[classIndex];
     BaseObject* object = (BaseObject*)AllocateZeroedFrontMemory(classDesc->size);
     object->desc = classDesc;
     object->id = id;
@@ -430,7 +426,7 @@ void ReadSlotObjects(World* self, void* parent, void* stream)
 void ApplyObjectClassDefaults(BaseObject* self)
 {
     BufferedStream stream;
-    s32 classId = self->desc->id;
+    s32 classId = self->desc->head.id;
     s32 count = g_classPropertyLists.lists[classId].count;
     const PropertyEntry* entries = g_classPropertyLists.lists[classId].entries;
     if (count > 0) {
@@ -855,8 +851,8 @@ void GetVectorKeyTimes(s32 count, VectorKey* keys, s32* outCount, f32** outTimes
 void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValues, f32* outSlopes)
 {
     EvaluateAxisCurves(self->axis, owner, flags, &self->base, outValues, outSlopes, key, scale);
-    if (owner && owner->desc02()->adjustAttachedPosition)
-        ((VectorCurveToldFn)owner->desc02()->adjustAttachedPosition)(owner, outValues, outSlopes);
+    if (owner && owner->descriptor()->adjustAttachedPosition)
+        ((VectorCurveToldFn)owner->descriptor()->adjustAttachedPosition)(owner, outValues, outSlopes);
 }
 
 // Reads the three axis curves of a position curve from the stream and works out whether it is
@@ -893,8 +889,8 @@ void GetAxisPositionCurveTimes(AxisPositionCurve* self, s32* outCount, f32** out
 void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValues, f32* outSlopes)
 {
     EvaluateVectorKeyCurve(self->count, self->keys, flags, outValues, outSlopes, key, scale);
-    if (owner && owner->desc02()->adjustAttachedPosition)
-        ((VectorCurveToldFn)owner->desc02()->adjustAttachedPosition)(owner, outValues, outSlopes);
+    if (owner && owner->descriptor()->adjustAttachedPosition)
+        ((VectorCurveToldFn)owner->descriptor()->adjustAttachedPosition)(owner, outValues, outSlopes);
 }
 
 // Reads the position keys from the stream and sets closed when the last key is within 1 unit of the
@@ -928,7 +924,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32
     if (outRate)
         ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     if (owner)
-        ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outRate);
+        ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outRate);
 }
 
 // The axis rotation curve's raw getter (the get a rotation blend calls): the Euler angles and
@@ -985,7 +981,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s
         ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     }
     if (owner) {
-        ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outRate);
+        ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outRate);
     }
 }
 
@@ -1157,8 +1153,8 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
             }
         }
     }
-    if (owner && owner->desc02()->adjustAttachedPosition)
-        owner->desc02()->adjustAttachedPosition(owner, outPosition, outVelocity);
+    if (owner && owner->descriptor()->adjustAttachedPosition)
+        owner->descriptor()->adjustAttachedPosition(owner, outPosition, outVelocity);
 }
 
 // The product b a of two rotations into out: b's rows each rotated by a, the rows of both read
@@ -1274,7 +1270,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     if (outSpin)
         ConvertEulerRatesToSpin((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
     if (owner)
-        ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
+        ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
 }
 
 // ReleasePoseSource flags: hand the owner the constrained current velocity / spin.
@@ -1605,11 +1601,11 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     RemoveFromList(&owner->attachments, self);
     Attachment* positionSource = owner->positionAttachment;
     Attachment* orientationSource = owner->orientationAttachment;
-    owner->desc02()->chooseActiveAttachments(owner);
+    owner->descriptor()->chooseActiveAttachments(owner);
     if (self == positionSource && owner->positionAttachment == NULL && (flags & RELEASE_KEEP_VELOCITY) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
             ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, 0);
-            owner->desc02()->setVelocity(owner, &constrained);
+            owner->descriptor()->setVelocity(owner, &constrained);
         } else {
             SetPlacedObjectVelocity(owner, &g_zeroVector);
         }
@@ -1617,7 +1613,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     if (self == orientationSource && owner->orientationAttachment == NULL && (flags & RELEASE_KEEP_SPIN) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
             ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, 0);
-            owner->desc02()->setSpin(owner, &constrained);
+            owner->descriptor()->setSpin(owner, &constrained);
         } else {
             SetPlacedObjectSpin(owner, &g_zeroVector);
         }
@@ -1631,8 +1627,8 @@ void GetOwnerPosition(Attachment* self, f32 t, Vec4* outPosition, Vec4* outVeloc
 {
     *outPosition = self->owner->initialPos;
     *outVelocity = g_zeroVector;
-    if (self->owner->desc02()->adjustAttachedPosition != NULL) {
-        ((PositionOutToldFn)self->owner->desc02()->adjustAttachedPosition)(self->owner, outPosition);
+    if (self->owner->descriptor()->adjustAttachedPosition != NULL) {
+        ((PositionOutToldFn)self->owner->descriptor()->adjustAttachedPosition)(self->owner, outPosition);
     }
 }
 
@@ -1642,7 +1638,7 @@ void GetOwnerRotation(Attachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->owner->initialRot;
     *outSpin = g_zeroVector;
-    ((FrameOutToldFn)self->owner->desc02()->applyFrameOffsetToPose)(self->owner, outRotation, outSpin);
+    self->owner->descriptor()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
 }
 
 // Gives the owner's link record chain twist and a slope of 0.
@@ -1701,15 +1697,15 @@ void ApplyPoseSource(Attachment* self, s32 force)
     if (self == owner->positionAttachment) {
         if (force != 0 || self->positionMode == POSE_SOURCE_MODE_SNAP) {
             self->vt->getPos(self, 0.0f, &pose.pos, &pose.vec);
-            owner->desc02()->setPosition(owner, &pose.pos);
-            owner->desc02()->setVelocity(owner, &pose.vec);
+            owner->descriptor()->setPosition(owner, &pose.pos);
+            owner->descriptor()->setVelocity(owner, &pose.vec);
         }
     }
     if (self == owner->orientationAttachment) {
         if (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP) {
             self->vt->getRot(self, 0.0f, &pose.rot, &pose.pos);
-            owner->desc02()->setRotation(owner, &pose.rot);
-            owner->desc02()->setSpin(owner, &pose.pos);
+            owner->descriptor()->setRotation(owner, &pose.rot);
+            owner->descriptor()->setSpin(owner, &pose.pos);
         }
     }
 }
@@ -2159,7 +2155,7 @@ void GetSnapshotPosition(OwnerSnapshotAttachment* self, f32 t, Vec4* outPosition
     *outPosition = self->pos;
     *outVelocity = self->vec;
     PlacedObject* owner = self->owner;
-    PositionToldFn fn = owner->desc02()->adjustAttachedPosition;
+    PlacedObjectPoseFn fn = owner->descriptor()->adjustAttachedPosition;
     if (fn != NULL) {
         fn(owner, outPosition, outVelocity);
     }
@@ -2172,7 +2168,7 @@ void GetSnapshotRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* outRotation
     *outRotation = self->rot;
     *outSpin = self->rotVec;
     PlacedObject* owner = self->owner;
-    OrientationToldFn fn = (OrientationToldFn)owner->desc02()->applyFrameOffsetToPose;
+    PlacedObjectOffsetPoseFn fn = owner->descriptor()->applyFrameOffsetToPose;
     fn(owner, outRotation, outSpin);
 }
 
@@ -2223,7 +2219,7 @@ void GetLinkedPosition(OwnerPointerAttachment* self, f32 t, Vec4* outPosition, V
 {
     *outPosition = *self->pos;
     *outVelocity = *self->vec;
-    OwnerToldFn callback = (OwnerToldFn)self->owner->desc02()->adjustAttachedPosition;
+    OwnerToldFn callback = (OwnerToldFn)self->owner->descriptor()->adjustAttachedPosition;
     if (callback)
         callback(self->owner);
 }
@@ -2234,7 +2230,7 @@ void GetLinkedRotation(OwnerPointerAttachment* self, f32 t, Mat3* outRotation, V
 {
     *outRotation = *self->rot;
     *outSpin = *self->rotVec;
-    self->owner->desc02()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
+    self->owner->descriptor()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
 }
 
 // Gives the chain twist and slope, read through the linked pointers.

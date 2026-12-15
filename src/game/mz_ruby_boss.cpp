@@ -187,7 +187,7 @@ void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self)
 {
     Vec4 dir;
     Vu0::Q(dir) = Vu0::MulXSum(Vu0::Q(from->worldRot.r[0]), Vu0::Scalar(-g_mzRubyKnockbackSpeed), Vu0::Q(from->worldRot.r[2]), Vu0::ScalarAt(g_mzRubyKnockbackLift));
-    self->desc02()->setVelocity(self, &dir);
+    self->descriptor()->setVelocity(self, &dir);
     self->heading = WrapAngle(ArctangentOfRatio(dir.y, dir.x) + PI);
     TurnColliderTowardHeading(self);
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
@@ -207,10 +207,10 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         Mat3 mat;
         GetObjectWorldPosition(self->frameAnchor, &pos);
         GetObjectWorldRotation(self->frameAnchor, &mat);
-        g_player->desc02()->setPosition(g_player, &pos);
-        g_player->desc02()->setRotation(g_player, &mat);
-        self->desc02()->setPosition(self, &pos);
-        self->desc02()->setRotation(self, &mat);
+        g_player->descriptor()->setPosition(g_player, &pos);
+        g_player->descriptor()->setRotation(g_player, &mat);
+        self->descriptor()->setPosition(self, &pos);
+        self->descriptor()->setRotation(self, &mat);
     }
     // A face button pressed now: keep it when it is the next note and lands within the window.
     if (self->judging != 0) {
@@ -263,13 +263,13 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             }
             StartSoundEffect(MZ_RUBY_SOUND_NOTE_HIT, NULL, NULL, NULL, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, NULL, NULL);
             // No charm: Sly is knocked back, Mz. Ruby stops the song and taunts.
-            if (HasLuckyCharm() == 0 && self->desc05()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
+            if (HasLuckyCharm() == 0 && self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest hit;
                 MzRubyBoss* ruby;
                 ActivateSwitchedCollider(g_player);
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
                 hit.callback = (void (*)(void))ContinueMzRubyDodgeColliderRequest;
-                g_player->desc05()->applyHit(g_player, &hit);
+                g_player->descriptor()->applyHit(g_player, &hit);
                 ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
@@ -277,9 +277,9 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 goto advance; // the entry is spent without the Cross hand-back below
             }
             // A charm takes the hit: Sly pulses until the end of the current response.
-            if (self->desc05()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
+            if (self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 MzRubyTimeline* timeline;
-                self->desc05()->finishHit(self);
+                self->descriptor()->finishHit(self);
                 Player* player = g_player;
                 self->charmSpent = 1;
                 player->pulseActive = 1;

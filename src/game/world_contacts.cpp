@@ -384,7 +384,7 @@ void InitContactPairFlags(World* self, Collider* obj)
     while (table != NULL) {
         if (table->owner != obj) {
             s32 excluded = 0;
-            if (obj->desc03()->ignoresContact(obj, table->owner) || table->owner->desc03()->ignoresContact(table->owner, obj)) {
+            if (obj->descriptor()->ignoresContact(obj, table->owner) || table->owner->descriptor()->ignoresContact(table->owner, obj)) {
                 excluded = 1;
             }
             SetContactPairFlags(self, obj->contacts, table, excluded == 0 ? CONTACT_PAIR_NOT_EXCLUDED : 0, excluded ? CONTACT_PAIR_NOT_EXCLUDED : 0);

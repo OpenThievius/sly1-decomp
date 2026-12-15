@@ -58,55 +58,65 @@ struct ObjectAlias {
     s32 id;         // the group's id
 };
 
-// A class descriptor: parent, id, flags, object size, then the method slots.
-// Slot n is at 0x10 + 4n. Each slot is named for what its methods do (config/names/ gives the
-// evidence). The types are those of class
-// 0x01's own methods (and 0x02's where 0x01 has none); a slot no known method fixes stays
-// `void*`.
-struct BaseObjectDescriptor {
-    const BaseObjectDescriptor* parent;             // the parent class's descriptor (class 0x01's is the ClassHead g_classRoot); IsObjectOfKind reads its id and parent
+// The head every class descriptor begins with: the parent class's head and the class id. A
+// descriptor of only a head has no size and no methods (classes 0x92 and 0x93); the root every
+// chain of parents ends at, g_classRoot, is one of zeros. IsObjectOfKind and IsClassOfKind walk
+// the chain.
+struct ClassHead {
+    const ClassHead* parent;                // the parent class's head: g_classRoot for class 0x01; 0 in the root itself and in g_emptyClass (class table entry 0x94, all zeros)
     s32 id;
-    u32 flags;                                      // ClassFlag bits (class_id.h), what the class is; a class has its parent's and its own
-    s32 size;
-    void (*init)(BaseObject* self);                 // slot 0, set up a new object: runs slots 1 and 2 (InitObject; InitPlacedObject and 105 overrides); CreateTypedRecord calls it on the zeroed record
-    void (*applyClassDefaults)(BaseObject* self);   // slot 1, apply the class's entries of g_classPropertyLists (ApplyObjectClassDefaults, no override)
-    void (*addToParent)(BaseObject* self);          // slot 2, into the parent's list, the world's at the top; runs slot 4 when attached (AddObjectToParentList)
-    void (*removeFromParent)(BaseObject* self);     // slot 3, out of the parent's list; runs slot 5 when attached (RemoveObjectFromParentList; class 0x46: AddToWorldQueue, which also gives the object back to the world's free queue)
-    void (*attach)(BaseObject* self);               // slot 4, entered the live tree: runs slot 6, then slot 14 with kind 1 (AttachObject, AttachPlacedObject)
-    void (*detach)(BaseObject* self);               // slot 5, left the live tree: runs slot 7, then slot 14 with kind 2 (DetachObject, DetachPlacedObject)
-    void (*registerInWorld)(BaseObject* self);      // slot 6, into the world's lists (RegisterObject is empty; RegisterPlacedObject and 20 overrides)
-    void (*unregisterFromWorld)(BaseObject* self);  // slot 7, out of the world's lists (UnregisterObject is empty; UnregisterPlacedObject and 22 overrides)
-    void (*cloneFrom)(BaseObject* self, BaseObject* src); // slot 8, copy src through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it
-    void (*copyFrom)(BaseObject* self, BaseObject* src); // slot 9, copy src's data (CopyObjectData, CopyPlacedObject and 39 overrides)
-    void (*load)(BaseObject* self, void* stream);   // slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides)
-    void* m0B;                                      // slot 11, 0 in all 145 classes; nothing calls it
-    void* m0C;                                      // slot 12, 0 in all 145 classes; nothing calls it
-    void (*handleNotification)(BaseObject* self, s32 kind, void* arg); // slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed
-    void (*sendNotification)(BaseObject* self, s32 kind, void* arg); // slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification)
-    void (*postLoad)(BaseObject* self);             // slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0
-    void (*start)(BaseObject* self);                // slot 16, start: script event 0 (StartObject, StartPlacedObject and 83 overrides)
-    void (*update)(BaseObject* self, f32 dt);       // slot 17, every frame (UpdatePlacedObject and 67 overrides)
-    void (*recomputeFrame)(BaseObject* self);       // slot 18, after the position, rotation or rates change: runs slot 19 (RecomputePlacedObjectFrame)
-    void (*computeWorldFrame)(BaseObject* self);    // slot 19, the world position and matrix from the parent's frame (ComputePlacedObjectWorldFrame)
-    void (*setFrozen)(BaseObject* self, s32 on);    // slot 20, stop or restore the velocity and spin (SetPlacedObjectFrozen; class 0x8C: ClearObjectPoolChoiceIfFlag)
-    void (*reparent)(BaseObject* self, BaseObject* other); // slot 21, make other the parent: slot 3, then slot 2 (ReparentObject; ReparentPlacedObject keeps the world pose)
-    void (*reframe)(BaseObject* self, BaseObject* other); // slot 22, convert the position, rotation and rates from other's frame (ReframePlacedObject; TransformObjectIntoFrame and ConvertPointObjectPosition in classes 0x73 and 0x7E and theirs)
-    void (*addListener)(BaseObject* self, BaseObject* other); // slot 23, call other's slot 13 on each notification (AddObjectListener)
-    void (*removeListener)(BaseObject* self, BaseObject* other); // slot 24, let go of other (RemoveObjectListener)
-    void (*addCallback)(BaseObject* self, void* fn, void* ctx); // slot 25 (AddObjectCallback)
-    void (*removeCallback)(BaseObject* self, void* fn, void* ctx); // slot 26 (RemoveObjectCallback)
-    union {
-        void (*receiveMessage)(BaseObject* self, void* message);  // slot 27, receive a message (classes 0x77 to 0x7A: SendRecordMemberMessage, BroadcastMessageToMembers, ...)
-        void (*move)(BaseObject* self, f32 dt, s32 flag);         // in placed objects the slot holds the mover (MovePlacedObject and its overrides)
-    };
 };
 
-// A class descriptor that is only a head: the parent's descriptor
-// and the class id, no size and no methods (classes 0x92 and 0x93; the root, g_classRoot, is one
-// of zeros).
-struct ClassHead {
-    const ClassHead* parent;                // g_classRoot; 0 in the root itself and in g_emptyClass (class table entry 0x94, all zeros)
-    s32 id;
+// The types of the object slots, each taking the object as BaseObject.
+typedef void (*ObjectFn)(BaseObject* self);
+typedef void (*ObjectPairFn)(BaseObject* self, BaseObject* other);
+typedef void (*ObjectLoadFn)(BaseObject* self, void* stream);
+typedef void (*ObjectNotificationFn)(BaseObject* self, s32 kind, void* arg);
+typedef void (*ObjectUpdateFn)(BaseObject* self, f32 dt);
+typedef void (*ObjectFlagFn)(BaseObject* self, s32 on);
+typedef void (*ObjectCallbackFn)(BaseObject* self, void* fn, void* ctx);
+typedef void (*ObjectMessageFn)(BaseObject* self, void* message);
+
+// The method slots every class has, 0 to 26 (slot n at 0x10 + 4n), each named for what its
+// methods do (config/names/ gives the evidence). Every descriptor lists them after its head, flags
+// and size.
+#define OBJECT_DESCRIPTOR_SLOTS \
+    ObjectFn init;                  /* slot 0, set up a new object: runs slots 1 and 2 (InitObject; InitPlacedObject and 105 overrides); CreateTypedRecord calls it on the zeroed record */ \
+    ObjectFn applyClassDefaults;    /* slot 1, apply the class's entries of g_classPropertyLists (ApplyObjectClassDefaults, no override) */ \
+    ObjectFn addToParent;           /* slot 2, into the parent's list, the world's at the top; runs slot 4 when attached (AddObjectToParentList) */ \
+    ObjectFn removeFromParent;      /* slot 3, out of the parent's list; runs slot 5 when attached (RemoveObjectFromParentList; class 0x46: AddToWorldQueue, which also gives the object back to the world's free queue) */ \
+    ObjectFn attach;                /* slot 4, entered the live tree: runs slot 6, then slot 14 with kind 1 (AttachObject, AttachPlacedObject) */ \
+    ObjectFn detach;                /* slot 5, left the live tree: runs slot 7, then slot 14 with kind 2 (DetachObject, DetachPlacedObject) */ \
+    ObjectFn registerInWorld;       /* slot 6, into the world's lists (RegisterObject is empty; RegisterPlacedObject and 20 overrides) */ \
+    ObjectFn unregisterFromWorld;   /* slot 7, out of the world's lists (UnregisterObject is empty; UnregisterPlacedObject and 22 overrides) */ \
+    ObjectPairFn cloneFrom;         /* slot 8, copy other through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it */ \
+    ObjectPairFn copyFrom;          /* slot 9, copy other's data (CopyObjectData, CopyPlacedObject and 39 overrides) */ \
+    ObjectLoadFn load;              /* slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides) */ \
+    void* m0B;                      /* slot 11, 0 in all 145 classes; nothing calls it */ \
+    void* m0C;                      /* slot 12, 0 in all 145 classes; nothing calls it */ \
+    ObjectNotificationFn handleNotification; /* slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed */ \
+    ObjectNotificationFn sendNotification; /* slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification) */ \
+    ObjectFn postLoad;              /* slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0 */ \
+    ObjectFn start;                 /* slot 16, start: script event 0 (StartObject, StartPlacedObject and 83 overrides) */ \
+    ObjectUpdateFn update;          /* slot 17, every frame (UpdatePlacedObject and 67 overrides) */ \
+    ObjectFn recomputeFrame;        /* slot 18, after the position, rotation or rates change: runs slot 19 (RecomputePlacedObjectFrame) */ \
+    ObjectFn computeWorldFrame;     /* slot 19, the world position and matrix from the parent's frame (ComputePlacedObjectWorldFrame) */ \
+    ObjectFlagFn setFrozen;         /* slot 20, stop or restore the velocity and spin (SetPlacedObjectFrozen; class 0x8C: ClearObjectPoolChoiceIfFlag) */ \
+    ObjectPairFn reparent;          /* slot 21, make other the parent: slot 3, then slot 2 (ReparentObject; ReparentPlacedObject keeps the world pose) */ \
+    ObjectPairFn reframe;           /* slot 22, convert the position, rotation and rates from other's frame (ReframePlacedObject; TransformObjectIntoFrame and ConvertPointObjectPosition in classes 0x73 and 0x7E and theirs) */ \
+    ObjectPairFn addListener;       /* slot 23, call other's slot 13 on each notification (AddObjectListener) */ \
+    ObjectPairFn removeListener;    /* slot 24, let go of other (RemoveObjectListener) */ \
+    ObjectCallbackFn addCallback;   /* slot 25 (AddObjectCallback) */ \
+    ObjectCallbackFn removeCallback; /* slot 26 (RemoveObjectCallback) */
+
+// The descriptor of class 0x01 and of every class that is not placed: the object slots, then the
+// message receiver. Placed objects (placed_object.h) have their mover in slot 27 instead.
+struct BaseObjectDescriptor {
+    ClassHead head;                 // IsObjectOfKind reads the id and walks the parents
+    u32 flags;                      // ClassFlag bits (class_id.h), what the class is; a class has its parent's and its own
+    s32 size;                       // the size of its objects
+    OBJECT_DESCRIPTOR_SLOTS
+    ObjectMessageFn receiveMessage; // slot 27, receive a message (classes 0x77 to 0x7A: SendRecordMemberMessage, BroadcastMessageToMembers, ...)
 };
 
 struct BaseObject {

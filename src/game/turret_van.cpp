@@ -110,7 +110,7 @@ void StartTurretVan(TurretVan* self)
     AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
     self->followAttachment->positionMode = 9;
     self->followAttachment->rotationMode = 9;
-    self->followPart->desc02()->chooseActiveAttachments(self->followPart);
+    self->followPart->descriptor()->chooseActiveAttachments(self->followPart);
     TransformPointBetweenFrames(NULL, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
     self->paceChangeTime = F32_MAX;
@@ -145,14 +145,14 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
         break;
     case TURRET_VAN_MODE_HIT:
         if (currentKey == TURRET_VAN_KEY_READY) {
-            self->desc05()->finishHit(self);
+            self->descriptor()->finishHit(self);
         } else {
             if ((pad->pressed & TURRET_VAN_RECOVER_BUTTON) != 0) {
                 ClearPadPressedBits((PadRecord*)pad, TURRET_VAN_RECOVER_BUTTON);
                 self->buttonPressTime = g_gameTime;
             }
             if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_turretVanRecoverPressWindow) {
-                self->desc05()->finishHit(self);
+                self->descriptor()->finishHit(self);
                 TeleportStateWalker(self->stateWalker, TURRET_VAN_KEY_READY);
                 GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
                 GetStateWalkerTargetKey(self->stateWalker, &targetKey);
@@ -174,13 +174,13 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
             TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
             ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_turretVanRotationRamp, dt, &rot, NULL);
-            self->sidePart->desc02()->setRotation(self->sidePart, &rot);
+            self->sidePart->descriptor()->setRotation(self->sidePart, &rot);
             // Point the aim part at the reticle's place in the world
             UnprojectCameraPoint(g_camera, (f32*)g_spinningSpriteElement.aim, &aimPoint);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->aimPart->worldPos));
             BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
             TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->aimPart->parent), &rot, &rot);
-            self->aimPart->desc02()->setRotation(self->aimPart, &rot);
+            self->aimPart->descriptor()->setRotation(self->aimPart, &rot);
             // The follow part takes a share of the aim's turn and of its offset
             u128 restOffset = Vu0::Q(self->followOffset);
             u128 turnedOffset = Vu0::RotateUntied(rot, restOffset);
@@ -214,10 +214,10 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
             if (part != NULL && (part->partMode == 1 || part->partMode == 4)) {
                 InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
                 while (part != NULL) {
-                    if (part->desc03()->prepareHit(part, contact, &request) != 0) break;
+                    if (part->descriptor()->prepareHit(part, contact, &request) != 0) break;
                     part = (Collider*)part->parent;
                 }
-                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, &request);
+                self->descriptor()->applyHit(self, &request);
             }
             contact = contact->next;
         } while (contact != NULL);
@@ -269,8 +269,8 @@ void RecomputeTurretVan(TurretVan* self)
         Mat3 rot;
         SetMatrixRows(rot, x, y, z);
         frameRot = rot;
-        self->pathFrameObject->desc02()->setPosition(self->pathFrameObject, &pos);
-        self->pathFrameObject->desc02()->setRotation(self->pathFrameObject, &frameRot);
+        self->pathFrameObject->descriptor()->setPosition(self->pathFrameObject, &pos);
+        self->pathFrameObject->descriptor()->setRotation(self->pathFrameObject, &frameRot);
     }
 }
 
@@ -359,7 +359,7 @@ void ThrowPlayerFromTurretVan(PlacedObject* walker, Player* player)
 
     TransformPointBetweenFrames(walker, NULL, &g_turretVanThrowPoint, &launchPoint);
     ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_turretVanThrowApexHeight);
-    player->desc02()->setVelocity(player, &velocity);
+    player->descriptor()->setVelocity(player, &velocity);
     f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
     player->heading = WrapAngle(flightHeading + PI);
     TurnColliderTowardHeading(player);
@@ -374,7 +374,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
 {
     HitRequestOrNotice message;
 
-    if (self->desc05()->isImmuneToHit(self, request->kind)) {
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
     // A lucky charm takes the hit: the walker pulses and only drops to TURRET_VAN_MODE_HIT (as it
@@ -388,7 +388,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
     } else {
         // Without one the player falls off the walker and is knocked back, launched from its frame
         g_player->desc->addToParent(g_player);
-        g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
+        g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
         SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
@@ -397,7 +397,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         InitHitRequest(&message.request, HIT_KIND_KNOCKBACK, self);
         Player* receiver = g_player;
         message.request.onHit = (void (*)(void*, void*))ThrowPlayerFromTurretVan;
-        receiver->desc05()->applyHit(receiver, &message.request);
+        receiver->descriptor()->applyHit(receiver, &message.request);
     }
     // Tell the listeners of the hit
     message.notice.receiver = self;
