@@ -46,7 +46,6 @@
 #include "functions/tangent.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
-#include "fn_table.h"
 
 // The pose capture (+0x124) of a target's method table: CaptureColliderPose and its overrides fill
 // the placement's pose for the frame's time step.

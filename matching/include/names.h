@@ -50,7 +50,7 @@
 #define g_groupMicroprogramEnd                            D_00215C50
 #define g_alternateMicroprogram                           D_00215C60
 #define g_alternateMicroprogramEnd                        D_00217348
-#define g_unusedClassDescriptor                           D_00217380
+#define g_cameraControllerBaseMethods                     D_00217380
 #define g_cameraControllerMethods                         D_00217398
 #define g_targetCameraControllerMethods                   D_002173B0
 #define g_frameCameraControllerMethods                    D_002173C8

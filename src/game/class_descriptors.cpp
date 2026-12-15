@@ -5,7 +5,6 @@
 // animators and effects. Each class's group sits with the other classes whose methods are in the
 // same file. Named after what it holds.
 #include "common.h"
-#include "fn_table.h"
 #include "class_id.h"
 #include "anim_curve.h"
 #include "attachment.h"
@@ -186,6 +185,8 @@ typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstra
 #include "functions/visibility_area_tree.h"
 #include "functions/world_update.h"
 
+// A camera controller method table with every slot empty, before the five that fill them
+// [inference: it is their size and sits just before them; nothing reads it].
 extern const CameraControllerVt g_cameraControllerBaseMethods = { NULL, NULL, NULL, NULL, NULL, NULL };
 extern const CameraControllerVt g_cameraControllerMethods = { NULL, NULL, NULL, NULL, UpdateIdleCameraController, NULL };
 extern const CameraControllerVt g_targetCameraControllerMethods = { (CameraControllerFn)ActivateTargetCameraController, (CameraControllerFn)DeactivateTargetCameraController, NULL, NULL, (CameraControllerUpdateFn)UpdateTargetCameraController, NULL };

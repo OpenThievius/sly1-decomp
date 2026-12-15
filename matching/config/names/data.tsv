@@ -42,7 +42,7 @@ D_00212160	g_groupMicroprogram	start of the VU1 microprogram block (inside .vute
 D_00215C50	g_groupMicroprogramEnd	end of that microprogram block: the second argument (range end) of every AddDmaRefTagIfChanged(writer, g_groupMicroprogram, ...) call
 D_00215C60	g_alternateMicroprogram	start of the second VU1 microprogram block, the DMA range begin PrepareAlternateBlockGroup passes to AddDmaRefTagIfChanged
 D_00217348	g_alternateMicroprogramEnd	end of that block: the range end PrepareAlternateBlockGroup passes to AddDmaRefTagIfChanged
-D_00217380	g_unusedClassDescriptor	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, before g_cameraControllerMethods), defined as a ClassDescriptor<2> (six words, the size of the five camera-controller method tables after it); no code or data of US or PAL refers to them (no reader)
+D_00217380	g_cameraControllerBaseMethods	the 24 zero bytes that open .rodata (class_descriptors.cpp's first datum, just before g_cameraControllerMethods): a CameraControllerVt of six empty slots [inference: the size of the five camera-controller method tables that follow it]; no code or data of US or PAL refers to it (no reader)
 D_00217398	g_cameraControllerMethods	method table InitCamera stores in the vt of baseController (the idle controller); its only own method is UpdateIdleCameraController (defined in class_descriptors.cpp)
 D_002173B0	g_targetCameraControllerMethods	method table InitCamera stores in the vt of targetController, the TargetCameraController (Activate, Deactivate and UpdateTargetCameraController are its methods)
 D_002173C8	g_frameCameraControllerMethods	method table InitCamera stores in the vt of frameController, the FrameCameraController

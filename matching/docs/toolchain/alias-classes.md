@@ -624,7 +624,7 @@ ContinueMzRubyDodgeColliderRequest (a MulXSum of two rows of the object's matrix
   `((PlayerSlotFn*)self->desc)[0x90 / 4]`: an array element through a cast pointer, a MEM with
   no flag, which fixed_scalar_and_varying_struct_p cannot separate from a MEM_SCALAR_P frame
   store (it needs the varying side MEM_IN_STRUCT_P).
-- **The fix.** `self->desc02()->setVelocity(self, &dir)`, the descriptor's member (PlacedObjectDescriptor, as the rest of
+- **The fix.** `self->descriptor()->setVelocity(self, &dir)`, the descriptor's member (PlacedObjectDescriptor, as the rest of
   the project calls slot 0x90), is a `mem/s` load; it passes the second weight's store, so
   sched1 issues the table load first, the method load before that store, and reorg puts the store
   in the jalr's delay slot, as retail does. The method load still follows the sum's own store
@@ -2427,7 +2427,7 @@ match retail except the spill slot of its count pointer (retail 0x24, ours 0x20)
   - Not a scalar whose address was taken and then dropped: purge_addressof runs after jump,
     CSE and delete_trivially_dead_insns (toplev.c), so a dead copy of an ADDRESSOF is gone
     before purge decides, and a scalar that does go to the stack keeps its stores.
-  - Not a temporary of the descriptor method calls (`desc03()->ignoresContact(a, b)` twice):
+  - Not a temporary of the descriptor method calls (`descriptor()->ignoresContact(a, b)` twice):
     InitContactPairFlags (func_00138F28) makes the same two calls with no local slot at all.
   - Not a `const f32&` temporary (`Square(radius + c->outerRadius)`): it changes the code and
     adds no slot.
