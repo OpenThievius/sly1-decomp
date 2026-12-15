@@ -19,42 +19,42 @@
 struct MemberObject;    // transform_object.h
 
 struct Collectible : Collider {
-    f32 reachBonus;         // 0x550: added to the active collider's pickup reach radius (UpdateCollectible); 100 by default
-    s32 activated;          // 0x554: the init method (InitCollectible) sets 1: the collectible starts active; GetCollectibleActivationState (slot 72) tests it
-    s32 hasScreenFadeMember; // 0x558: StartCollectible (the start method) sets 1 when a member's animation has a screen fade
-    s32 keyCount;           // 0x55C: how many ids follow; AddCollectibleKey appends at keys[keyCount++]
-    s32 keys[4];            // 0x560: the ids of further member animations, which PostLoadCollectible (the post-load method) looks up in the world
-    s32 foundCount;         // 0x570: how many member animations were found
-    BaseObject* found[4];   // 0x574: its member animations: its children of an animation class (LoadCollectible) and the objects
+    f32 reachBonus;         // added to the active collider's pickup reach radius (UpdateCollectible); 100 by default
+    s32 activated;          // the init method (InitCollectible) sets 1: the collectible starts active; GetCollectibleActivationState (slot 72) tests it
+    s32 hasScreenFadeMember; // StartCollectible (the start method) sets 1 when a member's animation has a screen fade
+    s32 keyCount;           // how many ids follow; AddCollectibleKey appends at keys[keyCount++]
+    s32 keys[4];            // the ids of further member animations, which PostLoadCollectible (the post-load method) looks up in the world
+    s32 foundCount;         // how many member animations were found
+    BaseObject* found[4];   // its member animations: its children of an animation class (LoadCollectible) and the objects
                             //        keys names; started and detached at load and start, played when it is collected
                             //        (CollectCollectible); HandleCollectibleNotification compares each with the anim of an
                             //        animation player that ended
-    MemberObject* memberGroup; // 0x584: the member (class 0x77) or member group (0x78) among its
+    MemberObject* memberGroup; // the member (class 0x77) or member group (0x78) among its
                             //        children that LoadCollectible finds (FindOrBuildMemberGroup);
                             //        NotifyCollectibleTarget sends it a message
-    s32 memberAnimationEnded[4]; // 0x588: HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read
-    s32 playerAnimationEnded; // 0x598: set when the player's state animation player ended (HandleCollectibleNotification); never read
-    s32 contactLatched;     // 0x59C: LatchCollectibleContact (the contact-value method)
+    s32 memberAnimationEnded[4]; // HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read
+    s32 playerAnimationEnded; // set when the player's state animation player ended (HandleCollectibleNotification); never read
+    s32 contactLatched;     // LatchCollectibleContact (the contact-value method)
 };
 
 typedef char check_Collectible[sizeof(Collectible) == 0x5A0 ? 1 : -1];
 
 struct PersistentCollectible : Collectible {
-    s32 flagIndex;          // 0x5A0: its bit in the flag table g_flagTable (InitPersistentCollectible, TakeFlagTableIndex): set when it is collected, after which it reads as detached
+    s32 flagIndex;          // its bit in the flag table g_flagTable (InitPersistentCollectible, TakeFlagTableIndex): set when it is collected, after which it reads as detached
 };
 
 typedef char check_PersistentCollectible[sizeof(PersistentCollectible) == 0x5B0 ? 1 : -1];
 
 struct ClueBottle : Collectible {
-    s32 bottleNumber;       // 0x5A0: its bit in the level's clueBottleBits (InitClueBottle numbers the bottles)
-    f32 cycleTime;          // 0x5A4: StartClueBottle (the start method)
-    f32 halfCycle;          // 0x5A8: half the length of the cycle
-    s32 keyframeCount;      // 0x5AC: LoadClueBottle counts the keyframe objects it finds ...
-    BaseObject** keyframes; // 0x5B0: ... in this 0x80-byte array (FindFirstObjectById); the bob reads
+    s32 bottleNumber;       // its bit in the level's clueBottleBits (InitClueBottle numbers the bottles)
+    f32 cycleTime;          // StartClueBottle (the start method)
+    f32 halfCycle;          // half the length of the cycle
+    s32 keyframeCount;      // LoadClueBottle counts the keyframe objects it finds ...
+    BaseObject** keyframes; // ... in this 0x80-byte array (FindFirstObjectById); the bob reads
                             //        each as a TransformObject (pos at 0x40, rot at 0x50)
-    f32 spinSpeed;          // 0x5B4: StartClueBottle
-    f32 spinAngle;          // 0x5B8: the angle round the z axis
-    u8* anchorObject;       // 0x5BC: the object CollectClueBottle (the collect method) was made for
+    f32 spinSpeed;          // StartClueBottle
+    f32 spinAngle;          // the angle round the z axis
+    u8* anchorObject;       // the object CollectClueBottle (the collect method) was made for
 };
 
 typedef char check_ClueBottle[sizeof(ClueBottle) == 0x5C0 ? 1 : -1];

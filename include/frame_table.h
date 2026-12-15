@@ -12,22 +12,22 @@
 // A frame description record: its length, the distance back to its common record, the code it
 // covers.
 typedef struct FrameDesc {
-    u32 length;                 // 0x00
-    s32 commonDelta;            // 0x04
-    void* codeStart;            // 0x08: the first code address it covers, 0 for none (CountFrameDescriptions skips
+    u32 length;
+    s32 commonDelta;
+    void* codeStart;            // the first code address it covers, 0 for none (CountFrameDescriptions skips
                                 //       it); compared with and copied into the unwinder's void* pc
                                 //       (FindFrameDescription, FindFrameUnwindState), never dereferenced; the sort
                                 //       reads it as KeyedElem::key
-    u32 range;                  // 0x0C: the length of that code in bytes
+    u32 range;                  // the length of that code in bytes
 } FrameDesc;
 
 typedef struct FrameTable {
-    u32 start;                  // 0x00
-    u32 end;                    // 0x04
-    FrameDesc* records;         // 0x08
-    FrameDesc** sorted;         // 0x0C
-    u32 count;                  // 0x10
-    struct FrameTable* next;    // 0x14
+    u32 start;
+    u32 end;
+    FrameDesc* records;
+    FrameDesc** sorted;
+    u32 count;
+    struct FrameTable* next;
 } FrameTable;
 
 #endif

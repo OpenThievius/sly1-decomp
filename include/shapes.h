@@ -15,7 +15,7 @@
 
 // Four words moved as one quadword (the 105 views of this shape that copy with lq/sq).
 struct __attribute__((aligned(16))) Quad16 {
-    s32 w[4];               // 0x00
+    s32 w[4];
 };
 
 // The coefficients of a quadratic, constant first (c.x + t * (c.y + t * c.z)): four floats,
@@ -23,36 +23,36 @@ struct __attribute__((aligned(16))) Quad16 {
 // last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
-        f32 x;              // 0x00
+        f32 x;
         u32 xBits;
     };
-    f32 y;                  // 0x04
-    f32 z;                  // 0x08
-    f32 w;                  // 0x0C
+    f32 y;
+    f32 z;
+    f32 w;
 };
 
 // A quadratic in t, c[0] + t * (c[1] + t * c[2]), as the three coefficients its readers pass as an
 // f32* (agent.cpp's EvaluateQuadratic, the hacking avatar's step curve), padded to a 16-aligned
 // quadword like Quadratic16 (agent.cpp, hacking_avatar.cpp).
 struct __attribute__((aligned(16))) PaddedQuadratic {
-    f32 c[3];               // 0x00
+    f32 c[3];
 };
 
 // Four words moved one by one (the views that copy with four lw/sw).
 struct Quad4 {
-    s32 w[4];               // 0x00
+    s32 w[4];
 };
 
 // Sixteen bytes at an address the code does not trust to be aligned: two doublewords, as the
 // views read them (ldl/ldr).
 struct __attribute__((packed)) QuadP {
-    u64 lo;                 // 0x00
-    u64 hi;                 // 0x08
+    u64 lo;
+    u64 hi;
 };
 
 // One word read and written with lwl/lwr (a color or a key at an unaligned address).
 struct __attribute__((packed)) U32P {
-    u32 v;                  // 0x00
+    u32 v;
 };
 
 // A pointer stored with swl/swr, as U32P does a word: the view a site casts a pointer field to
@@ -62,12 +62,12 @@ struct __attribute__((packed)) U32P {
 // SetChestHuntState and ShowSequenceOnBinocucomScreen, WarpPageList::current's WarpPage* in
 // StartWarpPage).
 struct __attribute__((packed)) PtrP {
-    void* v;                // 0x00: the pointer, of the type of the field the site casts
+    void* v;                // the pointer, of the type of the field the site casts
 };
 
 // A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetLightRange).
 struct __attribute__((packed)) U64P {
-    u64 v;                  // 0x00
+    u64 v;
 };
 
 // A color as the GS takes it: one byte a channel (red, green, blue, alpha), at any address. The
@@ -78,13 +78,13 @@ struct __attribute__((packed)) U64P {
 struct __attribute__((packed)) Rgba {
     union {
         struct {
-            u8 r;           // 0x00
-            u8 g;           // 0x01
-            u8 b;           // 0x02
-            u8 a;           // 0x03
+            u8 r;
+            u8 g;
+            u8 b;
+            u8 a;
         };
-        u8 channel[4];      // 0x00: r, g, b, a by index
-        u32 word;           // 0x00
+        u8 channel[4];      // r, g, b, a by index
+        u32 word;
     };
 };
 
@@ -104,40 +104,40 @@ extern BuiltRgba g_defaultOutlineColor;
 
 // Three floats: a point or a direction without the fourth word (24 views).
 struct Vec3 {
-    f32 x;                  // 0x00
-    f32 y;                  // 0x04
-    f32 z;                  // 0x08
+    f32 x;
+    f32 y;
+    f32 z;
 };
 
 // Four floats at 4-byte alignment (the 26 views that are not Vec4: lwc1/swc1 one by one).
 struct Vec4U {
-    f32 x;                  // 0x00
-    f32 y;                  // 0x04
-    f32 z;                  // 0x08
-    f32 w;                  // 0x0C
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 w;
 };
 
 // Three rows of four floats at 4-byte alignment: the shape of Mat3 where the code does not
 // align it.
 struct Mat3U {
-    f32 m[3][4];            // 0x00
+    f32 m[3][4];
 };
 
 // Four rows of four floats at 4-byte alignment (the lit vertex packet: all the 4-row views are
 // 4-aligned).
 struct Mat4 {
-    f32 m[4][4];            // 0x00
+    f32 m[4][4];
 };
 
 // Four rows moved as quadwords: the layout of four Vec4 (the 16-aligned 4-row blocks).
 struct __attribute__((aligned(16))) Mat4A {
-    f32 m[4][4];            // 0x00
+    f32 m[4][4];
 };
 
 // A Mat4A and the 0x30 zero bytes after it, which one label holds: the 4x4 identity's.
 struct PaddedMat4A {
-    Mat4A m;                // 0x00
-    f32 zeros[12];          // 0x40: read by nothing
+    Mat4A m;
+    f32 zeros[12];          // read by nothing
 };
 
 typedef char check_Quadratic16[sizeof(Quadratic16) == 0x10 && __alignof__(Quadratic16) == 16 ? 1 : -1];

@@ -495,8 +495,8 @@ void FinishPlayerDeath(Player* self)
 
 // A point of the ring in camera space and its angle about the center.
 struct __attribute__((aligned(16))) RingEntry {
-    Vec4 pos;               // 0x00
-    f32 angle;              // 0x10
+    Vec4 pos;
+    f32 angle;
 };
 
 // The comparison for SortElements on ring entries: -1 when a's angle is lower than b's, else 1 (so

@@ -1296,8 +1296,8 @@ void InitHazardZone(HazardZone* self)
 
 // UpdateHazardZone's frame, a hit request and, over it, the scratch of the pit's tests.
 struct HazardZoneHit {
-    MeshHitEntry meshHit;   // 0x00: the hit CollectMeshHits finds
-    ColliderSpan span;      // 0x30: the span CollectTreeNodeSpans finds along an edge
+    MeshHitEntry meshHit;   // the hit CollectMeshHits finds
+    ColliderSpan span;      // the span CollectTreeNodeSpans finds along an edge
 };
 
 // Per-frame update of the hazard zone: hits the player (the switched collider in play) with its

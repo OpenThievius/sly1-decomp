@@ -833,7 +833,7 @@ void SaveColliderPreviousPosition(Collider* self)
 // its position before the move), then a quadword SetColliderPosition leaves unset and no listener
 // reads.
 struct ColliderMoveNote : MoveNotice {
-    u8 reserved[0x30 - 0x20];
+    u8 reserved[16];
 };
 
 // Moves the collider to a new position: snaps the camera when a camera-followed collider jumps

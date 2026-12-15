@@ -24,10 +24,10 @@
 // the ends of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime), or
 // the point and the anchor MeasureSplinePathDistance reads (FindSplinePathNearestTime).
 struct NearestTimeQuery {
-    PathCurve* curve;       // 0x00
-    Vec4* first;            // 0x04: the segment's start, or the point
-    Vec4* second;           // 0x08: the segment's end, or the anchor (a VectorConstraint)
-    s32 pad;                // 0x0C
+    PathCurve* curve;
+    Vec4* first;            // the segment's start, or the point
+    Vec4* second;           // the segment's end, or the anchor (a VectorConstraint)
+    s32 pad;
 };
 
 // The findNearestNearTime method (slot 11) as ProjectOntoSplinePathNearLength calls it: the point,

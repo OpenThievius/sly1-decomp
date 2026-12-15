@@ -11,12 +11,12 @@
 
 struct KeyId {
     union {
-        s32 first;          // 0x00: WriteMemoryCardKeyedFile, EnsureSoundBankLoaded (s32), OpenBufferedSectorStreamRange (the start sector)
-        u32 k0;             // 0x00: PlayMovie (u32)
+        s32 first;          // WriteMemoryCardKeyedFile, EnsureSoundBankLoaded (s32), OpenBufferedSectorStreamRange (the start sector)
+        u32 k0;             // PlayMovie (u32)
     };
     union {
-        s32 second;         // 0x04
-        u32 k1;             // 0x04
+        s32 second;
+        u32 k1;
     };
 };
 

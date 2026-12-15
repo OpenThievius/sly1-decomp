@@ -20,19 +20,19 @@ struct PalTextReader {
     PalTextReader(u16* string, Font* font, s32 plainText);
     PalTextReader(s32 id, Font* font, s32 plainText);
 
-    s32 kind;                   // 0x00: 0 byte characters, 1 16-bit (PeekTextReaderChar)
-    u8* start;                  // 0x04: the text's start
-    u8* cur;                    // 0x08: the next character (RewindTextReader, AdvanceTextReader)
-    Font* font;                 // 0x0C: the font the characters are drawn in
-    Font* defaultFont;          // 0x10: the font the reader was given
-    Font inlineFont;            // 0x18: the font a `&` code copies in (ReadTextCharAnyWidth)
-    s32 fontChanged;            // 0xA0: set when a code changes the font; the draw flushes then
-    Rgba color;                 // 0xA4: the color characters are drawn in
-    Rgba baseColor;             // 0xA8: the color a ~RRGGBB code set
-    Rgba defaultColor;          // 0xAC: the color ~. and the end of a code go back to
-    Rgba inlineFontColor;       // 0xB0: the color an inline font draws in
-    s32 plain;                  // 0xB4: nonzero, codes are read as plain characters (ReadTextCharAnyWidth)
-    u8 reserved[8];             // 0xB8: the reader's last two words, which nothing reads or writes
+    s32 kind;                   // 0 byte characters, 1 16-bit (PeekTextReaderChar)
+    u8* start;                  // the text's start
+    u8* cur;                    // the next character (RewindTextReader, AdvanceTextReader)
+    Font* font;                 // the font the characters are drawn in
+    Font* defaultFont;          // the font the reader was given
+    Font inlineFont;            // the font a `&` code copies in (ReadTextCharAnyWidth)
+    s32 fontChanged;            // set when a code changes the font; the draw flushes then
+    Rgba color;                 // the color characters are drawn in
+    Rgba baseColor;             // the color a ~RRGGBB code set
+    Rgba defaultColor;          // the color ~. and the end of a code go back to
+    Rgba inlineFontColor;       // the color an inline font draws in
+    s32 plain;                  // nonzero, codes are read as plain characters (ReadTextCharAnyWidth)
+    u8 reserved[8];             // the reader's last two words, which nothing reads or writes
 };
 
 #endif

@@ -12,17 +12,17 @@
 #include "placed_object.h"
 
 struct CodeChecksum : PlacedObject {
-    u32 crc;                // 0x2D0: the running sum, 0xFFFFFFFF at the start
+    u32 crc;                // the running sum, 0xFFFFFFFF at the start
     union {
-        s32 start;          // 0x2D4: where the range starts (InitCodeChecksum sets it)
-        u32* cursor;        // 0x2D4: the next word to fold in (UpdateCodeChecksum)
+        s32 start;          // where the range starts (InitCodeChecksum sets it)
+        u32* cursor;        // the next word to fold in (UpdateCodeChecksum)
     };
     union {
-        s32 length;         // 0x2D8: the range's byte count, which InitCodeChecksum sets (g_codeChecksumLength)
-        s32 remaining;      // 0x2D8: the bytes left (UpdateCodeChecksum)
+        s32 length;         // the range's byte count, which InitCodeChecksum sets (g_codeChecksumLength)
+        s32 remaining;      // the bytes left (UpdateCodeChecksum)
     };
-    u32 table[256];         // 0x2DC: the CRC-32 table (polynomial 0xEDB88320)
-    u8 reserved[4];         // 0x6DC
+    u32 table[256];         // the CRC-32 table (polynomial 0xEDB88320)
+    u8 reserved[4];
 };
 
 typedef char check_CodeChecksum[sizeof(CodeChecksum) == 0x6E0 ? 1 : -1];

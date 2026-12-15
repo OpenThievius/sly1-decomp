@@ -18,24 +18,24 @@ struct Agent;     // its guards (switched_collider.h); each keeps it at Agent::s
 // A group of up to sixteen objects: the ones found so far, then the ids still to find
 // (ResolveGuardSquadIds looks each one up and adds what it finds).
 struct GuardGroup {
-    s32 count;              // 0x00
-    Agent* found[16];       // 0x04
-    s32 wantedCount;        // 0x44
-    s32 wanted[16];         // 0x48: their ids
+    s32 count;
+    Agent* found[16];
+    s32 wantedCount;
+    s32 wanted[16];         // their ids
 };
 
 struct GuardSquad : BaseObject {
-    Vec4 lastSeenTargetPos; // 0x40: where a member last saw the target (DoesAnyGuardSquadMemberSeeTarget)
-    s32 state;              // 0x50: its GuardSquadState (ChooseGuardSquadState picks the next)
-    f32 stateSince;         // 0x54: the game time it was set (SetGuardSquadState); never read
-    GuardGroup members;     // 0x58: its guards (their squad is set to it)
-    GuardGroup searchSpots; // 0xE0: objects whose positions and headings are its search spots
-    s32 alarmCount;         // 0x168: the alarms at 0x16C (AddGuardSquadAlarm adds one once)
-    Alarm* alarms[4]; // 0x16C: the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
-    s32 queued;             // 0x17C: an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
-    s32 waitingStopGroupId; // 0x180: the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON
-    SoundLevelEntry* alertSoundLevel; // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]
-    s32 targetSeen;         // 0x188: whether a member sees the target (UpdateGuardSquad)
+    Vec4 lastSeenTargetPos; // where a member last saw the target (DoesAnyGuardSquadMemberSeeTarget)
+    s32 state;              // its GuardSquadState (ChooseGuardSquadState picks the next)
+    f32 stateSince;         // the game time it was set (SetGuardSquadState); never read
+    GuardGroup members;     // its guards (their squad is set to it)
+    GuardGroup searchSpots; // objects whose positions and headings are its search spots
+    s32 alarmCount;         // the alarms at 0x16C (AddGuardSquadAlarm adds one once)
+    Alarm* alarms[4]; // the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
+    s32 queued;             // an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
+    s32 waitingStopGroupId; // the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON
+    SoundLevelEntry* alertSoundLevel; // the sound level 0x6B pushed while alerted [inference: the alert music]
+    s32 targetSeen;         // whether a member sees the target (UpdateGuardSquad)
 };
 
 typedef char check_GuardGroup[sizeof(GuardGroup) == 0x88 ? 1 : -1];

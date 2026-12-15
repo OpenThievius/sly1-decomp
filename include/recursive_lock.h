@@ -9,9 +9,9 @@
 #include "common.h"
 
 struct RecursiveLock {
-    s32 count;              // 0x00: how many times the holder took it
-    s32 holder;             // 0x04: the holder's thread id, or RECURSIVE_LOCK_NO_HOLDER
-    s32 sema;               // 0x08: the semaphore a thread that is not the holder waits on
+    s32 count;              // how many times the holder took it
+    s32 holder;             // the holder's thread id, or RECURSIVE_LOCK_NO_HOLDER
+    s32 sema;               // the semaphore a thread that is not the holder waits on
 };
 
 typedef char check_RecursiveLock[sizeof(RecursiveLock) == 0xC ? 1 : -1];

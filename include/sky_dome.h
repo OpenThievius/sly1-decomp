@@ -15,8 +15,8 @@
 #include "placed_object.h"
 
 struct SkyDome : PlacedObject {
-    s32 followHeight;       // 0x2D0: nonzero takes the camera's height too (MoveObjectToCamera)
-    u8 reserved[0x2E0 - 0x2D4];
+    s32 followHeight;       // nonzero takes the camera's height too (MoveObjectToCamera)
+    u8 reserved[12];
 };
 
 typedef char check_SkyDome[sizeof(SkyDome) == 0x2E0 ? 1 : -1];

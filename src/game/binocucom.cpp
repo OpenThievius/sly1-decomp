@@ -101,10 +101,10 @@ struct AimRamp { f32 maxSpeed; f32 endSpeed; f32 rampTime; };
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
 // and its position.
 struct MarkerCandidate {
-    Collider* target;       // 0x00: a clue bottle or a breakable (GatherObjectsOfClass by the kind)
-    f32 distance;           // 0x04
-    f32 radius;             // 0x08
-    Vec4 position;          // 0x10
+    Collider* target;       // a clue bottle or a breakable (GatherObjectsOfClass by the kind)
+    f32 distance;
+    f32 radius;
+    Vec4 position;
 };
 
 extern const AimRamp g_binocucomAimActiveRamp;

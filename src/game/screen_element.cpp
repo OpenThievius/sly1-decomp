@@ -371,8 +371,8 @@ void SetScreenElementScale(ScreenElement* self, f32 scale)
 
 // The layout and, after it, the word its color is passed through.
 struct PalElementTextLayout {
-    TextBoxLayout box;          // 0x00
-    Rgba color;                 // 0x20
+    TextBoxLayout box;
+    Rgba color;
 };
 
 void DrawScreenElementText(ScreenElement* self)
@@ -1978,8 +1978,8 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 // passes it to the element's setText method.
 // The two buffers the text is built in.
 struct LevelEntryText {
-    u16 name[0x80];             // 0x00: the level's name, then the glyphs
-    char glyphs[0x40];          // 0x100: the goals' glyphs (FormatFlagGlyphs)
+    u16 name[0x80];             // the level's name, then the glyphs
+    char glyphs[0x40];          // the goals' glyphs (FormatFlagGlyphs)
 };
 
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)

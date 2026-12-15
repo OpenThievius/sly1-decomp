@@ -30,40 +30,40 @@ enum RatState {
 };
 
 struct Rat : Collider {
-    s32 state;              // 0x550: RatState; RAT_STATE_NONE at set-up (StartRat, the rat's start method)
-    f32 stateStartTime;     // 0x554: the clock when the state last changed (SetRatState)
-    f32 stateEndTime;       // 0x558: when the state next changes
-    f32 nextSoundTime;      // 0x55C: the clock of its next idle sound (about 3 seconds apart, NextRatSoundTime)
-    s32 frame;              // 0x560: the frame of the cycle it shows (ApplyRatTransform)
-    s32 wanderFrameCount;   // 0x564: how many of wanderFrames are filled (LoadRat, the rat's load method)
-    PlacedObject* wanderFrames[16]; // 0x568: the wandering cycle, its children of ids 0x269..0x278
-    s32 fleeFrameCount;     // 0x5A8: how many of fleeFrames are filled
-    PlacedObject* fleeFrames[16]; // 0x5AC: the fleeing cycle, ids 0x279..0x287
-    PlacedObject* idleObject; // 0x5EC: what it shows idle, the object of id 0x268 (g_ratLoadLinks)
-    f32 wanderFrameStep;    // 0x5F0: how far it moves wandering before the next frame
-    f32 fleeFrameStep;      // 0x5F4: the same fleeing
-    MemberObject* group;    // 0x5F8: the member object (class 0x77) or member group (class 0x78) under it, or 0
+    s32 state;              // RatState; RAT_STATE_NONE at set-up (StartRat, the rat's start method)
+    f32 stateStartTime;     // the clock when the state last changed (SetRatState)
+    f32 stateEndTime;       // when the state next changes
+    f32 nextSoundTime;      // the clock of its next idle sound (about 3 seconds apart, NextRatSoundTime)
+    s32 frame;              // the frame of the cycle it shows (ApplyRatTransform)
+    s32 wanderFrameCount;   // how many of wanderFrames are filled (LoadRat, the rat's load method)
+    PlacedObject* wanderFrames[16]; // the wandering cycle, its children of ids 0x269..0x278
+    s32 fleeFrameCount;     // how many of fleeFrames are filled
+    PlacedObject* fleeFrames[16]; // the fleeing cycle, ids 0x279..0x287
+    PlacedObject* idleObject; // what it shows idle, the object of id 0x268 (g_ratLoadLinks)
+    f32 wanderFrameStep;    // how far it moves wandering before the next frame
+    f32 fleeFrameStep;      // the same fleeing
+    MemberObject* group;    // the member object (class 0x77) or member group (class 0x78) under it, or 0
                             //        (FindOrBuildMemberGroup, the load method); HandleRatObjectEvent sends it a message
-    PlacedObject* companionObject; // 0x5FC: the object turned on and off with the rat
-    U64P ratLink;           // 0x600: its link in the world's list of rats (World::rats' link offset), next and
+    PlacedObject* companionObject; // the object turned on and off with the rat
+    U64P ratLink;           // its link in the world's list of rats (World::rats' link offset), next and
                             //        previous, which CopyRat keeps across the copy as one unaligned doubleword
-    f32 idleTimeMin;        // 0x608: 0.5 at set-up
-    f32 idleTimeMax;        // 0x60C: 1.0 at set-up
-    f32 wanderRadius;       // 0x610: the radius about initialPos it picks its wander point within
-    f32 wanderSpeed;        // 0x614: its speed wandering (UpdateRat)
-    f32 fleeSpeed;          // 0x618: its speed fleeing, less near the rat hole (g_ratApproachCurve)
-    f32 currentSpeed;       // 0x61C: the speed set each update, which its floor contacts drive it at (ResolveRatContact)
-    f32 upwardPush;         // 0x620: the upward speed of a hop when it is stuck
-    f32 neighborRadius;     // 0x624: how near another rat must be to flee with it; also how far a rat hole may be
-    u8 neighborRadiusPadding[0x630 - 0x628]; // to the 16-aligned heading
-    Vec4 heading;           // 0x630: the direction it heads in
-    Vec4 wanderPoint;       // 0x640: the point mode 1 picks, within wanderRadius of initialPos
-    Vec4 frameAdvancePos;   // 0x650: worldPos when the frame last advanced (the start method copies it first): once
+    f32 idleTimeMin;        // 0.5 at set-up
+    f32 idleTimeMax;        // 1.0 at set-up
+    f32 wanderRadius;       // the radius about initialPos it picks its wander point within
+    f32 wanderSpeed;        // its speed wandering (UpdateRat)
+    f32 fleeSpeed;          // its speed fleeing, less near the rat hole (g_ratApproachCurve)
+    f32 currentSpeed;       // the speed set each update, which its floor contacts drive it at (ResolveRatContact)
+    f32 upwardPush;         // the upward speed of a hop when it is stuck
+    f32 neighborRadius;     // how near another rat must be to flee with it; also how far a rat hole may be
+    u8 neighborRadiusPadding[8]; // to the 16-aligned heading
+    Vec4 heading;           // the direction it heads in
+    Vec4 wanderPoint;       // the point mode 1 picks, within wanderRadius of initialPos
+    Vec4 frameAdvancePos;   // worldPos when the frame last advanced (the start method copies it first): once
                             //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
-    RatHole* hole; // 0x660: the rat hole it flees to (ChooseRatHole), a class 0x7C object
-    s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
-    s32 coinDropKeepsCountdowns; // 0x668: set, its drop does not advance the assist controller's countdowns
-    u8 reserved[0x670 - 0x66C];
+    RatHole* hole; // the rat hole it flees to (ChooseRatHole), a class 0x7C object
+    s32 coinDropCount;      // the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
+    s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
+    u8 reserved[4];
 };
 
 typedef char check_Rat[sizeof(Rat) == 0x670 ? 1 : -1];

@@ -60,7 +60,7 @@
 // The 32-byte stack slot ChooseBombRoosterState builds its hit request in: a HitRequest, which
 // InitHitRequest fills, and 16 bytes past it.
 struct HitRequestBuffer : HitRequest {
-    u8 reserved[0x20 - 0x10];
+    u8 reserved[16];
 };
 
 // The helpers ComputeChickenHuntRates maps the count's fraction with (clamped by ClampHelper): a

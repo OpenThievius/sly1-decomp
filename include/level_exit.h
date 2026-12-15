@@ -29,30 +29,30 @@ enum LevelExitState {
 // 0x7D: its own fields are read in two places only, the child table and what LoadLevelExit
 // reads from the stream.
 struct LevelExit : PlacedObject {
-    s32 selected;           // 0x2D0: FindActiveLevelExit returns the first exit with it set
-    s32 requiresKey;        // 0x2D4: a bool property (class default 0, LoadLevelExit's property records); set: at start the exit's whole tree is taken out of its parent
+    s32 selected;           // FindActiveLevelExit returns the first exit with it set
+    s32 requiresKey;        // a bool property (class default 0, LoadLevelExit's property records); set: at start the exit's whole tree is taken out of its parent
                             // while the level's key (LEVEL_FLAG_KEY) is not found, and reaching it ends
                             // a best-time run (StartLevelExit, StartLevelExitFinish) [inference]
-    s32 exitsLevel;         // 0x2D8
-    s32 nearCheck;          // 0x2DC: tested before the player counts as near (UpdateLevelExit)
-    s32 finishesTimedRun;   // 0x2E0
-    s32 state;              // 0x2E4: LevelExitState, cleared by the load
-    f32 stateStartTime;     // 0x2E8
-    s32 meshPointCount;     // 0x2EC: the mesh tables ReadMeshTables reads: the points' count,
-    FaceTreePlane* meshPoints; // 0x2F0  the planes (ReadMeshTables), which no code reads but through the links,
-    s32 meshLinkCount;      // 0x2F4  and the links' count
-    FaceTreeNode* faceTree; // 0x2F8: and the links (the face tree UpdateLevelExit tests the player against)
-    IdentityKey* levelEntry; // 0x2FC: the key of the level it leads to (GetLevelIdByKey; read by ReadOptionalKeyRecord)
-    s32 defaultFadeValue;   // 0x300
-    s32 flagSource;         // 0x304: which entry word holds the flag
-    IdentityKey* flaggedLevelEntry; // 0x308: the level it leads to once the level's treasure key is found (ReadOptionalKeyRecord)
-    s32 flaggedFadeValue;   // 0x30C
-    s32 count;              // 0x310: how many children
-    BaseObject** items;     // 0x314: the children, each created by CreateTypedRecord
-    s32 exitFadeStyle;      // 0x318: the ScreenFadeStyle of the fade out of the level
-    f32 fadeTime;           // 0x31C
-    f32 nearWaitTime;       // 0x320: the time the player must have been in range of f2E8 (UpdateLevelExit)
-    f32 fadeDelay;          // 0x324
+    s32 exitsLevel;
+    s32 nearCheck;          // tested before the player counts as near (UpdateLevelExit)
+    s32 finishesTimedRun;
+    s32 state;              // LevelExitState, cleared by the load
+    f32 stateStartTime;
+    s32 meshPointCount;     // the mesh tables ReadMeshTables reads: the points' count,
+    FaceTreePlane* meshPoints; // the planes (ReadMeshTables), which no code reads but through the links,
+    s32 meshLinkCount;      // and the links' count
+    FaceTreeNode* faceTree; // and the links (the face tree UpdateLevelExit tests the player against)
+    IdentityKey* levelEntry; // the key of the level it leads to (GetLevelIdByKey; read by ReadOptionalKeyRecord)
+    s32 defaultFadeValue;
+    s32 flagSource;         // which entry word holds the flag
+    IdentityKey* flaggedLevelEntry; // the level it leads to once the level's treasure key is found (ReadOptionalKeyRecord)
+    s32 flaggedFadeValue;
+    s32 count;              // how many children
+    BaseObject** items;     // the children, each created by CreateTypedRecord
+    s32 exitFadeStyle;      // the ScreenFadeStyle of the fade out of the level
+    f32 fadeTime;
+    f32 nearWaitTime;       // the time the player must have been in range of f2E8 (UpdateLevelExit)
+    f32 fadeDelay;
 };
 
 typedef char check_LevelExit[sizeof(LevelExit) == 0x330 ? 1 : -1];

@@ -27,11 +27,11 @@ enum TextAlign {
 };
 
 struct TextBoxLayout {
-    f32 x, y;               // 0x00
-    f32 w, h;               // 0x08
-    Rgba color;             // 0x10
-    s32 horizontalAlign;    // 0x14: a TextAlign
-    s32 verticalAlign;      // 0x18: a TextAlign
+    f32 x, y;
+    f32 w, h;
+    Rgba color;
+    s32 horizontalAlign;    // a TextAlign
+    s32 verticalAlign;      // a TextAlign
 #ifdef VERSION_EU
     s32 verticalPlacement;  // PAL 0x1C: PAL's vertical alignment (SetTextLayoutVerticalPlacement); the two
                             // words before it hold PAL's line record and its horizontal alignment

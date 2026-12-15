@@ -12,18 +12,18 @@
 // An entry of a handler span table: the code range it covers, its handler, and the handler's
 // type function, which the matcher is given (0 for a cleanup).
 typedef struct HandlerSpan {
-    u32 lo;                 // 0x00
-    u32 hi;                 // 0x04
-    s32 value;              // 0x08
-    void* typeFn;           // 0x0C: the handler's type function, handed to the matcher as its type (a C++
+    u32 lo;
+    u32 hi;
+    s32 value;
+    void* typeFn;           // the handler's type function, handed to the matcher as its type (a C++
                             //       handler's: MatchPendingThrowType calls it for the type_info it takes); 0 for a
                             //       cleanup
 } HandlerSpan;
 
 typedef struct HandlerSpanTable {
-    u32 marker;             // 0x00: 0xFFFFFFFE, which tells a span table from a range table
-    s16 kind;               // 0x04: the exceptions its handlers take: 4 for the C++ runtime's own
-    HandlerSpan spans[1];   // 0x08
+    u32 marker;             // 0xFFFFFFFE, which tells a span table from a range table
+    s16 kind;               // the exceptions its handlers take: 4 for the C++ runtime's own
+    HandlerSpan spans[1];
 } HandlerSpanTable;
 
 #endif

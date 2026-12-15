@@ -30,27 +30,27 @@ struct Vu1LitVertex;    // a lit vertex in VU1 data memory (render_frame.cpp)
 // A light capture record: VU1 data memory addresses (from 0x1100C000) of the strip's lit vertices
 // and of a run of color quadwords, one a vertex, and the strip's cache.
 struct LightCaptureRecord {
-    Vu1LitVertex* begin;    // 0x00
-    Vu1LitVertex* end;      // 0x04
-    Quad16* run;            // 0x08: one quadword for each vertex
-    MeshRangeCache* out;    // 0x0C
+    Vu1LitVertex* begin;
+    Vu1LitVertex* end;
+    Quad16* run;            // one quadword for each vertex
+    MeshRangeCache* out;
 };
 
 struct RenderFrame {
-    u32 gsPacketSize;       // 0x00: the GS packet's quadwords (SubmitRenderFrame, CloseDrawBuffer)
-    u8* gsPacket;           // 0x04: the GS packet's buffer (GS_PACKET_BYTES), sent to the GIF after the VIF packet
-    u32 vifPacketSize;      // 0x08: the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
-    u8* vifPacket;          // 0x0C: the VIF packet's buffer (VIF_PACKET_BYTES), sent to VIF1 first
-    LightCaptureRecord* lightCaptures; // 0x10: the frame's light capture records
-    u8 reserved[4];         // 0x14
-    u32 uploadedFonts;      // 0x18: the mask bits of the fonts whose images the GS packet already
+    u32 gsPacketSize;       // the GS packet's quadwords (SubmitRenderFrame, CloseDrawBuffer)
+    u8* gsPacket;           // the GS packet's buffer (GS_PACKET_BYTES), sent to the GIF after the VIF packet
+    u32 vifPacketSize;      // the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
+    u8* vifPacket;          // the VIF packet's buffer (VIF_PACKET_BYTES), sent to VIF1 first
+    LightCaptureRecord* lightCaptures; // the frame's light capture records
+    u8 reserved[4];
+    u32 uploadedFonts;      // the mask bits of the fonts whose images the GS packet already
                             //       uploads (AddFontImagesToFrame); BeginRenderFrame clears it
-    s32 hasMaskedImages;    // 0x1C: set by the background group (PrepareBackgroundGroup): ActivateRenderFrame
+    s32 hasMaskedImages;    // set by the background group (PrepareBackgroundGroup): ActivateRenderFrame
                             //       then sends g_maskedImagesPacket on PATH3 while the VIF packet runs
-    ObjectList releasedObjects; // 0x20: InitRenderFrames, ReleaseFrameNodes
-    ObjectList detachedRecords; // 0x2C
-    ObjectList deferredReleases; // 0x38
-    s32 imageMask;          // 0x44: BeginRenderFrame, ActivateRenderFrame
+    ObjectList releasedObjects; // InitRenderFrames, ReleaseFrameNodes
+    ObjectList detachedRecords;
+    ObjectList deferredReleases;
+    s32 imageMask;          // BeginRenderFrame, ActivateRenderFrame
 };
 
 typedef char check_RenderFrame[sizeof(RenderFrame) == 0x48 ? 1 : -1];

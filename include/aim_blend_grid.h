@@ -39,20 +39,20 @@ typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, voi
 // FindCyclicRangeIndex searches.
 struct CyclicRanges {
     u8 reserved[0x04];
-    s32 rangeCount;         // 0x04
-    BlendKeyRange* ranges;  // 0x08
+    s32 rangeCount;
+    BlendKeyRange* ranges;
 };
 struct PoseSource {
     PoseSourceFn* vtbl;
-    u8 reserved[0x10 - 0x04];
-    CyclicRanges* ranges;   // 0x10: of a clip's mover (UpdateMuggshotBossState)
+    u8 reserved[12];
+    CyclicRanges* ranges;   // of a clip's mover (UpdateMuggshotBossState)
 };
 struct FlaggedSource { u8 pad[0x18]; s32 flag; }; // flag: BlendedRotationCurve::multiplyRotations (EvaluateBlendedRotationCurve reads it)
 struct BlendSourceEntry {
-    s32 key;                // 0x00: the object id FindEntryByObjectId matches
-    PoseSource* mover;      // 0x04
-    FlaggedSource* sub;     // 0x08
-    u8 reserved[0x1C - 0x0C];
+    s32 key;                // the object id FindEntryByObjectId matches
+    PoseSource* mover;
+    FlaggedSource* sub;
+    u8 reserved[16];
 };
 
 // Samples the chain of objects from o up to top (not included) at time t and scale: the n
@@ -67,45 +67,45 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
 #define AIM_BLEND_SLOT_COUNT 24
 
 struct GridBlendSlot {
-    f32 weight;                 // 0x00: the slot's blend weight
-    SlotObject* object;         // 0x04: the object named by the id
+    f32 weight;                 // the slot's blend weight
+    SlotObject* object;         // the object named by the id
     u8 reserved[4];
-    s32 id;                 // 0x0C: the id read from the stream
-    u8 keyRanges[0x10];     // 0x10: the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)
+    s32 id;                 // the id read from the stream
+    u8 keyRanges[0x10];     // the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)
 };
 
 struct AimBlendGrid : BaseObject {
-    s32 rootObjectId;       // 0x34: -1 at construction
-    s32 sampledObjectId;    // 0x38: -1 at construction
-    Collider* rootObject;   // 0x3C
-    PlacedObject* sampledObject; // 0x40
-    u8 reserved1[0x48 - 0x44];
-    s32 resolution;         // 0x48: grid size, read from the stream
-    u8 reserved2[0x50 - 0x4C];
-    s32 started;            // 0x50: 1 once StartAimBlendGrid has run; never read
-    f32 blendX;             // 0x54
-    f32 blendY;             // 0x58
-    f32 blendZ;             // 0x5C
-    f32 sampleTime;         // 0x60: the time StartAimBlendGrid sampled the blend at (ranges[1].start); never read
-    u8 reserved3[0x70 - 0x64];
-    Quad16 blendPoint;      // 0x70
-    s32 hasSecondVector;    // 0x80
-    f32 secondBlendX;       // 0x84
-    f32 secondBlendY;       // 0x88
-    f32 secondBlendZ;       // 0x8C
-    Quad16 originPoint;     // 0x90
-    CollisionMesh mesh;     // 0xA0: the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
-    GridRecord* pointRecords; // 0xC4: one per mesh point
-    s32 cellCount;          // 0xC8
-    u8* cells;              // 0xCC: cellCount records of 16 bytes
-    s32 nodeCount;          // 0xD0
-    s32 loadedNodeCount;    // 0xD4: nodeCount as loaded (LoadAimBlendGrid); never read
-    AimPlaneNode* nodes;    // 0xD8
-    AimPlaneEdge* leaves;   // 0xDC
-    f32 trailingValue;      // 0xE0: the stream's last float (LoadAimBlendGrid); never read
-    GridBlendSlot slots[24]; // 0xE4
-    BlendAnimation* blendAnimation; // 0x3E4
-    u8 reserved4[0x3F0 - 0x3E8];
+    s32 rootObjectId;       // -1 at construction
+    s32 sampledObjectId;    // -1 at construction
+    Collider* rootObject;
+    PlacedObject* sampledObject;
+    u8 reserved1[4];
+    s32 resolution;         // grid size, read from the stream
+    u8 reserved2[4];
+    s32 started;            // 1 once StartAimBlendGrid has run; never read
+    f32 blendX;
+    f32 blendY;
+    f32 blendZ;
+    f32 sampleTime;         // the time StartAimBlendGrid sampled the blend at (ranges[1].start); never read
+    u8 reserved3[12];
+    Quad16 blendPoint;
+    s32 hasSecondVector;
+    f32 secondBlendX;
+    f32 secondBlendY;
+    f32 secondBlendZ;
+    Quad16 originPoint;
+    CollisionMesh mesh;     // the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
+    GridRecord* pointRecords; // one per mesh point
+    s32 cellCount;
+    u8* cells;              // cellCount records of 16 bytes
+    s32 nodeCount;
+    s32 loadedNodeCount;    // nodeCount as loaded (LoadAimBlendGrid); never read
+    AimPlaneNode* nodes;
+    AimPlaneEdge* leaves;
+    f32 trailingValue;      // the stream's last float (LoadAimBlendGrid); never read
+    GridBlendSlot slots[24];
+    BlendAnimation* blendAnimation;
+    u8 reserved4[8];
 };
 
 typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];

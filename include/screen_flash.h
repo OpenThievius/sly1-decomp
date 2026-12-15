@@ -26,17 +26,17 @@ struct ScreenFlash;
 typedef void (*DrawHook)(ScreenFlash* self, void* camera, s32 transform);
 
 struct ScreenFlash {
-    DrawHook* methods;      // 0x00: its method table (RunWorldFrameLists calls slot DRAW_HOOK_SLOT to draw it)
-    u8 reserved[0x3C - 0x04];
-    Rgba startColor;       // 0x3C: UpdateScreenFlash
-    Rgba holdColor;        // 0x40
-    Rgba endColor;         // 0x44
-    f32 fadeInTime;         // 0x48: startColor to holdColor
-    f32 holdTime;           // 0x4C
-    f32 fadeOutTime;        // 0x50: holdColor to endColor
-    f32 startTime;          // 0x54: UpdateScreenFlash subtracts it from the clock; StartScreenFlash sets it
-    s32 mode;               // 0x58: 0 or 1; picks the request's mode (1 or 0x10)
-    s32 running;            // 0x5C: StartScreenFlash sets 1, UpdateScreenFlash clears it at the end
+    DrawHook* methods;      // its method table (RunWorldFrameLists calls slot DRAW_HOOK_SLOT to draw it)
+    u8 reserved[56];
+    Rgba startColor;       // UpdateScreenFlash
+    Rgba holdColor;
+    Rgba endColor;
+    f32 fadeInTime;         // startColor to holdColor
+    f32 holdTime;
+    f32 fadeOutTime;        // holdColor to endColor
+    f32 startTime;          // UpdateScreenFlash subtracts it from the clock; StartScreenFlash sets it
+    s32 mode;               // 0 or 1; picks the request's mode (1 or 0x10)
+    s32 running;            // StartScreenFlash sets 1, UpdateScreenFlash clears it at the end
 };
 
 #endif

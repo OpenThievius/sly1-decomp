@@ -19,10 +19,10 @@ struct LoadStream;  // the level stream an object is loaded from
 // A cell of ObjectGroup::cells (16 bytes from the front heap, linked at +8): the object it
 // stands for and the group's id; the object's alias (BaseObject::alias) points back at it.
 struct GroupCell {
-    PlacedObject* node;     // 0x00
-    s32 id;                 // 0x04: the group's id
-    GroupCell* next;        // 0x08: the list's link
-    GroupCell* prev;        // 0x0C
+    PlacedObject* node;
+    s32 id;                 // the group's id
+    GroupCell* next;        // the list's link
+    GroupCell* prev;
 };
 
 // Two words CopyObjectGroup keeps across the copy of the common fields.
@@ -34,9 +34,9 @@ struct ObjectGroupKeptWords {
 // 0x53: a list of cells that point at the loaded objects (LoadObjectGroup fills it; copying
 // (CopyObjectGroup) makes new cells that point at the copy's objects).
 struct ObjectGroup : PlacedObject {
-    ObjectList cells;          // 0x2D0: the cells (GroupCell), linked at GroupCell::next
-    ObjectGroupKeptWords kept; // 0x2DC: restored after the common copy
-    u8 reserved[0x2F0 - 0x2E4];
+    ObjectList cells;          // the cells (GroupCell), linked at GroupCell::next
+    ObjectGroupKeptWords kept; // restored after the common copy
+    u8 reserved[12];
 };
 
 typedef char check_ObjectGroup[sizeof(ObjectGroup) == 0x2F0 ? 1 : -1];

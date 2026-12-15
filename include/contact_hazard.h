@@ -26,26 +26,26 @@ struct ContactHazard;
 // RemoveTrackedNode removes one. The hit's callback, ReturnPlayerToTrackedNode, picks the best of
 // nodes.
 struct HazardReturnPoints {
-    ContactHazard* owner;  // 0x00: the object it is in
-    u32 hitKind;            // 0x04: the kind of hit it deals (HitKind: knockback at set-up, a pit or
+    ContactHazard* owner;  // the object it is in
+    u32 hitKind;            // the kind of hit it deals (HitKind: knockback at set-up, a pit or
                             // water in some owners): the player's immunity test, InitHitRequest
-    f32 unusedProperty;     // 0x08: 150.0 at set-up; a level and script property no code reads
-    s32 dropsPlayer;        // 0x0C: a bool property (levels, scripts): nonzero, the hit's callback
+    f32 unusedProperty;     // 150.0 at set-up; a level and script property no code reads
+    s32 dropsPlayer;        // a bool property (levels, scripts): nonzero, the hit's callback
                             // (ReturnPlayerToTrackedNode) sets the player down at the chosen node and he
                             // falls; zero, it tosses him there
-    s32 count;              // 0x10: the ids in keys
-    s32 keys[32];           // 0x14: ids of objects to put the player back at (AddTrackedKey)
-    u32 found;              // 0x94: the objects in nodes
-    BaseObject* nodes[32];  // 0x98: the return points
-    u8 reserved[8];         // 0x118: no reader
+    s32 count;              // the ids in keys
+    s32 keys[32];           // ids of objects to put the player back at (AddTrackedKey)
+    u32 found;              // the objects in nodes
+    BaseObject* nodes[32];  // the return points
+    u8 reserved[8];         // no reader
 };
 
 // A rat the contact hazard touches this frame, with the contact's point and normal
 // (CollectTouchingObjects).
 struct HeldContact {
-    Collider* obj;               // 0x00: the rat
-    Vec4 point;            // 0x10
-    Vec4 normal;           // 0x20
+    Collider* obj;               // the rat
+    Vec4 point;
+    Vec4 normal;
 };
 
 // 0x36: InitContactHazard makes it a hitting part (partMode = 1, which makes UpdatePlayer deal a
@@ -53,9 +53,9 @@ struct HeldContact {
 // (PrepareContactHazardHit) is the record's. Its update method (CollectTouchingObjects) holds up to
 // ten rats that touch it in `slots` and sends each an object event, which catches it.
 struct ContactHazard : Collider {
-    HazardReturnPoints rec; // 0x550: where the player is put back at after its hit
-    HeldContact slots[10];  // 0x670: the rats touching it this frame
-    s32 count;              // 0x850: the rats in slots
+    HazardReturnPoints rec; // where the player is put back at after its hit
+    HeldContact slots[10];  // the rats touching it this frame
+    s32 count;              // the rats in slots
 };
 
 // 0x37, the hazard zone: the same layout; it also sets bit 43 of the flags and puts linearAnchor

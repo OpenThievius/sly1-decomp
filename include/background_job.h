@@ -13,11 +13,11 @@
 struct MemoryCard;      // memory_card.h
 
 struct BackgroundJob {
-    s32 semaphore;          // 0x00: InitBackgroundJob stores the semaphore it creates, RunBackgroundJob waits on it
-    s32 thread;             // 0x04: InitBackgroundJob, RunBackgroundJob (-1 when no thread runs)
-    s32 (*job)(void* a);    // 0x08: RunBackgroundJob calls it
-    MemoryCard* arg;        // 0x0C: the job's argument (RunBackgroundJob passes it to the job): every job the game starts (StartBackgroundJob's callers in memory_card.cpp and pause_menu.cpp) is a memory card job given the MemoryCard
-    s32 result;             // 0x10: InitBackgroundJob, RunBackgroundJob, UpdatePauseMenu
+    s32 semaphore;          // InitBackgroundJob stores the semaphore it creates, RunBackgroundJob waits on it
+    s32 thread;             // InitBackgroundJob, RunBackgroundJob (-1 when no thread runs)
+    s32 (*job)(void* a);    // RunBackgroundJob calls it
+    MemoryCard* arg;        // the job's argument (RunBackgroundJob passes it to the job): every job the game starts (StartBackgroundJob's callers in memory_card.cpp and pause_menu.cpp) is a memory card job given the MemoryCard
+    s32 result;             // InitBackgroundJob, RunBackgroundJob, UpdatePauseMenu
 };
 
 typedef char check_BackgroundJob[sizeof(BackgroundJob) == 0x14 ? 1 : -1];

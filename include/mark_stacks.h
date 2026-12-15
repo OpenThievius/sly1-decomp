@@ -14,39 +14,39 @@ struct KeyedScriptValueList;    // script_value.h
 // 0x04, its chain of keyed values at 0x14), a keyed value (KeyedScriptValue: a key, a value at 0x04,
 // the next at 0x0C) or a value node (ScriptValueNode: a tag, a payload, the next node at 0x08).
 struct MarkEntry {
-    s32 tag;                // 0x00: a node's tag, a keyed value's key, a scope's parent count
-    MarkEntry* payload;     // 0x04: a node's payload, a keyed value's tag, a scope's first parent
-    MarkEntry* next;        // 0x08: a node's next, a keyed value's payload, a scope's second parent
-    MarkEntry* nextKeyed;   // 0x0C: a keyed value's next, a scope's third parent
-    MarkEntry* fourthParent; // 0x10: a scope's fourth parent, read by DrainMarkStacks's walk of the parents from payload
-    MarkEntry* keyedChain;  // 0x14: a scope's variables
+    s32 tag;                // a node's tag, a keyed value's key, a scope's parent count
+    MarkEntry* payload;     // a node's payload, a keyed value's tag, a scope's first parent
+    MarkEntry* next;        // a node's next, a keyed value's payload, a scope's second parent
+    MarkEntry* nextKeyed;   // a keyed value's next, a scope's third parent
+    MarkEntry* fourthParent; // a scope's fourth parent, read by DrainMarkStacks's walk of the parents from payload
+    MarkEntry* keyedChain;  // a scope's variables
 };
 
 // A tag 0x1F payload as the collector reads it: the function record EvalScriptLambda makes, with
 // its defining scope, its chain of parameter nodes, its parameter count, whether it takes the rest
 // of the arguments as a list, and its body.
 struct MarkRecord {
-    MarkEntry* scope;       // 0x00
-    MarkEntry* nodes;       // 0x04
-    s32 paramCount;         // 0x08
-    s32 takesRest;          // 0x0C
-    MarkEntry* body;        // 0x10
+    MarkEntry* scope;
+    MarkEntry* nodes;
+    s32 paramCount;
+    s32 takesRest;
+    MarkEntry* body;
 };
 
 // g_markStacks: the collector's roots and its three mark stacks. Each is a count followed by its
 // items; ResetMarkRoots clears the two root counts, CollectScriptPools the three stack counts.
 struct MarkStacks {
-    s32 rootCount;              // 0x0000: AddUniqueMarkRoot
-    MarkEntry* roots[0x140];    // 0x0004
-    s32 listCount;              // 0x0504: AddMarkRootList
-    KeyedScriptValueList* lists[0x80]; // 0x0508
-    s32 objectCount;            // 0x0708: PushMarkObject, PopMarkObject
-    MarkEntry* objects[0x200];  // 0x070C
-    s32 chainCount;             // 0x0F0C: PushMarkChain, PopMarkChain
-    MarkEntry* chains[0x100];   // 0x0F10
-    s32 recordCount;            // 0x1310: PushMarkRecord, PopMarkRecord
-    MarkRecord* records[0x400]; // 0x1314
-    u8 reserved[4];             // 0x2314: to the label's end
+    s32 rootCount;              // AddUniqueMarkRoot
+    MarkEntry* roots[0x140];
+    s32 listCount;              // AddMarkRootList
+    KeyedScriptValueList* lists[0x80];
+    s32 objectCount;            // PushMarkObject, PopMarkObject
+    MarkEntry* objects[0x200];
+    s32 chainCount;             // PushMarkChain, PopMarkChain
+    MarkEntry* chains[0x100];
+    s32 recordCount;            // PushMarkRecord, PopMarkRecord
+    MarkRecord* records[0x400];
+    u8 reserved[4];             // to the label's end
     MarkStacks();
     ~MarkStacks();
 };

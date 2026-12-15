@@ -9,10 +9,10 @@
 #include "common.h"
 
 struct WalkerTargetEntry {
-    s32 id;                 // 0x00
-    s32 key;                // 0x04: -1 matches any
-    s32 onState;            // 0x08: when the flag is set
-    s32 offState;           // 0x0C: otherwise
+    s32 id;
+    s32 key;                // -1 matches any
+    s32 onState;            // when the flag is set
+    s32 offState;           // otherwise
 };
 
 #endif

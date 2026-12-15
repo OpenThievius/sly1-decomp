@@ -18,13 +18,13 @@ struct BufferedStream;
 // 0x3A: its register method appends it to the list (AppendToList), its unregister method removes
 // it (RemoveFromList), its copy method keeps the link across the copy.
 struct Barrel : Collider {
-    s32 heldByPlayer;       // 0x550: 1 while the player holds it (SetBarrelHeldByPlayer); its step method (StepBarrel) steers it upright only while 0
-    f32 holdTime;           // 0x554: the clock when heldByPlayer last changed; never read
-    ObjectListLink listLink; // 0x558: the link in the list (SetListLinkOffset gets the offset)
-    f32 ringRadius;         // 0x560: the radius of the ring round it the player circles
+    s32 heldByPlayer;       // 1 while the player holds it (SetBarrelHeldByPlayer); its step method (StepBarrel) steers it upright only while 0
+    f32 holdTime;           // the clock when heldByPlayer last changed; never read
+    ObjectListLink listLink; // the link in the list (SetListLinkOffset gets the offset)
+    f32 ringRadius;         // the radius of the ring round it the player circles
                             // (ChooseNearbyPlayerTarget; FindRingPointTowardCollider stands 70 out)
-    s32 heldLimit;          // 0x564: how many darts it holds at most (a thrown one past it makes the earliest let go)
-    f32 maxHeightAbove;     // 0x568: how far the player may be above it for it to be a leap target, 300.0 at set-up (ControlPlayerInAir)
+    s32 heldLimit;          // how many darts it holds at most (a thrown one past it makes the earliest let go)
+    f32 maxHeightAbove;     // how far the player may be above it for it to be a leap target, 300.0 at set-up (ControlPlayerInAir)
 };
 
 typedef char check_Barrel[sizeof(Barrel) == 0x570 ? 1 : -1];

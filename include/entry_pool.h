@@ -30,19 +30,19 @@ enum PoolEntryState {
 // free or live list, and the state word the collector marks (MarkPoolEntryUsed) and the sweep tests
 // (ReleaseDeadPoolEntries).
 struct PoolEntryHeader {
-    PoolEntryHeader* next;  // 0x00: the next entry of the free or live list
-    s32 state;              // 0x04: its PoolEntryState: marked once reached, unmarked when cleared (ClearPoolLiveStates)
+    PoolEntryHeader* next;  // the next entry of the free or live list
+    s32 state;              // its PoolEntryState: marked once reached, unmarked when cleared (ClearPoolLiveStates)
 };
 
 struct EntryPool {
-    s32 stride;             // 0x00: size + 8 (InitEntryPool); GetPoolEntry multiplies by it
-    s32 count;              // 0x04: entries (InitEntryPool); never read
-    u8* mem;                // 0x08: InitEntryPool, GetPoolEntry
-    PoolEntryHeader* freeList; // 0x0C: the first free entry (InitEntryPool, ReleaseDeadPoolEntries)
-    PoolEntryHeader* liveHead; // 0x10: the first live entry (MarkPoolLiveEnd, ClearPoolLiveStates, ReleaseDeadPoolEntries)
-    PoolEntryHeader* liveMark; // 0x14: the end mark of the live list: MarkPoolLiveEnd sets it to the head, ReleaseDeadPoolEntries sweeps after it
-    PoolRemoveFn removeCallback; // 0x18: set by InitScriptValuePools; ReleaseDeadPoolEntries calls it on removal
-    s32 reserved;           // 0x1C: no reader
+    s32 stride;             // size + 8 (InitEntryPool); GetPoolEntry multiplies by it
+    s32 count;              // entries (InitEntryPool); never read
+    u8* mem;                // InitEntryPool, GetPoolEntry
+    PoolEntryHeader* freeList; // the first free entry (InitEntryPool, ReleaseDeadPoolEntries)
+    PoolEntryHeader* liveHead; // the first live entry (MarkPoolLiveEnd, ClearPoolLiveStates, ReleaseDeadPoolEntries)
+    PoolEntryHeader* liveMark; // the end mark of the live list: MarkPoolLiveEnd sets it to the head, ReleaseDeadPoolEntries sweeps after it
+    PoolRemoveFn removeCallback; // set by InitScriptValuePools; ReleaseDeadPoolEntries calls it on removal
+    s32 reserved;           // no reader
 
     EntryPool() { removeCallback = NULL; }
     ~EntryPool() {}

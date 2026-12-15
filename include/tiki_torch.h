@@ -11,12 +11,12 @@
 struct PointObject;
 
 struct TikiTorch : Collider {
-    s32 lit;                // 0x550: set when the skiff's flamethrower has lit it (ControlSwampSkiff);
+    s32 lit;                // set when the skiff's flamethrower has lit it (ControlSwampSkiff);
                             //       FindUnlitTorchAhead passes it over
-    PointObject* aimPoint;  // 0x554: linked (id 0x3E5): the point the flamethrower aims at, in its
+    PointObject* aimPoint;  // linked (id 0x3E5): the point the flamethrower aims at, in its
                             //       parent's frame (FindUnlitTorchAhead, ControlSwampSkiff)
-    BaseObject* flame;      // 0x558: linked (id 0x3E4): put into its parent's list (add-to-parent) when it is lit
-    RecordMember* flameMember; // 0x55C: linked (id 0x3E6): the flamethrower record's member while the skiff
+    BaseObject* flame;      // linked (id 0x3E4): put into its parent's list (add-to-parent) when it is lit
+    RecordMember* flameMember; // linked (id 0x3E6): the flamethrower record's member while the skiff
                             //       aims at it (ControlSwampSkiff)
 };
 

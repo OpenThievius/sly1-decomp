@@ -15,15 +15,15 @@
 struct ChestHuntManager;  // chest_hunt_manager.h
 
 struct SpawnPoint : Collider {
-    s32 state;      // 0x550: -1 at set-up (InitSpawnPoint)
-    f32 stateTime;  // 0x554: the time of the last state change (SetSpawnPointState); never read
-    ChestHuntManager* controller; // 0x558: the chest hunt manager that keeps it in its lists (ResolveChestHuntManagerLinks); no reader
-    StateGraph* stateGraph; // 0x55C: its animation state graph (link 0x2AF, the load method; the start method starts a walker on it)
-    StateWalker* stateWalker; // 0x560: that walker (CreateStateWalker); SetSpawnPointState moves it to each state's key (g_spawnPointStateKeys)
-    BaseObject* anchorChild; // 0x564: the first child of kind 0x7E (the start method)
+    s32 state;      // -1 at set-up (InitSpawnPoint)
+    f32 stateTime;  // the time of the last state change (SetSpawnPointState); never read
+    ChestHuntManager* controller; // the chest hunt manager that keeps it in its lists (ResolveChestHuntManagerLinks); no reader
+    StateGraph* stateGraph; // its animation state graph (link 0x2AF, the load method; the start method starts a walker on it)
+    StateWalker* stateWalker; // that walker (CreateStateWalker); SetSpawnPointState moves it to each state's key (g_spawnPointStateKeys)
+    BaseObject* anchorChild; // the first child of kind 0x7E (the start method)
     union {
-        UnalignedDword keptBytes; // 0x568: kept across the copy method (CopySpawnPoint)
-        SpawnPoint* listNext; // 0x568: the link in its owner's free and used lists: ChestHuntManager's freeTubes and usedTubes, or the swamp skiff's freeSpawnNodes and usedSpawnNodes
+        UnalignedDword keptBytes; // kept across the copy method (CopySpawnPoint)
+        SpawnPoint* listNext; // the link in its owner's free and used lists: ChestHuntManager's freeTubes and usedTubes, or the swamp skiff's freeSpawnNodes and usedSpawnNodes
     };
 };
 

@@ -11,10 +11,10 @@
 #include "placed_object.h"
 
 struct PlaneNode {
-    Vec4 normal;            // 0x00
-    f32 offset;             // 0x10
-    sptr below;             // 0x14: the child on the plane's near side
-    sptr above;             // 0x18
+    Vec4 normal;
+    f32 offset;
+    sptr below;             // the child on the plane's near side
+    sptr above;
 };
 
 #endif

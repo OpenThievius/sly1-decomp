@@ -16,12 +16,12 @@ class PacketWriter {
 public:
     PacketWriter();
 
-    u8* end;                // 0x00: end of the buffer (UsePacketBufferMemory sets begin and cur to its base)
-    u8* begin;              // 0x04: start of the buffer
-    s32* openHeader;        // 0x08: the open packet's header word (CloseDmaTag)
-    u8* cur;                // 0x0C: where the next word goes
-    s32 padsOnClose;        // 0x10: nonzero: closing pads `cur` to 16 bytes (CloseDmaTag)
-    s32 closesOwnPacket;    // 0x14: nonzero (a GIF writer): closing a DMA tag calls Close first
+    u8* end;                // end of the buffer (UsePacketBufferMemory sets begin and cur to its base)
+    u8* begin;              // start of the buffer
+    s32* openHeader;        // the open packet's header word (CloseDmaTag)
+    u8* cur;                // where the next word goes
+    s32 padsOnClose;        // nonzero: closing pads `cur` to 16 bytes (CloseDmaTag)
+    s32 closesOwnPacket;    // nonzero (a GIF writer): closing a DMA tag calls Close first
 
     // Ends the writer's own packet before its DMA tag is closed; endPacket marks it as the last.
     // The plain writer has none.
@@ -33,9 +33,9 @@ class GifWriter : public PacketWriter {
 public:
     GifWriter();
 
-    u32* openTag;           // 0x1C: the open GIF tag's first word (Close)
-    u32 registerCount;      // 0x20: the open tag's registers (Close's divisor)
-    u32 entryCount;         // 0x24: the entries written under it
+    u32* openTag;           // the open GIF tag's first word (Close)
+    u32 registerCount;      // the open tag's registers (Close's divisor)
+    u32 entryCount;         // the entries written under it
 
     // Closes the open GIF tag: its loop count, and with endPacket the end of the packet.
     void Close(s32 endPacket);
@@ -46,8 +46,8 @@ class VifWriter : public PacketWriter {
 public:
     VifWriter();
 
-    s32 mask;               // 0x1C: the mask WriteVifStmask set, which WriteVifUnpackHeader marks its unpacks with
-    u32 registerCount;      // 0x20: 0 here, 1 from SubmitDeferredRequests; nothing reads it
+    s32 mask;               // the mask WriteVifStmask set, which WriteVifUnpackHeader marks its unpacks with
+    u32 registerCount;      // 0 here, 1 from SubmitDeferredRequests; nothing reads it
 };
 
 typedef char check_GifWriter[sizeof(GifWriter) == 0x28 ? 1 : -1];

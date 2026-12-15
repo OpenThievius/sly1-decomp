@@ -23,9 +23,9 @@
 // An entry of one of the three sweep axes (SWEEP_AXIS_ENTRIES of them each in sweepAxes): a
 // body's start (0) or end (1) on the axis and the bound it reads.
 struct SweepEntry {
-    s32 end;                // 0x00
-    Collider* body;         // 0x04
-    f32* bound;             // 0x08
+    s32 end;
+    Collider* body;
+    f32* bound;
 };
 
 typedef char check_SweepEntry[sizeof(SweepEntry) == 12 ? 1 : -1];

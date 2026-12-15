@@ -62,11 +62,11 @@ enum MpegStartCode {
 // The color conversion's output in chunks of 0x3FF macroblocks, which ConvertLargePictureColors
 // starts and its DMA handler ContinueColorConversionOutput carries on.
 struct ColorOutputTransfer {
-    volatile s32 done;      // 0x00: the chunks done
-    s32 error;              // 0x04: set when the output channel was still busy after a chunk
-    s32 size;               // 0x08: the picture's macroblocks, then those of the last chunk
-    s32 addr;               // 0x0C: the next chunk's address
-    s32 total;              // 0x10: the chunks in all
+    volatile s32 done;      // the chunks done
+    s32 error;              // set when the output channel was still busy after a chunk
+    s32 size;               // the picture's macroblocks, then those of the last chunk
+    s32 addr;               // the next chunk's address
+    s32 total;              // the chunks in all
 };
 
 // What is left of the color conversion's input to send (ContinueColorConversionInput): its

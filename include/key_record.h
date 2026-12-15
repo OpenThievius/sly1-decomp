@@ -11,15 +11,15 @@
 #include "common.h"
 
 struct KeyRecord {
-    s32 maskedFirst;       // 0x00: the location's first word xor maskA (StartStreamVoice)
-    s32 maskedSecond;      // 0x04: its second word, the size, xor maskB; 0 names nothing
-    s32 idA;               // 0x08: with idB, what identifies the key (identity_key.h: w[2] ^ w[6];
+    s32 maskedFirst;       // the location's first word xor maskA (StartStreamVoice)
+    s32 maskedSecond;      // its second word, the size, xor maskB; 0 names nothing
+    s32 idA;               // with idB, what identifies the key (identity_key.h: w[2] ^ w[6];
                            // LoadLevelMusic compares two banks' idA ^ idB)
-    s32 noiseA;            // 0x0C: a random word between the masked ones; nothing reads it
-    s32 noiseB;            // 0x10: the same
-    s32 maskA;             // 0x14: StartStreamVoice
-    s32 idB;               // 0x18
-    s32 maskB;             // 0x1C: StartStreamVoice
+    s32 noiseA;            // a random word between the masked ones; nothing reads it
+    s32 noiseB;            // the same
+    s32 maskA;             // StartStreamVoice
+    s32 idB;
+    s32 maskB;             // StartStreamVoice
 };
 
 typedef char check_KeyRecord[sizeof(KeyRecord) == 0x20 ? 1 : -1];

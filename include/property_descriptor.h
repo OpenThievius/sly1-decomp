@@ -58,28 +58,28 @@ enum PropertyFlag {
 };
 
 struct PropertyDescriptor {
-    s32 type;               // 0x00: the kind of value (ApplyPropertyRecord switches on it)
-    u32 flags;              // 0x04: 0x800 a class default, read from value (ApplyObjectClassDefaults)
+    s32 type;               // the kind of value (ApplyPropertyRecord switches on it)
+    u32 flags;              // 0x800 a class default, read from value (ApplyObjectClassDefaults)
     union {
-        u8 value[4];        // 0x08: the default value, read by its bytes
-        s32 intValue;       // 0x08: as FillObjectPropertyTable stores an integer default
-        f32 floatValue;     // 0x08: and a float default
+        u8 value[4];        // the default value, read by its bytes
+        s32 intValue;       // as FillObjectPropertyTable stores an integer default
+        f32 floatValue;     // and a float default
     };
     union {
-        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args); // 0x0C: given the values read
-        sptr getter;        // 0x0C: when read (ReadPropertyValue): the field's offset (flags 2), the
+        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args); // given the values read
+        sptr getter;        // when read (ReadPropertyValue): the field's offset (flags 2), the
                             // getter's offset in the object's table, or (flags 4) the getter
     };
-    sptr method;            // 0x10: the function a callable reference calls (flags 1): ReadPropertyValue
+    sptr method;            // the function a callable reference calls (flags 1): ReadPropertyValue
                             // (ReadPropertyValue) keeps it with argCount and the object; the flag-1
                             // records FillObjectPropertyTable fills hold script functions here
     union {
-        s32 argCount;       // 0x14: how many values the setter takes
-        sptr putter;        // 0x14: when written (WritePropertyValue): the field's offset (flags 0x10),
+        s32 argCount;       // how many values the setter takes
+        sptr putter;        // when written (WritePropertyValue): the field's offset (flags 0x10),
                             // the setter's offset in the object's table, or (flags 0x20) the setter
     };
-    sptr offset;            // 0x18: of the field (or of the method slot) in the target
-    PropertyTarget target;  // 0x1C: the object holding the field, when set
+    sptr offset;            // of the field (or of the method slot) in the target
+    PropertyTarget target;  // the object holding the field, when set
 };
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];
@@ -94,14 +94,14 @@ typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -
 // classes neither of which descends from the other. A level's records name a descriptor by its
 // index in g_objectPropertyDescriptors instead (ReadPropertyRecords), not by id.
 struct PropertyEntry {
-    s32 id;                         // 0x00
-    PropertyDescriptor* prop;       // 0x04: in g_objectPropertyDescriptors
+    s32 id;
+    PropertyDescriptor* prop;       // in g_objectPropertyDescriptors
 };
 
 // A class's properties in the registry: how many, and the list.
 struct PropertyList {
-    s32 count;                      // 0x00
-    const PropertyEntry* entries;   // 0x04
+    s32 count;
+    const PropertyEntry* entries;
 };
 
 // The record after the lists: its middle word points at them; nothing reads the record.

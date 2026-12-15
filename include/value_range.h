@@ -11,8 +11,8 @@
 #include "common.h"
 
 struct ValueRange {
-    f32 lo;                 // 0x00
-    f32 hi;                 // 0x04
+    f32 lo;
+    f32 hi;
 
     f32 Clamp(f32 v)
     {

@@ -86,16 +86,16 @@ typedef struct DrawRegisterWrites {
 #define GS_CLEAR_REGISTER_COUNT 6
 
 typedef struct DisplayDoubleBuffer {
-    DisplayRegisterSet display[2];                              /* 0x000 */
-    GifTag drawTag0;                                            /* 0x050 */
+    DisplayRegisterSet display[2];
+    GifTag drawTag0;
     union {
         DrawRegisterWrites writes;
         GsBasePage fbp;                                         /* its FRAME's base page */
-    } draw0;                                                    /* 0x060 */
-    u64 clear0[GS_CLEAR_REGISTER_COUNT][2];                     /* 0x0E0 */
-    GifTag drawTag1;                                            /* 0x140 */
-    DrawRegisterWrites draw1;                                   /* 0x150 */
-    u64 clear1[GS_CLEAR_REGISTER_COUNT][2];                     /* 0x1D0 */
+    } draw0;
+    u64 clear0[GS_CLEAR_REGISTER_COUNT][2];
+    GifTag drawTag1;
+    DrawRegisterWrites draw1;
+    u64 clear1[GS_CLEAR_REGISTER_COUNT][2];
 } DisplayDoubleBuffer;
 typedef char check_DisplayRegisterSet[sizeof(DisplayRegisterSet) == 0x28 ? 1 : -1];
 typedef char check_DisplayDoubleBuffer[sizeof(DisplayDoubleBuffer) == 0x230 ? 1 : -1];

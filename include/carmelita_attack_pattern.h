@@ -24,20 +24,20 @@ enum EntryPickMode {
 // InitCarmelitaAttackPattern sets the firing settings; LoadEntryTable gathers the target points (the
 // class 0x73 objects under it, at most 0x10 of them) after the common load.
 struct CarmelitaAttackPattern : PlacedObject {
-    u8 entries[0x310 - 0x2D0]; // 0x2D0: up to sixteen pointers to its target points (class 0x73)
-    s32 entryCount;         // 0x310: how many were found (at most 0x10)
-    s32 pickMode;           // 0x314: an EntryPickMode: the target point nearest to the active collider, or a random one (ChooseAttackPatternTarget)
-    s32 followerMode;       // 0x318: 0, 1 or other: which clips Carmelita plays to fire (SetCarmelitaMode); also the
+    u8 entries[64]; // up to sixteen pointers to its target points (class 0x73)
+    s32 entryCount;         // how many were found (at most 0x10)
+    s32 pickMode;           // an EntryPickMode: the target point nearest to the active collider, or a random one (ChooseAttackPatternTarget)
+    s32 followerMode;       // 0, 1 or other: which clips Carmelita plays to fire (SetCarmelitaMode); also the
                             // launch pool's entry she fires (SetFollowedObject)
     // The firing settings Carmelita on its zone's perch reads (LaunchPoolItemAtTarget):
-    f32 launchInterval;     // 0x31C: 2.25, the delay after a launch before the next
-    f32 flightTime;         // 0x320: 2, how long a launched shot takes to reach its target
-    f32 speedChangeFraction; // 0x324: 0.8, the fraction of the flight over which a straight shot's (class 0x3D) speed changes
-    f32 endSpeedRatio;      // 0x328: 4, a straight shot's end speed over its initial speed
-    f32 launchAngle;        // 0x32C: 0.5, the angle of a ballistic launch (a shot of another class)
-    f32 launchSpeed;        // 0x330: 1000, the speed straight up (along Z) a homing shot (class 0x3E) is launched at
-    f32 dropSpeed;          // 0x334: 2000, the magnitude of the downward goal velocity a homing shot arrives with (SteeredShot::goalVelocity)
-    u8 reserved[0x340 - 0x338];
+    f32 launchInterval;     // 2.25, the delay after a launch before the next
+    f32 flightTime;         // 2, how long a launched shot takes to reach its target
+    f32 speedChangeFraction; // 0.8, the fraction of the flight over which a straight shot's (class 0x3D) speed changes
+    f32 endSpeedRatio;      // 4, a straight shot's end speed over its initial speed
+    f32 launchAngle;        // 0.5, the angle of a ballistic launch (a shot of another class)
+    f32 launchSpeed;        // 1000, the speed straight up (along Z) a homing shot (class 0x3E) is launched at
+    f32 dropSpeed;          // 2000, the magnitude of the downward goal velocity a homing shot arrives with (SteeredShot::goalVelocity)
+    u8 reserved[8];
 };
 
 typedef char check_CarmelitaAttackPattern[sizeof(CarmelitaAttackPattern) == 0x340 ? 1 : -1];

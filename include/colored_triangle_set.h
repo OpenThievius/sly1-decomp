@@ -41,18 +41,18 @@ struct TriangleColor : Rgba {
 
 // One list: its color (from FindAnimRecord, halved, or gray), the count and the triples.
 struct TriangleList {
-    TriangleColor col;      // 0x00
-    s32 count;              // 0x04
-    TriangleIndices* triangles; // 0x08
+    TriangleColor col;
+    s32 count;
+    TriangleIndices* triangles;
 };
 
 struct ColoredTriangleSet : BaseObject {
-    s32 pointCount;         // 0x34: the number of points
-    TrianglePoint* points;  // 0x38: the points
-    TrianglePoint boundsMin; // 0x40: the low corner, w 1.0 as each point's
-    TrianglePoint boundsMax; // 0x50: the high corner, w 1.0
-    f32 width;              // 0x60: boundsMax.x - boundsMin.x
-    TriangleList lists[5];  // 0x64
+    s32 pointCount;         // the number of points
+    TrianglePoint* points;  // the points
+    TrianglePoint boundsMin; // the low corner, w 1.0 as each point's
+    TrianglePoint boundsMax; // the high corner, w 1.0
+    f32 width;              // boundsMax.x - boundsMin.x
+    TriangleList lists[5];
 };
 
 typedef char check_ColoredTriangleSet[sizeof(ColoredTriangleSet) == 0xA0 ? 1 : -1];

@@ -25,14 +25,14 @@ enum ObjectEventFlag {
 };
 
 struct ObjectEvent {
-    PlacedObject* source;   // 0x00: the object it came from; HandleSignalRepeaterEvent compares it with the active switched collider
-    BaseObject* target;     // 0x04: the object it hit (an aim spot, a touched part); DeliverObjectEvent starts its walk there, or at its parent when its class lacks flag 1
-    f32 strength;           // 0x08: the sender's mass times a constant (ApplyPlayerAttackHits); HandleObjectEvent's impulse
-    s32 eventFlags;         // 0x0C: ObjectEventFlag bits
-    s32 attackMask;         // 0x10: the AttackKind: guards pick their hit clip by it, the bosses their hit animation
-    f32 sortKey;            // 0x14: the order ApplyPlayerAttackHits sends its events in (CompareKeysAscending)
-    Vec4 pos;              // 0x20: where it happened: classes 0x42 and 0x43 play their hit sound there; a guard's height is its z
-    Vec4 velocity;         // 0x30: the sender's velocity there (ComputeObjectMotionInFrame); it pushes along it (OBJECT_EVENT_FLAG_KNOCK); passed on in the kind-6 message
+    PlacedObject* source;   // the object it came from; HandleSignalRepeaterEvent compares it with the active switched collider
+    BaseObject* target;     // the object it hit (an aim spot, a touched part); DeliverObjectEvent starts its walk there, or at its parent when its class lacks flag 1
+    f32 strength;           // the sender's mass times a constant (ApplyPlayerAttackHits); HandleObjectEvent's impulse
+    s32 eventFlags;         // ObjectEventFlag bits
+    s32 attackMask;         // the AttackKind: guards pick their hit clip by it, the bosses their hit animation
+    f32 sortKey;            // the order ApplyPlayerAttackHits sends its events in (CompareKeysAscending)
+    Vec4 pos;              // where it happened: classes 0x42 and 0x43 play their hit sound there; a guard's height is its z
+    Vec4 velocity;         // the sender's velocity there (ComputeObjectMotionInFrame); it pushes along it (OBJECT_EVENT_FLAG_KNOCK); passed on in the kind-6 message
 
     // Zeroes the whole event. Through `this`, the frame address goes straight into the call's
     // argument register, so GCSE does not take it for an expression shared with the address

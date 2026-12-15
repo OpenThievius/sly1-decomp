@@ -84,18 +84,18 @@ struct ScriptValuePair { f32 v[2]; };
 struct ScriptValueTriple { f32 v[3]; };
 
 struct ScriptValue {
-    s32 tag;                    // 0x00: the constructor (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
+    s32 tag;                    // the constructor (-1), the setters, ReleaseScriptValuePayload, AddRefScriptValuePayload
     union {
-        s32 i;                  // 0x04: 0x14 0x1B 0x1D 0x21 (SetScriptValueInt, SetScriptValueBool, SetScriptValueBuiltin, SetScriptValueHostFunction)
-        f32 f;                  // 0x04: 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
-        f32* v;                 // 0x04: 0x16..0x1A, the pooled floats (SetScriptValueVector..SetScriptValueTriple, AreScriptValuesEqual)
-        void* p;                // 0x04: the word as an untyped pointer, the tag selecting its kind: 0x1C a symbol's key (SetScriptValueSymbol; the reader stores the stream's word);
+        s32 i;                  // 0x14 0x1B 0x1D 0x21 (SetScriptValueInt, SetScriptValueBool, SetScriptValueBuiltin, SetScriptValueHostFunction)
+        f32 f;                  // 0x15 (SetScriptValueFloat, ConvertScriptValueToFloat, AreScriptValuesEqual)
+        f32* v;                 // 0x16..0x1A, the pooled floats (SetScriptValueVector..SetScriptValueTriple, AreScriptValuesEqual)
+        void* p;                // the word as an untyped pointer, the tag selecting its kind: 0x1C a symbol's key (SetScriptValueSymbol; the reader stores the stream's word);
                                 //       0x20 an object of any kind (SetScriptValueObject: a class object, an animation player, a state walker, none of a common type);
                                 //       and every pooled payload where one function serves several tags (CloneScriptValue, ReleaseScriptValuePayload, AreScriptValuesEqual)
                                 //       or a built-in views a vector or matrix argument as the type its callee takes (Mat3, Mat4A, Quad16, Vec4)
-        ScriptValueNode* node;  // 0x04: 0x1E (SetScriptValueChain, CloneScriptValue)
-        ScriptFunctionRecord* rec; // 0x04: 0x1F (SetScriptValueFunction, CloneScriptValue)
-        ScriptHostCall* host;   // 0x04: 0x21, set as `i` by SetScriptValueHostFunction (EvalScriptCall, CompareScriptValues)
+        ScriptValueNode* node;  // 0x1E (SetScriptValueChain, CloneScriptValue)
+        ScriptFunctionRecord* rec; // 0x1F (SetScriptValueFunction, CloneScriptValue)
+        ScriptHostCall* host;   // 0x21, set as `i` by SetScriptValueHostFunction (EvalScriptCall, CompareScriptValues)
     };
 
     // The 16-byte vector a tag 0x16 or 0x18 value points to (FindScriptObjectsInBox).
@@ -113,8 +113,8 @@ typedef char check_ScriptValue[sizeof(ScriptValue) == 8 ? 1 : -1];
 // constructed), destroyed by DestroyScriptValueNode (the pool's callback), copied with its chain by
 // CopyScriptValueChain, read from a stream by ReadScriptValueChain. A tag 0x1E value points to the first.
 struct ScriptValueNode {
-    ScriptValue value;              // 0x00: the element
-    ScriptValueNode* next;          // 0x08: CopyScriptValueChain, ReadScriptValueChain
+    ScriptValue value;              // the element
+    ScriptValueNode* next;          // CopyScriptValueChain, ReadScriptValueChain
 
     ScriptValueNode() { value.tag = SCRIPT_TAG_UNSET; }
 };
@@ -125,9 +125,9 @@ typedef char check_ScriptValueNode[sizeof(ScriptValueNode) == 0xC ? 1 : -1];
 // constructed) and destroyed by DestroyKeyedValue (the pool's callback); CopyKeyedValueChain copies a list
 // of them, AddKeyedValue pushes one, UpdateKeyedValue and FindKeyedValue find one by key.
 struct KeyedScriptValue {
-    s32 key;                    // 0x00: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
-    ScriptValue value;          // 0x04: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
-    KeyedScriptValue* next;     // 0x0C: AddKeyedValue, UpdateKeyedValue, FindKeyedValue
+    s32 key;                    // AddKeyedValue, UpdateKeyedValue, FindKeyedValue
+    ScriptValue value;          // AddKeyedValue, UpdateKeyedValue, FindKeyedValue
+    KeyedScriptValue* next;     // AddKeyedValue, UpdateKeyedValue, FindKeyedValue
 
     KeyedScriptValue() { value.tag = SCRIPT_TAG_UNSET; }
 };
@@ -137,7 +137,7 @@ typedef char check_KeyedScriptValue[sizeof(KeyedScriptValue) == 0x10 ? 1 : -1];
 // A list of KeyedScriptValue: four bytes, made by NewKeyedList (AllocateZeroedFrontMemory(4), cleared), copied
 // by CopyKeyedList; AddKeyedValue pushes at the head.
 struct KeyedScriptValueList {
-    KeyedScriptValue* head;           // 0x00: AddKeyedValue, UpdateKeyedValue, FindKeyedValue, CopyKeyedList
+    KeyedScriptValue* head;           // AddKeyedValue, UpdateKeyedValue, FindKeyedValue, CopyKeyedList
 };
 
 typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : -1];
@@ -146,12 +146,12 @@ typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : 
 // (cleared) and filled by EvalScriptLambda, copied by CopyScriptFunctionRecord (its first word given, or kept when 0).
 // EvalScriptCall and RunScriptEventHandler run it; CompareScriptValues compares paramCount, takesRest, scope and body.
 struct ScriptFunctionRecord {
-    s32 scope;                     // 0x00: the scope it was defined in (EvalScriptLambda)
-    s32 params;                    // 0x04: the chain of its parameter nodes, symbols (tag 0x1C) whose word is the
+    s32 scope;                     // the scope it was defined in (EvalScriptLambda)
+    s32 params;                    // the chain of its parameter nodes, symbols (tag 0x1C) whose word is the
                                    //       parameter's key; RunScriptEventHandler binds the first to the object
-    s32 paramCount;                // 0x08: how many parameters
-    s32 takesRest;                 // 0x0C: 1 when a tag-0x13 marker makes it take the rest of the arguments
-    s32 body;                      // 0x10: its body (EvalScriptBody)
+    s32 paramCount;                // how many parameters
+    s32 takesRest;                 // 1 when a tag-0x13 marker makes it take the rest of the arguments
+    s32 body;                      // its body (EvalScriptBody)
 };
 
 typedef char check_ScriptFunctionRecord[sizeof(ScriptFunctionRecord) == 0x14 ? 1 : -1];

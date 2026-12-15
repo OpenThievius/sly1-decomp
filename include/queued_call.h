@@ -17,18 +17,18 @@ struct ScriptValueNode; // script_value.h
 
 struct QueuedCall {
     union {
-        void* code;         // 0x00: the function, untyped, as AppendQueuedCall stores it and AppendQueuedCallOnce, RemoveQueuedCalls compare it (the queued functions' own types differ)
-        void (*fn)(void* arg, s32 b, s32 c); // 0x00: RunQueuedCalls calls it with arg, secondArg, thirdArg; CollectScriptPools compares it
-        void (*notify)(void* arg, s32 kind, void* payload); // 0x00: an animation player's callbacks, told a message and its object (NotifyAnimationPlayerCallbacks)
+        void* code;         // the function, untyped, as AppendQueuedCall stores it and AppendQueuedCallOnce, RemoveQueuedCalls compare it (the queued functions' own types differ)
+        void (*fn)(void* arg, s32 b, s32 c); // RunQueuedCalls calls it with arg, secondArg, thirdArg; CollectScriptPools compares it
+        void (*notify)(void* arg, s32 kind, void* payload); // an animation player's callbacks, told a message and its object (NotifyAnimationPlayerCallbacks)
     };
-    void* arg;              // 0x04: the call's first argument, of the kind its function takes: for most queued calls the object their function runs on (RunScriptEventHandler's object, among others); for an animation player's or state walker's callbacks, the listener
-    s32 secondArg;          // 0x08: the call's second argument (RunQueuedCalls); SuppressScriptEvent and RemoveQueuedCalls match by it
+    void* arg;              // the call's first argument, of the kind its function takes: for most queued calls the object their function runs on (RunScriptEventHandler's object, among others); for an animation player's or state walker's callbacks, the listener
+    s32 secondArg;          // the call's second argument (RunQueuedCalls); SuppressScriptEvent and RemoveQueuedCalls match by it
     union {
-        s32 thirdArg;       // 0x0C: the call's third argument (RunQueuedCalls)
-        ScriptValueNode* eventArg; // 0x0C: thirdArg as a pointer: the argument list (TriggerScriptEvent's BuildScriptListFromValues)
+        s32 thirdArg;       // the call's third argument (RunQueuedCalls)
+        ScriptValueNode* eventArg; // thirdArg as a pointer: the argument list (TriggerScriptEvent's BuildScriptListFromValues)
                             // of a queued RunScriptEventHandler call (SuppressScriptEvent compares its first value, CollectScriptPools marks it)
     };
-    QueuedCall* next;          // 0x10
+    QueuedCall* next;
 };
 
 typedef char check_QueuedCall[sizeof(QueuedCall) == 0x14 ? 1 : -1];

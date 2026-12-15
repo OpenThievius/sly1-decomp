@@ -33,7 +33,7 @@ struct TlbSetup {
     TlbEntry* kernel;
     TlbEntry* defaults;
     TlbEntry* extended;
-    void* destructorFunctions; // 0x1C: the address of the destructor list's first function (g_destructorFunctions); nothing reads it
+    void* destructorFunctions; // the address of the destructor list's first function (g_destructorFunctions); nothing reads it
 };
 
 extern TlbSetup g_tlbSetup;

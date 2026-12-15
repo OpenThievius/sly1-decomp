@@ -69,7 +69,7 @@ struct CommandChannel {
     HandlerSlot* user;
     s32 userCount;
     s32* words;
-    s32 reserved[2];      // 0x20: never written or read
+    s32 reserved[2];      // never written or read
 };
 
 // The request InitCommandChannel sends the IOP: the header and the receive buffer's address.

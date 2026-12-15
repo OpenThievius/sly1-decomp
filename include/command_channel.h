@@ -13,18 +13,18 @@
 // sent with it above, the data's IOP address, the command, and a word the sender sets
 // (InitCommandChannel's request clears it, InitRemoteCalls' announcement sets it to 1).
 typedef struct CommandPacketHeader {
-    s32 sizeCount;  // 0x00
-    s32 addr;       // 0x04
-    s32 cmd;        // 0x08
-    s32 option;     // 0x0C: a value the sender sets
+    s32 sizeCount;
+    s32 addr;
+    s32 cmd;
+    s32 option;     // a value the sender sets
 } CommandPacketHeader;
 
 // A packet of one of the channel's own commands: the header, then an index and a value
 // (StoreChannelWord, StoreIopChannelAddress).
 typedef struct CommandPacket {
-    CommandPacketHeader header;     // 0x00
-    s32 index;                      // 0x10
-    s32 value;                      // 0x14
+    CommandPacketHeader header;
+    s32 index;
+    s32 value;
 } CommandPacket;
 
 // What runs a command when its packet arrives: the packet and the argument installed with the

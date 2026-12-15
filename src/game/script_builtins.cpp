@@ -54,7 +54,7 @@ typedef f32 (*ScriptMathFn)(f32 x);
 // copy-constructed with CopyBytes and assigned member by member. SampleScriptAnimation's position
 // and extra samples are rows too.
 struct __attribute__((aligned(16))) ScriptVectorRow {
-    f32 v[4];               // 0x00
+    f32 v[4];
 };
 
 // ScheduleScriptCall's record in g_scriptBuiltins, whose count it reads.
@@ -366,7 +366,7 @@ extern "C" void CopyBytes(void* dst, const void* src, s32 n);
 // The 0x40-byte block of tag 0x17 as a value: four rows, copy-constructed with CopyBytes and
 // assigned member by member.
 struct ScriptMatrixPayload {
-    ScriptVectorRow row[4];      // 0x00
+    ScriptVectorRow row[4];
     ScriptMatrixPayload() {}
     ScriptMatrixPayload(const ScriptMatrixPayload& o) { CopyBytes(this, &o, sizeof(*this)); }
 };

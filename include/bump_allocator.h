@@ -11,9 +11,9 @@
 #include "common.h"
 
 struct BumpAllocator {
-    s32 start;              // 0x00: the first argument
-    s32 next;               // 0x04: the cursor; AllocateBump advances it, PlaceMaskedImages rounds it
-    s32 limit;              // 0x08: the second argument; stored, no code reads it
+    s32 start;              // the first argument
+    s32 next;               // the cursor; AllocateBump advances it, PlaceMaskedImages rounds it
+    s32 limit;              // the second argument; stored, no code reads it
 };
 
 #endif

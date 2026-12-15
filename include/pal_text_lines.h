@@ -17,11 +17,11 @@ struct PalTextLine {
 // The line breaks of a laid-out text (BreakTextIntoLines, fills it from a reader
 // and a width limit; PAL's text layout takes it in its word at 0x14, text_box_layout.h).
 struct PalTextLines {
-    f32 limit;                  // 0x00: the width limit it was laid out to, 0 for none (BreakTextIntoLines); never read
-    f32 width;                  // 0x04: the widest line's width
-    f32 height;                 // 0x08: the lines' height
-    s32 count;                  // 0x0C: lines laid out
-    PalTextLine lines[32];      // 0x10
+    f32 limit;                  // the width limit it was laid out to, 0 for none (BreakTextIntoLines); never read
+    f32 width;                  // the widest line's width
+    f32 height;                 // the lines' height
+    s32 count;                  // lines laid out
+    PalTextLine lines[32];
 };
 
 typedef char check_PalTextLines[sizeof(PalTextLines) == 0x110 ? 1 : -1];   // the element's text record ends at 0x518

@@ -17,17 +17,17 @@ struct PatrolStopGroup; // patrol_stop.h
 // InitPatrolStop sets state and groupId to -1 (none); HandlePatrolStopNotification resets the
 // object when a player of its animation reaches its end.
 struct PatrolStop : PlacedObject {
-    s32 state;              // 0x2D0: -1 for none
-    f32 stateTime;          // 0x2D4: the game time its state last changed
-    f32 stateDuration;      // 0x2D8: how long state 2 lasts (UpdatePatrolStopGroup)
-    Animation* animation;   // 0x2DC: the object with id 0x2EB, found at start (g_patrolStopLinks);
+    s32 state;              // -1 for none
+    f32 stateTime;          // the game time its state last changed
+    f32 stateDuration;      // how long state 2 lasts (UpdatePatrolStopGroup)
+    Animation* animation;   // the object with id 0x2EB, found at start (g_patrolStopLinks);
                             // an agent plays it (PlayAgentPatrolStopAnimation); an ON item with one does not
                             // time out (UpdatePatrolStopGroup)
-    s32 groupId;            // 0x2E0: -1 for none
-    s32 targetCount;        // 0x2E4
-    WalkerTargetEntry targets[4]; // 0x2E8: the keyed walker targets
-    PatrolStopGroup* group; // 0x328: the record of the ones sharing groupId (GroupGuardSquadPatrolStops), whose timeouts an agent schedules
-    u8 reserved[0x330 - 0x32C];
+    s32 groupId;            // -1 for none
+    s32 targetCount;
+    WalkerTargetEntry targets[4]; // the keyed walker targets
+    PatrolStopGroup* group; // the record of the ones sharing groupId (GroupGuardSquadPatrolStops), whose timeouts an agent schedules
+    u8 reserved[4];
 };
 
 typedef char check_PatrolStop[sizeof(PatrolStop) == 0x330 ? 1 : -1];
@@ -38,11 +38,11 @@ struct GuardSquad;          // include/guard_squad.h
 // makes it, AddPatrolStopToGroup and RemovePatrolStopFromGroup keep its objects, QueuePatrolStopGroupUpdate
 // queues UpdatePatrolStopGroup on it.
 struct PatrolStopGroup {
-    void** methods;         // 0x00: g_patrolStopGroupMethods, a table of six zero words (CreatePatrolStopGroup); no code reads the field or the table
-    s32 count;              // 0x04
-    PatrolStop* items[8]; // 0x08
-    s32 scheduled;          // 0x28: UpdatePatrolStopGroup is queued
-    GuardSquad* owner;      // 0x2C: the keeper that made it (GroupGuardSquadPatrolStops)
+    void** methods;         // g_patrolStopGroupMethods, a table of six zero words (CreatePatrolStopGroup); no code reads the field or the table
+    s32 count;
+    PatrolStop* items[8];
+    s32 scheduled;          // UpdatePatrolStopGroup is queued
+    GuardSquad* owner;      // the keeper that made it (GroupGuardSquadPatrolStops)
 };
 
 typedef char check_PatrolStopGroup[sizeof(PatrolStopGroup) == 0x30 ? 1 : -1];

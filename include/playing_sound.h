@@ -12,34 +12,34 @@
 // World::soundRecords. AllocateSoundRecord takes one, InitSoundRecord fills it, StartSoundRecordVoice starts its
 // voice, UpdateSoundEmitters updates each one every frame and FreeSoundRecord gives it back.
 struct PlayingSound {
-    s32 entry;              // 0x00: its row of g_soundEntries, -2 for the stream voice
-    s32 serial;             // 0x04: g_nextSoundRecordId when filled, checked by MarkSoundRecordFinished
-    s32 bank;               // 0x08: the bank handle its voice starts from (StartSoundRecordVoice)
-    PlayingSound** owner;   // 0x0C: the caller's pointer to it, cleared when it ends
-    f32 startTime;          // 0x10: g_gameTime when its voice started; never read
-    f32 baseVolume;         // 0x14: the volume before distance; SetSoundRecordVolume rescales by it
-    s32 voice;              // 0x18: the IOP voice handle, 0 while silent
+    s32 entry;              // its row of g_soundEntries, -2 for the stream voice
+    s32 serial;             // g_nextSoundRecordId when filled, checked by MarkSoundRecordFinished
+    s32 bank;               // the bank handle its voice starts from (StartSoundRecordVoice)
+    PlayingSound** owner;   // the caller's pointer to it, cleared when it ends
+    f32 startTime;          // g_gameTime when its voice started; never read
+    f32 baseVolume;         // the volume before distance; SetSoundRecordVolume rescales by it
+    s32 voice;              // the IOP voice handle, 0 while silent
     u8 voicePadding[4]; // to the 16-aligned position
-    Quad16 position;        // 0x20: where it plays when it follows no object
-    BaseObject* object;     // 0x30: the object it follows (its position at 0x140)
-    f32 farRange;           // 0x34: beyond it the sound is silenced or ended (UpdateSoundEmitters)
-    f32 nearRange;          // 0x38
-    s32 keepWhenFar;        // 0x3C: silenced instead of ended out of range
-    s32 silent;             // 0x40: no voice is playing
-    s32 positional;         // 0x44: volume and pan follow the listener
-    s32 finished;           // 0x48: its voice has ended (MarkSoundRecordFinished sets it)
-    u8 pollTick;            // 0x4C: frames to the next end-of-voice query, modulo 4
-    f32 volume;             // 0x50
-    f32 pan;                // 0x54
-    f32 pitch;              // 0x58: in octaves, 1524 units each (SetSoundRecordPitch)
-    f32 dopplerScale;       // 0x5C: how strongly the object's motion shifts the sound's pitch
-    s32 pitchOffset;        // 0x60: added to the pitch (SetSoundRecordPitch)
-    U64P link;              // 0x64: kept when InitSoundRecord clears the record
-    s32 pitchBaseValid;     // 0x6C
-    s32 pitchBase;          // 0x70: the entry's pitch from GetSoundPitchBase, cached
-    f32 nextTime;           // 0x74: when an ambient repeat plays next
-    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } interval; // 0x78: the ambient repeat interval, < 0 for none
-    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } ambientDistance; // 0x80: the low and high distance from the listener
+    Quad16 position;        // where it plays when it follows no object
+    BaseObject* object;     // the object it follows (its position at 0x140)
+    f32 farRange;           // beyond it the sound is silenced or ended (UpdateSoundEmitters)
+    f32 nearRange;
+    s32 keepWhenFar;        // silenced instead of ended out of range
+    s32 silent;             // no voice is playing
+    s32 positional;         // volume and pan follow the listener
+    s32 finished;           // its voice has ended (MarkSoundRecordFinished sets it)
+    u8 pollTick;            // frames to the next end-of-voice query, modulo 4
+    f32 volume;
+    f32 pan;
+    f32 pitch;              // in octaves, 1524 units each (SetSoundRecordPitch)
+    f32 dopplerScale;       // how strongly the object's motion shifts the sound's pitch
+    s32 pitchOffset;        // added to the pitch (SetSoundRecordPitch)
+    U64P link;              // kept when InitSoundRecord clears the record
+    s32 pitchBaseValid;
+    s32 pitchBase;          // the entry's pitch from GetSoundPitchBase, cached
+    f32 nextTime;           // when an ambient repeat plays next
+    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } interval; // the ambient repeat interval, < 0 for none
+    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } ambientDistance; // the low and high distance from the listener
                             // a repeat without an object is placed at (ScheduleAmbientSoundRecord)
     u8 reserved[8];
     s32 Clamp(s32 v, s32 lo, s32 hi)

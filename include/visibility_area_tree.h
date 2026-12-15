@@ -20,10 +20,10 @@ struct PlaneNode;       // plane_node.h
 // 0x86: registers itself as its world's tree (InitVisibilityAreaTree) and loads the plane tree and
 // the area table (LoadVisibilityAreaTree).
 struct VisibilityAreaTree : BaseObject {
-    s32 itemCount;          // 0x34: the number of plane nodes ReadPlaneTree read
-    PlaneNode* root;        // 0x38: the plane tree's nodes, the first its root (ReadPlaneTree); QueryVisibilityTreeMask and LookupVisibilityTreeLeaf walk it from there
-    s32 valueCount;         // 0x3C: the number of entries in the area table, one for each area bit
-    s32* values;            // 0x40: the area table, one mask for each area bit: ExpandMaskThroughTable ANDs together
+    s32 itemCount;          // the number of plane nodes ReadPlaneTree read
+    PlaneNode* root;        // the plane tree's nodes, the first its root (ReadPlaneTree); QueryVisibilityTreeMask and LookupVisibilityTreeLeaf walk it from there
+    s32 valueCount;         // the number of entries in the area table, one for each area bit
+    s32* values;            // the area table, one mask for each area bit: ExpandMaskThroughTable ANDs together
                             // those of a leaf's bits and adds the result to the leaf's mask
 };
 

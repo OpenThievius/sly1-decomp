@@ -20,8 +20,8 @@
 
 struct IdentityKey {
     union {
-        u32 words[8];           // 0x00: PlayMovie, g_levelInfos's entries (u32)
-        s32 signedWords[8];     // 0x00: StartFadeSkip, FindLevelInfoByKey, FindLevelInfoByAnyKey (s32 words 2 and 6), ConfirmHideoutChoice (1 and 7)
+        u32 words[8];           // PlayMovie, g_levelInfos's entries (u32)
+        s32 signedWords[8];     // StartFadeSkip, FindLevelInfoByKey, FindLevelInfoByAnyKey (s32 words 2 and 6), ConfirmHideoutChoice (1 and 7)
     };
 };
 

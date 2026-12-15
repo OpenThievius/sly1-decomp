@@ -11,14 +11,14 @@
 // the next byte to load, how many bits of the window are loaded, the count of bits consumed, and
 // the ring buffer (its start, end and size).
 struct BitReader {
-    u64 window;             // 0x00
-    u32 origin;             // 0x08
-    u32 next;               // 0x0C
-    u32 loaded;             // 0x10
-    u64 consumed;           // 0x18
-    u32 bufStart;           // 0x20
-    u32 bufEnd;             // 0x24
-    u32 bufSize;            // 0x28
+    u64 window;
+    u32 origin;
+    u32 next;
+    u32 loaded;
+    u64 consumed;
+    u32 bufStart;
+    u32 bufEnd;
+    u32 bufSize;
 };
 
 typedef char check_BitReader[sizeof(BitReader) == 0x30 ? 1 : -1];
