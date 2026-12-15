@@ -132,7 +132,7 @@ void StepPlayerHurt(Player* self)
     case PLAYER_SUBSTATE_KNOCKED_DOWN:
         break;
     }
-    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
 }
 
 // Per-frame update of the hurt sub-states: knocked back, the player turns away from his motion

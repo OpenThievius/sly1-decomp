@@ -39,7 +39,7 @@ s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 searchParents, ScriptV
 ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents);
 void CopyScriptScope(ScriptScope* src, ScriptScope* dst);
 ScriptScope* NewScriptScope(void);
-void ReleaseScriptScope(void);
+void ReleaseScriptScope(ScriptScope* scope);
 void ResetMarkRoots(MarkStacks* self);
 void ShutDownMarkRoots(MarkStacks* self);
 void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);

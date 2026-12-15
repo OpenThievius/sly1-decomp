@@ -53,7 +53,6 @@ struct LevelExit : PlacedObject {
     f32 fadeTime;           // 0x31C
     f32 nearWaitTime;       // 0x320: the time the player must have been in range of f2E8 (UpdateLevelExit)
     f32 fadeDelay;          // 0x324
-    u8 pad328[0x330 - 0x328];
 };
 
 typedef char check_LevelExit[sizeof(LevelExit) == 0x330 ? 1 : -1];

@@ -44,7 +44,7 @@ struct CardFileInfo {
     union {
         s32 flags;          // 0x48: the attributes, rearranged
         struct {
-            u8 pad48[2];
+            u8 flagsLow[2]; // 0x48: the bytes of flags the attribute bits are in
             u8 createdMonth; // 0x4A
             u8 createdDay;  // 0x4B
         };
@@ -53,7 +53,7 @@ struct CardFileInfo {
     u8 createdHour;
     u8 createdMinute;
     u8 createdSecond;
-    u8 pad3[1];
+    u8 reserved;
     u8 modifiedMonth;
     u8 modifiedDay;
     u16 modifiedYear;
@@ -75,7 +75,7 @@ struct CardSlot {
 typedef char check_CardSlot[sizeof(CardSlot) == 0x1A5C ? 1 : -1];
 
 struct MemoryCard {
-    u8 pad00[0x04];         // 0x00: no code reads or writes it (InitMemoryCard's clear zeroes it)
+    u8 reserved[4];         // 0x00: no code reads or writes it (InitMemoryCard's clear zeroes it)
     s32 port;               // 0x04: the card's port, the first argument of every card call
     s32 slot;               // 0x08: the card's slot on the port, the second argument
     s32 state;              // 0x0C: MemoryCardState (UpdateMemoryCard, SetMemoryCardState, UpdateElementStack)

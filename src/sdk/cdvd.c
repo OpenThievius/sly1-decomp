@@ -93,7 +93,6 @@ typedef struct ReadRequest {
     u8 tries;
     u8 speed;
     u8 pattern;
-    u8 pad0F;
     u8* tail;
     u32* result;
 } ReadRequest;
@@ -184,7 +183,7 @@ void WaitDiscTicks(u16 ticks)
 /* The end of a command: called from the remote call's end callback, in the interrupt, with the
  * status it received. It releases the command's semaphore, and the callback's when one is set;
  * the words it reads and writes are shared with the threads, read and written as volatile. */
-void EndDiscCommand(s32* code)
+void EndDiscCommand(volatile s32* code)
 {
     g_discCommandResult = *code;
     g_discLastCommandResult = g_discCommandResult;
@@ -223,7 +222,7 @@ void CopyDiscReadTail(ReadHeadTail* reply)
             dst[i] = uncached->tail[i];
         }
     }
-    EndDiscCommand((s32*)&g_discCommandResult);
+    EndDiscCommand(&g_discCommandResult);
 }
 
 /* Creates the semaphores of the two clients' commands and of the callback, once. */
@@ -262,7 +261,7 @@ void DeleteDiscSemaphores(void)
 
 /* The handler of the callback command, run in the interrupt: calls the game's disc callback with
  *  its stored argument, unless there is none or the library is installing it. */
-void RunDiscCallback(void)
+void RunDiscCallback(CommandPacket* packet, struct CommandChannel* channel)
 {
     if (g_discCallback && !g_discCallbackSuppressed) {
         g_discCallback(g_discCallbackArguments[0]);
@@ -275,7 +274,7 @@ s32 InstallDiscCallbackHandler(void)
 {
     g_discCallbackSuppressed = 1;
     DisableInterrupts();
-    SetCommandHandler(DISC_CALLBACK_COMMAND, (CommandHandler)RunDiscCallback, NULL);
+    SetCommandHandler(DISC_CALLBACK_COMMAND, RunDiscCallback, NULL);
     EnableInterrupts();
     g_discCallbackSuppressed = 0;
     g_discCallbackHandlerState = 1;
@@ -709,13 +708,13 @@ s32 StopDiscRead(void)
     if (BeginDiscSCommand(DISC_S_COMMAND_STOP) == 0) {
         return 0;
     }
-    *(volatile s32*)&g_discCommandResult = DISC_RESULT_STOP;
+    g_discCommandResult = DISC_RESULT_STOP;
     if (CallRemoteService(&g_discSClient, DISC_S_CALL_STOP, 0, NULL, 0, g_discReceiveBuffer, 4, NULL, NULL) < 0) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
-        *(volatile s32*)&g_discCommandResult = 0;
+        g_discCommandResult = 0;
         return 0;
     }
-    *(volatile s32*)&g_discCommandResult = 0;
+    g_discCommandResult = 0;
     reply = *(s32*)((u32)g_discReceiveBuffer | EE_UNCACHED);
     PostSemaphore(*(volatile s32*)&g_discSSemaphore);
     return reply;

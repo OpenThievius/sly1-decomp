@@ -6,8 +6,7 @@
 // overlaps it, the bottomless pit among them. Written for this project from what the game's code
 // does (src/game/oscillator.cpp).
 //
-// Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its offset.
+// Their fields follow class 0x03's and end at the size the descriptor gives.
 #ifndef CONTACT_HAZARD_H
 #define CONTACT_HAZARD_H
 
@@ -38,14 +37,13 @@ struct HazardReturnPoints {
     s32 keys[32];           // 0x14: ids of objects to put the player back at (AddTrackedKey)
     u32 found;              // 0x94: the objects in nodes
     BaseObject* nodes[32];  // 0x98: the return points
-    u8 pad118[0x120 - 0x118];
+    u8 reserved[8];         // 0x118: no reader
 };
 
 // A rat the contact hazard touches this frame, with the contact's point and normal
 // (CollectTouchingObjects).
 struct HeldContact {
     Collider* obj;               // 0x00: the rat
-    u8 pad04[0x10 - 0x04];
     Vec4 point;            // 0x10
     Vec4 normal;           // 0x20
 };
@@ -58,7 +56,6 @@ struct ContactHazard : Collider {
     HazardReturnPoints rec; // 0x550: where the player is put back at after its hit
     HeldContact slots[10];  // 0x670: the rats touching it this frame
     s32 count;              // 0x850: the rats in slots
-    u8 pad854[0x860 - 0x854];
 };
 
 // 0x37, the hazard zone: the same layout; it also sets bit 43 of the flags and puts linearAnchor

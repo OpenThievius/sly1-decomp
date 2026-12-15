@@ -33,7 +33,6 @@ struct CaptionSpeaker : PlacedObject {
     f32 arcBoxU;            // 0x2DC: 0.5 at set-up; where across the arc's box it stands, 0 to 1 (QueueArcDraw);
                             //       the hacking avatar drives it by the stick
     f32 arcBoxV;            // 0x2E0: 0.5 at set-up; and down the box (QueueArcDraw)
-    u8 pad2E4[0x2F0 - 0x2E4];
     Vec4 arcOffset;         // 0x2F0: (0, 0, 50) at set-up; the arc's light's offset in the camera's frame (QueueArcDraw)
     Vec4 arcPoint;          // 0x300: (100, 80, 50) at set-up; the arc's light's point in the arc's special object's
                             //       frame in a cutscene caption (QueueArcDraw)
@@ -46,7 +45,6 @@ struct CaptionSpeaker : PlacedObject {
     BaseObject* linkTarget; // 0x330: what FindFirstObjectById returns for linkId; never read (the setter uses its local)
     StateWalker* link;      // 0x334: its walker on that state graph (CreateStateWalker), 0 for none; a speaker step
                             //       sends it to SPEAKER_PORTRAIT_STATE
-    u8 pad338[0x340 - 0x338];
 };
 
 typedef char check_CaptionSpeaker[sizeof(CaptionSpeaker) == 0x340 ? 1 : -1];

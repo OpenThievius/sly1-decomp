@@ -608,7 +608,7 @@ ScriptScope* NewScriptScope(void)
 }
 
 // The scope pool's remove callback (installed by value.cpp); it does nothing.
-void ReleaseScriptScope(void)
+void ReleaseScriptScope(ScriptScope* scope)
 {
 }
 

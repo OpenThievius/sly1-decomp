@@ -30,19 +30,19 @@ s32 IsActiveColliderNearBee(Bee* self);
 s32 IsBeeGroundCandidate(Bee* context, Collider* candidate);
 s32 IsBeeUnsupported(Bee* self);
 
-#include <bee.h>
 #include <object_link.h>
+#include <value_range.h>
 
 extern const f32 g_beeNoLandingDistance[2];
-extern FloatRange g_beeTargetRadiusRange;
-extern FloatRange g_beeTargetHeightRange;
-extern FloatRange g_beeTangentRadiusRange;
-extern FloatRange g_beeTangentHeightRange;
-extern FloatRange g_beeCheckDelayRange;
-extern FloatRange g_beeHoldExtraRange;
-extern FloatRange g_beeAdvanceDelayRange;
-extern FloatRange g_beeWrapDelayRange;
-extern FloatRange g_beeMessageIntervalRange;
+extern ValueRange g_beeTargetRadiusRange;
+extern ValueRange g_beeTargetHeightRange;
+extern ValueRange g_beeTangentRadiusRange;
+extern ValueRange g_beeTangentHeightRange;
+extern ValueRange g_beeCheckDelayRange;
+extern ValueRange g_beeHoldExtraRange;
+extern ValueRange g_beeAdvanceDelayRange;
+extern ValueRange g_beeWrapDelayRange;
+extern ValueRange g_beeMessageIntervalRange;
 extern ObjectLink g_beeLoadLinks[2];
 extern ObjectLink g_beeStartLinks[2];
 extern f32 g_beeRotationRamp[6];

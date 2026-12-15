@@ -53,7 +53,7 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
     union {
         s32 words[0xA2];    /* 0x10 */
         struct {
-            u8 pad10[8];
+            s32 reserved[2]; /* 0x10: words[0] and words[1] */
             s64 tbl[80];    /* 0x18 */
         } wide;
     } saved;
@@ -123,9 +123,9 @@ void DoNothingForExceptionRuntime(void) {}
 /* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own last 8
  * bytes. */
 typedef struct ExceptionBlock {
-    s32 pad0;
+    s32 reserved;
     u8* storage;            /* 0x04: points to inlineStorage */
-    s32 pad8[2];
+    s32 reserved2[2];
     s32 inlineStorage[2];   /* 0x10 */
 } ExceptionBlock;
 
@@ -261,8 +261,8 @@ void PopHandlerAndThrow(void)
     ThrowToTopHandler();
 }
 
-/* Asks the active exception's type information to match a given type through its matcher and
- * returns whether it did. */
+/* Asks the active exception's type information, through its type-test callback, whether the
+ * exception is of a given type, and returns the answer. */
 s32 ActiveExceptionMatches(void* type)
 {
     ExceptionRecordHeader* info = *GetActiveExceptionSlot();
@@ -318,7 +318,7 @@ s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
 
 /* The pending record the context's word at 0xC points to: its count is the key to resume from. */
 typedef struct PendingHandlerRecord {
-    s32 pad0;
+    s32 reserved;
     s32 count;
 } PendingHandlerRecord;
 

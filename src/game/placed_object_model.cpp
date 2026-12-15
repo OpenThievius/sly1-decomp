@@ -1285,20 +1285,19 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
 // of the model's link records (from head).
 void UpdateAttachments(AttachmentCopy* self, PlacedObject* sub, f32 frameTime)
 {
-    AnimatorStep* step;
     s32 i;
 
     for (i = 0; i < sub->elemCount; i++) {
-        step = ((AnimatorStep**)sub->elems)[i];
-        if (ClaimAnimatorStep((CursorAnimator*)step) != 0) {
-            AnimatorStepFn advance = step->vtbl[2];
-            if (advance != NULL) {
-                advance(step, frameTime);
+        CursorAnimator* animator = sub->elems[i];
+        if (ClaimAnimatorStep(animator) != 0) {
+            void (*step)(CursorAnimator*, f32) = animator->methods->step;
+            if (step != NULL) {
+                step(animator, frameTime);
             }
         }
     }
-    for (step = (AnimatorStep*)self->head; step != NULL; step = step->nextStep) {
-        EvaluateOscillator(step->oscillator);
+    for (ModelLink* link = self->head; link != NULL; link = link->next) {
+        EvaluateOscillator(link->oscillator);
     }
 }
 

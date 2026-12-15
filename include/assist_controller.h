@@ -47,13 +47,13 @@ struct AssistTuning {
     f32 lifeMeterStepLowLives; // 0x50
     s32 lifeIntervalCount;  // 0x54: the entries of lifeIntervals
     ThresholdRange* lifeIntervals; // 0x58: the drops between two extra lives, by the meter (g_extraLifeIntervals)
-    u8 pad5C[0x60 - 0x5C];
+    u8 reserved[4];         // 0x5C: no reader
 };
 
 typedef char check_AssistTuning[sizeof(AssistTuning) == 0x60 ? 1 : -1];
 
 struct AssistController {
-    u8 pad00[0x04];
+    u8 reserved[4];         // 0x00: no reader (ClearAssistController zeroes it)
     s32 bonusCoinsMin;      // 0x04: 4: the coins of a bonus drop
     s32 bonusCoinsMax;      // 0x08: 6
     s32 coinsMin;           // 0x0C: 1: the coins of a plain drop

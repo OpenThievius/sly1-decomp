@@ -360,7 +360,7 @@ void StepAgent(Agent* self, f32 dt)
         Vu0::Q(force) = Vu0::DivX(Vu0::Add(Vu0::Vec::Of(motion), Vu0::Vec::Of(self->headingVelocity)), Vu0::Vec::Scalar(dt)).q;
         Vu0::Q(force) = Vu0::RotateMembers(self->headingMatrix, Vu0::Q(force));
         AddColliderForce(self, &force);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
+        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
     // A flying agent: steer the velocity toward the heading, less the more it has to turn (and,
     // while chasing, the nearer the goal).
     } else if (self->usesPitch != 0) {
@@ -383,7 +383,7 @@ void StepAgent(Agent* self, f32 dt)
         CopyBytes(&scaledRotCopy, &scaledRot, sizeof(Mat3));
         Vu0::Q(steerVelocity) = Vu0::Rotate(scaledRotCopy, Vu0::Q(self->headingVelocity));
         SteerColliderTowardPosition(self, NULL, NULL, &steerVelocity, self->velocitySpring->gains, dt);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
+        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
     // A leap in flight: follow the Hermite curve to the landing point.
     } else if (g_gameClock.time < self->arrivalTime) {
         Vec4 hermitePos;
@@ -394,7 +394,7 @@ void StepAgent(Agent* self, f32 dt)
         Vu0::Q(force) = Vu0::DivX(Vu0::Sub(Vu0::Q(hermiteVelocity), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         ClampVectorLength(&force, &force, 20000.0f);
         AddColliderForce(self, &force);
-        TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnGain);
+        TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
     // Hurt: steer back toward the heading, harder as the hurt clip plays on, with gravity.
     } else if (self->state == AGENT_STATE_HURT && self->hurtSteers != 0) {
         Vec4 ratesB;

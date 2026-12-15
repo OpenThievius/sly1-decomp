@@ -10,13 +10,13 @@
 #include "common.h"
 
 struct ThreadParams {
-    s32 pad00;              // 0x00: never set (0 from the clear, where there is one); only the kernel reads the record
+    s32 reserved;           // 0x00: never set (0 from the clear, where there is one); only the kernel reads the record
     void (*entry)();        // 0x04: the thread's function
     u8* stack;              // 0x08: its stack
     s32 stackSize;          // 0x0C
     u8* gp;                 // 0x10: the global pointer it runs with
     s32 priority;           // 0x14
-    u8 pad18[0x18];         // 0x18
+    u8 kernelReserved[0x18]; // 0x18: never set; only the kernel reads it
 };
 
 typedef char check_ThreadParams[sizeof(ThreadParams) == 0x30 ? 1 : -1];

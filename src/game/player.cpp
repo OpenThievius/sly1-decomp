@@ -723,7 +723,7 @@ void StepPlayer(Player* self, f32 dt)
             Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(frame.r[1]));
             AddColliderForce(self, &frame.r[0]);
             SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_keySceneStopGain, dt);
-            TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
+            TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
         } else {
             ApplyPlayerDefaultSteering(self);
         }

@@ -480,7 +480,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_MATRIX: {
-        f32* floats = (f32*)AcquireMatrixPayload();
+        f32* floats = AcquireMatrixPayload();
         for (s32 i = 0; i < 16; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }

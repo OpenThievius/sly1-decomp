@@ -23,7 +23,6 @@ typedef struct HandlerSpan {
 typedef struct HandlerSpanTable {
     u32 marker;             // 0x00: 0xFFFFFFFE, which tells a span table from a range table
     s16 kind;               // 0x04: the exceptions its handlers take: 4 for the C++ runtime's own
-    u8 pad06[2];
     HandlerSpan spans[1];   // 0x08
 } HandlerSpanTable;
 

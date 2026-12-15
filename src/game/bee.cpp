@@ -180,8 +180,8 @@ void StartBee(Bee* self)
 {
     ResolveObjectLinks(self, 2, g_beeStartLinks);
     if (self->mode == BEE_MODE_PERCH) {
-        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
+        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
+        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.lo, self->messageIntervalRange.hi);
     }
     SetBeeState(self, self->startState);
     StartPlacedObject(self);
@@ -206,8 +206,8 @@ void StepBee(Bee* self, f32 dt)
         f32 segmentTime = self->stateEnd + dt - g_gameClock.time;
         EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, NULL);
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
-        *(u128*)&spin = Vu0::FromFloat(1.0f / dt);
-        Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), *(u128*)&spin);
+        Vu0::Set(spin, Vu0::FromFloat(1.0f / dt));
+        Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), Vu0::Vec::Of(spin).q);
         ClampVectorLength(&accel, &accel, BEE_MAX_STEER_FORCE);
         AddColliderForce(self, &accel);
         // Bank: face along the arc with the felt acceleration (less gravity) as up
@@ -283,7 +283,7 @@ void UpdateBee(Bee* self, f32 dt)
                         Vu0::Q(self->targetPos) = groundPoint;
                         SetBeeState(self, BEE_STATE_LAND);
                     } else {
-                        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
+                        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
                     }
                 }
             }
@@ -329,11 +329,11 @@ void UpdateBee(Bee* self, f32 dt)
             self->nextAdvanceTime = g_gameClock.time;
             f32 delayLo, delayHi;
             if (index == 0) {
-                delayLo = self->wrapDelayRange.a;
-                delayHi = self->wrapDelayRange.b;
+                delayLo = self->wrapDelayRange.lo;
+                delayHi = self->wrapDelayRange.hi;
             } else {
-                delayLo = self->advanceDelayRange.a;
-                delayHi = self->advanceDelayRange.b;
+                delayLo = self->advanceDelayRange.lo;
+                delayHi = self->advanceDelayRange.hi;
             }
             self->nextAdvanceTime += RandomFloatInRange(delayLo, delayHi);
         }
@@ -440,7 +440,7 @@ void SetBeeState(Bee* self, s32 state)
     case BEE_STATE_PERCH:
         SetColliderAnchors(self, 0, NULL, 0, NULL);
         self->index = 0;
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
+        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.lo, self->messageIntervalRange.hi);
         break;
     }
     self->maskedObject->visibilityMask = BEE_MASKED_VISIBILITY;
@@ -455,8 +455,8 @@ void SetBeeState(Bee* self, s32 state)
         // velocity, each any heading with a radius and height from their ranges
         if (state != BEE_STATE_LAND) {
             f32 angle = RandomFloatInRange(-PI, PI);
-            f32 radius = RandomFloatInRange(self->targetRadiusRange.a, self->targetRadiusRange.b);
-            ComputePolarOffset((Vec3*)&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.a, self->targetHeightRange.b));
+            f32 radius = RandomFloatInRange(self->targetRadiusRange.lo, self->targetRadiusRange.hi);
+            ComputePolarOffset((Vec3*)&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.lo, self->targetHeightRange.hi));
             Vu0::Q(self->targetPos) = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(self->initialPos));
         }
         if (state == BEE_STATE_LAND) {
@@ -464,8 +464,8 @@ void SetBeeState(Bee* self, s32 state)
             Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(BEE_LANDING_SPEED));
         } else {
             f32 angle = RandomFloatInRange(-PI, PI);
-            f32 radius = RandomFloatInRange(self->tangentRadiusRange.a, self->tangentRadiusRange.b);
-            ComputePolarOffset((Vec3*)&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.a, self->tangentHeightRange.b));
+            f32 radius = RandomFloatInRange(self->tangentRadiusRange.lo, self->tangentRadiusRange.hi);
+            ComputePolarOffset((Vec3*)&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.lo, self->tangentHeightRange.hi));
         }
         // The arc's time: per axis its start and end positions and velocities
         f32 curves[3][4];
@@ -486,7 +486,7 @@ void SetBeeState(Bee* self, s32 state)
         // Leaving a perch: jump up, and look for the next landing place later
         if (self->state == BEE_STATE_PERCH && state == BEE_STATE_FLY) {
             SetPlacedObjectVelocityFromFloats(self, self->targetVelocity.x, self->targetVelocity.y, BEE_TAKEOFF_SPEED);
-            self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
+            self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
         }
         break;
     }
@@ -508,9 +508,9 @@ void SetBeeState(Bee* self, s32 state)
         self->desc02()->setSpin(self, &g_zeroVector);
         SetColliderAnchors(self, 3, NULL, 3, NULL);
         self->index = 0;
-        self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.a, self->advanceDelayRange.b);
+        self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.lo, self->advanceDelayRange.hi);
         self->lastLookTime = g_gameClock.time;
-        self->stateEnd += RandomFloatInRange(self->holdExtraRange.a, self->holdExtraRange.b);
+        self->stateEnd += RandomFloatInRange(self->holdExtraRange.lo, self->holdExtraRange.hi);
         break;
     }
     }
@@ -536,7 +536,7 @@ void SendBeeMessage(Bee* self)
         Vu0::Q(message.va) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
         message.va.z = 0.0f;
         self->messageReceiver->desc->receiveMessage(self->messageReceiver, &message);
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
+        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.lo, self->messageIntervalRange.hi);
     }
 }
 
@@ -556,7 +556,7 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
         if (curve->vt->findNearestPoint != NULL) {
             curve->vt->findNearestPoint(curve, &from, NULL, &nearest, NULL, NULL, NULL);
         }
-        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(from), *(u128*)&nearest)));
+        f32 distance = Vu0::Distance(from, nearest);
         if (distance < best) {
             best = distance;
             TransformPointBetweenFrames((PlacedObject*)entry->parent, NULL, &nearest, &hit);
@@ -600,7 +600,7 @@ s32 ChooseBeeNextState(Bee* self)
         next = BEE_STATE_PERCH;
     } else if (touching) {
         next = BEE_STATE_FLY;
-        self->nextCheckTime = g_gameTime + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
+        self->nextCheckTime = g_gameTime + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
     } else {
         SetBeeState(self, BEE_STATE_NONE);
         next = BEE_STATE_LAND;
@@ -663,15 +663,15 @@ s32 IsBeeUnsupported(Bee* self)
 }
 
 // The file's data.
-FloatRange g_beeTargetRadiusRange = { 200.0f, 200.0f };
-FloatRange g_beeTargetHeightRange = { 100.0f, 100.0f };
-FloatRange g_beeTangentRadiusRange = { 500.0f, 800.0f };
-FloatRange g_beeTangentHeightRange = { -300.0f, 300.0f };
-FloatRange g_beeCheckDelayRange = { 15.0f, 60.0f };
-FloatRange g_beeHoldExtraRange = { 30.0f, 120.0f };
-FloatRange g_beeAdvanceDelayRange = { 0.05f, 0.2f };
-FloatRange g_beeWrapDelayRange = { 0.1f, 0.8f };
-FloatRange g_beeMessageIntervalRange = { 5.0f, 15.0f };
+ValueRange g_beeTargetRadiusRange = { 200.0f, 200.0f };
+ValueRange g_beeTargetHeightRange = { 100.0f, 100.0f };
+ValueRange g_beeTangentRadiusRange = { 500.0f, 800.0f };
+ValueRange g_beeTangentHeightRange = { -300.0f, 300.0f };
+ValueRange g_beeCheckDelayRange = { 15.0f, 60.0f };
+ValueRange g_beeHoldExtraRange = { 30.0f, 120.0f };
+ValueRange g_beeAdvanceDelayRange = { 0.05f, 0.2f };
+ValueRange g_beeWrapDelayRange = { 0.1f, 0.8f };
+ValueRange g_beeMessageIntervalRange = { 5.0f, 15.0f };
 ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { 2, 0x259, offsetof(Bee, messageReceiver) } };
 ObjectLink g_beeStartLinks[2] = { { 4, 0x258, offsetof(Bee, maskedObject) }, { 2, 0x25A, offsetof(Bee, messageSource) } };
 f32 g_beeRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };

@@ -118,9 +118,9 @@ src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* writer, s32 targ
 src/game/warp_menu.cpp	}	139		\n// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes\n// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
 src/game/world.cpp	}	110	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world.cpp	}	289	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n
-src/sdk/cdvd.c	}	4	void EndDiscCommand(s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n
+src/sdk/cdvd.c	}	4	void EndDiscCommand(volatile s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n
 src/sdk/cdvd.c	}	7	void CopyDiscReadTail(ReadHeadTail* reply)	\nLINKER_REMNANT(func_00202E40);\n\n	\n
-src/sdk/cdvd.c	}	16	void RunDiscCallback(void)	\nLINKER_REMNANT(func_00203008);\n\n	\n
+src/sdk/cdvd.c	}	16	void RunDiscCallback(CommandPacket* packet, struct CommandChannel* channel)	\nLINKER_REMNANT(func_00203008);\n\n	\n
 src/sdk/cdvd.c	}	19	const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\\n";	\nLINKER_REMNANT(func_002030B8);\n\n	\n
 src/sdk/command_channel.cpp	}	1	extern "C" void TerminateProgram(s32 status)	\nLINKER_REMNANT(func_001FA070);\n\n	\n
 src/sdk/command_channel.cpp	}	3	extern "C" s32 GetProcessId(void)	\nLINKER_REMNANT(func_001FA0B0);\n\n	\n
