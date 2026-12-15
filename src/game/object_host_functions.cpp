@@ -3033,7 +3033,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD; p->getter = offsetof(AnimationPlayer, time); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(AnimationPlayer, speed); p->putter = (sptr)SetAnimationPlayerSpeed; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(AnimationPlayer, speedScale); p->putter = (sptr)SetAnimationPlayerSpeedScale; p++;
-    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(AnimationPlayer, padE8); p->putter = (sptr)SetAttachmentSortKeys; p++;
+    p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(AnimationPlayer, sortKey); p->putter = (sptr)SetAttachmentSortKeys; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(AnimationPlayer, padSelect); p->putter = (sptr)SetAnimationPlayerPadSelect; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SeekScriptAnimationPlayer; p->putter = 3; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)StopScriptAnimationPlayer; p->putter = 0; p++;

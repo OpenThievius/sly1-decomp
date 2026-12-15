@@ -382,7 +382,7 @@ void ApplyRatTransform(Rat* self, void* cam, void* xf)
     if (self->flags & OBJECT_FLAG_HIDE_DRAW) {
         return;
     }
-    BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)transform);
+    BuildPlacedObjectTransform(self, (ScaledTransform*)xf, (ScaledTransform*)transform);
     switch (self->state) {
     case RAT_STATE_IDLE:
         obj = self->idleObject;

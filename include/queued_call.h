@@ -33,7 +33,7 @@ struct QueuedCall {
 
 typedef char check_QueuedCall[sizeof(QueuedCall) == 0x14 ? 1 : -1];
 
-// RemoveQueuedCalls' mask: which fields of a queued call must equal the arguments to match.
+// RemoveQueuedCalls' mask: which fields of a queued call must equal the arguments for the call to be removed.
 enum QueuedCallMatch {
     QUEUED_CALL_MATCH_CODE = 1,
     QUEUED_CALL_MATCH_ARG = 2,

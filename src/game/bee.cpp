@@ -367,7 +367,7 @@ static inline f32 EvaluateBeeStateCurve(Bee* self, const f32* curve)
 void DrawBee(Bee* self, Camera* camera, void* quads)
 {
     ScaledTransform params;
-    BuildPlacedObjectTransform(self, (Quad16*)quads, &params);
+    BuildPlacedObjectTransform(self, (ScaledTransform*)quads, &params);
     switch (self->state) {
     case BEE_STATE_STRUCK: {
         params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeOutCurve);

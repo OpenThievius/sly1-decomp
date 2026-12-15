@@ -398,7 +398,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
                     follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
                     follower->endTime = g_gameClock.time + delay;
                 }
-                follower = (TrackFollowAttachment*)follower->playerLink.lo;
+                follower = follower->playerLink.next;
             } while (follower != NULL);
         }
     }

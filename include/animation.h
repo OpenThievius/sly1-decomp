@@ -53,7 +53,6 @@ struct SoundChoice {
     s16 ids[6];             // 0x02
     s16 cur;                // 0x0E
     s16 target;             // 0x10
-    u8 pad12[2];            // 0x12
     s32 nearRange;          // 0x14
     s32 farRange;           // 0x18
     f32 pitch;              // 0x1C
@@ -232,7 +231,7 @@ struct Animation : BaseObject {
     f32 speedScale;         // 0x7C: 1 by default; handed to each player as its speed scale
     QuadraticCurve assistSpeedCurve; // 0x80: the players' speed factor as a quadratic in the level's assist
                             // level (c[0] + a (c[1] + a c[2]); 1, 0, 0 by default), StartAnimation evaluates it
-    u8 pad8C[0x90 - 0x8C];
+    u8 assistReserved[4];   // 0x8C
     f32 assistSpeedMin;     // 0x90: the factor is clamped to these (0 and 1 by default)
     f32 assistSpeedMax;     // 0x94
     f32 assistSpeed;        // 0x98: the factor StartAnimation worked out; every player's speed is its own
@@ -243,7 +242,7 @@ struct Animation : BaseObject {
                             // the agents and the player read its position curve for their own movement
     s32 targetCount;        // 0xA0
     s32* targets;           // 0xA4: ids of objects whose trees the tracks' targets are searched in next
-    u8 padA8[0xB0 - 0xA8];
+    u8 reserved[8];         // 0xA8
 };
 
 // 0x84: the combined blend of several animations, which BuildCombinedBlendAnimation makes (its
@@ -255,7 +254,7 @@ struct BlendAnimation : Animation {
                             // (BuildCombinedBlendAnimation's items; SetBlendItemWeights copies new ones in)
     s32 sequenceCount;      // 0xBC
     BlendSequence* sequences; // 0xC0: the key sequences the blend is timed by (BuildCombinedBlendAnimation's keys)
-    u8 padC4[0xD0 - 0xC4];
+    u8 reserved[0xC];       // 0xC4
 };
 
 typedef char check_AnimEvent[sizeof(AnimEvent) == 0x10 ? 1 : -1];

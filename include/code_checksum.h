@@ -22,7 +22,7 @@ struct CodeChecksum : PlacedObject {
         s32 remaining;      // 0x2D8: the bytes left (UpdateCodeChecksum)
     };
     u32 table[256];         // 0x2DC: the CRC-32 table (polynomial 0xEDB88320)
-    u8 pad6DC[0x6E0 - 0x6DC];
+    u8 reserved[4];         // 0x6DC
 };
 
 typedef char check_CodeChecksum[sizeof(CodeChecksum) == 0x6E0 ? 1 : -1];

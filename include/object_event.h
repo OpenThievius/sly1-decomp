@@ -31,7 +31,6 @@ struct ObjectEvent {
     s32 eventFlags;         // 0x0C: ObjectEventFlag bits
     s32 attackMask;         // 0x10: the AttackKind: guards pick their hit clip by it, the bosses their hit animation
     f32 sortKey;            // 0x14: the order ApplyPlayerAttackHits sends its events in (CompareKeysAscending)
-    u8 pad18[0x20 - 0x18];
     Vec4 pos;              // 0x20: where it happened: classes 0x42 and 0x43 play their hit sound there; a guard's height is its z
     Vec4 velocity;         // 0x30: the sender's velocity there (ComputeObjectMotionInFrame); it pushes along it (OBJECT_EVENT_FLAG_KNOCK); passed on in the kind-6 message
 

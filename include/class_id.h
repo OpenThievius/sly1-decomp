@@ -61,7 +61,7 @@ enum ClassId {
     CLASS_CONTACT_HAZARD = 0x36,                    // g_contactHazardClass: hits Sly on contact, returns him to set points; catches rats (contact_hazard.h)
     CLASS_HAZARD_ZONE = 0x37,                       // g_hazardZoneClass: hits Sly while he overlaps it, returns him to set points; pits (contact_hazard.h)
     CLASS_SIGNAL_REPEATER = 0x38,                   // g_signalRepeaterClass
-    CLASS_CONVEYOR_BELT = 0x39,                     // g_conveyorBeltClass: carries what touches it and scrolls its texture to match (conveyor_belt.h)
+    CLASS_CONVEYOR_BELT = 0x39,                     // g_conveyorBeltClass: carries what touches it and scrolls its texture along with it (conveyor_belt.h)
     CLASS_BARREL = 0x3A,                            // g_barrelClass: the barrel Sly leaps into and walks in (PLAYER_CONTEXT_MODE_BARREL); darts (0x46) stick in it up to heldLimit (barrel.h)
     CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (explosive.h)
     CLASS_EXPLOSIVE_SHOT = 0x3C,                    // g_explosiveShotClass: an explosive an object pool fires; ignores listed ids and kinds (explosive.h)

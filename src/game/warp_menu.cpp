@@ -547,7 +547,7 @@ void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, void* xf)
     f32 savedZoom = camera->fieldOfView;
     f32 savedZoomGoal = camera->fieldOfViewGoal;
     SnapCameraFieldOfView(camera, WARP_PAGE_ZOOM);
-    BuildPlacedObjectTransform(obj, (Quad16*)xf, &transform);
+    BuildPlacedObjectTransform(obj, (ScaledTransform*)xf, &transform);
     BuildMatrixFromRotationAndTranslation(&cam->position, &cam->rotationMatrix, (Mat4A*)&transform);
     ApplyPlacedObjectTransform(obj, cam, &transform);
     SnapCameraFieldOfView(g_camera, savedZoom);

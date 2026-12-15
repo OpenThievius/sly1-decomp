@@ -17,7 +17,6 @@
 #include "shapes.h"
 #include "object_link.h"
 #include "stream_reader.h"
-#include "stream_reader_window.h"
 #include "key_id.h"
 #include "identity_key.h"
 #include "pad_record.h"
@@ -193,7 +192,7 @@ static inline s32 KeyIdOfMovie(KeyId* keyId, IdentityKey* key)
 }
 
 // Whether the reader has used all the data it holds.
-static inline bool ReaderEmpty(StreamReaderWindow* reader) { return reader->readyLength == reader->usedLength; }
+static inline bool ReaderEmpty(StreamReader* reader) { return reader->readyLength == reader->usedLength; }
 
 // Whether every component of a vector is within 0.0001 of zero (too short to face along).
 static inline s32 IsNearlyZeroVector(const Vec4& v)
@@ -334,7 +333,7 @@ void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, void* pa
                 f.rotation = g_identityMatrix;
             }
             // The object's transform, then the attachments' transform applied to it.
-            BuildPlacedObjectTransform(self, (Quad16*)parentTransform, (ScaledTransform*)&f.objectTransform);
+            BuildPlacedObjectTransform(self, (ScaledTransform*)parentTransform, (ScaledTransform*)&f.objectTransform);
             BuildMatrixFromRotationAndTranslation(&f.position, &f.rotation, &f.attachedTransform);
             ((void (*)(Mat4A*, Mat4A*, Mat4A*))MultiplyMatrices)(&f.combined, &f.objectTransform, &f.attachedTransform);
             f.objectTransform = f.combined;
@@ -1346,14 +1345,14 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
 // and draw packets, and the CRC-32 table of AdvanceCodeChecksum. PAL registers the audio callback
 // for both audio kinds of track 0 and of every language's track, and feeds the decoder while
 // it takes data.
-void InitMoviePlayback(MoviePlayer* self, void* reader)
+void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
 {
 #ifdef VERSION_EU
     s32 channel;
 
 #endif
     // Buffers, rings and the audio stream.
-    self->reader = (StreamReaderWindow*)reader;
+    self->reader = reader;
     self->decoderWork = g_sharedBuffers.movie.decoderWork;
     self->picture = g_sharedBuffers.movie.picture;
     InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED_ADDRESS(g_sharedBuffers.movie.videoRing));
@@ -1508,7 +1507,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         if (count == 0 && !wait) return PAL_MOVIE_FEED_TAKEN;
     }
     SyncDataCache(0);
-    StreamReaderWindow* window = self->reader;
+    StreamReader* window = self->reader;
     s32 taken = DemultiplexBuffer(&self->decoder, window->readyStart + window->usedLength, count);
     ConsumeStreamBytes(self->reader, taken);
     if (taken != 0) return PAL_MOVIE_FEED_TAKEN;
@@ -1525,7 +1524,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         if (ReaderEmpty(self->reader) && !wait) return 0;
     }
     SyncDataCache(0);
-    StreamReaderWindow* window = self->reader;
+    StreamReader* window = self->reader;
     s32 count = window->readyLength - window->usedLength;
     s32 taken = DemultiplexBuffer(&self->decoder, window->readyStart + window->usedLength, count);
     ConsumeStreamBytes(self->reader, taken);

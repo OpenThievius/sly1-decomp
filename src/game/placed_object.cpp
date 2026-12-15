@@ -92,7 +92,6 @@
 #include "key_id.h"
 #include "game_progress.h"
 #include "base_object.h"
-#include "stream_reader_window.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
 #include "functions/object_properties.h"
@@ -170,7 +169,7 @@ static inline Animation* FindStartAnimation(PlacedObject* self, AnimationStart* 
 
 // The one target CreateAnimationPlayer binds when an object starts its animation, and the time it
 // starts from.
-struct StartBindingFrame : TargetBinding { u8 pad0[8]; f32 startTime; };
+struct StartBindingFrame : TargetBinding { u8 reserved[8]; f32 startTime; };
 
 // The frame CopyPlacedObjectFrame gives the setters, in its parent's frame.
 struct TakeFrameLocals {
@@ -201,12 +200,12 @@ static inline s32 SetValueMode(Attachment* a, s32 v)
 // The color presets SetColorPreset loads by index (each record's first word is its index);
 // EnsureColorRecord starts a new record from COLOR_PRESET_NEW_RECORD.
 ColorRecord g_colorPresets[COLOR_PRESET_COUNT] = {
-    { 0, { 0 }, { 120.0f, 190.0f, 115.0f, 0.0f }, { 120.0f, 190.0f, 60.0f, 0.0f }, 2.0f },
-    { 1, { 0 }, { 0.0f, 0.0f, 255.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
-    { 2, { 0 }, { 120.0f, 255.0f, 255.0f, 0.0f }, { 120.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
-    { 3, { 0 }, { 240.0f, 255.0f, 255.0f, 0.0f }, { 240.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
-    { 4, { 0 }, { 0.0f, 255.0f, 255.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
-    { 5, { 0 }, { 300.0f, 255.0f, 255.0f, 0.0f }, { 300.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 0, { 120.0f, 190.0f, 115.0f, 0.0f }, { 120.0f, 190.0f, 60.0f, 0.0f }, 2.0f },
+    { 1, { 0.0f, 0.0f, 255.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 2, { 120.0f, 255.0f, 255.0f, 0.0f }, { 120.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 3, { 240.0f, 255.0f, 255.0f, 0.0f }, { 240.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 4, { 0.0f, 255.0f, 255.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
+    { 5, { 300.0f, 255.0f, 255.0f, 0.0f }, { 300.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
 };
 
 // RunAnimationEvent's stop flag and the script event's argument.
@@ -230,9 +229,10 @@ struct TrackAttachment : TrackFollowAttachment {
 // A TrackFollowAttachment (attachment.h) with its four mode bytes as bitfields, with its key,
 // player and index, the view CreateAnimationPlayer stores the first two modes through.
 struct TrackAttachmentBits {
-    u8 pad0[0x10]; s32 mode0 : 8; s32 mode1 : 8; s32 mode2 : 8; s32 mode3 : 8; s32 key;
-    u8 pad1[0x1C - 0x18]; AnimationPlayer* player;
-    u8 pad2[0x28 - 0x20]; s32 index;
+    const AttachmentMethods* vt; PlacedObject* owner; AttachmentListLink link;
+    s32 mode0 : 8; s32 mode1 : 8; s32 mode2 : 8; s32 mode3 : 8; s32 key;
+    f32 endTime; AnimationPlayer* player;
+    TrackFollowerLink playerLink; s32 index;
 };
 
 // The activation handler of an alarm box (class 0x22), when it breaks: unless it is held,
@@ -1299,11 +1299,11 @@ void TransformPointAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* po
 
 // Gives the transform to draw: the one passed in (copied unless it is dst itself) or the object's
 // own position and rotation with fades of 1.
-void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst)
+void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, ScaledTransform* dst)
 {
     if (src != NULL) {
-        if (src != (Quad16*)dst) {
-            *dst = *(ScaledTransform*)src;
+        if (src != dst) {
+            *dst = *src;
         }
     } else {
         BuildScaledTransformMatrix((f32*)&self->worldPos, (float (*)[4])&self->worldRot, (f32*)&g_unitScale, (float (*)[4])dst);
@@ -1315,7 +1315,7 @@ void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform
 // Builds the object's transform with its x/y and z scales and gives it to the world's hook object
 // (keyed object 17) to queue through its queueModelParts, when there is one. ApplyPlacedObjectTransform
 // calls it for an object with a positive xyScale.
-void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, Quad16* src)
+void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, ScaledTransform* src)
 {
     Quad16 scale;
     ScaledTransform scaled;
@@ -1389,7 +1389,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             return;
         }
         if (fade != 1.0f) {
-            BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
+            BuildPlacedObjectTransform(self, xf, &faded);
             xf = &faded;
             faded.outerFade *= fade;
             q = Vu0::Sub(Vu0::Q(xf->q[3]), Vu0::Q(cam->position));
@@ -1399,7 +1399,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 fade = 0.0f;
             }
             if (fade != 1.0f) {
-                BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
+                BuildPlacedObjectTransform(self, xf, &faded);
                 xf = &faded;
                 faded.innerFade *= fade;
                     q = Vu0::Sub(Vu0::Q(xf->q[3]), Vu0::Q(cam->position));
@@ -1407,7 +1407,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         }
     }
     if (self->rampNode != NULL) {
-        BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
+        BuildPlacedObjectTransform(self, xf, &faded);
         xf = &faded;
         faded.outerFade *= self->rampNode->level;
     }
@@ -1424,9 +1424,9 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                     m.r[0].x = 1.0f / m.r[0].x;
                     m.r[1].y = 1.0f / m.r[1].y;
                     m.r[2].z = 1.0f / m.r[2].z;
-                    BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
+                    BuildPlacedObjectTransform(self, xf, &faded);
                     MulRotationRowsXW(&rot, m, *(Mat3*)&faded);
-                    BuildMatrixFromRotationAndTranslation((const Vec4*)&faded.q[3], (const Mat3*)&rot, (Mat4A*)&faded);
+                    BuildMatrixFromRotationAndTranslation((const Vec4*)&faded.q[3], &rot, (Mat4A*)&faded);
                     xf = &faded;
                 }
             }
@@ -1437,8 +1437,8 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         Mat3 m;
         Mat4A attached;
         attachment->vt->getMatrix(attachment, &m);
-        BuildMatrixFromRotationAndTranslation((const Vec4*)&g_zeroVector, (const Mat3*)&m, (Mat4A*)&attached);
-        BuildPlacedObjectTransform(self, (Quad16*)xf, &faded);
+        BuildMatrixFromRotationAndTranslation(&g_zeroVector, &m, &attached);
+        BuildPlacedObjectTransform(self, xf, &faded);
         *(Mat4A*)&faded = MultiplyMatrices(*(Mat4A*)&faded, attached);
         xf = &faded;
     }
@@ -1457,11 +1457,11 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 Mat4A childMatrix;
                 ScaledTransform inv;
                 if (child->linkRecord != NULL && (child->linkRecord->flags & LINK_FOLLOWS_FRAME)) {
-                    BuildMatrixFromRotationAndTranslation((const Vec4*)&child->worldPos, (const Mat3*)&child->worldRot, (Mat4A*)&childMatrix);
+                    BuildMatrixFromRotationAndTranslation(&child->worldPos, &child->worldRot, &childMatrix);
                     InvertRigidTransform(&self->worldPos, &self->worldRot, (Mat4A*)&inv);
                     *(Mat4A*)&ct = MultiplyMatrices(MultiplyMatrices(*(Mat4A*)xf, *(Mat4A*)&inv), childMatrix);
                 } else {
-                    BuildMatrixFromRotationAndTranslation(&child->pos, &child->rot, (Mat4A*)&childMatrix);
+                    BuildMatrixFromRotationAndTranslation(&child->pos, &child->rot, &childMatrix);
                     *(Mat4A*)&ct = MultiplyMatrices(*(Mat4A*)xf, childMatrix);
                 }
                 ct.outerFade = xf->outerFade;
@@ -1471,7 +1471,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         }
     }
     if (0.0f < self->xyScale) {
-        SubmitScaledPlacedObjectTransform(self, cam, (Quad16*)xf);
+        SubmitScaledPlacedObjectTransform(self, cam, xf);
     }
 }
 
@@ -1508,7 +1508,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     ModelPartState* state = NULL;
     s32 drawn = 0;
     FillMemory(&request, 0, 0x80);
-    BuildPlacedObjectTransform(self, (Quad16*)src, &request.block);
+    BuildPlacedObjectTransform(self, src, &request.block);
     request.fn = DrawModelPart;
     request.obj = self;
     request.model = (AttachmentCopy*)self->model;
@@ -1810,21 +1810,21 @@ void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, 
     Mat4A rotation4;
     Mat4A offset;
     Vec4 scratch;
-    *(u128*)&scratch = Vu0::FromFloat(-1.0f);
+    Vu0::Set(scratch, Vu0::FromFloat(-1.0f));
     Vu0::Q(back) = Vu0::MulX(Vu0::Q(cam->rotation), *(u128*)&scratch);
     BuildShortestArcRotation((const Vec4*)matrix, &back, &rot);
     offset = *matrix;
     offset.m[3][0] -= pos[0];
     offset.m[3][1] -= pos[1];
     offset.m[3][2] -= pos[2];
-    BuildMatrixFromRotationAndTranslation((const Vec4*)&g_zeroVector, (const Mat3*)&rot, (Mat4A*)&rotation4);
+    BuildMatrixFromRotationAndTranslation(&g_zeroVector, &rot, &rotation4);
     {
         Mat4A product = MultiplyMatrices(rotation4, offset);
         *matrix = product;
-        *(u128*)&scratch = Vu0::Sub(Vu0::Q(product.m[2]), Vu0::MulX(Vu0::Q(back), Vu0::Dot(Vu0::Q(product.m[2]), Vu0::Q(back))));
+        Vu0::Q(scratch) = Vu0::Sub(Vu0::Q(product.m[2]), Vu0::MulX(Vu0::Q(back), Vu0::Dot(Vu0::Q(product.m[2]), Vu0::Q(back))));
     }
     BuildShortestArcRotation(&scratch, &cam->rotationRow2, &rot);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)pos, (const Mat3*)&rot, (Mat4A*)&rotation4);
+    BuildMatrixFromRotationAndTranslation((const Vec4*)pos, &rot, &rotation4);
     Mat4A product = MultiplyMatrices(rotation4, *matrix);
     *matrix = product;
 }
@@ -2546,7 +2546,7 @@ s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
 // Creates a track pose source (an attachment driven by an animation track) for the object.
 Attachment* CreateTrackAttachment(BaseObject* item)
 {
-    return CreatePoseSource(item->world, (PlacedObject*)item, (const AttachmentMethods*)&g_trackPoseSourceMethods);
+    return CreatePoseSource(item->world, (PlacedObject*)item, &g_trackPoseSourceMethods);
 }
 
 // The fade distances a placed object loads with (FADE_DISTANCE_UNSET at the file's top: none).
@@ -2970,7 +2970,7 @@ void EnsureBaseAttachment(PlacedObject* self)
 void EnsureAimAttachment(PlacedObject* self)
 {
     if (self->aimAttachment == NULL) {
-        AimAttachment* attachment = (AimAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_aimSwitchPoseSourceMethods);
+        AimAttachment* attachment = (AimAttachment*)CreatePoseSource(self->world, self, &g_aimSwitchPoseSourceMethods);
         self->aimAttachment = attachment;
         InsertAttachment(self, attachment);
     }
@@ -2994,7 +2994,7 @@ void ChooseActiveAttachments(PlacedObject* self)
         if (rotationSource == NULL) if (attachment->rotationMode != -1) rotationSource = attachment;
         if (matrixSource == NULL) if (attachment->matrixMode != -1) matrixSource = attachment;
         if (attachment->valueMode == -1) continue;
-        if (attachment->vt == (const AttachmentMethods*)&g_trackPoseSourceMethods) {
+        if (attachment->vt == &g_trackPoseSourceMethods) {
             AnimationTrack* track = &((TrackFollowAttachment*)attachment)->player->anim->tracks[((TrackFollowAttachment*)attachment)->index];
             for (i = 0; i < track->morphCount; i++) {
                 if (track->morph[i] != NULL) {
@@ -3116,11 +3116,11 @@ AnimationPlayer* FindTrackPlayer(PlacedObject* node)
 {
     while (node != NULL) {
         Attachment* source = node->positionAttachment;
-        if (source != NULL && source->vt == (const AttachmentMethods*)&g_trackPoseSourceMethods) {
+        if (source != NULL && source->vt == &g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
         source = node->orientationAttachment;
-        if (source != NULL && source->vt == (const AttachmentMethods*)&g_trackPoseSourceMethods) {
+        if (source != NULL && source->vt == &g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
         node = (PlacedObject*)node->parent;
@@ -3135,7 +3135,7 @@ void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out)
     Attachment* attachment;
 
     if (self != NULL) {
-        attachment = CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_identityPoseSourceMethods);
+        attachment = CreatePoseSource(self->world, self, &g_identityPoseSourceMethods);
         attachment->key = key;
         InsertAttachment(self, attachment);
         *out = attachment;
@@ -3895,7 +3895,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
         }
         if (i < self->keyedValueCount) {
             if (self->keyedValueAttachment == NULL) {
-                self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_linkedPoseSourceMethods);
+                self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, &g_linkedPoseSourceMethods);
                 InsertAttachment(self, self->keyedValueAttachment);
             }
             changed = SetValueMode(self->keyedValueAttachment, 3);
@@ -4475,7 +4475,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         follower->key = self->key;
         if (k >= self->trackCount) {
             if (track->scale == NULL && track->morph == NULL) {
-                PushFreeSlot((FreeListPool*)&self->world->attachmentPool, (Attachment*)follower);
+                PushFreeSlot(&self->world->attachmentPool, follower);
                 continue;
             }
         } else {
@@ -4970,7 +4970,7 @@ TrackFollowAttachment* FindPlayerAttachmentByOwner(AnimationPlayer* self, s32 ow
     TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head;
     while (follower) {
         if (MatchesObjectId(follower->owner, owner)) return follower;
-        follower = (TrackFollowAttachment*)follower->playerLink.lo;
+        follower = follower->playerLink.next;
     }
     return NULL;
 }
@@ -5568,7 +5568,7 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop)
 void ReleaseWorldListEntry(void* player)
 {
     RemoveFromList((ObjectList*)&g_currentWorld->endedAnimationPlayers, player);
-    PushFreeSlot((FreeListPool*)&g_currentWorld->animationPlayerPool, (Attachment*)player);
+    PushFreeSlot(&g_currentWorld->animationPlayerPool, player);
 }
 
 // Ends an animation player: runs the animation's end events, notifies callbacks, frees its call
@@ -5747,7 +5747,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     s32 i;
 
     if (anim->world->beatBossLoaded == 0) {
-        for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = (TrackFollowAttachment*)follower->playerLink.lo) {
+        for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
             if (follower->owner->flags & PLACED_FLAG_FROZEN) {
                 StopSoundRecord((PlayingSound*)self->soundHandle, 0);
                 return;
@@ -5834,7 +5834,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         ResetRootRestFrames(self->roots[i]);
     }
     if (looped != 0) {
-        for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = (TrackFollowAttachment*)follower->playerLink.lo) {
+        for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
             AnimationTrack* track = &anim->tracks[follower->index];
             if (track->pos != NULL && ((VectorKeyPositionCurve*)track->pos)->closed == 0 && (Attachment*)follower == follower->owner->positionAttachment) {
                 Vec4 pos;
@@ -5902,7 +5902,7 @@ void ApplyListedPoseSources(AnimationPlayer* self, s32 flag)
     TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head;
     while (follower) {
         ApplyPoseSource(follower, flag);
-        follower = (TrackFollowAttachment*)follower->playerLink.lo;
+        follower = follower->playerLink.next;
     }
 }
 
@@ -5910,7 +5910,7 @@ void ApplyListedPoseSources(AnimationPlayer* self, s32 flag)
 void SettleListedPoseSources(AnimationPlayer* self)
 {
     ListFrame frame;
-    for (TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = (TrackFollowAttachment*)follower->playerLink.lo) {
+    for (TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
         SettlePoseSourceModes(follower);
     }
 }
@@ -6054,7 +6054,7 @@ void SetAttachmentSortKeys(AnimationPlayer* self, s32 sortKey)
     while (follower != NULL) {
         follower->key = sortKey;
         SortAttachments(follower->owner);
-        follower = (TrackFollowAttachment*)follower->playerLink.lo;
+        follower = follower->playerLink.next;
     }
 }
 
@@ -6398,22 +6398,22 @@ void CommitChunk(StreamReader* self)
 
 // Keeps a stream reader going: for a file source starts the next chunk and then commits the
 // finished one, for a disc source commits first and then starts.
-void PumpStreamReader(StreamReaderWindow* self)
+void PumpStreamReader(StreamReader* self)
 {
     switch (self->sourceKind) {
     case STREAM_SOURCE_FILE:
-        StartChunkRead((StreamReader*)self);
-        CommitChunk((StreamReader*)self);
+        StartChunkRead(self);
+        CommitChunk(self);
         break;
     case STREAM_SOURCE_DISC:
-        CommitChunk((StreamReader*)self);
-        StartChunkRead((StreamReader*)self);
+        CommitChunk(self);
+        StartChunkRead(self);
         break;
     }
 }
 
 // Counts count more bytes of the window as used.
-void ConsumeStreamBytes(StreamReaderWindow* self, s32 count)
+void ConsumeStreamBytes(StreamReader* self, s32 count)
 {
     self->usedLength += count;
 }

@@ -46,7 +46,7 @@ struct MarkStacks {
     MarkEntry* chains[0x100];   // 0x0F10
     s32 recordCount;            // 0x1310: PushMarkRecord, PopMarkRecord
     MarkRecord* records[0x400]; // 0x1314
-    u8 pad2314[4];              // 0x2314: to the label's end
+    u8 reserved[4];             // 0x2314: to the label's end
     MarkStacks();
     ~MarkStacks();
 };

@@ -51,8 +51,8 @@ struct __attribute__((aligned(16))) SpringGains {
 
 // A link (next, previous) kept as one unaligned doubleword by the copy method (CopyPlacedObject).
 struct __attribute__((packed)) ObjectListLink {
-    u32 next;
-    u32 prev;
+    void* next;             // 0x00
+    void* prev;             // 0x04
 };
 
 // A row of PlacedObject::keyedValues, read by LoadPlacedObject: a key and one value for each of the
@@ -91,11 +91,9 @@ struct WorldObjectNode {
 // COLOR_PRESET_NEW_RECORD); the presets g_colorPresets are records of this shape.
 struct __attribute__((aligned(16))) ColorRecord {
     s32 preset;             // 0x00: the preset's index, -1 when none (SetColorPreset)
-    u8 pad04[0x10 - 0x04];
     Vec4 firstColor;        // 0x10: a color (SetColorRecordFirstColor)
     Vec4 secondColor;       // 0x20: a second one (SetColorRecordSecondColor)
     f32 factor;             // 0x30: 2.0 in the presets (SetColorRecordFactor)
-    u8 pad34[0x40 - 0x34];
 };
 
 // The color presets (g_colorPresets, placed_object.cpp), and the one a new record starts from.
@@ -163,12 +161,10 @@ struct PlacedObject : BaseObject {
                             // (TestPointAgainstObjectShape)
     s32 savedLinearAnchorMode; // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
     s32 savedAngularAnchorMode; // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
-    u8 pad98[0xA0 - 0x98];
     Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, the freeze method), given
                             // back to the set-velocity method when unfrozen
     Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to the set-spin method
     u64 savedAnchorFlags;  // 0xC0: bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
-    u8 padC8[0xD0 - 0xC8];
     Mat3 rot;              // 0xD0: the placement matrix (the common block), in the parent's frame
     Vec4 pos;              // 0x100: the position (the common block; the set-position method), in the parent's frame
     Mat3 worldRot;         // 0x110: rot composed with the parent's worldRot (ComputePlacedObjectWorldFrame;
@@ -195,7 +191,7 @@ struct PlacedObject : BaseObject {
     Attachment* baseAttachment; // 0x1FC: the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
     AimAttachment* aimAttachment; // 0x200: the aim attachment (EnsureAimAttachment)
     TiltValueAttachment* ownValueAttachment; // 0x204: the own-value attachment (SetValueAttachment)
-    u8 pad208[0x20C - 0x208];
+    u8 reserved[4];         // 0x208
     SpringGains* positionSpring; // 0x20C: &g_defaultPositionSpring until set; the gains
                             // SteerColliderTowardPosition takes for the position
     SpringGains* velocitySpring; // 0x210: &g_defaultVelocitySpring until set; the gains for the velocity
@@ -212,11 +208,11 @@ struct PlacedObject : BaseObject {
                                     // StartAttachments, BindAttachmentTargets, CopyAttachmentBlock and
                                     // UpdateAttachments work on it, each model part's draw request carries it
         struct {
-            u8 pad22C[0x238 - 0x22C];
+            u8 modelHeader[0xC];    // 0x22C
             s32 drawPartCount;      // 0x238: the parts DrawPlacedObjectParts draws
             ModelPart* drawParts;   // 0x23C: drawPartCount parts of 0x70 bytes
             ModelPartState* partStates; // 0x240: drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
-            u8 pad244[0x264 - 0x244];
+            u8 modelState[0x20];    // 0x244
             u32 recordFlags;        // 0x264: bit 2 set when a value was stored (SetObjectTreeRecordValue)
             u32 recordValue;        // 0x268: a value stored in the record and in its children's
         };
@@ -244,7 +240,6 @@ struct PlacedObject : BaseObject {
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges
     SoundRecord* soundRecord; // 0x2AC: a 0x24-byte record
     u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
-    u8 pad2B5[0x2B8 - 0x2B5];
     s32 keyedValueCount;    // 0x2B8
     KeyedValues* keyedValues; // 0x2BC: keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
@@ -355,7 +350,6 @@ enum PlacedGroupMode {
 // and its position before (a collider sends a longer record with the same two fields).
 struct MoveNotice {
     PlacedObject* object;   // 0x00: never read (the only handler, OnTrailAnchorEnded, reads only before)
-    u8 pad04[0x10 - 0x04];
     Vec4 before;            // 0x10
 };
 

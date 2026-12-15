@@ -83,11 +83,10 @@ struct MaskedCollider : Collider {
     s32 hitCount;           // 0x690: the hits that reached the script (the apply-pending-impulse method counts it up against hitLimit)
     s32 allowsDebrisContacts; // 0x694: set, the debris it held ignore every other debris piece (TestDebrisIgnoresContact)
     s32 coinDropCount;      // 0x698: the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
-    u8 pad69C[0x6A0 - 0x69C];
     Vec4 scatterPoint;      // 0x6A0: where the activation handler scatters, in its own frame
     s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
     SoundRecord* soundParams; // 0x6B4: the sound it plays when it breaks (the copy method copies it; GetMaskedColliderSoundParams makes it)
-    u8 pad6B8[0x6C0 - 0x6B8];
+    u8 reservedTail[8];     // 0x6B8
 
     const MaskedColliderDescriptor* desc20() const { return (const MaskedColliderDescriptor*)desc; }
 };
@@ -102,7 +101,7 @@ typedef char check_PlayerFlaggedCollider[sizeof(PlayerFlaggedCollider) == 0x6C0 
 
 struct AlarmBox : PlayerFlaggedCollider {
     Alarm* alarm;             // 0x6C0: the alarm it belongs to (SetAlarmBoxAlarm), told when the box breaks (CountBrokenAlarmBox)
-    u8 pad6C4[0x6D0 - 0x6C4];
+    u8 reserved[0xC];       // 0x6C4
 };
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
@@ -121,7 +120,6 @@ struct DartShooter : PlayerFlaggedCollider {
     f32 acquireTime;        // 0x6D8: the clock when AcquireDart took the object
     PlacedObject* throwTarget; // 0x6DC: Sly's rig object, what it throws at without an aimed rat (SyncDartShooterWithPlayer)
     Rat* targetObject;      // 0x6E0: the rat it aims at (UpdateDartShooterAim)
-    u8 pad6E4[0x6F0 - 0x6E4];
     Vec4 savedPos;          // 0x6F0: the template object's initial position, where AcquireDart puts an object
     Mat3 savedRot;          // 0x700: and its initial rotation
     BaseObject* savedParent; // 0x730
@@ -136,7 +134,7 @@ struct DartShooter : PlayerFlaggedCollider {
     s32 collectedCount;     // 0x78C
     Rat* collected[8];      // 0x790: the rats in range (RecordCollectedItem)
     s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdateDartShooter)
-    u8 pad7B4[0x7C0 - 0x7B4];
+    u8 reserved[0xC];       // 0x7B4
 };
 
 typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
@@ -191,7 +189,7 @@ typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 struct LandMine : ContactBreakable {
     s32 hitKind;            // 0x6D0: the HitKind of the hit it hands out (InitHitRequest), set by the level's script
     SwitchedCollider* latchedCollider; // 0x6D4
-    u8 pad6D8[0x6E0 - 0x6D8];
+    u8 reserved[8];         // 0x6D8
 };
 
 typedef char check_LandMine[sizeof(LandMine) == 0x6E0 ? 1 : -1];

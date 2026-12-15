@@ -1626,7 +1626,7 @@ void BlendPlayerPose(Player* self, Camera* camera, void* transform)
     f32 inner = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, (RampProfile*)g_playerFadeScaleRamp, NULL);
     self->innerFadeScale = inner;
     if (self->outerFadeScale < 1.0f || inner < 1.0f) {
-        BuildPlacedObjectTransform(self, (Quad16*)transform, &out);
+        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &out);
         transform = &out;
         out.innerFade = self->innerFadeScale;
         out.outerFade = out.outerFade * self->outerFadeScale;
@@ -1698,7 +1698,7 @@ void DrawPlayer(Player* self, void* camera, ScaledTransform* transform)
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f)
     {
         ((PlacedObject*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
-        BuildPlacedObjectTransform(self, (Quad16*)transform, &matrix);
+        BuildPlacedObjectTransform(self, (ScaledTransform*)transform, &matrix);
         matrix.outerFade *= 0.25f; // each copy a quarter as opaque
         for (s32 i = 0; i < 4; i++)
         {

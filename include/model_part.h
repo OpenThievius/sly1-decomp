@@ -17,6 +17,8 @@ struct StripExtra;          // model_build.h
 struct Oscillator;          // oscillator.h
 struct PortraitArc;         // screen_element.h
 struct ModelPart;
+struct Oscillator;          // oscillator.h
+struct OscPart;             // oscillator.h
 
 struct FadeCubic {
     f32 c[4];
@@ -40,7 +42,7 @@ struct ModelLink {
     s32 extraCount;         // 0x10: the entries of each strip's StripExtra tables the builders fill
     s32 secondStream;       // 0x14: nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
     s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
-    u8 pad1C[4];
+    u8 reserved[4];         // 0x1C
     s32 weightMode;         // 0x20: how the oscillator weighs the part's vertices (OscPart::mode, an
                             // OscillatorPartMode): -1 none, every vertex weight 1; 0 to 6 by a distance
                             // or along an axis
@@ -51,10 +53,11 @@ struct ModelLink {
     f32 endWeight;          // 0x28
     f32 startDistance;      // 0x2C: the distance at which it is startWeight
     f32 startWeight;        // 0x30
-    u8 pad34[0xC];
+    u8 frameAlignment[0xC]; // 0x34
     u8 matrix[0x40];        // 0x40: the part's frame the oscillator weighs by (OscPart::frame)
     ModelLink* next;        // 0x80
-    u8 pad84[0xC];          // 0x84: OscPart::next, the oscillator's part list; then unused
+    OscPart* oscillatorNext; // 0x84: OscPart::next, the oscillator's part list
+    u8 unusedTail[8];       // 0x88
 };
 
 // One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the

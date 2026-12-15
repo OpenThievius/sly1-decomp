@@ -1101,7 +1101,7 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
     if (outVelocity)
         Vu0::Q(*outVelocity) = Vu0::Zero();
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
+    BlendAnimation* blend = self->blend;
     f32 phase;
     s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
@@ -1113,7 +1113,7 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
     }
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         Vec4* positionOut = outPosition ? &position : NULL;
         f32 entryWeight = entry->weight;
         if (entryWeight == 0.0f)
@@ -1205,7 +1205,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     if (outSpin)
         Vu0::Q(rateSum) = Vu0::Zero();
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
+    BlendAnimation* blend = self->blend;
     f32 phase;
     s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
@@ -1219,7 +1219,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     // Add each weighted curve at its own time: Euler angles summed, or rotations composed with
     // each new one's share of the weight so far.
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         RotationCurve* target = self->targets[i];
@@ -1314,7 +1314,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s
         slopeOut = NULL;
     }
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
+    BlendAnimation* blend = self->blend;
     f32 totalWeight = 0.0f;
     f32 phase;
     s32 rangeIndex;
@@ -1327,7 +1327,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s
     }
     // Blend each weighted curve's angle into the running mean by its share of the weight.
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         ScalarCurve* target = self->targets[i];
@@ -1396,7 +1396,7 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s
         slopeOut = NULL;
     }
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
+    BlendAnimation* blend = self->blend;
     f32 phase;
     s32 rangeIndex;
     // How far through the blend: its whole length, or the current range of its cycle.
@@ -1408,7 +1408,7 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s
     }
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         ScalarCurve* target = self->targets[i];
@@ -2403,7 +2403,7 @@ void ReleaseTrackPoseSource(TrackFollowAttachment* self, s32 flags)
 void CopyTrackPoseSource(TrackFollowAttachment* self, Attachment* src)
 {
     AnimationPlayer* savedPlayer = self->player;
-    S32PairP savedLink = self->playerLink;
+    TrackFollowerLink savedLink = self->playerLink;
     CopyPoseSource(self, src);
     self->playerLink = savedLink;
     self->player = savedPlayer;

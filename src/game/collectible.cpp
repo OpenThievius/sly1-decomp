@@ -673,7 +673,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn
     if (self->parent != NULL) {
         RotateMatrixUpright(&turned, NULL, &turned);
     }
-    BuildPlacedObjectTransform(self, (Quad16*)transformIn, &transform);
+    BuildPlacedObjectTransform(self, (ScaledTransform*)transformIn, &transform);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&transform);
     if (self->keyframeCount > 0) {
         Mat4A bob;
