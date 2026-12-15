@@ -16,6 +16,8 @@
 #include "functions/mpeg_macroblock.h"
 #include "functions/system_calls.h"
 #include "functions/text_format.h"
+#include "functions/mpeg_ipu_decode.h"
+#include "functions/multiply.h"
 
 // The start codes (after the prefix 0x000001) the decoder looks for.
 enum MpegStartCode {
@@ -73,37 +75,8 @@ struct PendingInput { u32 size; u32 addr; };
 // Other files' functions.
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-extern "C" s64 MultiplySigned64(s64 u, s64 v);
 extern "C" s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
 extern "C" s32 RemoveDmaHandler(s32 channel, s32 id);
-
-// This file's functions, called before their definitions.
-s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count);
-s32 HandleSkippedMacroblock(MpegDecoder *self, MpegMotionVector *vectors, s32 *motionType, s32 *select, s32 *type);
-s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType, MpegMotionVector* vectors, s32* select, s32* dualPrime);
-void ReadFieldMotionVector(MpegDecoder* self, MpegMotionVector* vectors, s32* dualPrime, s32* select, s32 direction, s32 vectorCount, s32 frameMotion, s32 rsizeX, s32 rsizeY, s32 isDualPrime, s32 fieldInFrame);
-void ReadMotionVector(MpegDecoder* self, MpegMotionVector* vector, s32* dualPrime, s32 rsizeX, s32 rsizeY, s32 isDualPrime, s32 fieldInFrame, s32 half);
-void SendIpuCommand(MpegDecoder* self, u32 command);
-void WaitIpuCommandDone(MpegDecoder* self);
-s16 DecodeIpuVariableLength(MpegDecoder* self, s32 table);
-s32 PeekIpuBits(MpegDecoder* self, s32 count);
-void SkipIpuBits(MpegDecoder* self, u32 count);
-u32 ReadIpuBits(MpegDecoder* self, s32 count);
-void FindNextStartCode(MpegDecoder* self);
-s32 ReadSliceQuantizer(MpegDecoder* self);
-void ReadPictureHeader(MpegDecoder* self);
-void ReadExtensionsAndUserData(MpegDecoder* self);
-void ReadPictureCodingExtension(MpegDecoder* self);
-void SkipExtraInformation(MpegDecoder* self);
-s32 UpdatePictureOrder(MpegDecoder* self, s32 temporalReference);
-void ReadGroupOfPicturesHeader(MpegDecoder* self);
-void ReadQuantizerMatrixExtension(MpegDecoder *self);
-void ReadPictureDisplayExtension(MpegDecoder* self);
-void ReadCopyrightExtension(MpegDecoder* self);
-void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 count);
-void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* second, s32 count);
-void StartIpuOutputDma(u32 address, s32 size);
-void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture);
 
 // Sets or clears the MPEG-1 mode bit of the IPU's control register, as the sequence header says.
 void SetIpuMpeg1Mode(u32 value)

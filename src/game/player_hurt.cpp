@@ -46,9 +46,14 @@
 
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sound_system.h"
 #include "functions/sort.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pad_input.h"
+#include "functions/render_frame.h"
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.

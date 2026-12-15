@@ -188,34 +188,4 @@ typedef char check_Searchlight[sizeof(Searchlight) == 0x5F0 ? 1 : -1];
 typedef char check_FrameRange[sizeof(FrameRange) == 0x10 ? 1 : -1];
 typedef char check_FloorSensor[sizeof(FloorSensor) == 0x620 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitSecurityDevice(SecurityDevice* self);                            // 0x30's init
-void UpdateSecurityDevice(SecurityDevice* self, f32 dt);                  // 0x30's update
-void SetSecurityDeviceAlarm(SecurityDevice* self, void* value);          // 0x30's alarm setter
-void EnterSecurityDeviceState(SecurityDevice* self, s32 state);           // 0x30's state entry
-void InitLaser(Laser* self);                              // 0x31's init
-void LoadLaser(Laser* self, BufferedStream* stream);      // 0x31's load
-void StartLaser(Laser* self);                      // 0x31's start
-void UpdateLaser(Laser* self, f32 dt);                    // 0x31's update
-void SetLaserFrozen(Laser* self, s32 p);           // 0x31's freeze
-void SetLaserAlarmMode(Laser* self, s32 flag);                 // 0x31's alarm-mode setter
-void ShutDownLaser(Laser* self);                        // 0x31's shut-down
-void SwitchLaserToAlarm(Laser* self);                            // 0x31's switch to alarm
-void EnterLaserState(Laser* self, s32 state);             // 0x31's state entry
-void InitSearchlight(Searchlight* self);                    // 0x32's init
-void StartSearchlight(Searchlight* self);                   // 0x32's start
-void UpdateSearchlight(Searchlight* self, f32 dt);          // 0x32's update
-s32 TestSearchlightIgnoresContact();                            // 0x32's contact-ignore test
-void SetSearchlightAlarmMode(Searchlight* self, s32 flag);       // 0x32's alarm-mode setter
-void ShutDownSearchlight(Searchlight* self);              // 0x32's shut-down
-void SwitchSearchlightToAlarm(Searchlight* self);                  // 0x32's switch to alarm
-void EnterSearchlightState(Searchlight* self, s32 state);   // 0x32's state entry
-void InitFloorSensor(FloorSensor* self);                            // 0x33's init
-void StartFloorSensor(FloorSensor* self);                           // 0x33's start
-void UpdateFloorSensor(FloorSensor* self, f32 dt);                  // 0x33's update
-void SetFloorSensorAlarmMode(FloorSensor* self, s32 flag);               // 0x33's alarm-mode setter
-void ShutDownFloorSensor(FloorSensor* self);                      // 0x33's shut-down
-void SwitchFloorSensorToAlarm(FloorSensor* self);                          // 0x33's switch to alarm
-void EnterFloorSensorState(FloorSensor* self, s32 state);           // 0x33's state entry
-
 #endif

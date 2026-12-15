@@ -28,6 +28,12 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/global_tables.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
+#include "functions/object_pool.h"
 #include "collider.h"
 #include "effect_spawner.h"
 #include "time_polynomial.h"
@@ -39,14 +45,6 @@
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
 
 struct ReleasedObject;
-
-void ClearObjectPoolChoice(ObjectPool* self);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void SpawnObjectPoolCopies(ObjectPool* self);
-void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Vec4* rot, void* frame);
-void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
-void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
-void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
 
 // Sets an object pool's defaults: the four ids to -1, its records cleared (the launch record with
 // an identity rotation, the target record with the distance as the reach clamped to 20000 and no

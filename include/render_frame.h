@@ -55,12 +55,4 @@ struct RenderFrame {
 
 typedef char check_RenderFrame[sizeof(RenderFrame) == 0x48 ? 1 : -1];
 
-extern RenderFrame g_renderFrames[2]; // render_frame.cpp
-extern RenderFrame* g_buildFrame;   // render_frame.cpp
-// Where the frame being built writes its next light capture record (BeginRenderFrame points it at
-// the frame's records; DrawModelPart adds one for each strip whose lights it recollects).
-extern LightCaptureRecord* g_buildLightCaptures; // render_frame.cpp
-extern s32 g_frameCount;            // the frames run so far (render_frame.cpp; main_loop.cpp counts)
-extern s32 g_lightingChangeFrame;   // g_frameCount when the lighting last changed (main_loop.cpp)
-
 #endif

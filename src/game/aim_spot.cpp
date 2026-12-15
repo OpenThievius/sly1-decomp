@@ -6,6 +6,7 @@
 #include "transform_object.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
+#include "functions/oscillator.h"
 
 AimSpotList g_aimSpotList = {NULL};
 

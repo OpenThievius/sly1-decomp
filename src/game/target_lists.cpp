@@ -31,6 +31,12 @@
 #include "functions/object_list.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "functions/target_lists.h"
 #include "math_constants.h"
 
 // What FindTargetCurveLengthNearCollider asks the curve (its findNearestPoint method): a point in
@@ -64,8 +70,6 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 #define TARGET_CURVE_BOTH_ENDS_OPEN 3
 // SetColliderAnchors' mode that pins a held part to its parent [inference].
 #define PART_ANCHOR_PINNED 3
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The three object lists.
 ObjectList g_targetCurveList = { NULL };

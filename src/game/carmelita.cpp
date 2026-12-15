@@ -36,25 +36,14 @@
 #include "functions/vector_math.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/carmelita.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "functions/switch.h"
 #include "math_constants.h"
-
-#ifdef VERSION_EU
-// PAL: the voices' key record ids, words 4 apart (StartRandomStreamVoice).
-extern const s32 g_streamVoiceKeys[7];
-#else
-extern const KeyRecord g_streamVoiceKeys[7];
-#endif
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-// This file's functions, called before their definitions.
-void FollowObjectById(Carmelita* self, s32 objectId);
-void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable);
-void PlaceCarmelitaOnFollowed(Carmelita* self);
-void SetCarmelitaMode(Carmelita* self, s32 mode);
-void PlayPendingFollowerSound(Carmelita* self);
-s32 ChooseCarmelitaMode(Carmelita* self);
-void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
 
 // The state walker's target keys, one per mode (and clip variant).
 enum FollowerStateKey {

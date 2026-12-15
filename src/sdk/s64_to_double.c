@@ -2,6 +2,7 @@
 /* A signed 64-bit integer converted to a double, one of the toolchain runtime's conversion
  * files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
+#include "functions/s64_to_double.h"
 
 /* A signed 64-bit integer as a double: the high word times 2^32 plus the unsigned low word, two
  * roundings at most. */

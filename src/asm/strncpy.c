@@ -3,6 +3,8 @@
  * src/sdk/strncpy.c. Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_set.h"
+#include "functions/strncpy.h"
 
 /* Nonzero when one of x's eight bytes is zero, and then the lowest byte it marks (with its top
  * bit) is the first zero byte: only a zero byte both borrows in the subtraction of 0x01 from
@@ -23,8 +25,6 @@ static __inline__ u64 CopyHalfword(u32 value)
     __asm__("pcpyh %0, %1" : "=r"(r) : "r"(value));
     return r;
 }
-
-void* FillMemory(void* dst, s32 value, u32 n);
 
 /* Copies the string src into dst, at most n bytes; when src ends sooner, its NUL is copied and
  * the rest of the n bytes are set to zero (no NUL is added when src is n bytes or longer).

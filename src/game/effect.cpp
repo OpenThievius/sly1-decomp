@@ -78,41 +78,13 @@ enum TrailAnchor {
 #define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
 #define KEYED_FACING_EFFECT_OBJECT 18
 
-// The effect kinds' tables.
-extern const Fn_Table g_basicEffectMethods[];
-extern const Fn_Table g_fallingEffectMethods[];
-extern const Fn_Table g_risingEffectMethods[];
-extern const Fn_Table g_impactEffectMethods[];
-extern const Fn_Table g_growingEffectMethods[];
-extern const Fn_Table g_shrinkingFallEffectMethods[];
-extern const Fn_Table g_droppingEffectMethods[];
-extern const Fn_Table g_streakEffectMethods[];
-extern const Fn_Table g_scaledEffectMethods[];
-extern const Fn_Table g_trailSegmentEffectMethods[];
-extern const Fn_Table g_spawningEffectMethods[];
-extern const Fn_Table g_followUpEffectMethods[];
-extern const Fn_Table g_wideTrailSegmentEffectMethods[];
-extern const Fn_Table g_shortFallingEffectMethods[];
-extern u8 g_emitterEffectMethods[];
-extern const Fn_Table g_cameraSpaceEffectMethods[];
-extern const Fn_Table g_longStreakEffectMethods[];
-extern const Fn_Table g_phasedEffectMethods[];
-extern const Fn_Table g_projectileEffectMethods[];
-extern const Fn_Table g_hitMarkEffectMethods[];
-extern const Fn_Table g_tumblingEffectMethods[];
-extern const Fn_Table g_aimedEffectMethods[];
-extern const Fn_Table g_streakedEffectMethods[];
-extern const Fn_Table g_spinningEffectMethods[];
-extern const Fn_Table g_facingEffectMethods[];
-extern const Fn_Table g_delayedEffectMethods[];
-extern const Fn_Table g_messageEffectMethods[];
-
-extern Vec4 g_unitXQuad;
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void InitEffect(Effect* self, void* pos, f32 scale, Collider* target);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/sort.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 
 // The file's globals, all initialized.
 

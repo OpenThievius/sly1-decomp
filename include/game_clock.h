@@ -24,8 +24,6 @@ struct GameClock {
     s64 lastTick;           // 0x18: the cycle count of the last step (AdvanceGameClock, AdvanceGameClockElapsed)
 };
 
-extern GameClock g_gameClock;
-
 // The clock's time (g_gameClock.time) read as a variable of its own, a name the linker script
 // gives (link/aliases.ld): code that reads it so is scheduled as for a plain variable.
 extern f32 g_gameTime;

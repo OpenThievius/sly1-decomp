@@ -51,9 +51,4 @@ struct CaptionSpeaker : PlacedObject {
 
 typedef char check_CaptionSpeaker[sizeof(CaptionSpeaker) == 0x340 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitCaptionSpeaker(CaptionSpeaker* self);                        // class 0x66's init method
-void StartCaptionSpeaker(CaptionSpeaker* self);                       // class 0x66's start method
-void SetObjectLinkId(CaptionSpeaker* self, s32 id);                   // sets linkId (called by the start method)
-
 #endif

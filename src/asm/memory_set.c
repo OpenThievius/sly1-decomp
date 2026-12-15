@@ -3,6 +3,7 @@
  * src/sdk/memory_set.cpp. Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_set.h"
 
 /* A quadword, stored by one 128-bit store (sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));

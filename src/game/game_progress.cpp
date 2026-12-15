@@ -60,9 +60,7 @@
 #include "gs_registers.h"
 #include "fn_table.h"
 #ifdef VERSION_EU
-extern char g_emptyText[];
 extern "C" u32 GetSystemLanguage(void);
-void SelectLanguageFromSystem(s32 key);
 #endif
 
 // VertexBatch as AddVertex copies its vertices: the vertex being built (from x at 0xFC) and the
@@ -86,9 +84,6 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 
 // (group_main.vsm: A_Ambient clears it, A_Mode1 sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
 struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 pad4[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 pad12[6]; };
 
-
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-extern u8 g_hideoutLevelKey[];
 extern u8 g_flushBatchProgram[];
 extern u8 g_unlitBatchProgram[];
 extern u8 g_unlitBatchFinishProgram[];
@@ -97,89 +92,19 @@ extern u8 g_litBatchSecondProgram[];
 extern u8 g_litBatchThirdProgram[];
 extern u8 g_litBatchFinishProgram[];
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/pause_menu.h"
-void ResetGameProgress(void* self);
-void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
-void AddGifRegisterWrite(GifWriter* self, s32 reg, u64 data);
-void AddGifXyzfEntry(GifWriter* self, s32 x, s32 y, s32 z, s32 fog);
-
-// This file's functions.
-void QueueObjectForRegroup(World* owner, PlacedObject* obj);
-void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
-void DissolveObjectLinkList(World* self, PlacedObject* owner);
-void MergeObjectGroupMembers(World* self, FoundList* group);
-void RegisterObjectGroup(World* self, FoundList* group);
-void RemoveValueFromArray(s32* count, void** arr, void* value);
-void UnregisterObjectGroup(World* self, FoundList* s);
-void RegroupQueuedObjects(World* self);
-void SetObjectTreeFrozen(PlacedObject* self, s32 frozen);
-s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out);
-void SetPlacedObjectFrozen(PlacedObject* self, s32 flag);
-void UpdateWorldObjectLists(World* self);
-void AddLookupId(ActivationGroup* obj, s32 value);
-void RunResetGameSession();
-LevelInfo* FindLevelInfoByKey(LevelInfo* key);
-void* FindLevelInfo(s32 key);
-char* GetLevelName(s32 id);
-void* LookupLevelInfo(s32 id);
-s32 GetLevelIdByKey(LevelInfo* key);
-u32 GetLevelFlags(s32 id);
-void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints);
-s32 ComputeCompletedGoals(void);
-void UnlockEpisodeMovie(s32 n);
-void MarkBossBeaten(s32 n);
-void UnlockGoalRewards(s32 mode);
-void FadeOutToGoalMovie(s32 goal);
-void ResetGameProgress(GameProgress* self);
-s32 ChecksumGameProgress(GameProgress* progress);
-void EnterLevel(LevelInfo* key, s32 flags);
-void AddElapsedTime(f32 dx);
-LevelRecord* GetLevelRecord(s32 id);
-s32 GetLevelRecordFlags(s32 key);
-void ResetGameSession(void);
-void ResetLivesAndCharms(void);
-void ResetGameSessionAndFade(void);
-void ResumeAtSavedLevel(void);
-s32 ComputeCompletionPercent(GameProgress* progress);
-void SetLuckyCharms(s32 value);
-s32 HasLuckyCharm();
-s32* GetSequencePlayedSlot(LevelRecord* self, s32 index);
-void ClearTwoWords(void* p);
-void ResetCounter(Counter* c);
-s32 IncrementCounter(Counter* c);
-void ReleaseCounterRef(Counter* self);
-s32 GetUsableVaultRewards();
-void GetEpisodeBlueprintsReward(u32* out);
-s32 GetMaxLuckyCharms(void);
-void LoseLife(void);
-void ClearRecordBody(CollisionMesh* self);
-s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOut, MeshEdge** out);
-void EndGifPacket(GifWriter* self);
-void CountGifEntry(GifWriter* self, s32 format, s32 reg);
-void ReserveGifPackedData(GifWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
-void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers);
-void AddGifRgbaEntry(GifWriter* self, u32 value);
-void AddGifUvEntry(GifWriter* self,s32 u,s32 v);
-void AddGifStEntry(GifWriter* self,f32 s,f32 t,f32 q);
-void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z);
-void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog);
-void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog);
-void AddGifRegisterWrite(GifWriter* self, u64 reg, u64 data);
-void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers);
-void AddGifRegListFloat(GifWriter* self, s32 tag, f32 value);
-void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v);
-void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog);
-void DestroyVertexBatch(VertexBatch* self, s32 flag);
-void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot);
-void ResetVertexBatch(VertexBatch* batch);
-void BuildUnlitVertexPacket(VertexBatch* batch);
-void BuildLitVertexPacket(VertexBatch* batch);
-void FlushVertexBatch(VertexBatch* batch);
-void SetVertexPosition(VertexBatch* body, Vec3* v);
-void SetVertexColor(VertexBatch* batch, void* src);
-void SetVertexTexCoord(VertexBatch* dst, U64P* src);
-void AddVertex(VertexBatch* batch, s32 value);
+#include "functions/camera.h"
+#include "functions/camera_zone.h"
+#include "functions/commentary_best_time.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/memory_card.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
+#include "functions/pad_input.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
 
 // An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampHelper is the float one.
 static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)
@@ -888,9 +813,9 @@ void FadeOutToGoalMovie(s32 goal)
     case LEVEL_FLAG_SPRINT: break;  // every sprint: no movie here (UnlockGoalRewards unlocks two)
     }
 #ifdef VERSION_EU
-    StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade((IdentityKey*)&g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_SLOW);
 #else
-    StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade((IdentityKey*)&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
 #endif
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);

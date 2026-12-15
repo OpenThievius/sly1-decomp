@@ -96,23 +96,4 @@ typedef char check_LeapTargetPoint[sizeof(LeapTargetPoint) == 0x70 ? 1 : -1];
 typedef char check_SpirePoint[sizeof(SpirePoint) == 0x60 ? 1 : -1];
 typedef char check_BinocucomLabel[sizeof(BinocucomLabel) == 0x60 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void LoadPointObject(PointObject* self, void* other);                      // class 0x7E's load method
-void ReparentPointObject(PointObject* self, BaseObject* value);            // class 0x7E's reparent method
-void ConvertPointObjectPosition(PointObject* self, PlacedObject* other);   // class 0x7E's reframe method
-void InitTargetPoint(TargetPoint* self);                                   // class 0x7F's init method
-void RegisterTargetPoint(TargetPoint* self);                               // class 0x7F's register method
-void UnregisterTargetPoint(TargetPoint* self);                             // class 0x7F's unregister method
-void CopyTargetPoint(TargetPoint* self, TargetPoint* src);                 // class 0x7F's copy method
-void PostLoadTargetPoint(TargetPoint* self);                               // class 0x7F's post-load method
-void RegisterPointObject(LeapTargetPoint* self);                        // class 0x80's register method
-void UnregisterPointObject(LeapTargetPoint* self);                      // class 0x80's unregister method
-void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src);   // class 0x80's copy method
-void StartPointObject(LeapTargetPoint* self);                           // class 0x80's start method
-void InitSpirePoint(SpirePoint* self);                       // class 0x81's init method
-void RegisterSpirePoint(SpirePoint* self);                   // class 0x81's register method
-void UnregisterSpirePoint(SpirePoint* self);                 // class 0x81's unregister method
-void CopySpirePoint(SpirePoint* self, SpirePoint* src); // class 0x81's copy method
-void LoadBinocucomLabel(BinocucomLabel* self, void* other);              // class 0x82's load method
-
 #endif

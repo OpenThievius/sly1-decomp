@@ -39,12 +39,4 @@ struct SameIdentityKey {
 
 typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
-extern const IdentityKey g_logoMovieKey;    // global_tables.cpp
-#ifdef VERSION_EU
-// PAL: a key per language; PAL's readers add the language index << 5.
-extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
-#else
-extern const IdentityKey g_frontEndLevelKey;      // global_tables.cpp (PAL reads a table of keys from it, by its language)
-#endif
-
 #endif

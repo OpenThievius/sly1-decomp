@@ -9,6 +9,8 @@
 #include "functions/state_walker.h"
 #include "functions/value_pools.h"
 #include "functions/heap.h"
+#include "functions/memory_set.h"
+#include "functions/value.h"
 #include "world.h"
 
 #define POOL_ENTRY_HEADER_SIZE ((s32)sizeof(PoolEntryHeader))
@@ -22,7 +24,6 @@ enum PayloadSlotSize {
     PAYLOAD_PAIR_SIZE = 0x08,
     PAYLOAD_TRIPLE_SIZE = 0x0C,
 };
-
 
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from
 // which the Release functions index the reference counts), their first slots and their reference

@@ -7,6 +7,7 @@
 // has no data.
 #include "common.h"
 #include "mpeg_bit_reader.h"
+#include "functions/mpeg_bit_reader.h"
 
 // Sets the bit reader up to read from data on, in a ring buffer of ringSize bytes from
 // ringStart, and fills its window (DemultiplexPacks calls it).

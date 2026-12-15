@@ -129,12 +129,4 @@ struct CameraZone : PlacedObject {
 
 typedef char check_CameraZone[sizeof(CameraZone) == 0x470 ? 1 : -1];
 
-void InitCameraZone(CameraZone* self);                  // class 0x63's init method
-void UnregisterCameraZone(CameraZone* self);            // class 0x63's unregister method
-void LoadCameraZone(CameraZone* self, BufferedStream* stream); // class 0x63's load method
-void StartCameraZone(CameraZone* self);                 // class 0x63's start method
-void UpdateCameraZone(CameraZone* self, f32 dt);        // class 0x63's update method
-void SetCameraZoneFrozen(CameraZone* self, s32 frozen); // class 0x63's freeze method
-void DrawCameraZone(CameraZone* self, Camera* camera, void* matrix); // class 0x63's draw method (calls the common slot)
-
 #endif

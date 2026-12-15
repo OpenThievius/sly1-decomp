@@ -110,8 +110,4 @@ struct AimBlendGrid : BaseObject {
 
 typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];
 
-void InitAimBlendGrid(AimBlendGrid* self);                  // class 0x8B's init method
-// LoadAimBlendGrid (its load method) takes the level stream the source file declares.
-void StartAimBlendGrid(AimBlendGrid* self);                 // class 0x8B's start method
-
 #endif

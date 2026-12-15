@@ -14,16 +14,16 @@
 #include "functions/matrix.h"
 #include "functions/random.h"
 #include "functions/math_helpers.h"
+#include "runtime_float.h"
+#include "functions/float_remainder.h"
+#include "functions/global_tables.h"
+#include "functions/logarithm.h"
 #include "double_bits.h"
 #include "math_constants.h"
 
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-extern "C" f32 Logarithm(f32 x);
-extern "C" double AddDoubles(double a, double b);
-
 // size: GetAimYawCurve/GetAimPitchCurve copy it as a 16-byte vector
 Quad16 g_zeroQuad = {0};
-f32 g_unitXQuad[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
+Vec4 g_unitXQuad = { 1.0f, 0.0f, 0.0f, 0.0f };
 ValueRange g_unitRange = { 0.0f, 1.0f };
 ValueRange g_signedUnitRange = { -1.0f, 1.0f };
 

@@ -40,14 +40,15 @@
 #include "functions/switch.h"
 #include "functions/collider_contact.h"
 #include "functions/switched_collider.h"
+#include "functions/aim_spot.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 
 #include "class_id.h"
 #include "player_state.h"
 #include "sound_record.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
 #define EXPLOSIVE_NO_BLAST F32_MAX

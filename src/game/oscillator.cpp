@@ -57,6 +57,13 @@
 #include "functions/oscillator.h"
 #include "functions/player.h"
 #include "functions/target_arc.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/object_list.h"
+#include "functions/screen_element_set.h"
 #include "min_of.h"
 #include "mesh_collision.h"
 #include "math_constants.h"
@@ -91,9 +98,6 @@ static inline void AddRatContact(ContactHazard* self, Rat* rat, Vec4* point, Vec
     }
 }
 
-extern u8 g_hideoutLevelKey[];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // Initializer of the oscillator: no frame id waiting for a second wave, no entry
@@ -887,10 +891,9 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     if (progress->episodeIndex == EPISODE_LAST
         || (progress->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
 #ifdef VERSION_EU
-        // PAL's hideout has a 32-byte level key per language, the language being played picking one.
-        StartLevelFade((IdentityKey*)(g_hideoutLevelKey + g_languageIndex * 32), -1, fadeStyle);
+        StartLevelFade((IdentityKey*)&g_hideoutLevelKey + g_languageIndex, -1, fadeStyle);
 #else
-        StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, fadeStyle);
+        StartLevelFade((IdentityKey*)&g_hideoutLevelKey, -1, fadeStyle);
 #endif
     } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
         IdentityKey* hubKey = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(progress->episodeIndex, LEVEL_INDEX_HUB));

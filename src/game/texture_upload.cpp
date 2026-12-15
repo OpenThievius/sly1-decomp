@@ -49,12 +49,6 @@ FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY] __attribute__((aligned(32)))
 // The size of a cursor's FrameLink (AllocateZeroedFrontMemory).
 #define FRAME_LINK_SIZE 12
 
-extern s32 g_imageSlotsB;
-extern s32 g_imageSlotsA;
-extern s32 g_imageRecordCountA;
-extern s32 g_imageRecordCountB;
-extern DmaChannel* g_gifChannel;
-
 // The mesh queue's count and the bump allocator.
 s32 g_meshQueueCount = 0;
 BumpAllocator g_bumpAllocator = { 0 };

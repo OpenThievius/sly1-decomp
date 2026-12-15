@@ -12,6 +12,12 @@
 #include "asm_functions.h"
 #include "remote_call_client.h"
 #include "unaligned_word.h"
+#include "functions/memory_compare.h"
+#include "functions/memory_copy.h"
+#include "functions/memory_set.h"
+#include "functions/remote_call.h"
+#include "functions/strncpy.h"
+#include "functions/system_calls.h"
 
 // A name or a block of data of the request: 0xFC bytes.
 struct ModuleBlob { u8 b[0xFC]; };
@@ -29,11 +35,6 @@ struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; 
 #define MODULE_LOADER_ERROR_VERSION -0x10004
 #define MODULE_LOADER_BIND_RETRY_SPINS 0x100000 // the busy-wait between two tries at binding
 #define KERNEL_LIBRARY_VERSION_OFFSET 12      // the version digits in g_kernelLibraryId ("PsIIlibkernl2430")
-
-extern char g_kernelLibraryId[16];
-
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 s32 g_moduleLoaderBound = -1;
 const char* g_moduleLoaderAnyVersion = "....";

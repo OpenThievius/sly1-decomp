@@ -112,17 +112,7 @@ s32 TrySemaphore(s32 sema);
 s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
 #include "functions/command_channel.h"
-void WriteBackDataCacheRange(void* start, s32 size);
-
-void WakeDiscWaiter(s32 id, u16 time, s32 sema);
-void EndDiscCommand(s32* code);
-void CopyDiscReadTail(ReadHeadTail* reply);
-void CreateDiscSemaphores(void);
-void RunDiscCallback(void);
-s32 BeginDiscNCommand(s32 command);
-s32 SyncDiscNCommand(s32 mode);
-s32 SyncDiscSCommand(s32 mode);
-s32 BeginDiscSCommand(s32 command);
+#include "functions/cdvd.h"
 
 /* The data starts on 64 bytes; the words the end callback writes in the interrupt (whether a
  * command is busy, its status) are volatile. */

@@ -128,19 +128,12 @@ static s32 g_frameTableLock = 0;
 static inline s32 LockFrameTables(s32* lock) { return 0; }
 static inline s32 UnlockFrameTables(s32* lock) { return 0; }
 
-s32 CompareStrings(const char* a, const char* b);
 #include "functions/text_format.h"
+#include "functions/abort.h"
 #include "functions/heap.h"
-void AbortProgram(void) __attribute__((noreturn));
-void* FillMemory(void* p, s32 value, s32 size);
-FrameDesc* FindFrameDescription(void* pc);
-u8* ParseCommonFrameRecord(FrameDesc* desc, CommonInfo* info);
-u8* RunUnwindInstruction(u8* insn, UnwindWork* work, CommonInfo* info, u32* pc);
-u8* ReadUnsignedLeb128(u8* input, u32* output);
-FrameDesc** FinishFrameTableSort(FrameList* list, s32 count);
-s32 CountFrameDescriptions(FrameDesc* desc);
-void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi);
-void SplitOutOfOrderFrames(KeyedArray* self, KeyedArray* out);
+#include "functions/memory_set.h"
+#include "functions/string_compare.h"
+#include "functions/unwind.h"
 
 /* Reads an unsigned number of 7-bit groups (the top bit marks a continuation) from the unwind
  * tables and returns the position after it. */

@@ -62,7 +62,4 @@ struct Hideout : PlacedObject {
 
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void StartHideout(Hideout* self);                       // class 0x69's start method
-
 #endif

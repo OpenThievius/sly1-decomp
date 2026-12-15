@@ -59,17 +59,15 @@
 #include "functions/world.h"
 #include "functions/world_contacts.h"
 #include "functions/anim_record.h"
+#include "functions/clockwerk_boss.h"
+#include "functions/cosine.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
 #include "math_constants.h"
 
 // Classes 0x1B, 0x4A and 0x4B (Clockwerk's head).
-
-
-void SetJetpackMode(Jetpack* self, s32 mode);
-extern "C" f32 Cosine(f32 x);
-void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode);
-void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled);
-void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
-void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
 // The float UpdateClockwerkBoss reads as zero.
 f32 g_clockwerkFourthBlendWeight = 0.0f;

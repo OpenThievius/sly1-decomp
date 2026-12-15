@@ -14,10 +14,14 @@
 #include "functions/collider.h"
 #include "functions/matrix.h"
 #include "functions/script_builtins.h"
+#include "functions/explosive_hat.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/math_helpers.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
 
 typedef int Quadword __attribute__((mode(TI)));
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 float g_explosiveHatSpinRate = 10.0f;
 float g_explosiveHatPushSpeed = 50.0f;

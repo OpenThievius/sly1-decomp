@@ -25,11 +25,9 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/element_stack.h"
+#include "functions/raleigh_boss.h"
+#include "functions/screen_element_set.h"
 #include "math_constants.h"
-
-// Other files' data.
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point);
 
 ObjectLink g_raleighBossLinks[8] = {
     { 3, 0x2D5, 0xC50 }, { 3, 0x2E7, 0xC60 }, { 7, 0x2E1, 0xC64 }, { 7, 0x2E2, 0xC68 },

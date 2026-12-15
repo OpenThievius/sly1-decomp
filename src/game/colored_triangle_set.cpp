@@ -22,9 +22,10 @@
 #include "functions/pose_source.h"
 #include "functions/anim_record.h"
 #include "functions/switched_collider.h"
+#include "functions/colored_triangle_set.h"
+#include "functions/effect_spawner.h"
+#include "functions/render_frame.h"
 #include "rounded_lerp.h"
-
-void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
 
 // The triangles draw whatever the depth (the alpha test always fails but still writes the
 // frame), blended source over destination.

@@ -201,10 +201,4 @@ struct World : BaseObject {
 
 typedef char check_World[sizeof(World) == 0x2360 ? 1 : -1];
 
-// The world: every view in the sources reaches it through this pointer. world.cpp defines it (= 0).
-extern World* g_currentWorld;
-
-void InitWorldPools(World* self);      // 0x6C's init
-void UpdateWorld(World* self, f32 dt); // 0x6C's update (every frame)
-
 #endif

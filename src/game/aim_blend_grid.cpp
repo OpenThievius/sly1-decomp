@@ -20,6 +20,7 @@
 #include "functions/aim_blend_grid.h"
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
+#include "functions/game_clock.h"
 #include "vu0.h"
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the

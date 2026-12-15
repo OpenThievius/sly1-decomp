@@ -105,6 +105,16 @@
 #include "functions/effect.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"
+#include "functions/aim_spot.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/class_descriptors.h"
+#include "functions/float_remainder.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "functions/world_update.h"
 #include "pad_record.h"
 #include "step_sequence.h"
 #include "identity_key.h"
@@ -119,33 +129,6 @@
 // (UpdatePlayerSpin), followed by two link ids no code reads: those of Player::cane (0x16F)
 // and Player::caneTip (0x170).
 struct SpinRamp { RampProfile ramp; s32 f10; s32 f14; };
-
-extern u8 g_childSumPoseSourceMethods[];
-extern u8 g_snapshotPoseSourceMethods[];
-extern f32 g_contactSideSigns[];
-extern s32 g_selectedPowerUp;
-extern s32 g_waitingSequenceCount;
-extern f32 g_phaseTimeOffset;
-extern f32 g_pathFinishMargin;
-extern f32 g_pathStartMargin;
-extern f32 g_steepSlopeThreshold;
-extern f32 g_pathProbeDistance;
-#ifdef VERSION_EU
-extern s32 g_memoryChecksumFailed;     // PAL's key scene opens all only while it is clear
-#endif
-
-// Other files' functions.
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// This file's functions, called before their definitions.
-void DropPlayerFromHold(Player* self);
-void FillPlayerPushRecord(Player* self, ColliderPose* out);
-void UpdatePlayerWhileAnimationDriven(Player* self);
-void SetPlayerState(Player* self, s32 state, s32 sub);
-void ApplyPlayerAttackHits(Player* self);
-void RunPlayerQueuedActivations(Player* self);
 
 Player* g_player = NULL;
 f32 g_airSteerSpeed = 455.0f;
@@ -488,7 +471,7 @@ void StartPlayer(Player* self)
     self->data.pickupReachObject = self;
     self->data.keyAnimation = self->subStateAnims[28];
     // Pose sources and matrix attachments on the rig, arms and feet.
-    ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_childSumPoseSourceMethods);
+    ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)&g_childSumPoseSourceMethods);
     sumSource->positionMode = 9;
     sumSource->rotationMode = 9;
     sumSource->key = 3;
@@ -500,7 +483,7 @@ void StartPlayer(Player* self)
     AddMatrixAttachment((PlacedObject*)self->armPartB, 5, (Attachment**)&self->armAttachmentB);
     AddMatrixAttachment(self->footA, 7, (Attachment**)&self->footAttachmentA);
     AddMatrixAttachment(self->footB, 7, (Attachment**)&self->footAttachmentB);
-    self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
     self->rigPoseSource->key = 1;
     InsertAttachment(self->rigObject, self->rigPoseSource);
     // The cane's swoosh trail, its edge pushed out past the tip by the bounds radius.
@@ -551,12 +534,12 @@ void StartPlayer(Player* self)
         self->stateNodes[PLAYER_STATE_LEDGE_HANG] = self->stateNodes[PLAYER_STATE_AIR];
     }
     // Snapshot pose sources on Sly, his arm and the cane; the path-lean blend; the tail chain.
-    self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
     InsertAttachment(self, self->selfPoseSource);
-    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
     InsertAttachment((PlacedObject*)self->armPartB, self->snapshotPoseFirst);
-    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const AttachmentMethods*)g_snapshotPoseSourceMethods);
+    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
     InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
     self->flags &= ~PLACED_FLAG_AREA_CULL_MODE_MASK;

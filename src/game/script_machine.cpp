@@ -18,67 +18,10 @@
 #include "functions/text_format.h"
 #include "functions/value_pools.h"
 #include "functions/script_builtins.h"
-
-// The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
-// CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are
-// defined below; the file's static initializer, constructor and destructor are
-// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and
-// DestroyScriptMachineStaticsAtExit.
-// The pools (value.cpp).
-extern EntryPool g_valueNodePool;
-extern EntryPool g_scopePool;
-extern EntryPool g_keyedValuePool;
-extern EntryPool g_functionRecordPool;
-extern EntryPool g_hostCallPool;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// The built-ins' table (script_builtins.cpp), which EvalScriptCall calls through.
-extern ScriptBuiltin g_scriptBuiltins[];
-
-// The evaluator (EvalScriptExpression) and the handlers it dispatches to by the expression's kind.
-ScriptValue EvalScriptVariable(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAssign(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptDefine(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptOr(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCond(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCase(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptWhile(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptBody(ScriptValueNode* list, ScriptScope* scope);
-ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptExpression(ScriptValueNode* expr, ScriptScope* scope);
-
-// The scopes.
-void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
-void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
-ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value);
-ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value);
-s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out);
-ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 flag);
-void CopyScriptScope(ScriptScope* src, ScriptScope* dst);
-ScriptScope* NewScriptScope(void);
-void ReleaseScriptScope(void);
-
-// The collector.
-void ResetMarkRoots(MarkStacks* self);
-void ShutDownMarkRoots(MarkStacks* stacks);
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
-void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
-void PushMarkObject(MarkStacks* self, MarkEntry* value);
-MarkEntry* PopMarkObject(MarkStacks* self);
-void PushMarkChain(MarkStacks* self, MarkEntry* value);
-MarkEntry* PopMarkChain(MarkStacks* self);
-void PushMarkRecord(MarkStacks* self, MarkRecord* value);
-MarkRecord* PopMarkRecord(MarkStacks* self);
-void MarkPoolLiveEnds(MarkStacks* stacks);
-void DrainMarkStacks(MarkStacks* self);
-void CollectScriptPools(MarkStacks* self);
+#include "functions/memory_set.h"
+#include "functions/script_machine.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 MarkStacks g_markStacks;
 

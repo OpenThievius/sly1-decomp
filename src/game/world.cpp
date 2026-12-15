@@ -130,30 +130,26 @@ struct ClassCopyCount { s32 classId; s32 count; };
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 0xF7
 
-extern s32 g_switchedColliderCount;
-extern ColoredTriangleSet* g_coloredTriangleSet;
-extern f32 g_stepScale;
-extern s32 g_waitingSequenceCount;
-extern f32 g_projectionScale[4];   // group_marker.cpp
-extern f32 g_projectionOffset[4];
-extern s32 g_movieChecksumFailed;
-extern float g_nitroCooldown;
-extern s32 g_pathFollowerTallyGoal;
-extern u8 g_frameClearPacket[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sound_system.h"
-void SetWorldActiveFollower(World* self, PlacedObject* follower);
-void SetPathFollowerMode(PathFollower* self, s32 mode);
-void InitContactTables(World* self);
-void SetWorldGravityZ(World* self, f32 z);
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 #include "functions/pause_menu.h"
-void AppendQueuedCall(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg);
-#ifdef VERSION_EU
-extern char g_emptyText[];
-#endif
+#include "functions/arctangent_of_ratio.h"
+#include "functions/colored_triangle_set.h"
+#include "functions/commentary_best_time.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/group_marker.h"
+#include "functions/main_loop.h"
+#include "functions/memory_set.h"
+#include "functions/movie_player.h"
+#include "functions/player.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
+#include "functions/step_sequence.h"
+#include "functions/turning_collider.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 f32 g_pushVelocity[4] = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
@@ -519,8 +515,6 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
         }
     }
 }
-
-extern f32 g_contactSideSigns[];
 
 // A path follower's contact values: no grip against a body locked to its own; a floor (its
 // normal, signed by the side, pointing up past 0.7) grips fully while moving fast, else slides.

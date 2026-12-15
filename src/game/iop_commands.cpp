@@ -6,6 +6,8 @@
 #include "disc_read_mode.h"
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
+#include "functions/cdvd.h"
+#include "functions/iop_commands.h"
 
 // Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
@@ -107,12 +109,8 @@ enum IopCommandId
 #define IOP_COMMAND_REPLY_BYTES 12
 
 // g_iopCommandBuffers and g_iopReplyTables are arrays of buffer pointers, one per IOP command buffer.
-extern s32 g_iopCommandBuffer0[1024];
-extern s32 g_iopCommandBuffer1[1024];
 extern IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS];
 extern IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS];
-extern s32 g_iopReplyTable0[272];
-extern s32 g_iopReplyTable1[272];
 
 // The RPC clients of the IOP: InitIopCommandChannels binds the two (BindRemoteService) and waits for
 // the client's server word, which the bind fills in once the IOP's server answers; IsRemoteCallPending
@@ -122,20 +120,6 @@ RemoteCallClient g_iopBankLoadRpc __attribute__((aligned(16)));
 
 // The kernel's and the disc library's calls.
 extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode);
-extern "C" s32 SyncDiscNCommand(s32 mode);
-extern "C" s32 StopDiscRead();
-extern "C" s32 GetDiscError();
-
-// This file's functions, called before their definitions.
-s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
-s32 IsIopReplyReady(void);
-void FlushIopCommandBuffer(void);
-s32 SyncDiscRead(s32 pollOnly);
-s32 PollIopCommands(void);
-void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 callbackArg);
-void ArmIopReplyBuffer(s32* buffer, s32 wordCount);
-void CommitQueuedIopCommand(void);
 
 extern const char g_rpcBindErrorFormat[40] = "error: sceSifBindRpc in %s, at line %d\n";
 extern const char g_sndSourceName[16] = "989snd.c";

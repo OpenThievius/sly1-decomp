@@ -4,9 +4,9 @@
  * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 Arctangent(f32 x);
-f32 AbsoluteValue(f32 x);
+#include "functions/absolute_value.h"
+#include "functions/arctangent.h"
+#include "functions/arctangent_of_ratio_kernel.h"
 
 static const f32 g_tenToMinus30 = 1.0e-30f;
 static const f32 g_zero = 0.0f;

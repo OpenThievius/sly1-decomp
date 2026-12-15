@@ -90,20 +90,17 @@ union ChoiceKeys {
     s32 keys[2];
 };
 
-extern s32 g_previousEpisodeIndex;
 extern ChoiceKeys g_hideoutChoiceKeys[6];
-extern f32 g_hideoutChoiceSoundGap;
 extern BuiltFrameStyle g_hideoutCaptionFrame;
 extern BuiltFrameStyle g_movieSelectorFrame;
 
-extern "C" f32 Sine(f32 x);
 #include "functions/pause_menu.h"
-
-// This file's functions.
-void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex);
-void ShowHideoutCaptions(Hideout* self);
-void ConfirmHideoutChoice(Hideout* self);
-void MoveHideoutChoice(Hideout* self, PadRecord* pad);
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
+#include "functions/selection_menus.h"
+#include "functions/sine.h"
 
 // Fades a color by a blend: scales its alpha, byte 3 of its RGBA bytes.
 inline void FadeColorAlpha(void* rgba, f32 blend)

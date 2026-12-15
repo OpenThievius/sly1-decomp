@@ -23,14 +23,15 @@
 #include "functions/world.h"
 #include "functions/agent.h"
 #include "functions/guard_squad.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/camera.h"
+#include "functions/pad_input.h"
 #include "object_event.h"
 #include "agent_state.h"
 #include "attachment.h"
 
 // The marker of Murray's state player's clip that costs the player a life.
 #define SEEK_MARKER_LOSE_LIFE 0x53A
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 ObjectLink g_murrayStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
 

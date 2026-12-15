@@ -8,16 +8,17 @@
 #include "collider.h"
 #include "world.h"
 #include "functions/math_helpers.h"
+#include "functions/arccosine.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cosine.h"
+#include "functions/global_tables.h"
+#include "functions/sine.h"
+#include "functions/tangent.h"
+#include "functions/world.h"
 #include "math_constants.h"
 
 // What ComputeSinCos writes for ComputePolarOffset.
 struct SinCos { f32 sine; f32 cosine; };
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Arccosine(f32 x);
-extern "C" f32 Sine(f32 x);
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Tangent(f32 x);
 
 // Writes the vector (cos angle * scale, sin angle * scale, z).
 void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z)

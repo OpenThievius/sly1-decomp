@@ -12,6 +12,7 @@
 #include "system.h"
 #include "functions/system_calls.h"
 #include "functions/tlb.h"
+#include "functions/command_channel.h"
 #include "ee_registers.h"
 #include "iop_dma_transfer.h"
 #include "command_channel.h"
@@ -96,9 +97,6 @@ extern "C" s32 ReadIopRegister(u32 reg);
 extern "C" u32 WriteIopRegister(u32 reg, u32 value);
 extern "C" s32 StartIopDmaFromInterrupt(IopDmaTransfer* transfers, s32 n);
 extern "C" s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
-s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
-s32 HandleCommandInterrupt(s32 cause);
-extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
 static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
 static s32 g_commandChannelReady[2] = { 0, 0 };

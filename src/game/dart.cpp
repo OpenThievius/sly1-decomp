@@ -35,6 +35,9 @@
 #include "functions/switch.h"
 #include "functions/target_lists.h"
 #include "functions/world.h"
+#include "functions/dart.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
 #include "object_message.h"
 #include "rat.h"
@@ -55,21 +58,6 @@ enum {
 #define DART_MAX_LEAD_TIME 0.25f        // a thrown dart aims at most this far ahead of its target
 #define SHOOTER_RAT_THROW_HEIGHT 15.0f  // the height above an aimed rat a throw goes to
 #define SHOOTER_MAX_ITEMS 8             // itemIds, items and collected hold at most this many
-
-// This file's data, defined at its end.
-extern ObjectLink g_dartLinks[1];
-extern ObjectLink g_takerLinks[3];
-extern f32 g_launchHorizontalSpeed;
-extern f32 g_launchLiftSpeed;
-
-// This file's functions, called before their definitions.
-void UpdateThrownDart(Dart* self, f32 dt);
-void SetDartShooterWalkerState(DartShooter* self, s32 code);
-void UpdateDartShooterAim(DartShooter* self, s32* state);
-s32 AcquireDart(DartShooter* self);
-void ThrowHeldDart(DartShooter* self);
-void SelectEarliestDart(DartShooter* self);
-Rat* FindFirstAttachedRat(DartShooter* self);
 
 // Class 0x46's init method: sets up the collider with no state yet.
 void InitDart(Dart* self)

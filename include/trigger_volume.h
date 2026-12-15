@@ -45,14 +45,6 @@ struct CarmelitaPerchZone : TriggerVolume {
 typedef char check_TriggerVolume[sizeof(TriggerVolume) == 0x7A0 ? 1 : -1];
 typedef char check_CarmelitaPerchZone[sizeof(CarmelitaPerchZone) == 0x7C0 ? 1 : -1];
 
-void InitTriggerVolume(TriggerVolume* self);                          // init
-void CopyTriggerVolume(TriggerVolume* self, TriggerVolume* src);       // copy
-void LoadTriggerVolume(TriggerVolume* self, BufferedStream* stream);  // load
-void StartTriggerVolume(TriggerVolume* self);                         // start
-void InitCarmelitaPerchZone(CarmelitaPerchZone* self);                  // init
-void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg); // notification handler
-void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self);          // post-load
-
 // QueryPlaneTreePoint's answer: the leaf the point falls in, or a cut through it.
 enum PlaneTreeAnswer {
     PLANE_TREE_BELOW = 0,   // the leaf an empty below side ends in

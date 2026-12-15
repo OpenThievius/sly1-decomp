@@ -13,6 +13,7 @@
 #include "functions/heap.h"
 #include "functions/pose_source.h"
 #include "functions/buffered_stream.h"
+#include "functions/visibility_area_tree.h"
 #include "vu0.h"
 
 // The visibility area tree's init method: base init and registers itself as its world's tree.

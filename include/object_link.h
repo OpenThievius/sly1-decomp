@@ -37,60 +37,7 @@ enum ObjectLinkFlag {
 
 typedef char check_ObjectLink[sizeof(ObjectLink) == 0xC ? 1 : -1];
 
-extern ObjectLink g_signalRepeaterLinks[];
-extern ObjectLink g_pickupLinks[];
-extern ObjectLink g_chickenHuntManagerLinks[];
-extern ObjectLink g_dartLinks[];
-extern ObjectLink g_takerLinks[];
-extern ObjectLink g_beeLoadLinks[];
-extern ObjectLink g_beeStartLinks[];
 // Nine entries and the zero word after them, which selection_menus.cpp defines with the label.
 struct SouvenirDisplayLinks { ObjectLink links[9]; s32 end; };
-extern SouvenirDisplayLinks g_souvenirDisplayLinks;
-extern ObjectLink g_hideoutLinks[];
-extern ObjectLink g_carmelitaLoadLinks[];
-extern ObjectLink g_carmelitaResolveLinks[];
-extern ObjectLink g_playerCharacterLinks[];
-extern ObjectLink g_playerObjectLinks[];
-extern ObjectLink g_jetpackLinks[];
-extern ObjectLink g_clockwerkBossLinks[];
-extern ObjectLink g_clockwerkHeadLinks[];
-extern ObjectLink g_turretVanLinks[];
-extern ObjectLink g_roboFalconLinks[];
-extern ObjectLink g_muggshotBossLoadLinks[];
-extern ObjectLink g_muggshotBossStartLinks[];
-extern ObjectLink g_explosiveShotLinks[];
-extern ObjectLink g_murrayStartLinks[];
-extern ObjectLink g_swampSkiffLoadLinks[];
-extern ObjectLink g_swampSkiffStartLinks[];
-extern ObjectLink g_tikiTorchLinks[];
-extern ObjectLink g_padlockLoadLinks[];
-extern ObjectLink g_padlockStartLinks[];
-extern ObjectLink g_keyLockLoadLinks[];
-extern ObjectLink g_clueBottleLinks[];
-extern ObjectLink g_ratLoadLinks[];
-extern ObjectLink g_ratStartLinks[];
-extern ObjectLink g_submarineLoadLinks[];
-extern ObjectLink g_submarineStartLinks[];
-extern ObjectLink g_crabLinks[];
-extern ObjectLink g_treasureChestLoadLinks[];
-extern ObjectLink g_treasureChestStartLinks[];
-extern ObjectLink g_spawnPointLinks[];
-extern ObjectLink g_chestHuntKeyHolderLinks[];
-extern ObjectLink g_laserLinks[];
-extern ObjectLink g_searchlightLinks[];
-extern ObjectLink g_hackingAvatarLinks[];
-extern ObjectLink g_turningColliderLinks[];
-extern ObjectLink g_agentLoadLinks[];
-extern ObjectLink g_agentStartLinks[];
-extern ObjectLink g_decoyLinkIds[];
-extern ObjectLink g_pathFollowerLinks[];
-extern ObjectLink g_hoverBlasterLinks[];
-extern ObjectLink g_turretLinks[];
-extern ObjectLink g_raleighBossLinks[];
-extern ObjectLink g_mzRubyDodgeColliderLoadLinks[];
-extern ObjectLink g_mzRubyDodgeColliderStartLinks[];
-extern ObjectLink g_mzRubyBossStartLinks[];
-extern ObjectLink g_warpPageLinks[];
 
 #endif

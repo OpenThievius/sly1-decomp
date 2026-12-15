@@ -36,10 +36,8 @@ typedef struct RemoteCallClient {
 #ifdef __cplusplus
 extern "C" {
 #endif
-s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode);
 s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize,
                       RemoteCallEndFn callback, void* callbackArg);
-s32 IsRemoteCallPending(RemoteCallClient* self);
 #ifdef __cplusplus
 }
 #endif

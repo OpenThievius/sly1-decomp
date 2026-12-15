@@ -40,14 +40,13 @@
 #include "pal_text.h"
 #endif
 
-extern f32 g_stepScale;
-
 #include "functions/sound_system.h"
-void TakeDecoyHit(Decoy* self, void* v, s32 flag);
-void SetStunActive(Player* self, s32 active);
-void SelectPowerUp(s32 powerUp);
-s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/power_up.h"
+#include "functions/screen_element.h"
+#include "functions/screen_element_set.h"
 
 // The vault rewards that make each power-up usable (any of them), and its label under Triangle.
 s32 g_powerUpRewards[8] = {

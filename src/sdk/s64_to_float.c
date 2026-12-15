@@ -3,6 +3,7 @@
  * conversion files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
  * docs/TOOLCHAIN.md). */
 #include "common.h"
+#include "functions/s64_to_float.h"
 
 /* The magnitudes a double holds exactly: below 2^53. */
 #define S64_EXACT_IN_DOUBLE 0x1FFFFFFFFFFFFFLL

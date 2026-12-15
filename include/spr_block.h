@@ -5,9 +5,8 @@
 
 #include "common.h"
 #include "spr_transfer.h"
+#include "functions/object_properties.h"
 
-extern s32 g_sprTransferIndex;
-extern SprTransfer g_sprTransfers[2];
 struct SprBlock {
     static u32 Of(s32 n)
     {

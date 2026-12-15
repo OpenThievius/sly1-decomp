@@ -30,6 +30,7 @@
 #include "functions/math_helpers.h"
 #include "functions/switch.h"
 #include "functions/pose_source.h"
+#include "functions/game_progress.h"
 
 // The state walker's keys: the start of the run, and the near end.
 #define ROBO_FALCON_KEY_START 0x36E

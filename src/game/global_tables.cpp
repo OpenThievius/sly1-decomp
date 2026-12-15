@@ -12,6 +12,11 @@
 #include "attachment.h"
 #include "math_constants.h"
 #include "game_progress.h"
+#include "functions/class_descriptors.h"
+#include "functions/commentary_best_time.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
 
 // The sector the disc check reads and the checksum it expects of it: each version's disc has its
 // own.
@@ -23,231 +28,6 @@
 #define DISC_CHECK_SECTOR 0x14E0EF
 #define DISC_CHECK_EXPECTED_CRC 0x2E774159
 #endif
-
-extern const ClassHead g_classRoot;
-extern const ClassDescriptor<28> g_objectClass;
-extern const ClassDescriptor<48> g_placedObjectClass;
-extern const ClassDescriptor<86> g_colliderClass;
-extern const ClassDescriptor<28> g_pathCurveObjectClass;
-extern const ClassDescriptor<28> g_pointObjectClass;
-extern const ClassDescriptor<28> g_binocucomLabelClass;
-extern const ClassDescriptor<28> g_transformObjectClass;
-extern const ClassDescriptor<28> g_arrivalPointClass;
-extern const ClassDescriptor<48> g_levelExitClass;
-extern const ClassDescriptor<48> g_cameraShotClass;
-extern const ClassDescriptor<48> g_lightClass;
-extern const ClassDescriptor<124> g_switchedColliderClass;
-extern const ClassDescriptor<28> g_coloredTriangleSetClass;
-extern const ClassDescriptor<72> g_liquidVolumeClass;
-extern const ClassDescriptor<48> g_cameraZoneClass;
-extern const ClassDescriptor<74> g_maskedColliderClass;
-extern const ClassDescriptor<72> g_debrisClass;
-extern const ClassDescriptor<74> g_playerFlaggedColliderClass;
-extern const ClassDescriptor<74> g_contactBreakableClass;
-extern const ClassDescriptor<74> g_landMineClass;
-extern const ClassDescriptor<72> g_triggerVolumeClass;
-extern const ClassDescriptor<72> g_switchClass;
-extern const ClassDescriptor<28> g_activationGroupClass;
-extern const ClassDescriptor<48> g_boneClass;
-extern const ClassDescriptor<72> g_unnamedClass2B;
-extern const ClassDescriptor<28> g_visibilityAreaTreeClass;
-extern const ClassDescriptor<28> g_unnamedClass85;
-extern const ClassDescriptor<28> g_animationClass;
-extern const ClassDescriptor<28> g_blendAnimationClass;
-extern const ClassDescriptor<28> g_stateGraphClass;
-extern const ClassHead g_stateWalkerMethods;
-extern const ClassDescriptor<72> g_drawForwardingColliderClass;
-extern const ClassDescriptor<48> g_drawForwardingObjectClass;
-extern const ClassDescriptor<72> g_effectOwnerClass;
-extern const ClassDescriptor<48> g_particleSystemClass;
-extern const ClassDescriptor<48> g_effectSpawnerClass;
-extern const ClassDescriptor<28> g_memberObjectClass;
-extern const ClassDescriptor<28> g_groupMembersClass;
-extern const ClassDescriptor<28> g_recordMemberClass;
-extern const ClassDescriptor<28> g_holdingMemberClass;
-extern const ClassDescriptor<48> g_objectGroupClass;
-extern const ClassDescriptor<48> g_stepSequenceClass;
-extern const ClassDescriptor<28> g_targetCurveClass;
-extern const ClassDescriptor<28> g_targetPointClass;
-extern const ClassDescriptor<72> g_barrelClass;
-extern const ClassDescriptor<28> g_aimBlendGridClass;
-extern const ClassDescriptor<88> g_turningColliderClass;
-extern const ClassDescriptor<74> g_alarmBoxClass;
-extern const ClassDescriptor<72> g_alarmClass;
-extern const ClassDescriptor<78> g_securityDeviceClass;
-extern const ClassDescriptor<78> g_laserClass;
-extern const ClassDescriptor<78> g_searchlightClass;
-extern const ClassDescriptor<78> g_floorSensorClass;
-extern const ClassDescriptor<28> g_aimSpotClass;
-extern const ClassDescriptor<28> g_hookSpotClass;
-extern const ClassDescriptor<28> g_climbableClass;
-extern const ClassDescriptor<72> g_teleportVolumeClass;
-extern const ClassDescriptor<48> g_chainLinkClass;
-extern const ClassDescriptor<72> g_explosiveClass;
-extern const ClassDescriptor<28> g_entryQueueClass;
-extern const ClassDescriptor<88> g_playerClass;
-extern const ClassDescriptor<28> g_leapTargetPointClass;
-extern const ClassDescriptor<72> g_explosiveHatClass;
-extern const ClassDescriptor<72> g_decoyClass;
-extern const ClassDescriptor<28> g_guardSquadClass;
-extern const ClassDescriptor<100> g_agentClass;
-extern const ClassDescriptor<100> g_coneAgentClass;
-extern const ClassDescriptor<100> g_flashlightAgentClass;
-extern const ClassDescriptor<72> g_contactHazardClass;
-extern const ClassDescriptor<72> g_hazardZoneClass;
-extern const ClassDescriptor<28> g_zoneShapeClass;
-extern const ClassDescriptor<72> g_signalRepeaterClass;
-extern const ClassDescriptor<28> g_pointGraphObjectClass;
-extern const ClassDescriptor<48> g_skyDomeClass;
-extern const ClassDescriptor<72> g_beeClass;
-extern const ClassDescriptor<48> g_pickupClass;
-extern const ClassDescriptor<48> g_coinPickupClass;
-extern const ClassDescriptor<48> g_luckyCharmPickupClass;
-extern const ClassDescriptor<48> g_treasureKeyClass;
-extern const ClassDescriptor<48> g_sprintHourglassClass;
-extern const ClassDescriptor<48> g_extraLifePickupClass;
-extern const ClassDescriptor<48> g_nitroPickupClass;
-extern const ClassDescriptor<76> g_collectibleClass;
-extern const ClassDescriptor<76> g_persistentCollectibleClass;
-extern const ClassDescriptor<76> g_clueBottleClass;
-extern const ClassDescriptor<48> g_padlockClass;
-extern const ClassDescriptor<48> g_keyLockClass;
-extern const ClassDescriptor<84> g_vaultClass;
-extern const ClassDescriptor<28> g_ratHoleClass;
-extern const ClassDescriptor<72> g_ratClass;
-extern const ClassDescriptor<48> g_chestHuntManagerClass;
-extern const ClassDescriptor<84> g_submarineClass;
-extern const ClassDescriptor<72> g_crabClass;
-extern const ClassDescriptor<72> g_treasureChestClass;
-extern const ClassDescriptor<72> g_spawnPointClass;
-extern const ClassDescriptor<72> g_chestHuntKeyHolderClass;
-extern const ClassDescriptor<72> g_dartClass;
-extern const ClassDescriptor<74> g_dartShooterClass;
-extern const ClassDescriptor<48> g_flashlightBeamClass;
-extern const ClassDescriptor<74> g_explosiveShotClass;
-extern const ClassDescriptor<74> g_straightShotClass;
-extern const ClassDescriptor<74> g_homingShotClass;
-extern const ClassDescriptor<36> g_objectPoolClass;
-extern const ClassDescriptor<72> g_conveyorBeltClass;
-extern const ClassDescriptor<48> g_textureRenderObjectClass;
-extern const ClassDescriptor<48> g_patrolStopClass;
-extern const ClassDescriptor<100> g_raleighBossClass;
-extern const ClassDescriptor<100> g_muggshotBossClass;
-extern const ClassDescriptor<100> g_pandaKingBossClass;
-extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass;
-extern const ClassDescriptor<100> g_mzRubyBossClass;
-extern const ClassDescriptor<28> g_mzRubyTimelineClass;
-extern const ClassDescriptor<48> g_carmelitaAttackPatternClass;
-extern const ClassDescriptor<72> g_carmelitaPerchZoneClass;
-extern const ClassDescriptor<72> g_carmelitaClass;
-extern const ClassDescriptor<28> g_spirePointClass;
-extern const ClassDescriptor<28> g_railClass;
-extern const ClassDescriptor<28> g_perchCurveClass;
-extern const ClassDescriptor<28> g_oscillatorClass;
-extern const ClassDescriptor<88> g_hoverBlasterClass;
-extern const ClassDescriptor<84> g_turretClass;
-extern const ClassDescriptor<100> g_murrayClass;
-extern const ClassDescriptor<84> g_swampSkiffClass;
-extern const ClassDescriptor<100> g_piranhaAgentClass;
-extern const ClassDescriptor<72> g_tikiTorchClass;
-extern const ClassDescriptor<72> g_contactlessColliderClass;
-extern const ClassDescriptor<100> g_chickenHuntAgentClass;
-extern const ClassDescriptor<100> g_chickenAgentClass;
-extern const ClassDescriptor<100> g_bombRoosterAgentClass;
-extern const ClassDescriptor<48> g_chickenHuntManagerClass;
-extern const ClassDescriptor<84> g_pathFollowerClass;
-extern const ClassDescriptor<84> g_jetpackClass;
-extern const ClassDescriptor<72> g_clockwerkBossClass;
-extern const ClassDescriptor<72> g_clockwerkHeadClass;
-extern const ClassDescriptor<74> g_roboFalconClass;
-extern const ClassDescriptor<84> g_turretVanClass;
-extern const ClassDescriptor<28> g_screenFlashClass;
-extern const ClassDescriptor<84> g_hackingAvatarClass;
-extern const ClassDescriptor<72> g_modelPartColliderClass;
-extern const ClassDescriptor<48> g_captionSpeakerClass;
-extern const ClassDescriptor<48> g_warpPageClass;
-extern const ClassDescriptor<48> g_souvenirDisplayClass;
-extern const ClassDescriptor<48> g_hideoutClass;
-extern const ClassDescriptor<48> g_codeChecksumClass;
-extern const ClassDescriptor<28> g_worldClass;
-extern const ClassDescriptor<28> g_cameraClass;
-extern const char g_levelNameSplash[8];
-extern const char g_levelNameParisFrance[16];
-extern const char g_levelNameTheHideout[16];
-extern const char g_levelNameAStealthyApproach[24];
-extern const char g_levelNameProwlingTheGrounds[24];
-extern const char g_levelNameHighClassHeist[24];
-extern const char g_levelNameIntoTheMachine[24];
-extern const char g_levelNameACunningDisguise[24];
-extern const char g_levelNameTheFireDownBelow[24];
-extern const char g_levelNameTreasureInTheDepths[24];
-extern const char g_levelNameTheGunboatGraveyard[24];
-extern const char g_levelNameTheEyeOfTheStorm[24];
-extern const char g_levelNameARockyStart[16];
-extern const char g_levelNameMuggshotsTurf[16];
-extern const char g_levelNameBoneyardCasino[16];
-extern const char g_levelNameMurraysBigGamble[24];
-extern const char g_levelNameAtTheDogTrack[24];
-extern const char g_levelNameTwoToTango[16];
-extern const char g_levelNameStraightToTheTop[24];
-extern const char g_levelNameBackAlleyHeist[24];
-extern const char g_levelNameLastCall[16];
-extern const char g_levelNameTheDreadSwampPath[24];
-extern const char g_levelNameTheSwampsDarkCenter[24];
-extern const char g_levelNameTheLairOfTheBeast[24];
-extern const char g_levelNameAGraveUndertaking[24];
-extern const char g_levelNamePiranhaLake[16];
-extern const char g_levelNameDescentIntoDanger[24];
-extern const char g_levelNameAGhastlyVoyage[24];
-extern const char g_levelNameDownHomeCooking[24];
-extern const char g_levelNameADeadlyDance[16];
-extern const char g_levelNameAPerilousAscent[24];
-extern const char g_levelNameInsideTheStronghold[24];
-extern const char g_levelNameFlamingTempleOfFlame[24];
-extern const char g_levelNameTheUnseenFoe[16];
-extern const char g_levelNameTheKingOfTheHill[24];
-extern const char g_levelNameRapidFireAssault[24];
-extern const char g_levelNameDuelByTheDragon[24];
-extern const char g_levelNameADesperateRace[24];
-extern const char g_levelNameFlameFu[16];
-extern const char g_levelNameAHazardousPath[24];
-extern const char g_levelNameBurningRubber[16];
-extern const char g_levelNameADaringRescue[16];
-extern const char g_levelNameBentleyComesThrough[24];
-extern const char g_levelNameATemporaryTruce[24];
-extern const char g_levelNameSinkingPeril[16];
-extern const char g_levelNameAStrangeReunion[24];
-extern const char g_levelCredits0100[];
-extern const char g_levelCredits0102[];
-extern const char g_levelCredits0103[];
-extern const char g_levelCredits0104[];
-extern const char g_levelCredits0105[];
-extern const char g_levelCredits0106[];
-extern const char g_levelCredits0107[];
-extern const char g_levelCredits0200[];
-extern const char g_levelCredits0202[];
-extern const char g_levelCredits0204[];
-extern const char g_levelCredits0205[];
-extern const char g_levelCredits0207[];
-extern const char g_levelCredits0300[];
-extern const char g_levelCredits0302[];
-extern const char g_levelCredits0303[];
-extern const char g_levelCredits0304[];
-extern const char g_levelCredits0305[];
-extern const char g_levelCredits0306[];
-extern const char g_levelCredits0307[];
-extern const char g_levelCredits0400[];
-extern const char g_levelCredits0402[];
-extern const char g_levelCredits0403[];
-extern const char g_levelCredits0404[];
-extern const char g_levelCredits0405[];
-extern const char g_levelCredits0406[];
-extern const char g_levelCredits0407[];
-extern const char g_levelCredits0502[];
-extern const char g_levelCredits0503[];
-extern const char g_levelCredits0504[];
-extern const char g_levelCredits0505[];
-extern const char g_levelCredits0506[];
 
 #ifdef VERSION_EU
 // PAL's sound bank keys: every key is another.
@@ -374,7 +154,6 @@ extern const SoundEntry g_soundEntries[771] = {
     { 6, 77 }, { 6, 78 }, { 6, 79 },
 };
 extern const s32 g_soundEntryForcedLoops[772] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-extern ClassHead g_emptyClass;  // defined below
 extern const void* const g_classDescriptorTable[149] = {
     &g_classRoot,
     &g_objectClass,
@@ -579,17 +358,16 @@ extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT] = {
 extern const IdentityKey g_frontEndLevelKey = { { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 } } };
 #endif
 #ifdef VERSION_EU
-// PAL: the hideout's key in each of the five languages; PAL's readers add the language index
-// << 5.
-extern const u32 g_hideoutLevelKey[8 * PAL_LANGUAGE_COUNT] = {
-    0x3D739C34, 0x78BA0F58, 0x0AD3CAEA, 0xBADD6AC1, 0xEE4567BC, 0x3D7B87AC, 0x0AD3CACF, 0x78952F65,
-    0x0CD13663, 0xCB1AA138, 0x924B7722, 0x79F68171, 0x9FC94DD1, 0x0CD66A97, 0x924B7704, 0xCB35BEFA,
-    0x5EDBF131, 0x177A2B28, 0x70FF44B6, 0xAAD864A8, 0xF04A8294, 0x5ED71AA6, 0x70FF449E, 0x17550ACD,
-    0xA7DA1F62, 0x49748AF7, 0x6D4B869C, 0x19C1DD29, 0xE8B3BECD, 0xA7D380C0, 0x6D4B86B5, 0x495BAB6F,
-    0x010BA160, 0xC35206A7, 0xE9ED18AA, 0xDC3C0F4B, 0x96D51133, 0x010C4072, 0xE9ED188D, 0xC37D2700,
+// PAL: the hideout's key in each of the five languages, the language being played picking one.
+extern const IdentityKey g_hideoutLevelKey[PAL_LANGUAGE_COUNT] = {
+    { { { 0x3D739C34, 0x78BA0F58, 0x0AD3CAEA, 0xBADD6AC1, 0xEE4567BC, 0x3D7B87AC, 0x0AD3CACF, 0x78952F65 } } },
+    { { { 0x0CD13663, 0xCB1AA138, 0x924B7722, 0x79F68171, 0x9FC94DD1, 0x0CD66A97, 0x924B7704, 0xCB35BEFA } } },
+    { { { 0x5EDBF131, 0x177A2B28, 0x70FF44B6, 0xAAD864A8, 0xF04A8294, 0x5ED71AA6, 0x70FF449E, 0x17550ACD } } },
+    { { { 0xA7DA1F62, 0x49748AF7, 0x6D4B869C, 0x19C1DD29, 0xE8B3BECD, 0xA7D380C0, 0x6D4B86B5, 0x495BAB6F } } },
+    { { { 0x010BA160, 0xC35206A7, 0xE9ED18AA, 0xDC3C0F4B, 0x96D51133, 0x010C4072, 0xE9ED188D, 0xC37D2700 } } },
 };
 #else
-extern const u32 g_hideoutLevelKey[8] = { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 };
+extern const IdentityKey g_hideoutLevelKey = { { { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 } } };
 #endif
 #ifdef VERSION_EU
 // PAL: a key per language, and each name as a text id, PAL_TEXT_LEVEL_NAMES + the row (level_info.h).

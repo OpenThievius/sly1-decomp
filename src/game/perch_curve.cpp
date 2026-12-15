@@ -7,6 +7,7 @@
 #include "world.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
+#include "functions/perch_curve.h"
 
 // Registers the perch curve and appends it to the world's perch curves (+0x1C9C).
 void RegisterPerchCurve(PerchCurve* self)

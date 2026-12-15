@@ -30,6 +30,11 @@
 #include "functions/object_list.h"
 #include "functions/packet_writer.h"
 #include "functions/vif_writer.h"
+#include "functions/camera.h"
+#include "functions/dma.h"
+#include "functions/group_marker.h"
+#include "functions/render_frame.h"
+#include "functions/world.h"
 #include "gs_registers.h"
 #include "ee_registers.h"
 #include "screen_to_gs.h"
@@ -49,40 +54,13 @@
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
 
-extern GifWriter g_gsPacketWriter;
-extern VifWriter g_vifPacketWriter;
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-extern void* g_lastDmaRefStart;
-extern ObjectList g_deferredReleaseListA;
-extern ObjectList g_deferredReleaseListB;
-extern ObjectList g_deferredReleaseListC;
-extern s32 g_frameReadySemaphore;
-extern LightCaptureRecord* g_drawLightCaptures;
-extern void* g_maskedImagesPacket;
 extern u8 g_codeChecksumSize[];
-extern s32 g_codeChecksumFailed;
-extern s32 g_frameDoneSemaphore;
-extern volatile s32 g_renderThreadWaiting;
-extern RenderFrame* g_drawingFrame;
-extern s32 g_fieldOffsetMode;
-extern u32 g_renderFrameIndex;
-extern s32 g_nextBuildFrameIndex;
-extern s32 g_displayFrameCounter;
-extern s32 g_displayFieldParity;
-// The display's double buffer, whose drawing register packets' FRAME_1 and ZBUF_1 words the
-// buffer copy reads; packet 0 draws while the frame counter is even.
-extern DisplayDoubleBuffer g_displayDoubleBuffer; // display.cpp
 
 extern "C" s32 PostSemaphore(s32 sema);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-void BlendPreviousFrame(void);
-void ReleaseFrameNodes(RenderFrame* self);
 
 // A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position), as
 // CaptureStaticLighting reads it through a LightCaptureRecord.

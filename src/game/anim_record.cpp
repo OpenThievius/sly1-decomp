@@ -27,6 +27,14 @@
 #include "functions/math_helpers.h"
 #include "functions/particle_system.h"
 #include "functions/game_progress.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/camera.h"
+#include "functions/class_descriptors.h"
+#include "functions/display.h"
+#include "functions/float_remainder.h"
+#include "functions/memory_set.h"
+#include "functions/round_down.h"
+#include "functions/world.h"
 #include "model_part.h"
 #include "model_part_request.h"
 #include "color_quad.h"
@@ -80,28 +88,6 @@ union GifWord {
         u64 wmt : 2;    // how v wraps
     } clamp;
 };
-
-// Other files' data.
-extern u8* g_levelImageData;
-extern s32 g_fieldOffsetMode;
-extern s32 g_fontCount;
-extern Font* g_defaultFont;
-extern Font* g_fonts[5];
-
-// The animators' method tables.
-extern const CursorAnimatorMethods g_frameRunAnimatorMethods;
-extern const CursorAnimatorMethods g_framePingPongAnimatorMethods;
-extern const CursorAnimatorMethods g_randomJumpAnimatorMethods;
-extern const CursorAnimatorMethods g_angleFrameAnimatorMethods;
-extern const CursorAnimatorMethods g_crossfadeAnimatorMethods;
-extern const CursorAnimatorMethods g_scrollAnimatorMethods;
-extern const CursorAnimatorMethods g_circleAnimatorMethods;
-extern const CursorAnimatorMethods g_triangleAnimatorMethods;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-extern "C" f32 RoundDown(f32 x);
 
 // The level's screen image records and their animators.
 s32 g_animRecordCount = 0;

@@ -32,13 +32,15 @@
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/sound_system.h"
+#include "functions/aim_spot.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 
 // Each cane mode's counterpart in the other stance (an attack moving or standing), and a float
 // nothing reads.
 struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
-
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // True when an attachment's pose mode gives a pose: neither unset nor the end of the chain.
 #define POSE_MODE_GIVES_POSE(mode) ((u8)((mode) - POSE_SOURCE_MODE_UNSET) >= 2)

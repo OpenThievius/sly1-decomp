@@ -9,6 +9,7 @@
 // saved context below. Written for this project from what the game's function does.
 #include "common.h"
 #include "syscall_patch_slot.h"
+#include "functions/global_constructors.h"
 
 extern void* g_constructorList[];
 

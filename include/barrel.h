@@ -30,13 +30,4 @@ struct Barrel : Collider {
 
 typedef char check_Barrel[sizeof(Barrel) == 0x570 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitBarrel(Barrel* self);                                  // class 0x3A's init method
-void AddToBarrelList(Barrel* self);                             // class 0x3A's register method
-void RemoveFromBarrelList(Barrel* self);                        // class 0x3A's unregister method
-void CopyKeepingListLink(Barrel* self, Barrel* src);            // class 0x3A's copy method
-void LoadBarrel(Barrel* self, BufferedStream* stream);          // class 0x3A's load method
-void StepBarrel(Barrel* self, f32 t);                           // class 0x3A's step method
-s32 TestBarrelIgnoresContact(Collider* self, Collider* other);  // class 0x3A's ignores-contact test
-
 #endif

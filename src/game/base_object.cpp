@@ -38,13 +38,20 @@
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
 #include "functions/visibility_area_tree.h"
+#include "functions/cosine.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/main_loop.h"
+#include "functions/property_registry.h"
+#include "functions/render_frame.h"
+#include "functions/tangent.h"
+#include "functions/value.h"
 #include "math_constants.h"
 
 // Two consecutive floats of a light FitUnitRampBetweenPair reads as the points where a ramp
 // is full and where it reaches zero (innerRatioX and innerRatioXEnd, ..., rangeMin and rangeMax).
 struct LinePoints { f32 fullAt; f32 zeroAt; };
 
-extern const s32 g_scriptEventArgKindOffsets[];
 extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
@@ -54,9 +61,6 @@ extern u8 g_coneProgramMode23[];
 #define LIGHT_SPOT_NEAR_DISTANCE 50.0f  // a spot light's near plane
 #define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area (a directional light reaches all)
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
-
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Tangent(f32 x);
 
 // Class 0x01's init method (set-up): applies the class's property defaults (applyClassDefaults),
 // then puts the object in its parent's list (addToParent), which attaches it when the parent is in

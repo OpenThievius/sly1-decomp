@@ -11,6 +11,7 @@
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
 #include "functions/world_contacts.h"
+#include "functions/memory_move.h"
 #include "contact_parts.h"
 
 #define SWEEP_AXIS_COUNT 3

@@ -16,7 +16,4 @@ struct DmaChannel {
     s32 sadr;               // 0x80: the scratchpad address
 };
 
-extern DmaChannel* g_fromSprChannel;    // channel 8, from the scratchpad
-extern DmaChannel* g_toSprChannel;      // channel 9, to the scratchpad
-
 #endif

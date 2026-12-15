@@ -108,29 +108,17 @@ struct ProgressFrame {
 typedef char check_ProgressFrame[sizeof(ProgressFrame) == 0x70 ? 1 : -1];
 typedef void (*StartupFn)(void);
 
-extern DmaChannel* g_vif0Channel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
 extern u8 g_vu0ProgramChain[];
 extern u8 g_vu1ProgramChain[];
 
 extern "C" void SyncDataCache(s32 a);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" s32 InitDiscLibrary(s32 mode);
-extern "C" s32 WaitDiscReady(s32 mode);
 #include "functions/pause_menu.h"
-
-// This file's functions.
-s32 CompareObjectsForSort(Light** a, Light** b);
-void InitAim(AimAttachment* self, PlacedObject* owner);
-void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src);
-void* ResolveAimTarget(AimAttachment* self);
-extern "C" void RunMainLoop(s32 argumentCount, s32 arguments);
-void LoadIopModules();
-void SendVif0StartupPacket(void);
-void SendVif1StartupPacket();
-void RunStartupInitializers(void);
+#include "functions/cdvd.h"
+#include "functions/dma.h"
+#include "functions/global_tables.h"
+#include "functions/main_loop.h"
+#include "functions/screen_fade.h"
+#include "functions/world.h"
 
 s32 g_lightingChangeFrame = 0;
 s32 g_lightCount = 0;

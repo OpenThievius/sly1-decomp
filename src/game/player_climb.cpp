@@ -26,7 +26,6 @@
 #include "functions/collider_contact.h"
 #include "class_id.h"
 
-
 // The two clips of the path blend: slow and fast (CreatePlayerClimbBlend).
 #define PATH_BLEND_CLIP_COUNT 2
 
@@ -34,8 +33,9 @@
 // both ways (collider.cpp's CONTACT_KIND_TWO_SIDED, player_swing.cpp's LINK_CONTACT_TWO_SIDED).
 #define CONTACT_KIND_TWO_SIDED 11
 
-
 #include "functions/curve_segment.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 
 // The file's globals.
 float g_pathFinishMargin = 35.0f;

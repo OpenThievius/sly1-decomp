@@ -41,8 +41,4 @@ enum SystemLanguage {
     SYSTEM_LANGUAGE_NONE = 100
 };
 
-extern s32 g_languageIds[PAL_LANGUAGE_COUNT];  // the game's language id of each language offered
-extern s32 g_languageCount;     // how many languages are offered
-extern s32 g_languageIndex;     // the language being played: its index in g_languageIds
-
 #endif

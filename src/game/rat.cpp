@@ -30,6 +30,9 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/sound_system.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/turning_collider.h"
 #include "math_constants.h"
 
 // The file's globals. g_ratTurnRamp and g_ratApproachCurve are read by StepRat and UpdateRat.
@@ -342,8 +345,6 @@ void ComputeRatContactValues(Rat* self, BodyContact* contact)
         contact->bounce = 0.1f;
     }
 }
-
-extern f32 g_contactSideSigns[];
 
 // The contact resolver: on a contact that is floor under this end (its signed normal's z at least
 // 0.7), while the rat moves, adds to the end's velocity its heading times minus its speed, kept

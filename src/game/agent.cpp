@@ -61,6 +61,12 @@
 #include "functions/script_builtins.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
+#include "functions/arccosine.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_copy.h"
+#include "functions/memory_set.h"
 #include "math_constants.h"
 
 // PlacedObject::followState (flags bits 30 and 31) as ChooseAgentState tests it: ARRIVED (1) once
@@ -78,13 +84,6 @@ enum AgentRequestBit {
 
 // What a state change tells the script (event 15): the old state and where the new one is.
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
-
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-extern f32 g_contactSideSigns[];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Arccosine(f32 x);
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
 // The file's .data; its assembly reads the quadratics.
 s32 g_agentLoadLinks[4] = { 2, 0x195, offsetof(Agent, secondaryClips[1].obj), 0 };

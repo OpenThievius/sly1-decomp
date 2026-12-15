@@ -20,8 +20,9 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/patrol_stop.h"
-
-extern void* g_patrolStopGroupMethods[6];   // global_tables.cpp
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_move.h"
 
 // Moves n bytes of the item list down over a removed item.
 struct MoveItemsDown {

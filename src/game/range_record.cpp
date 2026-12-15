@@ -35,6 +35,11 @@
 #include "functions/switch.h"
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/render_frame.h"
+#include "functions/tangent.h"
 #include "math_constants.h"
 
 // What the range record's first unpack holds: the view-projection matrix, the link's color bytes
@@ -48,11 +53,7 @@ struct RangeUniforms {
     f32 clipZ;
 };
 
-extern s32 g_meshQueueCount;
 extern u8 g_rangeRecordProgram[];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 Tangent(f32 x);
 
 // The anim record a range record links when it has none of its own (LinkRangeRecord's key -1).
 #define RANGE_RECORD_DEFAULT_KEY 0x2C

@@ -108,6 +108,4 @@ struct MemoryCard {
 
 typedef char check_MemoryCard[sizeof(MemoryCard) == 0x4F50 ? 1 : -1];
 
-extern MemoryCard g_memoryCard;      // memory_card.cpp
-
 #endif

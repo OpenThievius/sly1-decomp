@@ -15,8 +15,7 @@
 #include "common.h"
 #include "placement.h"
 #include "functions/value_pools.h"
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/memory_set.h"
 
 // What a pool calls on an entry's payload when its collector frees the entry.
 typedef void (*PoolRemoveFn)(void* payload);
@@ -50,12 +49,6 @@ struct EntryPool {
 };
 
 typedef char check_EntryPool[sizeof(EntryPool) == 0x20 ? 1 : -1];
-
-extern EntryPool g_valueNodePool;
-extern EntryPool g_scopePool;
-extern EntryPool g_keyedValuePool;
-extern EntryPool g_functionRecordPool;
-extern EntryPool g_hostCallPool;
 
 // An object made in a pool: `new (&pool) T` takes an entry and clears it before T's constructor
 // runs.

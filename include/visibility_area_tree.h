@@ -29,7 +29,4 @@ struct VisibilityAreaTree : BaseObject {
 
 typedef char check_VisibilityAreaTree[sizeof(VisibilityAreaTree) == 0x44 ? 1 : -1];
 
-void InitVisibilityAreaTree(VisibilityAreaTree* self);                 // init
-void LoadVisibilityAreaTree(VisibilityAreaTree* self, BufferedStream* stream); // load
-
 #endif

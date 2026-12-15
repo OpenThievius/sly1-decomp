@@ -178,6 +178,22 @@ typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor
 typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 #include "functions/pause_menu.h"
+#include "functions/camera.h"
+#include "functions/climbable.h"
+#include "functions/colored_triangle_set.h"
+#include "functions/entry_queue.h"
+#include "functions/guard_squad.h"
+#include "functions/object_pool.h"
+#include "functions/perch_curve.h"
+#include "functions/player_air.h"
+#include "functions/point_graph.h"
+#include "functions/rail.h"
+#include "functions/range_record.h"
+#include "functions/screen_element_set.h"
+#include "functions/sound_system.h"
+#include "functions/target_lists.h"
+#include "functions/visibility_area_tree.h"
+#include "functions/world_update.h"
 
 extern const ClassDescriptor<2> g_unusedClassDescriptor = { NULL, 0x0, 0x0, 0x0, {
     NULL, NULL,

@@ -28,13 +28,14 @@
 #include "functions/math_helpers.h"
 #include "functions/liquid_volume.h"
 #include "functions/switch.h"
+#include "functions/cosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 #include "liquid_volume.h"
 #include "effect_spawner.h"
 #include "camera.h"
 #include "object_message.h"
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 Cosine(f32 x);
 
 float g_charmPulseFadeCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
 float g_charmPulseWaveCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
@@ -151,7 +152,6 @@ void RecoverPlayerFromHit(Player* self)
     self->airSteerSpeed = 0.0f;
     self->canDoubleJump = 0;
 }
-
 
 // For the player in a liquid volume that drowns him (containingCollider, drownsPlayer): when his
 // feet are inside its plane tree (the waves' offset taken out) while he falls or is not airborne,

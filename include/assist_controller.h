@@ -66,6 +66,4 @@ struct AssistController {
 
 typedef char check_AssistController[sizeof(AssistController) == 0x24 ? 1 : -1];
 
-extern AssistController g_assistController;      // assist_controller.cpp
-
 #endif

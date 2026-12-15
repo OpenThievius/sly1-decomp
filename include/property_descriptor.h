@@ -84,10 +84,6 @@ struct PropertyDescriptor {
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];
 
-// The 1,179 descriptors FillObjectPropertyTable fills at startup (object_host_functions.cpp
-// defines them); the registry's lists point into them.
-extern PropertyDescriptor g_objectPropertyDescriptors[1179];
-
 // One property of a class in the registry (g_classPropertyLists): its id and its descriptor. The id
 // is the key a script passes (DispatchScriptObjectProperty's second argument, read as an int;
 // [inference] a name's key) to GetObjectProperty and UpdateObjectProperty: below
@@ -114,8 +110,5 @@ struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
 // ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_classPropertyLists.scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
 // right after the record, so a part of the same object (an array of its own would be 8-aligned).
 struct PropertyRegistry { PropertyList lists[148]; PropertyListTable table; s32 scriptEventArgKinds[49]; };
-
-// The registry (property_registry.cpp defines it, in .rodata).
-extern const PropertyRegistry g_classPropertyLists;
 
 #endif

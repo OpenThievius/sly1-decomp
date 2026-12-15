@@ -108,7 +108,7 @@ struct ChestHuntManager : PlacedObject {
     s32 openedCount; // 0x3C4
     u8 pad3C8[0x3D0 - 0x3C8];
     union {
-        AlignedQuad assistCurveQuad;  // 0x3D0: set from g_unitXQuad (1, 0, 0: poseB whatever the assist)
+        Vec4 assistCurveQuad;         // 0x3D0: set from g_unitXQuad (1, 0, 0: poseB whatever the assist)
         ChestHuntAssistCurve assistCurve; // 0x3D0: the same, read as the curve
     };
     f32 poseA[48];  // 0x3E0
@@ -139,11 +139,5 @@ struct ChestHuntManager : PlacedObject {
 };
 
 typedef char check_ChestHuntManager[sizeof(ChestHuntManager) == 0x660 ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void InitChestHuntManager(ChestHuntManager* self);                       // class 0x5F's init method
-void BlendChestHuntManagerPose(ChestHuntManager* self);                  // class 0x5F's start method
-void UpdateChestHuntManager(ChestHuntManager* self, f32 dt);             // class 0x5F's update method
-void ShowChestHuntCount(ChestHuntManager* self);                // class 0x5F's screen-elements method
 
 #endif

@@ -111,9 +111,18 @@ struct MarkerCandidate {
 extern const AimRamp g_binocucomAimActiveRamp;
 extern const AimRamp g_binocucomAimIdleRamp;
 
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sort.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cosine.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/memory_set.h"
+#include "functions/object_list.h"
+#include "functions/pad_input.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element.h"
+#include "functions/screen_element_set.h"
+#include "functions/world.h"
 
 // CopiedTextCaption::announce (screen_element.h) as an unaligned word, which SetBinocucomState
 // clears.

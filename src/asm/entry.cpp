@@ -35,6 +35,7 @@
 #include "functions/command_channel.h"
 #include "functions/iop_reset.h"
 #include "functions/main_loop.h"
+#include "functions/entry.h"
 
 #define STRINGIFY_(x) #x
 #define STRINGIFY(x) STRINGIFY_(x)
@@ -62,7 +63,6 @@ ProgramArguments g_programArguments __attribute__((aligned(128)));
 
 extern "C" s32 EnableInterrupts(void);
 extern "C" void SyncDataCache(s32 mode);
-extern "C" void EndMainThread(void);
 
 // System call 0x3C: makes the calling program's main thread with the global pointer, the stack
 // (base and size) and the argument block given, returning to `end` when its code returns, and

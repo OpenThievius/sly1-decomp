@@ -14,6 +14,7 @@
 #include "command_channel.h"
 #include "functions/command_channel.h"
 #include "functions/request_thread.h"
+#include "functions/remote_call.h"
 #include "ee_registers.h"
 
 // The commands of the remote calls on the command channel.
@@ -160,15 +161,10 @@ extern "C" s32 NewSemaphore(SemaphoreParams* params);
 extern "C" s32 FreeSemaphore(s32 sema);
 extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
 // The IOP's registers, and this file's handlers, which InitRemoteCalls installs.
 extern "C" s32 ReadIopRegister(u32 reg);
 extern "C" u32 WriteIopRegister(u32 reg, u32 value);
-void HandleRemoteCallReply(RemoteCallPacket* reply);
-void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools);
-void QueueServerRequest(ServerRequestPacket* self);
-void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
 
 s32 g_remoteCallsReady = 0;
 

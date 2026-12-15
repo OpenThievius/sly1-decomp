@@ -7,22 +7,12 @@
 #include "ee_registers.h"
 #include "dma_channel.h"
 #include "functions/heap.h"
-
-// This file's data, defined at its end.
-extern DmaChannel* g_vif0Channel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
+#include "functions/dma.h"
+#include "functions/graph.h"
+#include "functions/packet_writer.h"
 
 // Other files' functions.
-extern "C" s32 ResetDmaController(s32 mode);
-extern "C" DmaChannel* GetDmaChannel(u32 index);
 extern "C" void SyncDataCache(s32 unused);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" void ResetGsPaths();
-
-// This file's functions, called before their definitions.
-void ClearPacketBuffer(PacketWriter* self);
-void CloseDmaTag(PacketWriter* self);
 
 // Resets the DMA controller and GS paths and keeps the channel records of VIF0, VIF1, GIF, from-SPR
 // and to-SPR (channels 0, 1, 2, 8 and 9).

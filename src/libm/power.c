@@ -4,8 +4,15 @@
  * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "libm.h"
 #include "math_constants.h"
-
-f32 PowerKernel(f32 x, f32 y);
+#include "functions/errno.h"
+#include "functions/error_hook.h"
+#include "functions/error_mode.h"
+#include "functions/infinity.h"
+#include "functions/is_finite.h"
+#include "functions/is_not_a_number.h"
+#include "functions/power.h"
+#include "functions/power_kernel.h"
+#include "functions/round_to_integer.h"
 
 /* Fills the error report's kind, function name, argument copies and no error code. */
 static __inline__ void StartReport(MathError* report, int kind, f32 x, f32 y)

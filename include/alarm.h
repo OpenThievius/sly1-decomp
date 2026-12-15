@@ -63,20 +63,4 @@ struct Alarm : Collider {
 
 typedef char check_Alarm[sizeof(Alarm) == 0x6C0 ? 1 : -1];
 
-void InitAlarm(Alarm* self);                            // init
-void CopyAlarm(Alarm* self, Alarm* src);         // copy
-void StartAlarm(Alarm* self);                           // start
-void UpdateAlarm(Alarm* self, f32 dt);                  // update
-void ResolveAlarmObjects(Alarm* self);                  // the callback StartAlarm queues
-void SetAlarmState(Alarm* self, s32 mode);              // sets the state (an AlarmState)
-void SetAlarmStateFromMessage(Alarm* self, s32 mode);   // sets the state from an AlarmMessage
-void CountBrokenAlarmBox(Alarm* self);                  // one more alarm box broken
-void ResetAlarmDevices(Alarm* self);
-void ShutDownAlarmDevices(Alarm* self);
-void SwitchAlarmDevicesToAlarm(Alarm* self);
-void AddAlarmBoxId(Alarm* self, s32 value);
-void AddAlarmDeviceId(Alarm* self, s32 value);
-void AddAlarmGuardId(Alarm* self, s32 value);
-s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list);
-
 #endif

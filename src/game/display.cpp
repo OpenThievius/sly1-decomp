@@ -17,6 +17,9 @@
 #include "ee_registers.h"
 #include "functions/game_progress.h"
 #include "functions/packet_writer.h"
+#include "functions/display.h"
+#include "functions/dma.h"
+#include "functions/graph.h"
 #include "screen_to_gs.h"
 
 // The size of a screen-clear packet (FillScreenColor), in quadwords.
@@ -43,33 +46,13 @@
 #endif
 
 u8 g_blackClearPacket[0x2C0] __attribute__((aligned(32)));
-extern DmaChannel* g_gifChannel;
 u8 g_frameClearPacket[0x2C0] __attribute__((aligned(32)));
 u8 g_depthClearPacket[0x2C0] __attribute__((aligned(32)));
 
-void SendDisplayResetPacket(void);
-void SignalDisplaySync(void);
-extern "C" void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
-extern "C" void SetFieldDrawOffset(DrawRegisterWrites* self, s16 centerX, s16 centerY, s16 oddField);
 extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 FlipDisplayDoubleBuffer(DisplayDoubleBuffer* self, s32 field);
-void SendGsPacketAndWait(DmaChannel* channel, void* chain);
-extern "C" void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
-void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
 extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-void ResetDisplayBuffers(void);
-s32 HandleVblankStart(s32 cause);
-s32 HandleGsFinish(s32 cause);
-extern "C" s32 SendDrawRegisterWrites(GifTag* packet);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" s32 WaitGsPaths(s32 unused0, s32 unused1); // src/asm/graph.c's definition takes no arguments
-void FlipDisplayFrame(void);
-extern "C" s32 GetGsInterruptMask(void);
-extern "C" s32 SwapGsInterruptMask(s32 mask);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void PostSemaphoreFromInterrupt(s32 sema);
-extern "C" void WriteDisplayRegisters(DisplayRegisterWords* env);
 
 // The file's globals: the word HandleVblankStart reads, then the display's double buffer
 // (gs_double_buffer.h), which FillDisplayDoubleBuffer fills, then the frame counter and modes.

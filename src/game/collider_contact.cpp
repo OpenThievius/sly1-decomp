@@ -17,6 +17,8 @@
 #include "functions/vector_math.h"
 #include "functions/switch.h"
 #include "functions/heap.h"
+#include "functions/memory_move.h"
+#include "functions/pad_input.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"
 

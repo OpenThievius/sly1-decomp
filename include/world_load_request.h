@@ -23,6 +23,4 @@ struct WorldLoadRequest {
 
 typedef char check_WorldLoadRequest[sizeof(WorldLoadRequest) == 0x34 ? 1 : -1];
 
-extern WorldLoadRequest g_worldLoadRequest;
-
 #endif

@@ -104,9 +104,13 @@ extern u8 g_plainParticleProgram[];
 extern u8 g_stretchedParticleProgram[];
 extern u8 g_spinningParticleProgram[];
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 #include "functions/camera.h"
+#include "functions/dma.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/render_frame.h"
+#include "functions/world.h"
 
 // The file's globals: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket.
 s32 g_alphaStatePacket1 = 0;

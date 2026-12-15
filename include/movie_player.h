@@ -107,6 +107,4 @@ struct MoviePlayer {
 #endif
 };
 
-extern MoviePlayer g_moviePlayer;
-
 #endif

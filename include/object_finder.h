@@ -41,11 +41,4 @@ enum ObjectSearchFlags {
 // compare BaseObject::id.
 #define OBJECT_ID_PARTNER 7
 
-s32 GatherObjectsWithId(World* world, s32 flags, s32 id, void* scope, s32 max, void* found);
-BaseObject* FindFirstObjectById(World* world, s32 flags, s32 id, void* scope);
-BaseObject* FindNearestObjectById(World* world, s32 id, void* scope);
-BaseObject* FindDescendantById(World* world, s32 id, void* scope);
-s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, void* found);
-PlacedObject* FindFirstObjectOfClass(World* world, s32 flags, s32 id, void* scope);
-
 #endif

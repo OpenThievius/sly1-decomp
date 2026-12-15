@@ -51,6 +51,4 @@ struct MarkStacks {
     ~MarkStacks();
 };
 
-extern MarkStacks g_markStacks;
-
 #endif

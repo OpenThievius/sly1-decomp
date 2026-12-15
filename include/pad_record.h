@@ -115,14 +115,6 @@ struct PadRecord {
 
 typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];
 
-extern PadRecord g_padRecord;      // pad_input.cpp
-extern PadRecord g_blankPadRecord; // pad_input.cpp
-// Which readers see g_padRecord rather than g_blankPadRecord (PadRouting bits), and the flags it
-// is chosen from (PadSelectFlag; UpdatePadRouting sets it from them; SetPadSelectFlags and
-// ClearPadSelectFlags set and clear them). pad_input.cpp defines both.
-extern s32 g_padRouting;
-extern s32 g_padSelectFlags;
-
 // g_padRouting's bits, by the readers that test them.
 enum PadRouting {
     PAD_ROUTING_CAMERA = 1,   // the camera's own controls (camera.cpp)

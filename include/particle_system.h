@@ -69,10 +69,4 @@ struct ParticleSystem : PlacedObject {
 
 typedef char check_ParticleSystem[sizeof(ParticleSystem) == 0x640 ? 1 : -1];
 
-void InitParticleSystem(ParticleSystem* self);                       // init method
-void RegisterParticleSystem(ParticleSystem* self);                             // register method
-void UnregisterParticleSystem(ParticleSystem* self);                    // unregister method
-void UpdateParticleSystem(ParticleSystem* self, f32 dt);             // update method
-void AddParticleSystemListener(ParticleSystem* self, BaseObject* src);      // add-listener method
-
 #endif

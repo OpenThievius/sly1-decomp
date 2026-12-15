@@ -174,9 +174,4 @@ typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
 
-extern GameProgress g_saveDataBlock;      // .bss: the head (g_saveDataBlock, 0x10) and g_saveDataBlock.episodes (0x19F0)
-extern GameProgress* g_saveData;          // game_progress.cpp: = g_saveDataBlock
-extern EpisodeRecord* g_currentEpisode;   // game_progress.cpp: = g_saveDataBlock.episodes
-extern LevelRecord* g_currentLevel;       // game_progress.cpp: = g_saveDataBlock.episodes
-
 #endif

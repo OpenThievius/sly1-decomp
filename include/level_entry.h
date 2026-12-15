@@ -30,6 +30,4 @@ typedef char check_LevelEntry[sizeof(LevelEntry) == 0xC ? 1 : -1];
 typedef char check_LevelEntry[sizeof(LevelEntry) == 0x2C ? 1 : -1];
 #endif
 
-extern const LevelEntry g_levelEntries[33];    // global_tables.cpp
-
 #endif

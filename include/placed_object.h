@@ -49,10 +49,6 @@ struct __attribute__((aligned(16))) SpringGains {
     f32 gains[4];
 };
 
-// The identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0), in .rodata: read as a matrix (three lq) and
-// row by row. global_tables.cpp defines it.
-extern const Mat3 g_identityMatrix;
-
 // A link (next, previous) kept as one unaligned doubleword by the copy method (CopyPlacedObject).
 struct __attribute__((packed)) ObjectListLink {
     u32 next;

@@ -21,8 +21,12 @@
 #include "functions/packet_writer.h"
 #include "functions/trail_ribbon.h"
 #include "functions/game_progress.h"
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/camera.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/math_helpers.h"
+#include "functions/memory_set.h"
+#include "functions/render_frame.h"
 
 // The texture coordinates of a point's two vertices: (0, 1.0f) for the first edge, (0, 0) for
 // the second (the second array is 16 zero bytes).

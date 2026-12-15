@@ -49,10 +49,4 @@ struct ObjectGroup : PlacedObject {
 
 typedef char check_ObjectGroup[sizeof(ObjectGroup) == 0x2F0 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitObjectGroup(ObjectGroup* self);                       // class 0x53's init method
-void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);       // class 0x53's load method
-void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);     // class 0x53's copy method
-void StartObjectGroup(ObjectGroup* self);                      // class 0x53's start method
-
 #endif

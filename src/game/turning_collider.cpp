@@ -26,11 +26,12 @@
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/world_contacts.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
 
 s32 g_lastFootstepSoundId __attribute__((aligned(8)));
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The time a foot probe's hit keeps while it has found nothing: later than any hit.
 #define FOOT_PROBE_NO_HIT F32_MAX

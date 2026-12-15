@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/cosine_kernel.h"
 
 /* 2^-27: below it cos x is 1. */
 #define COSINE_TINY_BITS 0x32000000

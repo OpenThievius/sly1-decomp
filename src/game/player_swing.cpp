@@ -30,9 +30,10 @@
 #include "functions/world_contacts.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
 #define LINK_STICK_TOWARD_ANGLE 1.04719758f // 60 degrees either side of the heading: a push toward

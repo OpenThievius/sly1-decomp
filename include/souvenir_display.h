@@ -30,7 +30,4 @@ struct SouvenirDisplay : PlacedObject {
 
 typedef char check_SouvenirDisplay[sizeof(SouvenirDisplay) == 0x300 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void StartSouvenirDisplay(SouvenirDisplay* self);                       // 0x6A's start
-
 #endif

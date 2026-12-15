@@ -55,8 +55,4 @@ typedef char check_RingParams[sizeof(RingParams) == 0x80 ? 1 : -1];
 
 // Point2 (point2.h) is a point of the ring's outline around an anchor, before the anchor's scale.
 
-// DrawAngleSortedRing (player_hurt.cpp). Its callers pass the request they draw for, which it
-// does not read.
-void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
-
 #endif

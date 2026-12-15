@@ -8,6 +8,7 @@
 #include "common.h"
 #include "base_object.h"
 #include "list_iter.h"
+#include "functions/object_list.h"
 
 // Pushes a walk's frame (the statements in this order).
 struct BeginListWalk {

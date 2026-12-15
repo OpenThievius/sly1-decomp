@@ -46,6 +46,13 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
+#include "functions/chicken_hunt.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
 #include "sin_cos_pair.h"
 #include "agent_state.h"
 #include "math_constants.h"
@@ -60,14 +67,6 @@ struct HitRequestBuffer : HitRequest {
 // quadratic and a blend.
 static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
 static inline f32 LerpChickenHuntRate(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
-
-void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
-void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
-void ReleaseBombRoosterPair(ChickenHuntManager* self);
-void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
-void ComputeChickenHuntRates(ChickenHuntManager* self);
-void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
-void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 
 #define CHICKEN_FLEE_HEADINGS 16                // the headings a fleeing chicken tries
 #define CHICKEN_FLEE_HEADING_STEP 0.3926991f    // 2 pi / 16

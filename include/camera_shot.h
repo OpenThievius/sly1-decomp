@@ -29,8 +29,4 @@ struct CameraShot : PlacedObject {
 
 typedef char check_CameraShot[sizeof(CameraShot) == 0x320 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitCameraShot(CameraShot* self);                       // class 0x4E's init method
-void StartCameraShot(CameraShot* self);                      // class 0x4E's start method
-
 #endif

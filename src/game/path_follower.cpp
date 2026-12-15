@@ -30,13 +30,16 @@
 #include "functions/world.h"
 #include "point_object.h"
 #include "functions/sound_system.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
 // A quadratic by its three coefficients (UpdatePathFollowerPace).
 #include "quadratic_curve.h"
 #include "math_constants.h"
 
 typedef int Quadword __attribute__((mode(TI)));
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 float g_pathLookAhead = 850.0f;
 s32 g_pathFollowerTallyGoal = 60;

@@ -49,6 +49,7 @@
 //   row with + 1: the game sets its rounding register to 1 for the blend inside the loop.
 #include "common.h"
 #include "mpeg_block_part.h"
+#include "functions/mpeg_motion_compensation.h"
 
 // A 128-bit value in one of the EE's general-purpose registers.
 typedef unsigned int u128 __attribute__((mode(TI)));

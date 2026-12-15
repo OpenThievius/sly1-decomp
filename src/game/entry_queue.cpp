@@ -36,11 +36,12 @@
 #include "functions/climbable.h"
 #include "functions/math_helpers.h"
 #include "functions/world.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/player_climb.h"
 #include "math_constants.h"
-
-extern f32 g_pathProbeDistance;
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 #define QUEUE_PLAYER_ANCHOR_DROP 75.0f  // a player's anchor is this far below his position (his feet [inference])
 #define QUEUE_FOCUS_HEIGHT 125.0f       // the player looks at this height above a node's anchor

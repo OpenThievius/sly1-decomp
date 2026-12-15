@@ -55,16 +55,14 @@ typedef void (*PropertyGetter)(void* obj, void* out);
 typedef void (*PropertySetter)(void* obj, s32 value);
 typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix, object and 0x2000 kinds take the payload's pointer
 
-// The tags of the two transfers' chains (one per block, read uncached).
-extern DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS];
-extern DmaTag g_sprChainTagsB[SPR_TRANSFER_MAX_BLOCKS];
-extern u32 g_scriptStreamExtras;
-
 #include "functions/script_machine.h"
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" void StartDmaChainToMemory(DmaChannel* ch);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-ScriptValue EvalScriptEntry(s32 index, World* ctx);
+#include "functions/dma.h"
+#include "functions/memory_set.h"
+#include "functions/object_properties.h"
+#include "functions/packet_writer.h"
+#include "functions/property_registry.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 // Transfer index's record, cleared, with its tags read uncached and its first tag's scratchpad
 // address (each transfer has half the scratchpad): the static initializer

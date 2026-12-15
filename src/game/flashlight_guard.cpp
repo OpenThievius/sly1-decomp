@@ -25,14 +25,14 @@
 #include "functions/heap.h"
 #include "functions/pose_source.h"
 #include "functions/world.h"
+#include "functions/class_descriptors.h"
+#include "functions/global_tables.h"
 
 // The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget):
 // the bottom level, the one the player's sneak moves push (sound_level.h) [inference: the sneaking
 // music players hear while Sly creeps up on a guard]. Nearness only drives this music: it does not
 // make the guard see.
 #define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL -20
-
-extern u8 g_aimSwitchPoseSourceMethods[];
 
 // The file's data. The sight points, four (x, y, z, w) points in the target's own frame: below
 // and above its center and to either side of it. A calm or searching guard tests a tight cross
@@ -98,7 +98,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     PopBackMemoryMark();
     // An aim pose source turns the beam.
     if (self->beam != NULL) {
-        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
+        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, (const AttachmentMethods*)&g_aimSwitchPoseSourceMethods);
         self->beamAim->rotationMode = 2;
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;

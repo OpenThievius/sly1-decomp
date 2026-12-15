@@ -53,14 +53,4 @@ struct Dart : Collider {
 
 typedef char check_Dart[sizeof(Dart) == 0x590 ? 1 : -1];
 
-void InitDart(Dart* self);                                      // init method
-void AddToWorldQueue(Dart* self);                               // remove-from-parent method
-void RemoveFromWorldQueue(Dart* self);                          // register method
-void CopyDart(Dart* self, Collider* other);                     // copy method
-void LoadDart(Dart* self, BufferedStream* stream);              // load method
-void HandleDartNotification(Dart* self, s32 kind, void* msg);   // notification handler
-void StartDart(Dart* self);                                     // start method
-void UpdateDart(Dart* self, f32 dt);                    // update method
-void SetDartState(Dart* self, s32 state);               // sets the state
-
 #endif

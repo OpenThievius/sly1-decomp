@@ -26,11 +26,4 @@ struct Decoy : Collider {
 
 typedef char check_Decoy[sizeof(Decoy) == 0x560 ? 1 : -1];
 
-// The methods that take only types known here; a slot's function takes
-// its class's object. The others (the notification handler, update, world-frame and event handler) are
-// declared in functions/power_up.h.
-void StartDecoy(Decoy* self);                       // class 0x4C's start method
-void StepDecoy(Decoy* self, f32 t);                 // class 0x4C's step method
-void CollectDecoyContacts(Decoy* self);             // class 0x4C's collect-contacts method
-
 #endif

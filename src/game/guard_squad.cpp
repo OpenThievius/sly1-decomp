@@ -29,6 +29,8 @@
 #include "functions/pose_source.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
 #include "math_constants.h"
 
 // What GatherAnimationEventObjects hands back for one agent: the objects and their count.
@@ -36,8 +38,6 @@ struct GatheredPatrolStops {
     s32 count;
     PatrolStop** items;
 };
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The file's data: the random ranges SetGuardSquadState and AssignGuardSquadSearchSpots draw from.
 f32 g_guardSearchTimeRange[2] = { 0.0f, 4.0f };

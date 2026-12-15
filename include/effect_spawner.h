@@ -15,8 +15,7 @@
 #include "path_curve.h"
 #include "transform_object.h"
 #include "shapes.h"   // Quad16
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/memory_set.h"
 
 // A frame points are spawned in (EffectSpawnerRecord::frame, a spawn message's frame): a
 // position, a rotation, and the velocity and spin it moves with (GenerateSpawnSetupPair). A record
@@ -299,11 +298,5 @@ struct EffectSpawner : PlacedObject {
 };
 
 typedef char check_EffectSpawner[sizeof(EffectSpawner) == 0x350 ? 1 : -1];
-
-void InitEffectSpawner(EffectSpawner* self);                       // init method
-void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src);   // copy method
-void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream); // load method
-void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p); // notification handler
-void ResolveEffectSpawnerLinks(EffectSpawner* self);               // post-load method
 
 #endif

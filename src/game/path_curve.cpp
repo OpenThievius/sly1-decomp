@@ -15,6 +15,8 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
+#include "functions/class_descriptors.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
 #include "fn_table.h"
 
@@ -35,11 +37,6 @@ typedef void (*SplineSlot11Fn)(PathCurve* self, Vec4* pos, f32 t, VectorConstrai
 // A segment index and the fraction along it (FindNearestPathCurveSegment's two outputs).
 struct SegmentFraction { s32 idx; f32 t; };
 
-
-extern const Fn_Table g_pathCurveKind0Methods[];
-extern const Fn_Table g_pathCurveKind1Methods[];
-extern const Vec4 g_unitXVector;
-
 // The bound the nearest-point searches start from, and the search range of a wrapping curve.
 #define PATH_CURVE_FAR F32_MAX
 // The searches along a curve step by this fraction of its first key interval.
@@ -50,7 +47,6 @@ extern const Vec4 g_unitXVector;
 // The value fraction of the way through segment of a key table (times or arc lengths).
 #define INTERPOLATE_KEYS(keys, segment, fraction) \
     ((1.0f - (fraction)) * (keys)[segment] + (fraction) * (keys)[(segment) + 1])
-
 
 // The length of the polyline through count points, giving the total and, when lengthData is not
 // null, writing the running length at each point there.
@@ -301,11 +297,11 @@ PathCurve* CreatePathCurve(s32 kind)
     switch (kind) {
     case PATH_CURVE_KIND_POLYLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(PathCurve));
-        curve->vt = (const PathCurveVt*)g_pathCurveKind0Methods;
+        curve->vt = (const PathCurveVt*)&g_pathCurveKind0Methods;
         break;
     case PATH_CURVE_KIND_SPLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(SplinePathCurve));
-        curve->vt = (const PathCurveVt*)g_pathCurveKind1Methods;
+        curve->vt = (const PathCurveVt*)&g_pathCurveKind1Methods;
         break;
     default:
         curve = NULL;

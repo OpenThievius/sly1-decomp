@@ -50,10 +50,6 @@ typedef void (*AttachGetValue)(Attachment* self, f32* value, f32* slope);
 typedef void (*AttachGetMatrix)(Attachment* self, Mat3* out);
 typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 
-// The table of the attachments that take their pose from the owner itself (GetOwnerPosition,
-// GetOwnerRotation, ...; class_descriptors.cpp defines it).
-extern const AttachmentMethods g_ownerPoseSourceMethods;
-
 // The link in the owner's list (an unaligned doubleword, as PlacedObject::activeRootLink and the others).
 struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;            // 0x00
@@ -172,10 +168,6 @@ struct AnimationPlayer {
 };
 
 typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   // the pool's records (InitWorldPools)
-
-// The table every animation player's vt points at (class_descriptors.cpp defines it): the root
-// class and id 0x92, a class head with no methods.
-extern const ClassHead g_animationPlayerMethods;
 
 // Two words read and written as one unaligned doubleword (TrackFollowAttachment's playerLink).
 struct __attribute__((packed)) S32PairP { s32 lo; s32 hi; };

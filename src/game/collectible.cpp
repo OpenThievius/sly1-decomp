@@ -49,6 +49,12 @@
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/sound_system.h"
+#include "functions/element_stack.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
+#include "functions/world.h"
+#include "functions/world_update.h"
 #include "math_constants.h"
 
 // A descriptor slot called by its index (the slots past class 0x01's, whose types the
@@ -82,9 +88,6 @@ enum CollectibleActivationState {
 #define SEQUENCE_LAST_BOTTLE 0x34A
 #define SOUND_LAST_BOTTLE_RECORDED 0x6A
 #define SOUND_LAST_BOTTLE_COLLECTED 0x21
-
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-extern s32 g_memoryChecksumFailed;
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 

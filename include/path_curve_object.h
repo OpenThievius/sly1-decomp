@@ -93,26 +93,4 @@ typedef char check_Climbable[sizeof(Climbable) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_PerchCurve[sizeof(PerchCurve) == 0x40 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // class 0x6E's load method
-void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // class 0x6E's reparent method
-void InitTargetCurve(TargetCurve* self);                          // class 0x6F's init method
-void RegisterTargetCurve(TargetCurve* self);                      // class 0x6F's register method
-void UnregisterTargetCurve(TargetCurve* self);                    // class 0x6F's unregister method
-void CopyTargetCurve(TargetCurve* self, TargetCurve* src);        // class 0x6F's copy method
-void PostLoadTargetCurve(TargetCurve* self);                      // class 0x6F's post-load method
-void InitClimbable(Climbable* self);                        // class 0x70's init method
-void RegisterClimbable(Climbable* self);                    // class 0x70's register method
-void UnregisterClimbable(Climbable* self);                  // class 0x70's unregister method
-void CopyClimbable(Climbable* self, Climbable* src);     // class 0x70's copy method
-void StartClimbable(Climbable* self);                       // class 0x70's start method
-void InitRail(Rail* self);                                        // class 0x71's init method
-void RegisterRail(Rail* self);                                    // class 0x71's register method
-void UnregisterRail(Rail* self);                                  // class 0x71's unregister method
-void CopyRail(Rail* self, Rail* src);                             // class 0x71's copy method
-void StartRail(Rail* self);                                       // class 0x71's start method
-void RegisterPerchCurve(PerchCurve* self);            // class 0x72's register method
-void UnregisterPerchCurve(PerchCurve* self);          // class 0x72's unregister method
-void CopyPerchCurve(PerchCurve* self, PerchCurve* src); // class 0x72's copy method
-
 #endif

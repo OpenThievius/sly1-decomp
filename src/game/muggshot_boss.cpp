@@ -44,14 +44,15 @@
 #include "functions/muggshot_boss.h"
 #include "functions/agent.h"
 #include "functions/sound_system.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/player_hurt.h"
+#include "functions/screen_element_set.h"
 #include "quadratic_curve.h"
 #include "agent_state.h"
 #include "math_constants.h"
-
-extern f32 g_ringSevenPoints[14];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 #define MUGGSHOT_NO_WALKER_TARGET -1            // pendingWalkerTarget when no stage waits for the hurt state to end
 #define MUGGSHOT_PHASES 3                       // the fights before he is beaten

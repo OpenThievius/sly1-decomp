@@ -10,12 +10,12 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/math_helpers.h"
+#include "runtime_float.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
 
 // The points MeasureCurveSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
-
-extern "C" f32 ConvertDoubleToFloat(double x);
 
 // Evaluates one cubic Bezier key segment of a value curve at a time into a segment of the given
 // length (the handles' times are offsets from the segment's start). First it inverts the time

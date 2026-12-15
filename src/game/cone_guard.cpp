@@ -12,6 +12,7 @@
 #include "functions/patrol_stop.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
+#include "functions/effect_spawner.h"
 
 #include "gathered_objects.h"
 #include "patrol_stop.h"

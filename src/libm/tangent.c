@@ -3,9 +3,9 @@
  * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-s32 ReduceByHalfPi(f32 x, f32* parts);
-f32 TangentKernel(f32 x, f32 y, s32 sign);
+#include "functions/reduce_by_half_pi.h"
+#include "functions/tangent.h"
+#include "functions/tangent_kernel.h"
 
 /* pi/4: up to it the kernel takes the angle as it is. */
 #define TANGENT_UNREDUCED_LIMIT_BITS 0x3F490FDA

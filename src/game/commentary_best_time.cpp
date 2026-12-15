@@ -48,11 +48,12 @@
 // The buffer the best time is written into.
 struct BestTimeTextBuffer { char c[0x40]; };
 
-extern Counter g_sprintSpeedUpCounter; // game_progress.cpp
-
-extern "C" f32 Power(f32 x, f32 y);
-void SetSprintCaptionState(SprintCaption* self, s32 newState);
 #include "functions/pause_menu.h"
+#include "functions/commentary_best_time.h"
+#include "functions/global_tables.h"
+#include "functions/power.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
 
 #define LEVEL_ENTRY_COUNT 33                    // the records of g_levelEntries
 #define CAPTION_FRAME_FONT FONT_ID_COUNTER      // the font the caption's frame is drawn with (as the binocucom's)

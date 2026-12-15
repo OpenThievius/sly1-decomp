@@ -182,47 +182,17 @@ struct __attribute__((aligned(16))) ChestHuntPose {
     AlignedQuad q[12];
 };
 
-extern AlignedQuad g_unitXQuad;
 extern const PaddedRampParams g_submarineControlRamp;
 extern const ChestHuntPose g_chestHuntPoseTable;
 
-void SetSubmarineState(Submarine* self, s32 n);
-void SetSubmarineAimState(Submarine* self, s32 state);
-void ReadSubmarineInput(Submarine* self, PadRecord* src);
-s32 ChooseSubmarineState(Submarine* self);
-s32 ChooseSubmarineAimState(Submarine* self);
-void UpdateChestHuntTuning(ChestHuntManager* self, f32 dt);
-s32 ChooseChestHuntState(ChestHuntManager* self);
-void SetChestHuntState(ChestHuntManager* self, s32 mode);
-void SpawnTreasureChest(ChestHuntManager* self);
-void ReleaseCrabFromTube(ChestHuntManager* self);
-void ReleaseCrabTube(ChestHuntManager* self, Crab* obj);
-void DeliverCrabChest(ChestHuntManager* self, Crab* obj);
-void RemoveHitCrab(ChestHuntManager* self, Crab* obj);
-void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* obj);
-void ActivateCrabTube(void* controller, Crab* crab);
-void GrabCrabChest(void* controller, Crab* crab);
-void DropCrabChest(void* controller, void* crab);
-s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* child);
-s32 PairCrabWithNearestChest(void* self, void* child);
-void SetCrabState(Crab* self, s32 mode);
-s32 ChooseCrabState(Crab* self);
-void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 flag);
-s32 ChooseTreasureChestState(TreasureChest* self);
-void SetTreasureChestState(TreasureChest* self, s32 value);
-void* FindTouchedTreasureChest(Collider* self);
-s32 GetSpawnPointState(SpawnPoint* self);
-void SetSpawnPointState(SpawnPoint* self, s32 idx);
-s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self);
-void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 flag);
-void StopPadPatternOutput(PadPatternPlayer* self);
-void SetPadPatternState(PadPatternPlayer* self, s32 state);
-void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
-int IsPadPatternEnabled(GameProgress* ctx);
-s32 GetCurrentEntryVariant(void);
 #include "functions/pause_menu.h"
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/chest_hunt.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/pad.h"
+#include "functions/screen_element_set.h"
 
 ObjectLink g_submarineLoadLinks[2] = { { 0x2, 0x28E, offsetof(Submarine, stateGraph) }, { 0x2, 0x292, offsetof(Submarine, aimStateGraph) } };
 

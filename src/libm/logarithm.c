@@ -3,8 +3,13 @@
  * domain error below it reported through the error hook. One of the math library's files. */
 #include "libm.h"
 #include "math_constants.h"
-
-f32 LogarithmKernel(f32 x);
+#include "functions/errno.h"
+#include "functions/error_hook.h"
+#include "functions/error_mode.h"
+#include "functions/infinity.h"
+#include "functions/is_not_a_number.h"
+#include "functions/logarithm.h"
+#include "functions/logarithm_kernel.h"
 
 /* Checked natural logarithm: runs LogarithmKernel, and for x <= 0 reports an error "logf" through
  * the error hook (kind 2, a range error with result -infinity, for 0; kind 1, a domain error, for

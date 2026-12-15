@@ -10,8 +10,7 @@
 
 #include "common.h"
 #include "placed_object.h"
-
-extern "C" void* FillMemory(void* dst, s32 value, s32 size);
+#include "functions/memory_set.h"
 
 // ObjectEvent::eventFlags: what an event does to the object it reaches. DeliverObjectEvent takes
 // them from the object's byte for the attack kind (PlacedObject::eventFlagsByAttack); the names

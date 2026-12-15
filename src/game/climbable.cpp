@@ -13,6 +13,9 @@
 #include "functions/placed_object.h"
 #include "functions/object_list.h"
 #include "functions/pose_source.h"
+#include "functions/climbable.h"
+#include "functions/effect_spawner.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
 
 ClimbableList g_climbables = { NULL };

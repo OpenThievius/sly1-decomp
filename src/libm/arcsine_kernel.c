@@ -3,9 +3,9 @@
  * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 AbsoluteValue(f32 x);
-f32 SquareRootKernel(f32 x);
+#include "functions/absolute_value.h"
+#include "functions/arcsine_kernel.h"
+#include "functions/square_root_kernel.h"
 
 #define FLOAT_TINY_BITS 0x32000000       /* 2^-27: below it x^3 is lost against x */
 #define FLOAT_NEAR_ONE_BITS 0x3F79999A   /* 0.975: from here the root needs no split */

@@ -18,8 +18,9 @@ typedef void (*SignalHandler)(s32 sig);
 #define ERROR_INVALID_ARGUMENT 0x16
 
 #include "functions/heap.h"
-s32 SendSignalFor(LibraryState* state, s32 pid, s32 sig);
-s32 GetProcessIdFor(LibraryState* state);
+#include "functions/library_state.h"
+#include "functions/signal.h"
+#include "functions/signal_calls.h"
 
 /* Allocates the state record's table of 32 signal handlers on first use and fills it with 0 (the
  * default); returns 0, or -1 when the allocation fails. */

@@ -1,19 +1,25 @@
 # SPDX-License-Identifier: CC0-1.0
-"""One header per source file, declaring the functions the file defines.
+"""One header per source file, declaring the functions and globals the file defines.
 
     python3 tools/headers.py write     # (re)write include/functions/*.h from the definitions
     python3 tools/headers.py check     # the headers agree with the definitions (CI)
 
-Each C++ file of src/game/ and src/sdk/ that defines functions gets include/functions/<file>.h:
-the prototype of every free function it defines, as the definition spells it, in the file's
-order, with the types it names forward-declared or, where a header of include/ defines them,
-that header included. A function only PAL has, which a file defines under VERSION_EU, has its
-prototype there too, under `#ifdef VERSION_EU`; a function both have whose PAL definition takes
-other types has PAL's prototype under `#ifdef VERSION_EU` and US's under `#else`. The functions
-with C linkage come first, in an `extern "C"` block a C file can include (a struct parameter
-spelled `struct T`), and the rest under `#ifdef __cplusplus`. A file that calls another file's
-functions includes that file's header instead of declaring them itself, so a signature is
-written once, where it is defined.
+Each file of src/game/, src/sdk/, src/libm/ and src/asm/ written in C or C++ gets
+include/functions/<file>.h: the prototype of every free function it defines, as the definition
+spells it, in the file's order (noreturn where the file's own prototype of it says so), then an `extern` declaration of every global it defines (a `g_` name at file scope,
+not static), as the definition spells it, but for the few VIEWED ones. The types they name are
+forward-declared or, where a header of include/ defines them, that header included; a global's
+type that is no pointer always is (an object declared with an incomplete type is read as
+unaligned), after the prototypes, so that the type's header can include this one for an inline
+function. The files of src/sdk/ and src/asm/ with one name are the halves of one module (its
+compiled C, and the functions of it the original wrote in assembly) and share one header. A
+function or global only PAL has, which a file defines under VERSION_EU, is declared there too, under `#ifdef VERSION_EU`;
+one both have whose PAL definition takes other types has PAL's declaration under `#ifdef
+VERSION_EU` and US's under `#else`. The functions with C linkage (all of a C file's) come first,
+in an `extern "C"` block a C file can include (a struct parameter spelled `struct T`), and the
+rest under `#ifdef __cplusplus`. A file that calls another file's functions or reads its globals
+includes that file's header instead of declaring them itself, so a declaration is written once,
+where it is defined.
 """
 
 import argparse
@@ -28,6 +34,8 @@ import units  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "include" / "functions"
 SOURCES = ("src/game", "src/sdk")
+# The C files: the libraries', the math library's and the C of src/asm/ (all C linkage).
+C_SOURCES = ("src/sdk", "src/libm", "src/asm")
 
 KEYWORDS = set("""auto bool break case char class const continue default delete do double else enum
 extern float for goto if inline int long new operator private protected public register return
@@ -39,12 +47,26 @@ SKIP_START = ("#", "//", "/*", " ", "\t", "}", "{", "static ", "typedef ", "stru
 IDENT = re.compile(r"[A-Za-z_]\w*")
 # The most lines a signature takes.
 MAX_SIGNATURE_LINES = 12
+# Globals their users declare themselves, in a view the definition does not have and retail's code
+# needs: sound_system.cpp reads g_soundEntries as writable (as a const table, its loads would move
+# past the stores around them) and exception.cpp calls g_terminateHandler's functions as not
+# returning, where throw.c does not.
+VIEWED = {"g_soundEntries", "g_terminateHandler"}
+# A file's own prototype of a function it defines, with attributes: its noreturn, which callers
+# need, the header's prototype carries too.
+OWN_PROTOTYPE = re.compile(
+    r"\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*((?:__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)\s*)+);")
+# {function: its attributes}, as definitions finds them.
+ATTRIBUTES = {}
 
 
 def sources():
     out = []
     for d in SOURCES:
         out += sorted((ROOT / d).glob("*.cpp"))
+    for d in C_SOURCES:
+        out += sorted((ROOT / d).glob("*.c"))
+    out += sorted((ROOT / "src" / "asm").glob("*.cpp"))
     return out
 
 
@@ -63,6 +85,7 @@ def items(path, key=None):
     tools/units.py)."""
     lines = units.view(path.read_text(errors="replace"), key or units.PRIMARY).split("\n")
     out = []
+    c_file = path.suffix == ".c"
     c_block = 0
     i = 0
     while i < len(lines):
@@ -110,11 +133,167 @@ def items(path, key=None):
             i = j + 1
             continue
         sig = text[:end + 1]
-        linkage = c_block > 0 or sig.startswith('extern "C"')
+        linkage = c_file or c_block > 0 or sig.startswith('extern "C"')
         sig = re.sub(r'^extern "C"\s*', "", sig)
         sig = re.sub(r"^extern\s+", "", sig)
         out.append((kind, m.group(1), " ".join(sig.split()), i, j, linkage))
         i = j + 1
+    return out
+
+
+ATTRIBUTE = re.compile(r"__attribute__\s*\(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\)")
+NUMERIC = re.compile(r"^[\s0-9A-Fa-fxXuUlL+\-*/%()<>|&~]*$")
+
+
+def code_only(text):
+    """`text` with its comments, preprocessor lines and the contents of its string and character
+    literals removed (a literal stays as an empty pair of quotes)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            out.append(" ")
+            i = n if j < 0 else j + 2
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(c + c)
+            i = j + 1
+        else:
+            out.append(c)
+            i += 1
+    lines, cont = [], False
+    for line in "".join(out).split("\n"):
+        directive = cont or line.lstrip().startswith("#")
+        cont = directive and line.rstrip().endswith("\\")
+        lines.append("" if directive else line)
+    return "\n".join(lines)
+
+
+def file_scope_statements(text):
+    """The statements at file scope of `text` (code_only's), each joined on one line: a
+    declaration or definition ending in ';', or a function's body. `extern "C" { ... }` is seen
+    through."""
+    out, cur, depth, opened = [], [], 0, []
+    for c in text:
+        if c == "{":
+            head = "".join(cur).strip()
+            if depth == 0 and re.fullmatch(r'extern\s*""', head):
+                opened.append("transparent")
+                cur = []
+                continue
+            depth += 1
+            cur.append(c)
+        elif c == "}":
+            if depth == 0 and opened:
+                opened.pop()
+                cur = []
+                continue
+            depth -= 1
+            cur.append(c)
+            if depth == 0:
+                head = "".join(cur).split("{", 1)[0]
+                top_eq = "=" in head.replace("==", "")
+                if "(" in head and not top_eq and not re.match(r"\s*(struct|class|union|enum|namespace)\b", head):
+                    out.append(" ".join("".join(cur).split()))
+                    cur = []
+        elif c == ";" and depth == 0:
+            out.append(" ".join("".join(cur).split()) + ";")
+            cur = []
+        else:
+            cur.append(c)
+    return out
+
+
+def local_macros(text):
+    """{name: value} of the object-like macros a file defines."""
+    out = {}
+    for m in re.finditer(r"^\s*#\s*define\s+([A-Za-z_]\w*)[ \t]+([^\n]*?)\s*(?://.*)?$", text, re.M):
+        out[m.group(1)] = re.sub(r"/\*.*?\*/", "", m.group(2)).strip()
+    return out
+
+
+def include_macros():
+    """{name: header} for the object-like macros and the enumerators the headers of include/
+    define (the constants an array bound can name)."""
+    out = {}
+    for h in sorted((ROOT / "include").glob("*.h")):
+        raw = h.read_text(errors="replace")
+        for m in re.finditer(r"^\s*#\s*define\s+([A-Za-z_]\w*)[ \t]", raw, re.M):
+            out.setdefault(m.group(1), h.name)
+        for body in re.findall(r"\benum\b[^{;]*\{([^}]*)\}", strip_comments(raw)):
+            for m in re.finditer(r"(?:^|,)\s*([A-Za-z_]\w*)", body):
+                out.setdefault(m.group(1), h.name)
+    return out
+
+
+def resolve_size(expr, local, macros, depth=0):
+    """(the array size `expr` as a header can spell it, the headers it needs), or None: the
+    names of include/'s headers stay (their header included), a macro of the file itself is
+    replaced by its value."""
+    expr = expr.strip()
+    if NUMERIC.match(expr):
+        return expr, set()
+    needs, parts, pos = set(), [], 0
+    for m in IDENT.finditer(expr):
+        name = m.group(0)
+        parts.append(expr[pos:m.start()])
+        pos = m.end()
+        if name == "sizeof":
+            parts.append(name)
+        elif name in macros:
+            parts.append(name)
+            needs.add(macros[name])
+        elif name in local and depth < 8:
+            sub = resolve_size(local[name], local, macros, depth + 1)
+            if sub is None:
+                return None
+            parts.append("(%s)" % sub[0] if not NUMERIC.match(sub[0]) or " " in sub[0].strip() else sub[0])
+            needs |= sub[1]
+        else:
+            parts.append(name)       # a type in sizeof(T): its header is found with the types
+    parts.append(expr[pos:])
+    return "".join(parts), needs
+
+
+def data_items(path, key=None):
+    """[(name, declaration)] of the globals a file defines for the version (a `g_` name at file
+    scope, not static): the definition's text up to its initializer, its attributes and `extern`
+    left out, as an `extern` declaration."""
+    out = []
+    text = code_only(units.view(path.read_text(errors="replace"), key or units.PRIMARY))
+    for st in file_scope_statements(text):
+        if not st.endswith(";") or re.match(r"(typedef|template|using|namespace|static|enum|friend)\b", st):
+            continue
+        head, depth, cut = st[:-1], 0, None
+        for k, ch in enumerate(head):
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            elif ch == "=" and depth == 0 and head[k + 1:k + 2] != "=":
+                cut = k
+                break
+        has_init = cut is not None
+        head = ATTRIBUTE.sub("", head[:cut] if has_init else head).strip()
+        if "{" in head or re.search(r"\bstatic\b", head):
+            continue
+        if head.startswith("extern") and not has_init:
+            continue
+        head = re.sub(r'^extern\s*(""\s*)?', "", head).strip()
+        m = re.search(r"\(\s*\*\s*(g_\w+)\s*((?:\[[^\]]*\])*)\s*\)\s*\(", head)
+        if not m:
+            if "(" in re.sub(r"\[[^\]]*\]|\bsizeof\s*\([^)]*\)", "", head):
+                continue
+            m = re.search(r"\b(g_\w+)\s*((?:\[[^\]]*\])*)\s*$", head)
+        if not m or "," in re.sub(r"\([^)]*\)|\[[^\]]*\]", "", head) or m.group(1) in VIEWED:
+            continue
+        out.append((m.group(1), " ".join(head.split())))
     return out
 
 
@@ -177,8 +356,10 @@ def split_params(s):
 def include_types():
     """{type name: (header, key)} for the types the headers of include/ define: key is the
     class-key a forward declaration uses (struct, union), or None for a name only its header
-    can declare (a typedef, an enum, a namespace)."""
+    can declare (a typedef, an enum, a namespace). include_types.c_typedefs: the structs a header
+    defines C's way (`typedef struct T { ... } T;`)."""
     out = {}
+    include_types.c_typedefs = set()
     for h in sorted((ROOT / "include").glob("*.h")):
         text = strip_comments(h.read_text(errors="replace"))
         rel = h.name
@@ -189,6 +370,9 @@ def include_types():
             out[m.group(1)] = (rel, None)
         for m in re.finditer(r"\btypedef\b[^;]*\(\s*\*\s*([A-Za-z_]\w*)\s*\)", text):
             out[m.group(1)] = (rel, None)
+        for m in re.finditer(r"\btemplate\s*<[^>]*>\s*(?:struct|class|union)\s+([A-Za-z_]\w*)", text):
+            out[m.group(1)] = (rel, None)    # a template is named with its arguments: its header
+        include_types.c_typedefs |= set(re.findall(r"\btypedef\s+(?:struct|union)\s+([A-Za-z_]\w*)\s*\{", text))
     return out
 
 
@@ -220,6 +404,7 @@ def definitions():
     its macro (VERSION_EU): the functions only that version has, and the version's definitions of
     functions both have that take other types there; and {name: source}."""
     defs, own, where = collections.OrderedDict(), {}, {}
+    ATTRIBUTES.clear()
     for src in sources():
         rows = []
         for kind, name, sig, _, _, linkage in items(src):
@@ -227,6 +412,10 @@ def definitions():
                 continue
             rows.append((name, sig, linkage))
             where[name] = src
+        defined = {r[0] for r in rows}
+        for m in OWN_PROTOTYPE.finditer(code_only(src.read_text(errors="replace"))):
+            if m.group(1) in defined and "noreturn" in m.group(2):
+                ATTRIBUTES[m.group(1)] = "__attribute__((noreturn))"
         if rows:
             defs[src] = rows
     primary = set(where)
@@ -280,22 +469,26 @@ def exportable(src, rows, inc):
     return ok, fwd, includes
 
 
-def header_text(src, rows, fwd, includes, own=(), c_part=None):
+def header_text(src, rows, fwd, includes, own=(), c_part=None, late=frozenset()):
     """The header's text: the prototypes of `rows`, with, for each (key, rows only that version has,
     {symbol: the version's own row of one of `rows`}, forward declarations, includes) of `own`, the
     version's own prototype of a row under its macro, then the functions only that version has.
 
     c_part: (rows, fwd, includes, own) of the functions with C linkage, in the same form, for a
     file that defines any. They come first, in an `extern "C"` block a C file can include too
-    (its struct parameters spelled `struct T`); the rest is under `#ifdef __cplusplus`."""
-    rel = Path(src).relative_to(ROOT).as_posix()
-    guard = "FUNCTIONS_%s_H" % re.sub(r"\W", "_", Path(src).stem).upper()
+    (its struct parameters spelled `struct T`); the rest under `#ifdef __cplusplus`.
+
+    late: the headers only the globals of `rows` need, included after the prototypes."""
+    srcs = src if isinstance(src, list) else [src]
+    rel = " and ".join(Path(s).relative_to(ROOT).as_posix() for s in srcs)
+    guard = "FUNCTIONS_%s_H" % re.sub(r"\W", "_", Path(srcs[0]).stem).upper()
     lines = ["// SPDX-License-Identifier: CC0-1.0",
-             "// The functions %s defines, as its definitions spell them." % rel,
+             "// The functions and globals %s define%s, as %s definitions spell them." % (
+                 rel, "" if len(srcs) > 1 else "s", "their" if len(srcs) > 1 else "its"),
              "// Generated by tools/headers.py write; do not edit.",
              "#ifndef " + guard, "#define " + guard, "", '#include "common.h"']
     if c_part is None:
-        lines += section(rows, fwd, includes, own, {"common.h", "names.h"}, set())
+        lines += section(rows, fwd, includes, own, {"common.h", "names.h"}, set(), late=late)
         return "\n".join(lines + ["", "#endif", ""])
     c_rows, c_fwd, c_includes, c_own = c_part
     lines += section(c_rows, c_fwd, c_includes, c_own, {"common.h", "names.h"}, set(), elaborate=True)
@@ -303,17 +496,18 @@ def header_text(src, rows, fwd, includes, own=(), c_part=None):
     if rows or any(mine or other for _k, mine, other, _f, _i in own):
         seen = c_includes | {h for v in c_own for h in v[4]} | {"common.h", "names.h"}
         seen_fwd = c_fwd | {kt for v in c_own for kt in v[3]}
-        lines += section(rows, fwd, includes, own, seen, seen_fwd)
+        lines += section(rows, fwd, includes, own, seen, seen_fwd, late=late)
     lines += ["#endif", "", "#endif", ""]
     return "\n".join(lines)
 
 
-def section(rows, fwd, includes, own, seen, seen_fwd, elaborate=False):
+def section(rows, fwd, includes, own, seen, seen_fwd, elaborate=False, late=frozenset()):
     """The lines of one part of a header (header_text): its includes and forward declarations not
-    yet written (`seen`, `seen_fwd`), then its prototypes. `elaborate`: the C part, whose
-    prototypes go in an `extern "C"` block, a struct named `struct T` (as C needs)."""
+    yet written (`seen`, `seen_fwd`), then its prototypes, then the `late` includes and the
+    globals. `elaborate`: the C part, whose prototypes go in an `extern "C"` block, a struct named
+    `struct T` (as C needs)."""
     lines = []
-    for h in sorted(includes - seen):
+    for h in sorted(includes - seen - late):
         lines.append('#include <%s>' % h)
     lines.append("")
     new_fwd = sorted(fwd - seen_fwd, key=lambda kt: kt[1])
@@ -324,9 +518,11 @@ def section(rows, fwd, includes, own, seen, seen_fwd, elaborate=False):
     named = {t: key for key, t in fwd | {kt for v in own for kt in v[3]}}
 
     def prototype(row):
-        if not elaborate:
-            return ('extern "C" ' if row[2] else "") + row[1] + ";"
         sig = row[1]
+        if row[0] in ATTRIBUTES and not sig.startswith("extern "):
+            sig += " " + ATTRIBUTES[row[0]]
+        if not elaborate:
+            return ('extern "C" ' if row[2] else "") + sig + ";"
         for t, key in named.items():
             sig = re.sub(r"(?<!struct )(?<!union )\b%s\b(?=\s*\*)" % re.escape(t), "%s %s" % (key, t), sig)
         return sig + ";"
@@ -337,7 +533,12 @@ def section(rows, fwd, includes, own, seen, seen_fwd, elaborate=False):
             lines += ["#ifdef VERSION_%s" % key.upper()] + extra + ["#endif", ""]
     if elaborate:
         lines += ["#ifdef __cplusplus", 'extern "C" {', "#endif"]
-    for row in rows:
+    functions = [row for row in rows if not row[1].startswith("extern ")]
+    data = [row for row in rows if row[1].startswith("extern ")]
+    late_new = sorted(late - seen) if data else []
+    for row in functions + data:
+        if late_new and row is (data[0] if data else None):
+            lines += [""] + ['#include <%s>' % h for h in late_new] + [""]
         theirs = [(key, other[row[0]]) for key, _mine, other, _f, _i in own if row[0] in other]
         for key, other_row in theirs:
             lines += ["#ifdef VERSION_%s" % key.upper(), prototype(other_row), "#else"]
@@ -369,28 +570,163 @@ def split_linkage(src, rows, own, inc):
     return part(lambda r: not r[2]), part(lambda r: r[2])
 
 
+def data_exportable(src, rows, inc, macros):
+    """The data rows (name, `extern` declaration, linkage) a header can declare, with their forward
+    declarations and includes (exportable's rule for types), and the names it cannot ({name:
+    reason}): a type only the file defines, an array bound it cannot spell."""
+    local_types = local_typedefs(src)
+    raw = Path(src).read_text(errors="replace")
+    text = strip_comments(raw)
+    local = local_macros(raw)
+    ok, fwd, includes, skipped = [], set(), set(), {}
+    c_file = Path(src).suffix == ".c"
+    for name, decl in rows:
+        dims = re.findall(r"\[([^\]]*)\]", decl)
+        new_dims, need, bad = [], set(), False
+        for k, d in enumerate(dims):
+            if not d.strip():
+                new_dims.append("")
+                continue
+            r = resolve_size(d, local, macros)
+            if k == 0 and (r is None or any(n in local and n not in macros for n in IDENT.findall(d))):
+                new_dims.append("")      # a bound the file itself defines (per version, maybe)
+                continue
+            if r is None:
+                bad = True
+                break
+            new_dims.append(r[0])
+            need |= r[1]
+        if bad:
+            skipped[name] = "an inner array bound the header cannot spell"
+            continue
+        it = iter(new_dims)
+        decl = re.sub(r"\[[^\]]*\]", lambda _m: "[%s]" % next(it), decl)
+        sized = set(re.findall(r"sizeof\s*\(\s*(\w+)\s*\)", decl))
+        tys = [t for t in IDENT.findall(re.sub(r"\[[^\]]*\]", lambda mm: " %s " % " ".join(
+            w for w in IDENT.findall(mm.group(0)) if w in sized), decl))
+               if t not in KEYWORDS and t not in BUILTIN and t != name and t != "sizeof"
+               and t not in macros and t not in local]
+        local_ty = [t for t in tys if t in local_types or re.search(
+            r"\b(struct|class|union)\s+%s\s*(:[^;{]*)?\{" % re.escape(t), text)]
+        if local_ty:
+            skipped[name] = "its type %s is the file's own" % local_ty[0]
+            continue
+        unknown = [t for t in tys if t not in inc]
+        if unknown:
+            skipped[name] = "%s is no type of include/" % unknown[0]
+            continue
+        pointer = "*" in decl
+        for t in tys:
+            header, key = inc[t]
+            # an object of the type, not a pointer: its definition (declared with an incomplete
+            # type, the object is read with unaligned loads)
+            if t in sized or key is None or c_file or not pointer:
+                includes.add(header)
+            else:
+                fwd.add((key, t))
+        includes |= need
+        ok.append((name, "extern " + decl, c_file))
+    return ok, fwd, includes, skipped
+
+
+def module_groups():
+    """{header: [the sources it declares]}: one file, or a module's C and src/asm/ halves."""
+    groups = collections.OrderedDict()
+    for src in sources():
+        groups.setdefault(header_of(src), []).append(src)
+    return groups
+
+
+def merge_parts(parts):
+    """One (rows, fwd, includes, own) from several, in order (split_linkage's parts)."""
+    rows, fwd, includes, own = [], set(), set(), collections.OrderedDict()
+    for p in parts:
+        if p is None:
+            continue
+        rows += p[0]
+        fwd |= p[1]
+        includes |= p[2]
+        for key, mine, other, mfwd, minc in p[3]:
+            k = own.setdefault(key, [key, [], {}, set(), set()])
+            k[1] += mine
+            k[2].update(other)
+            k[3] |= mfwd
+            k[4] |= minc
+    return rows, fwd, includes, [tuple(v) for v in own.values()]
+
+
+def data_parts(src, inc, macros):
+    """(C++ part, C part) of a file's globals, in split_linkage's form, and {name: reason} of the
+    globals no header can declare."""
+    rows = data_items(src)
+    ok, fwd, includes, skipped = data_exportable(src, rows, inc, macros)
+    versions = []
+    if "VERSION_" in Path(src).read_text(errors="replace"):
+        primary = dict(rows)
+        for key in units.VERSIONS:
+            if key == units.PRIMARY:
+                continue
+            theirs = data_items(src, key)
+            mine = [(n, d) for n, d in theirs if n not in primary]
+            other = [(n, d) for n, d in theirs if n in primary and d != primary[n]]
+            m_ok, m_fwd, m_inc, m_skip = data_exportable(src, mine, inc, macros)
+            o_ok, o_fwd, o_inc, o_skip = data_exportable(src, other, inc, macros)
+            skipped.update(m_skip)
+            skipped.update(o_skip)
+            if m_ok or o_ok:
+                versions.append((key, m_ok, {r[0]: r for r in o_ok}, m_fwd | o_fwd, m_inc | o_inc))
+    part = (ok, fwd, includes, versions)
+    if Path(src).suffix == ".c":
+        return None, part, skipped
+    return part, None, skipped
+
+
 def generate():
     inc = include_types()
+    macros = include_macros()
     defs, own, where = definitions()
     texts, exported = {}, {}
     generate.forward = {}
-    for src in list(defs) + [s for s in own if s not in defs]:
-        ok, fwd, includes = exportable(src, defs.get(src, []), inc)
-        versions_own = []
-        for key, (mine, other) in sorted(own.get(src, {}).items()):
-            mine, mine_fwd, mine_includes = exportable(src, mine, inc)
-            other_ok, other_fwd, other_includes = exportable(src, list(other.values()), inc)
-            if mine or other_ok:
-                versions_own.append((key, mine, {r[0]: r for r in other_ok}, mine_fwd | other_fwd,
-                                     mine_includes | other_includes))
-                exported.update({sym: src for sym, _, _ in mine})
-        if not ok and not versions_own:
+    generate.skipped = {}
+    for header, srcs in module_groups().items():
+        cxx_parts, c_parts, names = [], [], []
+        fn_includes, data_includes = set(), set()
+        for src in srcs:
+            ok, fwd, includes = exportable(src, defs.get(src, []), inc)
+            fn_includes |= includes
+            versions_own = []
+            for key, (mine, other) in sorted(own.get(src, {}).items()):
+                mine, mine_fwd, mine_includes = exportable(src, mine, inc)
+                other_ok, other_fwd, other_includes = exportable(src, list(other.values()), inc)
+                if mine or other_ok:
+                    versions_own.append((key, mine, {r[0]: r for r in other_ok}, mine_fwd | other_fwd,
+                                         mine_includes | other_includes))
+                    exported.update({sym: src for sym, _, _ in mine})
+            fn_includes |= {h for v in versions_own for h in v[4]}
+            d_cxx, d_c, skipped = data_parts(src, inc, macros)
+            if d_cxx:
+                data_includes |= d_cxx[2]
+            generate.skipped.update({n: (src, why) for n, why in skipped.items()})
+            if not ok and not versions_own and not (d_cxx and (d_cxx[0] or d_cxx[3])) \
+                    and not (d_c and (d_c[0] or d_c[3])):
+                continue
+            names.append(src)
+            cxx, c_part = split_linkage(src, ok, versions_own, inc)
+            cxx_parts += [cxx, d_cxx]
+            c_parts += [c_part, d_c]
+            for sym, _, _ in ok:
+                exported[sym] = src
+            for part in (d_cxx, d_c):
+                if part:
+                    exported.update({r[0]: src for r in part[0]})
+                    for v in part[3]:
+                        exported.update({r[0]: src for r in v[1]})
+        if not names:
             continue
-        cxx, c_part = split_linkage(src, ok, versions_own, inc)
-        texts[header_of(src)] = header_text(src, *cxx, c_part=c_part)
-        generate.forward[header_of(src)] = {n for _, n in fwd} | {n for v in versions_own for _, n in v[3]}
-        for sym, _, _ in ok:
-            exported[sym] = src
+        cxx = merge_parts(cxx_parts)
+        c_part = merge_parts(c_parts) if any(p is not None for p in c_parts) else None
+        texts[header] = header_text(names, *cxx, c_part=c_part, late=data_includes - fn_includes)
+        generate.forward[header] = {n for _, n in cxx[1]} | {n for v in cxx[3] for _, n in v[3]}
     return texts, exported
 
 

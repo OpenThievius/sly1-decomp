@@ -60,6 +60,15 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/vif_writer.h"
+#include "functions/camera.h"
+#include "functions/effect_spawner.h"
+#include "functions/element_stack.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/oscillator.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
 #include "delayed_message.h"
 #include "object_message.h"
 #include "math_constants.h"
@@ -252,30 +261,10 @@ typedef char check_SpawnArraysRecord[sizeof(SpawnArraysRecord) == 0x110 ? 1 : -1
 // The list link of the spawners that feed a shared spawner (EffectSpawner::feeders).
 #define FEEDER_LINK_OFFSET offsetof(EffectSpawner, feederLink)
 
-extern u8 g_classDescriptorTable[];
 extern SpawnTable g_spawnRecordDefaults;
 extern SurfaceContactSounds g_surfaceContactSounds;
-extern f32 g_spawnScaleRatioRange[2];
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot);
-void FillVelocityStep(VelocityStep* step, LookSource* src);
-
-// This file's functions, declared ahead of their first use.
-s32 IsEffectSpawnerHeld(EffectSpawner* self);
-void HoldEffectSpawnerFor(EffectSpawner* self, f32 f);
-void StopEffectSpawner(EffectSpawner* self);
-void InheritFlaggedAncestorValue(EffectSpawner* self);
-void RandomizeEffectSpawnerRate(EffectSpawner* self);
-EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner);
-void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
-void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
-void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument);
-void HandleSpawnMessage(HoldingMember* member, SlotMessage* message);
-void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
-void RemoveObjectNodeFromWorld(WorldObjectNode* self);
 
 // What a spawn hands on to the owners it spawns into (SpawnEffectsFromRecord's slot): where the
 // particle system and the effect owner it uses are cached, and the listener a new owner is given;

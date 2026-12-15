@@ -10,6 +10,8 @@
 #include "mpeg_bit_reader.h"
 #include "mpeg_decoder.h"
 #include "functions/mpeg_decoder.h"
+#include "functions/mpeg_bit_reader.h"
+#include "functions/mpeg_demultiplexer.h"
 
 // Start codes of an MPEG program stream (ISO/IEC 13818-1): the 24-bit prefix, then a code byte.
 #define MPEG_START_CODE_PREFIX 0x000001
@@ -80,10 +82,6 @@ struct FieldLengths
 };
 
 extern StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS];
-
-s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info);
-s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
-s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr);
 
 // Turns a stream kind (an index of g_streamIds) and a stream number into the id its packets
 // carry: the number is added at the lowest bit the kind's mask covers (the stream byte for a

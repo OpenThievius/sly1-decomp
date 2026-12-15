@@ -25,6 +25,8 @@
 #include "functions/packet_writer.h"
 #include "functions/symmetric_solve.h"
 #include "functions/vif_writer.h"
+#include "functions/memory_set.h"
+#include "functions/render_frame.h"
 
 // What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the part's draw
 // request (the object's transform, the object, its model block and the part), and after it the view
@@ -35,7 +37,6 @@ struct PartDrawFrame {
     Quad16 product[4];    // 0xC0: the clip matrix times the draw range's view projection
 };
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The frame's kind word [inference: DrawPlacedObjectParts is its one writer].

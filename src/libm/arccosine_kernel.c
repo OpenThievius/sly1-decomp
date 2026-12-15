@@ -3,8 +3,8 @@
  * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 SquareRootKernel(f32 x);
+#include "functions/arccosine_kernel.h"
+#include "functions/square_root_kernel.h"
 
 static const f32 g_one = 1.0f;
 static const f32 g_pi = 3.1415925026e+00f;

@@ -21,8 +21,4 @@ struct SkyDome : PlacedObject {
 
 typedef char check_SkyDome[sizeof(SkyDome) == 0x2E0 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void StartSkyDome(SkyDome* self);   // class 0x54's start method
-void MoveObjectToCamera(SkyDome* self, f32 dt);    // class 0x54's update method
-
 #endif

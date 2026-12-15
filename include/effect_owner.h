@@ -28,10 +28,4 @@ struct EffectOwner : Collider {
 
 typedef char check_EffectOwner[sizeof(EffectOwner) == 0x570 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitEffectOwner(EffectOwner* self);                      // class 0x1E's init method
-void ReleaseEffectOwner(EffectOwner* self);                   // class 0x1E's unregister method
-void UpdateEffectOwner(EffectOwner* self, f32 t);             // class 0x1E's update method
-void DrawEffects(EffectOwner* self, Camera* camera, void* matrix); // class 0x1E's draw method
-
 #endif

@@ -21,12 +21,9 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-extern "C" s32 StopDiscRead();
-extern "C" s32 GetDiscReadPosition();
-extern "C" s32 SyncDiscNCommand(s32 mode);
-extern "C" s32 GetDiscError();
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 #include "functions/pause_menu.h"
+#include "functions/cdvd.h"
+#include "functions/memory_copy.h"
 
 // DestroyBufferedStream's flags: free the stream's own memory too.
 #define BUFFERED_STREAM_DESTROY_FREE 1

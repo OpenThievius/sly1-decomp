@@ -4,9 +4,8 @@
 #include "stream_sink.h"
 #include "ring_buffer.h"
 #include "functions/ring_buffer.h"
+#include "functions/memory_copy.h"
 #include "fn_table.h"
-
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 
 // Sets the ring's size and buffer and resets it.
 void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer)

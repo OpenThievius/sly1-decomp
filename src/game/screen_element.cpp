@@ -44,6 +44,22 @@
 #include "functions/font.h"
 #include "functions/game_progress.h"
 #include "functions/world.h"
+#include "functions/camera_zone.h"
+#include "functions/char_class_table.h"
+#include "functions/cosine.h"
+#include "functions/element_stack.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/pad_input.h"
+#include "functions/path_follower.h"
+#include "functions/player.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element.h"
+#include "functions/screen_element_set.h"
+#include "functions/screen_fade.h"
+#include "functions/sine.h"
+#include "functions/string_compare.h"
 #include "screen_to_gs.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
@@ -104,53 +120,14 @@ static inline void LerpRgba4(Rgba4* out, Rgba4* a, Rgba4* b, f32 t)
     *out = r;
 }
 
-extern ScreenElement* const g_screenElements[];
-extern Font* g_defaultFont;
-extern ElementPlaceTable g_elementPlaces;
-extern s8 g_fontEscapeKeys[];
-// The class bits of each character (char_class_table.c), the end-of-file value's first.
-extern const u8 g_charClassTable[];
-extern s32 g_pathFollowerTallyGoal;
 // The pad record's connection mode and the memory card's newest slot (MemoryCard::newestSlot) as
 // variables of their own, names the linker script gives (link/aliases.ld): InitPromptElement reads them
 // so. The title prompt offers Resume Game while that slot's image has time played.
 extern s32 g_padConnectionMode;
 extern CardSlot* g_memoryCardNewestSlot;
-extern LetterboxElement g_letterboxElement;
-extern Quadratic16 g_slideEaseOutCoefficients;
-extern RampProfile g_gaugeFillRamp;
-extern FrameStyle g_framedElementStyle;
-extern FrameStyle g_pointerCaptionStyle;
-extern FrameStyle g_copiedCaptionStyle;
-extern f32 g_titleFontScaleX;
-extern f32 g_titleFontScaleY;
-extern FrameStyle g_titleStyle;
-extern f32 g_promptFontScaleX;
 // The vertical scale of the clone InitPromptElement makes of its font (g_promptFontScaleX is the
 // horizontal one); the label runs on over a word nothing reads.
-extern f32 g_promptFontScaleY[2];
-extern FrameStyle g_promptStyle;
-extern const char* g_promptTexts[];
-extern const char* g_noControllerText;
-extern const char* g_episodeTitles[];
-extern f32 g_letterGlyphScale;
-extern f32 g_savingIconElementScale;
 extern GlyphCycleTable g_savingIconGlyphs;
-
-void StepTimer(TimerElement* self, f32 value);
-void FormatCounterCaption(CounterCaption* self);
-void RebuildPromptText(PromptElement* self);
-void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
-#ifdef VERSION_EU
-void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
-void RebuildPromptWideText(PromptElement* self);
-#endif
-GlyphChar GetSavingIconGlyph(void);
-void ConstructScreenTextStyles(s32 a, s32 b);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 CompareStrings(const char* a, const char* b);
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Sine(f32 x);
 
 // Gives a text element its defaults: the default font, scale 1.0, no tint and an empty text. It is
 // the base's setUp method, and the other elements' set-ups begin by calling it.
@@ -2157,7 +2134,6 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 // PAL: the 16-bit text through PAL's reader, and the layout's fourth word cleared; the letterbox's
 // blend is read through its own global (g_letterboxElement.blend).
 
-
 void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P textColor;
@@ -2768,7 +2744,6 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
 // PAL: the 16-bit text through PAL's reader, with the layout's fourth word set. PAL never sets the
 // size it hands to the layout: its two floats are read before they are written (they sit in $f20
 // and $f21).
-
 
 void DrawLetterGlyphElement(ScreenElement* self)
 {

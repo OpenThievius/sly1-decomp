@@ -35,7 +35,4 @@ struct ElementStack {
     s32 resumeState;        // 0x30: the state that state 3 stands for, -1 for 3 itself
 };
 
-// The one stack, g_elementStack (0x34 bytes), defined whole in element_stack.cpp.
-extern ElementStack g_elementStack;
-
 #endif

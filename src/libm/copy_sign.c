@@ -3,6 +3,7 @@
  * by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/copy_sign.h"
 
 /* A float with the magnitude of x and the sign of y. */
 f32 CopySign(f32 x, f32 y)

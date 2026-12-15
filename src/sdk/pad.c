@@ -127,18 +127,14 @@ typedef struct PadMaskRequest {
 
 /* Other files' functions. */
 #include "functions/text_format.h"
-void* CopyBytes(void* dst, const void* src, s32 size);
-void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/memory_copy.h"
+#include "functions/memory_set.h"
+#include "functions/pad.h"
+#include "functions/remote_call.h"
 s32 GetIopDmaStatus(s32 id);
 s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
 s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
-void WriteBackDataCacheRangeByTag(u32 start, u32 end);
-
-/* This file's functions, called before their definitions. */
-s32 ResetPadModule(s32 mode);
-s32 GetPadModuleVersion(void);
-void RefreshPadFrames(void* start, void* end);
 
 char g_padLibraryVersion[16] = "PsIIlibpad  2410";
 s32 g_padLibraryInitialized = 0;
@@ -357,7 +353,7 @@ s32 StorePadCommandResult(s32 port, s32 slot, s32 result)
 }
 
 /* Returns the result of an open slot's last command (UpdatePadConnection waits on it). */
-u32 ReadPadCommandResult(s32 port, s32 slot)
+s32 ReadPadCommandResult(s32 port, s32 slot)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;

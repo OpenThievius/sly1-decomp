@@ -24,15 +24,15 @@
 #include "functions/element_stack.h"
 #include "functions/screen_fade.h"
 #include "functions/warp_menu.h"
+#include "functions/game_clock.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
 #include "screen_to_gs.h"
 
 #ifdef VERSION_EU
 // The element stack as PAL's screen fade sets its resume state through it.
 struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; };
 #endif
-
-extern ColoredTriangleSet* g_coloredTriangleSet;
-extern s32 g_previousEpisodeIndex;
 
 // v clamped to [lo, hi].
 static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)

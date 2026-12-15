@@ -34,6 +34,4 @@ struct ActivationGroup : BaseObject {
 
 typedef char check_ActivationGroup[sizeof(ActivationGroup) == 0x68 ? 1 : -1];
 
-void ResolveLookupIds(ActivationGroup* self);   // start method
-
 #endif

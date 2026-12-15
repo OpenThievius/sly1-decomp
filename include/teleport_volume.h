@@ -45,13 +45,4 @@ enum TeleportVolumeMode {
     TELEPORT_AT_FOUND = 2,  // at the position of the object its id names
 };
 
-// The methods; a slot's function takes its class's object.
-void InitTeleportVolume(TeleportVolume* self);                      // class 0x34's init method
-void CopyTeleportVolume(TeleportVolume* self, TeleportVolume* src); // class 0x34's copy method
-void StartTeleportVolume(TeleportVolume* self);                     // class 0x34's start method
-void UpdateTeleportVolume(TeleportVolume* self, f32 dt);            // class 0x34's update method
-s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key); // class 0x34's ignores-contact test
-void AddTeleportVolumeId(TeleportVolume* self, s32 id);             // the first list's add
-void AddTeleportVolumeClassId(TeleportVolume* self, s32 id);              // the second list's add
-
 #endif

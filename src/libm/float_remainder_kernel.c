@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/float_remainder_kernel.h"
 
 static const f32 g_one = 1.0f;
 static const f32 g_signedZeros[] = { 0.0f, -0.0f };

@@ -2,12 +2,11 @@
 /* A double converted to an unsigned 64-bit integer, one of the toolchain runtime's conversion
  * files. C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
+#include "runtime_float.h"
+#include "functions/s64_to_double.h"
 
 /* 1 / 2^32: takes a double's high word down to the units. */
 #define DOUBLE_HIGH_WORD_SCALE (1.0 / 4294967296.0)
-
-u32 ConvertDoubleToU32(double a);
-double ConvertS64ToDouble(s64 x);
 
 /* A double converted to an unsigned 64-bit integer: 0 for a negative; otherwise the high word
  * from a / 2^32, then the remainder corrected in a second step through ConvertS64ToDouble, so the

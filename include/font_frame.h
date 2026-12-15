@@ -5,14 +5,15 @@
 
 #include "common.h"
 #include "packet_writer.h"
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/memory_set.h"
 
 // The style of a text frame, the box a menu, caption or HUD element draws around its text: the
 // font that draws it (a screen element keeps a pointer to the style as its frame and calls the
 // font's DrawFrame with it and the text layout), the font glyph the box is cut from
 // ('-' or '='), the padding the box leaves around the layout's rectangle (in font units), the font
 // scale it is drawn at and its color.
+struct Font;
+
 struct FrameStyle {
     Font* font;             // 0x00
 #ifdef VERSION_EU

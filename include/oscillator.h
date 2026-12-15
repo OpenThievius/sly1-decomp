@@ -127,6 +127,4 @@ struct Oscillator : BaseObject {
 
 typedef char check_Oscillator[sizeof(Oscillator) == 0x8F0 ? 1 : -1];
 
-void InitOscillator(Oscillator* self);   // init method
-
 #endif

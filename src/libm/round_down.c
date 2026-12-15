@@ -3,6 +3,7 @@
  * of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/round_down.h"
 
 static const f32 g_tenTo30 = 1.0e30f;
 

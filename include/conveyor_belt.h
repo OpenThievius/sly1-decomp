@@ -24,8 +24,4 @@ struct ConveyorBelt : Collider {
 
 typedef char check_ConveyorBelt[sizeof(ConveyorBelt) == 0x560 ? 1 : -1];
 
-void InitConveyorBelt(ConveyorBelt* self);                  // init method
-void LoadConveyorBelt(ConveyorBelt* self, BufferedStream* p); // load method
-void StartConveyorBelt(ConveyorBelt* self);                 // start method
-
 #endif

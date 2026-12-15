@@ -13,25 +13,16 @@
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
 
-// The sector check's state.
-extern s32 g_discSectorCheckState;
-
 // Defined in global_tables.cpp: the read mode every read here
 // passes, the checked sector and its CRC-32.
-extern const u32 g_discReadMode;
-extern const u32 g_discCheckSector;
-extern const u32 g_discCheckExpectedCrc[2];
 u8 g_discCheckSectorBuffer[0x800] __attribute__((aligned(128)));
-extern u32 g_crc32Table[];
 
-extern "C" s32 CheckDiscChanged(s32 value, s32* out);
-extern "C" u32 SendDiscSCommand22(u32 value);
-extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode);
-extern "C" s32 SyncDiscNCommand(s32 mode);
-extern "C" s32 GetDiscError();
-extern "C" s32 GetDiscStatus();
-s32 TestDiscReadDone(s32 value);
 #include "functions/pause_menu.h"
+#include "functions/cdvd.h"
+#include "functions/disc_access.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
+#include "functions/switch.h"
 
 // The file's globals: the drive's state, the last result of a read request and the read errors (only
 // word 0 is ever written, with the error after a refused read, and nothing reads them).
@@ -206,7 +197,7 @@ void StepDiscSectorCheck(void)
     case DISC_CHECK_STATE_VERIFY_SECTOR:
         if (TestDiscReadDone(0) != 0) {
             u8* byte = g_discCheckSectorBuffer;
-            u32* table = g_crc32Table;
+            const u32* table = g_crc32Table;
             u32 crc = 0xFFFFFFFF;
             s32 remaining = DISC_SECTOR_SIZE - 1;
             do {

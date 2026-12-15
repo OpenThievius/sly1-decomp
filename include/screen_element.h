@@ -175,10 +175,6 @@ struct ScreenElementMethods {
     void (*m19)(ScreenElement* self);                              // 0x4C: unused, 0 in every table
 };
 
-// The base screen element's table (class_descriptors.cpp defines it): g_buttonHintElement's, and
-// item_column.cpp's sub-elements'.
-extern const ScreenElementMethods g_buttonHintElementMethods;
-
 // The types of the table's slots, to define a table with.
 typedef void (*ElementFn)(ScreenElement* self);
 typedef void (*ElementIntFn)(ScreenElement* self, s32 value);
@@ -283,8 +279,6 @@ struct TimerElement : ScreenElement {
     TimerElementFn onEnd;       // 0x28C: called (with 1) when the time reaches the limit
     s32 hideWhenStopped;        // 0x290: set by InitTimerElement and StopTimer, 0 by StartTimer
 };
-
-void SetTimerState(TimerElement* self, s32 state);
 
 // The bosses' health gauge (g_gaugeBarElementMethods, g_gaugeBarElement): a vertical bar at the left
 // edge, the icon 'z' above it and a glyph for the segments left below the icon, that each boss
@@ -622,69 +616,6 @@ struct ItemColumn : ScreenElement {
     ButtonHintElement items[4]; // 0x264: 0x260 bytes each (InitItemColumn)
 };
 
-// The base's functions (src/game/screen_element_set.cpp and screen_element.cpp).
-void InitScreenElement(ScreenElement* self, s32 index);
-void SetupScreenElementText(ScreenElement* self);
-void UpdateScreenElementSlide(ScreenElement* self);
-void SetScreenElementText(ScreenElement* self, const char* text);
-void SetScreenElementScale(ScreenElement* self, f32 scale);
-void DrawScreenElementText(ScreenElement* self);
-f32 GetScreenElementSlideInTime(ScreenElement* self);
-f32 GetScreenElementHoldTime(ScreenElement* self);
-f32 GetScreenElementSlideOutTime(ScreenElement* self);
-void SetScreenElementSlideInTime(ScreenElement* self, f32 seconds);
-void SetScreenElementHoldTime(ScreenElement* self, f32 seconds);
-void SetScreenElementSlideOutTime(ScreenElement* self, f32 seconds);
-void ResetScreenElement(ScreenElement* self);
-void ShowScreenElement(ScreenElement* self);
-void HideScreenElement(ScreenElement* self);
-void SetScreenElementMode(ScreenElement* self, s32 mode);
-s32 AreScreenElementsTogether(ScreenElement* self, ScreenElement* other);
-void SetScreenElementSize(ScreenElement* self, f32 w, f32 h);
-void PlaceScreenElement(ScreenElement* self);
-void PlaceAnchoredScreenElements(ScreenElement* changed);
-void SetScreenElementClock(ScreenElement* self, f32* clock);
-
-// The 37 objects (g_screenElements lists them in its own order). Each is of the variant of
-// its table (g_buttonHintElement and the four sub-elements of g_itemColumn have the base's table g_buttonHintElementMethods).
-extern CounterCaption g_livesCaption;        // g_livesCaptionMethods
-extern CounterCaption g_clueBottleCaption;   // g_clueBottleCaptionMethods
-extern CounterCaption g_keyCountCaption;     // g_keyCountCaptionMethods
-extern CounterCaption g_coinCountCaption;    // g_coinCountCaptionMethods
-extern CounterCaption g_chestCountCaption; // g_chestCountCaptionMethods
-extern CounterCaption g_minigameCountCaption; // g_minigameCountCaptionMethods
-extern CounterCaption g_raceLapCaption;      // g_raceLapCaptionMethods
-extern CounterCaption g_nitroCountCaption;   // g_nitroCountCaptionMethods
-extern CounterCaption g_racePlaceCaption;    // g_racePlaceCaptionMethods
-extern CounterCaption g_hackingCodeCaption;    // g_hackingCodeCaptionMethods
-extern CounterCaption g_hackingHitsCaption;    // g_hackingHitsCaptionMethods
-extern GaugeBar g_gaugeBarElement;           // g_gaugeBarElementMethods
-extern CounterCaption g_swampSkiffFuelCaption; // g_swampSkiffFuelCaptionMethods
-extern TimerElement g_timerElement;          // g_timerElementMethods
-extern SprintCaption g_sprintCaption;         // g_sprintCaptionMethods
-extern ButtonHintElement g_buttonHintElement; // g_buttonHintElementMethods
-extern PointerTextCaption g_pointerTextCaption; // g_pointerTextCaptionMethods
-extern CopiedTextCaption g_copiedTextCaption; // g_copiedTextCaptionMethods
-extern ReplayPromptElement g_replayPromptElement; // g_replayPromptElementMethods
-extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
-extern HideoutCaption g_hideoutCaptionText; // g_hideoutCaptionMethods
-extern MovieSelector g_movieSelector;        // g_movieSelectorMethods
-extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
-extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods
-extern AimReticle g_spinningSpriteElement;   // g_spinningSpriteElementMethods
-extern PortraitArc g_leftArcElement;         // g_arcElementMethods
-extern PortraitArc g_rightArcElement;        // g_arcElementMethods
-extern LetterboxElement g_letterboxElement;  // g_letterboxElementMethods
-extern CounterCaption g_firstTallyCaption;   // g_firstTallyCaptionMethods
-extern CounterCaption g_secondTallyCaption;  // g_secondTallyCaptionMethods
-extern TitleElement g_titleElement;          // g_titleElementMethods
-extern PromptElement g_promptElement;        // g_promptElementMethods
-extern ItemColumn g_itemColumn; // g_itemColumnMethods
-extern BeatGlyphElement g_mzRubyCallGlyphElement; // g_letterGlyphElementMethods
-extern BeatGlyphElement g_mzRubyResponseGlyphElement; // g_letterGlyphElementMethods
-extern SavingIconElement g_savingIconElement; // g_savingIconElementMethods
-extern CounterCaption g_completionPercentCaption; // g_completionPercentCaptionMethods
-
 #ifdef VERSION_EU
 // PAL's base is 0x570 bytes: every PAL element object is
 // 0x310 bytes longer than US's (PAL's labels), and g_itemColumn's sub-elements with it.
@@ -695,6 +626,5 @@ typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x570 ? 1 : -1
 typedef char check_ScreenElement[sizeof(ScreenElement) == 0x260 ? 1 : -1];
 typedef char check_ButtonHintElement[sizeof(ButtonHintElement) == 0x260 ? 1 : -1];
 #endif
-
 
 #endif

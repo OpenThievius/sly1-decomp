@@ -72,13 +72,4 @@ typedef char check_Rec36[sizeof(HazardReturnPoints) == 0x120 ? 1 : -1];
 typedef char check_ContactHazard[sizeof(ContactHazard) == 0x860 ? 1 : -1];
 typedef char check_HazardZone[sizeof(HazardZone) == 0x860 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitContactHazard(ContactHazard* self);                       // class 0x36's init method
-void CopyContactHazard(ContactHazard* self, ContactHazard* src);  // class 0x36's copy method
-void StartContactHazard(ContactHazard* self);                      // class 0x36's start method
-void CollectTouchingObjects(ContactHazard* self, f32 dt);           // class 0x36's update method
-void ApplyContactHazardTransform(ContactHazard* self, Camera* cam, ScaledTransform* xf); // class 0x36's transform method (the common slot)
-int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer); // class 0x36's prepare-hit method
-void InitHazardZone(HazardZone* o);                          // class 0x37's init method
-
 #endif

@@ -112,10 +112,4 @@ struct Carmelita : Collider {
 
 typedef char check_Carmelita[sizeof(Carmelita) == 0x5E0 ? 1 : -1];
 
-void InitCarmelita(Carmelita* self);                          // init
-void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream); // load
-void HandleCarmelitaNotification(Carmelita* self, s32 type, ObjectNotice* packet); // notification handler
-void ResolveCarmelitaLinks(Carmelita* self);                  // start
-void StepCarmelita(Carmelita* self, f32 t);                   // step
-
 #endif

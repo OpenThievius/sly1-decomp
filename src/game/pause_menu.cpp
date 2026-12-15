@@ -83,12 +83,6 @@
 #include "pal_language.h"
 #include "pal_text.h"
 
-// PAL's own data: the 16-bit escape keys of the font (font.cpp's g_fontEscapeKeys in 16 bits) and
-// a flag PAL's page 34, the boot-swap warning, sets (what it gates is not known).
-extern s8 g_fontEscapeKeys[];
-extern u16 g_fontEscapeWideKeys[];
-extern s32 g_bootSwapWarningClosed;
-
 // The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
 #define PAL_AUTOSAVE_VOICE_RECORD 6
 #endif
@@ -178,61 +172,16 @@ enum PauseMenuChoice {
 // The number of entries of an array.
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
-// Other files' data.
-extern DisplayDoubleBuffer g_displayDoubleBuffer; // display.cpp
-extern u8 g_hideoutLevelKey[];
-extern u8 g_fadeRampProfile[];
-
-// This file's buffers, defined after the tables that point to them.
-extern s32 g_pauseMenuItems[];
-extern s32 g_optionsMenuItems[];
-#ifdef VERSION_EU
-extern s32 g_languageMenuItems[];
-#endif
-extern char g_saveSlotLabel0[];
-extern char g_saveSlotLabel1[];
-extern char g_saveSlotLabel2[];
-extern char g_quitChoiceLabel[];
-extern char g_vibrationChoiceLabel[];
-extern char g_musicChoiceLabel[];
-extern char g_speakerChoiceLabel[];
-extern char g_lookControlChoiceLabel[];
-extern char g_turretControlChoiceLabel[];
-extern char g_jetPackControlChoiceLabel[];
-
-extern "C" s32 ConvertFloatToU32(f32 value);
-extern "C" f32 Sine(f32 x);
 #include "functions/substring.h"
-
-// This file's functions, in the order they are defined.
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
-void BeginLoadProgress(LoadProgress* progress);
-void UpdateLoadProgress(LoadProgress* self, s32 remaining);
-void EndLoadProgress(LoadProgress* progress);
-void DrawLoadProgressBar(LoadProgress* progress);
-#ifdef VERSION_EU
-void FormatGameSummary(GameProgress* self, u16* dst);
-void* GetMenuChoiceLabel(s32 page, s32 choice);
-#else
-char* GetMenuChoiceLabel(s32 index);
-void FormatGameSummary(GameProgress* self, char* dst);
-#endif
-StateWalker* FindRaceStateWalker(void);
-void BuildPauseMenuPage(PauseMenu* self);
-void InitPauseMenu(PauseMenu* self);
-void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
-void SetPauseMenuOpen(PauseMenu* self, s32 open);
-void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
-void StartPauseMenuExitFade(void);
-void UpdatePauseMenu(PauseMenu* self);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page);
-void SetPauseMenuMode(PauseMenu* self, s32 mode);
-void ShowPauseMenu(PauseMenu* self);
-void HidePauseMenu(PauseMenu* self);
-void DrawPauseMenu(PauseMenu* self);
-void SetPauseMenuPage(PauseMenu* self, s32 page);
-void ActivatePauseMenuSelection(PauseMenu* self);
-void CancelPauseMenuPage(PauseMenu* self);
+#include "runtime_float.h"
+#include "functions/camera_zone.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pause_menu.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
+#include "functions/sine.h"
 
 // Places a text box: position, size, color, the given horizontal alignment and top alignment.
 static inline void SetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
@@ -2159,9 +2108,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
 #ifdef VERSION_EU
-            StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade((IdentityKey*)&g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
 #else
-            StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade((IdentityKey*)&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
 #endif
             return;
         case PAUSE_MENU_CHOICE_QUIT:

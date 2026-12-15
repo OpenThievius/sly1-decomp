@@ -35,13 +35,14 @@
 #include "functions/world.h"
 #include "attachment.h"
 
-// Other files' functions.
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/sort.h"
-
-// This file's functions, called before their definitions.
-void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
+#include "functions/target_arc.h"
 
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };

@@ -42,9 +42,4 @@ struct CarmelitaAttackPattern : PlacedObject {
 
 typedef char check_CarmelitaAttackPattern[sizeof(CarmelitaAttackPattern) == 0x340 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self);                       // class 0x64's init method
-void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream);     // class 0x64's load method
-void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self);                      // class 0x64's start method
-
 #endif

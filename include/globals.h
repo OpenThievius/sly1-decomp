@@ -19,44 +19,10 @@ class VifWriter;
 struct Player;
 struct Vec4;
 
-// The player, an object of class 0x07 (switched_collider.h): its views reach 0x2758..0x275C, inside the class's
-// 0x2BF0 bytes and past the 0x720 of its parent 0x06; no class derives from 0x07, and
-// SelectPowerUp and SetStunActive, which name it, are class 0x07's. player.cpp defines it (= 0).
-extern Player* g_player;
-
-// The axes, in .rodata (global_tables.cpp defines them): read as whole vectors (lq). The
-// identity matrix beside them is placed_object.h's, with Mat3.
-extern const Vec4 g_unitXVector;  // 1 0 0 0
-extern const Vec4 g_unitYVector;  // 0 1 0 0
-extern const Vec4 g_unitZVector;  // 0 0 1 0
-extern const Vec4 g_zeroVector;   // 0 0 0 0
-extern const Vec4 g_unitScale;    // 1 1 1 0: a scale of one, and the factor of a box's corners
-
-// The two packet streams the frame's drawing writes (packet_writer.h; render_frame.cpp defines
-// them): VIF codes for VU1, and GS data for the GIF.
-extern VifWriter g_vifPacketWriter;
-extern GifWriter g_gsPacketWriter;
-
-// The image records LoadImageRecordsB and LoadImageRecordsA allocate (AllocateZeroedFrontMemory: count * 0x18 and
-// count * 0x20) and PlaceMaskedImages, UploadImagesByMask, ReadImageRecordB, ReadImageRecordA read: the 24- and
-// 32-byte records of font.h. anim_record.cpp defines both pointers.
-extern ImageRecord* g_imageRecordsA;
-extern PaletteRecord* g_imageRecordsB;
-
-// List heads (ObjectList, base_object.h), defined in render_frame.cpp (g_targetCurveList, g_targetPointList and g_barrelList
-// in target_lists.cpp, g_pointObjects in player_air.cpp): each is 0xC bytes.
-extern ObjectList g_deferredReleaseListA;
-extern ObjectList g_deferredReleaseListB;
-extern ObjectList g_deferredReleaseListC;
-extern ObjectList g_targetCurveList;
-extern ObjectList g_targetPointList;
-extern ObjectList g_barrelList;     // the barrels (class 0x3A), linked at Barrel::listLink (SelectEarliestDart)
-extern ObjectList g_pointObjects;
 // A list head (SetListLinkOffset(g_climbables, 0x38) sets it up, climbable.cpp defines it): 0xC
 // bytes like every other.
 struct ClimbableList {
     ObjectList list;            // 0x00
 };
-extern ClimbableList g_climbables;
 
 #endif

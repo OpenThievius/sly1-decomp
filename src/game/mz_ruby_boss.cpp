@@ -58,20 +58,17 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/mz_ruby_boss.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/memory_set.h"
+#include "functions/player_hurt.h"
+#include "functions/screen_element_set.h"
 #include "math_constants.h"
 
 // What AppendMzRubyTimelineEntry returns once the timeline is full: its callers fill it in, and
 // nothing reads it.
 TimelineEntry g_mzRubySpareTimelineEntry;
-
-// Other files' data.
-extern f32 g_ringSevenPoints[14];
-
-// Defined after DrawMzRubyBossBurnRing, with the data that follows its static's guard; declared
-// here for the functions above that.
-extern s32 g_mzRubyMusicSyncState;
-extern s32 g_mzRubyPendingMusicSection;
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 g_mzRubyTimingWindowRange[4] = { 0.5f, 0.8f, 0.0f, 0.0f };
 f32 g_mzRubyTimingWindowCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };

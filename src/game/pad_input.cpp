@@ -26,6 +26,13 @@
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
 #include "functions/screen_element.h"
+#include "functions/camera.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/pad.h"
+#include "functions/pad_input.h"
+#include "functions/screen_element_set.h"
 
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
 #define PAD_BUFFER_SIZE 0x100
@@ -59,8 +66,6 @@ enum PadReportByte {
 #define STICK_START_REACH 0.75f
 #define STICK_DEAD_ZONE 0.35f
 
-extern const char g_scrambledPassword[24];
-
 // The button codes: how long after the last button change they are judged, in seconds, and the
 // sound a code that took plays.
 #define BUTTON_CODE_JUDGE_DELAY 1.0f
@@ -81,30 +86,6 @@ typedef u8 PasswordLetter;
 #else
 typedef char PasswordLetter;
 #endif
-
-// The pad library's calls, and the memory fill.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 InitPadLibrary(s32 mode);
-extern "C" s32 OpenPadPort(s32 port, s32 slot, u8* buffer);
-extern "C" s32 GetPadSlotState(s32 port, s32 slot);
-extern "C" s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index);
-extern "C" s32 SendPadSetModeCommand(s32 port, s32 slot, s32 word0, s32 word1);
-extern "C" s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind);
-extern "C" s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8* src);
-extern "C" s32 HasFullPadMask(s32 port, s32 slot);
-extern "C" s32 SendFullPadMask(s32 port, s32 slot);
-extern "C" s32 ReadPadCommandResult(s32 port, s32 slot);
-extern "C" s32 ReadPadFrame(s32 port, s32 slot, u8* data);
-
-// This file's functions, named before their definitions.
-void DisableButtonCodes(void);
-void SetButtonCodeFlags(s32 flags);
-void ShowPasswordMessage(void);
-void UpdatePadRouting(void);
-void InitPadRecord(PadRecord* self, s32 port, s32 slot);
-void SetPadConnectionState(PadRecord* self, s32 mode, s32 step);
-s32 PollPadInput(PadRecord* self);
-void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);
 
 // The pad and button-code file: the pad records g_padRecord and g_blankPadRecord, their connection
 // state machine and input polling, the repeating step readers, and the cheat-code list with its

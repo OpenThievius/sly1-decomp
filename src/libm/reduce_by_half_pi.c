@@ -4,9 +4,9 @@
  * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 AbsoluteValue(f32 x);
-s32 ReduceLargeByHalfPi(f32* digits, f32* parts, s32 exponent, s32 digitCount, s32 precision, const s32* twoOverPi);
+#include "functions/absolute_value.h"
+#include "functions/reduce_by_half_pi.h"
+#include "functions/reduce_large_by_half_pi.h"
 
 /* The bits of the limits of each way of reducing: pi/4, 3pi/4 and 2^7 pi/2; pi/2's bits above
  * their last four, where the first piece of pi/2 cancels; the entries of g_halfPiMultiples and

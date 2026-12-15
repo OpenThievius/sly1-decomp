@@ -33,6 +33,12 @@
 #include "functions/element_stack.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "functions/turret.h"
 #include "agent_state.h"
 #include "screen_to_gs.h"
 
@@ -51,11 +57,6 @@ enum TurretKey {
     TURRET_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
 };
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
-
-void AimTurret(Turret* self);
-void FireTurret(Turret* self);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Class slot Init of the turret, the fixed launcher aimed through the Binocucom's turret sight and
 // fired with Cross or Square (ControlTurret): the switched collider's defaults, camera mode 1

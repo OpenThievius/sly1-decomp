@@ -23,6 +23,11 @@
 #include "functions/switched_collider.h"
 #include "functions/world.h"
 #include "functions/math_helpers.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/object_list.h"
+#include "functions/pad_input.h"
+#include "functions/world_update.h"
 
 // The memory check's place, what is left of it and its sum.
 u32* g_memoryChecksumCursor __attribute__((aligned(16)));
@@ -31,7 +36,6 @@ u32 g_memoryChecksumValue __attribute__((aligned(8)));
 
 // Other files' data.
 extern u8 g_memoryChecksumLength[];
-extern u32 g_crc32Table[];
 
 // The background memory checksum (StepMemoryChecksum): each pass starts one word past 0x100000,
 // where the executable is loaded, and takes this many words a frame.

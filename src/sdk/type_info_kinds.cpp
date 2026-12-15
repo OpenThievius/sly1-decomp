@@ -8,8 +8,8 @@
 #include "placement.h"
 #include "new.h"
 #include "typeinfo.h"
-
-extern "C" int CompareStrings(const char* first, const char* second);
+#include "functions/string_compare.h"
+#include "functions/type_info_kinds.h"
 
 // A pointer type: what it points to.
 class __pointer_type_info : public type_info {
@@ -60,9 +60,6 @@ class __array_type_info : public type_info {
 public:
     __array_type_info(const char* name) : type_info(name) {}
 };
-
-// The type information of void (defined below with the other builtin types).
-extern "C" const type_info& GetTypeInfoOfVoid(void);
 
 // Orders type informations by comparing their names as strings (the sort order of typeid's before).
 bool type_info::before(const type_info& other) const

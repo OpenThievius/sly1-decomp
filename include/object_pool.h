@@ -174,10 +174,4 @@ struct ObjectPool : BaseObject {
 
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];
 
-void InitObjectPool(ObjectPool* self);                  // init method
-void UnregisterObjectPool(ObjectPool* self);            // unregister method
-void CopyObjectPool(ObjectPool* self, ObjectPool* other); // copy method
-void StartObjectPool(ObjectPool* self);                 // start method
-void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // freeze method
-
 #endif

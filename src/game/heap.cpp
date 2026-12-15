@@ -20,6 +20,7 @@
 #include "recursive_lock.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"
+#include "functions/memory_set.h"
 
 // A 16-byte value, copied as one unit.
 typedef u64 Quadword __attribute__((mode(TI)));
@@ -34,8 +35,6 @@ u8* g_heapTop;
 RecursiveLock g_heapLock __attribute__((aligned(8)));
 s32 g_backMarkIndex;
 u8* g_backMarks[50] __attribute__((aligned(8)));
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 u8* g_heapStart = NULL;
 u8* g_heapEnd;

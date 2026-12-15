@@ -32,6 +32,18 @@
 #include "functions/object_properties.h"
 #include "functions/value_pools.h"
 #include "functions/script_machine.h"
+#include "functions/arccosine.h"
+#include "functions/arcsine.h"
+#include "functions/arctangent.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/camera.h"
+#include "functions/cosine.h"
+#include "functions/global_tables.h"
+#include "functions/script_builtins.h"
+#include "functions/sine.h"
+#include "functions/square_root.h"
+#include "functions/tangent.h"
+#include "functions/value.h"
 
 // The table of one-float math functions CallScriptMathFunction calls by index (src/libm, and
 // WrapAngle).
@@ -45,160 +57,10 @@ struct __attribute__((aligned(16))) ScriptVectorRow {
     f32 v[4];               // 0x00
 };
 
-// Other files' functions the built-ins call.
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // ScheduleScriptCall's record in g_scriptBuiltins, whose count it reads.
 #define SCRIPT_BUILTIN_SCHEDULE_CALL 97
 
-// This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
-ScriptValue IgnoreScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IgnoreScriptArguments(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue DiscardScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptWordsEqual(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue CompareScriptNumbers(ScriptValue* args, s32 mode);
-ScriptValue TestScriptLess(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptLessOrEqual(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptGreater(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptGreaterOrEqual(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptValuesIdentical(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b);
-ScriptValue TestScriptEqual(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptBool(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptNumber(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptFloat(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptInt(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptSymbol(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptFloatPair(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptFloatTriple(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptList(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptEmptyList(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptObject(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptNullObject(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptHostFunction(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptFunction(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptNearlyEqual(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue IsScriptFalse(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue PrependScriptListItem(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptListHead(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptListTail(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptListCell(s32 count, ScriptValue* args, ScriptScope* scope, s32 mode);
-ScriptValue SetScriptListHead(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptListTail(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptListLength(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptListItem(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptListContains(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ReturnScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MapScriptList(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue EvalScriptArgument(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptLevelMusicParam(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptFloatPair(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptFloatTriple(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptVectorElement(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptRandomSeed(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptRandomFloat(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue CallScriptMathFunction(ScriptValue* arg, s32 index);
-ScriptValue GetScriptSquareRoot(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptSine(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptCosine(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptTangent(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcSine(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcCosine(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptArcTangent(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue WrapScriptAngle(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptAtan2(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptAngleAndAxis(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TransposeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue InvertScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TransformScriptMatrixByObject(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptMatrixTranslation(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptMatrixRotation(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptMatrixEuler(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptMatrixAxisAngle(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptUprightObjectMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue EvalScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue EvalScriptClampedQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FitScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ClampScriptToRange(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TestScriptInsideRange(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ConvertScriptFloatToInt(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue RoundScriptFloatUp(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue RoundScriptFloat(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TruncateScriptFloat(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptAbsolute(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptMaximum(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptMinimum(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptRemainder(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptClock(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptObjectEventTimer(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue DispatchScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope, s32 kind);
-ScriptValue AddScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SetScriptExtraObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue UpdateScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObject(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObjectList(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObjectById(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObjectListById(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptControlledObject(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptWorld(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptCamera(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GatherScriptObjectsById(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObjectsInSphere(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue CollectScriptObjectHits(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObjectHit(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TransformScriptPointBetweenFrames(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TransformScriptDirectionBetweenFrames(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue TransformScriptRotationBetweenFrames(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue StartScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue StopScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue StartScriptPadRecordPattern(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SendScriptPointEventToWorldListener(s32 count, ScriptValue* args, ScriptScope* scope);
-
-u128* CopyQuadword(u128* out, void* src);
-u128* StoreQuadword(u128* out, u128 v);
-u128* StoreFloatAsQuadword(u128* out, f32 f);
-u128 ScaleQuadword(u128 a, u128 b);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
-// Tables of functions this file's code reads: the math functions of CallScriptMathFunction.
-extern "C" f32 Arctangent(f32 x);
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Sine(f32 x);
-extern "C" f32 Tangent(f32 x);
-extern "C" f32 Arccosine(f32 x);
-extern "C" f32 Arcsine(f32 x);
-extern "C" f32 SquareRoot(f32 x);
-
-// The rest of the built-ins the table lists.
-ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptDotProduct(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptCrossProduct(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptVectorLength(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptDistance(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptDistanceSquared(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ProjectScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue RemoveScriptVectorComponent(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue MakeScriptDirectionMatrix(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue FindScriptObjectsInBox(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* scope);
 
 ScriptMathFn g_scriptMathFunctions[8] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
 ScriptBuiltin g_scriptBuiltins[125] = {
@@ -497,6 +359,8 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     return result;
 }
 
+// The memory copy as this file calls it, its result (the destination) never taken: declared void
+// here, which the calls' code needs.
 extern "C" void CopyBytes(void* dst, const void* src, s32 n);
 
 // The 0x40-byte block of tag 0x17 as a value: four rows, copy-constructed with CopyBytes and

@@ -3,6 +3,7 @@
 // +0x58 of the record g_libraryState points to.
 #include "common.h"
 #include "library_state.h"
+#include "functions/library_state.h"
 
 // The linear congruential generator's multiplier and increment, and the largest number it gives.
 #define RANDOM_MULTIPLIER 0x41C64E6Du

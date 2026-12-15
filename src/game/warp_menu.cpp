@@ -39,6 +39,12 @@
 #include "functions/math_helpers.h"
 #include "functions/screen_fade.h"
 #include "functions/warp_menu.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/object_list.h"
+#include "functions/render_frame.h"
+#include "functions/sine.h"
 #include "gs_registers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
@@ -52,9 +58,6 @@
 
 // A point of the fan DrawColoredCircle draws: its color and, at 0x10, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
-
-extern ColoredTriangleSet* g_coloredTriangleSet;
-extern "C" f32 Sine(f32 x);
 
 // The target HandleWarpMenuInput eases WarpPageList::scale to over an entry that cannot be warped to
 // (1 over one that can). Nothing reads that field, so it changes nothing on screen.

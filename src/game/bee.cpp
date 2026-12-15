@@ -36,6 +36,8 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "object_event.h"
 #include "object_message.h"
 #include "scaled_transform.h"
@@ -75,22 +77,6 @@
 #define BEE_SUPPORT_LOOK_INTERVAL 0.05f
 // The active collider's velocity is looked ahead by this many seconds.
 #define BEE_APPROACH_LOOKAHEAD 0.5f
-
-// The file's data, defined at its end.
-extern FloatRange g_beeTargetRadiusRange;
-extern FloatRange g_beeTargetHeightRange;
-extern FloatRange g_beeTangentRadiusRange;
-extern FloatRange g_beeTangentHeightRange;
-extern FloatRange g_beeCheckDelayRange;
-extern FloatRange g_beeHoldExtraRange;
-extern FloatRange g_beeAdvanceDelayRange;
-extern FloatRange g_beeWrapDelayRange;
-extern FloatRange g_beeMessageIntervalRange;
-extern f32 g_beeRotationRamp[6];
-extern f32 g_beeFallPositionSteer[4];
-extern f32 g_beeFallRotationSteer[4];
-extern f32 g_beeFadeOutCurve[4];
-extern f32 g_beeFadeInCurve[4];
 
 // Starts the loop it flies with, at the bee, keeping its handle.
 static inline void StartBeeLoopSound(Bee* self)

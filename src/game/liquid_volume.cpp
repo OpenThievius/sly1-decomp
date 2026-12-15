@@ -21,6 +21,8 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/liquid_volume.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
 
 // The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and

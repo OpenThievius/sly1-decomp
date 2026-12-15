@@ -62,7 +62,6 @@ enum SequenceStepType {
     STEP_MOVIE = 7              // queue a pre-rendered movie, which the main loop plays
 };
 
-
 // A word of a step's arguments, read by its type as an id, a time or a record.
 struct KeyRecord;
 union SequenceStepArg { s32 i; f32 f; KeyRecord* key; void* p; };
@@ -96,7 +95,6 @@ enum StepWaitFlag {
     STEP_WAIT_DEADLINE = 0x080,         // waitDeadline has not come yet
     STEP_WAIT_KEY = 0x100               // the player has not done waitKey yet
 };
-
 
 // StepSequence::waitKey: 0 to 8 index the button tables (g_stepWaitButtonMasks and the glyphs
 // g_stepWaitButtonGlyphs); the others are conditions.
@@ -149,11 +147,5 @@ typedef char check_StepSequence[sizeof(StepSequence) == 0x340 ? 1 : -1];
 // A label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): the played sequence the
 // replay prompt offers (SEQUENCE_STATE_REPLAY_OFFERED), or none; L1 sets it waiting (ControlPlayer; L1 or R1
 // for the other controlled objects, HandleStepSequenceSkipButtons). No C defines it.
-
-void InitStepSequence(StepSequence* self);                          // 0x65's init
-void LoadStepSequence(StepSequence* self, void* stream);            // 0x65's load
-void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value); // 0x65's notification handler
-void StartStepSequence(StepSequence* self);                         // 0x65's start
-void UpdateStepSequence(StepSequence* self, f32 dt);                // 0x65's update
 
 #endif

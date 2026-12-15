@@ -41,6 +41,12 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/movie_player.h"
+#include "functions/render_frame.h"
 #include "attachment.h"
 #include "object_link.h"
 #include "math_constants.h"
@@ -60,11 +66,6 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 // Descriptor slots whose declared types differ from how these calls pass them.
 typedef void (*CopyMeshesFn)(void* self, void* src, s32 flag);
 typedef void (*ApplyHitFn)(void* self, void* hit);
-
-extern s32 g_movieChecksumFailed;
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Cosine(f32 x);
 
 Vec4 g_chainLinkDefaultTipOffset = { 100.0f, 0.0f, 0.0f, 0.0f };
 Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };

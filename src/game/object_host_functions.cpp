@@ -115,6 +115,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/placed_object.h"
 #include "functions/world.h"
+#include "functions/value.h"
 #include "pickup.h"
 
 // The shared shape of every script function below: the result starts as what

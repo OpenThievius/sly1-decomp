@@ -65,15 +65,17 @@ enum HackingAvatarState {
 #define HACKING_AVATAR_TINT_NORMAL 0x8010FF00
 #define HACKING_AVATAR_TINT_ALERT 0x800000FF
 
-extern f32 g_stepScale;
 // g_hackingHitsCaption's shown word, declared on its own (PAL's caption is longer, so the word
 // lies at another offset there).
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Cosine(f32 x);
 #include "functions/pause_menu.h"
-void SetHackingAvatarState(HackingAvatar* self, s32 state);
-void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/hacking_avatar.h"
+#include "functions/pad_input.h"
+#include "functions/screen_element_set.h"
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
 s32 g_hackingAvatarLinks[36] = { 4, 1317, 1632, 4, 1320, 1580, 2, 354, 1420, 2, 355, 1424, 6, 352, 1412, 0, 1319, 1636, 0, 1321, 1560, 0, 1322, 1564, 0, 1323, 1568, 0, 1324, 1572, 0, 1325, 1652, 0, 1326, 1656 };

@@ -10,8 +10,6 @@
 
 #include "common.h"
 
-f32 RandomFloatInRange(f32 lo, f32 hi);
-
 struct ValueRange {
     f32 lo;                 // 0x00
     f32 hi;                 // 0x04
@@ -61,12 +59,13 @@ struct ValueRange {
     }
 
     // A random value in the range (RandomFloatInRange).
-    f32 Random() const { return RandomFloatInRange(lo, hi); }
+    f32 Random() const;
 };
 
-typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
+#include "functions/math_helpers.h"
 
-extern ValueRange g_lateralOffsetRange;      // path_follower.cpp defines and reads it
-extern ValueRange g_unitRange;               // math_helpers.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, assist_controller.cpp, trail_ribbon.cpp
+inline f32 ValueRange::Random() const { return RandomFloatInRange(lo, hi); }
+
+typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
 
 #endif

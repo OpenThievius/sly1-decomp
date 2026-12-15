@@ -18,6 +18,10 @@
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "functions/game_progress.h"
+#include "functions/anim_record.h"
+#include "functions/font.h"
+#include "functions/memory_set.h"
+#include "functions/render_frame.h"
 #include "font_frame.h"
 #include "gs_registers.h"
 #include "bump_allocator.h"
@@ -28,8 +32,6 @@
 #include "functions/text_format.h"
 #include "functions/world.h"
 
-// PAL's rewind of its own reader, which the readers' constructors call before it.
-void RewindTextReader(PalTextReader* self);
 #endif
 
 // The 0x10 bytes at the start of a font in the stream LoadFont reads (the glyph table follows).
@@ -44,13 +46,6 @@ struct FontHeader {
     u16 glyphCount;      // 0xC
     u16 padE;
 };
-
-extern Font* g_fonts[];
-extern Font* g_defaultFont;
-extern s8 g_fontEscapeKeys[];
-extern s32 g_fontCount;
-extern s32 g_glyphUOffset;
-extern s32 g_glyphVOffset;
 
 // The number of fonts the registry holds, one per escape key of the text reader's "&" code.
 #define FONT_SLOT_COUNT 5
@@ -87,20 +82,6 @@ static inline u32 FontColorToGs(u32 color)
 #define FONT_IS_ON_SCREEN(left, top, right, bottom) \
     (0.0f <= (right) && (left) <= SCREEN_WIDTH && 0.0f <= (bottom) && (top) <= SCREEN_HEIGHT)
 
-void CopyFont(Font*, Font*);
-void RewindTextReader(TextReader* self);
-#ifdef VERSION_EU
-FontGlyph* FindFontGlyph(Font* self, u16 key);
-#else
-FontGlyph* FindFontGlyph(Font* self, u8 key);
-#endif
-s32 AddFontImagesToFrame(Font* self, GifWriter* writer);
-s32 WrapFontString(Font* self, u8* text, f32 limit);
-void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
-s32 ReadTextChar(TextReader* self);
-Font* FindFontByKeyChar(s32 keyChar);
-void PopFontScale(Font* font);
-void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                    f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer);
 
@@ -159,9 +140,6 @@ Font* GetFontById(s32 id)
 // Looks a character up in the table of the font escape keys and returns the font of the same
 // slot, or 0; the text reader uses it for its "&" font changes.
 #ifdef VERSION_EU
-// PAL takes the key as an unsigned 16-bit value and also matches it against the wide form of each
-// escape key (g_fontEscapeWideKeys).
-extern u16 g_fontEscapeWideKeys[];
 
 Font* FindFontByKeyChar(s32 keyChar)
 {

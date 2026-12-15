@@ -83,15 +83,14 @@ struct ProgressStream : BufferedStream {
     void SetProgress(LoadProgress* p) { progress = p; }
 };
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-extern Counter g_sprintSpeedUpCounter; // game_progress.cpp
-extern f32 g_cameraAimSpringStiffness;
-extern f32 g_cameraAimSpringDamping;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/pause_menu.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/float_remainder.h"
+#include "functions/global_tables.h"
+#include "functions/group_marker.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;

@@ -39,6 +39,12 @@
 #include "functions/heap.h"
 #include "functions/pose_source.h"
 #include "functions/world.h"
+#include "functions/camera.h"
+#include "functions/class_descriptors.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
 
 // A Shift-JIS code and the character it stands for (MapCharToCode reads the tables).
 struct SjisCharEntry { u16 code; u16 id; };
@@ -49,10 +55,6 @@ struct SjisCharEntry { u16 code; u16 id; };
 // StateEdge::flags.
 #define STATE_EDGE_FLAG_TWO_WAY 0x1   // can be walked from b to a too (its animation backwards)
 #define STATE_EDGE_FLAG_CUT_SHORT 0x2 // a new target ends it at once (SetStateWalkerTarget)
-
-extern const ClassHead g_stateWalkerMethods;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The file's globals.
 s32 g_stripOrderEven[4] = { 0, 1, 2, 0 };

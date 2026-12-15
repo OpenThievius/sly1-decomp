@@ -100,6 +100,20 @@
 #include "functions/script_builtins.h"
 #include "functions/script_machine.h"
 #include "functions/world.h"
+#include "functions/arccosine.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cdvd.h"
+#include "functions/class_descriptors.h"
+#include "functions/float_remainder.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
+#include "functions/placed_object.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
+#include "functions/sine.h"
+#include "functions/value.h"
 #include "math_constants.h"
 #include "state_graph.h"
 
@@ -117,75 +131,18 @@
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-extern Counter g_sprintSpeedUpCounter; // game_progress.cpp
-extern const Fn_Table g_trackPoseSourceMethods[10];
 RangeRecord g_sharedRangeRecord __attribute__((aligned(32)));
-extern u8 g_aimSwitchPoseSourceMethods[];
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
-extern const Fn_Table g_linkedPoseSourceMethods[10];
-extern const Fn_Table g_identityPoseSourceMethods[10];
 extern const Fn_Table g_aimPoseSourceBases[26];
 extern u8 g_codeChecksumLength[];
 
-AnimationPlayer* NewAnimationPlayer(World* pool);
-void CloseStreamReader(StreamReader* self);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-void ResetRootRestFrames(PlacedObject* self);
-void ResolveFollowRecordObjects(PlacedObject* self);
-void SetAimTarget(PlacedObject* self, void* b);
-void StartAnimationFromContext(PlacedObject* self);
-void InsertAttachment(PlacedObject* self, Attachment* src);
-void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt);
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir);
-void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* spin, Vec4* accel, Vec4* spinAccel);
-void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, Vec4* point, Vec4* inVel, Vec4* inSpin, Vec4* inAccel, Vec4* inSpinAccel, Vec4* outVel, Vec4* outSpin, Vec4* outAccel, Vec4* outSpinAccel);
-void SetOrientationSourceMode(PlacedObject* self, s32 value);
-void SetRotationRamp(PlacedObject* self, RampProfile* src);
-void SetGroupActivityMode(PlacedObject* self, u32 value);
-void SetVelocitySpring(PlacedObject* self, SpringGains* src);
-void SetPositionRamp(PlacedObject* self, RampProfile* src);
-void SetPositionSpring(PlacedObject* self, SpringGains* value);
 extern void SetPositionSourceMode(PlacedObject* self, s32 value);
 extern void EnsureBaseAttachment(void*);
 extern void SortAttachments(void*);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
-void ReadAnimationEvents(void* unused, BufferedStream* r, s32 flag, s32* count, AnimEvent** out);
-void SetRotationSpring(PlacedObject* self, SpringGains* src);
-void SetSpinSpring(PlacedObject* self, SpringGains* src);
-s32 IsReadPending(StreamReader* self);
-extern "C" s32 SyncDiscNCommand(s32 mode);
-void CommitChunk(StreamReader* self);
-void StartLinkedObjectAnimation(Animation* self);
-void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 startTime, f32 speed, s32 flags, AnimationPlayer** out);
-void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed);
-void SetAnimationPlayerSpeed(AnimationPlayer* self, f32 x);
-void ApplyListedPoseSources(AnimationPlayer* self, s32 flag);
-void SettleListedPoseSources(AnimationPlayer* self);
-void RunSeekAnimationEvents(AnimationPlayer* self, Animation* sub, s32* out);
-void StopAnimationPlayer(AnimationPlayer* self);
-void SeekAnimationEventCursor(AnimationPlayer* self);
-extern "C" s32 GetDiscError();
-s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size);
-void StartChunkRead(StreamReader* self);
-void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
-void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg);
-void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-void StartPlacedObject(PlacedObject* self);
-void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
-extern "C" f32 Sine(f32 x);
-void LoadFollowRecord(PlacedObject* self, void* stream);
-BlendSourceEntry* FindEntryByObjectId(Animation* self, BaseObject* key);
 void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
                    Vec4* outPos, Vec4* outDir);
-extern "C" f32 Arccosine(f32 x);
 
 SpringGains g_defaultPositionSpring = { { 0.0f, 15.0f, 0.0149999997f, 0.0f } };
 SpringGains g_defaultVelocitySpring = { { 0.0f, 2.5f, 0.00249999994f, 0.0f } };
@@ -2589,7 +2546,7 @@ s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
 // Creates a track pose source (an attachment driven by an animation track) for the object.
 Attachment* CreateTrackAttachment(BaseObject* item)
 {
-    return CreatePoseSource(item->world, (PlacedObject*)item, (const AttachmentMethods*)g_trackPoseSourceMethods);
+    return CreatePoseSource(item->world, (PlacedObject*)item, (const AttachmentMethods*)&g_trackPoseSourceMethods);
 }
 
 // The fade distances a placed object loads with (FADE_DISTANCE_UNSET at the file's top: none).
@@ -3013,7 +2970,7 @@ void EnsureBaseAttachment(PlacedObject* self)
 void EnsureAimAttachment(PlacedObject* self)
 {
     if (self->aimAttachment == NULL) {
-        AimAttachment* attachment = (AimAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
+        AimAttachment* attachment = (AimAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_aimSwitchPoseSourceMethods);
         self->aimAttachment = attachment;
         InsertAttachment(self, attachment);
     }
@@ -3037,7 +2994,7 @@ void ChooseActiveAttachments(PlacedObject* self)
         if (rotationSource == NULL) if (attachment->rotationMode != -1) rotationSource = attachment;
         if (matrixSource == NULL) if (attachment->matrixMode != -1) matrixSource = attachment;
         if (attachment->valueMode == -1) continue;
-        if (attachment->vt == (const AttachmentMethods*)g_trackPoseSourceMethods) {
+        if (attachment->vt == (const AttachmentMethods*)&g_trackPoseSourceMethods) {
             AnimationTrack* track = &((TrackFollowAttachment*)attachment)->player->anim->tracks[((TrackFollowAttachment*)attachment)->index];
             for (i = 0; i < track->morphCount; i++) {
                 if (track->morph[i] != NULL) {
@@ -3159,11 +3116,11 @@ AnimationPlayer* FindTrackPlayer(PlacedObject* node)
 {
     while (node != NULL) {
         Attachment* source = node->positionAttachment;
-        if (source != NULL && source->vt == (const AttachmentMethods*)g_trackPoseSourceMethods) {
+        if (source != NULL && source->vt == (const AttachmentMethods*)&g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
         source = node->orientationAttachment;
-        if (source != NULL && source->vt == (const AttachmentMethods*)g_trackPoseSourceMethods) {
+        if (source != NULL && source->vt == (const AttachmentMethods*)&g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
         node = (PlacedObject*)node->parent;
@@ -3178,7 +3135,7 @@ void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out)
     Attachment* attachment;
 
     if (self != NULL) {
-        attachment = CreatePoseSource(self->world, self, (const AttachmentMethods*)g_identityPoseSourceMethods);
+        attachment = CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_identityPoseSourceMethods);
         attachment->key = key;
         InsertAttachment(self, attachment);
         *out = attachment;
@@ -3938,7 +3895,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
         }
         if (i < self->keyedValueCount) {
             if (self->keyedValueAttachment == NULL) {
-                self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_linkedPoseSourceMethods);
+                self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_linkedPoseSourceMethods);
                 InsertAttachment(self, self->keyedValueAttachment);
             }
             changed = SetValueMode(self->keyedValueAttachment, 3);

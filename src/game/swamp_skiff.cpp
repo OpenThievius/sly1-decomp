@@ -65,6 +65,13 @@
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/world.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
+#include "functions/swamp_skiff.h"
 #include "math_constants.h"
 #include "object_message.h"
 
@@ -87,34 +94,6 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
 // The link of a spawn node (a spawn point, class 0x44) in the skiff's free and used node lists.
 #define SPAWN_NODE_LINK_OFFSET offsetof(SpawnPoint, listNext)
-
-extern u8 g_aimSwitchPoseSourceMethods[];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void InitObjectGroup(ObjectGroup* self);
-void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);
-void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);
-void StartObjectGroup(ObjectGroup* self);
-void InitSwampSkiff(SwampSkiff* self);
-void LoadSwampSkiff(SwampSkiff* self, BufferedStream* stream);
-void StartSwampSkiff(SwampSkiff* self);
-s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
-void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
-void EndSwampSkiffOnTimeout(s32 timer, s32 reason);
-void HandleSwampSkiffActivation(SwampSkiff* self, void* activator);
-void ShowSwampSkiffDisplays(SwampSkiff* self);
-void SpawnPiranhaAtRandomNode(SwampSkiff* self);
-void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha);
-void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out);
-void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
-void StartPiranha(Piranha* self);
-s32 ChoosePiranhaState(Piranha* self);
-void LeavePiranhaState(Piranha* self, s32 mode);
-void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
-void HandlePiranhaNotification(Piranha* self, s32 code, ObjectNotice* req);
-void UpdatePiranha(Piranha* self, f32 dt);
-u32 CanPiranhaAttackTarget(void);
-void StartTikiTorch(TikiTorch* self);
 
 // The file's globals.
 f32 g_swampSkiffAfloatTopSpeed = 2200.0f;
@@ -390,7 +369,7 @@ void StartSwampSkiff(SwampSkiff* self)
     self->carryWalker = (StateWalker*)CreateStateWalker(self->carryGraph, self, -1, 1);
 
     // The flamethrower's aim: a pose source on the pose object, aimed at the rest target
-    self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
+    self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, (const AttachmentMethods*)&g_aimSwitchPoseSourceMethods);
     self->poseSource->rotationMode = 2;
     InsertAttachment(self->poseObject, self->poseSource);
     self->poseSource->hasTarget = 1;

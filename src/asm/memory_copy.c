@@ -3,6 +3,7 @@
  * Written for this project. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_copy.h"
 
 /* A quadword, moved by one 128-bit load and store (lq, sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));

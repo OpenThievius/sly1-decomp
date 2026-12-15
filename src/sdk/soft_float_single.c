@@ -5,6 +5,8 @@
  * the runtime was compiled (docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_class.h"
+#include "functions/soft_float.h"
+#include "functions/soft_float_single.h"
 
 #define FLOAT_EXP_BIAS 0x7F       /* the exponent field's bias */
 #define FLOAT_EXP_ALL_ONES 0xFF   /* the exponent field of infinity and NaN */
@@ -30,8 +32,6 @@ typedef struct UnpackedFloat {
 #define IS_NAN(p) ((p)->kind < FLOAT_CLASS_ZERO)
 #define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
 #define IS_INF(p) (((p)->kind ^ FLOAT_CLASS_INFINITY) == 0)
-
-u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction);
 
 /* Packs a float taken apart (kind, sign, exponent, fraction) back into its 32 bits. */
 f32 PackFloat(UnpackedFloat* parts)

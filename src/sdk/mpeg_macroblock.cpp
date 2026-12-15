@@ -9,32 +9,8 @@
 #include "mpeg_decoder.h"
 #include "functions/mpeg_decoder.h"
 #include "functions/mpeg_ipu_decode.h"
-
-// The hand-written prediction routines (src/sdk/mpeg_motion_compensation.cpp), by kind of motion:
-// whole pixel and half pixel.
-extern "C" void FetchLumaBlock(MpegBlockPart*);
-extern "C" void FetchChromaBlock(MpegBlockPart*);
-extern "C" void FetchLumaBlockHalfVertical(MpegBlockPart*);
-extern "C" void FetchChromaBlockHalfVertical(MpegBlockPart*);
-extern "C" void FetchLumaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void FetchChromaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void FetchLumaBlockHalfBoth(MpegBlockPart*);
-extern "C" void FetchChromaBlockHalfBoth(MpegBlockPart*);
-extern "C" void BlendLumaBlock(MpegBlockPart*);
-extern "C" void BlendChromaBlock(MpegBlockPart*);
-extern "C" void BlendLumaBlockHalfVertical(MpegBlockPart*);
-extern "C" void BlendChromaBlockHalfVertical(MpegBlockPart*);
-extern "C" void BlendLumaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void BlendChromaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void BlendLumaBlockHalfBoth(MpegBlockPart*);
-extern "C" void BlendChromaBlockHalfBoth(MpegBlockPart*);
-// The hand-written residual routines of the same file.
-extern "C" void ClampMacroblock(s32 destination, u32 buffer);
-extern "C" void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
-
-// This file's functions, called before their definitions.
-void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);
-void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
+#include "functions/mpeg_macroblock.h"
+#include "functions/mpeg_motion_compensation.h"
 
 MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertical, FetchLumaBlockHalfHorizontal, FetchLumaBlockHalfBoth, BlendLumaBlock, BlendLumaBlockHalfVertical, BlendLumaBlockHalfHorizontal, BlendLumaBlockHalfBoth };
 MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
@@ -342,10 +318,11 @@ void AddMacroblockResiduals(MpegDecoder* self, s32 index)
         ReportMpegError(self, "intra && skip MB");
     }
     if (self->macroblock[index].intra != 0) {
-        ClampMacroblock(self->macroblock[index].destination, self->macroblock[index].output);
+        ClampMacroblock((u8*)self->macroblock[index].destination, (const u8*)self->macroblock[index].output);
     } else if (self->macroblock[index].skipped != 0) {
-        ClampMacroblock(self->macroblock[index].destination, self->scratchDestination);
+        ClampMacroblock((u8*)self->macroblock[index].destination, (const u8*)self->scratchDestination);
     } else {
-        AddAndClampMacroblock(self->macroblock[index].destination, self->scratchDestination, self->macroblock[index].output);
+        AddAndClampMacroblock((u8*)self->macroblock[index].destination, (const u8*)self->scratchDestination,
+                              (const u8*)self->macroblock[index].output);
     }
 }

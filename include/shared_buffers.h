@@ -69,6 +69,4 @@ typedef char check_SharedBuffersMovie[offsetof(SharedBuffers, movie.crcTable) ==
 typedef char check_SharedBuffersMovie[offsetof(SharedBuffers, movie.crcTable) == 0x2DF360 ? 1 : -1];
 #endif
 
-extern SharedBuffers g_sharedBuffers;
-
 #endif

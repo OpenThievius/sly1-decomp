@@ -25,13 +25,16 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/oscillator.h"
+#include "functions/aim_spot.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/render_frame.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
 
 #define RETICLE_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
 #define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
-
 
 // The reticle's tuning values, its texture coordinates and its corners.
 f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };

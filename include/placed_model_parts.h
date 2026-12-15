@@ -8,10 +8,10 @@
 #include "shapes.h"
 #include "cursor_animator.h"
 #include "model_part.h"
+#include "functions/memory_set.h"
 
 struct CursorAnimator;     // cursor_animator.h
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // Clears the quadword at q.
 static inline void ClearQuad(u32* q)
 {

@@ -18,8 +18,10 @@
 #include "functions/script_machine.h"
 #include "functions/buffered_stream.h"
 #include "functions/value_pools.h"
-
-extern u32 g_scriptStreamExtras;
+#include "functions/memory_compare.h"
+#include "functions/memory_set.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 // The tag byte of each node in a stored script value chain (ReadScriptValueChain).
 #define SCRIPT_STREAM_END 0xFF       // no node: the chain is empty

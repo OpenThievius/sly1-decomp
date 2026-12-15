@@ -28,6 +28,12 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/path_follower.h"
+#include "functions/world.h"
 
 // A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"
@@ -54,12 +60,6 @@ enum FollowerWheel {
 #define RACE_MARKERS_PER_LAP 3
 #define RACE_PROGRESS_PER_MARKER 0.1f
 #define RACE_ASSIST_PLACES 3
-
-// path_follower.cpp's data.
-extern float g_nitroBoostTime;
-extern float g_nitroEffectFadeCurve[4];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 f32 g_wheelParticleTurnRange[2] = { 0.400000006f, 0.800000012f };
 f32 g_wheelParticleTurnRangeBank3[2] = { 0.0500000007f, 0.300000012f };

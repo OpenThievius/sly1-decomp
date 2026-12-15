@@ -19,9 +19,8 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/vif_writer.h"
-
-// Other files' functions.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/memory_set.h"
+#include "functions/texture_render_object.h"
 
 // A texture render object's initializer: a placed object's.
 void InitTextureRenderObject(TextureRenderObject* self)

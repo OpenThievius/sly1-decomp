@@ -8,8 +8,7 @@
 #include "new.h"
 #pragma implementation "typeinfo.h"
 #include "typeinfo.h"
-
-extern "C" int CompareStrings(const char* a, const char* b);
+#include "functions/string_compare.h"
 
 // The destructor of the C++ runtime's type information record; it has no work of its own.
 type_info::~type_info()

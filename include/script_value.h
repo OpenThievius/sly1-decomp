@@ -156,42 +156,4 @@ struct ScriptFunctionRecord {
 
 typedef char check_ScriptFunctionRecord[sizeof(ScriptFunctionRecord) == 0x14 ? 1 : -1];
 
-// value.cpp. A function that gives a value back takes the place to build it first (the
-// address the caller passes for a class returned by value) and returns it.
-ScriptHostCall* NewScriptHostCall(void);
-void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first);
-ScriptValueNode* NewScriptValueNode(void);
-void DestroyScriptValueNode(ScriptValueNode* self);
-void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, s32 first);
-ScriptFunctionRecord* NewScriptFunctionRecord(void);
-s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b);
-void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first);
-void ReleaseScriptValuePayload(ScriptValue* self);
-void AddRefScriptValuePayload(const ScriptValue* self);
-void SetScriptValueTag(ScriptValue* self, s32 tag);
-void SetScriptValueInt(ScriptValue* self, s32 value);
-void SetScriptValueFloat(ScriptValue* self, f32 value);
-void SetScriptValueBool(ScriptValue* self, s32 flag);
-void SetScriptValueSymbol(ScriptValue* self, void* p);
-void SetScriptValueBuiltin(ScriptValue* self, s32 value);
-void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node);
-void SetScriptValueFunction(ScriptValue* self, ScriptFunctionRecord* rec);
-void SetScriptValueVector(ScriptValue* self, f32* v);
-void SetScriptValueMatrix(ScriptValue* self, f32* v);
-void SetScriptValueQuadratic(ScriptValue* self, f32* v);
-void SetScriptValuePair(ScriptValue* self, f32* v);
-void SetScriptValueTriple(ScriptValue* self, f32* v);
-void SetScriptValueObject(ScriptValue* self, void* p);
-void SetScriptValueHostFunction(ScriptValue* self, s32 value);
-ScriptValue ConvertScriptValueToInt(const ScriptValue* in);
-ScriptValue ConvertScriptValueToFloat(const ScriptValue* in);
-ScriptValueNode* ReadScriptValueChain(BufferedStream* rd);
-ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value);
-ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value);
-s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out);
-void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out);
-KeyedScriptValueList* NewKeyedList(void);
-void InitScriptValuePools(void);
-void ShutDownScriptValuePools(void);
-
 #endif

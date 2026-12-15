@@ -41,29 +41,19 @@
 // unaligned.
 struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[offsetof(BinocucomScreen, sequence)]; void* sequence; };
 
-
 #define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting sequence or an offered replay lasts before going idle
 // How far a cutscene with dimsVolume dips the effects and the music (VOLUME_ROW_SEQUENCE_DIM) while it runs.
 #define SEQUENCE_DIMMED_VOLUME 0.6f
 
-// Other files' data, and this file's, defined at its end.
-extern u16 g_stepWaitButtonMasks[16];
-extern u8 g_stepWaitButtonGlyphs[16];
-extern s32 g_waitingSequenceCount;
-
-// Other files' functions.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/text_format.h"
-
-// This file's functions, called before their definitions.
-void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr);
-void SetStepSequenceState(StepSequence* self, s32 next);
-void StartSequenceStep(StepSequence* self, SequenceStep* msg);
-s32 TestStepWaitConditions(StepSequence* self);
-void SkipRemainingSteps(StepSequence* self);
-void RunStepSequence(StepSequence* self);
-void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
-void TriggerStepSequence(StepSequence* self);
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/memory_set.h"
+#include "functions/pad_input.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "functions/screen_fade.h"
+#include "functions/step_sequence.h"
 
 // Class 0x65's init method: sets up the placed object, sets its flag bit 32 (as SetArcSpecialObject
 // does for an arc's object [inference: what it means is not known]) and has neither a camera anchor

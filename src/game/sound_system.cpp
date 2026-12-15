@@ -61,6 +61,17 @@
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/object_list.h"
+#include "functions/camera.h"
+#include "functions/cdvd.h"
+#include "functions/cosine.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/sine.h"
+#include "functions/sound_system.h"
+#include "functions/world.h"
 #include "sound_entry.h"
 #include "sound_volume_channel.h"
 #include "math_constants.h"
@@ -110,28 +121,13 @@ s32 g_musicParams[0x60 / sizeof(s32)] __attribute__((aligned(32)));
 
 // The data of other files.
 extern SoundEntry g_soundEntries[];
-extern const KeyRecord g_soundBankKeys[SOUND_BANK_COUNT];
-extern const s32 g_soundEntryForcedLoops[772];
 
 // The math library, the kernel and the disc library.
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Sine(f32 x);
 extern "C" void SyncDataCache(s32 a);
-extern "C" s32 WaitDiscReady(s32 mode);
 
 // This file's functions, named before their definitions.
-void StopStreamVoice(void);
-void ResetVolumeChannelFactors(void);
-void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
-f32 MeasureListenerDistance(void* listener, void* position);
-s32 HasStreamVoice(void);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void ClearSoundRecordHandle(PlayingSound** slot);
-void StopWorldSoundRecords(s32 item);
-void ClearMusicParams(void);
-void ApplyMusicOption(s32 musicOff);
-void ApplySpeakersOption(s32 mono);
 
 s32 g_levelMusicPlayState = 0;
 s32 g_levelMusicKey = 0;

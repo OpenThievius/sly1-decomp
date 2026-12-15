@@ -43,6 +43,12 @@
 #include "functions/world.h"
 #include "functions/anim_record.h"
 #include "functions/aim_reticle.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
+#include "functions/turret_van.h"
 #include "math_constants.h"
 
 // [inference: the van's roof turret Sly rides; its reticle's Up follows GAME_OPTION_INVERT_TURRET]
@@ -68,12 +74,6 @@ enum TurretVanKey {
 #define TURRET_VAN_RETICLE_ICON 0x36A              // the reticle's animation record
 
 #define TURRET_VAN_TINT_COLOR 0x800000A0       // the pulse's red (bytes r, g, b, a)
-
-
-void SetTurretVanMode(TurretVan* self, s32 n);
-void ThrowPlayerFromTurretVan(PlacedObject* walker, Player* player);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Cosine(f32 x);
 
 // The walker's links and tuning values. The words after g_turretVanRecoverPressWindow and
 // g_turretVanRotationSpring are padding, and the three vectors are aligned to 16 (Vec4).

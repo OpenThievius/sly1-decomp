@@ -50,15 +50,18 @@
 #include "path_curve_object.h"
 #include "functions/curve_segment.h"
 #include "functions/heap.h"
+#include "functions/aim_spot.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pad_input.h"
+#include "functions/player_air.h"
+#include "functions/turning_collider.h"
 #include "math_constants.h"
 
 // Player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
 // list of the leap target points (class 0x80). Its globals: tuning floats the
 // VU0 functions read, vectors, the probe segments and the list head g_pointObjects.
-
-extern f32 g_contactSideSigns[];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 g_jumpSubStateDuration = 0.150000006f;
 f32 g_airFaceVelocitySpeed = 300.0f;

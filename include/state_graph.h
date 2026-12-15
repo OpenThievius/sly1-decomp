@@ -40,6 +40,4 @@ struct StateGraph : BaseObject {
 
 typedef char check_StateGraph[sizeof(StateGraph) == 0x54 ? 1 : -1];
 
-void StartStateGraph(StateGraph* self);                  // start
-
 #endif

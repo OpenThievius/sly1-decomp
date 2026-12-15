@@ -29,9 +29,4 @@ struct Debris : Collider {
 
 typedef char check_Debris[sizeof(Debris) == 0x570 ? 1 : -1];
 
-void HandleDebrisNotification(Debris* self, s32 kind, void* msg);     // notification handler
-void UpdateDebris(Debris* self, f32 dt);                              // update
-s32 TestDebrisIgnoresContact(Debris* self, Collider* other);          // contact-ignore test
-void SetDebrisState(Debris* self, s32 state);                              // sets the state
-
 #endif

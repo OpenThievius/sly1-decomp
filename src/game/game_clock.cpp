@@ -2,10 +2,8 @@
 #include "common.h"
 #include "system.h"
 #include "game_clock.h"
-
-void SetGameClockRunning(GameClock* clock, s32 running);
-s64 ReadCycleCounter(void);
-extern "C" f32 ConvertS64ToFloat(s64 x);
+#include "functions/game_clock.h"
+#include "functions/s64_to_float.h"
 
 // The cycle counter runs at 294.912 MHz: one tick in seconds.
 #define SECONDS_PER_CYCLE 0.0000000033908420f

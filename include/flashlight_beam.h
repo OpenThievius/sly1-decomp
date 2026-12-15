@@ -30,9 +30,4 @@ struct FlashlightBeam : PlacedObject {
 
 typedef char check_FlashlightBeam[sizeof(FlashlightBeam) == 0x300 ? 1 : -1];
 
-void InitFlashlightBeam(FlashlightBeam* self);                       // init
-void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream); // load
-void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt);             // update
-void DrawFlashlightBeam(FlashlightBeam* self, void* camera, void* transform); // draw
-
 #endif

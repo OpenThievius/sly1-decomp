@@ -9,6 +9,7 @@
 #include "ee_registers.h"
 #include "gs_registers.h"
 #include "gs_double_buffer.h"
+#include "functions/graph.h"
 
 /* The GS parameters: interlacing, the video mode, the field or frame mode, the GS version. */
 typedef struct VideoModeSettings {
@@ -24,19 +25,12 @@ typedef int V128 __attribute__((mode(TI)));
 
 #define GS_DRAW_ENV_REGISTER_COUNT 8
 
-
 #include "functions/text_format.h"
 void SetVideoModeSyscall(s32 interlace, s32 mode, s32 field);
 void RemoveInterruptHandler(s32 cause, s32 id);
 s32 ReadGsInterruptMask(void);
 s32 WriteGsInterruptMask(u64 mask);
 #include "functions/system_calls.h"
-VideoModeSettings* GetVideoModeSettings(void);
-void FillDisplayRegisterWords(DisplayRegisterWords* env, s16 psm, s16 w, s16 h, s16 dx, s16 dy);
-s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm);
-s32 FillClearSpritePacket(void* env, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue, s32 alpha,
-                      s32 depth);
-s32 CountFrameBufferPages(s16 psm, s16 w, s16 h);
 
 /* The words the path reset writes to VIF1's FIFO, each 16 bytes. */
 u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { VIF_CODE_STCYCL | (4 << 8) | 4, VIF_CODE_STMASK, 0, VIF_CODE_STMOD };
@@ -196,8 +190,8 @@ void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s
     if (clear) {
         s32 left = GS_DRAW_CENTER - (w >> 1);
         s32 top = GS_DRAW_CENTER - (h >> 1);
-        FillClearSpritePacket(self->clear0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
-        FillClearSpritePacket(self->clear1, ztest, left, top, w, h, 0, 0, 0, 0, 0);
+        FillClearSpritePacket(self->clear0[0], ztest, left, top, w, h, 0, 0, 0, 0, 0);
+        FillClearSpritePacket(self->clear1[0], ztest, left, top, w, h, 0, 0, 0, 0, 0);
     }
     /* Each half's GIF tag: A+D words for its 8 drawing registers, or 14 with the clear */
     *(V128*)&self->drawTag0 = 0;

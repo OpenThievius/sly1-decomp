@@ -43,11 +43,9 @@
 #include "math_constants.h"
 #include "gs_registers.h"
 
-
 // An animator's getOutputs method as the model reader calls it: with the
 // model, the part and the strip after the outputs.
 typedef void (*AnimatorBindFn)(CursorAnimator* self, s32** outs, AttachmentCopy* model, ModelPart* part, ModelStrip* strip);
-
 
 // The three output pointers an animator's getOutputs method fills (AnimatorBindFn), cleared first.
 struct StripOutputs {
@@ -92,14 +90,10 @@ extern u8 g_positionDeltaProgram[];
 extern u8 g_normalDeltaProgram[];
 extern u8 g_normalDeltaFinishProgram[];
 extern u8 g_extraStreamFirstProgram[];
-extern s32 g_meshQueueCount;
-extern s32 g_lightCount;
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // This file's functions, named before their definitions.
-void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
-void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
 void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
 void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
@@ -110,9 +104,14 @@ void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerBy
                    StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
                    f32* weights, VifWriter* pkt, s32** outs);
-void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* packets);
 
 #include "functions/main_loop.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/memory_set.h"
+#include "functions/placed_object_model.h"
+#include "functions/render_frame.h"
+#include "functions/world.h"
 
 // The stream readers, declared here rather than through buffered_stream.h: this file takes the
 // unsigned 16-bit values as plain ints, where the header returns u16.
@@ -1144,7 +1143,6 @@ void BindAttachmentTargets(AttachmentCopy* self, PlacedObject* ctx)
 // AnimCursor::flags bit 2, set by the level stream: the animator moves the part's own data, so a
 // copied object needs its own copy of the part [inference].
 #define ANIM_CURSOR_FROM_STREAM 4
-
 
 // Moves a pointer (held as a word) that points into the block at `from` (`size` bytes) to the same
 // place in the block at `to`.

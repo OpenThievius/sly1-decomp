@@ -24,14 +24,4 @@ struct KeyRecord {
 
 typedef char check_KeyRecord[sizeof(KeyRecord) == 0x20 ? 1 : -1];
 
-#ifdef VERSION_EU
-// PAL: the key record ids GetLoadedKeyRecord takes (SetHideoutChoice); PAL has no
-// default record.
-extern s32 g_hideoutChoiceSounds[6];
-#else
-extern KeyRecord g_hideoutChoiceSounds[6];
-extern KeyRecord g_hideoutEnteredEpisodeSound;
-#endif
-extern KeyRecord g_pauseStreamKey;
-
 #endif

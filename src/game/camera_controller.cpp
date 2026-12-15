@@ -29,6 +29,13 @@
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/arctangent.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
 
 #include "playing_sound.h"
 #include "math_constants.h"
@@ -45,10 +52,6 @@
 #define TARGET_CAMERA_NEAR_DISTANCE 49.0f
 // How close two zooms count as equal before the camera's zoom is snapped.
 #define CAMERA_ZOOM_EPSILON 0.0001f
-
-
-extern "C" f32 Arctangent(f32 x);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 f32 g_cameraStartPitch = 0.0f;
 f32 g_targetCameraScreenOffsetY = 0.300000012f;

@@ -87,7 +87,6 @@ struct FrameTarget {
 // The pool of mesh queue entries (in .bss): QueueMeshStrip and PrepareRangeRecord take the next
 // one, up to MESH_QUEUE_CAPACITY.
 #define MESH_QUEUE_CAPACITY 0x4000
-extern FrameTarget g_meshQueueEntries[];
 struct FrameLink {
     FrameSource* src;       // 0x00
     FrameTarget* dst;       // 0x04
@@ -331,7 +330,6 @@ typedef char check_AnimatorParams[sizeof(AnimatorParams) == 0x1C ? 1 : -1];
 typedef char check_AnimCursor[sizeof(AnimCursor) == 0x1C ? 1 : -1];
 typedef char check_AnimRecord[sizeof(AnimRecord) == 0x28 ? 1 : -1];
 
-extern AnimRecord* g_animRecords;      // the level's animation records (anim_record.cpp)
 typedef char check_CursorAnimator[sizeof(CursorAnimator) == 0x2C ? 1 : -1];
 typedef char check_FrameRunAnimator[sizeof(FrameRunAnimator) == 0x4C ? 1 : -1];
 typedef char check_FramePingPongAnimator[sizeof(FramePingPongAnimator) == 0x4C ? 1 : -1];

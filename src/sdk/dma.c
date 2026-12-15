@@ -60,7 +60,7 @@ typedef struct DmaSettings {
 } DmaSettings;
 
 #include "functions/text_format.h"
-s32 SetDmaSettings(DmaSettings* settings);
+#include "functions/dma.h"
 
 DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
     (DmaChannel*)DMA_VIF0_CHCR, (DmaChannel*)DMA_VIF1_CHCR, (DmaChannel*)DMA_GIF_CHCR, (DmaChannel*)DMA_FROM_IPU_CHCR,

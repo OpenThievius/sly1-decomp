@@ -16,6 +16,4 @@ struct BumpAllocator {
     s32 limit;              // 0x08: the second argument; stored, no code reads it
 };
 
-extern BumpAllocator g_bumpAllocator;        // texture_upload.cpp
-
 #endif

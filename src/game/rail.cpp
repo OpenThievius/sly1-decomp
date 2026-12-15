@@ -11,6 +11,8 @@
 #include "object_finder.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
+#include "functions/effect_spawner.h"
+#include "functions/rail.h"
 #include "math_constants.h"
 
 // Rail::maxHeightAbove when the rail has no height limit (FLT_MAX).

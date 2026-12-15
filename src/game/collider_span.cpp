@@ -36,8 +36,9 @@ enum SpanKind {
 // FindNearestSpanObject's flags.
 #define NEAREST_SPAN_LEAVING 1 // a segment that starts inside a collider counts where it leaves
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/sort.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 
 // Finds which of the colliders in list the segment between from and to meets first and gives it,
 // with the span in *out when out is given; null when none. With NEAREST_SPAN_LEAVING a segment

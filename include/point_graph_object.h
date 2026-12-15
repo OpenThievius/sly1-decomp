@@ -53,7 +53,4 @@ typedef char check_PointGraphObject[sizeof(PointGraphObject) == 0x58 ? 1 : -1];
 typedef char check_PointGraph[sizeof(PointGraph) == 0x24 ? 1 : -1];
 typedef char check_GraphLink[sizeof(GraphLink) == 12 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void LoadPointGraph(PointGraphObject* o, Stream8A* in);     // class 0x8A's load method
-
 #endif

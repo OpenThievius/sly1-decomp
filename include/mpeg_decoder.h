@@ -109,9 +109,6 @@ struct MpegPositionQuery : MpegMessage {
     s64 dts;                // 0x10
 };
 
-s32 RunMpegCallback(MpegHandle* p, MpegMessage* message);
-s32 RunMpegStallCallback(MpegHandle* q);
-
 // A packet the demultiplexer hands to its stream's handler (src/sdk/mpeg_demultiplexer.cpp): what
 // kind of event it is, where the packet and its payload start in the ring buffer, the payload's
 // size and the packet's two time stamps.

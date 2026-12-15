@@ -16,11 +16,12 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/point_graph.h"
+#include "functions/global_tables.h"
+#include "functions/math_helpers.h"
+#include "functions/memory_copy.h"
 #include "math_constants.h"
 
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void SyncDataCache(s32 a);
-void MeasurePointGraphEdges(PointGraph* graph);
 
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;

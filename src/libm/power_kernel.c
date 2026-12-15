@@ -3,10 +3,10 @@
  * by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 AbsoluteValue(f32 x);
-f32 SquareRootKernel(f32 x);
-f32 ScaleByPowerOfTwo(f32 x, s32 n);
+#include "functions/absolute_value.h"
+#include "functions/power_kernel.h"
+#include "functions/scale_by_power_of_two.h"
+#include "functions/square_root_kernel.h"
 
 /* The thresholds of PowerKernel, as float bits: the largest float below 2^24 (every float above
  * it is an even integer); 2^27, a y huge enough to overflow or underflow unless x is next to 1;

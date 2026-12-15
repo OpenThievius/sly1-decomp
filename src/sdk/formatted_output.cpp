@@ -10,16 +10,13 @@
 // g_outputLineLength, the hook and the line.
 #include "common.h"
 #include "functions/command_channel.h"
+#include "runtime_float.h"
+#include "functions/formatted_output.h"
 
 typedef void (*OutputCharFn)(s32 c);
 
 // The double arithmetic of the toolchain's runtime, and the formatter's entry through the hook.
-extern "C" s32 CompareDoubles(double a, double b);
-extern "C" double SubtractDoubles(double a, double b);
-extern "C" double MultiplyDoubles(double a, double b);
-extern "C" double DivideDoubles(double a, double b);
 extern "C" double ConvertDoubleToU64(double a);
-void PrintToOutputHook(const char* fmt, ...);
 
 // The EE's serial port: its status word and transmit register (public hardware notes); output
 // waits while the status bit is set [inference: the transmit FIFO full].

@@ -31,6 +31,13 @@
 #include "functions/vif_writer.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
+#include "functions/anim_record.h"
+#include "functions/display.h"
+#include "functions/group_marker.h"
+#include "functions/object_list.h"
+#include "functions/placed_object_model.h"
+#include "functions/screen_element_set.h"
+#include "functions/world.h"
 #include "shared_buffers.h"
 
 s32 g_projectionConstantsUploaded;
@@ -38,18 +45,10 @@ s32 g_colorCleared __attribute__((aligned(16)));
 s32 g_depthCleared;
 u32 g_cameraUploadedThisFrame;
 SharedBuffers g_sharedBuffers __attribute__((aligned(128)));
-extern u8 g_frameClearPacket[];
-extern u8 g_depthClearPacket[];
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 extern u8 g_alternateMicroprogram[];
 extern u8 g_alternateMicroprogramEnd[];
-extern void* g_maskImageUploads[];
-extern s32 g_vu1BufferBase;
-
-void UploadProjectionConstants(void);
-void UploadCameraOncePerFrame(void);
-void ClearFrameOnce(void);
 
 // The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
 // them too.

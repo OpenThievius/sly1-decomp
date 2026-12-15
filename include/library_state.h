@@ -30,6 +30,4 @@ typedef struct LibraryState {
 
 typedef char check_LibraryState[sizeof(LibraryState) == 0x2EC ? 1 : -1];
 
-extern LibraryState* g_libraryState;
-
 #endif

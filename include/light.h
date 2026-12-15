@@ -102,10 +102,4 @@ struct Light : PlacedObject {
 
 typedef char check_Light[sizeof(Light) == 0x620 ? 1 : -1];
 
-void InitLight(Light* self);                       // init method
-void RegisterLight(Light* self);                   // register method
-void UnregisterLight(Light* self);                 // unregister method
-void CopyLight(Light* self, Light* other);         // copy method
-void RefreshLight(Light* self);                    // world-frame method
-
 #endif

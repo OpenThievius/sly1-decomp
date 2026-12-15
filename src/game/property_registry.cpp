@@ -5,6 +5,7 @@
 // Named after what it holds.
 #include "common.h"
 #include "property_descriptor.h"
+#include "functions/object_host_functions.h"
 
 // The property lists, by class: (id, descriptor of g_objectPropertyDescriptors, filled at startup).
 #define PROP(id, n) { id, &g_objectPropertyDescriptors[n] }

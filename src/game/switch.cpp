@@ -42,6 +42,14 @@
 #include "functions/object_properties.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
+#include "functions/arccosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/math_helpers.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
+#include "functions/object_list.h"
+#include "functions/player.h"
 #include "player_state.h"
 #include "math_constants.h"
 
@@ -65,12 +73,6 @@
 #define SWITCH_WALL_CONTACT 10              // CreatePooledContact's kind for a limit wall
 #define SWITCH_AXIS_PICK 0.9f               // a hinge axis this close to X or Y is taken as that axis
 #define SWITCH_TIP_LENGTH 100.0f            // how far out the limit test points are
-
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 Arccosine(f32 x);
-s32 FindNearestSwitchSlidePoint(Switch* self, f32* out);
 
 // The file's data: two faces with no normal, whose plane every point lies 1e8 in front of (below's)
 // or behind (above's), and the stand-in nodes QueryPlaneTreePoint gives an empty side of a cut

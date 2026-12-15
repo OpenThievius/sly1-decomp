@@ -82,20 +82,17 @@ struct __attribute__((packed)) CaptionBoxView {
     f32 rate;
 };
 
-extern FlagTable g_flagTable;   // signal_repeater.cpp
-extern s32 g_memoryChecksumFailed;
-
-void ApplyConveyorBeltScroll(ConveyorBelt* self);
-void AwardLuckyCharm(World* world);
-void AddLife(void);
 #include "functions/sound_system.h"
-void CollectExtraLife(ExtraLifePickup* pickup);
-s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
-void CollectCoin(CoinPickup* coin);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void RemoveLuckyCharmPickups(World* self);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/sort.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pickup.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "functions/world_update.h"
 
 ObjectLink g_pickupLinks[5] = {
     { 0, 0x25F, 0x2E4 },

@@ -21,7 +21,4 @@ struct TextureRenderObject : PlacedObject {
 
 typedef char check_TextureRenderObject[sizeof(TextureRenderObject) == 0x2F0 ? 1 : -1];
 
-void InitTextureRenderObject(TextureRenderObject* self);                          // 0x61's init
-void QueuePlacedObjectDraw(TextureRenderObject* self, s32 unused, void* matrix);  // 0x61's draw
-
 #endif

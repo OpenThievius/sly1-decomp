@@ -55,6 +55,13 @@
 #include "functions/screen_fade.h"
 #include "functions/game_progress.h"
 #include "functions/world.h"
+#include "functions/commentary_best_time.h"
+#include "functions/explosive.h"
+#include "functions/global_tables.h"
+#include "functions/group_marker.h"
+#include "functions/memory_set.h"
+#include "functions/movie_player.h"
+#include "functions/switch.h"
 #include "screen_to_gs.h"
 #include "sound_volume_channel.h"
 #include "shared_buffers.h"
@@ -158,12 +165,7 @@ enum MovieStreamState {
 // AdvanceCodeChecksum's range: the executable's code, from just after its first words.
 #define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
 
-extern DmaChannel* g_gifChannel;
-extern s32 g_fieldOffsetMode;
-extern const u32 g_movieKeys[128];
-extern s32 g_discSectorCheckState;
 extern u8 g_globalPointer[];
-extern s32 g_movieDecodeThread;
 extern u8 g_movieChecksumLength[];
 u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((aligned(128)));
 
@@ -172,49 +174,8 @@ extern "C" void* StartIopDma(IopDmaTransfer* span, s32 count);
 extern "C" s32 GetIopDmaStatus(void* transfer);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 PostSemaphore(s32 sema);
-extern "C" void* FillMemory(void* dest, s32 value, s32 size);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 extern "C" s32 MakeThread(ThreadParams* params);
-
-// This file's functions.
-void LaunchExplosiveShot(ExplosiveShot* self);
-s32 FindKeyIndex(IdentityKey* key);
-const char* GetMovieTitle(s32 index);
-void QueueMovieByIndex(s32 movie);
-void QueueMovieWithSuccessor(s32 movie, u32 nextMovie);
-void RunMovieDecodeThread(void);
-void CreateMovieDecodeThread(void);
-void InitIopRingSink(IopRingSink* self, s32 capacity, s32 iopBase);
-void ResetIopRingSink(IopRingSink* self);
-s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data);
-void UpdateIopRingSink(IopRingSink* self);
-s32 StartMovieStream(MovieStream* self);
-void ResetMovieStream(MovieStream* self);
-void StopMovieStream(MovieStream* self);
-s32 FeedMovieStream(MovieStream* self, s32 size, u8* data);
-void UpdateMovieStream(MovieStream* self);
-s32 AcceptMovieDataIntoRing(MpegHandle* decoder, MpegStreamPacket* block, MoviePlayer* player);
-s32 PassMovieDataToStream(MpegHandle* decoder, MpegStreamPacket* block, MoviePlayer* player);
-s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, MoviePlayer* self);
-s32 FeedMovieDecoderWithoutWaiting(MpegHandle* decoder, MpegMessage* message, MoviePlayer* player);
-s32 IgnoreMovieDecoderError(void);
-void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height);
-void DrawMovieFrame(void* packetMemory, s32 width, s32 height);
-void QueueMovie(MoviePlayer* self, void* key);
-void PlayQueuedMovies(MoviePlayer* self);
-void PlayMovie(MoviePlayer* self, IdentityKey* key);
-void InitMoviePlayback(MoviePlayer* self, void* reader);
-void AdvanceCodeChecksum(MoviePlayer* self);
-void StepMovieFrame(MoviePlayer* self);
-void FinishMovie(MoviePlayer* self);
-s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
-#ifdef VERSION_EU
-s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieStreamHeader* header);
-void SplitMovieAudioChannels(IopRingSink* self, s32 size, u8* data);
-s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data);
-void UpdateIopRingSinkByFormat(IopRingSink* self);
-extern char g_emptyText[];
-#endif
 
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key

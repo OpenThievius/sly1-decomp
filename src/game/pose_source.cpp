@@ -52,7 +52,6 @@
 
 #include "world.h"
 
-
 #include "buffered_stream.h"
 
 #include "script_value.h"
@@ -126,30 +125,13 @@ struct KeyedCurveClosure {
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
 
-extern u8 g_classDescriptorTable[];
-
-// The position curves' tables, defined at the end of this file.
-extern const PositionCurveVt g_positionCurveKind0Methods;
-extern const PositionCurveVt g_positionCurveKind1Methods;
-extern const PositionCurveVt g_positionCurveKind2Methods;
-
-extern const RotationCurveVt g_rotationCurveKind0Methods;
-extern const RotationCurveVt g_rotationCurveKind1Methods;
-extern const RotationCurveVt g_rotationCurveKind2Methods;
-
-extern const ScaleCurveVt g_scaleCurveKind0Methods;
-extern const ScaleCurveVt g_scaleCurveKind1Methods;
-
-// The dispatch tables CreateScalarCurve gives each kind of curve: three functions, or one and a
-// shared one, each table followed by a zero word.
-extern const ScalarCurveVt g_scalarCurveKind0Methods;
-extern const ScalarCurveVt g_scalarCurveKind1Methods;
-extern const ScalarCurveVt g_scalarCurveKind2Methods;
-extern const ScalarCurveVt g_scalarCurveKind3Methods;
-extern const ScalarCurveVt g_scalarCurveKind4Methods;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/sort.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/property_registry.h"
+#include "functions/value.h"
 
 // The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30].
 #define FIRST_SLOT_KEY 12

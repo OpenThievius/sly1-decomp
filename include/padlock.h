@@ -22,7 +22,4 @@ struct Padlock : PlacedObject {
 
 typedef char check_Padlock[sizeof(Padlock) == 0x2E0 ? 1 : -1];
 
-void LoadPadlock(Padlock* self, BufferedStream* stream);  // 0x5C's load
-void StartPadlock(Padlock* self);                         // 0x5C's start (after loading)
-
 #endif

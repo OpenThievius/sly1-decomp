@@ -138,19 +138,4 @@ typedef char check_ExplosiveShot[sizeof(ExplosiveShot) == 0x6F0 ? 1 : -1];
 typedef char check_SteeredShot[sizeof(SteeredShot) == 0x710 ? 1 : -1];
 typedef char check_ExplosiveHat[sizeof(ExplosiveHat) == 0x6A0 ? 1 : -1];
 
-void InitExplosive(Explosive* self);                                  // init method
-void CopyExplosive(Explosive* self, Explosive* other);         // copy method
-void LoadExplosive(Explosive* self, BufferedStream* stream);          // load method
-void StartExplosive(Explosive* self);                                 // start method
-void AddExplosiveAimSpotContact(Explosive* self, void* key, s32 unusedCount, s32 unusedNodes, s32 unusedLast, void* result); // collide-with-object method
-void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 kind); // contact-value method
-void InitExplosiveShot(ExplosiveShot* self);                                // init method
-void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream);        // load method
-void UnregisterExplosiveShot(ExplosiveShot* self);                          // unregister method
-void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 x);               // move method
-void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* in1, void* in2);  // transform method
-s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* key);              // ignores-contact test
-s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value);            // ignores-contact test
-void StopExplosiveHat(ExplosiveHat* self, BodyContact* pair, s32 kind);             // contact-value method
-
 #endif

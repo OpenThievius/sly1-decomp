@@ -140,8 +140,4 @@ struct Font : FontBase {
     void DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
 };
 
-// The level's fonts, an array of g_fontCount fonts LoadFonts allocates (font.cpp defines the
-// pointer).
-extern Font* g_fontRecords;
-
 #endif

@@ -80,6 +80,4 @@ struct EntryQueue : BaseObject {
 
 typedef char check_EntryQueue[sizeof(EntryQueue) == 0x6C ? 1 : -1];
 
-void InitEntryQueue(EntryQueue* self);   // init method
-
 #endif

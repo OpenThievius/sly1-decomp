@@ -9,6 +9,7 @@
 // `sync` (sync.l: all earlier loads and stores complete), which this keeps.
 #include "common.h"
 #include "system.h"
+#include "functions/command_channel.h"
 
 // The EE's data cache line: 64 bytes.
 #define DATA_CACHE_LINE_SIZE 64

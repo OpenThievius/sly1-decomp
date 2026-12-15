@@ -76,16 +76,16 @@ typedef struct EhContext {
 
 typedef struct CodeAddress CodeAddress;
 
-UnwindFrame* FindFrameUnwindState(void* pc, UnwindFrame* frame);
-void* FillMemory(void* p, s32 value, s32 size);
-void* CopyBytes(void* dst, const void* src, s32 n);
-s32 CompareStrings(void* self, s32 other);
+#include "functions/abort.h"
 #include "functions/heap.h"
-void AbortProgram(void) __attribute__((noreturn));
+#include "functions/memory_copy.h"
+#include "functions/memory_set.h"
+#include "functions/string_compare.h"
+#include "functions/throw.h"
 
-void AbortOnTerminate(void);
-EhContext* GetStaticExceptionContext(void);
-void InstallExceptionContextGetter(void);
+/* unwind.c's FindFrameUnwindState, with the record it fills as this file reads it (UnwindFrame). */
+UnwindFrame* FindFrameUnwindState(void* pc, UnwindFrame* frame);
+
 void ThrowToTopHandler(void) __attribute__((noreturn));
 
 /* The terminate hook, and the function that returns the exception context. */
@@ -108,10 +108,10 @@ void RunTerminateHook(void)
 /* Compares a type's name with a given one through CompareStrings: returns its
  * third argument when they are equal, 0 otherwise; it sits in the exception runtime's unwind
  * table with no direct caller. */
-s32 SelectArgumentIfTypeNamesEqual(void* self, s32 name, s32 fallback)
+s32 SelectArgumentIfTypeNamesEqual(const char* typeName, const char* name, s32 fallback)
 {
     s32 result = fallback;
-    if (CompareStrings(self, name) != 0) {
+    if (CompareStrings(typeName, name) != 0) {
         result = 0;
     }
     return result;
@@ -153,9 +153,9 @@ s32 GetExceptionContext(void)
 
 /* Returns the address of the active exception pointer, at +8 of the exception context; the
  * exception entry points read it. */
-u8* GetActiveExceptionSlot(void)
+ExceptionRecordHeader** GetActiveExceptionSlot(void)
 {
-    return (u8*)&(*g_exceptionContextGetter)()->active;
+    return &(*g_exceptionContextGetter)()->active;
 }
 
 /* First call of g_exceptionContextGetter: replaces it with GetStaticExceptionContext and calls
@@ -265,7 +265,7 @@ void PopHandlerAndThrow(void)
  * returns whether it did. */
 s32 ActiveExceptionMatches(void* type)
 {
-    ExceptionRecordHeader* info = *(ExceptionRecordHeader**)GetActiveExceptionSlot();
+    ExceptionRecordHeader* info = *GetActiveExceptionSlot();
     s32 (*match)(ExceptionRecordHeader*, void*, void*) = info->match;
     if (match == NULL) {
         return 0;

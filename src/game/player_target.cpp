@@ -71,16 +71,14 @@ struct ClimbableScoreFrame {
     f32 score;
 };
 
-
-
-
-extern f32 g_circleRefusedSoundVolume;
-extern s32 g_codeChecksumFailed;
-extern f32 g_phaseTimeOffset;
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sound_system.h"
-void SetPlayerSneakPhase(Player* self, s32 phase);
+#include "functions/aim_spot.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/player_target.h"
+#include "functions/render_frame.h"
 
 // The kinds of target ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost weigh against each other.
 enum PlayerTargetKind {

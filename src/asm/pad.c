@@ -9,6 +9,7 @@
 // cache operation is surrounded with `sync` (sync.l), which this keeps.
 #include "common.h"
 #include "system.h"
+#include "functions/pad.h"
 
 // The EE's data cache: two ways of 64 sets of 64-byte lines, 4 KiB a way; an index operation
 // selects the set by the address's bits 6-11 and the way by its bit 0.

@@ -137,31 +137,4 @@ typedef char check_TreasureKey[sizeof(TreasureKey) == 0x390 ? 1 : -1];
 typedef char check_SprintHourglass[sizeof(SprintHourglass) == 0x390 ? 1 : -1];
 typedef char check_NitroPickup[sizeof(NitroPickup) == 0x390 ? 1 : -1];
 
-// The methods; a slot's function takes its class's object.
-void InitPickup(Pickup* self);                               // class 0x55's init method
-void LoadPickup(Pickup* self, BufferedStream* stream);       // class 0x55's load method
-void CopyPickup(Pickup* self, PlacedObject* other);          // class 0x55's copy method
-void StartPickup(Pickup* self);                              // class 0x55's start method
-s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);      // class 0x55's event handler
-void UpdatePickup(Pickup* self, f32 dt);                     // class 0x55's update method
-void SetPickupState(Pickup* self, s32 state);                // class 0x55's set-state method
-void InitCoinPickup(CoinPickup* self);                       // class 0x58's init method
-void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target);
-void UpdateCoinPickup(CoinPickup* self, f32 dt);
-void SetCoinPickupState(CoinPickup* self, s32 mode);
-void InitLuckyCharmPickup(LuckyCharmPickup* self);
-void SetLuckyCharmPickupState(LuckyCharmPickup* self, s32 mode);
-void InitTreasureKey(TreasureKey* self);
-void SetTreasureKeyState(TreasureKey* self, s32 mode);
-void InitSprintHourglass(SprintHourglass* self);
-void StartSprintHourglass(SprintHourglass* self);
-void HandleSprintHourglassNotification(SprintHourglass* self, s32 kind, void* msg);
-void UpdateSprintHourglass(SprintHourglass* self, f32 dt);
-void SetSprintHourglassState(SprintHourglass* self, s32 mode);
-void InitExtraLifePickup(ExtraLifePickup* self);
-void HandleExtraLifePickupNotification(ExtraLifePickup* self, s32 kind, void* msg);
-void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt);
-void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode);
-void InitNitroPickup(NitroPickup* self);
-
 #endif

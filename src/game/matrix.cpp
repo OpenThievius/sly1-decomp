@@ -9,6 +9,11 @@
 #include "functions/matrix.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/arccosine.h"
+#include "functions/arcsine.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 #include "math_constants.h"
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
@@ -28,11 +33,6 @@
 // a quarter turn about z takes x to y. Angles are in radians. Headings are measured from x toward
 // y about z and elevations up from the xy plane toward z (VectorToAngles); a camera looks along
 // its x row with its z row up (BuildViewProjectionMatrix).
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 Arcsine(f32 x);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Arccosine(f32 x);
 
 // The fourth row of a 4x4 matrix: 0 0 0 1.
 extern const Vec4 g_unitWQuad = { 0.0f, 0.0f, 0.0f, 1.0f };

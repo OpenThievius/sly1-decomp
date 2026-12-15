@@ -32,6 +32,18 @@
 #include "functions/switch.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
+#include "functions/arctangent.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/camera.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_move.h"
+#include "functions/pad_input.h"
+#include "functions/player.h"
+#include "functions/render_frame.h"
+#include "functions/sine.h"
+#include "functions/tangent.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
 #include "fn_table.h"
@@ -40,17 +52,6 @@
 // the placement's pose for the frame's time step.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
-extern const Fn_Table g_cameraControllerMethods[];
-extern const Fn_Table g_targetCameraControllerMethods[];
-extern const Fn_Table g_frameCameraControllerMethods[];
-extern const Fn_Table g_valueCameraControllerMethods[];
-extern const Fn_Table g_followCameraControllerMethods[];
-
-extern "C" f32 Sine(f32 x);
-extern "C" f32 Tangent(f32 x);
-extern "C" f32 Arctangent(f32 x);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void BuildCameraGroundFrame(Camera* self);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // The projection matrix maps the view to the 640x224 frame buffer (US; PAL's is 256 lines), in
@@ -90,62 +91,8 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #define TARGET_CAPTURE_SLOT (0x124 / 4)
 
 // This file's functions.
-void InitCameraModule(void);
-void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
-void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
-void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
-void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor);
-void UpdateCameraProjection(Camera* self);
-void SnapCurrentCameraFieldOfView(void* object, f32 fieldOfView);
-void SetCurrentCameraNearDistance(void* object, f32 distance);
-void SetCurrentCameraFarDistance(void* object, f32 distance);
-void SetCurrentCameraFogNear(void* object, f32 distance);
-void SetCurrentCameraFogFar(void* object, f32 distance);
-void SetCurrentCameraFogStrength(void* object, f32 strength);
-void SetCurrentCameraFogColor(void* object, const Rgba4* color);
-void SetCurrentCameraDistanceScale(void* object, f32 scale);
-void SetCameraPosition(Camera* self, Vec4* value);
-void SetCameraOrientation(void* self, void* orientation);
-void SnapCameraFieldOfView(Camera* self, f32 fieldOfView);
-void SetCameraNearDistance(Camera* self, f32 distance);
-void SetCameraFarDistance(Camera* self, f32 value);
-void SetCameraFogNear(Camera* self, f32 value);
-void SetCameraFogFar(Camera* self, f32 value);
-void SetCameraFogStrength(Camera* self, f32 value);
-void SetCameraFogColor(Camera* self, const Rgba4* value);
-void SetCameraDistanceScale(Camera* self, f32 value);
-void ResetCamera(Camera* self, s32 placeAtStart);
-void ClearCameraObjectList(Camera* self);
-void AddCameraObject(Camera* self, PlacedObject* object);
-void RemoveCameraObject(Camera* self, void* object);
-s32 IsCameraObstacle(void* context, Collider* collider);
-void UpdateCamera(Camera* self, s32 endSnap, f32 dt);
-void UpdateCameraLocation(Camera* self);
-void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Quad16* out);
-void UpdateCameraMatrices(Camera* self);
-void WriteCameraMatricesPacket(Camera* self);
-void SetCameraPlacement(Camera* self, const Vec4* position, const Mat3* orientation);
-void PlaceCameraLookingAt(Camera* self, const Vec4* target, const Vec4* focus);
-void ComputeLookFrameCoordinates(const Vec4* from, const Vec4* to, const Vec4* in, f32* x, f32* y, f32* z);
-void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 x, f32 y, f32 z);
-void SetCameraLookAnchor(Camera* self, const Vec4* anchor);
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedWord, f32 stiffness, f32 damping,
                    f32 unusedFloat, f32 screenOffsetX, f32 screenOffsetY, f32 dt);
-void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out);
-void PushCameraController(Camera* self, s32 key, CameraController* controller, void* target, void* argument);
-void RemoveCameraControllers(Camera* self, s32 flags, s32 key, CameraController* controller, void* target, void* argument);
-void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* heading, f32* pitch, f32* dist);
-void RequestCameraSnap(Camera* self, f32* src);
-void QueueCameraSnap(Camera* self);
-void RequestPlainCameraSnap(Camera* self);
-s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32 minLength, f32* gapStart, f32* gapEnd);
-s32 HasColliderSecondTree(void* context, Collider* collider);
-void PushCameraStackValue(Camera* self, s32 value);
-s32 PopCameraStackValue(Camera* self);
-s32 PeekCameraStackValue(Camera* self);
-void SetCameraControllerSettings(Camera* self, PlacedObject* keptObject, f32 distanceFactor, f32 sizeOverride);
-void StartCameraShake(Camera* self);
-s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 
 // The defaults and tuning values of the camera.
 f32 g_cameraResetPosition[4] = { 0.0f, -2000.0f, 500.0f, 0.0f };

@@ -42,7 +42,4 @@ struct KeyLock : PlacedObject {
 
 typedef char check_KeyLock[sizeof(KeyLock) == 0x330 ? 1 : -1];
 
-void LoadKeyLock(KeyLock* self, BufferedStream* stream);  // 0x5D's load
-void StartKeyLock(KeyLock* self);                         // 0x5D's start (after loading)
-
 #endif

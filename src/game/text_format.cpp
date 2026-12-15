@@ -11,6 +11,14 @@
 #include "functions/output_buffer.h"
 #include "functions/render_frame.h"
 #include "functions/math_helpers.h"
+#include "runtime_float.h"
+#include "functions/char_class_table.h"
+#include "functions/divide_unsigned.h"
+#include "functions/logarithm_base10.h"
+#include "functions/memory_set.h"
+#include "functions/power.h"
+#include "functions/remainder_unsigned.h"
+#include "functions/text_format.h"
 #include "double_bits.h"
 #include "char_class.h"
 #include "recursive_lock.h"
@@ -19,9 +27,6 @@
 #define OUTPUT_BUFFER_NO_FILE -1
 // DestroyOutputBuffer's flags for a buffer on the stack: flush it, and leave bit 0 (free) clear.
 #define OUTPUT_BUFFER_DESTROY_KEEP 2
-
-// The class bits of each character (char_class_table.c), the end-of-file value's first.
-extern const u8 g_charClassTable[];
 
 // Whether the character is an upper-case letter.
 static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_UPPER; }
@@ -89,54 +94,21 @@ typedef u8 FormatChar;
 typedef s8 FormatChar;
 #endif
 
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
-s32 PrintFormattedVa(const char* fmt, void* ap);
-s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
-s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap);
 s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va);
-void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion, s32 conversionLength);
 s32 ParseSignedDecimal(FormatChar* text, s32* out);
-s32 ExtractIntegerSign(FormatSpec* spec, void* arg);
 s32 GetConversionRadix(FormatChar conv);
-s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg);
-void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str);
-void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value);
-void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value);
-s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value);
-s32 GetDecimalExponent(double value);
-char* FindCharInString(const char* s, s32 ch);
-void* CopyString(void* dst, const char* src);
-void UppercaseString(char* text);
-#ifdef VERSION_EU
-void UppercaseByteString(u8* s);
-#endif
-s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 extern "C" void SetThreadPriority(s32 thread, s32 priority);
 extern "C" s32 MakeThread(ThreadParams* params);
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 GetStringLength(const char* s);
 extern "C" s32 NewSemaphore(void* self);
 extern "C" s32 PostSemaphore(s32 sema);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 GetCurrentThreadId(void);
-extern "C" u64 DivideUnsigned64(u64 num, u64 den);
-extern "C" s64 RemainderUnsigned64(u64 num, u64 den);
-extern "C" f32 Power(f32 x, f32 y);
-extern "C" f32 LogarithmBase10(f32 x);
-extern "C" double ConvertFloatToDouble(f32 x);
-extern "C" f32 ConvertDoubleToFloat(double a);
-extern "C" s32 ConvertDoubleToS32(double a);
-extern "C" double ConvertS32ToDouble(s32 a);
-extern "C" double AddDoubles(double a, double b);
-extern "C" double SubtractDoubles(double a, double b);
-extern "C" double MultiplyDoubles(double a, double b);
-extern "C" s32 CompareDoubles(double a, double b);
 
 // The file's globals.
 u8 g_hexDigits[0x18] = "0123456789abcdef";
 ThreadIds g_mainAndRenderThreads = { 0, 0 };
-u8 g_backgroundJobThread[4] = { 0 };
+s32 g_backgroundJobThread[1] = { 0 };
 s32 g_movieDecodeThread = 0;
 
 // Takes the next int argument of the format's argument list, whose slots are 8 bytes.

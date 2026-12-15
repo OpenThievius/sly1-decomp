@@ -10,6 +10,7 @@
 #include "system.h"
 #include "functions/command_channel.h"
 #include "functions/formatted_output.h"
+#include "functions/tlb.h"
 
 // One TLB entry as the kernel's call takes it: the page mask, the virtual page (EntryHi) and
 // the two physical pages (EntryLo0, EntryLo1).
@@ -35,12 +36,10 @@ struct TlbSetup {
 };
 
 extern TlbSetup g_tlbSetup;
-extern const char g_tlbReportFormat[], g_tlbOverflowMessage1[], g_tlbOverflowMessage2[], g_tlbOverflowMessage3[];
 extern u8 g_destructorFunctions[];
 
 extern "C" s32 QueryMemorySize(void);
 extern "C" s32 SetUpTlbSyscall(void);
-s32 SetUpTlbEntries(void);
 extern "C" void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
 
 // The EE's TLB has 48 entries; each maps an even/odd pair of pages.

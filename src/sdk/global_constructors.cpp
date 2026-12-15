@@ -7,8 +7,7 @@
 // the saved registers and the flag of RunConstructorsOnce. Its name is ours, after its role: its C
 // and its assembly's second entry run the constructor list.
 #include "common.h"
-
-extern "C" void RunConstructorList(void);
+#include "functions/global_constructors.h"
 
 static u8 g_constructorSavedRegisters[0x200];
 static u64 g_constructorSavedHi;

@@ -42,10 +42,4 @@ struct SignalRepeater : Collider {
 
 typedef char check_SignalRepeater[sizeof(SignalRepeater) == 0x5C0 ? 1 : -1];
 
-void InitSignalRepeater(SignalRepeater* self);                       // init
-void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src);  // copy
-void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream); // load
-void ResolveSignalRepeaterIds(SignalRepeater* self);                 // post-load
-void StartSignalRepeater(SignalRepeater* self);                      // start
-
 #endif

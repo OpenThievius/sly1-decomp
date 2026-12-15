@@ -7,6 +7,7 @@
 #include "common.h"
 #include "ee_registers.h"
 #include "gs_registers.h"
+#include "functions/graph.h"
 
 /* A quadword, written to a FIFO by one 128-bit store (sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));
@@ -30,10 +31,6 @@ typedef unsigned int u128 __attribute__((mode(TI)));
 #define VU_FBRST_DE0 0x4            /* VU0's D bit enabled */
 #define VU_FBRST_DE1 0x400          /* VU1's D bit enabled */
 #define VPU_STAT_VBS1 0x100         /* VU1 is running a microprogram */
-
-/* The words the path reset sends to VIF1, each group one quadword (src/sdk/graph.c defines them). */
-extern u32 g_vif1ResetCodes[4];
-extern u32 g_vif1ResetPathCodes[4];
 
 /* Inline assembly for what C cannot express: the COP2 control-register moves (cfc2/ctc2) and
  * the two synchronizing instructions. The .ni forms neither wait for nor stall on a VU0
@@ -103,9 +100,9 @@ void ResetGsPaths(void)
 #define PATH_BUSY_GIF 0x10
 
 /* Waits until everything bound for the GS is through: DMA channels 1 and 2 stopped, VIF1 idle,
- * VU1 stopped and no GIF path active. Each pass reads all five statuses in turn.
- * Returns 0; it takes no arguments (callers that pass some are not read). */
-s32 WaitGsPaths(void)
+ * VU1 stopped and no GIF path active. Each pass reads all five statuses in turn. The mode and
+ * the timeout are not used: it always waits for all five. Returns 0. */
+s32 WaitGsPaths(s32 mode, s32 timeout)
 {
     u32 busy;
 

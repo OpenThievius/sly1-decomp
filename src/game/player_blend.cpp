@@ -18,10 +18,8 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/placed_object.h"
-
-extern "C" f32 ConvertDoubleToFloat(double x);
-extern "C" double ConvertFloatToDouble(f32 x);
-void InterpolateBlendEntryPosition(TurningCollider* collider, PlayerBlendItem* items, f32 a, f32 b, s32 i, s32 j, Vec4* out);
+#include "runtime_float.h"
+#include "functions/player_blend.h"
 
 s32 g_playerBlendMarkerIdsA[2] = {286, 287};
 s32 g_playerBlendMarkerIdsB[2] = {288, 289};

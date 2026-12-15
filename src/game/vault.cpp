@@ -29,6 +29,9 @@
 #include "functions/switched_collider.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
+#include "functions/effect_spawner.h"
+#include "functions/screen_element_set.h"
+#include "functions/world.h"
 #include "power_up.h"
 #include "player_state.h"
 
@@ -66,7 +69,6 @@ enum VaultDialMove {
     VAULT_MOVE_UP = 2,
     VAULT_MOVE_DOWN = 3,
 };
-
 
 // The vault rewards in the order of Vault::rewardSequences (g_vaultLinks gives each row's sequence
 // link from 0x3A2 on). Rows 4 (Invisibility, a boss's) and 17 to 22 have no link; row 10 is

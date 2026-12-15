@@ -35,6 +35,13 @@
 #include "functions/math_helpers.h"
 #include "functions/world.h"
 #include "functions/effect.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/memory_move.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "functions/switched_collider.h"
 
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
@@ -56,18 +63,6 @@
 #define WORLD_SLOT_TRAIL_SINK 29
 #define TRAIL_POINT_SPACING 5.0f
 #define TRAIL_POINT_MESSAGE_KIND 4
-
-// This file's functions.
-s32 FindSwitchedColliderIndex(void* obj);
-void ActivateSwitchedColliderIndex(s32 index);
-void AddToSwitchedColliderList(void* self);
-void AddToSwitchedColliderList(SwitchedCollider* self);
-void RemoveFromSwitchedColliderList(SwitchedCollider* self);
-void* GetActiveSwitchedCollider();
-void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value);
-void ActivateSwitchedCollider(void* value);
-void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
-void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other);
 
 static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 {

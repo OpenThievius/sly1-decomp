@@ -23,8 +23,4 @@ struct SoundLevelEntry {
 
 typedef char check_SoundLevelEntry[sizeof(SoundLevelEntry) == 0xC ? 1 : -1];
 
-// The level the current one replaced (PushSoundLevel, RemoveSoundLevelAndRecompute), or -100 for none
-// (SetElementStackState sets it so); sound_system.cpp defines it.
-extern s32 g_previousSoundLevel;
-
 #endif

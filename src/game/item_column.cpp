@@ -8,8 +8,11 @@
 #include "font.h"
 #include "vu0.h"
 #include "functions/world.h"
-
-extern f32 g_timeScale;
+#include "functions/class_descriptors.h"
+#include "functions/element_stack.h"
+#include "functions/game_clock.h"
+#include "functions/screen_element.h"
+#include "functions/screen_element_set.h"
 
 // The number of items a column owns (ItemColumn::items).
 #define ITEM_COLUMN_ITEM_COUNT 4

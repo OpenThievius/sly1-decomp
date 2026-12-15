@@ -29,6 +29,13 @@
 #include "functions/math_helpers.h"
 #include "functions/vif_writer.h"
 #include "functions/sound_system.h"
+#include "functions/game_clock.h"
+#include "functions/memory_set.h"
+#include "functions/pad_input.h"
+#include "functions/portrait_arc.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
+#include "functions/world.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
 #include "light.h"
@@ -81,24 +88,8 @@ struct ArcPointStep {
 // The draw group of the arc's packets.
 #define ARC_DRAW_GROUP 2
 
-extern Rgba4 g_arcGrayColor[2];
-extern f32 g_arcLightRange[2];
 extern GsColor g_binocucomBlueColor;
 extern GsColor g_binocucomDarkBlue;
-extern Vec4 g_lightColor;
-extern f32 g_lightFirstAngle;
-extern f32 g_lightSecondLevel;
-extern f32 g_lightSecondAngle;
-extern f32 g_lightThirdLevel;
-extern f32 g_lightThirdAngle;
-
-void WriteArcOutlineVertices(PortraitArc* self, GifWriter* buf, s32 a);
-void WriteArcPointVertices(PortraitArc* self, GifWriter* buf);
-void WriteArcTickVertices(PortraitArc* self, GifWriter* buf);
-void DrawArcOutlinePacket(DeferredRequest* request);
-void EndArcMaskPacket(DeferredRequest* request);
-void SetArcSpecialObject(PortraitArc* self, void* special);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Method slot init of the two speakers' portrait arcs (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc

@@ -3,6 +3,7 @@
  * files, built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/sine_kernel.h"
 
 /* 2^-27: below it x^3 is lost against x. */
 #define SINE_TINY_BITS 0x32000000

@@ -162,8 +162,6 @@ struct AimSpotList {
     u8 pad0C[0x10 - 0x0C];
 };
 
-extern AimSpotList g_aimSpotList;      // aim_spot.cpp
-
 // Each class ends at its descriptor's size.
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];
 typedef char check_RatHole[sizeof(RatHole) == 0xA0 ? 1 : -1];
@@ -175,27 +173,5 @@ typedef char check_HoldingMember[sizeof(HoldingMember) == 0xD0 ? 1 : -1];
 typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
 typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void InitTransformObject(TransformObject* self);                       // 0x73's init
-void ReadTransformObject(TransformObject* self, void* stream);         // 0x73's load
-void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other); // 0x73's reparent
-void TransformObjectIntoFrame(TransformObject* self, BaseObject* other); // 0x73's reframe
-void StartMemberObject(MemberObject* self);                            // 0x77's start
-void SendMemberObjectMessage();                                        // 0x77's message receiver (empty)
-void CopyGroupMembers(MemberGroup* self, MemberGroup* src);            // 0x78's copy
-void LoadGroupMembers(MemberGroup* self, void* src);                   // 0x78's load
-void ResolveGroupMembers(MemberGroup* self);                           // 0x78's post-load
-void BroadcastMessageToMembers(MemberGroup* self, void* message);      // 0x78's message receiver
-void InitRecordMember(RecordMember* self);                             // 0x79's init
-void CopyRecordMember(RecordMember* self, RecordMember* src);          // 0x79's copy
-void LoadRecordMember(RecordMember* self, void* stream);               // 0x79's load
-void ResolveRecordMemberTargets(RecordMember* self);                   // 0x79's post-load
-void SendRecordMemberMessage(void);                                    // 0x79's message receiver (empty)
-void InitHoldingMember(HoldingMember* self);                           // 0x7A's init
-void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other); // 0x7A's notification handler
-void ResolveHoldingMemberTargets(HoldingMember* self);                 // 0x7A's post-load
-void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message); // 0x7A's message receiver
-EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own); // the record, made the object's own first
 
 #endif

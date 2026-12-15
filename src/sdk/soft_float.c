@@ -6,6 +6,9 @@
  * FLUSH_TINY is the runtime's build switch that reads denormals as zero. */
 #include "common.h"
 #include "float_class.h"
+#include "functions/multiply.h"
+#include "functions/soft_float.h"
+#include "functions/soft_float_single.h"
 
 #define DOUBLE_EXP_BIAS 0x3FF       /* the exponent field's bias */
 #define DOUBLE_EXP_ALL_ONES 0x7FF   /* the exponent field of infinity and NaN */
@@ -41,9 +44,6 @@ typedef struct UnpackedDouble {
 #define IS_NAN(p) ((p)->kind < FLOAT_CLASS_ZERO)
 #define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
 #define IS_INF(p) (((p)->kind ^ FLOAT_CLASS_INFINITY) == 0)
-
-u64 MultiplySigned64(s64 u, s64 v);
-f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction);
 
 /* The NaN that an invalid operation returns. */
 static UnpackedDouble g_invalidOperationNan;

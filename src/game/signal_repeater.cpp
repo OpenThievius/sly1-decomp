@@ -29,8 +29,11 @@
 #include "functions/state_walker.h"
 #include "functions/screen_fade.h"
 #include "functions/switched_collider.h"
+#include "functions/effect_spawner.h"
+#include "functions/memory_set.h"
+#include "functions/object_list.h"
+#include "functions/screen_element_set.h"
 #include "math_constants.h"
-
 
 // "No checkpoint position yet": the flag table's point when cleared (FLT_MAX in every coordinate).
 #define FLAG_TABLE_NO_POINT F32_MAX

@@ -20,18 +20,11 @@
 #include "functions/pickup.h"
 #include "functions/game_progress.h"
 #include "functions/math_helpers.h"
+#include "functions/assist_controller.h"
+#include "functions/camera_zone.h"
+#include "functions/memory_set.h"
+#include "functions/world.h"
 #include "rounded_lerp.h"
-
-// Other files' data, and this file's, defined at its end.
-extern AssistTuning g_assistTuningNormal[2];
-extern AssistTuning g_assistTuningKeyFound;
-extern AssistTuning g_assistTuningNoCarryOver;
-
-// Other files' functions.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// This file's functions, called before their definitions.
-void SetAssistLevel(AssistController* self, f32 level);
 
 // The game's single assist controller.
 void* GetAssistController(void)
