@@ -1544,7 +1544,7 @@ void InitFramedElement(ButtonHintElement* self)
 #ifndef VERSION_EU
 // Copies the text (or clears it for none or an empty one) and sizes the element to the text
 // measured at the element's scale; an empty text has height 0.
-void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
+void SetCaptionTextAndSize(ButtonHintElement* self, const ElementChar* text)
 {
     if (text != NULL && GetStringLength(text)) {
         CopyString(self->text, text);
@@ -1657,7 +1657,7 @@ void InitPointerTextCaption(PointerTextCaption* self)
 // being applied when it is hidden (SetElementModeApplyingPendingText).
 #ifdef VERSION_EU
 // PAL: the text is 16-bit (SetScreenElementWideText, CompareWideStrings).
-void SetElementTextAfterSlideOut(PointerTextCaption* self, const u16* text)
+void SetElementTextAfterSlideOut(PointerTextCaption* self, const ElementChar* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1678,7 +1678,7 @@ void SetElementTextAfterSlideOut(PointerTextCaption* self, const u16* text)
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
 }
 #else
-void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text)
+void SetElementTextAfterSlideOut(PointerTextCaption* self, const ElementChar* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1833,7 +1833,7 @@ void InitCopiedTextCaption(CopiedTextCaption* self)
 // caption slides out first, the text being applied when it is hidden.
 #ifdef VERSION_EU
 // PAL: the text is 16-bit (SetScreenElementWideText, CompareWideStrings, CopyWideString).
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const u16* text)
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const ElementChar* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1858,7 +1858,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const u16* text)
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SLIDING_OUT);
 }
 #else
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text)
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const ElementChar* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:

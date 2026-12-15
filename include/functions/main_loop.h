@@ -26,7 +26,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
 void InitAim(AimAttachment* self, PlacedObject* owner);
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src);
 void* ResolveAimTarget(AimAttachment* self);
-void SwitchAimByTargetDistance(AimAttachment* self);
+void SwitchAimByTargetDistance(AimAttachment* self, f32 dt);
 void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec);
 void LoadIopModules();
 void SendVif0StartupPacket(void);

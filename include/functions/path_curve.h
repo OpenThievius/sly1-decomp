@@ -40,7 +40,7 @@ void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, c
 void TransformPathCurvePoints(PathCurve* self, Mat4A* from, Mat4A* to);
 f32 GetPathCurveLengthAtTime(PathCurve* self, f32 time);
 f32 GetPathCurveTimeAtLength(PathCurve* self, f32 length);
-f32 FillPathCurveLengths(PathCurve* self);
+void FillPathCurveLengths(PathCurve* self);
 void FindPathCurveNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 void ProjectOntoPathCurveNearTime(PathCurve* self, f32 time, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 void ProjectOntoPathCurveNearLength(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);

@@ -1040,7 +1040,7 @@ static inline void ChooseFrameRun(FrameRunAnimator* animator)
 }
 
 // The load method of a frame run: the base, the run length and wait ranges and the starting frame.
-void LoadFrameRunAnimator(FrameRunAnimator* self, AnimatorParams* params)
+void LoadFrameRunAnimator(FrameRunAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->durMin = params->runTimeMin;
@@ -1102,7 +1102,7 @@ static inline void ChoosePingPongRun(FramePingPongAnimator* animator)
 }
 
 // The load method of a ping-pong: the base, the run length and wait ranges and the starting frame.
-void LoadFramePingPongAnimator(FramePingPongAnimator* self, AnimatorParams* params)
+void LoadFramePingPongAnimator(FramePingPongAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->durMin = params->runTimeMin;
@@ -1163,7 +1163,7 @@ f32 GetFramePingPongProgress(FramePingPongAnimator* self)
 }
 
 // The load method of a random jump: the base and the shortest and longest wait.
-void LoadRandomJumpAnimator(RandomJumpAnimator* self, AnimatorParams* params)
+void LoadRandomJumpAnimator(RandomJumpAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->waitMin = params->jumpWaitMin;
@@ -1193,7 +1193,7 @@ void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
 
 // The load method of an angle frame: the base, the start phase (ANGLE_PHASE_RANDOM for a random
 // one) and the size of one sector, a full turn divided by the stream's sector count.
-void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
+void LoadAngleFrameAnimator(AngleFrameAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->phase = params->phase;
@@ -1245,7 +1245,7 @@ void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPart
 
 // The load method of a scroll: the base, the two axes' velocities and wrap sizes, both scales 1,
 // and the cursor made a coordinates cursor.
-void LoadScrollAnimator(ScrollAnimator* self, AnimatorParams* params)
+void LoadScrollAnimator(ScrollAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->velU = params->velocityU;
@@ -1293,7 +1293,7 @@ void SetScrollScale(ScrollAnimator* self, f32 scaleU, f32 scaleV)
 
 // The load method of a circle: the base, the angular speed, radius and center, and the cursor made
 // a coordinates cursor.
-void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
+void LoadCircleAnimator(CircleAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->omega = params->angularSpeed;
@@ -1305,7 +1305,7 @@ void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
 
 // The step method of a circle: puts the cursor's texture coordinates on the circle, at the angle
 // the game time and the angular speed give.
-void StepCircleAnimator(CircleAnimator* self)
+void StepCircleAnimator(CircleAnimator* self, f32 dt)
 {
     if (self->cursor.record != NULL) {
         f32 coords[2];
@@ -1326,7 +1326,7 @@ f32 GetCircleProgress(CircleAnimator* self)
 
 // The load method of a triangle: the base, the coordinates' origin and their four limits (stored
 // relative to the origin), and the cursor made a coordinates cursor.
-void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* params)
+void LoadTriangleAnimator(TriangleAnimator* self, const AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->uOffset = params->uOrigin;

@@ -128,7 +128,7 @@ static inline Mat3 RotateRowsBy(const Mat3& rotation, const Mat3& rows) return o
 // Gives the owner's rotation combined with the rotations of the count pose sources attached after
 // this one that give a rotation (each applied in turn, relative to the owner's own) in *outRot,
 // and the matching angular velocity in *outSpin, at time t.
-void CombineChildPoseRotations(ChildSumPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t)
+void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outSpin)
 {
     ListFrame frame;
     Mat3 ownerRot;

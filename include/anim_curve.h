@@ -237,7 +237,7 @@ struct BlendedRotationCurve : RotationCurve {
 
 // ---------------------------------------------------------------------------------------------
 // The scale curves: CreateScaleCurve makes them, by kind 0..1.
-typedef void (*ScaleCurveEval)(ScaleCurve* self, PlacedObject* owner, void* mode, void* out, f32 factor);
+typedef void (*ScaleCurveEval)(ScaleCurve* self, PlacedObject* owner, s32 flags, void* outScale, f32 key);
 typedef void (*ScaleCurveRead)(ScaleCurve* self, BufferedStream* stream);
 typedef void (*ScaleCurveTimes)(ScaleCurve* self, s32* outCount, f32** outTimes);
 struct ScaleCurveVt {

@@ -26,14 +26,14 @@ void PushStackValue(TargetCameraController* self, s32 value);
 s32 PopStackValue(TargetCameraController* self);
 s32 PeekStackValue(TargetCameraController* self);
 void InitTargetCameraController(TargetCameraController* self, Camera* owner);
-void ActivateTargetCameraController(TargetCameraController* self);
+void ActivateTargetCameraController(TargetCameraController* self, void* arg);
 void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
-void DeactivateTargetCameraController(TargetCameraController* self);
+void DeactivateTargetCameraController(TargetCameraController* self, void* arg);
 void InitFrameCameraController(FrameCameraController* self, Camera* owner);
-void ActivateFrameCameraController(FrameCameraController* self);
+void ActivateFrameCameraController(FrameCameraController* self, void* arg);
 void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void ActivateValueCameraController(ValueCameraController* self, void* target);
-void DeactivateValueCameraController(ValueCameraController* self);
+void DeactivateValueCameraController(ValueCameraController* self, void* arg);
 void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 
 #include <placed_object.h>

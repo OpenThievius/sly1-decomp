@@ -481,7 +481,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
 }
 
 // Restores the camera's zoom goal from the object it overrode (if it did) and forgets the object.
-void DeactivateFollowCameraController(FollowCameraController* self)
+void DeactivateFollowCameraController(FollowCameraController* self, void* arg)
 {
     CameraZone* object = (CameraZone*)self->ptr;
     if (object != NULL) {
@@ -493,12 +493,12 @@ void DeactivateFollowCameraController(FollowCameraController* self)
 }
 
 // Does nothing.
-void NoteFollowCameraControllerPushed(FollowCameraController* self, s32 ignored)
+void NoteFollowCameraControllerPushed(FollowCameraController* self, void* arg)
 {
 }
 
 // Does nothing.
-void NoteFollowCameraControllerRemoved(FollowCameraController* self, s32 ignored) {}
+void NoteFollowCameraControllerRemoved(FollowCameraController* self, void* arg) {}
 
 // Updates the object's rail angle for the target's point: for a curve it asks the curve for the
 // nearest length to the point near the current one [inference], for a circle it takes the angle of

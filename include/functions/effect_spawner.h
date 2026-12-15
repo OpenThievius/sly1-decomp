@@ -118,7 +118,7 @@ s32 GetOrCreateSoundParams(HoldingMember* self);
 void HandleSpawnMessage(HoldingMember* member, SlotMessage* message);
 void FindOrBuildMemberGroup(void** out, void* self);
 void DispatchDelayedMessages(World* self);
-void LoadCrossfadeAnimator(CrossfadeAnimator* self, AnimatorParams* src);
+void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src);
 void BindCrossfadeAnimator(CrossfadeAnimator* self);
 void SetCrossfadeMode(CrossfadeAnimator* animator, s32 mode);
 void StepCrossfadeAnimator(CrossfadeAnimator* animator, f32 dt);
