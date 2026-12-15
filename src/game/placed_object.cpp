@@ -3391,9 +3391,9 @@ void SetAimYawCurve(PlacedObject* self, Vec4* src)
 }
 
 // Gives the aim attachment's yaw curve vector, or zero when the object has none.
-void GetAimYawCurve(PlacedObject* self, Quad16* out)
+void GetAimYawCurve(PlacedObject* self, Vec4* out)
 {
-    Quad16* src = self->aimAttachment != NULL ? (Quad16*)&self->aimAttachment->yaw.curve : &g_zeroQuad;
+    Vec4* src = self->aimAttachment != NULL ? &self->aimAttachment->yaw.curve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3419,9 +3419,9 @@ void SetAimPitchCurve(PlacedObject* self, Vec4* src)
 }
 
 // Gives the aim attachment's pitch curve vector, or zero when the object has none.
-void GetAimPitchCurve(PlacedObject* self, Quad16* out)
+void GetAimPitchCurve(PlacedObject* self, Vec4* out)
 {
-    Quad16* src = self->aimAttachment != NULL ? (Quad16*)&self->aimAttachment->pitch.curve : &g_zeroQuad;
+    Vec4* src = self->aimAttachment != NULL ? &self->aimAttachment->pitch.curve : &g_zeroQuad;
     *out = *src;
 }
 

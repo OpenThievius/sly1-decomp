@@ -877,7 +877,7 @@ void WaitForIopSoundStop(s32 value)
 // Starts a disc read (sector, count, buffer, mode): without IOP disc access it uses the direct
 // read; otherwise, when the IOP is idle, it marks the shared packet busy and queues IOP command
 // 0x38. Returns 1 when started, 0 when the caller must retry.
-s32 StartDiscRead(s32 sector, s32 count, void* buffer, DiscReadMode* mode)
+s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode)
 {
     if (g_iopDiscAccess == 0) {
         return ReadDiscSectors(sector, count, buffer, mode);

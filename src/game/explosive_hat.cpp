@@ -107,7 +107,7 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
         Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
-        rotationPull = *(Vec4*)&g_zeroQuad;
+        rotationPull = g_zeroQuad;
     }
     SteerColliderTowardRotation(self, &upright, (f32*)&rotationPull, &spin, (f32*)&turnGains, dt);
     // Push along its forward axis while running

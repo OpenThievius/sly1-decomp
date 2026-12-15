@@ -101,14 +101,14 @@ struct ObjectPoolLaunch {
     PointObject* pointObject;       // 0x00: class 0x7E (StartObjectPool),
     TransformObject* frameObject;   // 0x04: class 0x73, whose frame it takes,
     PlacedObject* placedObject;     // 0x08: or a placed object, whose frame and motion it takes
-    u8 pad0C[0x10 - 0x0C];
+    u8 placedObjectPadding[0x10 - 0x0C];
     Vec4 pos;                       // 0x10: its own position and rotation (identity by default)
     Mat3 rot;                       // 0x20
     Vec4 velocity;                  // 0x50: the shot's velocity, preset or aimed (LaunchChosenPoolObject)
     Vec4 spin;                      // 0x60: the shot's spin when spinRange gives none
     ValueRange spinRange;           // 0x70: the size of a random spin, when its upper end is above 0
     f32 lifetime;                   // 0x78: the time after which a shot of class 0x3B blows at the latest (its blastTime; 5 s by default)
-    u8 pad7C[0x80 - 0x7C];
+    u8 lifetimePadding[0x80 - 0x7C];
 };
 
 typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
@@ -119,18 +119,18 @@ typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
 struct ObjectPoolTarget {
     PlacedObject* frameObject;      // 0x00: the target's frame (class 0x02),
     AimSpot* aimSpot;               // 0x04: or an aim spot (class 0x75): its parent's frame and its local point
-    u8 pad08[0x10 - 0x08];
+    u8 aimSpotPadding[0x10 - 0x08];
     Vec4 point;                     // 0x10: the target point, in the frame
     s32 aimMode;                    // 0x20: ObjectPoolAimMode
-    u8 pad24[0x30 - 0x24];
+    u8 aimModePadding[0x30 - 0x24];
     TimePolynomial reachPolynomial; // 0x30: the reach as a quadratic of the distance ((0, 1, 0) by default: the distance itself)
-    u8 pad3C[0x40 - 0x3C];
+    u8 reachPolynomialPadding[0x40 - 0x3C];
     ValueRange reachRange;          // 0x40: the reach's clamp (0 to 20000 by default)
-    u8 pad48[0x50 - 0x48];
+    u8 reachRangePadding[0x50 - 0x48];
     TimePolynomial leadPolynomial;  // 0x50: the lead time as a quadratic of the distance
-    u8 pad5C[0x60 - 0x5C];
+    u8 leadPolynomialPadding[0x60 - 0x5C];
     ValueRange leadTime;            // 0x60: the lead time's clamp (its upper end the largest float by default)
-    u8 pad68[0x70 - 0x68];
+    u8 leadTimePadding[0x70 - 0x68];
 };
 
 typedef char check_ObjectPoolTarget[sizeof(ObjectPoolTarget) == 0x70 ? 1 : -1];
@@ -169,7 +169,7 @@ struct ObjectPool : BaseObject {
     ObjectPoolTarget target; // 0xE0
     ObjectPoolHeading heading; // 0x150
     s32 idsResolved;        // 0x168: set once the ids are looked up
-    u8 pad16C[0x170 - 0x16C];
+    u8 idsResolvedPadding[0x170 - 0x16C];
 };
 
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];

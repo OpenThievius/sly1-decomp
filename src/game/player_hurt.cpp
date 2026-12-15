@@ -497,7 +497,6 @@ void FinishPlayerDeath(Player* self)
 struct __attribute__((aligned(16))) RingEntry {
     Vec4 pos;               // 0x00
     f32 angle;              // 0x10
-    u8 pad14[0x20 - 0x14];
 };
 
 // The comparison for SortElements on ring entries: -1 when a's angle is lower than b's, else 1 (so
@@ -687,7 +686,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
                 *(Vu0::Vec*)&point = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
                 SetVertexTexCoord(&batch, (U64P*)texCoord);
-                Rgba4 color = *(Rgba4*)&params->rows[row].color;
+                RingColor color = params->rows[row].color;
                 SetVertexColor(&batch, &color);
                 SetVertexPosition(&batch, (Vec3*)&point);
                 AddVertex(&batch, 0);

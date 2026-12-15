@@ -494,7 +494,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
         self->desc02()->setPosition(self, &center);
-        self->extentRadius = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
+        self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
     }
 }
 
@@ -577,7 +577,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
         self->desc02()->setPosition(self, &center);
-        self->extentRadius = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
+        self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
     }
 }
 
@@ -599,10 +599,8 @@ void QueueParticleSystemDraw(ParticleSystem* owner, Camera* camera, ScaledTransf
     QueueDeferredRequest(&request);
 }
 
-// A matrix copied as four quadwords.
-struct Mat4x4Copy { u128 r[4]; };
 // A matrix the particles are drawn at and its fade (0x50 bytes, AllocateBackMemory).
-struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
+struct ViewedFrame { Mat4A m; f32 fade; };
 
 // The deferred draw of a particle system's particles: the frames to draw them at (each feeder of
 // a shared spawner in view, or one identity frame: the particles are in world space), then one VIF
@@ -645,7 +643,7 @@ void WriteParticlePacket(DeferredRequest* request)
                 u128 ones = Vu0::Ones();
                 if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toCenter, ones, Vu0::Scalar(radius)) ^ 0xF0) == 0) {
                     if (ComputeCameraDistanceFade(camera, toCenter, &out->fade, radius, part->fadeDistanceFar) != 0) {
-                        BuildMatrixFromRotationAndTranslation(&pos, &rot, (Mat4A*)out);
+                        BuildMatrixFromRotationAndTranslation(&pos, &rot, &out->m);
                         out++;
                         count++;
                     }
@@ -659,7 +657,7 @@ void WriteParticlePacket(DeferredRequest* request)
     } else {
         frames = &identityFrame;
         count = 1;
-        *(Mat4x4Copy*)identityFrame.m = *(const Mat4x4Copy*)&g_identityMatrix4.m;
+        identityFrame.m = g_identityMatrix4.m;
         identityFrame.fade = request->block.outerFade;
     }
     // One packet per chunk; the first two (one for each half of VU memory) also carry the shared

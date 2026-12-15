@@ -94,18 +94,6 @@ struct LightVector { f32 x, y, z, w; };
 // the mode that picks the VU0 test (LightKind, the round spot light grouped as the square).
 struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
-// RunStartupInitializers's locals: the load progress record and the four colors InitLoadProgress
-// takes, each in a quadword of the frame.
-struct ProgressColorSlot { u32 rgb; u8 pad04[0x10 - 0x04]; };
-struct ProgressFrame {
-    LoadProgress progress;          // 0x00
-    u8 pad24[0x30 - 0x24];
-    ProgressColorSlot barColor;     // 0x30
-    ProgressColorSlot color0;       // 0x40
-    ProgressColorSlot color1;       // 0x50
-    ProgressColorSlot color2;       // 0x60
-};
-typedef char check_ProgressFrame[sizeof(ProgressFrame) == 0x70 ? 1 : -1];
 typedef void (*StartupFn)(void);
 
 extern u8 g_vu0ProgramChain[];
@@ -154,10 +142,10 @@ s32 g_mainArguments;
 
 // HeapSortRecords' comparison for UploadLightVolumes: orders lights by their dynamic flag, then
 // the second sort key, then the frozen flag, then mode, so that lights of one group lie together.
-s32 CompareObjectsForSort(Light** a, Light** b)
+s32 CompareObjectsForSort(void* a, void* b)
 {
-    Light* first = *a;
-    Light* second = *b;
+    Light* first = *(Light**)a;
+    Light* second = *(Light**)b;
     s32 difference;
 
     difference = first->value - second->value;
@@ -192,7 +180,7 @@ void UploadLightVolumes(World* world)
          light != NULL && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); light = light->next) {
         g_sortedLights[count++] = light;
     }
-    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), (SortCompareFn)CompareObjectsForSort);
+    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareObjectsForSort);
     g_lightGroupCount = 0;
     g_lightCount = 0;
     s32 i;
@@ -562,42 +550,43 @@ void SendVif1StartupPacket()
 // clears of Begin- and EndLoadProgress].
 void RunStartupInitializers(void)
 {
-    ProgressFrame frame;
+    LoadProgress progress;
+    U32P barColor, color0, color1, color2;
     u32 i;
     s32 stepsLeft;
 
     // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
     // and red as updates stall.
-    frame.barColor.rgb = 0x7F0000;
-    frame.color0.rgb = 0x3F3F3F;
-    frame.color1.rgb = 0x3F3F;
-    frame.color2.rgb = 0x3F;
-    InitLoadProgress(&frame.progress, (U32P*)&frame.barColor, (U32P*)&frame.color0, (U32P*)&frame.color1, (U32P*)&frame.color2);
+    barColor.v = 0x7F0000;
+    color0.v = 0x3F3F3F;
+    color1.v = 0x3F3F;
+    color2.v = 0x3F;
+    InitLoadProgress(&progress, &barColor, &color0, &color1, &color2);
 #ifdef VERSION_EU
     stepsLeft = STARTUP_INITIALIZER_COUNT;
 #else
     stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_FIRST_SHOWN;
 #endif
     SetScreenOwner(SCREEN_OWNER_STARTUP);
-    BeginLoadProgress(&frame.progress);
+    BeginLoadProgress(&progress);
     // Run each initializer, the progress bar counting down before each one: in PAL from the first
     // once the GIF channel is set up, in US from the fourth.
     i = 0;
     do {
 #ifdef VERSION_EU
         if (g_gifChannel != NULL) {
-            UpdateLoadProgress(&frame.progress, stepsLeft);
+            UpdateLoadProgress(&progress, stepsLeft);
         }
 #else
         if ((s32)i >= STARTUP_FIRST_SHOWN) {
-            UpdateLoadProgress(&frame.progress, stepsLeft);
+            UpdateLoadProgress(&progress, stepsLeft);
         }
 #endif
         g_startupInitializers[i]();
         i++;
         stepsLeft--;
     } while (i < STARTUP_INITIALIZER_COUNT);
-    UpdateLoadProgress(&frame.progress, 0);
-    EndLoadProgress(&frame.progress);
+    UpdateLoadProgress(&progress, 0);
+    EndLoadProgress(&progress);
     ClearScreenOwner(SCREEN_OWNER_STARTUP);
 }

@@ -20,7 +20,7 @@ struct PlacedObject;
 struct Vec4;
 struct World;
 
-s32 CompareObjectsForSort(Light** a, Light** b);
+s32 CompareObjectsForSort(void* a, void* b);
 void UploadLightVolumes(World* world);
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount, Light** out);
 void InitAim(AimAttachment* self, PlacedObject* owner);
