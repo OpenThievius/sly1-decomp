@@ -17,6 +17,7 @@ struct MeshHitEntry;
 struct PadRecord;
 struct PlacedObject;
 struct Quad16;
+struct Rgba4;
 struct Vec4;
 
 void InitCameraModule(void);
@@ -34,7 +35,7 @@ void SetCurrentCameraFarDistance(void* object, f32 distance);
 void SetCurrentCameraFogNear(void* object, f32 distance);
 void SetCurrentCameraFogFar(void* object, f32 distance);
 void SetCurrentCameraFogStrength(void* object, f32 strength);
-void SetCurrentCameraFogColor(void* object, void* color);
+void SetCurrentCameraFogColor(void* object, const Rgba4* color);
 void SetCurrentCameraDistanceScale(void* object, f32 scale);
 void SetCameraPosition(Camera* self, Vec4* value);
 void SetCameraOrientation(void* self, void* orientation);
@@ -44,7 +45,7 @@ void SetCameraFarDistance(Camera* self, f32 value);
 void SetCameraFogNear(Camera* self, f32 value);
 void SetCameraFogFar(Camera* self, f32 value);
 void SetCameraFogStrength(Camera* self, f32 value);
-void SetCameraFogColor(Camera* self, void* value);
+void SetCameraFogColor(Camera* self, const Rgba4* value);
 void SetCameraDistanceScale(Camera* self, f32 value);
 void ResetCamera(Camera* self, s32 placeAtStart);
 void ClearCameraObjectList(Camera* self);
@@ -87,7 +88,7 @@ void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* o
 void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
-void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
+void SetCameraControllerSettings(Camera* self, PlacedObject* keptObject, f32 distanceFactor, f32 sizeOverride);
 void StartCameraShake(Camera* self);
 s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistance);
 

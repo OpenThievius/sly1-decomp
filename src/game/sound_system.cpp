@@ -182,9 +182,9 @@ void UnloadLevelMusic(void)
 // gives its second word, which is 0 when the record names nothing.
 static inline s32 DecodeKeyLocation(KeyId* location, const KeyRecord* key)
 {
-    s32 second = key->wordB ^ key->maskB;
+    s32 second = key->maskedSecond ^ key->maskB;
     location->second = second;
-    location->first = key->wordA ^ key->maskA;
+    location->first = key->maskedFirst ^ key->maskA;
     return second;
 }
 
@@ -264,7 +264,7 @@ void InitSoundParams(SoundRecord** self)
     (*self)->innerRange = 300.0f;
     (*self)->baseVolume = 1.0f;
     (*self)->pitch = 0;
-    (*self)->soundWord = 0;
+    (*self)->sound = NULL;
     (*self)->intervalMin = -1.0f;
     (*self)->startParam = 0;
 }
@@ -526,8 +526,8 @@ void LoadLevelMusic(KeyRecord* self)
     if (self == NULL) {
         hasLocation = 0;
     } else {
-        s32 second = self->wordB ^ self->maskB;
-        location.first = self->wordA ^ self->maskA;
+        s32 second = self->maskedSecond ^ self->maskB;
+        location.first = self->maskedFirst ^ self->maskA;
         location.second = second;
         hasLocation = second != 0;
     }

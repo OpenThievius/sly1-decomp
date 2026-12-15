@@ -1461,12 +1461,12 @@ ScriptValue SetScriptCameraControllerSettings(Camera* obj, s32 count, ScriptValu
 {
     ScriptValue result;
     Kinds3 kinds;
-    s32 keptObjectBits;
+    PlacedObject* keptObject;
     f32 distanceFactor;
     f32 sizeOverride;
     kinds = g_setScriptCameraControllerSettingsArgKinds.kinds;
-    result = StoreScriptArgumentsVa(3, args, &kinds, &keptObjectBits, &distanceFactor, &sizeOverride);
-    SetCameraControllerSettings(obj, keptObjectBits, distanceFactor, sizeOverride);
+    result = StoreScriptArgumentsVa(3, args, &kinds, &keptObject, &distanceFactor, &sizeOverride);
+    SetCameraControllerSettings(obj, keptObject, distanceFactor, sizeOverride);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

@@ -405,7 +405,7 @@ enum ColliderFlagBit {
     COLLIDER_FLAG_IGNORES_LOCKED_BIT = 47,  // ignores a tree-locked body (TestCollidersIgnoreContact); a part
                                             // with it skips the parts locked to their bodies
                                             // (CollideColliderParts)
-    COLLIDER_FLAG_BIT48_BIT = 48,           // set by SetColliderFlagBit48, read by nothing
+    COLLIDER_FLAG_LOADED_OPTION_BIT = 48,   // a level property SetColliderFlagBit48 loads; nothing reads it
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
     COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
     COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT = 52, // the player's memo of places does not record a ground on it
@@ -437,7 +437,7 @@ enum ColliderFlagBit {
 #define COLLIDER_FLAG_NO_SWEEP (1ULL << COLLIDER_FLAG_NO_SWEEP_BIT)
 #define COLLIDER_FLAG_ACTIVE_SWITCHED (1ULL << COLLIDER_FLAG_ACTIVE_SWITCHED_BIT)
 #define COLLIDER_FLAG_IGNORES_LOCKED (1ULL << COLLIDER_FLAG_IGNORES_LOCKED_BIT)
-#define COLLIDER_FLAG_BIT48 (1ULL << COLLIDER_FLAG_BIT48_BIT)
+#define COLLIDER_FLAG_LOADED_OPTION (1ULL << COLLIDER_FLAG_LOADED_OPTION_BIT)
 #define COLLIDER_FLAG_PART_LISTED (1ULL << COLLIDER_FLAG_PART_LISTED_BIT)
 #define COLLIDER_FLAG_GRAVITY_OFF (1ULL << COLLIDER_FLAG_GRAVITY_OFF_BIT)
 #define COLLIDER_FLAG_SKIPS_TARGET_MEMO (1ULL << COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT)

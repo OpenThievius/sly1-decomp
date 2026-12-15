@@ -3,16 +3,16 @@
 // g_hideoutChoiceSounds, the one at g_hideoutEnteredEpisodeSound (selection_menus.cpp, SetHideoutChoice) and the one at g_pauseStreamKey.
 // Written for this project from what the game's code does.
 // g_hideoutChoiceSounds is 0xC0 bytes, g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables
-// of fixed keys are KeyRecords too: g_soundBankKeys (EnsureSoundBankLoaded reads them as wordA ^ maskA and
-// wordB ^ maskB), g_memoryCardIconKey and g_streamVoiceKeys.
+// of fixed keys are KeyRecords too: g_soundBankKeys (EnsureSoundBankLoaded reads them as maskedFirst ^ maskA and
+// maskedSecond ^ maskB), g_memoryCardIconKey and g_streamVoiceKeys.
 #ifndef KEY_RECORD_H
 #define KEY_RECORD_H
 
 #include "common.h"
 
 struct KeyRecord {
-    s32 wordA;             // 0x00: StartStreamVoice (xor maskA gives the id word)
-    s32 wordB;             // 0x04: StartStreamVoice (xor maskB; only its non-zero is tested)
+    s32 maskedFirst;       // 0x00: the location's first word xor maskA (StartStreamVoice)
+    s32 maskedSecond;      // 0x04: its second word, the size, xor maskB; 0 names nothing
     s32 idA;               // 0x08: with idB, what identifies the key (identity_key.h: w[2] ^ w[6];
                            // LoadLevelMusic compares two banks' idA ^ idB)
     s32 noiseA;            // 0x0C: a random word between the masked ones; nothing reads it

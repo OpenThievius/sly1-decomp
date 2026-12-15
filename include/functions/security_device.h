@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BaseObject;
 struct BufferedStream;
 struct Collider;
 struct FloorSensor;
@@ -20,9 +21,9 @@ struct SecurityDevice;
 void InitSecurityDevice(SecurityDevice* self);
 void SetSecurityDeviceAlarm(SecurityDevice* self, void* alarm);
 void EnterSecurityDeviceState(SecurityDevice* self, s32 state);
-s32 IsObjectInAcceptLists(SecurityDevice* self, void* object);
-s32 IsObjectExcluded(SecurityDevice* self, void* object);
-s32 IsSoleAcceptedObject(SecurityDevice* self, void* object);
+s32 IsObjectInAcceptLists(SecurityDevice* self, BaseObject* object);
+s32 IsObjectExcluded(SecurityDevice* self, BaseObject* object);
+s32 IsSoleAcceptedObject(SecurityDevice* self, BaseObject* object);
 void StopTrackPlayer(SecurityDevice* self);
 void UpdateSecurityDevice(SecurityDevice* self, f32 dt);
 void AddSecurityDeviceAcceptedObjectId(SecurityDevice* self, s32 id);

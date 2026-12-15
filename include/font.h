@@ -5,10 +5,10 @@
 // FontBase holds what every font has, its metrics and a small stack of scales, and declares the
 // methods text is measured and drawn with; of those it defines only the clip rectangle's (Begin
 // sets it, End puts the full screen back). Font adds the font's images and glyph table and
-// defines the rest. GCC 2.95 puts a class's vtable pointer after its own fields, so FontBase's is
-// at 0x4C and Font's fields follow it. src/game/font.cpp defines the methods, so the compiler
-// writes both vtables there: Font's, then FontBase's (g_fontMethods), FontBase's abstract slots
-// holding the runtime's pure-virtual handler (HandleAbstractCall).
+// defines the rest. FontBase's vtable pointer follows its own fields at 0x4C and Font's fields
+// follow it. src/game/font.cpp defines the methods and holds both vtables: Font's, then
+// FontBase's (g_fontMethods), whose abstract slots hold the runtime's pure-virtual handler
+// (HandleAbstractCall).
 #ifndef FONT_H
 #define FONT_H
 
@@ -27,9 +27,8 @@ enum FontId {
     FONT_ID_FALLBACK_B = 4      // the same ("&4"); the gauge's and the movie selector's glyphs
 };
 
-// An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages reads
-// AddFontImagesToFrame sends the two words at +0x10 to the packet.
-// AddFontImagesToFrame sends the two words at +0x10 to the packet).
+// An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages
+// reads it and AddFontImagesToFrame sends the two words at +0x10 to the packet.
 struct ImageRecord {
     u16 width;              // 0x0
     u16 height;             // 0x2
@@ -57,7 +56,7 @@ struct PaletteRecord {
         u8* data;       // the colors, made absolute in the level's image data by ReadImageRecordB
     };
     s32 blockCount;     // 0x0C
-    u64 texWordBits;    // 0x10
+    u64 texWord;        // 0x10: the CLUT bits of the GS TEX0 word
 };
 typedef char check_PaletteRecord[sizeof(PaletteRecord) == 0x18 ? 1 : -1];   // 24-byte records (g_imageRecordsB, LoadFont)
 
@@ -79,17 +78,14 @@ struct TextBoxLayout;
 
 // The metrics every font has and the methods a font draws text with.
 struct FontBase {
-    s32 f00;                // 0x00: byte 4 of the font's header (LoadFont); never read
+    s32 headerTag;          // 0x00: byte 4 of the font's header (LoadFont); never read
     s32 advance;            // 0x04: width of a character the table lacks (Width, Draw)
     s32 height;             // 0x08: line height in texels
     s32 depth;              // 0x0C: how many scales the stack holds
     FontScale stack[4];     // 0x10: the pushed (x, y) scales
     s32 useTestWord;        // 0x30
     u8 pad34[4];            // 0x34
-    union {
-        s64 testWord;       // 0x38: a register word used when useTestWord is set (Font::Begin)
-        u64 testWordU;
-    };
+    u64 testWord;           // 0x38: the GS TEST word drawn with when useTestWord is set (Font::Begin)
     s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry
     f32 sx;                 // 0x44: horizontal scale
     f32 sy;                 // 0x48: vertical scale
@@ -123,10 +119,7 @@ struct Font : FontBase {
     ImageRecord* imgA;      // 0x54
     PaletteRecord* imgB;    // 0x58
     u8 pad5C[4];            // 0x5C
-    union {
-        s64 texWord;        // 0x60: the 64-bit register word (bits 30..33 give the texture size)
-        u64 texWordU;
-    };
+    u64 texWord;            // 0x60: the GS TEX0 word (bits 30..33 give the texture size)
     s32 imageTagCount;      // 0x68
     u8* imageTagData;       // 0x6C: a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
                             //       UploadFontImages); AddFontImagesToFrame sends it

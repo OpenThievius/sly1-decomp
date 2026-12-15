@@ -101,7 +101,7 @@ void SetCurrentCameraFarDistance(void* object, f32 distance);
 void SetCurrentCameraFogNear(void* object, f32 distance);
 void SetCurrentCameraFogFar(void* object, f32 distance);
 void SetCurrentCameraFogStrength(void* object, f32 strength);
-void SetCurrentCameraFogColor(void* object, void* color);
+void SetCurrentCameraFogColor(void* object, const Rgba4* color);
 void SetCurrentCameraDistanceScale(void* object, f32 scale);
 void SetCameraPosition(Camera* self, Vec4* value);
 void SetCameraOrientation(void* self, void* orientation);
@@ -111,7 +111,7 @@ void SetCameraFarDistance(Camera* self, f32 value);
 void SetCameraFogNear(Camera* self, f32 value);
 void SetCameraFogFar(Camera* self, f32 value);
 void SetCameraFogStrength(Camera* self, f32 value);
-void SetCameraFogColor(Camera* self, void* value);
+void SetCameraFogColor(Camera* self, const Rgba4* value);
 void SetCameraDistanceScale(Camera* self, f32 value);
 void ResetCamera(Camera* self, s32 placeAtStart);
 void ClearCameraObjectList(Camera* self);
@@ -142,7 +142,7 @@ s32 HasColliderSecondTree(void* context, Collider* collider);
 void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);
-void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride);
+void SetCameraControllerSettings(Camera* self, PlacedObject* keptObject, f32 distanceFactor, f32 sizeOverride);
 void StartCameraShake(Camera* self);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 distance);
 
@@ -362,7 +362,7 @@ void SetCurrentCameraFogFar(void* object, f32 distance) { SetCameraFogFar(g_came
 void SetCurrentCameraFogStrength(void* object, f32 strength) { SetCameraFogStrength(g_camera, strength); }
 
 // SetCameraFogColor on the current camera.
-void SetCurrentCameraFogColor(void* object, void* color) { SetCameraFogColor(g_camera, color); }
+void SetCurrentCameraFogColor(void* object, const Rgba4* color) { SetCameraFogColor(g_camera, color); }
 
 // SetCameraDistanceScale on the current camera.
 void SetCurrentCameraDistanceScale(void* object, f32 scale)
@@ -424,9 +424,9 @@ void SetCameraFogStrength(Camera* self, f32 value)
 }
 
 // Sets the camera's fog color and updates the projection.
-void SetCameraFogColor(Camera* self, void* value)
+void SetCameraFogColor(Camera* self, const Rgba4* value)
 {
-    (self)->fogColor = *(Rgba4*)value;
+    self->fogColor = *value;
     UpdateCameraProjection(self);
 }
 
@@ -746,7 +746,7 @@ void UpdateCameraMatrices(Camera* self)
         BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
     }
     // The inverse, and the side planes transposed into four plane rows for the visibility test.
-    InvertMatrix4x4((u8*)&self->viewProjection, (u8*)&self->inverseViewProjection);
+    InvertMatrix4x4(&self->viewProjection, &self->inverseViewProjection);
     BuildFrustumSideNormals(&self->rotationMatrix, self->frustum, self->projectionScaleX, self->projectionScaleY);
     // planes[i] gathers component i of the four side normals, for IsSphereInCameraView's test.
     f32* normal3 = (f32*)&self->frustum[3];
@@ -1395,9 +1395,9 @@ s32 PeekCameraStackValue(Camera* self)
 
 // Sets the target controller's three settings: the kept object bits, the distance factor and the
 // size override.
-void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceFactor, f32 sizeOverride)
+void SetCameraControllerSettings(Camera* self, PlacedObject* keptObject, f32 distanceFactor, f32 sizeOverride)
 {
-    self->targetController.keptObjectBits = keptObjectBits;
+    self->targetController.keptObject = keptObject;
     self->targetController.distanceFactor = distanceFactor;
     self->targetController.sizeOverride = sizeOverride;
 }

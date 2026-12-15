@@ -291,7 +291,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // when it is close enough.
     case TARGET_CAMERA_MODE_KEEP_IN_VIEW:
     case TARGET_CAMERA_MODE_AIM: {
-        PlacedObject* kept = (PlacedObject*)self->keptObject;
+        PlacedObject* kept = self->keptObject;
         s32 mustZoomOut = 0; // the object leaves the view at the present zoom
         f32 zoom;
         if (kept != NULL) {
@@ -455,7 +455,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         Mat3 basis;
         Vec4 dir;
         if (coll->lookFromKeptObject != 0) {
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->keptObject)->worldPos), Vu0::Vec::Of(pt)).q;
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(self->keptObject->worldPos), Vu0::Vec::Of(pt)).q;
         } else {
             Vec4 screen;
             Vec4 moved;

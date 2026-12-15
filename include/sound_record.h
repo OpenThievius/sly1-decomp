@@ -26,10 +26,8 @@ struct SoundRecord {
                               // (InitSoundParams)
         };
     };
-    union {
-        s32 soundWord;      // 0x1C: HandlePlacedObjectNotification
-        PlayingSound* sound; // 0x1C: SetPlacedObjectFrozen
-    };
+    PlayingSound* sound;    // 0x1C: the sound playing (StartSoundEffect; HandlePlacedObjectNotification,
+                            //       SetPlacedObjectFrozen)
     f32 startParam;         // 0x20
 };
 

@@ -243,9 +243,9 @@ struct KeyIdFromRecord : KeyId {
         if (!key) {
             isSet = 0;
         } else {
-            s32 unmaskedSecond = key->wordB ^ key->maskB;
+            s32 unmaskedSecond = key->maskedSecond ^ key->maskB;
             second = unmaskedSecond;
-            first = key->wordA ^ key->maskA;
+            first = key->maskedFirst ^ key->maskA;
             isSet = unmaskedSecond != 0;
         }
         return isSet;

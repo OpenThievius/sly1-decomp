@@ -130,7 +130,7 @@ u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
     if (table->record->kind == ANIM_RECORD_LAYERED) cellsPerEntry = 3;
     PaletteRecord* palette = table->cells[entry * cellsPerEntry + cell];
     u64 bits = image->texWord;
-    if (palette != NULL) bits |= palette->texWordBits;
+    if (palette != NULL) bits |= palette->texWord;
     return bits;
 }
 

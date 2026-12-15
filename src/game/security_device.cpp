@@ -120,7 +120,7 @@ void EnterSecurityDeviceState(SecurityDevice* self, s32 state)
 
 // Whether a security device reacts to an object: always when it accepts everything, otherwise
 // when the object is not excluded and matches one of the accepted ids or accepted classes.
-s32 IsObjectInAcceptLists(SecurityDevice* self, void* object)
+s32 IsObjectInAcceptLists(SecurityDevice* self, BaseObject* object)
 {
     if (self->acceptsAll != 0) {
         return 1;
@@ -129,12 +129,12 @@ s32 IsObjectInAcceptLists(SecurityDevice* self, void* object)
         return 0;
     }
     for (s32 i = 0; i < self->acceptedObjectIds.count; i++) {
-        if (MatchesObjectId((BaseObject*)object, self->acceptedObjectIds.items[i]) != 0) {
+        if (MatchesObjectId(object, self->acceptedObjectIds.items[i]) != 0) {
             return 1;
         }
     }
     for (s32 i = 0; i < self->acceptedClassIds.count; i++) {
-        if (IsObjectOfKind((BaseObject*)object, self->acceptedClassIds.items[i]) != 0) {
+        if (IsObjectOfKind(object, self->acceptedClassIds.items[i]) != 0) {
             return 1;
         }
     }
@@ -142,15 +142,15 @@ s32 IsObjectInAcceptLists(SecurityDevice* self, void* object)
 }
 
 // Whether an object matches one of the security device's excluded ids or excluded classes.
-s32 IsObjectExcluded(SecurityDevice* self, void* object)
+s32 IsObjectExcluded(SecurityDevice* self, BaseObject* object)
 {
     for (s32 i = 0; i < self->excludedObjectIds.count; i++) {
-        if (MatchesObjectId((BaseObject*)object, self->excludedObjectIds.items[i]) != 0) {
+        if (MatchesObjectId(object, self->excludedObjectIds.items[i]) != 0) {
             return 1;
         }
     }
     for (s32 i = 0; i < self->excludedClassIds.count; i++) {
-        if (IsObjectOfKind((BaseObject*)object, self->excludedClassIds.items[i]) != 0) {
+        if (IsObjectOfKind(object, self->excludedClassIds.items[i]) != 0) {
             return 1;
         }
     }
@@ -160,11 +160,11 @@ s32 IsObjectExcluded(SecurityDevice* self, void* object)
 // Whether an object is the only thing the security device accepts: exactly one accepted id, no
 // accepted classes, no accept-all, and the object matches it (a laser asks this of the player,
 // to trace its beams against him alone).
-s32 IsSoleAcceptedObject(SecurityDevice* self, void* object)
+s32 IsSoleAcceptedObject(SecurityDevice* self, BaseObject* object)
 {
     if (object == NULL) return 0;
     if (self->acceptsAll == 0 && self->acceptedObjectIds.count == 1 && self->acceptedClassIds.count == 0
-        && MatchesObjectId((BaseObject*)object, self->acceptedObjectIds.items[0]) != 0) {
+        && MatchesObjectId(object, self->acceptedObjectIds.items[0]) != 0) {
         return 1;
     }
     return 0;
@@ -318,7 +318,7 @@ void PostLoadLaser(Laser* self)
 
 // Class 0x31's start method, at start: takes each beam's path curve out of the children and gives
 // every beam but the first its own copies of the first beam's cut effects (created, loaded and
-// started like the originals). Then records whether the laser traces its beams against the
+// started like the first beam's). Then records whether the laser traces its beams against the
 // player alone and enters the initial state.
 void StartLaser(Laser* self)
 {
@@ -330,21 +330,21 @@ void StartLaser(Laser* self)
         curveObject->desc->removeFromParent(curveObject);
         if (i != 0) {
             for (s32 j = 0; j < first->cutEffectCount; j++) {
-                LaserCutEffect* original = first->cutEffects + j;
+                LaserCutEffect* source = first->cutEffects + j;
                 LaserCutEffect* copy = beam->cutEffects + j;
-                BaseObject* spawner = (BaseObject*)CreateObjectCopy(original->spawner, self->world, self);
+                BaseObject* spawner = (BaseObject*)CreateObjectCopy(source->spawner, self->world, self);
                 copy->spawner = spawner;
                 if (spawner->desc->postLoad != NULL) {
                     spawner->desc->postLoad(spawner);
                 }
                 spawner = copy->spawner;
                 spawner->desc->start(spawner);
-                copy->needsLockedBody = original->needsLockedBody;
+                copy->needsLockedBody = source->needsLockedBody;
             }
             beam->cutEffectCount = first->cutEffectCount;
         }
     }
-    self->watchesPlayerOnly = IsSoleAcceptedObject(self, (void*)g_player);
+    self->watchesPlayerOnly = IsSoleAcceptedObject(self, g_player);
     self->desc30()->enterState(self, self->initialState);
 }
 
@@ -556,7 +556,7 @@ s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
     if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
     }
-    if ((void*)collider == (void*)g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
+    if (collider == g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
         if ((GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) != 0) {
             return 0;
         }

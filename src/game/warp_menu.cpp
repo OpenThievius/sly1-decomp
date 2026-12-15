@@ -1041,8 +1041,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     }
 }
 
-// A color of the warp map, one byte per channel, passed to DrawColoredCircle. It stays apart
-// from gs_color.h's GsColor: with GsColor, DrawWarpMenu differs in US and PAL.
+// A color of the warp map, one byte per channel, passed to DrawColoredCircle.
 struct WarpColor {
     u8 r, g, b, a;
     WarpColor() {}

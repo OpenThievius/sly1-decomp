@@ -121,7 +121,7 @@ static inline FontGlyph* FindGlyphForChar(Font* self, s8 key)
 // The height in texels of the font's texture: TEX0's TH field (bits 30 to 33) is its log2.
 static inline s32 FontTextureHeight(Font* self)
 {
-    s32 log2Height = (s32)((self->texWordU >> 30) & 0xF);
+    s32 log2Height = (s32)((self->texWord >> 30) & 0xF);
     return 1 << log2Height;
 }
 
@@ -193,7 +193,7 @@ Font* FindFontByKeyChar(s32 keyChar)
 // Copies the font's sizes, scale and the scale stack to another font.
 void CopyFontMetrics(Font* src, Font* dst)
 {
-    dst->f00 = src->f00;
+    dst->headerTag = src->headerTag;
     dst->advance = src->advance;
     dst->height = src->height;
     dst->sx = src->sx;
@@ -619,7 +619,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
             }
             AddGifRegisterWrite(writer, GS_TEST_1, test);
             AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
-            AddGifRegisterWrite(writer, GS_TEX0_1, texWordU);
+            AddGifRegisterWrite(writer, GS_TEX0_1, texWord);
             AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
             AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
             AddGifRegisterWrite(writer, GS_PRIM, FONT_STRIP_PRIM);
@@ -725,7 +725,7 @@ void LoadFont(Font* font, BufferedStream* stream)
     s32 advance = header.advance;
     s32 height = header.height;
     f32 scale = header.scale;
-    font->f00 = b4;
+    font->headerTag = b4;
     font->sx = scale;
     font->glyphCount = glyphCount;
     font->height = height;
@@ -746,14 +746,14 @@ void UploadFontImages(Font* self, BumpAllocator* vram)
     InitGifPacket(&packet.a);
     address = AllocateBump(vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);
-    self->texWordU = self->imgA->texWord;
+    self->texWord = self->imgA->texWord;
     UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
     StartImageUpload(self->imgA, address, &packet.a);
     DetachPacketBufferCopy(&packet.a, &self->imageTagCount, NULL, &self->imageTagData, 7);
     if (self->imgB != NULL) {
         address = AllocateBump(vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
-        self->texWordU |= self->imgB->texWordBits;
+        self->texWord |= self->imgB->texWord;
         UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
         StartPaletteUpload(self->imgB, address, &packet.a);
         DetachPacketBufferCopy(&packet.a, &self->paletteTagCount, NULL, &self->paletteTagData, 7);

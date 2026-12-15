@@ -932,7 +932,7 @@ void StartPlacedObject(PlacedObject* self)
         }
         if (self->soundRecord != NULL) {
             SoundRecord* sound = self->soundRecord;
-            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->soundWord, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
         }
     }
     if (self->valueCount != 0) {
@@ -1972,8 +1972,8 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
         SoundRecord* sound = self->soundRecord;
         if (sound != NULL) {
             if (g_gameClock.time != 0.0f) {
-                if (sound->soundWord == 0) {
-                    StartSoundEffect(sound->soundId, (PlayingSound**)&sound->soundWord, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
+                if (sound->sound == NULL) {
+                    StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
                 }
             }
         }
@@ -3648,7 +3648,7 @@ void RestartSoundWithId(PlacedObject* self, s32 soundId)
     StopSoundRecord(self->soundRecord->sound, 0);
     self->soundRecord->soundId = soundId;
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, NULL);
+    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, NULL);
 }
 
 // Gives the sound's id, -1 when the object has no sound record.
@@ -3770,7 +3770,7 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, U64P* pair, f32 outer
     self->soundRecord->interval = *pair;
     StopSoundRecord(self->soundRecord->sound, 0);
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, (PlayingSound**)&record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, NULL);
+    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->intervalMin, NULL);
 }
 
 // Stops the object's sound if it has a sound record.

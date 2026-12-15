@@ -91,11 +91,8 @@ struct TargetCameraController : CameraController {
                             // stopped at deactivation (DeactivateTargetCameraController)
     PlayingSound* secondSound; // 0x4C: the second looping sound StartCameraSounds starts (effect 0x70), stopped with
                             // a 500 fade at deactivation (DeactivateTargetCameraController)
-    union {
-        s32 keptObjectBits; // 0x50: the same as an integer: cleared at set-up, set from a script's
-                            // value (SetCameraControllerSettings)
-        u8* keptObject;     // 0x50: an object kept in view, its position at +0x140 (UpdateTargetCameraController)
-    };
+    PlacedObject* keptObject; // 0x50: an object kept in view (UpdateTargetCameraController); cleared at
+                            // set-up, set by a script (SetCameraControllerSettings)
     f32 distanceFactor;     // 0x54: 0.5
     f32 sizeOverride;       // 0x58: -1.0
     BaseObject* anchorObject; // 0x5C: the object whose place GetCameraControllerTargetPoint reads, or 0

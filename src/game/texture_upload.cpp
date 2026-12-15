@@ -116,7 +116,7 @@ void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width,
 // at entry 0, loaded whenever the register is written.
 void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
 {
-    GsTex0* bits = (GsTex0*)&self->texWordBits;
+    GsTex0* bits = (GsTex0*)&self->texWord;
     bits->cbp = address;
     bits->psm = (self->colorCount <= 16) ? GS_PSMT4 : GS_PSMT8;
     bits->cpsm = GS_PSMCT32;

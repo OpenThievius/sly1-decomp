@@ -397,8 +397,7 @@ void UpdateColliderBounds(Collider* self)
     Vu0::Q(self->boundsCenter) = center.q;
     f32 radius = 0.0f;
     // Set by the first part that reaches past radius. A first part with no reach (at the center,
-    // with no radius) compares against it unset, reading whatever the register holds. A port sets it to 0
-    // (docs/PORTING.md).
+    // with no radius) compares against it unset. A port sets it to 0 (docs/PORTING.md).
     f32 radiusSquared;
     for (part = (Collider*)self->parts.head; part != NULL; part = (Collider*)part->partLink.next) {
         if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == NULL) {
@@ -1523,10 +1522,10 @@ void SetColliderCameraClass(Collider* self, u32 value) { self->colliderFlags = (
 // which TestCollidersIgnoreContact makes the collider ignore tree-locked bodies.
 void SetColliderIgnoresLocked(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_IGNORES_LOCKED) | ((u64)(value & 1) << COLLIDER_FLAG_IGNORES_LOCKED_BIT); }
 
-// Property load: stores the low bit of flag in COLLIDER_FLAG_BIT48, a bit no code reads.
+// Property load: stores the low bit of flag in COLLIDER_FLAG_LOADED_OPTION, which nothing reads.
 void SetColliderFlagBit48(Collider* self, s32 flag)
 {
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BIT48) | ((u64)(flag & 1) << COLLIDER_FLAG_BIT48_BIT);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LOADED_OPTION) | ((u64)(flag & 1) << COLLIDER_FLAG_LOADED_OPTION_BIT);
 }
 
 // Property setter and load: the surface kind each contact end of the collider reports

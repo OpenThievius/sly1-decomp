@@ -464,7 +464,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->desc02()->setSpin(self, &self->frozenAngularVelocity);
         SoundRecord* sound = self->soundRecord;
         if (sound != NULL) {
-            StartSoundEffect(sound->soundId, (PlayingSound**)&sound->sound, (BaseObject*)self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, (BaseObject*)self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->intervalMin, NULL);
         }
     }
 }

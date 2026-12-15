@@ -620,7 +620,7 @@ extern const ClassDescriptor<48> g_boneClass = { &g_placedObjectClass, CLASS_BON
     NULL, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, NULL, NULL,
 } };
-extern const ClassDescriptor<72> g_unnamedClass2B = { &g_colliderClass, CLASS_UNNAMED_2B, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550, {
+extern const ClassDescriptor<72> g_unnamedClass2B = { &g_colliderClass, CLASS_BOSS_BODY, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, NULL,
@@ -649,7 +649,7 @@ extern const ClassDescriptor<28> g_visibilityAreaTreeClass = { &g_objectClass, C
     NULL, (Fn_Table)ReparentObject, NULL, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, NULL,
 } };
-extern const ClassDescriptor<28> g_unnamedClass85 = { &g_objectClass, CLASS_UNNAMED_85, 0, 0x34, {
+extern const ClassDescriptor<28> g_unnamedClass85 = { &g_objectClass, CLASS_EMPTY_OBJECT, 0, 0x34, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)LoadObjectProperties, NULL,

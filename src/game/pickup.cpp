@@ -124,27 +124,11 @@ f32 g_pickupArriveScaleCurve[4] = { 0.699999988f, -0.400000006f, 0.0f, 0.0f };
 f32 g_awardedCharmStartVelocity[4] = { 0.0f, 800.0f, 1200.0f, 0.0f };
 f32 g_awardedCharmScreenPoint[4] = { -0.6f, 0.85f, 300.0f, 0.0f };
 Vec4 g_awardedCharmVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
-void* g_coinCollectEffectParams[28] = {
-    (void*)0xBF59999A, (void*)0x3F4CCCCD, (void*)0x42C80000, NULL,
-    (void*)0xBF800000, (void*)0xBF800000, NULL, NULL,
-    (void*)0xBF800000, (void*)0x40000000, NULL, NULL,
-    (void*)0x3F800000, (void*)0x40400000, NULL, NULL,
-    NULL, NULL, (void*)0x3F800000, NULL,
-    (void*)0x3F800000, (void*)0xBF4CCCCD, NULL, NULL,
-    (void*)CollectCoin, NULL, NULL, NULL
-};
+CollectFlightParams g_coinCollectEffectParams = { { -0.85f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectCoin };
 f32 g_scatterStagger = 0.05f;
 f32 g_scatterSpeedRange[2] = { 75.0f, 1e+02f };
 f32 g_scatterLiftRange[4] = { 1e+03f, 1.3e+03f, 0.0f, 0.0f };
-void* g_extraLifeCollectEffectParams[28] = {
-    (void*)0xBD4CCCCD, (void*)0x3F4CCCCD, (void*)0x42C80000, NULL,
-    (void*)0xBF800000, (void*)0xBF800000, NULL, NULL,
-    (void*)0xBF800000, (void*)0x40000000, NULL, NULL,
-    (void*)0x3F800000, (void*)0x40400000, NULL, NULL,
-    NULL, NULL, (void*)0x3F800000, NULL,
-    (void*)0x3F800000, (void*)0xBF4CCCCD, NULL, NULL,
-    (void*)(void (*)(void))CollectExtraLife, NULL, NULL, NULL
-};
+CollectFlightParams g_extraLifeCollectEffectParams = { { -0.05f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectExtraLife };
 f32 g_nitroProbeOffset[4] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_nitroPushScale = 0.75f;
 f32 g_nitroSoundPitch = -1.0f;
@@ -584,7 +568,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     ComputeObjectMotionInFrame(data->pickupReachObject, NULL, &data->pickupReachObject->worldPos, &reachVelocity, NULL, NULL, NULL);
                     ComputeObjectMotionInFrame(self, NULL, pos, &ownVelocity, NULL, NULL, NULL);
                     u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-                    u128 fallback = *(const u128*)&g_zeroVector;
+                    u128 fallback = Vu0::Q(g_zeroVector);
                     u128 rel = Vu0::Sub(Vu0::Q(ownVelocity), Vu0::Q(reachVelocity));
                     u128 dir = Vu0::NormalizeOrMoved(offset, fallback);
                     if (-50.0f < Vu0::ToFloat(Vu0::Dot(rel, dir))) {
@@ -1043,7 +1027,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
         case PICKUP_STATE_COLLECTED:
             Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
             if (effect != NULL) {
-                effect->params = (const CollectFlightParams*)g_coinCollectEffectParams;
+                effect->params = &g_coinCollectEffectParams;
                 effect->source = self;
                 effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
                 effect->object = self;
@@ -1416,7 +1400,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
         Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
         if (effect != NULL) {
             effect->source = self;
-            effect->params = (const CollectFlightParams*)g_extraLifeCollectEffectParams;
+            effect->params = &g_extraLifeCollectEffectParams;
             effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
             effect->object = self;
             effect->rotation[0] = self->worldRot.r[0];
