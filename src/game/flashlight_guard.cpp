@@ -98,7 +98,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     PopBackMemoryMark();
     // An aim pose source turns the beam.
     if (self->beam != NULL) {
-        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, (const AttachmentMethods*)&g_aimSwitchPoseSourceMethods);
+        self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, &g_aimSwitchPoseSourceMethods);
         self->beamAim->rotationMode = 2;
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;

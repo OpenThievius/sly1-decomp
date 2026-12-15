@@ -18,15 +18,6 @@ struct StripExtra {
     s32 streamData[4];      // 0x24: per extra stream, its unpacked vertex data (ReserveVifUnpack)
 };
 
-typedef void (*AnimatorStepFn)(void* self, f32 f);
-struct AnimatorStep {
-    AnimatorStepFn* vtbl;
-    u8 pad4[0x8];
-    Oscillator* oscillator;
-    u8 pad10[0x70];
-    AnimatorStep* nextStep;
-};
-
 struct ParentFrame { Mat3 rot; Vec4 pos; };
 
 #endif

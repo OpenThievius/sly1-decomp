@@ -10,7 +10,7 @@
 #include "collider.h"
 
 struct ContactlessCollider : Collider {
-    u8 pad550[0x570 - 0x550];
+    u8 reserved[0x20];      // 0x550: no reader
 };
 
 typedef char check_ContactlessCollider[sizeof(ContactlessCollider) == 0x570 ? 1 : -1];

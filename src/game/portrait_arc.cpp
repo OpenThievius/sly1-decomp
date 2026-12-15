@@ -62,27 +62,11 @@
 // The arc's box: 160 wide, twice the radius high.
 #define ARC_BOX_HEIGHT (2 * ARC_RADIUS)
 
-// A view of the vertices that starts one vertex before the first (0x254): through it, the fields
-// of the vertex i are at 0x2C more (x at 0x2C, y at 0x34, the colors at 0x3C and 0x40, the
-// brightness at 0x44 and 0x48, the rates from 0x4C), and the previous vertex's next place is at
-// 0x04 and 0x0C.
-struct ArcPointStep {
-    u8 pad0[4];
-    f32 previousNextX;
-    u8 pad1[4];
-    f32 previousNextY;
-    u8 pad2[0x2C - 0x10];
-    f32 x;
-    u8 pad3[4];
-    f32 y;
-    u8 pad4[4];
-    u32 colorA;     // PortraitArcPoint::colorA; never read
-    u32 colorB;
-    f32 level;
-    f32 target;
-    f32 rateA;
-    f32 rateB;
-    f32 rateC;
+// Two neighboring points of the arc: InitArcPoints walks the points as pairs, setting each point and
+// the previous one's next place.
+struct ArcPointPair {
+    PortraitArcPoint previous;
+    PortraitArcPoint point;
 };
 
 // The draw group of the arc's packets.
@@ -119,29 +103,29 @@ void InitArcPoints(PortraitArc* self, s32 kind)
     s32 i = 0;
     u32 darkColor = 0x30000000;
     s32 leftArc = SCREEN_ELEMENT_LEFT_ARC;
-    ArcPointStep* view;
-    for (view = (ArcPointStep*)(self->pts - 1); i < ARC_POINT_COUNT; i++) {
+    ArcPointPair* pair;
+    for (pair = (ArcPointPair*)(self->pts - 1); i < ARC_POINT_COUNT; i++) {
         f32 t = (f32)i * step;
         f32 y = t + t - 1.0f;
-        view->y = y;
-        view->x = sign * Fpu::Sqrt(1.0f - y * y);
-        view->colorA = view->colorB = (i & 1) ? darkColor : 0x30808080;
-        view->level = view->target = 0.0f;
+        pair->point.y = y;
+        pair->point.x = sign * Fpu::Sqrt(1.0f - y * y);
+        pair->point.colorA = pair->point.colorB = (i & 1) ? darkColor : 0x30808080;
+        pair->point.level = pair->point.target = 0.0f;
         if (self->index == leftArc) {
-            view->rateA = RandomFloatInRange(0.6f, 0.8f);
-            view->rateB = RandomFloatInRange(0.4f, 0.6f);
-            view->rateC = RandomFloatInRange(0.05f, 0.2f);
+            pair->point.rateA = RandomFloatInRange(0.6f, 0.8f);
+            pair->point.rateB = RandomFloatInRange(0.4f, 0.6f);
+            pair->point.rateC = RandomFloatInRange(0.05f, 0.2f);
         } else {
-            view->rateA = RandomFloatInRange(0.3f, 0.4f);
-            view->rateB = RandomFloatInRange(0.2f, 0.3f);
-            view->rateC = RandomFloatInRange(0.1f, 0.4f);
+            pair->point.rateA = RandomFloatInRange(0.3f, 0.4f);
+            pair->point.rateB = RandomFloatInRange(0.2f, 0.3f);
+            pair->point.rateC = RandomFloatInRange(0.1f, 0.4f);
         }
         if (i != 0) {
-            view->previousNextY = view->y;
-            view->previousNextX = view->x;
+            pair->previous.nextY = pair->point.y;
+            pair->previous.nextX = pair->point.x;
         }
         // On to the next point
-        view = (ArcPointStep*)((u8*)view + sizeof(PortraitArcPoint));
+        pair = (ArcPointPair*)&pair->point;
     }
     // The last point leads to the bottom of the circle
     self->pts[ARC_POINT_COUNT - 1].nextY = 1.0f;

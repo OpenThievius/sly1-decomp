@@ -376,12 +376,12 @@ void SetTurningColliderRotation(TurningCollider* self, Mat3* rot)
 // probeIndex and probeVertex.
 void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s32 mode)
 {
-    Mat4 world;
+    Mat4A world;
     Vec4 depth;
     s32 lowest = -1;
     s32 i = 0;
     CopyColliderMeshesInFrame(self, other, mode);
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)&world);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &world);
     f32 lowZ = F32_MAX;
     for (; i < self->mesh.vertCount; i++) {
         Vec4* vert = self->mesh.verts + i;
@@ -408,14 +408,14 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
     ApplyTurningColliderDrive(self);
 }
 
-// Turns the collider toward its heading matrix at the current frame's step (turnGain), then, when
+// Turns the collider toward its heading matrix at the current frame's step (turnRamp), then, when
 // it has a target shape, adds the acceleration its center has when it turns about the pivot (the
 // ground contact point, or the probe vertex) instead of about itself: with r the arm from the
 // pivot to the center, the tangential part alpha x r and the centripetal part w x (w x r), each
 // limited by the linear anchor. So a turning body swings about its foot.
 void ApplyTurningColliderDrive(TurningCollider* self)
 {
-    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
     if (self->targetShape == NULL) {
         return;
     }
@@ -764,7 +764,7 @@ void TurnColliderTowardHeading(TurningCollider* self)
 {
     Vec4 spin = self->angularVelocity;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnGain, &spin.z);
+    ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnRamp, &spin.z);
     self->desc02()->setSpin(self, &spin);
 }
 
@@ -774,21 +774,21 @@ void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 
 {
     f32 turn;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    f32 angle = ApproachAngleWithRamp(facing, self->heading, limit, &self->turnGain, &turn);
+    f32 angle = ApproachAngleWithRamp(facing, self->heading, limit, &self->turnRamp, &turn);
     BuildAxisAngleMatrix(&g_unitZVector, angle, (Mat3*)matrix);
     Vec4 turnRate;
     Vu0::Q(turnRate) = Vu0::FromFloatAt(turn);
     Vu0::Q(*out) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Q(turnRate));
 }
 
-// Resets the turn ramp (turnGain, turnEndSpeed, turnRampTime) from its defaults and scales it by
+// Resets the turn ramp (turnRamp) from its defaults and scales it by
 // scale (the ramp time by 1/sqrt(scale)).
 void ScaleTurningColliderRamp(TurningCollider* self, f32 scale)
 {
-    *(RampProfileHead*)&self->turnGain = g_turningColliderTurnRampDefaults;
-    self->turnGain *= scale;
-    self->turnEndSpeed *= scale;
-    self->turnRampTime *= 1.0f / Fpu::Sqrt(scale);
+    self->turnRamp = g_turningColliderTurnRampDefaults;
+    self->turnRamp.maxSpeed *= scale;
+    self->turnRamp.endSpeed *= scale;
+    self->turnRamp.rampTime *= 1.0f / Fpu::Sqrt(scale);
 }
 
 // Sets the gravity scale (at least 0.1), multiplying the collider's gravity vector by the change

@@ -7,6 +7,8 @@
 #include "common.h"
 #include <remote_call_client.h>
 
+struct CommandChannel;
+struct CommandPacket;
 struct DiscReadMode;
 struct ReadHeadTail;
 
@@ -15,11 +17,11 @@ extern "C" {
 #endif
 void WakeDiscWaiter(s32 id, u16 time, s32 sema);
 void WaitDiscTicks(u16 ticks);
-void EndDiscCommand(s32* code);
+void EndDiscCommand(volatile s32* code);
 void CopyDiscReadTail(struct ReadHeadTail* reply);
 void CreateDiscSemaphores(void);
 void DeleteDiscSemaphores(void);
-void RunDiscCallback(void);
+void RunDiscCallback(struct CommandPacket* packet, struct CommandChannel* channel);
 s32 InstallDiscCallbackHandler(void);
 s32 BeginDiscNCommand(s32 command);
 s32 GetDiscDriveState(void);

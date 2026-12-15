@@ -148,59 +148,60 @@ struct IconSysHeader {
     s32 magic;
     u8 magicTerminator;     // 0x004: the 0 after the magic "PS2D", copied with it from g_iconSysMagic
     s16 titleBreakOffset;
-    u8 pad08[4];
+    u8 reserved[4];
     s32 backgroundAlpha;
     s32 backgroundColor0Red;
     s32 backgroundColor0Green;
     s32 backgroundColor0Blue;
-    u8 pad1C[4];
+    u8 backgroundColor0Unused[4];
     s32 backgroundColor1Red;
     s32 backgroundColor1Green;
     s32 backgroundColor1Blue;
-    u8 pad2C[4];
+    u8 backgroundColor1Unused[4];
     s32 backgroundColor2Red;
     s32 backgroundColor2Green;
     s32 backgroundColor2Blue;
-    u8 pad3C[4];
+    u8 backgroundColor2Unused[4];
     s32 backgroundColor3Red;
     s32 backgroundColor3Green;
     s32 backgroundColor3Blue;
-    u8 pad4C[4];
+    u8 backgroundColor3Unused[4];
     s32 lightDir1X;
     f32 lightDir1Y;
     f32 lightDir1Z;
-    u8 pad5C[4];
+    u8 lightDir1Unused[4];
     f32 lightDir2X;
     f32 lightDir2Y;
     f32 lightDir2Z;
-    u8 pad6C[4];
+    u8 lightDir2Unused[4];
     f32 lightDir3X;
     f32 lightDir3Y;
     f32 lightDir3Z;
-    u8 pad7C[4];
+    u8 lightDir3Unused[4];
     f32 lightColor1Red;
     f32 lightColor1Green;
     f32 lightColor1Blue;
-    u8 pad8C[4];
+    u8 lightColor1Unused[4];
     f32 lightColor2Red;
     s32 lightColor2Green;
     f32 lightColor2Blue;
-    u8 pad9C[4];
+    u8 lightColor2Unused[4];
     f32 lightColor3Red;
     f32 lightColor3Green;
     f32 lightColor3Blue;
-    u8 padAC[4];
+    u8 lightColor3Unused[4];
     f32 ambientRed;
     f32 ambientGreen;
     f32 ambientBlue;
-    u8 padBC[4];
+    u8 ambientUnused[4];
     u16 title[0x22];        // 0x0C0: the title in character codes (ConvertStringToCharCodes)
     IconFileName listIconName;
-    u8 pad10C[0x144 - 0x10C];
+    u8 listIconNameRest[0x38]; // 0x10C: the rest of the 64-byte file name field
     IconFileName copyIconName;
-    u8 pad14C[0x184 - 0x14C];
+    u8 copyIconNameRest[0x38];
     IconFileName deleteIconName;
-    u8 pad18C[0x3C4 - 0x18C];
+    u8 deleteIconNameRest[0x38];
+    u8 reserved2[0x200];
 };
 
 typedef char check_IconSysHeader[sizeof(IconSysHeader) == 0x3C4 ? 1 : -1];
@@ -208,14 +209,14 @@ typedef char check_IconSysHeader[sizeof(IconSysHeader) == 0x3C4 ? 1 : -1];
 // A directory entry as the card returns it (0x40 bytes): two times, the size, the attributes
 // and the name at 0x20 (ListMemoryCardDirectory reads 0x480 bytes of them).
 struct CardDirEntry {
-    u8 pad0[1];
+    u8 createdReserved;
     u8 createdSecond;
     u8 createdMinute;
     u8 createdHour;
     u8 createdDay;
     u8 createdMonth;
     u16 createdYear;
-    u8 pad3[1];
+    u8 modifiedReserved;
     u8 modifiedSecond;
     u8 modifiedMinute;
     u8 modifiedHour;
@@ -224,7 +225,7 @@ struct CardDirEntry {
     u16 modifiedYear;
     s32 size;
     u16 attributes;
-    u8 pad2[0x20 - 0x16];
+    u8 reserved[0x20 - 0x16];
     u8 name[0x10];          // 0x20
 };
 
@@ -959,8 +960,9 @@ s32 WriteMemoryCardSaveHeader(void* owner, const char* dir, const char* title)
     IconSysHeader header;
     CardFileName headerPath;
     FillMemory(&header, 0, sizeof(header));
-    header.magic = ((IconSysMagic*)&g_iconSysMagic)->magic;
-    header.magicTerminator = ((IconSysMagic*)&g_iconSysMagic)->terminator;
+    const IconSysMagic* magic = &g_iconSysMagic;
+    header.magic = magic->magic;
+    header.magicTerminator = magic->terminator;
     header.titleBreakOffset = 0x20;
     // A blue background: bright at the top corners, dark at the bottom ones
     header.backgroundAlpha = 0x60;

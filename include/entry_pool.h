@@ -42,7 +42,7 @@ struct EntryPool {
     PoolEntryHeader* liveHead; // 0x10: the first live entry (MarkPoolLiveEnd, ClearPoolLiveStates, ReleaseDeadPoolEntries)
     PoolEntryHeader* liveMark; // 0x14: the end mark of the live list: MarkPoolLiveEnd sets it to the head, ReleaseDeadPoolEntries sweeps after it
     PoolRemoveFn removeCallback; // 0x18: set by InitScriptValuePools; ReleaseDeadPoolEntries calls it on removal
-    s32 pad1C;              // 0x1C
+    s32 reserved;           // 0x1C: no reader
 
     EntryPool() { removeCallback = NULL; }
     ~EntryPool() {}

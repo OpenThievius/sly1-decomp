@@ -19,12 +19,10 @@ struct CameraShot : PlacedObject {
     s32 id;                 // 0x2D0: the id of the object to look at, -1 for none
     BaseObject* lookPoint;  // 0x2D4: the object found when it is of class 0x7E (a point); the camera looks at its position
     PlacedObject* lookObject; // 0x2D8: the object found when its descriptor has flag 0x1 (placed); the camera looks at it first
-    u8 pad2DC[0x2E0 - 0x2DC];
     Vec4 anchor;            // 0x2E0: in this object's frame, where the look vector toward lookObject or lookPoint starts
     Vec4 forwardHint;       // 0x2F0: the look direction (in this object's frame) when nothing was found
     Vec4 upHint;            // 0x300: the up hint that goes with forwardHint
     s32 cameraPushed;       // 0x310: nonzero while it holds the camera (PushObjectCameraController, RemoveObjectCameraController)
-    u8 pad314[0x320 - 0x314];
 };
 
 typedef char check_CameraShot[sizeof(CameraShot) == 0x320 ? 1 : -1];

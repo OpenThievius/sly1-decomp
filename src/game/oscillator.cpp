@@ -158,7 +158,7 @@ void RefreshOscillatorFrames(Oscillator* self)
     for (OscPart* part = self->partList; part != NULL; part = part->next) {
         PlacedObject* obj = part->obj;
         ModelPart* mesh = part->mesh;
-        Mat4R toPart;
+        Mat4A toPart;
         TimePolynomial ramp;
         ValueRange rampClamp;
         u128 pivotInPart;
@@ -168,7 +168,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             InitIdentityMatrix((Mat4*)&toPart);
             pivotInPart = Vu0::Q(g_zeroVector);
         } else {
-            toPart = *(Mat4R*)part->frame;
+            toPart = part->frame;
             rampClamp.lo = Lesser(part->endWeight, part->startWeight);
             rampClamp.hi = Greater(part->endWeight, part->startWeight);
             ramp.y = (part->endWeight - part->startWeight) / (part->endDistance - part->startDistance);
@@ -194,7 +194,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             InvertMatrix4x4(&toPart, &fromPart);
             pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]), Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
             if (mesh->matrix != NULL) {
-                *(Mat4A*)&toPart = MultiplyMatrices(*(Mat4A*)part->frame, *mesh->matrix);
+                toPart = MultiplyMatrices(part->frame, *mesh->matrix);
             }
         }
         for (s32 i = 0; i < mesh->nstrips; i++) {
@@ -806,7 +806,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     }
     // Set the player down and take out what the point names.
     player->desc02()->setRotation(player, &rot);
-    PlaceColliderClearOfContacts(player, &pos, (Vec4*)&g_unitZVector);
+    PlaceColliderClearOfContacts(player, &pos, &g_unitZVector);
     player->desc02()->setVelocity(player, &self->arrivalVelocity);
     player->desc02()->setSpin(player, &g_zeroVector);
     ActivateSwitchedCollider(player);
@@ -1296,11 +1296,8 @@ void InitHazardZone(HazardZone* self)
 
 // UpdateHazardZone's frame, a hit request and, over it, the scratch of the pit's tests.
 struct HazardZoneHit {
-    u8 pad00[0x30];
-    u8 span[0x50];          // 0x30: a ColliderSpan's first 0x50 bytes (CollectTreeNodeSpans)
-    s32 spanEntryFace;      // 0x80: the span's entry face, 0 when the edge starts inside
-    s32 spanExitFace;       // 0x84: the span's exit face, 0 when the edge ends inside
-    u8 pad88[0x18];
+    MeshHitEntry meshHit;   // 0x00: the hit CollectMeshHits finds
+    ColliderSpan span;      // 0x30: the span CollectTreeNodeSpans finds along an edge
 };
 
 // Per-frame update of the hazard zone: hits the player (the switched collider in play) with its
@@ -1347,20 +1344,20 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
             return;
         }
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
+            if (CollectMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL, &self->meshCopy, 1, &hit.meshHit) > 0) {
                 return;
             }
         } else {
             for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
                 MeshEdge* edge = player->meshCopy.edges + i;
                 Quad16* verts = (Quad16*)player->meshCopy.verts;
-                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], NULL, 1, (ColliderSpan*)hit.span) == 0) {
+                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], NULL, 1, &hit.span) == 0) {
                     return;
                 }
-                if (hit.spanEntryFace != 0) {
+                if (hit.span.entryFace != NULL) {
                     return;
                 }
-                if (hit.spanExitFace != 0) {
+                if (hit.span.exitFace != NULL) {
                     return;
                 }
             }
@@ -1450,7 +1447,7 @@ void ReturnPlayerToTrackedNode(HazardReturnPoints* record, Player* player)
         player->desc02()->setPosition(player, &landing);
         player->desc02()->setVelocity(player, &g_zeroVector);
         player->desc02()->setSpin(player, &g_zeroVector);
-        BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, player->heading, &rotation);
+        BuildAxisAngleMatrix(&g_unitZVector, player->heading, &rotation);
         player->desc02()->setRotation(player, &rotation);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {

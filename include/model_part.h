@@ -14,6 +14,7 @@
 struct StripMesh;           // strip_mesh.h
 struct StripUnpack;         // placed_model_parts.h
 struct StripExtra;          // model_build.h
+struct Oscillator;          // oscillator.h
 struct PortraitArc;         // screen_element.h
 struct ModelPart;
 
@@ -35,7 +36,7 @@ struct ModelLink {
     PlacedObject* owner;    // 0x00
     ModelPart* part;        // 0x04
     s32 id;                 // 0x08: the id of the oscillator StartAttachments attaches to the object
-    u8 pad0C[4];            // 0x0C: OscPart::owner, the oscillator once attached
+    Oscillator* oscillator; // 0x0C: OscPart::owner, the oscillator once attached
     s32 extraCount;         // 0x10: the entries of each strip's StripExtra tables the builders fill
     s32 secondStream;       // 0x14: nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
     s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
