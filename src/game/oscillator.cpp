@@ -1401,8 +1401,8 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     FreePooledContactChain((World*)self->world, contacts);
 }
 
-// Sets up a hazard's return-point record: its owner, a knockback hit kind and f08 = 150.
-void InitTrackedNodes(HazardReturnPoints* record, ContactHazard* owner) { record->owner = owner; record->hitKind = HIT_KIND_KNOCKBACK; record->f08 = 150.0f; }
+// Sets up a hazard's return-point record: its owner, a knockback hit kind and 150 in its unused property.
+void InitTrackedNodes(HazardReturnPoints* record, ContactHazard* owner) { record->owner = owner; record->hitKind = HIT_KIND_KNOCKBACK; record->unusedProperty = 150.0f; }
 
 // Fills the hazard's return points when it starts: its owner's children that are points or path
 // curves, then the objects its ids name (AddTrackedNode takes those of the accepted classes).

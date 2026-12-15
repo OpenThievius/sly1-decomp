@@ -19,7 +19,7 @@ typedef struct LibraryState {
     s32 error;                          // 0x000: the error number
     LibraryStream* streams[3];          // 0x004: streamRecords' three records
     u32 pad010[9];                      // 0x010
-    const char* f34;                    // 0x034: the string "C"; no code of the game reads it
+    const char* currentLocale;          // 0x034: the locale's name, "C"; no code of the game reads it
     u32 pad038[8];                      // 0x038
     u32 randomSeed;                     // 0x058: SeedRandom's, 1 at first
     u32 pad05C[0x5E];                   // 0x05C

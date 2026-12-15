@@ -1165,7 +1165,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
             Vec4 dir;
             Vu0::Q(dir) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-1.0f));
             SetRangeRecordDirection(self->rangeRecord, &dir);
-            StoreRangeRecordVector(self->rangeRecord, (Quad16*)&self->worldRot.r[1]);
+            StoreRangeRecordVector(self->rangeRecord, &self->worldRot.r[1]);
         }
     }
     for (BaseObject* child = (BaseObject*)self->children.head; child != NULL; child = child->next) {
@@ -2888,7 +2888,7 @@ void SetRangeRecordInnerAndOuter(PlacedObject* self, f32 degrees)
 // Stores the range record's vector (made if needed).
 void SetRangeRecordVector(PlacedObject* self, void* vector)
 {
-    StoreRangeRecordVector((RangeRecord*)EnsureRangeRecord(self), (Quad16*)vector);
+    StoreRangeRecordVector((RangeRecord*)EnsureRangeRecord(self), (Vec4*)vector);
 }
 
 // Stores the id of the range record's texture object (made if needed).

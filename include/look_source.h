@@ -49,7 +49,7 @@ struct LookSource {
     f32 drag;               // 0xC0: the velocity's change per second as a share of it (VelocityStep::drag)
     f32 swirlRate;          // 0xC4: the turn of the velocity about swirlAxis, radians a second (VelocityStep)
     u8 padC8[0xD0 - 0xC8];
-    Quad16 swirlAxis;       // 0xD0: made unit length (the z axis when too short) by FillVelocityStep
+    Vec4 swirlAxis;         // 0xD0: made unit length (the z axis when too short) by FillVelocityStep
     s32 swirlMode;          // 0xE0: 1 takes the axis in swirlFrame's axes (VelocityStep::swirlMode)
     u8 padE4[0xF4 - 0xE4];
     f32 life;               // 0xF4: how long each spawn lives (SpawnPlacement::life): the curves run over it

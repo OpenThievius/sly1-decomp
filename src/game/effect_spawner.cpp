@@ -104,22 +104,83 @@ struct LinkSourceObject : BaseObject {
 struct ScaledDrawFrame { Quad16 scale[4]; ScaledTransform transform; Quad16 product[4]; };
 
 // The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
-struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
-
-// The color UpdateScreenFlash blends, word-aligned, and its request: DeferredRequest's layout
-// with that color at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
-struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
-struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
+struct ScreenFillPacket { u8 buf[0x2C0]; FillColor color; };
 
 // The spawn record (EffectSpawnerRecord, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
-// an effect's spawn block (EffectSpawnData) and a table of thirteen quadwords, each copied whole
+// an effect's spawn block (EffectSpawnData) and the particles' and effects' defaults, each copied whole
 // from a function-local static or global default, which the record's own fields do not give.
 struct SpawnVectors {
     Quad16 q[9];
 };
-struct SpawnTable {
-    Quad16 q[13];
+struct __attribute__((aligned(16))) SpawnTable {
+    s32 effectMode;                 // 0x00: the record's 0x120
+    u8 pad04[0x10 - 0x04];
+    s32 motionMode;                 // 0x10
+    s32 textureKey;                 // 0x14
+    u8 pad18[0x20 - 0x18];
+    f32 sizeCurve[4];               // 0x20
+    f32 frameCurve[4];              // 0x30
+    f32 colorWeightCurve[4];        // 0x40
+    s32 framesOverLife;             // 0x50
+    f32 frameCycleTime;             // 0x54
+    s32 randomFirstFrame;           // 0x58
+    s32 colorCount;                 // 0x5C
+    u8* colors;                     // 0x60
+    s32 pairedColors;               // 0x64
+    s32 memberId;                   // 0x68
+    RecordMember* member;           // 0x6C
+    s32 spriteKind;                 // 0x70
+    f32 stretchScale;               // 0x74
+    s32 fixedTurnDirection;         // 0x78
+    ParticleRange turnRateRange;    // 0x7C
+    s32 randomAngle;                // 0x84
+    u8 pad88[0x90 - 0x88];
+    s32 effectKind;                 // 0x90
+    s32 trailKind;                  // 0x94
+    u8 pad98[0xA0 - 0x98];
+    f32 effectSizeCurve[3];         // 0xA0
+    u8 padAC[0xB0 - 0xAC];
+    ParticleRange effectScaleRange; // 0xB0
+    BaseObject* found[3];           // 0xB8
+    s32 ownerExclusive;             // 0xC4
+    f32 boundsMargin;               // 0xC8
+    u8 padCC[0xD0 - 0xCC];
 };
+typedef char check_SpawnTable[sizeof(SpawnTable) == 0xD0 ? 1 : -1];
+
+// The sounds SpawnSurfaceContactEffects picks from, followed by two particle looks laid out as a
+// spawn record from 0x130 to 0x1B8 (motionMode to trailKind): the larger particles and the smaller.
+struct SurfaceContactLook {
+    s32 motionMode;                 // 0x00
+    s32 textureKey;                 // 0x04
+    u8 pad08[0x10 - 0x08];
+    f32 sizeCurve[4];               // 0x10
+    f32 frameCurve[4];              // 0x20
+    f32 colorWeightCurve[4];        // 0x30
+    s32 framesOverLife;             // 0x40
+    f32 frameCycleTime;             // 0x44
+    s32 randomFirstFrame;           // 0x48
+    s32 colorCount;                 // 0x4C
+    u8* colors;                     // 0x50
+    s32 pairedColors;               // 0x54
+    s32 memberId;                   // 0x58
+    RecordMember* member;           // 0x5C
+    s32 spriteKind;                 // 0x60
+    f32 stretchScale;               // 0x64
+    s32 fixedTurnDirection;         // 0x68
+    ParticleRange turnRateRange;    // 0x6C
+    s32 randomAngle;                // 0x74
+    u8 pad78[0x80 - 0x78];
+    s32 effectKind;                 // 0x80
+    s32 trailKind;                  // 0x84
+};
+struct SurfaceContactSounds {
+    s32 ids[4];                     // 0x00
+    SurfaceContactLook largeLook;   // 0x10
+    u8 pad98[0xA0 - 0x98];
+    SurfaceContactLook smallLook;   // 0xA0
+};
+typedef char check_SurfaceContactSounds[sizeof(SurfaceContactSounds) == 0x128 ? 1 : -1];
 struct SpawnRecordParts {
     s32 uses;               // 0x00: EffectSpawnerRecord::uses
     SpawnVectors vectors;   // 0x10
@@ -192,7 +253,7 @@ typedef char check_SpawnArraysRecord[sizeof(SpawnArraysRecord) == 0x110 ? 1 : -1
 
 extern u8 g_classDescriptorTable[];
 extern SpawnTable g_spawnRecordDefaults;
-extern s32 g_surfaceContactSounds[74];
+extern SurfaceContactSounds g_surfaceContactSounds;
 extern f32 g_spawnScaleRatioRange[2];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -452,19 +513,19 @@ void StartEffectSpawner(EffectSpawner* self)
     // volume (by its cross-section when it has no target count).
     EffectSpawnerRecord* rec = self->rec;
     if (rec->kind == SPAWN_SHAPE_BOX) {
-        f32* box = rec->box;
+        Vec4* box = rec->box;
         if (self->targetId != -1) {
-            f32 dx = __builtin_fabsf(box[4] - box[0]);
-            f32 dy = __builtin_fabsf(box[5] - box[1]);
-            f32 dz = __builtin_fabsf(box[6] - box[2]);
+            f32 dx = __builtin_fabsf(box[1].x - box[0].x);
+            f32 dy = __builtin_fabsf(box[1].y - box[0].y);
+            f32 dz = __builtin_fabsf(box[1].z - box[0].z);
             f32 largest = dy < dx ? (dz >? dx) : (dz >? dy);
             self->margin = largest * 0.5f;
         }
         if (self->scaleByVolume != 0) {
             if (self->targetCount != 0.0f)
-                self->rateScale = (box[4] - box[0]) * (box[5] - box[1]) * (box[6] - box[2]) * 1e-6f;
+                self->rateScale = (box[1].x - box[0].x) * (box[1].y - box[0].y) * (box[1].z - box[0].z) * 1e-6f;
             else
-                self->rateScale = (box[5] - box[1]) * (box[6] - box[2]) * 1e-4f;
+                self->rateScale = (box[1].y - box[0].y) * (box[1].z - box[0].z) * 1e-4f;
         }
     }
     // Spawners with a shared id feed one spawner made for that id, a copy of the first one's
@@ -944,7 +1005,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             if (sound != NULL) {
                 sound->baseVolume = volume;
             } else {
-                StartSoundEffect(g_surfaceContactSounds[RandomIntInRange(0, 3)], &collider->playingSound, (BaseObject*)collider, NULL, 10.0f, 1.0f, volume,
+                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, 3)], &collider->playingSound, (BaseObject*)collider, NULL, 10.0f, 1.0f, volume,
                                  0.0f, 0.0f, NULL, NULL);
             }
         }
@@ -1687,7 +1748,7 @@ void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner)
 void FillVelocityStep(VelocityStep* step, LookSource* src)
 {
     step->drag = src->drag;
-    *(Quad16*)&step->ax = *(Quad16*)&src->acceleration;
+    step->acceleration = src->acceleration;
     step->swirlRate = src->swirlRate;
     Vu0::Q(step->swirlAxis) = Vu0::NormalizeOr(Vu0::Q(src->swirlAxis), Vu0::Q(g_unitZVector));
     step->swirlMode = src->swirlMode;
@@ -1704,18 +1765,18 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, f32* out)
     Mat4A place = g_identityMatrix4.m;
     Mat4A turn;
     place.m[2][2] = place.m[1][1] = place.m[0][0] = step->drag;
-    place.m[3][0] = step->ax;
-    place.m[3][1] = step->ay;
-    place.m[3][2] = step->az;
+    place.m[3][0] = step->acceleration.x;
+    place.m[3][1] = step->acceleration.y;
+    place.m[3][2] = step->acceleration.z;
     turn = g_identityMatrix4.m;
     if (step->swirlRate != 0.0f) {
-        Quad16 axis;
+        Vec4 axis;
         if (step->swirlMode == 1 && step->swirlFrame != NULL) {
-            TransformDirectionBetweenFrames((PlacedObject*)step->swirlFrame, NULL, (Vec4*)&step->swirlAxis, (Vec4*)&axis);
+            TransformDirectionBetweenFrames((PlacedObject*)step->swirlFrame, NULL, &step->swirlAxis, &axis);
         } else {
             axis = step->swirlAxis;
         }
-        BuildAxisAngleMatrix((const Vec4*)&axis, step->swirlRate * dt, (Mat3*)&turn);
+        BuildAxisAngleMatrix(&axis, step->swirlRate * dt, (Mat3*)&turn);
     }
     Mat4A term;
     Mat4A scaled;
@@ -2144,7 +2205,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
             break;
         case SPAWN_SHAPE_BOX:
             Vu0::Q(half) = Vu0::FromFloat(0.5f);
-            Vu0::Q(soundPos) = Vu0::MulXSum(Vu0::Q(*(Vec4*)&rec.box[0]), Vu0::Q(half), Vu0::Q(*(Vec4*)&rec.box[4]), Vu0::Q(half));
+            Vu0::Q(soundPos) = Vu0::MulXSum(Vu0::Q(rec.box[0]), Vu0::Q(half), Vu0::Q(rec.box[1]), Vu0::Q(half));
             break;
         case SPAWN_SHAPE_CURVE:
             soundPos = rec.keyCurve->points[0];
@@ -2448,8 +2509,8 @@ void RemoveObjectNodeFromWorld(WorldObjectNode* node)
 void DrawScreenFill(DeferredRequest* request)
 {
     ScreenFillPacket packet;
-    packet.value = *(s32*)&request->col;
-    FillScreenColor(packet.buf, (Rgba4*)&packet.value, 0);
+    packet.color = request->col;
+    FillScreenColor(packet.buf, &packet.color.rgba, 0);
     PacketWriter* writer = &g_vifPacketWriter;
     BeginDmaTag(writer);
     WriteVifDirect(writer, sizeof(packet.buf) / 16, &packet, 0);  // in quadwords
@@ -2466,7 +2527,7 @@ void UpdateScreenFlash(ScreenFlash* self)
     s32 binocucomState = g_binocucomScreen.state;
     if (binocucomState == 1) return;
     if (binocucomState == 2) return;
-    FadeColor blended;
+    FillColor blended;
     Rgba4 from;
     Rgba4 to;
 
@@ -2496,16 +2557,16 @@ void UpdateScreenFlash(ScreenFlash* self)
     // the fade's mode picks.
     f32 blend = elapsed / span;
     for (s32 i = 0; i < 4; i++)
-        blended.c[i] = (s32)((1.0f - blend) * (&from.r)[i] + blend * (&to.r)[i]);
-    FadeEffectRequest request;
-    request.f = -1.0f;
-    request.fn = (void*)DrawScreenFill;
+        (&blended.rgba.r)[i] = (s32)((1.0f - blend) * (&from.r)[i] + blend * (&to.r)[i]);
+    DeferredRequest request;
+    request.depth = -1.0f;
+    request.callback = DrawScreenFill;
     request.col = blended;
     switch (self->mode) {
-    case 0: request.mode = 1; break;
-    case 1: request.mode = 0x10; break;
+    case 0: request.group = 1; break;
+    case 1: request.group = 0x10; break;
     }
-    QueueDeferredRequest((DeferredRequest*)&request);
+    QueueDeferredRequest(&request);
 }
 
 // Starts the fade if it is not running: stamps the game time and appends it to the world's list of
@@ -2898,21 +2959,24 @@ s32 IsPointInsideObjectFaces(FlashlightBeam* self, void* point)
     return IsPointInsideFaceTree(self->links, &localPoint);
 }
 
-// The file's globals. The spawn record's table is copied whole by InitSpawnRecord.
-SpawnTable g_spawnRecordDefaults = { {
-    { { 0, 0, 0, 0 } },
-    { { 0, 45, 0, 0 } },
-    { { 0x41C80000, 0, 0, 0 } },
-    { { 0, 0, 0, 0 } },
-    { { 0, 0x3F800000, 0, 0 } },
-    { { 1, 0, 0, 0 } },
-    { { 0, 0, 0xFFFFFFFF, 0 } },
-    { { 0, 0x3F800000, 0, 0 } },
-    { { 0, 0, 0, 0 } },
-    { { 0xFFFFFFFF, 0xFFFFFFFF, 0, 0 } },
-    { { 0x3F800000, 0, 0, 0 } },
-    { { 0x3F800000, 0x3F800000, 0, 0 } },
-    { { 0, 0, 0, 0 } },
-} };
-s32 g_surfaceContactSounds[74] = { 82, 83, 84, 85, 0, 46, 0, 0, 0x41F00000, 0, 0, 0, 0, 0, 0, 0, 0, 0x3F800000, 0, 0, 1, 0, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0, 0x3F800000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0x41A00000, 0, 0, 0, 0, 0, 0, 0, 0, 0x3F800000, 0, 0, 1, 0, 0, 0, 0, 0, 0xFFFFFFFF, 0, 0, 0x3F800000, 0, 0, 0, 0, 0, 0, 0, 0 };
+// The file's globals. InitSpawnRecord copies the spawn record defaults whole.
+SpawnTable g_spawnRecordDefaults = {
+    0, { 0 },
+    0, 45, { 0 },
+    { 25.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
+    1, 0.0f, 0, 0,
+    NULL, 0, -1, NULL,
+    0, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 },
+    -1, -1, { 0 },
+    { 1.0f, 0.0f, 0.0f }, { 0 },
+    { 1.0f, 1.0f }, { NULL, NULL, NULL }, 0, 0.0f, { 0 },
+};
+SurfaceContactSounds g_surfaceContactSounds = {
+    { 82, 83, 84, 85 },
+    { 0, 46, { 0 }, { 30.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
+      1, 0.0f, 0, 0, NULL, 0, -1, NULL, 0, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 }, 0, 0 },
+    { 0 },
+    { 0, 50, { 0 }, { 20.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
+      1, 0.0f, 0, 0, NULL, 0, -1, NULL, 0, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 }, 0, 0 },
+};
 f32 g_spawnScaleRatioRange[2] = { 0.5f, 2.0f };

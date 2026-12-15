@@ -56,8 +56,7 @@ struct BlendSourceEntry {
 };
 
 // Samples the chain of objects from o up to top (not included) at time t and scale: the n
-// positions, rotations, velocities and spins, each output optional (placed_object.cpp). The
-// floats come after self: SampleScriptAnimation's argument moves need that order.
+// positions, rotations, velocities and spins, each output optional (placed_object.cpp).
 struct PlacedObject;
 struct Vec4;
 struct Mat3;
@@ -103,7 +102,7 @@ struct AimBlendGrid : BaseObject {
     s32 loadedNodeCount;    // 0xD4: nodeCount as loaded (LoadAimBlendGrid); never read
     AimPlaneNode* nodes;    // 0xD8
     AimPlaneEdge* leaves;   // 0xDC
-    f32 fE0;                // 0xE0: the stream's last float (LoadAimBlendGrid); never read
+    f32 trailingValue;      // 0xE0: the stream's last float (LoadAimBlendGrid); never read
     GridBlendSlot slots[24]; // 0xE4
     BlendAnimation* blendAnimation; // 0x3E4
     u8 pad3E8[0x3F0 - 0x3E8];

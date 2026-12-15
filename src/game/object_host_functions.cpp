@@ -2252,20 +2252,20 @@ ScriptValue AddScriptPathFollowerEntry(PathFollower* obj, s32 count, ScriptValue
     return result;
 }
 
-// Script call: reads an item, two floats and two integers and appends them as an active marker of
-// the path follower (AddPathFollowerActiveEntry, at most 16).
+// Script call: reads a zone object, its grip and top speed and its two emitters and appends them as an
+// active marker of the path follower (AddPathFollowerActiveEntry, at most 16).
 ScriptValue AddScriptPathFollowerActiveEntry(PathFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds5 kinds;
     void* item;
-    f32 firstValue;
-    f32 secondValue;
-    s32 firstWord;
-    s32 secondWord;
+    f32 grip;
+    f32 maxSpeed;
+    s32 firstEmitter;
+    s32 secondEmitter;
     kinds = g_addScriptPathFollowerActiveEntryArgKinds.kinds;
-    result = StoreScriptArgumentsVa(5, args, &kinds, &item, &firstValue, &secondValue, &firstWord, &secondWord);
-    AddPathFollowerActiveEntry(obj, item, firstValue, secondValue, firstWord, secondWord);
+    result = StoreScriptArgumentsVa(5, args, &kinds, &item, &grip, &maxSpeed, &firstEmitter, &secondEmitter);
+    AddPathFollowerActiveEntry(obj, item, grip, maxSpeed, firstEmitter, secondEmitter);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3046,7 +3046,7 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetLiquidVolumeTrackedNodes; p++;
     p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetLiquidVolumeTrackedNodes; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptLiquidVolumeTrackedNodes; p->putter = 0; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LiquidVolume, trackedNodes.f08); p->putter = offsetof(LiquidVolume, trackedNodes.f08); p->offset = offsetof(LiquidVolume, trackedNodes.f08); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LiquidVolume, trackedNodes.unusedProperty); p->putter = offsetof(LiquidVolume, trackedNodes.unusedProperty); p->offset = offsetof(LiquidVolume, trackedNodes.unusedProperty); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LiquidVolume, trackedNodes.dropsPlayer); p->putter = offsetof(LiquidVolume, trackedNodes.dropsPlayer); p->offset = offsetof(LiquidVolume, trackedNodes.dropsPlayer); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LiquidVolume, splashSoundEnabled); p->putter = offsetof(LiquidVolume, splashSoundEnabled); p->offset = offsetof(LiquidVolume, splashSoundEnabled); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(LiquidVolume, splashBurstEnabled); p->putter = offsetof(LiquidVolume, splashBurstEnabled); p->offset = offsetof(LiquidVolume, splashBurstEnabled); p++;
@@ -3468,7 +3468,7 @@ void FillObjectPropertyTable()
     p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)AddTrackedNode; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
     p->type = ARG_OBJECT | CLASS_OBJECT; p->flags = PROP_SET_FUNCTION | PROP_IN_TARGET; p->putter = (sptr)RemoveTrackedNode; p->target = (PropertyTarget)GetHazardReturnPoints; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptTrackedNodes; p->putter = 0; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.f08); p->putter = offsetof(ContactHazard, rec.f08); p->offset = offsetof(ContactHazard, rec.f08); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.unusedProperty); p->putter = offsetof(ContactHazard, rec.unusedProperty); p->offset = offsetof(ContactHazard, rec.unusedProperty); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ContactHazard, rec.dropsPlayer); p->putter = offsetof(ContactHazard, rec.dropsPlayer); p->offset = offsetof(ContactHazard, rec.dropsPlayer); p++;
     p->type = ARG_WORD | 0x1F; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, attackMask); p->putter = offsetof(AimSpot, attackMask); p->offset = offsetof(AimSpot, attackMask); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(AimSpot, radius); p->putter = offsetof(AimSpot, radius); p->offset = offsetof(AimSpot, radius); p++;

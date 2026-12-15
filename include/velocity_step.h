@@ -9,17 +9,17 @@
 
 #include "common.h"
 #include "shapes.h"
+#include "placed_object.h"  // Vec4
 
 struct BaseObject;      // base_object.h
 
 struct VelocityStep {
     f32 drag;           // 0x00: the velocity's change per second, as a share of it (negative slows it)
     u8 pad4[0xC];
-    f32 ax, ay, az;     // 0x10: the acceleration, added per second
-    u8 pad1C[4];
+    Vec4 acceleration;  // 0x10: added per second
     f32 swirlRate;      // 0x20: the turn of the velocity about swirlAxis, in radians a second
     u8 pad24[0xC];
-    Quad16 swirlAxis;   // 0x30: unit length
+    Vec4 swirlAxis;     // 0x30: unit length
     s32 swirlMode;      // 0x40: 1 takes swirlAxis in swirlFrame's axes
     BaseObject* swirlFrame; // 0x44: the object the axis is given in (LookSource::swirlFrame, the spawn record's
                         // target; FillVelocityStep); BuildVelocityStepMatrix turns the axis by its frame

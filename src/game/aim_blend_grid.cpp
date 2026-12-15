@@ -98,7 +98,7 @@ void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream)
             leaf->frontCell = self->cells + (front << 4);
         }
     }
-    self->fE0 = ReadBufferedFloat(in);
+    self->trailingValue = ReadBufferedFloat(in);
     ReadPropertyRecords(self, stream);
 }
 

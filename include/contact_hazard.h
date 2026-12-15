@@ -30,7 +30,7 @@ struct HazardReturnPoints {
     ContactHazard* owner;  // 0x00: the object it is in
     u32 hitKind;            // 0x04: the kind of hit it deals (HitKind: knockback at set-up, a pit or
                             // water in some owners): the player's immunity test, InitHitRequest
-    f32 f08;                // 0x08: 150.0 at set-up; a level and script property no code reads
+    f32 unusedProperty;     // 0x08: 150.0 at set-up; a level and script property no code reads
     s32 dropsPlayer;        // 0x0C: a bool property (levels, scripts): nonzero, the hit's callback
                             // (ReturnPlayerToTrackedNode) sets the player down at the chosen node and he
                             // falls; zero, it tosses him there

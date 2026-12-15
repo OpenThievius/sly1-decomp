@@ -25,16 +25,8 @@
 #include "functions/warp_menu.h"
 #include "screen_to_gs.h"
 
-// A FadeRequest (screen_fade.h) as SetFadeSkipRequest and StartFadeSkip copy it: its first 16 bytes
-// as one unaligned quadword, then its last word.
-struct FadeRequestBlock {
-    QuadP pair;
-    s32 mid;
-};
-
 #ifdef VERSION_EU
-// The element stack read as packed, as PAL writes its resume state: a word store at any alignment
-// (swl/swr) from the stack's address.
+// The element stack as PAL's screen fade sets its resume state through it.
 struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; };
 #endif
 
@@ -175,18 +167,11 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
     }
 }
 
-// Stores a fade request and its style as the screen fade's skip request (the request is copied as
-// its first 16 bytes and its flags word).
+// Stores a fade request and its style as the screen fade's skip request.
 void SetFadeSkipRequest(ScreenFade* dst, FadeRequest* request, s32 style)
 {
-    FadeRequestBlock* src = (FadeRequestBlock*)request;
-    s32 flags = src->mid;
-    u64 firstHalf = src->pair.lo;
-    u64 secondHalf = src->pair.hi;
-    ((QuadP*)&dst->skipRequest)->lo = firstHalf;
-    ((QuadP*)&dst->skipRequest)->hi = secondHalf;
+    dst->skipRequest = *request;
     dst->skipStyle = style;
-    dst->skipRequest.flags = flags;
 }
 
 // While the player has no control (the pad select flag is held) and a skip request is stored,
@@ -196,7 +181,7 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
 {
     if (IsPadSelectFlagHeld(g_currentWorld) != 0 && self->skipRequest.kind != FADE_REQUEST_KIND_NONE && (pad->pressed & PAD_BUTTON_START) != 0) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
-        *(FadeRequestBlock*)&self->active = *(FadeRequestBlock*)&self->skipRequest;
+        self->active = self->skipRequest;
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
         IdentityKey* levelKey = request->key;
@@ -266,7 +251,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             goto loading;
         }
 #ifdef VERSION_EU
-        // PAL also makes the fade the stack's resume state, with a word store at any alignment
+        // PAL also makes the fade the stack's resume state.
         ((ElementStackP*)&g_elementStack)->resumeState = ELEMENT_STACK_SCREEN_FADE;
 #endif
         SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);

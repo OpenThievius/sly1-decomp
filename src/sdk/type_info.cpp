@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's type information: type_info's destructor and comparison, the three routines
-// the compiler calls to fill in a class's type information, and the three casts that find a base
-// inside an object; the compiler writes out here (`#pragma implementation`) the inline members of
-// include/typeinfo.h, the classes' vtables and their type information.
+// that fill in a class's type information, and the three casts that find a base inside an object.
+// This file also holds (`#pragma implementation`) the inline members of include/typeinfo.h, the
+// classes' vtables and their type information.
 #include "common.h"
 #include "placement.h"
 #include "new.h"
@@ -24,7 +24,7 @@ bool type_info::operator==(const type_info& other) const
 }
 
 // Builds, at `at`, the type information of a class with several bases (or a non-public one);
-// the compiler's type-information function of each such class calls it on first use.
+// each such class's type-information function calls it on first use.
 extern "C" void __rtti_class(void* at, const char* name, const __class_type_info::Base* bases, size_t count)
 {
     new (at) __class_type_info(name, bases, count);

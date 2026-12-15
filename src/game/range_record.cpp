@@ -277,9 +277,9 @@ void ScaleRangeRecordByAngle(RangeRecord* self, f32 angle)
 }
 
 // Stores the up hint of the record's basis and invalidates the packet.
-void StoreRangeRecordVector(RangeRecord* self, Quad16* src)
+void StoreRangeRecordVector(RangeRecord* self, const Vec4* upHint)
 {
-    *(Quad16*)&self->upHint = *src;
+    self->upHint = *upHint;
     InvalidateRangeRecordPacket(self);
 }
 

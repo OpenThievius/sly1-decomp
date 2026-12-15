@@ -53,8 +53,7 @@ enum FadeRequestKind {
 };
 
 // A level load the fade carries out: StartScreenFade copies one into the record from its
-// callers' stacks; StartFadeSkip copies the skip request over the active one as 0x14 bytes
-// (FadeRequestBlock: two unaligned doublewords and a word).
+// callers' stacks; StartFadeSkip copies the skip request over the active one.
 struct FadeRequest {
     s32 kind;               // 0x00: FadeRequestKind
     union {
