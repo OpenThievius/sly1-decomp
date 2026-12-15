@@ -136,20 +136,12 @@ struct CardReply {
     u8 reserved[0x34];
 };
 
-// The kernel and library calls the client makes, and its own wait, called before its definition.
-extern "C" s32 NewSemaphore(SemaphoreParams* r);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 TrySemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
 #include "functions/command_channel.h"
 #include "functions/memory_card_client.h"
 #include "functions/strncpy.h"
-extern "C" void SyncDataCache(s32 a);
-extern "C" s32 GetCurrentThreadId(void);
-extern "C" void ScheduleAlarm(s32 id, void (*cb)(s32 id, u16 time, s32 thread), s32 ctx);
-extern "C" void SleepCurrentThread(void);
+#include "kernel_calls.h"
 
 // The library's identification string, 16 characters without a terminator.
 char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };

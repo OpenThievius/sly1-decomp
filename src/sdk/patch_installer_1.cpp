@@ -9,6 +9,7 @@
 // table.
 #include "common.h"
 #include "syscall_patch_slot.h"
+#include "kernel_calls.h"
 
 // Where the patch's code goes in the kernel's memory, and its small second piece.
 #define KERNEL_PATCH_CODE_ADDRESS 0x80076000
@@ -21,7 +22,6 @@
 
 extern "C" void SetSystemCallHandlerFirstPatch(s32 number, s32 handler);
 extern "C" void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
-extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 FindPatchedHandlerFirstPatch(s32 key);
 
 // Copies bytes / 4 words from src to dst and returns 0; the first patch installer installs it as

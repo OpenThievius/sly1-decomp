@@ -56,6 +56,7 @@
 #include "functions/memory_copy.h"
 #include "functions/memory_set.h"
 #include "math_constants.h"
+#include "kernel_calls.h"
 
 // The modes of a collider's anchors (linearAnchorMode, angularAnchorMode; ConstrainVectorByAnchor):
 // how a motion vector is limited against the anchor's axis.
@@ -74,10 +75,6 @@ struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 
 // What the update pass calls through the mover (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
 typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
-
-// The box UpdateColliderBounds starts from (global_tables.cpp): every coordinate at the largest
-// float for its minimum, at the lowest for its maximum.
-extern "C" void SyncDataCache(s32 a);
 
 // The file's globals.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };

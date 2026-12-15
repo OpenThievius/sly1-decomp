@@ -130,10 +130,7 @@ typedef struct PadMaskRequest {
 #include "functions/memory_set.h"
 #include "functions/pad.h"
 #include "functions/remote_call.h"
-s32 GetIopDmaStatus(s32 id);
-s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
-s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
+#include "kernel_calls.h"
 
 char g_padLibraryVersion[16] = "PsIIlibpad  2410";
 s32 g_padLibraryInitialized = 0;

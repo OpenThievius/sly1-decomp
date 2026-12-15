@@ -22,6 +22,8 @@
 #include "double_bits.h"
 #include "char_class.h"
 #include "recursive_lock.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 // InitOutputBuffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
 #define OUTPUT_BUFFER_NO_FILE -1
@@ -84,7 +86,6 @@ static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
 }
 
 u8 g_renderThreadStack[0x20000] __attribute__((aligned(16)));
-extern u8 g_globalPointer[];
 
 // A character as the formatter and the string functions read it: PAL reads it as an unsigned byte.
 #ifdef VERSION_EU
@@ -96,13 +97,6 @@ typedef s8 FormatChar;
 s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va);
 s32 ParseSignedDecimal(FormatChar* text, s32* out);
 s32 GetConversionRadix(FormatChar conv);
-extern "C" void SetThreadPriority(s32 thread, s32 priority);
-extern "C" s32 MakeThread(ThreadParams* params);
-
-extern "C" s32 NewSemaphore(void* self);
-extern "C" s32 PostSemaphore(s32 sema);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 GetCurrentThreadId(void);
 
 // The file's globals.
 u8 g_hexDigits[0x18] = "0123456789abcdef";

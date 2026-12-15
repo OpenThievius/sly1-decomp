@@ -16,6 +16,7 @@
 #include "functions/request_thread.h"
 #include "functions/remote_call.h"
 #include "ee_registers.h"
+#include "kernel_calls.h"
 
 // The commands of the remote calls on the command channel.
 #define REMOTE_CMD_EE_READY 0x80000002      // this side's remote calls are up (also the IOP register that says so)
@@ -153,18 +154,6 @@ struct ServerRequestPacket {
     s32 wantsReply;
     ServiceRecord* serverRecord;
 };
-
-// The kernel's system calls.
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" s32 FreeSemaphore(s32 sema);
-extern "C" void PostSemaphoreFromInterrupt(s32 sema);
-extern "C" s32 AwaitSemaphore(s32 sema);
-
-// The IOP's registers, and this file's handlers, which InitRemoteCalls installs.
-extern "C" s32 ReadIopRegister(u32 reg);
-extern "C" u32 WriteIopRegister(u32 reg, u32 value);
 
 s32 g_remoteCallsReady = 0;
 

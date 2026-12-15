@@ -157,20 +157,14 @@ struct FileCommandCall {
     void* arg;              // 0x04
 };
 
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" s32 FreeSemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
-extern "C" void PostSemaphoreFromInterrupt(s32 sema);
-extern "C" s32 AwaitSemaphore(s32 sema);
 #include "functions/remote_call.h"
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
 #include "functions/command_channel.h"
 #include "functions/iop_file_client.h"
 #include "functions/memory_compare.h"
 #include "functions/memory_copy.h"
 #include "functions/memory_set.h"
 #include "functions/system_calls.h"
+#include "kernel_calls.h"
 
 // A semaphore for one request's reply: it starts taken, and the reply handler posts it.
 static inline s32 NewReplySemaphore(void)

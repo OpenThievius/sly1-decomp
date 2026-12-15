@@ -16,6 +16,8 @@
 #include "ee_registers.h"
 #include "iop_dma_transfer.h"
 #include "command_channel.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 // A command number's top bit: set for the channel's own system commands (their slot number in the
 // low bits), clear for the user commands the remote-call layer installs.
@@ -81,22 +83,6 @@ struct HeapBaseRecord { s32 word; void* heapBase; };
 
 // A quadword, moved with lq and sq.
 typedef unsigned int Quadword __attribute__((mode(TI)));
-
-extern u8 g_heapBase[];
-
-extern "C" void ExitProgramSyscall(s32 status);
-extern "C" void CallDebugService(s32 req, void* arg);
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-extern "C" void SyncDataCache(s32 a);
-extern "C" void ArmIopDmaChain(void);
-extern "C" s32 ArmIopDmaChainFromInterrupt(void);
-extern "C" s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
-extern "C" s32 RemoveDmaHandler(s32 cause, s32 id);
-extern "C" s32 ReadIopRegister(u32 reg);
-extern "C" u32 WriteIopRegister(u32 reg, u32 value);
-extern "C" s32 StartIopDmaFromInterrupt(IopDmaTransfer* transfers, s32 n);
-extern "C" s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
 
 static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
 static s32 g_commandChannelReady[2] = { 0, 0 };

@@ -36,7 +36,7 @@ typedef struct SystemConfig {
 
 #include "functions/iop_file_client.h"
 #include "functions/text_format.h"
-void ReadSystemConfig(SystemConfig* out);
+#include "kernel_calls.h"
 
 /* The library's identification string. */
 char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";

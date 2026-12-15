@@ -20,8 +20,7 @@
 #include "functions/math_helpers.h"
 #include "functions/memory_copy.h"
 #include "math_constants.h"
-
-extern "C" void SyncDataCache(s32 a);
+#include "kernel_calls.h"
 
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;

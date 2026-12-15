@@ -47,14 +47,11 @@
 #include "functions/tangent.h"
 #include "functions/value.h"
 #include "math_constants.h"
+#include "vu_programs.h"
 
 // Two consecutive floats of a light FitUnitRampBetweenPair reads as the points where a ramp
 // is full and where it reaches zero (innerRatioX and innerRatioXEnd, ..., rangeMin and rangeMax).
 struct LinePoints { f32 fullAt; f32 zeroAt; };
-
-extern u8 g_coneProgramMode0[];
-extern u8 g_coneProgramMode1[];
-extern u8 g_coneProgramMode23[];
 
 // The light's constants (RefreshLightShape; its kinds and shapes: light.h).
 #define LIGHT_EPSILON 0.0001f           // below this an angle, level or length counts as zero

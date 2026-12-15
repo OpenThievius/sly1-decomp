@@ -7,15 +7,13 @@
 #include "common.h"
 #include "asm_functions.h"
 #include "ee_registers.h"
+#include "kernel_calls.h"
 
 // One quadword of the IPU's input, written as two doublewords and read whole.
 union IpuQuadword {
     struct { u64 lo; u64 hi; } half;
     u128 whole;
 } __attribute__((aligned(16)));
-
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
 
 // The library's identification string, 16 characters without a terminator.
 char g_ipuLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'i', 'p', 'u', ' ', ' ', '2', '4', '0', '0' };

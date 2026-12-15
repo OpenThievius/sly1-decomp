@@ -133,4 +133,8 @@ enum PadSelectFlag {
     PAD_SELECT_NONE_MASK = PAD_SELECT_ENTRY_QUEUE | PAD_SELECT_LEVEL_LOAD, // no reader sees the pad
 };
 
+// The pad record's connection mode (g_padRecord.connectionMode) read as a variable of its own, a
+// name the linker script gives (link/aliases.ld): InitPromptElement reads it so.
+extern s32 g_padConnectionMode;
+
 #endif

@@ -41,6 +41,9 @@
 #include "gs_display.h"
 #include "gs_double_buffer.h"
 #include "shared_buffers.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
+#include "vu_programs.h"
 
 // The link offsets of the three release lists' items: released objects, detached records and
 // deferred range records.
@@ -53,14 +56,6 @@
 
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
-
-extern u8 g_groupMicroprogram[];
-extern u8 g_groupMicroprogramEnd[];
-extern u8 g_codeChecksumSize[];
-
-extern "C" s32 PostSemaphore(s32 sema);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 
 // A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position), as
 // CaptureStaticLighting reads it through a LightCaptureRecord.

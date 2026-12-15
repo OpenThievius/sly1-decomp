@@ -84,14 +84,6 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 reserved0[4]
 // (group_main.vsm: A_Ambient clears it, A_Mode1 sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
 struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 reserved1[6]; };
 
-extern u8 g_flushBatchProgram[];
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitBatchFinishProgram[];
-extern u8 g_litBatchProgram[];
-extern u8 g_litBatchSecondProgram[];
-extern u8 g_litBatchThirdProgram[];
-extern u8 g_litBatchFinishProgram[];
-
 #include "functions/pause_menu.h"
 #include "functions/camera.h"
 #include "functions/camera_zone.h"
@@ -105,6 +97,7 @@ extern u8 g_litBatchFinishProgram[];
 #include "functions/pad_input.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element_set.h"
+#include "vu_programs.h"
 
 // An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampHelper is the float one.
 static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)

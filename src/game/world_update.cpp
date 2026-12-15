@@ -28,14 +28,12 @@
 #include "functions/object_list.h"
 #include "functions/pad_input.h"
 #include "functions/world_update.h"
+#include "link_symbols.h"
 
 // The memory check's place, what is left of it and its sum.
 u32* g_memoryChecksumCursor;
 s32 g_memoryChecksumRemaining;
 u32 g_memoryChecksumValue;
-
-// Other files' data.
-extern u8 g_memoryChecksumLength[];
 
 // The background memory checksum (StepMemoryChecksum): each pass starts one word past 0x100000,
 // where the executable is loaded, and takes this many words a frame.

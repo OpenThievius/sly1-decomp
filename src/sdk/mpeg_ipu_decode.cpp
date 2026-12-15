@@ -18,6 +18,7 @@
 #include "functions/text_format.h"
 #include "functions/mpeg_ipu_decode.h"
 #include "functions/multiply.h"
+#include "kernel_calls.h"
 
 // The start codes (after the prefix 0x000001) the decoder looks for.
 enum MpegStartCode {
@@ -71,12 +72,6 @@ struct ColorOutputTransfer {
 // What is left of the color conversion's input to send (ContinueColorConversionInput): its
 // quadwords and where it continues.
 struct PendingInput { u32 size; u32 addr; };
-
-// Other files' functions.
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-extern "C" s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
-extern "C" s32 RemoveDmaHandler(s32 channel, s32 id);
 
 // Sets or clears the MPEG-1 mode bit of the IPU's control register, as the sequence header says.
 void SetIpuMpeg1Mode(u32 value)

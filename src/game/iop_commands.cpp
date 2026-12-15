@@ -8,6 +8,7 @@
 #include "functions/text_format.h"
 #include "functions/cdvd.h"
 #include "functions/iop_commands.h"
+#include "kernel_calls.h"
 
 // Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
@@ -117,9 +118,6 @@ extern IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS];
 // tells whether a call is still in progress and CallRemoteService makes one.
 RemoteCallClient g_iopCommandRpc;
 RemoteCallClient g_iopBankLoadRpc;
-
-// The kernel's and the disc library's calls.
-extern "C" void SyncDataCache(s32 mode);
 
 extern const char g_rpcBindErrorFormat[40] = "error: sceSifBindRpc in %s, at line %d\n";
 extern const char g_sndSourceName[16] = "989snd.c";

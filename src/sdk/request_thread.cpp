@@ -13,6 +13,8 @@
 #include "semaphore_params.h"
 #include "thread_params.h"
 #include "functions/formatted_output.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 // What a request asks for.
 enum ThreadRequestKind {
@@ -32,20 +34,6 @@ struct RequestRing { u32 head; u32 tail; RequestEntry entries[REQUEST_RING_SIZE]
 // StartRequestThread's stack: the thread's parameters (include/thread_params.h) and the
 // semaphore's after them.
 struct StartFrame { ThreadParams ctx; SemaphoreParams init; };
-
-extern u8 g_globalPointer[];
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" void RotateReadyThreads(s32 operand);
-extern "C" void WakeThread(s32 thread);
-extern "C" void PauseThread(s32 thread);
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" s32 MakeThread(ThreadParams* params);
-extern "C" s32 FreeSemaphore(s32 sema);
-extern "C" s32 GetCurrentThreadId(void);
-extern "C" void SetThreadPriority(s32 thread, s32 priority);
-extern "C" s32 WakeThreadFromInterrupt(s32 tid);
-extern "C" s32 PostSemaphoreFromInterrupt(s32 sema);
 
 static u8 g_requestThreadStack[0x400];
 static s32 g_requestSemaphore;

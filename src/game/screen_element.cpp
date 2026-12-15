@@ -120,11 +120,6 @@ static inline void LerpRgba4(Rgba4* out, Rgba4* a, Rgba4* b, f32 t)
     *out = r;
 }
 
-// The pad record's connection mode and the memory card's newest slot (MemoryCard::newestSlot) as
-// variables of their own, names the linker script gives (link/aliases.ld): InitPromptElement reads them
-// so. The title prompt offers Resume Game while that slot's image has time played.
-extern s32 g_padConnectionMode;
-extern CardSlot* g_memoryCardNewestSlot;
 // The vertical scale of the clone InitPromptElement makes of its font (g_promptFontScaleX is the
 // horizontal one); the label runs on over a word nothing reads.
 extern GlyphCycleTable g_savingIconGlyphs;

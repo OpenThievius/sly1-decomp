@@ -108,4 +108,9 @@ struct MemoryCard {
 
 typedef char check_MemoryCard[sizeof(MemoryCard) == 0x4F50 ? 1 : -1];
 
+// The memory card's newest slot (g_memoryCard.newestSlot) read as a variable of its own, a name
+// the linker script gives (link/aliases.ld): InitPromptElement reads it so, offering Resume Game
+// while that slot's image has time played.
+extern CardSlot* g_memoryCardNewestSlot;
+
 #endif

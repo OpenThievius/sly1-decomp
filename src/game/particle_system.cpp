@@ -100,10 +100,6 @@ enum ParticleVuAddress {
     PARTICLE_VU_POINTS = 0x34,            // the points
 };
 
-extern u8 g_plainParticleProgram[];
-extern u8 g_stretchedParticleProgram[];
-extern u8 g_spinningParticleProgram[];
-
 #include "functions/camera.h"
 #include "functions/dma.h"
 #include "functions/game_clock.h"
@@ -111,6 +107,7 @@ extern u8 g_spinningParticleProgram[];
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"
 #include "functions/world.h"
+#include "vu_programs.h"
 
 // The file's globals: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket.
 s32 g_alphaStatePacket1 = 0;

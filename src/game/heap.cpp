@@ -21,11 +21,11 @@
 #include "functions/heap.h"
 #include "functions/text_format.h"
 #include "functions/memory_set.h"
+#include "link_symbols.h"
 
 // A 16-byte value, copied as one unit.
 typedef u64 Quadword __attribute__((mode(TI)));
 
-extern u8 g_heapBaseRoundUp[];
 u8* g_heapBottom;
 u8* g_permanentCursor;
 u8* g_frontResetMark;

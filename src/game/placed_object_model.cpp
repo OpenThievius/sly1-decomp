@@ -64,33 +64,6 @@ static inline void FixMovedPointer(s32* p, u32 size, u8* start, u8* to)
     }
 }
 
-// The VU1 microprograms the packet builders name, the mesh queue's count and the light count.
-extern u8 g_flushBatchProgram[];
-extern u8 g_stripMeshMode1Program[];
-extern u8 g_outlineMode0Program[];
-extern u8 g_outlineMode1Program[];
-extern u8 g_outlineMorphProgram[];
-extern u8 g_outlineEdgeProgram[];
-extern u8 g_outlineEndProgram[];
-extern u8 g_unlitBatchProgram[];
-extern u8 g_unlitBatchFinishProgram[];
-extern u8 g_unlitKind4BatchProgram[];
-extern u8 g_unlitKind4BatchFinishProgram[];
-extern u8 g_unlitExtraStreamSecondProgram[];
-extern u8 g_litBatchProgram[];
-extern u8 g_litBatchSecondProgram[];
-extern u8 g_litBatchThirdProgram[];
-extern u8 g_litBatchFinishProgram[];
-extern u8 g_litBatchSecondFinishProgram[];
-extern u8 g_litSkinWeightProgram[];
-extern u8 g_litExtraStreamSecondProgram[];
-extern u8 g_nodeLinkProgram[];
-extern u8 g_skinWeightProgram[];
-extern u8 g_positionDeltaProgram[];
-extern u8 g_normalDeltaProgram[];
-extern u8 g_normalDeltaFinishProgram[];
-extern u8 g_extraStreamFirstProgram[];
-
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // This file's functions, named before their definitions.
@@ -112,6 +85,7 @@ void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerBy
 #include "functions/placed_object_model.h"
 #include "functions/render_frame.h"
 #include "functions/world.h"
+#include "vu_programs.h"
 
 // The stream readers, declared here rather than through buffered_stream.h: this file takes the
 // unsigned 16-bit values as plain ints, where the header returns u16.

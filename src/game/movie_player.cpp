@@ -64,6 +64,8 @@
 #include "screen_to_gs.h"
 #include "sound_volume_channel.h"
 #include "shared_buffers.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #include "pal_text.h"
@@ -164,17 +166,9 @@ enum MovieStreamState {
 // AdvanceCodeChecksum's range: the executable's code, from just after its first words.
 #define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
 
-extern u8 g_globalPointer[];
-extern u8 g_movieChecksumLength[];
 u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((aligned(16)));
 
-extern "C" void SyncDataCache(s32 mode);
-extern "C" void* StartIopDma(IopDmaTransfer* span, s32 count);
-extern "C" s32 GetIopDmaStatus(void* transfer);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-extern "C" s32 MakeThread(ThreadParams* params);
 
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key
@@ -809,7 +803,7 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
     span.size = size;
     span.mode = 0;
     SyncDataCache(0);
-    void* transfer = StartIopDma(&span, 1);
+    s32 transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
     }
     if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
@@ -864,7 +858,7 @@ s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
     span.size = size;
     span.mode = 0;
     SyncDataCache(0);
-    void* transfer = StartIopDma(&span, 1);
+    s32 transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
     }
     return size;

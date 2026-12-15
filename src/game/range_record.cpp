@@ -41,6 +41,7 @@
 #include "functions/render_frame.h"
 #include "functions/tangent.h"
 #include "math_constants.h"
+#include "vu_programs.h"
 
 // What the range record's first unpack holds: the view-projection matrix, the link's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
@@ -52,8 +53,6 @@ struct RangeUniforms {
     u8 reserved[4];         // the third word of the planes, which the record never writes
     f32 clipZ;
 };
-
-extern u8 g_rangeRecordProgram[];
 
 // The anim record a range record links when it has none of its own (LinkRangeRecord's key -1).
 #define RANGE_RECORD_DEFAULT_KEY 0x2C

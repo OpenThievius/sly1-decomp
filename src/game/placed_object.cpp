@@ -115,6 +115,7 @@
 #include "functions/value.h"
 #include "math_constants.h"
 #include "state_graph.h"
+#include "link_symbols.h"
 
 // The nodes of an alarm's state graph its walker heads for in each AlarmState (alarm.h).
 #define ALARM_GRAPH_IDLE 0x21A
@@ -133,7 +134,6 @@ typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z
 RangeRecord g_sharedRangeRecord;
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
 extern const Fn_Table g_aimPoseSourceBases[26];
-extern u8 g_codeChecksumLength[];
 
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir);

@@ -97,21 +97,12 @@ typedef struct ReadRequest {
     u32* result;
 } ReadRequest;
 
-s32 ScheduleAlarm(u16 ticks, void (*handler)(s32, u16, s32), s32 arg);
-s32 GetCurrentThreadId(void);
 s32 QueryThreadStatus(s32 thread, void* status);
-s32 NewSemaphore(SemaphoreParams* param);
-s32 FreeSemaphore(s32 sema);
-s32 PostSemaphore(s32 sema);
-s32 PostSemaphoreFromInterrupt(s32 sema);
-s32 AwaitSemaphore(s32 sema);
-s32 TrySemaphore(s32 sema);
 #include "functions/formatted_output.h"
 #include "functions/remote_call.h"
-s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
 #include "functions/command_channel.h"
 #include "functions/cdvd.h"
+#include "kernel_calls.h"
 
 /* The data starts on 64 bytes; the words the end callback writes in the interrupt (whether a
  * command is busy, its status) are volatile. */

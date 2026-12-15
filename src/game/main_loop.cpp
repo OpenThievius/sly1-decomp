@@ -96,10 +96,6 @@ struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot
 
 typedef void (*StartupFn)(void);
 
-extern u8 g_vu0ProgramChain[];
-extern u8 g_vu1ProgramChain[];
-
-extern "C" void SyncDataCache(s32 a);
 #include "functions/pause_menu.h"
 #include "functions/cdvd.h"
 #include "functions/dma.h"
@@ -107,6 +103,8 @@ extern "C" void SyncDataCache(s32 a);
 #include "functions/main_loop.h"
 #include "functions/screen_fade.h"
 #include "functions/world.h"
+#include "kernel_calls.h"
+#include "vu_programs.h"
 
 s32 g_lightingChangeFrame = 0;
 s32 g_lightCount = 0;
