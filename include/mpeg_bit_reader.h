@@ -15,7 +15,6 @@ struct BitReader {
     u32 origin;             // 0x08
     u32 next;               // 0x0C
     u32 loaded;             // 0x10
-    u32 pad14;              // 0x14
     u64 consumed;           // 0x18
     u32 bufStart;           // 0x20
     u32 bufEnd;             // 0x24

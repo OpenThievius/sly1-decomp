@@ -240,8 +240,7 @@ UnpackedDouble* AddUnpackedDoubles(UnpackedDouble* a, UnpackedDouble* b, Unpacke
     return result;
 }
 
-/* Unpacks two doubles, adds them with AddUnpackedDoubles and packs the sum; the compiler calls it
- * for a double add. */
+/* The double add: unpacks two doubles, adds them with AddUnpackedDoubles and packs the sum. */
 u64 AddDoubles(u64 aBits, u64 bBits)
 {
     UnpackedDouble a;
@@ -253,8 +252,8 @@ u64 AddDoubles(u64 aBits, u64 bBits)
     return PackDouble(AddUnpackedDoubles(&a, &b, &sum));
 }
 
-/* Flips the sign of the second unpacked double, adds with AddUnpackedDoubles and packs the
- * result; the compiler calls it for a double subtract. */
+/* The double subtract: flips the sign of the second unpacked double, adds with
+ * AddUnpackedDoubles and packs the result. */
 u64 SubtractDoubles(u64 aBits, u64 bBits)
 {
     UnpackedDouble a;
@@ -504,8 +503,8 @@ s32 CompareUnpackedDoubles(UnpackedDouble* a, UnpackedDouble* b)
     return 0;
 }
 
-/* Unpacks two doubles and returns the order CompareUnpackedDoubles finds; the compiler calls it
- * for a double comparison. */
+/* The double comparison: unpacks two doubles and returns the order CompareUnpackedDoubles
+ * finds. */
 s32 CompareDoubles(u64 aBits, u64 bBits)
 {
     UnpackedDouble a;

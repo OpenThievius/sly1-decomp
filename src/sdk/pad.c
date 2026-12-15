@@ -32,7 +32,7 @@ typedef struct PadFrame {
     u8 actuators[8][4];       /* four bytes for each actuator (pad_input.cpp's PadActuatorInfo) */
     u16 modeIds[4];           /* the ids of the controller's modes */
     s32 count;                /* bumped each time the module rewrites the frame */
-    u8 pad5C[4];
+    u8 reservedAfterCount[4];
     s32 size;                 /* the report's size, in bytes */
     u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
     u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
@@ -41,16 +41,16 @@ typedef struct PadFrame {
     u8 modeCount;             /* the entries of modeIds */
     u8 currentMode;           /* the index of the mode the controller is in */
     u8 actuatorCount;         /* the entries of actuators */
-    u8 pad6B[5];
+    u8 reservedAfterModes[5];
     u8 state;                 /* PadSlotState */
     u8 requestState;          /* PadRequestState */
     u8 valid;                 /* 1 once the controller has replied */
-    u8 pad73[6];
+    u8 reservedAfterState[6];
     u8 maskByte0;             /* the button mask, least significant byte first */
     u8 maskByte1;
     u8 maskByte2;
     u8 maskByte3;
-    u8 pad7D[3];
+    u8 reservedAfterMask[3];
 } PadFrame;
 typedef char check_PadFrame[sizeof(PadFrame) == 0x80 ? 1 : -1];
 
@@ -102,7 +102,6 @@ typedef struct PadActuatorMapRequest {
     s32 port;
     s32 slot;
     u8 bytes[6];
-    u8 pad12[2];
     s32 result;
 } PadActuatorMapRequest;
 

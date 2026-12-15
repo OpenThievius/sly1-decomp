@@ -29,11 +29,6 @@
 #include "functions/screen_element_set.h"
 #include "screen_to_gs.h"
 
-#ifdef VERSION_EU
-// The element stack as PAL's screen fade sets its resume state through it.
-struct __attribute__((packed)) ElementStackP { u8 pad00[0x30]; s32 resumeState; };
-#endif
-
 // v clamped to [lo, hi].
 static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
 {
@@ -251,11 +246,14 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             mode = SCREEN_FADE_MODE_LOADING;
             goto loading;
         }
+        {
+            ElementStack* stack = &g_elementStack;
 #ifdef VERSION_EU
-        // PAL also makes the fade the stack's resume state.
-        ((ElementStackP*)&g_elementStack)->resumeState = ELEMENT_STACK_SCREEN_FADE;
+            // PAL also makes the fade the stack's resume state.
+            ((S32P*)&stack->resumeState)->v = ELEMENT_STACK_SCREEN_FADE;
 #endif
-        SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
+            SetElementStackState(stack, ELEMENT_STACK_SCREEN_FADE);
+        }
         break;
 
     // FADING_IN: the map style closes the map page over the new level (CLOSING, which announces the

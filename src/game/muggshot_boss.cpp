@@ -352,7 +352,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
 // mirror of the fight on him; the end clips burn him (MUGGSHOT_MARKER_BURN_ON).]
 void AdvanceMuggshotBossPhase(MuggshotBoss* self)
 {
-    DecrementGaugeCount((GaugeBar*)&g_gaugeBarElement);
+    DecrementGaugeCount(&g_gaugeBarElement);
     s32 phase = self->phase;
     ChangeAgentState(self, g_muggshotBossPhaseEndStates[phase], self->phaseEndClips[phase]);
     self->pendingWalkerTarget = g_muggshotBossRetreatStages[self->phase];

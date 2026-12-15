@@ -25,7 +25,6 @@ struct GuardGroup {
 };
 
 struct GuardSquad : BaseObject {
-    u8 pad34[0x40 - 0x34];
     Vec4 lastSeenTargetPos; // 0x40: where a member last saw the target (DoesAnyGuardSquadMemberSeeTarget)
     s32 state;              // 0x50: its GuardSquadState (ChooseGuardSquadState picks the next)
     f32 stateSince;         // 0x54: the game time it was set (SetGuardSquadState); never read
@@ -37,7 +36,6 @@ struct GuardSquad : BaseObject {
     s32 waitingStopGroupId; // 0x180: the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON
     SoundLevelEntry* alertSoundLevel; // 0x184: the sound level 0x6B pushed while alerted [inference: the alert music]
     s32 targetSeen;         // 0x188: whether a member sees the target (UpdateGuardSquad)
-    u8 pad18C[0x190 - 0x18C];
 };
 
 typedef char check_GuardGroup[sizeof(GuardGroup) == 0x88 ? 1 : -1];

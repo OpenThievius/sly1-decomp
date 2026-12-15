@@ -21,13 +21,15 @@ struct CameraZone;    // class 0x63 (camera_zone.h)
 // g_pointObjects, World::spirePoints), which a copy keeps (the copy method: saved, the parent's
 // copy, restored); the copy moves it as one unaligned doubleword, and a walk of the list reads its
 // first word as the next object (ChoosePlayerTargetByCost).
-struct __attribute__((packed)) PointObjectLink { u64 bits; };
+struct __attribute__((packed)) PointObjectLink {
+    PointObject* next;      // 0x00
+    PointObject* prev;      // 0x04
+};
 
 // 0x7E: a point, read from the level stream as three floats (LoadPointObject through
 // ReadBufferedVector3) and moved into and out of another object's frame (ReparentPointObject,
 // ConvertPointObjectPosition through TransformPointBetweenFrames).
 struct PointObject : BaseObject {
-    u8 pad34[0x40 - 0x34];
     Vec4 pos;               // 0x40
 };
 
@@ -46,7 +48,6 @@ struct TargetPoint : PointObject {
     f32 maxHeightAbove;     // 0x70: how far the player may be above it for it to be a landing
                             // target, no limit at setup (InitTargetPoint, ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x74: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
-    u8 pad78[0x80 - 0x78];
 };
 
 // 0x80, a leap target point: a point Sly leaps to from the air. ControlPlayerInAir walks the list
@@ -60,7 +61,6 @@ struct LeapTargetPoint : PointObject {
     f32 radius;             // 0x58: how close the player's flight must pass for him to leap to it (ControlPlayerInAir)
     s32 targetId;           // 0x5C: -1 for none
     BaseObject* target;     // 0x60: what FindFirstObjectById returns for targetId; read as a Collider whose partMode the leap sets to 3 and clears after
-    u8 pad64[0x70 - 0x64];
 };
 
 // 0x81, a spire point: a narrow point the player leaps onto with Circle in the air and stands on
@@ -86,7 +86,6 @@ struct BinocucomLabel : PointObject {
     f32 labelScale;         // 0x58: the label's font scale, ramped toward the nearest or the other
                             // label scale by DrawBinocucomPointLabels, which scales the label's width, offsets
                             // and padding by it; 0.5 at the same time as labelAlpha
-    u8 pad5C[0x60 - 0x5C];
 };
 
 // Each class ends at its descriptor's size.

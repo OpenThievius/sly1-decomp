@@ -104,7 +104,6 @@ struct MarkerCandidate {
     Collider* target;       // 0x00: a clue bottle or a breakable (GatherObjectsOfClass by the kind)
     f32 distance;           // 0x04
     f32 radius;             // 0x08
-    u8 pad0C[4];
     Vec4 position;          // 0x10
 };
 
@@ -123,14 +122,6 @@ extern const AimRamp g_binocucomAimIdleRamp;
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
 #include "functions/world.h"
-
-// CopiedTextCaption::announce (screen_element.h) as an unaligned word, which SetBinocucomState
-// clears.
-#ifdef VERSION_EU
-struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x974]; s32 announce; };
-#else
-struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 announce; };
-#endif
 
 // This file's functions, called before their definitions.
 void SetBinocucomState(BinocucomScreen* self, s32 state);
@@ -1044,7 +1035,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
                 GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
-                AddGifRgbaEntry(gs, color.Word());
+                AddGifRgbaEntry(gs, *(u32*)&color);
                 // Right of the center, then its mirror to the left.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
                 AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 2.0f), ScreenToGs::Y(y + scale * 10.0f), 0, 0);
@@ -1063,7 +1054,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
                 GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
-                AddGifRgbaEntry(gs, color.Word());
+                AddGifRgbaEntry(gs, *(u32*)&color);
                 // Below the center, then its mirror above.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
                 AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 10.0f), ScreenToGs::Y(y + scale * 2.0f), 0, 0);
@@ -1565,11 +1556,14 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
         self->state = state;
         break;
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
+    {
         // The caption no longer announces itself.
-        ((CaptionAnnounceTail*)&g_copiedTextCaption)->announce = 0;
-        g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
+        CopiedTextCaption* caption = &g_copiedTextCaption;
+        ((S32P*)&caption->announce)->v = 0;
+        caption->vt->hide(caption);
         self->state = state;
         break;
+    }
     default:
         self->state = state;
         break;
