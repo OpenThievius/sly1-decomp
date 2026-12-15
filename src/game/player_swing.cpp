@@ -295,7 +295,7 @@ void SwingPlayerOnHook(Player* self)
     u128 nextDir = Vu0::Rotate(stepRot, Vu0::Q(dir));
     Vu0::Q(nextPos) = Vu0::Add(Vu0::Q(anchorPos), Vu0::MulX(nextDir, Vu0::Scalar(length)));
     Vu0::Q(nextVel) = Vu0::Add(Vu0::Add(Vu0::Q(anchorVel), Vu0::Cross(Vu0::Q(turnRate), Vu0::MulX(nextDir, Vu0::Scalar(length)))), Vu0::MulX(nextDir, Vu0::ScalarAt(lengthRate)));
-    *(u128*)&result = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
+    Vu0::Set(result, Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity)));
     Vu0::Q(springAngular) = nextDir;
     if (self->hookAttachment != NULL) {
         SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const LinkVector*)&result, (ImpulseRow*)&self->linkAcceleration);

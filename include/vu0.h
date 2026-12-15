@@ -999,6 +999,9 @@ struct Vu0 {
         }
     };
 
+    // Computes: v = x, storing all four lanes (a quadword store).
+    template <class T> static void Set(T& v, Vec x) { *(Vec*)&v = x; }
+
     // Computes: Vu0::Sub on the wrapped values: a - b, all four lanes.
     static Vec Sub(Vec a, Vec b)
     {

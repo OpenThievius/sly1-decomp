@@ -536,7 +536,7 @@ static inline f32 DotFloat(Vu0::Vec a, Vu0::Vec b)
     return Vu0::ToFloat(Vu0::Dot(a, b));
 }
 
-// DotFloat with the qmfc2 left to the compiler.
+// The dot product of two vectors as a float, read out through Vu0::ToFloatMoved.
 static inline f32 DotFloatMoved(Vu0::Vec a, Vu0::Vec b)
 {
     return Vu0::ToFloatMoved(Vu0::Dot(a, b));

@@ -227,7 +227,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     }
     switch (mode) {
     case SCREEN_FADE_MODE_IDLE:
-        self->opacityWord = 0;
+        self->opacity = 0.0f;
         break;
 
     // LOADING: hand the fade's request to the world loader; the screen stays black.

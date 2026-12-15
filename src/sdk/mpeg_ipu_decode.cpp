@@ -267,7 +267,7 @@ s32 DecodeAllMacroblocks(MpegDecoder* self)
     s32 succeeded;
     // Decode slices until the picture's macroblocks are done or the picture fails.
     self->currentMacroblock = 0;
-    self->f814 = 0;
+    self->pictureStartFlag = 0;
     count = self->mbWidth * self->mbHeight;
     if (self->pictureStructure != MPEG_STRUCTURE_FRAME) count = count >> 1;
     do {

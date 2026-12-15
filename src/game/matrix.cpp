@@ -35,7 +35,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Arccosine(f32 x);
 
 // The fourth row of a 4x4 matrix: 0 0 0 1.
-extern const Quad16 g_unitWQuad = { { 0, 0, 0, 0x3F800000 } };
+extern const Vec4 g_unitWQuad = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 // Clears the w of the first three rows and sets the fourth row to the unit w quad (0, 0, 0, 1).
 void ResetMatrixHomogeneous(Mat4A* self)
@@ -43,7 +43,7 @@ void ResetMatrixHomogeneous(Mat4A* self)
     self->m[0][3] = 0.0f;
     self->m[1][3] = 0.0f;
     self->m[2][3] = 0.0f;
-    *(Quad16*)self->m[3] = g_unitWQuad;
+    *(Vec4*)self->m[3] = g_unitWQuad;
 }
 
 // Copies the first three rows of a matrix and resets the homogeneous parts; returns the
@@ -691,7 +691,7 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
         }
     }
     u128 cosine = Vu0::Dot(Vu0::Q(a), Vu0::Q(b));
-    Vu0::Set(axis, Vu0::DivX(*(u128*)&axis, Vu0::Scalar(len)));
+    Vu0::Set(axis, Vu0::DivX(Vu0::Vec::Of(axis).q, Vu0::Scalar(len)));
     f32 angle = Arccosine(Vu0::ToFloatMoved(cosine));
     BuildAxisAngleMatrix(&axis, angle, out);
 }

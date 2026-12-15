@@ -317,7 +317,7 @@ struct MpegDecoder {
     MpegPicture views[9];   // 0x1E8
     MpegMacroblock macroblock[2]; // 0x590
     s32 currentMacroblock;  // 0x810
-    s32 f814;               // 0x814: cleared with currentMacroblock at each picture's start; never read
+    s32 pictureStartFlag;   // 0x814: cleared with currentMacroblock at each picture's start; never read
     u32 windowInvalid;      // 0x818: the IPU's setting, as SendIpuCommand last wrote it
     u32 scratchDestination; // 0x81C: the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;       // 0x820
@@ -325,7 +325,7 @@ struct MpegDecoder {
     s64 pts;                // 0x828: the picture's time stamps, as the callback of kind 5 gave them (-1: none)
     s64 dts;                // 0x830
     s32 window;             // 0x838
-    s32 windowBits;         // 0x83C
+    s32 windowBits;         // 0x83C: how many bits of window are still unread (32 when it is full)
     s32 loadIntraMatrix;    // 0x840
     s32 loadNonIntraMatrix; // 0x844
     s32 mpeg2;              // 0x848

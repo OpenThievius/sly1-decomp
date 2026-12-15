@@ -749,7 +749,6 @@ void MarkPoolLiveEnds(MarkStacks* self)
 // The mark phase of the script pool collector: pops entries off the object, record and chain mark
 // stacks until all are empty and marks (MarkPoolEntryUsed) everything they reach, pushing each
 // newly marked scope, value chain or function record on the matching stack so it is walked in turn.
-// The three tag switches are written out in full.
 void DrainMarkStacks(MarkStacks* self)
 {
     MarkEntry* entry;

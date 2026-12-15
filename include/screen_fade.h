@@ -70,10 +70,7 @@ struct ScreenFade {
     u8 pad00[0x04];         // 0x00: read or written by nothing
     s32 mode;               // 0x04: ScreenFadeMode (g_screenFade.mode)
     f32 modeStartTime;      // 0x08: the clock when mode was set
-    union {
-        f32 opacity;        // 0x0C: 0 clear to 1 black
-        s32 opacityWord;    // 0x0C: SetScreenFadeMode clears it as a word
-    };
+    f32 opacity;            // 0x0C: 0 clear to 1 black
     FadeRequest active;     // 0x10: the load under way
     s32 style;              // 0x24: ScreenFadeStyle
     FadeRequest skipRequest; // 0x28: the load Start skips to (SetFadeSkipRequest, StartFadeSkip)

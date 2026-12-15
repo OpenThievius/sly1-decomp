@@ -47,7 +47,7 @@ struct ChainLink : PlacedObject {
                             //        head's rotation in its parent's frame) and a chain of one link is kept; zero, the
                             //        first segment follows the head (steps from 2) [inference]
     u8 pad314[0x320 - 0x314];
-    Quad16 tipOffset;       // 0x320: where the last link's segment ends, in its frame (InitChainLink: g_chainLinkDefaultTipOffset, 100 along x)
+    Vec4 tipOffset;         // 0x320: where the last link's segment ends, in its frame (InitChainLink: g_chainLinkDefaultTipOffset, 100 along x)
     s32 frameStamp;         // 0x330: the frame count of the last update (SimulateChain)
     u8 pad334[0x340 - 0x334];
 };

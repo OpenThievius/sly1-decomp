@@ -66,7 +66,7 @@ extern s32 g_movieChecksumFailed;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
-Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
+Vec4 g_chainLinkDefaultTipOffset = { 100.0f, 0.0f, 0.0f, 0.0f };
 Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 // The links StartHoverBlaster resolves (ResolveObjectLinks); the next table's alignment adds the
 // word after them.
@@ -164,7 +164,7 @@ void StartChainLink(ChainLink* self)
             if (next != NULL) {
                 step->restOffset = link->pos;
             } else {
-                step->restOffset = *(Vec4*)&self->tipOffset;
+                step->restOffset = self->tipOffset;
             }
             step++;
         } while (next != NULL);
@@ -263,7 +263,7 @@ void SimulateChain(ChainLink* self)
     // Gravity on the free links.
     for (i = first; i < self->stepCount; i++) {
         step = &self->steps[i];
-        *(Vec*)&step->vel = Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockDt(&g_gameClock)));
+        Vu0::Set(step->vel, Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockDt(&g_gameClock))));
     }
     f32 subDt = ClockDt(&g_gameClock) / (f32)self->iterations;
     s32 iteration;
@@ -271,50 +271,50 @@ void SimulateChain(ChainLink* self)
         // The direction the first free link bends from: the head's rest offset in its frame, or
         // the fixed first segment.
         if (self->headSwings != 0) {
-            *(Vec*)&bendFrom = Vu0::RotateUntied(self->initialRot, Vec::Of(self->steps[0].restOffset));
+            Vu0::Set(bendFrom, Vu0::RotateUntied(self->initialRot, Vec::Of(self->steps[0].restOffset)));
             if (self->parent != NULL) {
-                *(Vec*)&bendFrom = Vu0::RotateUntied(((PlacedObject*)self->parent)->worldRot, Vec::Of(bendFrom));
+                Vu0::Set(bendFrom, Vu0::RotateUntied(((PlacedObject*)self->parent)->worldRot, Vec::Of(bendFrom)));
             }
         } else {
-            *(Vec*)&bendFrom = Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos));
+            Vu0::Set(bendFrom, Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos)));
         }
         // Each link: bent back within maxBend of the one before, damped, pulled straight by the
         // bend stiffness, and moved.
         for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
-            *(Vec*)&segment = Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos));
-            *(Vec*)&relVel = Vu0::Sub(Vec::Of(step->vel), Vec::Of(prev->vel));
+            Vu0::Set(segment, Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos)));
+            Vu0::Set(relVel, Vu0::Sub(Vec::Of(step->vel), Vec::Of(prev->vel)));
             f32 angle = ComputeAngleBetweenVectors(&segment, &bendFrom, &axis);
             if (self->maxBend < angle) {
                 Mat3 unbend;
                 BuildAxisAngleMatrix(&axis, angle - self->maxBend, &unbend);
-                *(Vec*)&segment = Vu0::Rotate(unbend, Vec::Of(segment));
-                *(Vec*)&step->pos = Vu0::Add(Vec::Of(prev->pos), Vec::Of(segment));
+                Vu0::Set(segment, Vu0::Rotate(unbend, Vec::Of(segment)));
+                Vu0::Set(step->pos, Vu0::Add(Vec::Of(prev->pos), Vec::Of(segment)));
             }
             // The damping factors are capped at 1 (they are negative for a positive drag).
             f32 maxDamp = 1.0f;
             f32 relDamp = maxDamp <? -self->relDrag * subDt;
             f32 damp = maxDamp <? -self->drag * subDt;
             f32 bend = self->bendStiffness * angle * subDt;
-            *(Vec*)&pull = Vu0::Cross(Vec::Of(axis), Vec::Of(segment));
-            *(Vec*)&step->vel = Vu0::MulAddX3(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),
-                                             Vec::Of(step->vel), Vec::Scalar(bend), Vec::Of(pull));
-            *(Vec*)&step->pos = Vu0::MulAddX(Vec::Of(step->pos), Vec::Of(step->vel), Vec::Scalar(subDt));
+            Vu0::Set(pull, Vu0::Cross(Vec::Of(axis), Vec::Of(segment)));
+            Vu0::Set(step->vel, Vu0::MulAddX3(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),
+                                             Vec::Of(step->vel), Vec::Scalar(bend), Vec::Of(pull)));
+            Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(step->pos), Vec::Of(step->vel), Vec::Scalar(subDt)));
             bendFrom = segment;
         }
         // Then set each link back to its length; along the segment it moves as the link before.
         for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
-            *(Vec*)&axis = Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos));
-            *(Vec*)&axis = Vu0::NormalizeOr(Vec::Of(axis), Vec::Of(g_unitXVector));
-            *(Vec*)&step->pos = Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::ScalarAt(step->length));
+            Vu0::Set(axis, Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos)));
+            Vu0::Set(axis, Vu0::NormalizeOr(Vec::Of(axis), Vec::Of(g_unitXVector)));
+            Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::ScalarAt(step->length)));
             Vec4 along;
             Vec4 rest;
             SplitVectorAlongAxis(&prev->vel, &axis, &along, NULL);
             SplitVectorAlongAxis(&step->vel, &axis, NULL, &rest);
-            *(Vec*)&step->vel = Vu0::Add(Vec::Of(along), Vec::Of(rest));
+            Vu0::Set(step->vel, Vu0::Add(Vec::Of(along), Vec::Of(rest)));
         }
     }
     Vec4 restDir;
@@ -335,7 +335,7 @@ void SimulateChain(ChainLink* self)
     }
     for (i = first - 1; i < self->stepCount - 1; i++) {
         step = &self->steps[i];
-        *(Vec*)&segment = Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos));
+        Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
         LinkRecord* rec = step->node->linkRecord;
         if (rec != NULL) {
             linkRot = MulRotationValue(MulRotationValue(MulRotationValue(frameRot, rec->m[1]), step->node->initialRot),
@@ -343,7 +343,7 @@ void SimulateChain(ChainLink* self)
         } else {
             linkRot = MulRotationValue(frameRot, step->node->initialRot);
         }
-        *(Vec*)&restDir = Vu0::Rotate(linkRot, Vec::Of(step->restOffset));
+        Vu0::Set(restDir, Vu0::Rotate(linkRot, Vec::Of(step->restOffset)));
         BuildRotationBetweenVectors(&restDir, &segment, (f32*)&turn);
         linkRot = MulRotationValue2(turn, linkRot);
         OrthonormalizeMatrix(&linkRot);
