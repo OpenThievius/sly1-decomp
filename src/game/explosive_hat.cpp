@@ -53,8 +53,8 @@ void DropPlayerExplosiveHat(Player* self)
             target = self->hatDropMount;
         }
         hat->desc->addToParent(hat);
-        hat->desc02()->reparent(hat, NULL);
-        hat->desc02()->copyFrameFrom(hat, (PlacedObject*)target);
+        hat->descriptor()->reparent(hat, NULL);
+        hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
         hat->startTime = g_gameClock.time;
         hat->running = 1;
         if (target != self->hatDropMount) {

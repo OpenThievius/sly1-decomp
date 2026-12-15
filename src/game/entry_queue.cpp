@@ -203,12 +203,12 @@ void StartNextQueueEntry(EntryQueue* self)
         player->groundContactPoint = pos;
         pos.z += QUEUE_PLAYER_ANCHOR_DROP;
         player->focusPoint = pos;
-        player->desc02()->setPosition(player, &pos);
+        player->descriptor()->setPosition(player, &pos);
         player->heading = heading;
         BuildAxisAngleMatrix(&g_unitZVector, heading, &rot);
-        player->desc02()->setRotation(player, &rot);
-        player->desc02()->setVelocity(player, &g_zeroVector);
-        player->desc02()->setSpin(player, &g_zeroVector);
+        player->descriptor()->setRotation(player, &rot);
+        player->descriptor()->setVelocity(player, &g_zeroVector);
+        player->descriptor()->setSpin(player, &g_zeroVector);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         player->groundContact = 0;
         self->pendingEntry = NULL;
@@ -330,7 +330,7 @@ void StartNextQueueEntry(EntryQueue* self)
             Vec4 aimVel;
             Vu0::Set(aimVel, Vu0::DivX(Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos)), Vu0::Scalar(fallTime + rise)));
             aimVel.z = player->velocity.z;
-            player->desc02()->setVelocity(player, &aimVel);
+            player->descriptor()->setVelocity(player, &aimVel);
             Vec4 toGoal;
             Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos));
             f32 heading = ArctangentOfRatio(toGoal.y, toGoal.x);

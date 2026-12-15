@@ -288,7 +288,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         interact[1] = 0;
         interact[0] = 0;
     } else if (host != NULL) {
-        host->desc05()->getInteractFlags(host, self, interact);
+        host->descriptor()->getInteractFlags(host, self, interact);
     } else {
         interact[1] = 1;
     }
@@ -725,7 +725,7 @@ void RunStepSequence(StepSequence* self)
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
     if (host != NULL) {
-        host->desc05()->receiveNode(host, sequence);
+        host->descriptor()->receiveNode(host, sequence);
     } else {
         g_binocucomScreen.sequence = sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);

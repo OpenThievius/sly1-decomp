@@ -119,7 +119,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         // target, leave and raise event 2.
         if (done) {
             InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == ROBO_FALCON_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
-            target->desc05()->applyHit(target, &hit);
+            target->descriptor()->applyHit(target, &hit);
             SendEmptyMessage(self->messageTarget);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
@@ -174,7 +174,8 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
     BaseObject* child = (BaseObject*)head;
     while (child != NULL) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            child->desc->move(child, dt, 1);
+            PlacedObject* placed = (PlacedObject*)child;
+            placed->descriptor()->move(placed, dt, 1);
         }
         void* next = *(void**)frame.cursor;
         frame.cursor = (u8*)((s32)next + frame.next_off);

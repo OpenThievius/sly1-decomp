@@ -135,7 +135,7 @@ void SolveTwoBoneChain(PlacedObject* self)
             Vu0::Q(to) = Vu0::Add(Vec::Of(((PlacedObject*)record->linkParent)->worldPos), Vec::Of(diff)).q;
             SetPlacedObjectVelocity(self, &g_zeroVector);
             TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &to, &to);
-            self->desc02()->setPosition(self, &to);
+            self->descriptor()->setPosition(self, &to);
         }
     }
     // Start from the bones' rest rotations.

@@ -145,7 +145,7 @@ void RecoverPlayerFromHit(Player* self)
     } else {
         Vec4 v = self->velocity;
         v.z = g_hitRecoverHopSpeed >? v.z;
-        const PlacedObjectDescriptor* d = self->desc02();
+        const TurningColliderDescriptor* d = self->descriptor();
         d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }
@@ -183,8 +183,8 @@ void UpdatePlayerWaterContact(Player* self)
     if (inWater != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->containingCollider);
-        if (self->containingCollider->desc03()->prepareHit(self->containingCollider, NULL, &hit) != 0) {
-            self->desc05()->applyHit(self, &hit);
+        if (self->containingCollider->descriptor()->prepareHit(self->containingCollider, NULL, &hit) != 0) {
+            self->descriptor()->applyHit(self, &hit);
         }
     }
     Vec4 surface;

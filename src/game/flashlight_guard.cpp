@@ -174,7 +174,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
     if (self->alwaysSees != 0) return 1;
-    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
+    PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
     if (target != NULL) {
         if (self->beam == NULL || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
         // The point looked at: a player's ground contact (or 70 below its center), else the
@@ -304,7 +304,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
             aim->target = self;
             aim->point = *(Vec4*)g_defaultLookPoint;
         } else {
-            void* target = self->desc08()->selectTarget(self);
+            void* target = self->descriptor()->selectTarget(self);
             if (target != NULL) {
                 aim->target = (BaseObject*)target;
                 aim->point = g_zeroVector;
@@ -355,7 +355,7 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
     if (CanAgentAttackTarget(self) == 0) {
         return 0;
     }
-    return self->desc08()->canSeeTarget(self);
+    return self->descriptor()->canSeeTarget(self);
 }
 
 // The guard's answer to its squad's search poll: done once defeated; while searching, once its

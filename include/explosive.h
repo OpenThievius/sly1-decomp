@@ -91,9 +91,18 @@ struct Explosive : Collider {
 
 struct ExplosiveShot;
 
-// Class 0x3C's descriptor: 0x03's slots, then its own.
-struct ExplosiveShotDescriptor : ColliderDescriptor {
-    void (*launch)(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset); // slot 72, head for a point in an object's frame (LaunchExplosiveShot, LaunchStraightShot, LaunchHomingShot)
+typedef void (*ExplosiveShotLaunchFn)(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
+
+// Class 0x3C's descriptor: 0x03's slots, then two of its own.
+struct ExplosiveShotDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    ExplosiveShotLaunchFn launch;   // slot 72, head for a point in an object's frame (LaunchExplosiveShot, LaunchStraightShot, LaunchHomingShot)
+    void* m49;                      // slot 73, 0 in this class and its two subclasses; nothing calls it
 };
 
 // Class 0x3C, the explosive shot: an explosive an object pool fires (LaunchChosenPoolObject). The
@@ -114,6 +123,8 @@ struct ExplosiveShot : Explosive {
     s32 ignoredKinds[4];    // object kinds it ignores (AddShotIgnoredKind, TestExplosiveShotIgnoresContact)
     PlacedObject* allowedContact; // an object it always ignores (TestExplosiveShotIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 reserved3[8];
+
+    const ExplosiveShotDescriptor* descriptor() const { return (const ExplosiveShotDescriptor*)desc; }
 };
 
 // Classes 0x3D and 0x3E share this layout. The straight shot (0x3D) flies without gravity and
@@ -142,6 +153,7 @@ struct ExplosiveHat : Explosive {
 
 typedef char check_Explosive[sizeof(Explosive) == 0x690 ? 1 : -1];
 typedef char check_ExplosiveShot[sizeof(ExplosiveShot) == 0x6F0 ? 1 : -1];
+typedef char check_ExplosiveShotDescriptor[sizeof(ExplosiveShotDescriptor) == 0x138 ? 1 : -1];
 typedef char check_SteeredShot[sizeof(SteeredShot) == 0x710 ? 1 : -1];
 typedef char check_ExplosiveHat[sizeof(ExplosiveHat) == 0x6A0 ? 1 : -1];
 

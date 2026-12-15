@@ -26,7 +26,7 @@ struct UpdatedObject;
 // The class descriptor as IsObjectTreeAtRest reads it: the flags (UpdateWorld calls the updated
 // bodies' updateBody and notifyContactHandlers through ColliderDescriptor).
 struct ActorVtbl6C {
-    u8 parentAndId[0x8];    // BaseObjectDescriptor::parent and id
+    ClassHead head;         // the parent class's head and the class id
     s32 classFlags;         // the class's CLASS_FLAG_* (BaseObjectDescriptor::flags)
 };
 

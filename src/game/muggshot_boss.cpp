@@ -222,11 +222,11 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
     if (i < MUGGSHOT_BLOCKER_KINDS) {
         return 0;
     }
-    if (node->root03()->desc->id == CLASS_COLLIDER) {
+    if (node->root03()->desc->head.id == CLASS_COLLIDER) {
         return 0;
     }
     if (IsObjectOfKind(node->root03(), CLASS_TELEPORT_VOLUME) != 0) {
-        if (node->root03()->desc03()->ignoresContact(node->root03(), (Collider*)boss) == 0) {
+        if (node->root03()->descriptor()->ignoresContact(node->root03(), (Collider*)boss) == 0) {
             return 0;
         }
     }
@@ -262,12 +262,12 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     if (g_gameTime < self->nextAttackTime) {
         return 0;
     }
-    target = (SwitchedCollider*)self->desc08()->selectTarget(self);
+    target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0;
     }
     if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-        if (target->desc05()->getHitPhase(target)) {
+        if (target->descriptor()->getHitPhase(target)) {
             return 0;
         }
     }
@@ -297,7 +297,7 @@ s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
     s32 stage;
     if (IsPadSelectFlagHeld(self->world) != 0 || self->disabled != 0 || self->state == AGENT_STATE_HURT
-        || self->state == AGENT_STATE_DEFEATED || self->desc08()->selectTarget(self) == NULL) {
+        || self->state == AGENT_STATE_DEFEATED || self->descriptor()->selectTarget(self) == NULL) {
         return 0;
     }
     GetStateWalkerCurrentKey(self->walker, &stage);
@@ -447,7 +447,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         }
         // The walk-to-run amount: from the target's distance, mixed by the level factor and scaled
         // down while his heading still turns
-        Agent* target = (Agent*)self->desc08()->selectTarget(self);
+        Agent* target = (Agent*)self->descriptor()->selectTarget(self);
         f32 weight;
         if (target != NULL) {
             f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
@@ -495,7 +495,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         GetMuggshotBossLevelFactor(self, &level);
         f32 rest = 1.0f - level;
         f32 leadLimit = (1.0f - rest) * g_muggshotBossLeadTimeLimits[0] + rest * g_muggshotBossLeadTimeLimits[1];
-        Agent* target = (Agent*)self->desc08()->selectTarget(self);
+        Agent* target = (Agent*)self->descriptor()->selectTarget(self);
         if (target != NULL) {
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q)));

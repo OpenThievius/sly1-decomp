@@ -3,7 +3,7 @@
 // the holder of the chest hunt's treasure key (class 0x59, among its children). Once the chest
 // hunt manager has every chest opened it opens, releases the key and flies it to the manager's
 // submarine (chest_hunt.cpp). Written for this project from what the game's code does; its
-// descriptor has class 0x03's slots (desc03()).
+// descriptor has class 0x03's slots (ColliderDescriptor).
 #ifndef CHEST_HUNT_KEY_HOLDER_H
 #define CHEST_HUNT_KEY_HOLDER_H
 

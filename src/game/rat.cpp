@@ -226,7 +226,7 @@ void UpdateRat(Rat* self, f32 dt)
             if (stuck) {
                 Vec4 hop;
                 Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->wanderSpeed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
-                self->desc02()->setVelocity(self, &hop);
+                self->descriptor()->setVelocity(self, &hop);
                 break;
             }
             if (self->stateEndTime < g_gameClock.time) {
@@ -247,7 +247,7 @@ void UpdateRat(Rat* self, f32 dt)
             if (stuck) {
                 Vec4 hop;
                 Vu0::Q(hop) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->fleeSpeed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
-                self->desc02()->setVelocity(self, &hop);
+                self->descriptor()->setVelocity(self, &hop);
                 break;
             }
             if (self->stateEndTime < g_gameClock.time) {
@@ -282,8 +282,8 @@ void UpdateRat(Rat* self, f32 dt)
                 }
                 g_activeListFrames = frame.prev;
             } else {
-                self->desc02()->setVelocity(self, &g_zeroVector);
-                self->desc02()->setSpin(self, &g_zeroVector);
+                self->descriptor()->setVelocity(self, &g_zeroVector);
+                self->descriptor()->setSpin(self, &g_zeroVector);
             }
             break;
         }
@@ -371,7 +371,7 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 // and the fleeing cycle's while fleeing (the frame advancing each time the rat has moved
 // farther than the state's frame step since the last change: a flipbook run cycle); nothing while
 // hidden or when flag bit 32 is set.
-void ApplyRatTransform(Rat* self, void* cam, ScaledTransform* xf)
+void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf)
 {
     Mat4A transform;    // room for the matrix only: the transform's two fades are written past it
     ListFrame frame;
@@ -386,7 +386,7 @@ void ApplyRatTransform(Rat* self, void* cam, ScaledTransform* xf)
     switch (self->state) {
     case RAT_STATE_IDLE:
         obj = self->idleObject;
-        obj->desc02()->applyTransform(obj, cam, (ScaledTransform*)&transform);
+        obj->descriptor()->applyTransform(obj, cam, (ScaledTransform*)&transform);
         break;
     case RAT_STATE_WANDER: {
         f32 stepSquared = self->wanderFrameStep * self->wanderFrameStep;
@@ -397,7 +397,7 @@ void ApplyRatTransform(Rat* self, void* cam, ScaledTransform* xf)
             Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         }
         obj = self->wanderFrames[self->frame];
-        obj->desc02()->applyTransform(obj, cam, (ScaledTransform*)&transform);
+        obj->descriptor()->applyTransform(obj, cam, (ScaledTransform*)&transform);
         break;
     }
     case RAT_STATE_FLEE: {
@@ -409,7 +409,7 @@ void ApplyRatTransform(Rat* self, void* cam, ScaledTransform* xf)
             Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         }
         obj = self->fleeFrames[self->frame];
-        obj->desc02()->applyTransform(obj, cam, (ScaledTransform*)&transform);
+        obj->descriptor()->applyTransform(obj, cam, (ScaledTransform*)&transform);
         break;
     }
     default:
@@ -500,8 +500,8 @@ void SetRatHidden(Rat* self, s32 suspend)
         SetColliderPartListed((Rat*)part, suspend == 0);
         part = parts.Next();
     }
-    self->desc02()->setVelocity(self, &g_zeroVector);
-    self->desc02()->setSpin(self, &g_zeroVector);
+    self->descriptor()->setVelocity(self, &g_zeroVector);
+    self->descriptor()->setSpin(self, &g_zeroVector);
 }
 
 // Switches the rat to a new state (nothing if unchanged): leaving the rat hole brings it

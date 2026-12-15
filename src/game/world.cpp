@@ -238,8 +238,8 @@ void ProcessPathFollowerContacts(PathFollower* self)
         TransformDirectionBetweenFrames(self, NULL, (Vec4*)g_pushVelocity, &push);
         Vu0::Q(push) = Vu0::MulAddX(Vu0::Q(push), Vu0::Q(self->velocity), Vu0::ScalarAtCall(g_pushVelocityShare));
         Vu0::Set(spin, Vu0::MulX(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(push)), Vu0::ScalarAtCall(g_pushSpinScale)));
-        other->desc02()->setVelocity(other, &push);
-        other->desc02()->setSpin(other, &spin);
+        other->descriptor()->setVelocity(other, &push);
+        other->descriptor()->setSpin(other, &spin);
         if ((u32)self->pushedCount < sizeof(self->pushed) / sizeof(self->pushed[0])) {
             self->pushed[self->pushedCount++] = other;
         }
@@ -586,16 +586,16 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         if (wheel->obj2 != NULL) {
             Vec4 moved;
             TransformPointBetweenFrames((PlacedObject*)wheel->obj->parent, (PlacedObject*)wheel->obj2->parent, &wheel->placedPos, &moved);
-            wheel->obj2->desc02()->setPosition(wheel->obj2, &moved);
+            wheel->obj2->descriptor()->setPosition(wheel->obj2, &moved);
         }
-        wheel->obj->desc02()->setPosition(wheel->obj, &wheel->placedPos);
-        wheel->obj->desc02()->setRotation(wheel->obj, &world);
+        wheel->obj->descriptor()->setPosition(wheel->obj, &wheel->placedPos);
+        wheel->obj->descriptor()->setRotation(wheel->obj, &world);
     }
 }
 
 // Draws the follower as a collider, then its body object (turned upright, scaled by the largest
 // axis lengths, placed at its own offset) and, if they exist, the front and rear beams.
-void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
+void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale)
 {
     DrawCollider(self, viewer, scale);
     // The body: upright, stretched by the largest axis lengths
@@ -615,7 +615,7 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
         Vu0::Q(rot.r[1]) = Vu0::MulX(Vu0::Q(rot.r[1]), Vu0::Scalar(scaleY));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->bodyObject->pos)));
         BuildMatrixFromRotationAndTranslation(&pos, &rot, &transform.matrix);
-        self->bodyObject->desc02()->queueModelParts(self->bodyObject, viewer, &transform);
+        self->bodyObject->descriptor()->queueModelParts(self->bodyObject, viewer, &transform);
     }
     // The beams between the wheel pairs
     if (self->frontBeam != NULL || self->rearBeam != NULL) {
@@ -624,10 +624,10 @@ void DrawPathFollower(PathFollower* self, void* viewer, ScaledTransform* scale)
             TransformPointBetweenFrames(self, NULL, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
         if (self->frontBeam != NULL) {
-            DrawBeamBetweenPoints(self->frontBeam, (Camera*)viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->frontBeam, viewer, &wheelPoints[0], &wheelPoints[1], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
         }
         if (self->rearBeam != NULL) {
-            DrawBeamBetweenPoints(self->rearBeam, (Camera*)viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
+            DrawBeamBetweenPoints(self->rearBeam, viewer, &wheelPoints[2], &wheelPoints[3], 1.0f, scale != NULL ? scale->outerFade : 1.0f);
         }
     }
 }
@@ -653,7 +653,7 @@ void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
     if (self->partner != NULL) {
         SetAgentPatrolClip(self->partner, NULL);
-        self->partner->desc05()->startEffect(self->partner, mode, other);
+        self->partner->descriptor()->startEffect(self->partner, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
     }
@@ -1350,10 +1350,10 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                 continue;
             }
             if (skip != NULL) {
-                if (skip->desc03()->ignoresContact(skip, body) != 0) {
+                if (skip->descriptor()->ignoresContact(skip, body) != 0) {
                     continue;
                 }
-                if (body->desc03()->ignoresContact(body, skip) != 0) {
+                if (body->descriptor()->ignoresContact(body, skip) != 0) {
                     continue;
                 }
             }
@@ -1401,10 +1401,10 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
                 continue;
             }
             if (skip != NULL) {
-                if (skip->desc03()->ignoresContact(skip, body) != 0) {
+                if (skip->descriptor()->ignoresContact(skip, body) != 0) {
                     continue;
                 }
-                if (body->desc03()->ignoresContact(body, skip) != 0) {
+                if (body->descriptor()->ignoresContact(body, skip) != 0) {
                     continue;
                 }
             }
@@ -1556,7 +1556,7 @@ void CreateLights(World* self)
         SetLightKind(light, 1);
         SetDefaultLightLook(light);
         SetLightRange(light, (U64P*)g_lightMode1Range);
-        light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
+        light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
     }
     if (g_lightMask & 4) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
@@ -1564,7 +1564,7 @@ void CreateLights(World* self)
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
         SetLightRange(light, (U64P*)g_lightMode2Range);
-        light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
+        light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
     }
     if (g_lightMask & 8) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
@@ -1572,7 +1572,7 @@ void CreateLights(World* self)
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
         SetLightRange(light, (U64P*)g_lightMode3Range);
-        light->desc02()->setPosition(light, (Vec4*)g_lightPosition);
+        light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
     }
 }
 
@@ -1625,7 +1625,7 @@ void FillPickupDropPool(World* self)
         // The first pooled pickup of the class, if the world has one
         Pickup* source;
         for (source = (Pickup*)self->pickupList.head; source != NULL; source = source->nextPickup) {
-            if (source->notPooled == 0 && source->desc->id == copyCounts[i].classId) {
+            if (source->notPooled == 0 && source->desc->head.id == copyCounts[i].classId) {
                 break;
             }
         }
@@ -2154,7 +2154,7 @@ void NotifyWorldActiveFollower(World* self)
 {
     PlacedObject* follower = self->activeFollower;
     if (follower != NULL) {
-        void (*method)(PlacedObject* self) = follower->desc02()->showScreenElements;
+        void (*method)(PlacedObject* self) = follower->descriptor()->showScreenElements;
         if (method != NULL) {
             method(follower);
         }

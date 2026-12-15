@@ -110,12 +110,12 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     }
     // Off the leash: disabled, no target, a switched collider going down, outside the zone, too far
     // above or below, or too far from home
-    Collider* target = (Collider*)self->desc08()->selectTarget(self);
+    Collider* target = (Collider*)self->descriptor()->selectTarget(self);
     s32 offLeash;
     if (self->disabled != 0 || target == NULL) {
         offLeash = 1;
     } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER) != 0
-               && ((SwitchedCollider*)target)->desc05()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
+               && ((SwitchedCollider*)target)->descriptor()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
         offLeash = 1;
     } else if (self->zone != NULL) {
         offLeash = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;

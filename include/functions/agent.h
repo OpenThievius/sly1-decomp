@@ -61,7 +61,7 @@ void LeapAgentToPathPoint(Agent* self);
 void LandAgentLeap(Agent* self);
 s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other);
 void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg);
-s32 AnswerAgentSearchPoll(void);
+s32 AnswerAgentSearchPoll(Agent* self);
 s32 CanAgentAttackTarget(Agent* self);
 void DrawAgent(Agent* self, Camera* camera, ScaledTransform* matrix);
 s32 IsAgentSlotIndex(s32 index);
@@ -92,7 +92,7 @@ void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other);
 void DeliverAgentAttackHits(Agent* self);
 void SetAgentPatrolClip(Agent* self, void* clip);
 s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer);
-s32 CanAgentSeeTarget(void);
+s32 CanAgentSeeTarget(Agent* self);
 s32 IsPlayerHiddenFromAgent(Agent* self);
 s32 IsAgentFacingBlocked(Agent* self);
 

@@ -161,7 +161,7 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     for (side = 0; side < 2; side++) {
         Collider* obj = FindHandlerForSlot(contact->end[side].part, SLOT_COMPUTE_CONTACT_VALUE);
         if (obj != NULL) {
-            ColliderContactFn fn = obj->desc03()->computeContactValue;
+            ColliderContactFn fn = obj->descriptor()->computeContactValue;
             if (fn != NULL) {
                 fn(obj, contact, side);
             }
@@ -223,13 +223,13 @@ void NotifyContactEnds(World* world, s32 count, BodyContact** list)
         for (side = 0; side < 2; side++) {
             if (contact->end[side].part != NULL) {
                 ComputeObjectMotionInFrame(contact->end[side].part, NULL, &contact->end[side].point, &contact->end[side].velocity, NULL, NULL, NULL);
-                contact->end[side].part->desc03()->addContactVertexBlendVelocity(contact->end[side].part, contact, side);
+                contact->end[side].part->descriptor()->addContactVertexBlendVelocity(contact->end[side].part, contact, side);
             }
         }
         for (side = 0; side < 2; side++) {
             Collider* handler = FindHandlerForSlot(contact->end[side].part, SLOT_RESOLVE_CONTACT);
             if (handler != NULL) {
-                ColliderContactFn fn = handler->desc03()->resolveContact;
+                ColliderContactFn fn = handler->descriptor()->resolveContact;
                 if (fn != NULL) {
                     fn(handler, contact, side);
                 }
@@ -1255,9 +1255,9 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
                 faceCount = faceCursor - faceBuffer;
                 faceCursor = faceCursor - 1;
             }
-            ordered.first->desc03()->collideParts(ordered.first, part, sweep, faceCount, faceBuffer, faceCursor, &contactList);
-            if (ordered.first->desc03()->collideWithObject) {
-                ordered.first->desc03()->collideWithObject(ordered.first, part, faceCount, faceBuffer, faceCursor, &contactList);
+            ordered.first->descriptor()->collideParts(ordered.first, part, sweep, faceCount, faceBuffer, faceCursor, &contactList);
+            if (ordered.first->descriptor()->collideWithObject) {
+                ordered.first->descriptor()->collideWithObject(ordered.first, part, faceCount, faceBuffer, faceCursor, &contactList);
             }
         }
         // Then the larger collider's own test (collideWithObject) against each part of the smaller
@@ -1268,8 +1268,8 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
             if (!(part->colliderFlags & COLLIDER_FLAG_SPHERE) && part->tree.nodes == NULL) {
                 continue;
             }
-            if (ordered.second->desc03()->collideWithObject) {
-                ordered.second->desc03()->collideWithObject(ordered.second, part, part->tree.count, part->tree.nodes, part->tree.nodes, &contactList);
+            if (ordered.second->descriptor()->collideWithObject) {
+                ordered.second->descriptor()->collideWithObject(ordered.second, part, part->tree.count, part->tree.nodes, part->tree.nodes, &contactList);
             }
         }
     }

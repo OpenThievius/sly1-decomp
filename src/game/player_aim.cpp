@@ -138,7 +138,7 @@ void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Ve
     PlacedObject* owner = self->owner;
     *outRot = owner->initialRot;
     *outSpin = g_zeroVector;
-    owner->desc02()->applyFrameOffsetToPose(owner, outRot, NULL);
+    owner->descriptor()->applyFrameOffsetToPose(owner, outRot, NULL);
     ownerRot = *outRot;
     Attachment* source = self;
     s32 left = self->count;
@@ -368,14 +368,14 @@ void SetPlayerCaneMode(Player* self, s32 mode)
             PlacedObject* cane = self->climbCane;
             cane->desc->addToParent(cane);
             cane = self->climbCane;
-            cane->desc02()->copyFrameFrom(cane, self->cane);
+            cane->descriptor()->copyFrameFrom(cane, self->cane);
             cane = self->cane;
             cane->desc->removeFromParent(cane);
         } else {
             PlacedObject* cane = self->cane;
             cane->desc->addToParent(cane);
             cane = self->cane;
-            cane->desc02()->copyFrameFrom(cane, self->climbCane);
+            cane->descriptor()->copyFrameFrom(cane, self->climbCane);
             cane = self->climbCane;
             cane->desc->removeFromParent(cane);
         }

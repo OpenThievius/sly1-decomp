@@ -48,10 +48,18 @@ enum MaskedAcceptBit {
     MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
 };
 
+typedef void (*MaskedColliderFn)(MaskedCollider* self);
+
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
-struct MaskedColliderDescriptor : ColliderDescriptor {
-    void (*handleActivation)(MaskedCollider* self);  // slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
-    void* m49;                                       // slot 73, 0 in this class and every class under it, never called through this type
+struct MaskedColliderDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    MaskedColliderFn handleActivation; // slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
+    void* m49;                      // slot 73, 0 in this class and every class under it, never called through this type
 };
 
 struct MaskedCollider : Collider {
@@ -88,7 +96,7 @@ struct MaskedCollider : Collider {
     SoundRecord* soundParams; // the sound it plays when it breaks (the copy method copies it; GetMaskedColliderSoundParams makes it)
     u8 reservedTail[8];
 
-    const MaskedColliderDescriptor* desc20() const { return (const MaskedColliderDescriptor*)desc; }
+    const MaskedColliderDescriptor* descriptor() const { return (const MaskedColliderDescriptor*)desc; }
 };
 
 typedef char check_MaskedCollider[sizeof(MaskedCollider) == 0x6C0 ? 1 : -1];

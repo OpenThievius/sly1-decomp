@@ -52,7 +52,7 @@ void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry)
 {
     UpdateAgentGoal(self, onEntry);
     if (self->state == AGENT_STATE_HURT) {
-        void* target = self->desc08()->selectTarget(self);
+        void* target = self->descriptor()->selectTarget(self);
         if (target != NULL)
             SetAgentGoalPoint(self, &((PlacedObject*)target)->worldPos);
     }

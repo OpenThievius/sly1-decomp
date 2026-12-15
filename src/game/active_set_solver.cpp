@@ -163,8 +163,8 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
             s32 group = body->solverIndex;
             ImpulseRow* rows = (ImpulseRow*)AllocateZeroedBackMemory(sizes[group] << 5);
             item->rows[i] = rows;
-            body->desc03()->computeImpulseResponse(body, flags, contact, i, item, rows);
-            body->desc03()->addParentVelocityToChildRows(body, flags, sizes[group], (Collider**)lists[group], rows);
+            body->descriptor()->computeImpulseResponse(body, flags, contact, i, item, rows);
+            body->descriptor()->addParentVelocityToChildRows(body, flags, sizes[group], (Collider**)lists[group], rows);
         }
     }
     Vec4* responses = (Vec4*)AllocateBackMemory(contactCount << 4);
@@ -468,7 +468,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* handler = FindHandlerForSlot(end[endIndex].part, FRICTION_HANDLER_SLOT);
             if (handler != NULL) {
-                ColliderContactItemFn clamp = handler->desc03()->clampContactLimit;
+                ColliderContactItemFn clamp = handler->descriptor()->clampContactLimit;
                 if (clamp != NULL) {
                     clamp(handler, flags | FRICTION_HANDLER_FLAG, frictionItem, endIndex, dt);
                 }

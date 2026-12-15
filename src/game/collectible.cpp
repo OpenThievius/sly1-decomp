@@ -57,20 +57,7 @@
 #include "functions/world_update.h"
 #include "math_constants.h"
 
-// A descriptor slot called by its index (the slots past class 0x01's, whose types the
-// descriptors give differently).
-typedef s32 (*SlotTest)(void* self);
-typedef void (*SlotFn)(void* self);
-typedef void (*SlotFnInt)(void* self, s32 a);
-
-// The collectible's own descriptor slots: its activation state (GetCollectibleActivationState: 0 not
-// attached, 1 active, 2 inactive), its collect (CollectCollectible) and the notice to its member
-// group (NotifyCollectibleTarget).
-enum CollectibleSlot {
-    COLLECTIBLE_SLOT_ACTIVATION_STATE = 76,
-    COLLECTIBLE_SLOT_COLLECT = 77,
-    COLLECTIBLE_SLOT_NOTIFY_TARGET = 78,
-};
+// What the activation-state method (CollectibleDescriptor::getActivationState) gives.
 enum CollectibleActivationState {
     COLLECTIBLE_DETACHED = 0,
     COLLECTIBLE_ACTIVE = 1,
@@ -158,7 +145,7 @@ void StartCollectible(Collectible* self)
         }
         StartAndDetachObject((BaseObject*)member);
     }
-    if (((SlotTest*)self->desc)[COLLECTIBLE_SLOT_ACTIVATION_STATE](self) == COLLECTIBLE_DETACHED) {
+    if (self->descriptor()->getActivationState(self) == COLLECTIBLE_DETACHED) {
         self->desc->removeFromParent(self);
     }
 }
@@ -176,7 +163,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
     if (active == NULL) {
         return;
     }
-    if (((SlotTest*)self->desc)[COLLECTIBLE_SLOT_ACTIVATION_STATE](self) != COLLECTIBLE_ACTIVE) {
+    if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
         return;
     }
     SwitchedColliderData* data = &active->data;
@@ -202,21 +189,21 @@ void UpdateCollectible(Collectible* self, f32 dt)
     u128 reacherVelocity = Vu0::Q(data->pickupReachObject->velocity);
     u128 pushSpeed = Vu0::ScalarAt(g_collectiblePushSpeed);
     Vu0::Q(velocity) = Vu0::MulAddX2(reacherVelocity, Vu0::NormalizeOr(Vu0::Q(velocity), Vu0::Q(g_zeroVector)), pushSpeed, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_collectibleLiftSpeed));
-    self->desc02()->setVelocity(self, &velocity);
-    ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_COLLECT](self);
+    self->descriptor()->setVelocity(self, &velocity);
+    self->descriptor()->collect(self);
 }
 
-// Collects a collectible: calls its removeFromParent method (descriptor word 7), starts each
+// Collects a collectible: calls its removeFromParent method, starts each
 // member's seeked animation (last first), notifies the member
 // group and sends script event SCRIPT_EVENT_ACTIVATED.
 void CollectCollectible(Collectible* self)
 {
-    ((SlotFn*)self->desc)[7](self);
+    self->desc->removeFromParent(self);
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
         FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, 1, 0, 0.0f, 1.0f);
     }
-    ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_NOTIFY_TARGET](self);
+    self->descriptor()->notifyTarget(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
@@ -486,7 +473,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if ((GetUsableVaultRewards() & VAULT_REWARD_CLUE_BOTTLE_MAGNET) == 0) {
         return;
     }
-    if (((SlotTest*)self->desc)[COLLECTIBLE_SLOT_ACTIVATION_STATE](self) != COLLECTIBLE_ACTIVE) {
+    if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
         return;
     }
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
@@ -508,7 +495,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     u128 awayDir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
     if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -50.0f) {
-        ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_COLLECT](self);
+        self->descriptor()->collect(self);
     }
 }
 
@@ -551,7 +538,7 @@ void RecordClueBottleFound(ClueBottle* self)
     }
 }
 
-// The clue bottle's collect method (descriptor word COLLECTIBLE_SLOT_COLLECT): collects a clue
+// The clue bottle's collect method: collects a clue
 // bottle: shows the bottle counter and starts the collect effect at the bottle's anchor (with its
 // sound for the level's last bottle), which ends in RecordClueBottleFound, or records it at once
 // when no effect is free; then collects it as a collectible.
@@ -578,7 +565,7 @@ void CollectClueBottle(ClueBottle* self)
 // Collects the clue bottle through its collect slot, 73 (a script function).
 void CallCollectClueBottle(ClueBottle* self)
 {
-    ((SlotFn*)self->desc)[COLLECTIBLE_SLOT_COLLECT](self);
+    self->descriptor()->collect(self);
 }
 
 // Marks a clue bottle found without its effect (CollectAllClueBottles): turns it off, sets its bit
@@ -626,12 +613,12 @@ void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 {
     if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
-        ((SlotFnInt)((void**)self->desc)[25])(self, 0);
+        self->desc->reparent(self, NULL);
         SetColliderAnchors(self, 0, NULL, 3, NULL);
     }
     HandleObjectEvent(self, event);
     if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
-        ((SlotFn)((void**)self->desc)[COLLECTIBLE_SLOT_COLLECT])(self);
+        self->descriptor()->collect(self);
     }
     return 1;
 }

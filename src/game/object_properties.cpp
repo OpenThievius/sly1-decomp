@@ -178,7 +178,7 @@ ScriptValue EvalScriptEntry(s32 index, World* ctx)
 // Binary search of the property list of the object's class for key; null if absent.
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
 {
-    const PropertyList* entry = &g_classPropertyLists.lists[self->desc->id];
+    const PropertyList* entry = &g_classPropertyLists.lists[self->desc->head.id];
     s32 lo = 0;
     s32 hi = entry->count - 1;
     const PropertyEntry* items = entry->entries;

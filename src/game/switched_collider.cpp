@@ -169,7 +169,7 @@ void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt)
 }
 
 // Always 1: the base collider does not hold the camera.
-s32 IsSwitchedColliderCameraFree(void)
+s32 IsSwitchedColliderCameraFree(SwitchedCollider* self)
 {
     return 1;
 }
@@ -181,20 +181,20 @@ void ActivateSwitchedColliderUnlessActive(void* self)
 }
 
 // A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
-s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self)
+s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self, s32 kind)
 {
     if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1;
     return 0;
 }
 
 // Always refuses a request (0); the subclasses override it.
-s32 ApplyHitToSwitchedCollider(SwitchedCollider* self)
+s32 ApplyHitToSwitchedCollider(SwitchedCollider* self, void* hit)
 {
     return 0;
 }
 
 // Always 0 in the base class.
-s32 HasSwitchedColliderAcceptedRequest(void)
+s32 HasSwitchedColliderAcceptedRequest(SwitchedCollider* self)
 {
     return 0;
 }
@@ -202,7 +202,7 @@ s32 HasSwitchedColliderAcceptedRequest(void)
 // Stores the collider's hit phase (its getHitPhase method, called with out) in *out.
 void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out)
 {
-    *out = ((s32 (*)(SwitchedCollider*, s32*))self->desc05()->getHitPhase)(self, out);
+    *out = ((s32 (*)(SwitchedCollider*, s32*))self->descriptor()->getHitPhase)(self, out);
 }
 
 // The startEffect method: starts the collider's key effect for a mode. In mode 0 (with a key
@@ -228,10 +228,10 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 effect->source = other;
             }
         }
-        self->desc05()->setMode(self, 1);
+        self->descriptor()->setMode(self, 1);
         break;
     case 1:
-        self->desc05()->setMode(self, 2);
+        self->descriptor()->setMode(self, 2);
         break;
     }
 }
@@ -339,7 +339,7 @@ void ActivateSwitchedColliderIndex(s32 index)
     if (g_activeSwitchedCollider >= 0) {
         SwitchedCollider** slot = &g_switchedColliders[g_activeSwitchedCollider];
         (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_SWITCHED;
-        const SwitchedColliderDescriptor* desc = (*slot)->desc05();
+        const SwitchedColliderDescriptor* desc = (*slot)->descriptor();
         SwitchedCollider* next = index >= 0 ? g_switchedColliders[index] : NULL;
         ((ActivationHook)desc->handleActivation)(*slot, 0, next);
     }
@@ -348,7 +348,7 @@ void ActivateSwitchedColliderIndex(s32 index)
     if (index >= 0) {
         SwitchedCollider** slot = &g_switchedColliders[index];
         (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_SWITCHED;
-        const SwitchedColliderDescriptor* desc = (*slot)->desc05();
+        const SwitchedColliderDescriptor* desc = (*slot)->descriptor();
         SwitchedCollider* prev = old >= 0 ? g_switchedColliders[old] : NULL;
         ((ActivationHook)desc->handleActivation)(*slot, 1, prev);
     }
@@ -379,7 +379,7 @@ SwitchedColliderData* GetActiveSwitchedColliderData()
 }
 
 // Gives back both interact flags set to 1.
-void GetSwitchedColliderInteractFlags(void*, void*, s32* out)
+void GetSwitchedColliderInteractFlags(SwitchedCollider* self, void* other, s32* out)
 {
     out[1] = 1;
     out[0] = 1;
@@ -461,10 +461,10 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         lossObject->desc->addToParent(lossObject);
         lossObject->desc->reparent(lossObject, NULL);
         RotateMatrixUpright(&self->data.charmAnchor->worldRot, NULL, &upright);
-        lossObject->desc02()->setPosition(lossObject, &self->data.charmAnchor->worldPos);
-        lossObject->desc02()->setRotation(lossObject, &upright);
-        lossObject->desc02()->setVelocity(lossObject, &g_zeroVector);
-        lossObject->desc02()->setSpin(lossObject, &g_zeroVector);
+        lossObject->descriptor()->setPosition(lossObject, &self->data.charmAnchor->worldPos);
+        lossObject->descriptor()->setRotation(lossObject, &upright);
+        lossObject->descriptor()->setVelocity(lossObject, &g_zeroVector);
+        lossObject->descriptor()->setSpin(lossObject, &g_zeroVector);
         void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation != NULL) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, NULL);
@@ -551,7 +551,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
 }
 
 // The target method: the collider stands for itself.
-void* GetSwitchedColliderTarget(SwitchedCollider* self)
+SwitchedCollider* GetSwitchedColliderTarget(SwitchedCollider* self)
 {
     return self;
 }

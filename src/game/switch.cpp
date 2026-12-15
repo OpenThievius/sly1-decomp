@@ -221,7 +221,7 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
     UpdateCollider(self, dt);
     if (self->busy != 0) {
         self->busy = 0;
-        self->desc20()->handleActivation(self);
+        self->descriptor()->handleActivation(self);
     }
 }
 
@@ -280,7 +280,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     self->hitCount++;
     TriggerScriptEvent(self, SCRIPT_EVENT_HIT_COUNT, 1, &hitCount);
     if (self->hitCount >= self->hitLimit) {
-        self->desc20()->handleActivation(self);
+        self->descriptor()->handleActivation(self);
     }
     return 1;
 }
@@ -335,12 +335,12 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 Vu0::Set(velocity, push);
                 f32 scale = RandomFloatInRange(self->scaleMin, self->scaleMax);
                 Vu0::Set(velocity, Vu0::MulAddX(push, Vu0::Q(node->pos), Vu0::Scalar(scale)));
-                node->desc02()->setVelocity(node, &velocity);
+                node->descriptor()->setVelocity(node, &velocity);
                 randX = RandomFloatInRange(-self->spin, self->spin);
                 randY = RandomFloatInRange(-self->spin, self->spin);
                 randZ = RandomFloatInRange(-self->spin, self->spin);
                 Vu0::Q(spinVelocity) = Vu0::FromFloats(randX, randY, randZ);
-                node->desc02()->setSpin(node, &spinVelocity);
+                node->descriptor()->setSpin(node, &spinVelocity);
                 if (node->desc->flags & CLASS_FLAG_COLLIDER) {
                     SetColliderAnchors(node, 0, NULL, 0, NULL);
                 }
@@ -358,19 +358,19 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             // Stopped dead, or a flung clue bottle or pickup turned upright with no spin.
             if (node->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 if (IsReleasedAtRest(slot->kind)) {
-                    node->desc02()->setVelocity(node, &g_zeroVector);
-                    node->desc02()->setSpin(node, &g_zeroVector);
+                    node->descriptor()->setVelocity(node, &g_zeroVector);
+                    node->descriptor()->setSpin(node, &g_zeroVector);
                 } else if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE) || IsObjectOfKind(node, CLASS_PICKUP)) {
                     Mat3 upright;
                     RotateMatrixUpright(&node->rot, NULL, &upright);
-                    node->desc02()->setRotation(node, &upright);
-                    node->desc02()->setSpin(node, &g_zeroVector);
+                    node->descriptor()->setRotation(node, &upright);
+                    node->descriptor()->setSpin(node, &g_zeroVector);
                     if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE)) {
                         SetColliderAnchors(node, 0, NULL, 3, NULL);
                     } else if (IsObjectOfKind(node, CLASS_TREASURE_KEY)) {
-                        node->desc02()->setState(node, 1);
+                        node->PlacedObject::descriptor()->setState(node, 1);
                     } else {
-                        node->desc02()->setState(node, 3);
+                        node->PlacedObject::descriptor()->setState(node, 3);
                     }
                 }
             }
@@ -700,7 +700,7 @@ void UpdateLandMine(LandMine* self, f32 dt)
         }
         InitHitRequest(&request, self->hitKind, self);
         SwitchedCollider* latched = self->latchedCollider;
-        latched->desc05()->applyHit(latched, &request);
+        latched->descriptor()->applyHit(latched, &request);
         self->latchedCollider = NULL;
     }
 }

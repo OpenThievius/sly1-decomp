@@ -238,7 +238,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         // It attacks only while the player can be hit.
         player = (Collider*)GetActiveSwitchedCollider();
         if (player != NULL && player == (Collider*)g_player) {
-            if (((SwitchedCollider*)player)->desc05()->getHitPhase((SwitchedCollider*)player) == 0) {
+            if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == 0) {
                 if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
                     if (self->followedObject->tuneObject != NULL) {
                         mode = FOLLOWER_MODE_ATTACK;
@@ -401,11 +401,11 @@ void PlaceCarmelitaOnFollowed(Carmelita* self)
 {
     Vec3 anchorPos;
     SetColliderAnchors(self, 3, NULL, 3, NULL);
-    self->desc02()->setVelocity(self, &g_zeroVector);
-    self->desc02()->setSpin(self, &g_zeroVector);
+    self->descriptor()->setVelocity(self, &g_zeroVector);
+    self->descriptor()->setSpin(self, &g_zeroVector);
     ConvertPositionToWorld(self->followedObject->anchor, (Vec4*)&anchorPos);
     anchorPos.z = anchorPos.z + self->heightOffset;
-    self->desc02()->setPosition(self, (Vec4*)&anchorPos);
+    self->descriptor()->setPosition(self, (Vec4*)&anchorPos);
 }
 
 // Throws the follower at the followed object: the target is the anchor's position raised by
@@ -420,7 +420,7 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
     target.z = target.z + self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
     SetColliderAnchors(self, 0, NULL, 3, NULL);
-    self->desc02()->setVelocity(self, &velocity);
+    self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
     f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));

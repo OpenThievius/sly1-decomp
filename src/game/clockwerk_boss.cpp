@@ -278,11 +278,11 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             g_player->desc->addToParent(g_player);
             SetSwitchedColliderEnabled(g_player, 1);
             SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-            g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
+            g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
             g_player->focusPoint = g_player->worldPos;
             ActivateSwitchedCollider(g_player);
             InitHitRequest((HitRequest*)&frameMotion, HIT_KIND_PIT, self);
-            g_player->desc05()->applyHit(g_player, &frameMotion);
+            g_player->descriptor()->applyHit(g_player, &frameMotion);
         }
         // The jetpack drops out of the world's collision queries.
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
@@ -378,14 +378,14 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
         AnimationPlayer* clipPlayer = self->modeAnimPlayer;
         if (clipPlayer == NULL || clipPlayer->speed == 0.0f) {
-            self->desc05()->finishHit(self);
+            self->descriptor()->finishHit(self);
         } else {
             if (pad->pressed & PAD_BUTTON_CROSS) {
                 ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
                 self->buttonPressTime = g_gameTime;
             }
             if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_jetpackRecoverPressWindow[0]) {
-                self->desc05()->finishHit(self);
+                self->descriptor()->finishHit(self);
             }
         }
     }
@@ -526,12 +526,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     Mat3 eased;
     for (i = 0; i < 2; i++) {
         ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp, dt, &eased, NULL);
-        self->turnedParts[i]->desc02()->setRotation(self->turnedParts[i], &eased);
+        self->turnedParts[i]->descriptor()->setRotation(self->turnedParts[i], &eased);
     }
     if (self->thirdTurnedPart->orientationAttachment == NULL) {
         MulRotationRowsIndexed(&thirdPartAim, thirdPartAim, self->thirdTurnedPart->initialRot);
         ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &thirdPartAim, (RampProfile*)g_jetpackAimRotationRamp, dt, &eased, NULL);
-        self->thirdTurnedPart->desc02()->setRotation(self->thirdTurnedPart, &eased);
+        self->thirdTurnedPart->descriptor()->setRotation(self->thirdTurnedPart, &eased);
     }
     HandleStepSequenceSkipButtons(self, pad);
     ResetRootRestFrames(self);
@@ -632,7 +632,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     Vec4 anchor; // then the HitNotice
     Vec4 anchorVel;
 
-    if (self->desc05()->isImmuneToHit(self, request->kind) != 0) {
+    if (self->descriptor()->isImmuneToHit(self, request->kind) != 0) {
         return 0;
     }
     if (HasLuckyCharm() != 0) {
@@ -644,7 +644,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
         self->steerRateY = JETPACK_KNOCK_RATE_Y;
         ComputeJetpackAnchor(self, &anchor, &anchorVel);
         TransformStateToAncestorFrame(self->anchorFrame, NULL, &anchor, NULL, &anchorVel, NULL);
-        self->desc02()->setVelocity(self, &anchorVel);
+        self->descriptor()->setVelocity(self, &anchorVel);
     }
     if (HasLuckyCharm() != 0) {
         SetJetpackMode(self, JETPACK_MODE_CHARM_HIT);
@@ -736,8 +736,8 @@ void PlaceJetpackAtAnchor(Jetpack* self)
     Vec4 anchorVel;
     ComputeJetpackAnchor(self, &anchor, &anchorVel);
     TransformStateToAncestorFrame(self->anchorFrame, NULL, &anchor, NULL, &anchorVel, NULL);
-    self->desc02()->setPosition(self, &anchor);
-    self->desc02()->setVelocity(self, &anchorVel);
+    self->descriptor()->setPosition(self, &anchor);
+    self->descriptor()->setVelocity(self, &anchorVel);
 }
 
 // Initializer of the boss object: a collider with no mode yet (-1).

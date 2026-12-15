@@ -57,15 +57,26 @@ enum SearchlightZapStep {
     SEARCHLIGHT_ZAP_STEP_GROW = 2,
 };
 
+typedef void (*SecurityDeviceFn)(SecurityDevice* self);
+typedef void (*SecurityDeviceStateChoiceFn)(SecurityDevice* self, s32* state);
+typedef void (*SecurityDeviceModeFn)(SecurityDevice* self, s32 mode);
+typedef void (*SecurityDeviceAlarmFn)(SecurityDevice* self, Alarm* alarm);
+
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
 // 0x30). The alarm calls slots 73 to 76 (placed_object.cpp).
-struct SecurityDeviceDescriptor : ColliderDescriptor {
-    void (*chooseNextState)(SecurityDevice* self, s32* state);  // slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
-    void (*setAlarmMode)(SecurityDevice* self, s32 alarmMode);  // slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
-    void (*shutDown)(SecurityDevice* self);                     // slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
-    void (*switchToAlarm)(SecurityDevice* self);                // slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
-    void (*setAlarm)(SecurityDevice* self, Alarm* alarm); // slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
-    void (*enterState)(SecurityDevice* self, s32 state);        // slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
+struct SecurityDeviceDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
+    SecurityDeviceStateChoiceFn chooseNextState; // slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
+    SecurityDeviceModeFn setAlarmMode;  // slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
+    SecurityDeviceFn shutDown;          // slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
+    SecurityDeviceFn switchToAlarm;     // slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
+    SecurityDeviceAlarmFn setAlarm;     // slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
+    SecurityDeviceModeFn enterState;    // slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
 };
 
 struct SecurityDevice : Collider {
@@ -86,7 +97,7 @@ struct SecurityDevice : Collider {
     AnimationPlayer* heldTrack; // the track the device rides, stopped while Sly is hurt (StopTrackPlayer)
     f32 heldTrackSpeed;     // that track's speed, given back once he recovers
 
-    const SecurityDeviceDescriptor* desc30() const { return (const SecurityDeviceDescriptor*)desc; }
+    const SecurityDeviceDescriptor* descriptor() const { return (const SecurityDeviceDescriptor*)desc; }
 };
 
 // A laser beam's cut effect: an effect spawner child of the laser (copied for every beam after

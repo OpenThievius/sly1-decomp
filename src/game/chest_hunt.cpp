@@ -311,7 +311,7 @@ void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
     yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &ramp, NULL);
     BuildYawPitchMatrix(yaw, 0.0f, &rot);
     TransformRotationBetweenFrames(NULL, self, &rot, &rot);
-    self->aimedPart->desc02()->setRotation(self->aimedPart, &rot);
+    self->aimedPart->descriptor()->setRotation(self->aimedPart, &rot);
 }
 
 // Vu0::NormalizeOr that also gives the length it found.
@@ -361,8 +361,8 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), coveredQ);
             Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::ScalarAt(rampSpeed));
         }
-        self->desc02()->setPosition(self, &pos);
-        self->desc02()->setVelocity(self, &vel);
+        self->descriptor()->setPosition(self, &pos);
+        self->descriptor()->setVelocity(self, &vel);
         self->heading = ArctangentOfRatio(vel.y, vel.x);
     }
     // Settle the state, then the sub-state
@@ -1066,12 +1066,12 @@ void SpawnTreasureChest(ChestHuntManager* self)
         self->chestsOut++;
         spawning->desc->addToParent(spawning);
         spot.z = self->spawnHeight;
-        spawning->desc02()->setPosition(spawning, &spot);
+        spawning->descriptor()->setPosition(spawning, &spot);
         f32 heading = RandomFloatInRange(0.0f, TWO_PI);
         BuildAxisAngleMatrix(&g_unitZVector, heading, &turn);
-        spawning->desc02()->setRotation(spawning, &turn);
-        spawning->desc02()->setVelocity(spawning, &g_zeroVector);
-        spawning->desc02()->setSpin(spawning, &g_zeroVector);
+        spawning->descriptor()->setRotation(spawning, &turn);
+        spawning->descriptor()->setVelocity(spawning, &g_zeroVector);
+        spawning->descriptor()->setSpin(spawning, &g_zeroVector);
         SetColliderAnchors(spawning, 2, &g_unitZVector, 3, NULL);
         SetTreasureChestState((TreasureChest*)spawning, TREASURE_CHEST_UNTOUCHED);
         RemoveFromList(&self->spareChests, spawning);
@@ -1108,8 +1108,8 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
             crab->tube = tube;
             self->crabsOut++;
             crab->desc->addToParent(crab);
-            crab->desc02()->setPosition(crab, &tube->worldPos);
-            crab->desc02()->setRotation(crab, &tube->worldRot);
+            crab->descriptor()->setPosition(crab, &tube->worldPos);
+            crab->descriptor()->setRotation(crab, &tube->worldRot);
             SetCrabState(crab, CRAB_LEAVING);
             SetSpawnPointState(crab->tube, TUBE_ACTIVE);
             crab->maxSpeed = self->crabSpeed;
@@ -1252,8 +1252,8 @@ void GrabCrabChest(void* controller, Crab* grabber)
 {
     // The calls may change the link, so each step reads the partner afresh
     PartnerOf(grabber)->desc->reparent(PartnerOf(grabber), grabber);
-    PartnerOf(grabber)->desc02()->setVelocity(PartnerOf(grabber), &g_zeroVector);
-    PartnerOf(grabber)->desc02()->setSpin(PartnerOf(grabber), &g_zeroVector);
+    PartnerOf(grabber)->descriptor()->setVelocity(PartnerOf(grabber), &g_zeroVector);
+    PartnerOf(grabber)->descriptor()->setSpin(PartnerOf(grabber), &g_zeroVector);
     SetColliderAnchors(PartnerOf(grabber), 3, NULL, 3, NULL);
     PlayChestHuntSound(SOUND_CRAB_GRABBED, NULL, 3000.0f, 300.0f);
 }
@@ -1264,8 +1264,8 @@ void DropCrabChest(ChestHuntManager* controller, Crab* crab)
 {
     Collider* partner = (Collider*)crab->partner;
     partner->desc->reparent(partner, NULL);
-    partner->desc02()->setVelocity(partner, &g_zeroVector);
-    partner->desc02()->setSpin(partner, &g_zeroVector);
+    partner->descriptor()->setVelocity(partner, &g_zeroVector);
+    partner->descriptor()->setSpin(partner, &g_zeroVector);
     SetColliderAnchors(partner, 2, &g_unitZVector, 3, NULL);
 }
 
@@ -1560,8 +1560,8 @@ void UpdateCrab(Crab* self, f32 dt)
     case CRAB_GRAPH_ALL:
     case CRAB_HIT:
     case CRAB_GONE:
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         break;
     }
 }
@@ -1612,7 +1612,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     }
     f32 turn = WrapAngle(bearing - heading);
     if (CRAB_FACING_TOLERANCE < __builtin_fabsf(turn)) {
-        self->desc02()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
     } else {
         f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {
@@ -2147,10 +2147,10 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
-        self->key->desc02()->setVelocity(self->key, &vel);
+        self->key->descriptor()->setVelocity(self->key, &vel);
         Mat3 basis;
         BuildBasisFromX(&dir, &basis);
-        self->key->desc02()->setRotation(self->key, &basis);
+        self->key->descriptor()->setRotation(self->key, &basis);
     }
 }
 
@@ -2182,7 +2182,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
         case KEY_HOLDER_FLYING: {
             // The reparent may change the link, so the key is read again
             self->key->desc->reparent(self->key, NULL);
-            self->key->desc02()->setState(self->key, 1);
+            self->key->descriptor()->setState(self->key, 1);
             break;
         }
         }

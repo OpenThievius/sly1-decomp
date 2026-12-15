@@ -371,13 +371,13 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         if (self->soundRecord != NULL) {
             StopSoundRecord(self->soundRecord->sound, 0);
         }
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         self->flags |= PLACED_FLAG_FROZEN;
     } else {
         self->flags &= ~PLACED_FLAG_FROZEN;
-        self->desc02()->setVelocity(self, &self->frozenVelocity);
-        self->desc02()->setSpin(self, &self->frozenAngularVelocity);
+        self->descriptor()->setVelocity(self, &self->frozenVelocity);
+        self->descriptor()->setSpin(self, &self->frozenAngularVelocity);
         SoundRecord* sound = self->soundRecord;
         if (sound != NULL) {
             StartSoundEffect(sound->soundId, &sound->sound, (BaseObject*)self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);

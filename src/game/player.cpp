@@ -509,7 +509,7 @@ void StartPlayer(Player* self)
     ResetPlayerCameraZone(self);
     CreateEightEntryBlend(self, self->eightWaySlots, &self->eightWayBlend);
     ResolvePlayerRingAnchors(self);
-    self->desc03()->copyMeshesInFrame(self, self->stateNodes[PLAYER_STATE_STAND], 1);
+    self->descriptor()->copyMeshesInFrame(self, self->stateNodes[PLAYER_STATE_STAND], 1);
     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
     self->cameraHeight = self->worldPos.z - 75.0f;
     SetTurningColliderGravityScale(self, g_playerGravityScale);
@@ -748,7 +748,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
     } else if (self->state == PLAYER_STATE_CLIMB) {
         out->friction = 0.0f;
         out->bounce = 0.0f;
-    } else if (self->desc06()->isGroundContact(self, out, end) != 0) {
+    } else if (self->descriptor()->isGroundContact(self, out, end) != 0) {
         // On ground, but a sliding rail keeps no friction.
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->rail->slides != 0) {
             out->friction = 0.0f;
@@ -886,7 +886,7 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
             Vu0::Q(contact->end[0].velocity) = Vu0::Add(Vu0::Q(contact->end[0].velocity), Vu0::Q(tangential));
         }
     } else if (self->state != PLAYER_STATE_ROLL) {
-        if (self->desc06()->isGroundContact(self, contact, side)) {
+        if (self->descriptor()->isGroundContact(self, contact, side)) {
             ResolveTurningColliderGroundContact(self, contact, side);
         } else if (end->part == (Collider*)self) {
             Vu0::Q(end->velocity) = Vu0::Sub(Vu0::Q(end->velocity), Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Sub(Vu0::Q(end->point), Vu0::Q(self->worldPos))));
@@ -993,7 +993,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             PositionCurve* curve = track->pos;
             curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, NULL, &velocity);
             Vu0::Q(velocity) = Vu0::Rotate(self->headingMatrix, Vu0::Q(velocity));
-            self->desc02()->setVelocity(self, &velocity);
+            self->descriptor()->setVelocity(self, &velocity);
             if (animPlayer == self->stateAnimPlayer) {
                 Vec4 flip;
                 u128 minus = Vu0::FromFloat(-1.0f);
@@ -1274,7 +1274,7 @@ void PosePlayerTargetPart(Player* self)
         part->rotationMode = mode;
         s32 next = self->rigPoseSource->rotationMode;
         part->positionMode = next;
-        ((const PlacedObjectDescriptor*)self->rigObject->desc)->chooseActiveAttachments(self->rigObject);
+        self->rigObject->descriptor()->chooseActiveAttachments(self->rigObject);
     }
     Vec4 turnDelta;
     Vec4 pos;
@@ -1541,7 +1541,7 @@ void LaunchPlayerOnArc(Player* self, void* target, f32 angle, f32 scale)
     start.z = start.z - 75.0f;
     Vec4 launch;
     ComputeBallisticLaunchVelocity(angle, &start, (Vec4*)target, &launch, self);
-    self->desc02()->setVelocity(self, &launch);
+    self->descriptor()->setVelocity(self, &launch);
     if (self->state != PLAYER_STATE_HURT) {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
         self->airSteerSpeed = self->airSteerSpeed * scale;
@@ -1685,7 +1685,7 @@ void RecomputePlayerFrame(Player* self)
 // cane spins draws it four times at quarter steps back through the frame, each a quarter as
 // opaque (a motion blur). Then, on a hook, updates the link pose; draws the turning collider,
 // queues the cane trail ribbon if it is enabled and queues the effect ring.
-void DrawPlayer(Player* self, void* camera, ScaledTransform* transform)
+void DrawPlayer(Player* self, Camera* camera, ScaledTransform* transform)
 {
     Mat3 spinRotation;
     ScaledTransform matrix;
@@ -1704,7 +1704,7 @@ void DrawPlayer(Player* self, void* camera, ScaledTransform* transform)
         {
             OrientPlayerSpinPart(self, &spinRotation, (f32)i * 0.25f);
             BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->armPartB)->worldPos, &spinRotation, &matrix.matrix);
-            ((PlacedObject*)self->armPartB)->desc02()->applyTransform((PlacedObject*)self->armPartB, camera, &matrix);
+            ((PlacedObject*)self->armPartB)->descriptor()->applyTransform((PlacedObject*)self->armPartB, camera, &matrix);
         }
         ((PlacedObject*)self->armPartB)->flags |= PLACED_FLAG_HIDDEN;
     }
@@ -1717,7 +1717,7 @@ void DrawPlayer(Player* self, void* camera, ScaledTransform* transform)
     {
         QueueTrailRibbonDraw(&self->trail, (u8*)camera);
     }
-    QueuePlayerEffectRingDraw(self, (Camera*)camera, transform);
+    QueuePlayerEffectRingDraw(self, camera, transform);
 }
 
 // Advances the cane's spin angle (radians): at the target rate while one is set, wrapped at 2 pi;
@@ -1779,7 +1779,7 @@ void PrunePlayerContacts(Player* self)
                         } else {
                             slot = &contact->next;
                         }
-                    } else if ((void*)contact->end[1 - side].body == self->decoy && self->desc06()->isGroundContact(self, contact, side)) {
+                    } else if ((void*)contact->end[1 - side].body == self->decoy && self->descriptor()->isGroundContact(self, contact, side)) {
                         *slot = contact->next;
                         contact->next = self->decoy->contacts;
                         self->decoy->contacts = contact;
@@ -1849,7 +1849,7 @@ void SetPlayerBoundsPoints(Player* self)
         self->boundsPoints[0] = self->worldPos;
         self->boundsPoints[2] = ((PlacedObject*)self->caneTip)->worldPos;
         self->boundsPointCount = 3;
-        self->desc03()->updateBounds(self);
+        self->descriptor()->updateBounds(self);
     } else {
         self->boundsPointCount = 0;
     }
@@ -2888,7 +2888,7 @@ void UpdatePlayer(Player* self, f32 dt)
         break;
     }
     UpdatePlayerAimTarget(self);
-    self->desc06()->buildHeadingMatrix(self);
+    self->descriptor()->buildHeadingMatrix(self);
     ForgetReleasedGrabTargets(self);
     UpdatePlayerWaterContact(self);
     ResetRootRestFrames(self);
@@ -2940,11 +2940,11 @@ void UpdatePlayer(Player* self, f32 dt)
                 HitRequest msg;
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, part);
                 for (; part != NULL; part = (Collider*)part->parent) {
-                    if (part->desc03()->prepareHit(part, contact, &msg) != 0) {
+                    if (part->descriptor()->prepareHit(part, contact, &msg) != 0) {
                         break;
                     }
                 }
-                self->desc05()->applyHit(self, &msg);
+                self->descriptor()->applyHit(self, &msg);
             }
         }
         FreePooledContactChain((World*)self->world, self->contactChainHead);
@@ -3084,15 +3084,15 @@ void SetPlayerPartLayers(Player* self, s32 flags)
         self->footAttachmentA->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
         self->footAttachmentB->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
         PlacedObject* part = self->rigObject;
-        part->desc02()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActiveAttachments(part);
         part = (PlacedObject*)self->armPartA;
-        part->desc02()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActiveAttachments(part);
         part = (PlacedObject*)self->armPartB;
-        part->desc02()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActiveAttachments(part);
         part = self->footA;
-        part->desc02()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActiveAttachments(part);
         part = self->footB;
-        part->desc02()->chooseActiveAttachments(part);
+        part->descriptor()->chooseActiveAttachments(part);
     }
 }
 
@@ -3164,7 +3164,7 @@ static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 static inline void SetSelfPoseMode(Player* self, s32 mode)
 {
     self->selfPoseSource->positionMode = mode;
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
 }
 
 // Lets the arm and the cane go from their hook snapshot poses (-1).
@@ -3172,18 +3172,18 @@ static inline void ReleaseHookPoses(Player* self)
 {
     self->snapshotPoseFirst->positionMode = -1;
     self->snapshotPoseFirst->rotationMode = -1;
-    self->armPartB->desc02()->chooseActiveAttachments(self->armPartB);
+    self->armPartB->descriptor()->chooseActiveAttachments(self->armPartB);
     self->snapshotPoseSecond->rotationMode = -1;
-    self->cane->desc02()->chooseActiveAttachments(self->cane);
+    self->cane->descriptor()->chooseActiveAttachments(self->cane);
 }
 // Holds the arm and the cane on their hook snapshot poses (2).
 static inline void HoldHookPoses(Player* self)
 {
     self->snapshotPoseFirst->positionMode = 2;
     self->snapshotPoseFirst->rotationMode = 2;
-    self->armPartB->desc02()->chooseActiveAttachments(self->armPartB);
+    self->armPartB->descriptor()->chooseActiveAttachments(self->armPartB);
     self->snapshotPoseSecond->rotationMode = 2;
-    self->cane->desc02()->chooseActiveAttachments(self->cane);
+    self->cane->descriptor()->chooseActiveAttachments(self->cane);
 }
 
 // Takes hold of the hook, path, spire or rail in a field of the player: tells its script and
@@ -3466,7 +3466,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Out of a key scene: forget the key lock and let the player's mode go.
         case PLAYER_STATE_KEY_SCENE:
             self->keyLock = NULL;
-            self->desc05()->setMode(self, 0);
+            self->descriptor()->setMode(self, 0);
             break;
         // Standing attacks end in their running forms; a recoil just ends.
         case PLAYER_STATE_STAND:
@@ -3720,9 +3720,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             case PLAYER_CONTEXT_MODE_VAULT:
-                self->desc02()->setVelocity(self, &g_zeroVector);
+                self->descriptor()->setVelocity(self, &g_zeroVector);
                 loud = 1;
-                self->desc02()->setSpin(self, &g_zeroVector);
+                self->descriptor()->setSpin(self, &g_zeroVector);
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 ActivateSwitchedCollider(self->vault);
                 break;
@@ -3981,7 +3981,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             } else {
                 ComputePolarOffset((Vec3*)&velocity, self->stickHeading, self->airSteerSpeed * self->stickLevel, velocity.z);
             }
-            self->desc02()->setVelocity(self, &velocity);
+            self->descriptor()->setVelocity(self, &velocity);
             break;
         }
         // Still rising: keep the jump's clip playing.
@@ -4042,7 +4042,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_LEAP_TO_RAIL: {
             Vec4 velocity;
             ComputeLeapLaunchVelocity(self, &velocity);
-            self->desc02()->setVelocity(self, &velocity);
+            self->descriptor()->setVelocity(self, &velocity);
             SetSelfPoseMode(self, 4);
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
@@ -4068,7 +4068,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 velocity;
             stateAnim = self->barrelExitAnim;
             Vu0::Q(velocity) = Vu0::Add(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::Scalar(Fpu::Sqrt(self->gravityScale) * 800.0f)), Vu0::Q(self->velocity));
-            self->desc02()->setVelocity(self, &velocity);
+            self->descriptor()->setVelocity(self, &velocity);
             self->canDoubleJump = 1;
             break;
         }
@@ -4125,7 +4125,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->canDoubleJump = 0;
             stateAnim = self->doubleJumpAnim;
             ComputeDoubleJumpVelocity(self, &velocity);
-            self->desc02()->setVelocity(self, &velocity);
+            self->descriptor()->setVelocity(self, &velocity);
             break;
         }
         // A Circle move idling or turning into place: the idle clip of its mode (or the state graph's entry).
@@ -4197,10 +4197,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         }
                     }
                     if (self->forcedCameraZone == self->ownCameraZone) {
-                        self->forcedCameraZone->desc02()->setPosition(self->forcedCameraZone, &g_zeroVector);
-                        self->forcedCameraZone->desc02()->setRotation(self->forcedCameraZone, &g_identityMatrix);
-                        self->forcedCameraZone->desc02()->setVelocity(self->forcedCameraZone, &g_zeroVector);
-                        self->forcedCameraZone->desc02()->setSpin(self->forcedCameraZone, &g_zeroVector);
+                        self->forcedCameraZone->descriptor()->setPosition(self->forcedCameraZone, &g_zeroVector);
+                        self->forcedCameraZone->descriptor()->setRotation(self->forcedCameraZone, &g_identityMatrix);
+                        self->forcedCameraZone->descriptor()->setVelocity(self->forcedCameraZone, &g_zeroVector);
+                        self->forcedCameraZone->descriptor()->setSpin(self->forcedCameraZone, &g_zeroVector);
                     }
                     if (self->forcedCameraZone != NULL) {
                         self->forcedCameraZone->switchedCollider = self;
@@ -4287,7 +4287,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetCameraZoneForcedState(self->keyCollectedCameraZone, 1);
             }
             if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
-                self->desc05()->setMode(self, 3);
+                self->descriptor()->setMode(self, 3);
             }
             PopActiveSequenceElement(self->world);
             break;
@@ -4379,7 +4379,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Sinking: no spin, facing the way he faces.
         case PLAYER_SUBSTATE_SINK_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_SINK:
-            self->desc02()->setSpin(self, &g_zeroVector);
+            self->descriptor()->setSpin(self, &g_zeroVector);
             self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
             stateAnim = self->subStateAnims[sub];
             break;
@@ -4425,13 +4425,13 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     Vu0::Q(velocity) = Vu0::MulX(vel, Vu0::Scalar(most / len));
                 }
             }
-            self->desc02()->setVelocity(self, &velocity);
+            self->descriptor()->setVelocity(self, &velocity);
             velocity.z = 0.0f;
             Vu0::Vec len = NormalizeVecInPlace(velocity, g_zeroVector);
             f32 spinRate = Vu0::ToFloatMoved(len) / self->sphereRadius;
             Vec4 spin;
             Vu0::Q(spin) = Vu0::FromFloats(-spinRate * velocity.y, spinRate * velocity.x, 0.0f);
-            self->desc02()->setSpin(self, &spin);
+            self->descriptor()->setSpin(self, &spin);
             stateAnim = self->rollAnim;
             if (self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL] != NULL) {
                 if (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) {
@@ -4536,7 +4536,7 @@ PlacedObject* DeliverObjectEvent(ObjectEvent* event, s32 excludedCount, PlacedOb
         case ATTACK_KIND_DIVE_LANDING: event->eventFlags = node->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING]; break;
         default: event->eventFlags = 0; break;
         }
-        if (node->desc02()->handleEvent(node, event)) return node;
+        if (node->descriptor()->handleEvent(node, event)) return node;
     }
     return node;
 }
@@ -4812,7 +4812,7 @@ void RunPlayerQueuedActivations(Player* self)
     if (first != NULL) {
         self->firstActivation = NULL;
         if (first->state == PICKUP_STATE_IDLE) {
-            first->desc02()->setState(first, PICKUP_STATE_COLLECTED);
+            first->descriptor()->setState(first, PICKUP_STATE_COLLECTED);
         }
         return;
     }
@@ -4820,7 +4820,7 @@ void RunPlayerQueuedActivations(Player* self)
     if (second != NULL) {
         self->secondActivation = NULL;
         if (second->state == PICKUP_STATE_IDLE) {
-            second->desc02()->setState(second, PICKUP_STATE_COLLECTED);
+            second->descriptor()->setState(second, PICKUP_STATE_COLLECTED);
         }
         return;
     }

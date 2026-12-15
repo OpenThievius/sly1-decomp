@@ -31,6 +31,7 @@ struct BodyContact;
 struct HitRequest;      // hit_request.h
 struct MeshFace;        // mesh_collision.h
 struct LiquidVolume;    // liquid_volume.h
+struct ColliderPose;    // collider_pose.h
 // A collider's clamp-contact-limit method at 0x108 (ColliderDescriptor::clampContactLimit): told of
 // a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
@@ -240,51 +241,77 @@ struct TouchedObjectLink {
     TouchedObjectLink* next;
 };
 
-// Class 0x03's descriptor: 0x02's slots, then twenty-four more (slot n at 0x10 + 4n), named for
-// what their methods do (config/names/). Slots 58 and 60 to 66 are empty
-// in 0x03; ResolveContactHandler looks for the nearest object with a contact-value, resolve-contact,
-// clamp-contact-limit or contact-handler method set.
-struct ColliderDescriptor : PlacedObjectDescriptor {
-    void (*applyPendingImpulse)(Collider* self, s32 moved);          // slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)
-    void (*applyPendingImpulseHalfStep)(Collider* self, s32 moved);  // slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep)
-    void (*updateBounds)(Collider* self);                            // slot 50, the box, center and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...)
-    void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt); // slot 51, run with the frame time for each link of what it is attached to by that object's StepCollider (ApplyLiquidToFloater; IgnoreColliderAttachmentStep does nothing)
-    void (*copyMeshesInFrame)(Collider* self, void* src, s32 flag);  // slot 52, take src's meshes (CopyColliderMeshesInFrame)
-    void (*numberParts)(Collider* self, s32* index, Collider** list); // slot 53 (NumberColliderParts)
-    void (*computeImpulseResponse)(Collider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows); // slot 54, the rows of each part's change of velocity and spin a unit x of a solver item gives at the body's end of its contact (ComputeColliderImpulseResponse, ComputeTurningColliderImpulseResponse, ComputeSubmarineImpulseResponse; BuildContactItemRows calls it)
-    void (*addParentVelocityToChildRows)(Collider* self, s32 flags, s32 count, Collider** parts, ImpulseRow* rows); // slot 55, add to each part's rows what its parent's motion carries along (AddParentVelocityToChildRows, which reads neither self nor flags; BuildContactItemRows calls it)
-    // slot 56, nonzero when this object ignores other: the pair gets no contacts
-    // (InitContactPairFlags clears CONTACT_PAIR_NOT_EXCLUDED when either side says so) and the
-    // gathers leave other out (GatherCollidersInBox, GatherCollidersInSphere). TestCollidersIgnoreContact
-    // and 11 overrides: an agent ignores its own projectiles, a defeated agent all but locked bodies.
-    s32 (*ignoresContact)(Collider* self, Collider* other);
-    // slot 57, collide this object with a part of another body (CollideColliderParts);
-    // BuildObjectPairContacts hands it the part, whether to sweep fast parts (UpdateWorldContacts's
-    // pass), the number of nodes the plane-tree cut found, the node list, the cut's root and the
-    // contact list the new contacts join.
-    s32 (*collideParts)(Collider* self, Collider* part, s32 sweep, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
-    // slot 58, the same without sweeping, run after slot 57 when set
-    // (CollideTurningColliderWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...).
-    s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
-    ColliderContactFn addContactVertexBlendVelocity; // slot 59 (AddContactVertexBlendVelocity)
-    ColliderContactFn computeContactValue;  // slot 60 (ComputeTurningColliderContactValue, ComputeAgentContactValue, LatchContactObject, ...)
-    ColliderContactFn resolveContact;       // slot 61 (ResolveTurningColliderContact, ResolvePlayerContact, ...)
-    // slot 62, told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction
-    // pass's flags | 0x10) and the contact's end that is its own: ClampTurningColliderContactLimit
-    // (class 0x06) and the player's and agents' overrides limit the item (ProcessColliderGroup,
-    // the active-set solver's friction items).
-    ColliderContactItemFn clampContactLimit;
-    void (*collectContacts)(Collider* self); // slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it through ContactPartVt)
-    void (*releaseContacts)(Collider* self); // slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts; the same)
-    ColliderContactFn handleContact;        // slot 65, told of a contact by slot 67 (HandleTeleportVolumeContact)
-    void (*updateBody)(Collider* self, f32 dt); // slot 66, the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down
-    void (*notifyContactHandlers)(Collider* self); // slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers)
-    void (*savePreviousPosition)(Collider* self); // slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
-    void (*capturePose)(Collider* self, void* out); // slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
-    void (*applyLiquidContact)(Collider* self, LiquidVolume* liquid, f32 dt); // slot 70, push and steer it by the liquid volume it is in over dt (ApplyColliderLiquidContact, ApplyPlayerLiquidContact, ApplySwampSkiffLiquidContact; ApplyLiquidToFloater calls it)
-    // slot 71, fill in the hit a contacted part deals through the contact (none for a
-    // part that contains the object); 0 for none (PrepareColliderHit)
-    s32 (*prepareHit)(Collider* self, BodyContact* contact, HitRequest* hit);
+// The types of the collider's slots, each taking the object as Collider.
+typedef void (*ColliderFn)(Collider* self);
+typedef void (*ColliderFlagFn)(Collider* self, s32 flag);
+typedef void (*ColliderAttachmentStepFn)(Collider* self, ColliderAttachment* node, f32 dt);
+typedef void (*ColliderMeshCopyFn)(Collider* self, Collider* src, s32 flag);
+typedef void (*ColliderPartNumberFn)(Collider* self, s32* index, Collider** list);
+typedef void (*ColliderImpulseResponseFn)(Collider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows);
+typedef void (*ColliderChildRowsFn)(Collider* self, s32 flags, s32 count, Collider** parts, ImpulseRow* rows);
+typedef s32 (*ColliderIgnoreFn)(Collider* self, Collider* other);
+typedef void (*ColliderCollidePartsFn)(Collider* self, Collider* part, s32 sweep, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
+typedef void (*ColliderCollideObjectFn)(Collider* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result);
+typedef void (*ColliderUpdateFn)(Collider* self, f32 dt);
+typedef void (*ColliderPoseFn)(Collider* self, ColliderPose* out);
+typedef void (*ColliderLiquidFn)(Collider* self, LiquidVolume* liquid, f32 dt);
+typedef s32 (*ColliderHitFn)(Collider* self, BodyContact* contact, HitRequest* hit);
+
+// The slots class 0x03 adds, 47 to 71 (slot n at 0x10 + 4n), named for what their methods do
+// (config/names/). Slots 58 and 60 to 66 are empty in 0x03; ResolveContactHandler looks for the
+// nearest object with a contact-value, resolve-contact, clamp-contact-limit or contact-handler
+// method set. Every collider's descriptor lists them after the placed object slots.
+#define COLLIDER_DESCRIPTOR_SLOTS \
+    ColliderFlagFn applyPendingMove; /* slot 47, add the pending move and turn, then tell the parts (ApplyColliderPendingMove) */ \
+    ColliderFlagFn applyPendingImpulse; /* slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse) */ \
+    ColliderFlagFn applyPendingImpulseHalfStep; /* slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep) */ \
+    ColliderFn updateBounds;        /* slot 50, the box, center and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...) */ \
+    ColliderAttachmentStepFn stepAttached; /* slot 51, run with the frame time for each link of what it is attached to by that object's StepCollider (ApplyLiquidToFloater; IgnoreColliderAttachmentStep does nothing) */ \
+    ColliderMeshCopyFn copyMeshesInFrame; /* slot 52, take src's meshes (CopyColliderMeshesInFrame) */ \
+    ColliderPartNumberFn numberParts; /* slot 53 (NumberColliderParts) */ \
+    ColliderImpulseResponseFn computeImpulseResponse; /* slot 54, the rows of each part's change of velocity and spin a unit x of a solver item gives at the body's end of its contact (ComputeColliderImpulseResponse, ComputeTurningColliderImpulseResponse, ComputeSubmarineImpulseResponse; BuildContactItemRows calls it) */ \
+    ColliderChildRowsFn addParentVelocityToChildRows; /* slot 55, add to each part's rows what its parent's motion carries along (AddParentVelocityToChildRows, which reads neither self nor flags; BuildContactItemRows calls it) */ \
+    /* slot 56, nonzero when this object ignores other: the pair gets no contacts */ \
+    /* (InitContactPairFlags clears CONTACT_PAIR_NOT_EXCLUDED when either side says so) and the */ \
+    /* gathers leave other out (GatherCollidersInBox, GatherCollidersInSphere). TestCollidersIgnoreContact */ \
+    /* and 11 overrides: an agent ignores its own projectiles, a defeated agent all but locked bodies. */ \
+    ColliderIgnoreFn ignoresContact; \
+    /* slot 57, collide this object with a part of another body (CollideColliderParts); */ \
+    /* BuildObjectPairContacts hands it the part, whether to sweep fast parts (UpdateWorldContacts's */ \
+    /* pass), the number of nodes the plane-tree cut found, the node list, the cut's root and the */ \
+    /* contact list the new contacts join. */ \
+    ColliderCollidePartsFn collideParts; \
+    /* slot 58, the same without sweeping, run after slot 57 when set */ \
+    /* (CollideTurningColliderWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...). */ \
+    ColliderCollideObjectFn collideWithObject; \
+    ColliderContactFn addContactVertexBlendVelocity; /* slot 59 (AddContactVertexBlendVelocity) */ \
+    ColliderContactFn computeContactValue; /* slot 60 (ComputeTurningColliderContactValue, ComputeAgentContactValue, LatchContactObject, ...) */ \
+    ColliderContactFn resolveContact; /* slot 61 (ResolveTurningColliderContact, ResolvePlayerContact, ...) */ \
+    /* slot 62, told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction */ \
+    /* pass's flags | 0x10) and the contact's end that is its own: ClampTurningColliderContactLimit */ \
+    /* (class 0x06) and the player's and agents' overrides limit the item (ProcessColliderGroup, */ \
+    /* the active-set solver's friction items). */ \
+    ColliderContactItemFn clampContactLimit; \
+    ColliderFn collectContacts;     /* slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it through ContactPartVt) */ \
+    ColliderFn releaseContacts;     /* slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts; the same) */ \
+    ColliderContactFn handleContact; /* slot 65, told of a contact by slot 67 (HandleTeleportVolumeContact) */ \
+    ColliderUpdateFn updateBody;    /* slot 66, the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down */ \
+    ColliderFn notifyContactHandlers; /* slot 67, the post-update UpdateWorld runs for every updated body: run slot 65 of both ends of each contact the velocity solve pushed (NotifyContactHandlers) */ \
+    ColliderFn savePreviousPosition; /* slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition) */ \
+    ColliderPoseFn capturePose;     /* slot 69, fill a record with the position, velocity and heading (CaptureColliderPose) */ \
+    ColliderLiquidFn applyLiquidContact; /* slot 70, push and steer it by the liquid volume it is in over dt (ApplyColliderLiquidContact, ApplyPlayerLiquidContact, ApplySwampSkiffLiquidContact; ApplyLiquidToFloater calls it) */ \
+    /* slot 71, fill in the hit a contacted part deals through the contact (none for a */ \
+    /* part that contains the object); 0 for none (PrepareColliderHit) */ \
+    ColliderHitFn prepareHit;
+
+// The descriptor of class 0x03 and of the colliders with no slots of their own.
+struct ColliderDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
+    COLLIDER_DESCRIPTOR_SLOTS
 };
 
 // Collider::stateBits of a body as the contact pass reads them (UpdateWorldContacts): a clear bit
@@ -377,7 +404,7 @@ struct Collider : PlacedObject {
     TouchedObjectLink* touching;      // the objects it touched (UpdateTouchingParts)
     u8 reserved[12];
 
-    const ColliderDescriptor* desc03() const { return (const ColliderDescriptor*)desc; }
+    const ColliderDescriptor* descriptor() const { return (const ColliderDescriptor*)desc; }
     Collider* root03() const { return (Collider*)root; }
 };
 

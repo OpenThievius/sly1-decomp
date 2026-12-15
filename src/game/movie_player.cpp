@@ -285,7 +285,7 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
         if (!IsNearlyZeroVector(self->velocity)) {
             Mat3 facing;
             BuildBasisFromX(&self->velocity, &facing);
-            self->desc02()->setRotation(self, &facing);
+            self->descriptor()->setRotation(self, &facing);
         }
     }
 }
@@ -477,7 +477,7 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
     ListWalk walk(&self->children);
     for (PlacedObject* child = (PlacedObject*)walk.First(); child != NULL; child = (PlacedObject*)walk.Next()) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            child->desc->move(child, dt, 1);
+            child->descriptor()->move(child, dt, 1);
         }
     }
     if (hold == 0) {

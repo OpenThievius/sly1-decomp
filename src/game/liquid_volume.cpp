@@ -51,7 +51,7 @@ void StartLiquidVolume(LiquidVolume* self)
     FillTrackedNodes(&self->trackedNodes);
     self->group.items = (Collider**)AllocateFrontMemory(0x80);
     if (self->oscillatorPart != NULL) {
-        self->desc03()->updateBounds(self);
+        self->descriptor()->updateBounds(self);
     }
 }
 
@@ -238,7 +238,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt)
 {
     Collider* target = link->target;
-    target->desc03()->applyLiquidContact(target, self, dt);
+    target->descriptor()->applyLiquidContact(target, self, dt);
 }
 
 // Handles the destruction message (kind 2) of a liquid volume: when it is the volume itself, it

@@ -317,7 +317,7 @@ void UpdateAlarm(Alarm* self, f32 dt)
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->alarmBoxIds[i], self);
         if (found != NULL && IsObjectOfKind(found, CLASS_ALARM_BOX) != 0) {
             AlarmBox* alarmBox = (AlarmBox*)found;
-            alarmBox->desc20()->handleActivation(alarmBox);
+            alarmBox->descriptor()->handleActivation(alarmBox);
         }
     }
 }
@@ -344,7 +344,7 @@ void ResolveAlarmObjects(Alarm* self)
             s32 slot = self->deviceCount;
             self->devices[slot] = (SecurityDevice*)found;
             self->deviceCount = slot + 1;
-            ((SecurityDevice*)found)->desc30()->setAlarm((SecurityDevice*)found, self);
+            ((SecurityDevice*)found)->descriptor()->setAlarm((SecurityDevice*)found, self);
         }
     }
     for (i = 0; i < self->guardIdCount; i++) {
@@ -451,8 +451,8 @@ void ResetAlarmDevices(Alarm* self)
 {
     for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
-        if (output->initialState == -1 && output->desc30()->setAlarmMode != NULL) {
-            output->desc30()->setAlarmMode(output, 0);
+        if (output->initialState == -1 && output->descriptor()->setAlarmMode != NULL) {
+            output->descriptor()->setAlarmMode(output, 0);
         }
     }
 }
@@ -463,7 +463,7 @@ void ShutDownAlarmDevices(Alarm* self)
     s32 i;
     for (i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
-        void (*shutDown)(SecurityDevice*) = output->desc30()->shutDown;
+        void (*shutDown)(SecurityDevice*) = output->descriptor()->shutDown;
         if (shutDown != NULL) {
             shutDown(output);
         }
@@ -476,7 +476,7 @@ void SwitchAlarmDevicesToAlarm(Alarm* self)
     s32 i;
     for (i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
-        void (*switchToAlarm)(SecurityDevice*) = output->desc30()->switchToAlarm;
+        void (*switchToAlarm)(SecurityDevice*) = output->descriptor()->switchToAlarm;
         if (switchToAlarm != NULL) {
             switchToAlarm(output);
         }
@@ -643,13 +643,13 @@ void RegisterPlacedObject(PlacedObject* self)
     }
     if (self->positionAttachment) {
         self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &pos, &rate);
-        self->desc02()->setPosition(self, &pos);
-        self->desc02()->setVelocity(self, &rate);
+        self->descriptor()->setPosition(self, &pos);
+        self->descriptor()->setVelocity(self, &rate);
     }
     if (self->orientationAttachment) {
         self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &rot, &pos);
-        self->desc02()->setRotation(self, &rot);
-        self->desc02()->setSpin(self, &pos);
+        self->descriptor()->setRotation(self, &rot);
+        self->descriptor()->setSpin(self, &pos);
     }
     if (self->flags & PLACED_FLAG_CAMERA_TRACKED) AddCameraObject(g_camera, self);
     if (self->rangeRecord) AppendToList(&self->world->rangeRecords, self->rangeRecord);
@@ -723,7 +723,7 @@ void SavePlacedObjectInitialFrame(PlacedObject* self)
     self->initialRot.r[0] = self->rot.r[0];
     self->initialRot.r[1] = self->rot.r[1];
     self->initialRot.r[2] = self->rot.r[2];
-    self->desc02()->removeFrameOffsetFromPose(self, &self->initialRot);
+    self->descriptor()->removeFrameOffsetFromPose(self, &self->initialRot);
     MatrixToEulerAngles(&self->initialRot, &self->initialAngles);
 }
 
@@ -764,9 +764,9 @@ void ReparentPlacedObject(PlacedObject* self, BaseObject* parent)
         Vu0::Q(spin) = Vu0::Sub(Vu0::Q(spin), Vu0::Q(parentSpin));
     }
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &vel, &localVel);
-    self->desc02()->setVelocity(self, &localVel);
+    self->descriptor()->setVelocity(self, &localVel);
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &spin, &localSpin);
-    self->desc02()->setSpin(self, &localSpin);
+    self->descriptor()->setSpin(self, &localSpin);
     // A root culls itself, a child is culled by its parent (unless set otherwise)
     if ((parent == NULL) != (self->parent == NULL)) {
         if (parent == NULL) {
@@ -807,16 +807,16 @@ void ReframePlacedObject(PlacedObject* self, BaseObject* frame)
     Vec4 spin;
     Vec4 sums[2];       // the velocity and the spin in the new frame
     TransformPointBetweenFrames((PlacedObject*)frame, NULL, &self->pos, &pos);
-    self->desc02()->setPosition(self, &pos);
+    self->descriptor()->setPosition(self, &pos);
     TransformRotationBetweenFrames((PlacedObject*)frame, NULL, &self->rot, &rot);
-    self->desc02()->setRotation(self, &rot);
+    self->descriptor()->setRotation(self, &rot);
     ComputeObjectMotionInFrame((PlacedObject*)frame->parent, NULL, &pos, &frameVel, &frameSpin, NULL, NULL);
     TransformDirectionBetweenFrames((PlacedObject*)frame, NULL, &self->velocity, &vel);
     TransformDirectionBetweenFrames((PlacedObject*)frame, NULL, &self->angularVelocity, &spin);
     Vu0::Set(sums[0], Vu0::Add(Vu0::Q(frameVel), Vu0::Q(vel)));
     Vu0::Set(sums[1], Vu0::Add(Vu0::Q(frameSpin), Vu0::Q(spin)));
-    self->desc02()->setVelocity(self, &sums[0]);
-    self->desc02()->setSpin(self, &sums[1]);
+    self->descriptor()->setVelocity(self, &sums[0]);
+    self->descriptor()->setSpin(self, &sums[1]);
     self->initialPos = self->pos;
     self->initialRot.r[0] = self->rot.r[0];
     self->initialRot.r[1] = self->rot.r[1];
@@ -1135,7 +1135,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
 
 // The step-before-move method of a placed object: nothing to do; classes that keep state per move
 // override it.
-void BeginPlacedObjectMove(PlacedObject* self)
+void BeginPlacedObjectMove(PlacedObject* self, f32 dt)
 {
 }
 
@@ -1154,7 +1154,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     // Unless both attachments give the pose, the step's forces are gathered first
     if (!POSE_FROM_ATTACHMENT(positionSource, positionMode) || !POSE_FROM_ATTACHMENT(rotationSource, rotationMode)) {
         Vu0::Q(self->angularAcceleration) = Vu0::Q(self->acceleration) = Vu0::Zero();
-        ((void (*)(PlacedObject*, f32))self->desc02()->stepBeforeMove)(self, g_gameClock.dt);
+        self->descriptor()->stepBeforeMove(self, g_gameClock.dt);
     }
     // The position: from its attachment, or p += v dt + a dt^2 / 2 and v += a dt
     if (POSE_FROM_ATTACHMENT(positionSource, positionMode)) {
@@ -1189,7 +1189,8 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     BaseObject* child;
     while ((child = ListWalkNextBase::Of(&it)) != NULL) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
-            child->desc->move(child, dt, moved);
+            PlacedObject* placed = (PlacedObject*)child;
+            placed->descriptor()->move(placed, dt, moved);
         }
     }
     if (moved != 0) {
@@ -1236,14 +1237,14 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         PlacedObject* level = self = chain[depth];
         if (pos != NULL || vel != NULL) {
             // position += R p; velocity += R v + spin x (R p)
-            level->desc02()->getPositionAt(level, t, &levelPos, &levelVel);
+            level->descriptor()->getPositionAt(level, t, &levelPos, &levelVel);
             Vu0::Q(levelPos) = Vu0::RotateUntied(sumRot, Vu0::Q(levelPos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(levelPos));
             if (vel != NULL) {
                 Vu0::Q(sumVel) = Vu0::Add(Vu0::Add(Vu0::Q(sumVel), Vu0::Rotate(sumRot, Vu0::Q(levelVel))), Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(levelPos)));
             }
         }
-        level->desc02()->getRotationAt(level, t, &levelRot, &levelSpin);
+        level->descriptor()->getRotationAt(level, t, &levelRot, &levelSpin);
         if (spin != NULL || vel != NULL) {
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Rotate(sumRot, Vu0::Q(levelSpin)));
         }
@@ -1311,7 +1312,7 @@ void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, Scaled
 // Builds the object's transform with its x/y and z scales and gives it to the world's hook object
 // (keyed object 17) to queue through its queueModelParts, when there is one. ApplyPlacedObjectTransform
 // calls it for an object with a positive xyScale.
-void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, ScaledTransform* src)
+void SubmitScaledPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* src)
 {
     Vec4 scale;
     ScaledTransform scaled;
@@ -1320,7 +1321,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* cam, ScaledTran
     BuildScaledTransformMatrix((const Vec4*)scaled.matrix.m[3], &g_identityMatrix, &scale, &scaled.matrix);
     PlacedObject* hook = (PlacedObject*)self->world->keyedObjects[17];
     if (hook != NULL) {
-        hook->desc02()->queueModelParts(hook, cam, &scaled);
+        hook->descriptor()->queueModelParts(hook, cam, &scaled);
     }
 }
 
@@ -1438,12 +1439,12 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         faded.matrix = MultiplyMatrices(faded.matrix, attached);
         xf = &faded;
     }
-    self->desc02()->draw(self, cam, xf);
+    self->descriptor()->draw(self, cam, xf);
     PlacedObject* child = (PlacedObject*)self->children.head;
     if (xf == NULL) {
         for (; child != NULL; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-                child->desc02()->applyTransform(child, cam, NULL);
+                child->descriptor()->applyTransform(child, cam, NULL);
             }
         }
     } else {
@@ -1462,7 +1463,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 }
                 ct.outerFade = xf->outerFade;
                 ct.innerFade = xf->innerFade;
-                child->desc02()->applyTransform(child, cam, &ct);
+                child->descriptor()->applyTransform(child, cam, &ct);
             }
         }
     }
@@ -1474,9 +1475,9 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
 // PlacedObject's draw method: updates the link constraint, keeps the draw matrix in the link
 // record when it holds one (LINK_OWN_DRAW_MATRIX; hasDrawMatrix says whether there was a matrix),
 // then queues the model parts with it.
-void DrawPlacedObject(PlacedObject* self, void* cam, ScaledTransform* src)
+void DrawPlacedObject(PlacedObject* self, Camera* cam, ScaledTransform* src)
 {
-    self->desc02()->updateLinkConstraint(self);
+    self->descriptor()->updateLinkConstraint(self);
     LinkRecord* rec = self->linkRecord;
     if (rec != NULL && (rec->flags & LINK_OWN_DRAW_MATRIX) != 0) {
         if (src != NULL) {
@@ -1487,7 +1488,7 @@ void DrawPlacedObject(PlacedObject* self, void* cam, ScaledTransform* src)
             rec->hasDrawMatrix = 0;
         }
     }
-    self->desc02()->queueModelParts(self, cam, src);
+    self->descriptor()->queueModelParts(self, cam, src);
 }
 
 // PlacedObject's queueModelParts method: queues one draw request (DrawModelPart) for each visible
@@ -1635,7 +1636,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
         }
     }
     if (drawn != 0) {
-        self->desc02()->updateAttachmentFrames(self, src);
+        self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)src);
         if (self->indexedAttachments != NULL) {
             for (s32 index = 0; index < self->valueCount; index++) {
                 if (self->indexedAttachments[index] != NULL) {
@@ -1679,7 +1680,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
         BuildMatrixFromRotationAndTranslation(from, &basis, &out.matrix);
         out.innerFade = fade;
         out.outerFade = fade;
-        self->desc02()->queueModelParts(self, viewer, &out);
+        self->descriptor()->queueModelParts(self, viewer, &out);
     }
 }
 
@@ -1870,7 +1871,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     self->root = savedRoot;
     self->flags = (self->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | ((u64)savedFlagBit << PLACED_FLAG_IN_ACTIVE_LISTS_BIT);
     self->attachments = savedAttachments;
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
     // Its own copies of the source's attachments and records
     if (src->baseAttachment) {
         self->baseAttachment = ClonePoseSource(src->baseAttachment, self->world, self);
@@ -1974,7 +1975,7 @@ void SetPlacedObjectVelocityFromFloats(Bee* self, f32 x, f32 y, f32 z)
     v.x = x;
     v.y = y;
     v.z = z;
-    self->desc02()->setVelocity(self, (Vec4*)&v);
+    self->descriptor()->setVelocity(self, (Vec4*)&v);
 }
 
 // Stores the spin, settles the orientation attachment's modes and, when the spin is not negligible,
@@ -1997,7 +1998,7 @@ void SetPlacedObjectSpinFromFloats(Crab* self, f32 x, f32 y, f32 z)
     v[0] = x;
     v[1] = y;
     v[2] = z;
-    self->desc02()->setSpin(self, (Vec4*)v);
+    self->descriptor()->setSpin(self, (Vec4*)v);
 }
 
 // Sets the velocity from a vector in the object's own frame, rotated into world space, through
@@ -2006,7 +2007,7 @@ void SetPlacedObjectLocalVelocity(PlacedObject* self, const Vec4* localVel)
 {
     Vec4 v;
     Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(*localVel));
-    self->desc02()->setVelocity(self, &v);
+    self->descriptor()->setVelocity(self, &v);
 }
 
 // The velocity in the object's own frame: the world velocity through the rotation's transpose.
@@ -2025,10 +2026,10 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &other->worldPos, &frame.pos);
     TransformRotationBetweenFrames(NULL, (PlacedObject*)self->parent, &other->worldRot, &frame.rot);
     ConvertVectorsBetweenObjectFrames(other->parent, self->parent, &other->worldPos, &other->velocity, &other->angularVelocity, NULL, NULL, &frame.vel, &frame.spin, NULL, NULL);
-    self->desc02()->setPosition(self, &frame.pos);
-    self->desc02()->setRotation(self, &frame.rot);
-    self->desc02()->setVelocity(self, &frame.vel);
-    self->desc02()->setSpin(self, &frame.spin);
+    self->descriptor()->setPosition(self, &frame.pos);
+    self->descriptor()->setRotation(self, &frame.rot);
+    self->descriptor()->setVelocity(self, &frame.vel);
+    self->descriptor()->setSpin(self, &frame.spin);
     LinkRecord* ownRecord = self->linkRecord;
     if (ownRecord != NULL && (ownRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
         LinkRecord* otherRecord = other->linkRecord;
@@ -2051,7 +2052,7 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
                 continue;
             if (child->linkRecord != NULL && (child->linkRecord->flags & LINK_FOLLOWS_FRAME))
                 continue;
-            child->desc02()->copyFrameFrom(child, match);
+            child->descriptor()->copyFrameFrom(child, match);
         } while ((child = (PlacedObject*)child->next) != NULL);
     }
 }
@@ -2918,7 +2919,7 @@ void GetRotationDegrees(PlacedObject* self, f32* out)
     rotation.r[0] = self->rot.r[0];
     rotation.r[1] = self->rot.r[1];
     rotation.r[2] = self->rot.r[2];
-    self->desc02()->removeFrameOffsetFromPose(self, &rotation);
+    self->descriptor()->removeFrameOffsetFromPose(self, &rotation);
     MatrixToEulerAngles(&rotation, (Vec4*)out);
     // Radians to degrees for the three angles
     s32 n = 2;
@@ -2946,8 +2947,8 @@ void SetRotationDegrees(PlacedObject* self, f32* degrees)
         radians++;
     } while (n >= 0);
     BuildEulerRotationMatrix(&angles, rotation);
-    self->desc02()->applyFrameOffsetToPose(self, rotation, NULL);
-    self->desc02()->setRotation(self, rotation);
+    self->descriptor()->applyFrameOffsetToPose(self, rotation, NULL);
+    self->descriptor()->setRotation(self, rotation);
 }
 
 // Creates the object's base attachment (an owner pose source) and inserts it, if it has none.
@@ -3040,7 +3041,7 @@ void InsertAttachment(PlacedObject* self, Attachment* attachment)
         }
     }
     InsertBeforeInList(&self->attachments, before, attachment);
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
 }
 
 #define MAX_SORTED_ATTACHMENTS 20
@@ -3067,7 +3068,7 @@ void SortAttachments(PlacedObject* self)
         while (before != NULL && before->key > attachment->key) before = before->link.next;
         InsertBeforeInList(&self->attachments, before, attachment);
     }
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
     g_activeListFrames = (ListFrame*)walk.prev;
 }
 
@@ -3327,7 +3328,7 @@ void SetPositionSourceMode(PlacedObject* self, s32 mode)
 {
     EnsureBaseAttachment(self);
     self->baseAttachment->positionMode = mode;
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
 }
 
 // Sets the base attachment's orientation mode to 1 when enabled is non-zero and to -1 (unset)
@@ -3343,7 +3344,7 @@ void SetOrientationSourceMode(PlacedObject* self, s32 mode)
 {
     EnsureBaseAttachment(self);
     self->baseAttachment->rotationMode = mode;
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
 }
 
 // Sets the base attachment's key (creating it if needed) and sorts the object's attachments again.
@@ -3361,7 +3362,7 @@ void SetAimOrientationMode(PlacedObject* self, s32 mode)
     EnsureAimAttachment(self);
     if (mode == 3) mode = 9;
     self->aimAttachment->rotationMode = mode;
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
 }
 
 // Stores the aim attachment's range (creating the attachment if needed).
@@ -3509,7 +3510,7 @@ void SetValueAttachment(PlacedObject* self, s32 rotationMode, f32 tiltScale, f32
     self->ownValueAttachment->rotationMode = rotationMode;
     self->ownValueAttachment->tiltScale = tiltScale;
     self->ownValueAttachment->sampleTime = sampleTime;
-    self->desc02()->chooseActiveAttachments(self);
+    self->descriptor()->chooseActiveAttachments(self);
 }
 
 #define AIM_SPOT_ID 0x22A   // the id of a placed object's own aim spot (class CLASS_AIM_SPOT)
@@ -3898,7 +3899,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
         }
     }
     if (changed != 0) {
-        self->desc02()->chooseActiveAttachments(self);
+        self->descriptor()->chooseActiveAttachments(self);
     }
 }
 
@@ -5291,7 +5292,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             }
         }
         if (changed) {
-            attachment->owner->desc02()->chooseActiveAttachments(attachment->owner);
+            attachment->owner->descriptor()->chooseActiveAttachments(attachment->owner);
         }
         break;
     }
@@ -5305,12 +5306,12 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         PlacedObject* object = attachment->owner;
         if (event->kind == ANIM_EVENT_APPLY_TRACK_POSITION) {
             track->pos->vt->eval(track->pos, object, event->time.f, self->speed, 0, &scratch.v[0], &scratch.v[1]);
-            object->desc02()->setPosition(object, (Vec4*)&scratch.v[0]);
-            object->desc02()->setVelocity(object, (Vec4*)&scratch.v[1]);
+            object->descriptor()->setPosition(object, (Vec4*)&scratch.v[0]);
+            object->descriptor()->setVelocity(object, (Vec4*)&scratch.v[1]);
         } else {
             track->rot->vt->eval(track->rot, object, 0, &scratch.v[2], &scratch.v[0], event->time.f, self->speed);
-            object->desc02()->setRotation(object, (Mat3*)&scratch.v[2]);
-            object->desc02()->setSpin(object, (Vec4*)&scratch.v[0]);
+            object->descriptor()->setRotation(object, (Mat3*)&scratch.v[2]);
+            object->descriptor()->setSpin(object, (Vec4*)&scratch.v[0]);
         }
         break;
     }
@@ -5834,15 +5835,15 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
                 Vec4 pos;
                 Vec4 vec;
                 follower->vt->getPos(follower, 0.0f, &pos, &vec);
-                follower->owner->desc02()->setPosition(follower->owner, &pos);
-                follower->owner->desc02()->setVelocity(follower->owner, &vec);
+                follower->owner->descriptor()->setPosition(follower->owner, &pos);
+                follower->owner->descriptor()->setVelocity(follower->owner, &vec);
             }
             if (track->rot != NULL && ((KeyedRotationCurve*)track->rot)->closed == 0 && (Attachment*)follower == follower->owner->orientationAttachment) {
                 Mat3 rot;
                 Vec4 vec;
                 follower->vt->getRot(follower, 0.0f, &rot, &vec);
-                follower->owner->desc02()->setRotation(follower->owner, &rot);
-                follower->owner->desc02()->setSpin(follower->owner, &vec);
+                follower->owner->descriptor()->setRotation(follower->owner, &rot);
+                follower->owner->descriptor()->setSpin(follower->owner, &vec);
             }
         }
     }
@@ -6134,16 +6135,16 @@ void UpdateTeleportVolume(TeleportVolume* self, f32 dt)
     Vec4 location;
     UpdateCollider(self, dt);
     if (self->pendingTarget != NULL) {
-        self->pendingTarget->desc02()->setVelocity(self->pendingTarget, &g_zeroVector);
-        self->pendingTarget->desc02()->setSpin(self->pendingTarget, &g_zeroVector);
+        self->pendingTarget->descriptor()->setVelocity(self->pendingTarget, &g_zeroVector);
+        self->pendingTarget->descriptor()->setSpin(self->pendingTarget, &g_zeroVector);
         switch (self->mode) {
         case TELEPORT_AT_POINT:
-            self->pendingTarget->desc02()->setPosition(self->pendingTarget, &self->pos);
+            self->pendingTarget->descriptor()->setPosition(self->pendingTarget, &self->pos);
             break;
         case TELEPORT_AT_FOUND: {
             PlacedObject* found = self->found;
             TransformPointBetweenFrames((PlacedObject*)found->parent, NULL, (Vec4*)&found->activeRootLink, &location);
-            self->pendingTarget->desc02()->setPosition(self->pendingTarget, &location);
+            self->pendingTarget->descriptor()->setPosition(self->pendingTarget, &location);
             break;
         }
         }
@@ -6415,12 +6416,12 @@ void ConsumeStreamBytes(StreamReader* self, s32 count)
 // True when classId is the id of the object's class or of any of its parent classes.
 s32 IsObjectOfKind(BaseObject* object, s32 classId)
 {
-    const BaseObjectDescriptor* desc = object->desc;
-    while (desc != NULL) {
-        if (desc->id == classId) {
+    const ClassHead* head = &object->desc->head;
+    while (head != NULL) {
+        if (head->id == classId) {
             return 1;
         }
-        desc = desc->parent;
+        head = head->parent;
     }
     return 0;
 }
@@ -6438,5 +6439,5 @@ void EnsureKeyedList(BaseObject* self)
 // A property getter (FillObjectPropertyTable installs it): the object's class id.
 void GetObjectClassId(BaseObject* self, s32* out)
 {
-    *out = self->desc->id;
+    *out = self->desc->head.id;
 }

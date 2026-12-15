@@ -6,19 +6,20 @@
 
 #include "common.h"
 
+struct Alarm;
 struct BaseObject;
 struct BufferedStream;
+struct Camera;
 struct Collider;
 struct FloorSensor;
 struct Laser;
 struct LaserBeam;
-struct PlacedObject;
 struct ScaledTransform;
 struct Searchlight;
 struct SecurityDevice;
 
 void InitSecurityDevice(SecurityDevice* self);
-void SetSecurityDeviceAlarm(SecurityDevice* self, void* alarm);
+void SetSecurityDeviceAlarm(SecurityDevice* self, Alarm* alarm);
 void EnterSecurityDeviceState(SecurityDevice* self, s32 state);
 s32 IsObjectInAcceptLists(SecurityDevice* self, BaseObject* object);
 s32 IsObjectExcluded(SecurityDevice* self, BaseObject* object);
@@ -36,7 +37,7 @@ void StartLaser(Laser* self);
 void StaggerLaserSteps();
 void UpdateLaser(Laser* self, f32 dt);
 void SetLaserFrozen(Laser* self, s32 frozen);
-void DrawLaser(Laser* self, void* camera, ScaledTransform* transform);
+void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform);
 s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider);
 void TraceLaserBeams(Laser* self, s32* state);
 void SetLaserAlarmMode(Laser* self, s32 alarmMode);
@@ -49,7 +50,7 @@ void SetLaserFadeInTime(Laser* self, f32 seconds);
 void InitSearchlight(Searchlight* self);
 void StartSearchlight(Searchlight* self);
 void UpdateSearchlight(Searchlight* self, f32 dt);
-void DrawSearchlight(Searchlight* self, PlacedObject* camera, ScaledTransform* transform);
+void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transform);
 s32 TestSearchlightIgnoresContact();
 s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider);
 void SpotPlayerInSearchlight(SecurityDevice* self, s32* state);

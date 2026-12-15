@@ -4,7 +4,7 @@
 // back to a tube (CrabState, chest_hunt.cpp). A direct child of class 0x03 with one state
 // (0x550) and the objects of that state. Written for this project from what the game's code does;
 // one struct. Its descriptor
-// has class 0x03's slots, so desc03() is the accessor.
+// has class 0x03's slots (ColliderDescriptor).
 #ifndef CRAB_H
 #define CRAB_H
 

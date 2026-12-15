@@ -193,7 +193,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
     ApproachRotationWithRamp(&self->aimObject->rot, &aimTurn, (RampProfile*)g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
-    self->aimObject->desc02()->setRotation(self->aimObject, &aimRotation);
+    self->aimObject->descriptor()->setRotation(self->aimObject, &aimRotation);
     // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
     // state goes on (held at full in the saved state).
     tint[0] = HACKING_AVATAR_TINT_NORMAL;
@@ -251,7 +251,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
     if (stateClip != NULL && stateClip->speed == 0.0f) {
         switch (self->state) {
         case HACKING_AVATAR_STATE_SAVED:
-            self->desc05()->finishHit(self);
+            self->descriptor()->finishHit(self);
             break;
         case HACKING_AVATAR_STATE_FAILED:
             SetHackingAvatarState(self, HACKING_AVATAR_STATE_TRY_AGAIN);
@@ -350,7 +350,7 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
 {
     HitNotice notice;
     s32 state;
-    if (self->desc05()->isImmuneToHit(self, request->kind)) return 0;
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) return 0;
     if (request->kind == HIT_KIND_KNOCKBACK) {
         if (request->onHit != NULL) request->onHit(request->context, self);
     }
@@ -401,7 +401,7 @@ void PushRequesterAwayFromSender(void* context, void* receiver)
     away.z = 0.0f;
     u128 speed = Vu0::ScalarAt(g_hackingAvatarPushSpeed);
     Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(away), Vu0::Q(g_unitXVector)), speed));
-    to->desc02()->setVelocity(to, &velocity);
+    to->descriptor()->setVelocity(to, &velocity);
 }
 
 // Hits the collider with a knockback request from requester (its applyHit), whose reply
@@ -412,7 +412,7 @@ void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester)
     InitHitRequest(&request, HIT_KIND_KNOCKBACK, requester);
     request.context = requester;
     request.onHit = PushRequesterAwayFromSender;
-    self->desc05()->applyHit(self, (void*)&request);
+    self->descriptor()->applyHit(self, (void*)&request);
 }
 
 // Changes the collider's state (a no-op for the current one). Leaving the saved state refills the
@@ -440,7 +440,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         spin = g_zeroVector;
         f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
         ApproachAngleWithRamp(facing, self->heading, 0.0f, g_hackingAvatarTurnRamp, &spin.z);
-        self->desc02()->setSpin(self, (Vec4*)&spin);
+        self->descriptor()->setSpin(self, (Vec4*)&spin);
         self->hitsLeft = 0;
         g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
         if (state == HACKING_AVATAR_STATE_FAILED) RaiseAssistForFailure(&g_assistController, 1.0f);
@@ -507,14 +507,14 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
         }
         FadeInPlacedObject((Collider*)item, 1.0f);
         best.z = item->pos.z;
-        item->desc02()->setPosition(item, &best);
+        item->descriptor()->setPosition(item, &best);
         if (IsObjectOfKind(item, CLASS_PLAYER_FLAGGED_COLLIDER)) {
             Vec4 velocity;
             Vec4 spin;
             ComputePolarOffset((Vec3*)&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hackingAvatarItemSpeedRange[0], g_hackingAvatarItemSpeedRange[1]), 0.0f);
-            item->desc02()->setVelocity(item, &velocity);
+            item->descriptor()->setVelocity(item, &velocity);
             Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hackingAvatarItemSpinRange.c[0], g_hackingAvatarItemSpinRange.c[1])));
-            item->desc02()->setSpin(item, &spin);
+            item->descriptor()->setSpin(item, &spin);
         }
     }
     self->items[slot] = item;

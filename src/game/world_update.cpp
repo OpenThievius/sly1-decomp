@@ -92,7 +92,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     StepMemoryChecksum();
     SwitchedCollider* controlled = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (controlled != NULL) {
-        const SwitchedColliderDescriptor* desc = controlled->desc05();
+        const SwitchedColliderDescriptor* desc = controlled->descriptor();
         if (desc->control != NULL) {
             PadRecord* pad;
             if (g_padRouting & PAD_ROUTING_PLAYER)
@@ -146,7 +146,7 @@ void UpdateUnflaggedParts(World* self)
             if (part != NULL) {
                 do {
                     if ((part->colliderFlags & COLLIDER_FLAG_SWEPT_CONTACT) == 0) {
-                        ((ColliderDescriptor*)part->desc)->savePreviousPosition(part);
+                        part->descriptor()->savePreviousPosition(part);
                     }
                     part->colliderFlags &= ~COLLIDER_FLAG_SWEPT_CONTACT;
                     part = (Collider*)part->partLink.next;
@@ -174,7 +174,7 @@ void UpdateWorldStepLists(World* self, f32 dt)
     for (WorldObjectNode* obj = NextInList<WorldObjectNode>::Of(&walk); obj; obj = NextInList<WorldObjectNode>::Of(&walk)) StepObjectLevelRamp(obj, dt);
     ListWalkSteps::End(&walk);
     BeginListWalk::Of(&walk, &self->steppedRootObjects);
-    for (PlacedObject* obj = NextInList<PlacedObject>::Of(&walk); obj; obj = NextInList<PlacedObject>::Of(&walk)) obj->desc->move(obj, dt, 0);
+    for (PlacedObject* obj = NextInList<PlacedObject>::Of(&walk); obj; obj = NextInList<PlacedObject>::Of(&walk)) obj->descriptor()->move(obj, dt, 0);
     ListWalkSteps::End(&walk);
     RunQueuedCalls(self);
 }
@@ -224,8 +224,8 @@ void UpdateWorld(World* self, f32 dt)
         // Each object's update, then the contacts it causes.
         BeginListWalk::Of(&walk, &self->updatedObjects);
         for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != NULL;) {
-            if (obj->desc03()->updateBody != NULL) {
-                obj->desc03()->updateBody(obj, g_gameClock.dt);
+            if (obj->descriptor()->updateBody != NULL) {
+                obj->descriptor()->updateBody(obj, g_gameClock.dt);
             }
         }
         g_activeListFrames = walk.prev;
@@ -246,7 +246,7 @@ void UpdateWorld(World* self, f32 dt)
         // Each object's post-update, and its touching parts when it tracks them (top flag bit).
         BeginListWalk::Of(&walk, &self->updatedObjects);
         for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != NULL;) {
-            obj->desc03()->notifyContactHandlers(obj);
+            obj->descriptor()->notifyContactHandlers(obj);
             if (obj->colliderFlags & COLLIDER_FLAG_TRACKS_TOUCHING) {
                 UpdateTouchingParts(obj);
             }
