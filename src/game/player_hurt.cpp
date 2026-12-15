@@ -636,7 +636,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     VertexBatch batch;
     InitVertexBatch(&batch);
     BeginDmaTag(&g_vifPacketWriter);
-    SetVertexBatchTransform(&batch, (u8*)&g_zeroVector, (u8*)&g_identityMatrix);
+    SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
     Vec4 rows[3];
     s32 row;
     for (row = 0; row < 3; row++) {

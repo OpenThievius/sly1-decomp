@@ -497,18 +497,18 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     return result;
 }
 
-extern "C" void CopyBytes(void* dst, void* src, s32 n);
+extern "C" void CopyBytes(void* dst, const void* src, s32 n);
 
-// The 0x40-byte block of tag 0x17 as a value: four rows, copy-constructed with CopyBytes (the call
-// the matrix built-ins make for a copy) and assigned member by member.
+// The 0x40-byte block of tag 0x17 as a value: four rows, copy-constructed with CopyBytes and
+// assigned member by member.
 struct ScriptMatrixPayload {
     ScriptVectorRow row[4];      // 0x00
     ScriptMatrixPayload() {}
-    ScriptMatrixPayload(const ScriptMatrixPayload& o) { CopyBytes(this, (void*)&o, sizeof(*this)); }
+    ScriptMatrixPayload(const ScriptMatrixPayload& o) { CopyBytes(this, &o, sizeof(*this)); }
 };
 
-// A matrix scaled by a weight in a GPR (Vu0::ScalarInGpr), returned by value: ScaleMatrix into
-// the inline's own matrix, which the return copies into the caller's.
+// A matrix scaled by a weight (Vu0::ScalarInGpr), returned by value: ScaleMatrix into the
+// inline's own matrix, which the return copies into the caller's.
 static inline ScriptMatrixPayload ScaledMatrix(const ScriptMatrixPayload* matrix, u128 scale)
 {
     ScriptMatrixPayload result;

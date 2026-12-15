@@ -210,9 +210,9 @@ void DrawTrailRibbon(DeferredRequest* self)
     *(u32*)&color = 0xFFFFFFFF; // white
     BeginDmaTag(&g_vifPacketWriter);
     batch.cullBackfaces = 0;
-    SetVertexBatchTransform(&batch, ((u8*)&g_zeroVector), (u8*)&g_identityMatrix);
+    SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
     SetVertexBatchMode(&batch, ring->batchMode);
-    SelectVertexBatchLights(&batch, ((u8*)&g_zeroVector), ring->target->boundRadius);
+    SelectVertexBatchLights(&batch, &g_zeroVector, ring->target->boundRadius);
     // Two vertices a point, from the oldest: the first edge at the point's faded alpha (texture
     // v 1), the second edge further faded (v 0).
     index = ring->oldest;

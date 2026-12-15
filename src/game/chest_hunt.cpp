@@ -981,8 +981,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
                 }
             }
         }
-        // The screen's sequence field is written as an unaligned pointer (PtrP)
-        void* sequence = self->link;
+        StepSequence* sequence = self->link;
         if (sequence) {
             BinocucomScreen* screen = &g_binocucomScreen;
             ((PtrP*)&screen->sequence)->v = sequence;

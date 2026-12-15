@@ -3978,7 +3978,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->airSteerSpeed *= g_ledgeJumpAirSteerScale;
                 stateAnim = self->jumpAnimFromHold;
                 break;
-            case PLAYER_JUMP_KIND_3:
+            case PLAYER_JUMP_KIND_HIGH:
                 self->airSteerSpeed *= g_jumpKind3AirSteerScale;
                 stateAnim = self->jumpAnimFromHold;
                 break;
@@ -4012,7 +4012,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->subState != PLAYER_SUBSTATE_JUMP_RISE && self->subState != PLAYER_SUBSTATE_BARREL_EXIT) {
                 switch (self->jumpKind) {
                 case PLAYER_JUMP_KIND_FROM_HOLD:
-                case PLAYER_JUMP_KIND_3:
+                case PLAYER_JUMP_KIND_HIGH:
                 case PLAYER_JUMP_KIND_FROM_LEDGE:
                     stateAnim = self->jumpAnimFromHold;
                     break;

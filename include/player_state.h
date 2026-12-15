@@ -105,7 +105,7 @@ enum PlayerJumpKind {
     PLAYER_JUMP_KIND_STANDING = 0,
     PLAYER_JUMP_KIND_FROM_HOLD = 1,     // off a hook or a climbing path
     PLAYER_JUMP_KIND_RUNNING = 2,
-    PLAYER_JUMP_KIND_3 = 3,             // nothing sets it [inference: unused]; jumps like FROM_HOLD, at its own speed
+    PLAYER_JUMP_KIND_HIGH = 3,          // nothing sets it [inference: unused]; jumps like FROM_HOLD, at the highest fixed speed
     PLAYER_JUMP_KIND_FROM_LEDGE = 4,
 };
 

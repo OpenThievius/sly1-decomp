@@ -173,7 +173,7 @@ void AddGifRegListFloat(PacketWriter* self, s32 tag, f32 value);
 void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v);
 void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog);
 void DestroyVertexBatch(VertexBatch* self, s32 flag);
-void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot);
+void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot);
 void ResetVertexBatch(VertexBatch* batch);
 void BuildUnlitVertexPacket(VertexBatch* batch);
 void BuildLitVertexPacket(VertexBatch* batch);
@@ -451,7 +451,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
     if (frozen != 0) {
         self->frozenVelocity = self->velocity;
         self->frozenAngularVelocity = self->angularVelocity;
-        self->eventTimerWord = 0;
+        self->eventTimer = 0.0f;
         if (self->soundRecord != NULL) {
             StopSoundRecord(self->soundRecord->sound, 0);
         }
@@ -1587,11 +1587,11 @@ void DestroyVertexBatch(VertexBatch* self, s32 flag)
 
 // Flushes the batch, then sets its transform from a position and rotation and stores the
 // transform's rigid inverse.
-void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
+void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot)
 {
     FlushVertexBatch(batch);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)pos, (const Mat3*)rot, (Mat4A*)batch);
-    InvertRigidTransform(pos, rot, (Quad16*)batch->rigidInverse);
+    BuildMatrixFromRotationAndTranslation(pos, rot, (Mat4A*)batch);
+    InvertRigidTransform((Vec4*)pos, (Mat3*)rot, (Quad16*)batch->rigidInverse);
 }
 
 // What a vertex batch's record kind (VertexBatch::record, AnimRecordKind) picks: kind 0
@@ -1603,14 +1603,14 @@ void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
 // CollectLightsForSphere (up to 16 lights, mask 1), or clears the selection when the batch's record
 // is not of kind 0 (VERTEX_BATCH_MODE_LIT). The caller, trail_ribbon.cpp's builder, sets the center
 // and radius.
-void SelectVertexBatchLights(VertexBatch* batch, void* center, f32 radius)
+void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
 {
     if (batch->record->kind != VERTEX_BATCH_MODE_LIT) {
         batch->lightCount = 0;
         batch->lightingMode = -1;
         batch->flaggedLightCount = 0;
     } else {
-        batch->strongestLight = CollectLightsForSphere(g_currentWorld, (const Vec4*)center, radius, 1, 0x10,
+        batch->strongestLight = CollectLightsForSphere(g_currentWorld, center, radius, 1, 0x10,
                                                        &batch->flaggedLightCount, &batch->lightCount, batch->lights);
         batch->lightingMode = 4;
     }

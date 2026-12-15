@@ -1245,7 +1245,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     case PLAYER_JUMP_KIND_FROM_LEDGE:
         speedZ = g_ledgeJumpRiseSpeed * Fpu::Sqrt(self->gravityScale);
         break;
-    case PLAYER_JUMP_KIND_3:
+    case PLAYER_JUMP_KIND_HIGH:
         speedZ = g_jumpKind3RiseSpeed * Fpu::Sqrt(self->gravityScale);
         break;
     case PLAYER_JUMP_KIND_STANDING:

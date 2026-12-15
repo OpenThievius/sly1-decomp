@@ -475,7 +475,7 @@ struct Player : TurningCollider {
     Animation* climbReleaseAnim; // 0x101C: that of PLAYER_CANE_MODE_CLIMB_RELEASE
     Animation* jumpAnimDefault; // 0x1020: the jump animation of kind 0 and the fallback
     Animation* jumpAnimRunning; // 0x1024: the jump animation of PLAYER_JUMP_KIND_RUNNING
-    Animation* jumpAnimFromHold; // 0x1028: the jump animation of PLAYER_JUMP_KIND_FROM_HOLD, 3 and FROM_LEDGE
+    Animation* jumpAnimFromHold; // 0x1028: the jump animation of PLAYER_JUMP_KIND_FROM_HOLD, HIGH and FROM_LEDGE
     u8 pad102C[0x1030 - 0x102C];
     Animation* leapAnim;    // 0x1030: link 0x90; SetPlayerState plays it in the leaps to a LeapTargetPoint, a spire and a rail
     Animation* doubleJumpAnim; // 0x1034: link 0x91; SetPlayerState plays it in PLAYER_SUBSTATE_DOUBLE_JUMP

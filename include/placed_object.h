@@ -243,12 +243,8 @@ struct PlacedObject : BaseObject {
     f32 zScale;             // 0x290
     s32 frameStepClock;     // 0x294: in the world's list at 0x78 instead of 0x54
     WorldObjectNode* rampNode; // 0x298: its node in the world's list (EnsureObjectWorldNode)
-    union {
-        s32 eventTimerWord; // 0x29C: eventTimer's word, cleared as an integer when the object is frozen
-                            // (SetPlacedObjectFrozen, the freeze method)
-        f32 eventTimer;     // 0x29C: a timer SuppressScriptEvent drops events by;
-                            // the script builtin SetScriptObjectEventTimer sets it
-    };
+    f32 eventTimer;         // 0x29C: a timer SuppressScriptEvent drops events by; the script builtin
+                            // SetScriptObjectEventTimer sets it, freezing the object clears it
     AnimationStart* animationStart; // 0x2A0
     f32 extentRadius;       // 0x2A4: the distance from the object's center to its bounds' corner (MoveEffectsAndBounds,
                             // MoveParticleSystem); a breaking masked collider's blast reaches the larger of it
