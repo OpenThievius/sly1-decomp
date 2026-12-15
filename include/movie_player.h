@@ -46,7 +46,8 @@ public:
 // words, two words of -1, then the tag "SSbd" and the size of the audio data. PAL's per-language
 // audio carries format 0x10 at 44100 Hz, the rest format 1 at 48000 Hz; all are 2 channels.
 struct PalMovieStreamHeader {
-    u8 pad00[8];
+    char tag[4];            // 0x00: "SShd"
+    s32 headerSize;         // 0x04: 0x18
     s32 format;             // 0x08
     s32 sampleRate;         // 0x0C
     s32 channels;           // 0x10
@@ -96,15 +97,12 @@ struct MoviePlayer {
     MovieStream stream;         // 0x80
     u8* uploadPacket;           // 0x114: the GS packet that uploads a picture (UploadMovieFrame)
     u8* drawPacket;             // 0x118: the GS packet that draws it (DrawMovieFrame)
-    u8 pad11C[0x14];
+    u8 reserved[0x14];
     s32 frameSemaphore;         // 0x130: posted for each picture, which the decode thread sends
     volatile s32 threadStep;    // 0x134: the decode thread's step (0, 1, 2); FinishMovie waits for 0
     u32 checksum;               // 0x138: AdvanceCodeChecksum's running CRC-32
     u8* checksumCursor;         // 0x13C: the next word it checks
     s32 checksumRemaining;      // 0x140: the bytes left to check
-#ifndef VERSION_EU
-    u8 pad144[4];  // to the label after it, g_movieChecksumFailed (PAL's label follows checksumRemaining at 0x154)
-#endif
 };
 
 #endif

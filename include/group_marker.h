@@ -33,7 +33,7 @@ enum DrawGroup {
 // g_sharedBuffers.render.deferredRequests, or null while the queue is closed.
 struct DeferredQueue {
     DeferredRequest* next;  // 0x00
-    u8 pad04[0x10 - 0x04];
+    u8 reserved[0x10 - 0x04];  // the rest of its quadword
 };
 
 typedef char check_DeferredQueue[sizeof(DeferredQueue) == 0x10 ? 1 : -1];

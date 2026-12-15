@@ -10,8 +10,8 @@
 
 #include "shapes.h"
 
-// A color of the bar, read as four bytes at an unaligned place.
-struct __attribute__((packed)) BarColor { u8 r, g, b, a; };
+// A color of the bar: four bytes, at any alignment.
+struct BarColor { u8 r, g, b, a; };
 
 // UpdateLoadProgress takes the first value it is given as the whole and counts
 // the updates that bring no change; DrawLoadProgressBar draws the part done in

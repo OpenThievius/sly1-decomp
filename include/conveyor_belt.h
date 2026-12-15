@@ -19,7 +19,6 @@ struct ConveyorBelt : Collider {
     f32 speed;              // 0x550: how fast it carries what touches it; 100.0 at set-up (the init method), SetConveyorBeltSpeed changes it
     f32 factorX;            // 0x554: the texture's U scroll per unit of speed, negated; read after the collision prefix (the load method)
     f32 factorY;            // 0x558: the texture's V scroll per unit of speed, negated; read after factorX
-    u8 pad55C[0x560 - 0x55C];
 };
 
 typedef char check_ConveyorBelt[sizeof(ConveyorBelt) == 0x560 ? 1 : -1];

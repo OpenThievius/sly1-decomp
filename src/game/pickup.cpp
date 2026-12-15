@@ -72,14 +72,7 @@
 struct NotifyFrame {
     SlotMessage note;       // 0x00
     s32 code;               // 0x50
-    u8 pad54[0x60 - 0x54];
-};
-
-// g_coinCountCaption's rate (CounterCaption::rate) as a byte-packed field, the view CollectCoin
-// sets it through when the coins buy a lucky charm.
-struct __attribute__((packed)) CaptionBoxView {
-    u8 pad0[offsetof(CounterCaption, rate)];
-    f32 rate;
+    u8 reserved[0x60 - 0x54];
 };
 
 #include "functions/sound_system.h"
@@ -409,7 +402,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Mat3 animRot;
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->pos));
         toCamera.z = 0.0f;
-        BuildBasisFromXAndZHint(&toCamera, (Vec4*)&g_unitZVector, &cameraFacing);
+        BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &cameraFacing);
         AnimationPlayer* anim = self->stateWalker->player;
         PositionCurve* source = anim->anim->movedTrack->pos;
         if (source != NULL) {
@@ -990,9 +983,10 @@ void CollectCoin(CoinPickup* coin)
     if (++save->coins >= 100) {
         if (save->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
-            ((CaptionBoxView*)&g_coinCountCaption)->rate = 250.0f;
-            g_coinCountCaption.onDone = (void (*)(void*))AwardLuckyCharm;
-            g_coinCountCaption.doneArg = coin->world;
+            CounterCaption* caption = &g_coinCountCaption;
+            ((F32P*)&caption->rate)->v = 250.0f;
+            caption->onDone = (void (*)(void*))AwardLuckyCharm;
+            caption->doneArg = coin->world;
             return;
         }
         if (g_saveData->lives < PICKUP_MAX_LIVES) {

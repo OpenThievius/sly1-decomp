@@ -254,15 +254,15 @@ void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat
 
 // Inverse of a rigid transform given as a translation and a rotation: the transposed rotation, with
 // the translation rotated by it and negated as the fourth row (w 1).
-void InvertRigidTransform(void* position, void* rotation, Quad16* out)
+void InvertRigidTransform(const void* position, const void* rotation, Mat4A* out)
 {
-    *(Vu0::Rows*)out = Vu0::Transpose(*(Vu0::Rows*)rotation);
-    Vu0::Q(out[3]) = Vu0::RotateTransposed(*(Vu0::Rows*)rotation, Vu0::Q(*(Quad16*)position));
-    Vu0::Q(out[3]) = Vu0::MulX(Vu0::Q(out[3]), Vu0::Scalar(-1.0f));
-    out[0].w[3] = 0;
-    out[1].w[3] = 0;
-    out[2].w[3] = 0;
-    *(f32*)&out[3].w[3] = 1.0f;
+    *(Vu0::Rows*)out = Vu0::Transpose(*(const Vu0::Rows*)rotation);
+    Vu0::Q(out->m[3]) = Vu0::RotateTransposed(*(const Vu0::Rows*)rotation, Vu0::Q(*(const Quad16*)position));
+    Vu0::Q(out->m[3]) = Vu0::MulX(Vu0::Q(out->m[3]), Vu0::Scalar(-1.0f));
+    out->m[0][3] = 0.0f;
+    out->m[1][3] = 0.0f;
+    out->m[2][3] = 0.0f;
+    out->m[3][3] = 1.0f;
 }
 
 // Builds a transform: each rotation row times its scale component (diag(scale) rot, so the scale
@@ -401,10 +401,10 @@ void MultiplyTransposedByMatrix3x3(Mat3* a, const Mat3* b, Mat3* out)
 // same local place in matrix's frame.
 void MultiplyInverseFrameByMatrix(Mat4A* frame, Mat4A* matrix, Quad16* out)
 {
-    Quad16 inverse[4];
+    Mat4A inverse;
 
-    InvertRigidTransform(frame->m[3], frame, inverse);
-    *(Mat4A*)out = MultiplyMatrices(*matrix, *(Mat4A*)inverse);
+    InvertRigidTransform(frame->m[3], frame, &inverse);
+    *(Mat4A*)out = MultiplyMatrices(*matrix, inverse);
 }
 
 // The heading of a vector (from x toward y about z, atan2(y, x)) and its elevation above the xy
@@ -716,9 +716,9 @@ void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 
 // Builds the transform that scales by factor on all axes about a point, without rotation.
 void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor)
 {
-    Quad16 scale;
+    Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(factor);
-    BuildScaleAboutFrame((Vec4*)point, NULL, (f32*)&scale, (Mat4A*)out);
+    BuildScaleAboutFrame((const Vec4*)point, NULL, &scale.x, (Mat4A*)out);
 }
 
 // A matrix of zeros.
@@ -729,7 +729,7 @@ static inline void ClearMatrix(Mat4A* m)
 
 // The transform that scales by scale along the axes of the frame of rotation rot at pos (the
 // origin and identity when they are null): back into the frame, scaled, out again.
-void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out)
+void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const f32* scale, Mat4A* out)
 {
     Mat4A frame;
     Mat4A inverse;
@@ -737,11 +737,11 @@ void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out)
     Mat4A step;
 
     if (pos == NULL)
-        pos = (Vec4*)&g_zeroVector;
+        pos = &g_zeroVector;
     if (rot == NULL)
-        rot = (Mat3*)&g_identityMatrix;
+        rot = &g_identityMatrix;
     BuildMatrixFromRotationAndTranslation(pos, rot, &frame);
-    InvertRigidTransform(pos, rot, (Quad16*)&inverse);
+    InvertRigidTransform(pos, rot, &inverse);
     ClearMatrix(&scaling);
     scaling.m[0][0] = scale[0];
     scaling.m[1][1] = scale[1];

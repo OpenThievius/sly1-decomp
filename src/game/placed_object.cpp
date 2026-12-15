@@ -1458,7 +1458,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
                 ScaledTransform inv;
                 if (child->linkRecord != NULL && (child->linkRecord->flags & LINK_FOLLOWS_FRAME)) {
                     BuildMatrixFromRotationAndTranslation((const Vec4*)&child->worldPos, (const Mat3*)&child->worldRot, (Mat4A*)&childMatrix);
-                    InvertRigidTransform(&self->worldPos, &self->worldRot, (Quad16*)&inv);
+                    InvertRigidTransform(&self->worldPos, &self->worldRot, (Mat4A*)&inv);
                     *(Mat4A*)&ct = MultiplyMatrices(MultiplyMatrices(*(Mat4A*)xf, *(Mat4A*)&inv), childMatrix);
                 } else {
                     BuildMatrixFromRotationAndTranslation(&child->pos, &child->rot, (Mat4A*)&childMatrix);

@@ -52,8 +52,8 @@ void* FillMemory(void* dst, s32 value, u32 n)
         u8* stop;
         u32 rest;
 
-        /* The usual destination is 16-byte aligned (the heap's blocks are): the code for the
-         * others is placed after, out of its way. */
+        /* The usual destination is 16-byte aligned (the heap's blocks are); any other first fills
+         * up to its next 16-byte boundary and goes on from there. */
         if ((uptr)d & 15) {
             goto unaligned;
         }

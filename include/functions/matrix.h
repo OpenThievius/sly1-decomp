@@ -27,7 +27,7 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
 void BuildRotationFromVector(Vec4* v, Mat3* mat);
 void BuildEulerRotationMatrix(f32* in, f32* out);
 void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out);
-void InvertRigidTransform(void* position, void* rotation, Quad16* out);
+void InvertRigidTransform(const void* position, const void* rotation, Mat4A* out);
 void BuildScaledTransformMatrix(f32* pos, f32 (*rot)[4], f32* scale, f32 (*out)[4]);
 f32 GetMatrixRotationCosine(f32* m);
 void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
@@ -47,7 +47,7 @@ void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out);
 void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out);
 void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue);
 void BuildUniformScaleAboutPoint(void* point, void* out, f32 factor);
-void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out);
+void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const f32* scale, Mat4A* out);
 void BuildRotationBetweenVectors(Vec4* a, Vec4* b, f32* m);
 
 #include <placed_object.h>

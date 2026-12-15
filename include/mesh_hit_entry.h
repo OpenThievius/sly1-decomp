@@ -17,7 +17,6 @@ struct MeshHitEntry {
     s32 kind;               // 0x24
     MeshFeature feature;    // 0x28: the face, edge or vertex hit, by kind (CollectMeshHits); AddMeshContacts
                             //       makes it the contact's featureEnd1
-    u8 pad2C[4];
 };
 
 // What ComputeConstrainedPushOut asks of each hit it gathers: a weight from the caller's context,

@@ -4,8 +4,7 @@
 // ending movie plays (ClockwerkHeadState, boss_stage.h). Written for this project from what the game's code does
 // (src/game/clockwerk_boss.cpp).
 //
-// Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its offset.
+// Its fields follow class 0x03's; its size is the one the descriptor gives.
 #ifndef CLOCKWERK_HEAD_H
 #define CLOCKWERK_HEAD_H
 
@@ -21,7 +20,6 @@ struct ClockwerkHead : Collider {
     Animation* altHitAnimation; // 0x560
     Animation* thirdHitAnimation; // 0x564
     AnimationPlayer* hitPlayer; // 0x568: the player of the hit animation, stopped once its speed has run to 0 (UpdateClockwerkHead)
-    u8 pad56C[0x570 - 0x56C];
 };
 
 typedef char check_ClockwerkHead[sizeof(ClockwerkHead) == 0x570 ? 1 : -1];

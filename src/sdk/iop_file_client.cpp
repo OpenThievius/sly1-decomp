@@ -70,7 +70,7 @@ enum FileRequestCode {
 struct FileHandleEntry {
     s32 id;       // 0x00
     s32 used;     // 0x04: 0 when free, else the open flags
-    u8 pad08[8];
+    u8 reserved[8];
 };
 
 // The request CloseFile sends.
@@ -109,7 +109,7 @@ struct FileReadRequest {
     s32 id;
     void* buf;
     s32 size;
-    s32 pad18;          // 0x18: not set by ReadFile; sent as an earlier request left it
+    s32 reserved;       // 0x18: not set by ReadFile; sent as an earlier request left it
     s32 index;
 };
 
@@ -126,10 +126,24 @@ struct FileWriteRequest {
     s32 index;
 };
 
+#define FILE_NAME_SIZE 0x400         // the longest name OpenFile sends, its terminator included
+
+// The request OpenFile sends (PAL only).
+struct FileOpenRequest {
+    s32 sema;
+    s32 result;
+    s32 resultSize;
+    s32 flags;
+    s32 mode;
+    char name[FILE_NAME_SIZE];
+    s32 index;
+};
+
 // The request buffer of the file client: each call fills the layout of its own request in it,
 // which all begin with the reply slot (the semaphore it waits on, where the result goes and its
 // size) and the IOP's handle.
 union FileRequest {
+    FileOpenRequest open;
     FileCloseRequest close;
     FileReadRequest read;
     FileWriteRequest write;
@@ -268,7 +282,7 @@ enum FileReplyOffset {
 // reply buffer's uncached address into the waiting request's result and wakes the thread blocked
 // in CloseFile, ReadFile, WriteFile or ControlFile, or, for a request that does not wait, frees its
 // slot in g_semaphoreSlots.
-void HandleFileReply(void)
+void HandleFileReply(CommandPacket* packet, CommandChannel* channel)
 {
     s32 sema;
     s32 type;
@@ -384,7 +398,7 @@ s32 OpenFileClient(void)
     call->fn = NULL;
     call->arg = NULL;
     DisableInterrupts();
-    SetCommandHandler(FILE_COMMAND_REPLY, (CommandHandler)&HandleFileReply, g_fileReplyHandlerArgument);
+    SetCommandHandler(FILE_COMMAND_REPLY, HandleFileReply, g_fileReplyHandlerArgument);
     SetCommandHandler(FILE_COMMAND_CALLBACK, (CommandHandler)&RunFileClientCallback, call);
     EnableInterrupts();
     // Bind to the file service, spinning a while between tries until the IOP has it up.
@@ -440,20 +454,8 @@ s32 ForgetFileClient(void)
 // The bits of the open flags the IOP is sent: not the client's own claimed-handle bit (28) nor
 // the top bit.
 #define FILE_OPEN_FLAGS_SENT 0x6FFFFFFF
-#define FILE_NAME_SIZE 0x400         // the longest name sent, its terminator included
 #define FILE_ERROR_UNKNOWN_SERVICE 0xFFFEFFFC // the file service answered with a version this client does not know
 #define FILE_ERROR_NO_HANDLE (-0x13)   // all FILE_HANDLE_COUNT handles are in use [inference: errno]
-
-// The request OpenFile sends.
-struct FileOpenRequest {
-    s32 sema;
-    s32 result;
-    s32 resultSize;
-    s32 flags;
-    s32 mode;
-    char name[FILE_NAME_SIZE];
-    s32 index;
-};
 
 // Only in PAL. Opens a file on the IOP:
 // claims a handle of the file table (ClaimFreeFileHandle), sends the open request (the flags
@@ -462,7 +464,7 @@ struct FileOpenRequest {
 // ClaimFreeFileHandle takes). Returns the handle's index, or a negative error.
 extern "C" s32 OpenFile(const char* name, u32 flags, ...)
 {
-    FileOpenRequest* request = (FileOpenRequest*)&g_fileRequestBuffer;
+    FileOpenRequest* request = &g_fileRequestBuffer.open;
     FileHandleEntry* entry;
     s32 mode;
     s32 sema;
