@@ -9,6 +9,8 @@
 #include "trigger_volume.h"
 #include "explosive.h"
 #include "carmelita.h"
+#include "state_graph.h"
+#include "animation.h"
 #include "globals.h"
 #include "game_clock.h"
 #include "key_record.h"
@@ -100,14 +102,14 @@ void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream)
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 5, (ObjectLink*)g_carmelitaLoadLinks);
     // Find the turn-to-leap edge
-    for (i = 0; i < self->stateGraph->count; i++) {
-        FollowerStateEdge* edge = &self->stateGraph->items[i];
-        if (GetStateEntryKey((StateGraph*)self->stateGraph, edge->a) == FOLLOWER_KEY_TURN && GetStateEntryKey((StateGraph*)self->stateGraph, edge->b) == FOLLOWER_KEY_LEAP) {
+    for (i = 0; i < self->stateGraph->edgeCount; i++) {
+        StateEdge* edge = &self->stateGraph->edges[i];
+        if (GetStateEntryKey(self->stateGraph, edge->from) == FOLLOWER_KEY_TURN && GetStateEntryKey(self->stateGraph, edge->to) == FOLLOWER_KEY_LEAP) {
             break;
         }
     }
-    if (i < self->stateGraph->count) {
-        self->leadTime = self->stateGraph->items[i].ref->leadTime;
+    if (i < self->stateGraph->edgeCount) {
+        self->leadTime = self->stateGraph->edges[i].anim->length;
     }
 }
 
@@ -120,7 +122,7 @@ void ResolveCarmelitaLinks(Carmelita* self)
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_carmelitaResolveLinks);
-    self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
@@ -450,7 +452,7 @@ void StartRandomStreamVoice(Carmelita* self)
     StartStreamVoice(GetLoadedKeyRecord(voiceIds[roll]));
 #else
     roll = RandomIntInRange(0, 6);
-    StartStreamVoice((KeyRecord*)&g_streamVoiceKeys[roll]);
+    StartStreamVoice(&g_streamVoiceKeys[roll]);
 #endif
     self->voicePending = 1;
 }

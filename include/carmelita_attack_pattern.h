@@ -37,7 +37,7 @@ struct CarmelitaAttackPattern : PlacedObject {
     f32 launchAngle;        // 0x32C: 0.5, the angle of a ballistic launch (a shot of another class)
     f32 launchSpeed;        // 0x330: 1000, the speed straight up (along Z) a homing shot (class 0x3E) is launched at
     f32 dropSpeed;          // 0x334: 2000, the magnitude of the downward goal velocity a homing shot arrives with (SteeredShot::goalVelocity)
-    u8 pad338[0x340 - 0x338];
+    u8 reserved[0x340 - 0x338];
 };
 
 typedef char check_CarmelitaAttackPattern[sizeof(CarmelitaAttackPattern) == 0x340 ? 1 : -1];

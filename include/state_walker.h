@@ -22,11 +22,11 @@ struct ClassHead;       // base_object.h
 
 struct StateWalker {
     const ClassHead* vt;    // 0x00: g_stateWalkerMethods (CreateStateWalker), a class head of id CLASS_STATE_WALKER_METHODS
-    u8 pad04[0x08 - 0x04];
+    u8 reserved[0x08 - 0x04];
     StateWalker* next;      // 0x08: in its graph's list (FindStateWalkerForObject walks it)
-    u8 pad0C[0x10 - 0x0C];
+    StateWalker* prev;      // 0x0C: the previous one in its graph's list (the list code keeps it)
     StateWalker* worldNext; // 0x10: in World::walkerHandles (offset 0x10; FindObjectHandle walks it)
-    u8 pad14[0x18 - 0x14];
+    StateWalker* worldPrev; // 0x14: the previous one in World::walkerHandles
     StateGraph* owner;      // 0x18: the graph it walks (CreateStateWalker's first argument)
     BaseObject* object;     // 0x1C: the second: the object it drives, its key in the graph's list
     s32 playFlags;          // 0x20: the play mode flags each edge's animation player is created with (CreateStateWalker's fourth argument)

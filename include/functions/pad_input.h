@@ -29,9 +29,9 @@ void AddButtonCode(ButtonCode* code);
 void ResetButtonCodes(void);
 void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);
 void RunCompletedButtonCode(void);
-void DisableButtonCodes(void);
+void DisableButtonCodes(s32 arg);
 void SetButtonCodeFlags(s32 flags);
-void ShowPasswordMessage(void);
+void ShowPasswordMessage(s32 arg);
 void RegisterButtonCodes(void);
 
 #include <button_code.h>

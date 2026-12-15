@@ -29,7 +29,7 @@
 //   _stack_size  the stack's size, an absolute symbol
 //   _end         _stack + _stack_size: the end of .bss and the start of the heap
 //
-// The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $2 is
+// Registers are written by number: $2 is
 // $v0, $3 $v1, $28 $gp, $29 $sp and $31 $ra.
 #include "common.h"
 #include "functions/command_channel.h"

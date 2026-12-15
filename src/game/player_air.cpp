@@ -478,8 +478,7 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec
 
 // The scratch space of TestProbeSegmentsAgainstColliders: the probe's frame and one segment's spans.
 struct ProbeScratch {
-    Quad16 direction;   // 0x00: the probe's forward axis, then its two perpendiculars
-    Vec4 side[2];       // 0x10
+    Mat3 axes;          // 0x00: the probe's forward axis, then its two perpendiculars
     Quad16 frame[4];    // 0x30: the matrix placing the probe at the ledge point
     Vec4 segStart;      // 0x70: the segment's ends in the world
     Vec4 segEnd;        // 0x80
@@ -494,13 +493,13 @@ typedef char check_ProbeScratch[sizeof(ProbeScratch) == 0x100 ? 1 : -1];
 // tests eleven fixed segments of it (g_probeSegmentEndpoints) against the contacted objects' parts.
 // Gives 1 when at least two segments meet a floor (normal z over 0.7) and none of the first two
 // (nor one starting inside a part) meets anything; otherwise 0.
-s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Quad16* src)
+s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Vec4* src)
 {
     ProbeScratch scratch __attribute__((aligned(16)));
-    scratch.direction = *src;
+    scratch.axes.r[0] = *src;
     s32 floorHits = 0;
-    BuildPerpendicularPair((Vec4*)&scratch.direction, scratch.side, &g_unitZVector, &g_unitZVector);
-    BuildMatrixFromRotationAndTranslation(point, (const Mat3*)&scratch.direction, (Mat4A*)scratch.frame);
+    BuildPerpendicularPair(&scratch.axes.r[0], &scratch.axes.r[1], &g_unitZVector, &g_unitZVector);
+    BuildMatrixFromRotationAndTranslation(point, &scratch.axes, (Mat4A*)scratch.frame);
     for (s32 end = 0; (u32)end < PROBE_SEGMENT_COUNT * 2; end += 2) {
         TransformByMatrixWithW(scratch.frame, &g_probeSegmentEndpoints[end], 1.0f, &scratch.segStart);
         TransformByMatrixWithW(scratch.frame, &g_probeSegmentEndpoints[end + 1], 1.0f, &scratch.segEnd);
@@ -606,7 +605,7 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
     default:
         break;
     }
-    return TestProbeSegmentsAgainstColliders(self, point, (Quad16*)offset);
+    return TestProbeSegmentsAgainstColliders(self, point, offset);
 }
 
 #define LEDGE_GRAB_DELAY 0.15f       // no grab this soon after entering the state

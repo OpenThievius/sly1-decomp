@@ -81,7 +81,7 @@ struct MaskedCollider : Collider {
     s32 flagIndex;          // 0x688: TakeFlagTableIndex at set-up; the copy method keeps it
     s32 hitLimit;           // 0x68C: 1 at set-up
     s32 hitCount;           // 0x690: the hits that reached the script (the apply-pending-impulse method counts it up against hitLimit)
-    u8 pad694[0x698 - 0x694];
+    s32 allowsDebrisContacts; // 0x694: set, the debris it held ignore every other debris piece (TestDebrisIgnoresContact)
     s32 coinDropCount;      // 0x698: the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
     u8 pad69C[0x6A0 - 0x69C];
     Vec4 scatterPoint;      // 0x6A0: where the activation handler scatters, in its own frame

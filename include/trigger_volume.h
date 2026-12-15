@@ -25,7 +25,7 @@ struct TriggerVolume : Collider {
     TriggerZoneRecord zone; // 0x5C0: its helpers take the record's address (InitZoneRecord, CollectZoneChildren, StartZoneRecord, SetZoneMode)
     s32 timedModeNext;      // 0x78C: UpdateTriggerVolume's next mode when a timed mode 2 runs out (1 if set, else 0)
     s32 reportInside;       // 0x790: tested by the load method (then zone.staysActive = 1)
-    u8 pad794[0x7A0 - 0x794];
+    u8 reserved[0x7A0 - 0x794];
 };
 
 // Class 0x2A, the Carmelita perch zone: a trigger volume that tells the current Carmelita
@@ -39,7 +39,7 @@ struct CarmelitaPerchZone : TriggerVolume {
     s32 tuneObjectId;       // 0x7A8: the id of its attack pattern; -1 at set-up
     CarmelitaAttackPattern* tuneObject; // 0x7AC: its attack pattern (post-load), or none: Carmelita on its perch then idles without firing
     ObjectListLink followablesLink; // 0x7B0: the link in the current Carmelita's list of zones that are on (Carmelita::followables)
-    u8 pad7B8[0x7C0 - 0x7B8];
+    u8 reserved[0x7C0 - 0x7B8];
 };
 
 typedef char check_TriggerVolume[sizeof(TriggerVolume) == 0x7A0 ? 1 : -1];

@@ -698,7 +698,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, void* transformIn
 // The code ending in Up ("Collect All Clue Bottles in Current Level"): marks every clue bottle
 // of the level found (up to 256, last first), turns off the holder a bottle sits in, then shows
 // the bottle counter.
-void CollectAllClueBottles(void)
+void CollectAllClueBottles(s32 arg)
 {
     void* bottles[0x100];
     s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, NULL, 0x100, bottles) - 1;
@@ -722,7 +722,7 @@ void CollectAllClueBottles(void)
 
 // Sets every vault reward Sly has at once: the code ending in Down ("Unlock All Thievius Raccoonus
 // Pages") gives VAULT_REWARD_ALL.
-void SetVaultRewards(u32 value)
+void SetVaultRewards(s32 value)
 {
     g_saveData->vaultRewards = value;
 }
@@ -766,7 +766,7 @@ void MarkEpisodeVisited(s32 index)
 // The code ending in Triangle ("Unlock All Levels"): marks all six episodes visited, and players see
 // every level open. In the hideout (the element stack's resume state) it reloads the level, so
 // that the episode choice shows them.
-void UnlockAllLevels()
+void UnlockAllLevels(s32 arg)
 {
     for (s32 i = 0; i < 6; i++) MarkEpisodeVisited(i);
     if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) ReloadLevel(0);

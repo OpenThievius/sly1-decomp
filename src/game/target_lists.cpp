@@ -187,7 +187,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
     // Ask in the curve's frame, measuring along the ground (up dropped).
     probe.anchor.kind = 1;
     TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
-    TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &probe.anchor.axis);
+    TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, &g_unitZVector, &probe.anchor.axis);
     if (curve->vt->findNearestPoint != NULL) {
         curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, NULL, NULL, NULL, &probe.length);
     }
@@ -305,8 +305,8 @@ void InitBarrel(Barrel* self)
 // missing) a first offset rotation, the identity.
 void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
-    Quad16* dst;
-    Quad16* src;
+    Vec4* dst;
+    const Vec4* src;
 
     LoadCollider(self, stream);
     if (self->linkRecord == NULL) {
@@ -314,8 +314,8 @@ void LoadBarrel(Barrel* self, BufferedStream* stream)
     }
     self->linkRecord->flags |= LINK_FIRST_OFFSET;
     // The identity, copied row by row.
-    dst = (Quad16*)&self->linkRecord->m[0];
-    src = (Quad16*)&g_identityMatrix;
+    dst = self->linkRecord->m[0].r;
+    src = g_identityMatrix.r;
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];

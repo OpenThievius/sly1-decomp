@@ -251,7 +251,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     if (g_gameClock.time - self->uprightTime > g_uprightSteerDelay && g_gameClock.time - self->pushedTime > g_uprightRampTime) {
         Mat3 upright;
         RotateMatrixUpright(&self->rot, NULL, &upright);
-        SteerColliderTowardRotation(self, &upright, (f32*)&g_uprightPull, NULL, NULL, dt);
+        SteerColliderTowardRotation(self, &upright, &g_uprightPull.x, NULL, NULL, dt);
     }
     // Each wheel in contact pushes like a suspension strut along its axis: a damping term on the
     // closing speed and a spring term on the compression, each scaled by curves of the compression.
