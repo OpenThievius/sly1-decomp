@@ -60,8 +60,9 @@
 #include "functions/mz_ruby_boss.h"
 #include "math_constants.h"
 
-// The spare timeline entry.
-u8 g_mzRubySpareTimelineEntry[0x10] __attribute__((aligned(32)));
+// What AppendMzRubyTimelineEntry returns once the timeline is full: its callers fill it in, and
+// nothing reads it.
+TimelineEntry g_mzRubySpareTimelineEntry;
 
 // Other files' data.
 extern f32 g_ringSevenPoints[14];
@@ -1134,7 +1135,7 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* entry)
 // entries it returns a dummy entry.
 TimelineEntry* AppendMzRubyTimelineEntry(MzRubyTimeline* self, s32 kind, s32 bar, f32 beat)
 {
-    if (self->entryCount >= MZ_RUBY_TIMELINE_CAPACITY) return (TimelineEntry*)g_mzRubySpareTimelineEntry;
+    if (self->entryCount >= MZ_RUBY_TIMELINE_CAPACITY) return &g_mzRubySpareTimelineEntry;
     TimelineEntry* entry = &self->entries[self->entryCount];
     self->entryCount = self->entryCount + 1;
     FillMemory(entry, 0, sizeof(TimelineEntry));
