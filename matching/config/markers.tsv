@@ -82,7 +82,7 @@ src/game/packet_writer.cpp	}	16	static inline void OpenCountTag(PacketWriter* se
 src/game/packet_writer.cpp	void PacketWriter::Close(s32 endPacket) {}	1	DmaChannel* g_vif0Channel = NULL;	\nLINKER_REMNANT(func_00152E20);\n\n	\n
 src/game/pad_input.cpp	}	60	void ResetPadStepRepeat(PadRecord* pad) { pad->stepX = 0; pad->stepY = 0; }	\nLINKER_REMNANT(func_0016EC80);\n\n	\n
 src/game/pad_input.cpp	}	84	void ResetButtonCodes(void)	\nLINKER_REMNANT(func_0016F1F0);\n\n	\n
-src/game/pad_input.cpp	}	99	void ShowPasswordMessage(void)	\nLINKER_REMNANT(func_0016F470);\n\n	\n
+src/game/pad_input.cpp	}	99	void ShowPasswordMessage(s32 arg)	\nLINKER_REMNANT(func_0016F470);\n\n	\n
 src/game/path_curve.cpp	}	48	f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 time)	\nLINKER_REMNANT(func_0014DB70);\n\n	\n
 src/game/path_curve.cpp	}	53	f32 GetPathCurveSearchStep(PathCurve* self)	\nLINKER_REMNANT(func_0014DCF8);\n\n	\n
 src/game/patrol_stop.cpp	}	25		\nLINKER_REMNANT(func_001EFCE0);\n	
@@ -118,9 +118,9 @@ src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* writer, s32 targ
 src/game/warp_menu.cpp	}	139		\n// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes\n// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
 src/game/world.cpp	}	110	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world.cpp	}	289	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n
-src/sdk/cdvd.c	}	4	void EndDiscCommand(s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n
+src/sdk/cdvd.c	}	4	void EndDiscCommand(volatile s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n
 src/sdk/cdvd.c	}	7	void CopyDiscReadTail(ReadHeadTail* reply)	\nLINKER_REMNANT(func_00202E40);\n\n	\n
-src/sdk/cdvd.c	}	16	void RunDiscCallback(void)	\nLINKER_REMNANT(func_00203008);\n\n	\n
+src/sdk/cdvd.c	}	16	void RunDiscCallback(CommandPacket* packet, struct CommandChannel* channel)	\nLINKER_REMNANT(func_00203008);\n\n	\n
 src/sdk/cdvd.c	}	19	const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\\n";	\nLINKER_REMNANT(func_002030B8);\n\n	\n
 src/sdk/command_channel.cpp	}	1	extern "C" void TerminateProgram(s32 status)	\nLINKER_REMNANT(func_001FA070);\n\n	\n
 src/sdk/command_channel.cpp	}	3	extern "C" s32 GetProcessId(void)	\nLINKER_REMNANT(func_001FA0B0);\n\n	\n
@@ -143,7 +143,7 @@ src/sdk/iop_reset.cpp	extern const char g_ttyWordLengthErrorText[] = "TTY: err t
 src/sdk/iop_reset.cpp	}	12	s32 FindSystemCallTable(void)	\nASM_FUNC(func_001F9E40);\n\n	\n
 src/sdk/iop_reset.cpp	}	13	extern "C" void InitKernelLibrary()	\nASM_FUNC(func_001F9E90);\n\nLINKER_REMNANT(func_001F9EA0);\n\n	\n
 src/sdk/memory_card_client.cpp	extern const char g_cardNewCardFailureMessage[] = "sceMcUdCheckNewCard RPC faild\\n";	1	s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)	\nLINKER_REMNANT(func_002095A8);\n\n	\n
-src/sdk/memory_card_client.cpp	}	21	void CopyCardReadReply(ReadHeadTail* reply)	\nLINKER_REMNANT(func_002097D8);\n\n	\n
+src/sdk/memory_card_client.cpp	}	21	void CopyCardReadReply(void* reply)	\nLINKER_REMNANT(func_002097D8);\n\n	\n
 src/sdk/memory_card_client.cpp	}	53	s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing, s32 entryCount, void* entries)	\nLINKER_REMNANT(func_00209E40);\n\n	\n
 src/sdk/memory_card_client.cpp	}	59	s32 RequestCardFormat(s32 port, s32 slot)	\nLINKER_REMNANT(func_00209FA0);\n\n	\n
 src/sdk/memory_card_client.cpp	}	63	s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)	\nLINKER_REMNANT(func_0020A070);\n\n	\n
