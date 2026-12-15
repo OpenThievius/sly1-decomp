@@ -447,7 +447,7 @@ void StartRandomStreamVoice(Carmelita* self)
 #ifdef VERSION_EU
     const s32* voiceIds = g_streamVoiceKeys;
     roll = RandomIntInRange(0, 6);
-    StartStreamVoice((KeyRecord*)GetLoadedKeyRecord(voiceIds[roll]));
+    StartStreamVoice(GetLoadedKeyRecord(voiceIds[roll]));
 #else
     roll = RandomIntInRange(0, 6);
     StartStreamVoice((KeyRecord*)&g_streamVoiceKeys[roll]);

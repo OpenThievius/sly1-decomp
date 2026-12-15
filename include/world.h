@@ -26,23 +26,23 @@ struct UpdatedObject;
 // The class descriptor as IsObjectTreeAtRest reads it: the flags (UpdateWorld calls the updated
 // bodies' updateBody and notifyContactHandlers through ColliderDescriptor).
 struct ActorVtbl6C {
-    u8 pad0[0x8];
+    u8 parentAndId[0x8];    // 0x0: BaseObjectDescriptor::parent and id
     s32 classFlags;         // 0x8: the class's CLASS_FLAG_* (BaseObjectDescriptor::flags)
 };
 
 // An object in one of the world's lists (UpdateWorld).
 struct UpdatedObject {
     ActorVtbl6C* vtable;    // 0x00
-    u8 pad4[0x1C - 0x4];
+    u8 reservedAfterVtable[0x1C - 0x4];
     UpdatedObject* nextSibling; // 0x1C: the next object of the same parent
-    u8 pad20[0x34 - 0x20];
+    u8 reservedAfterSibling[0x34 - 0x20];
     UpdatedObject* firstChild; // 0x34: the first child
-    u8 pad38[0x228 - 0x38];
+    u8 reservedAfterChild[0x228 - 0x38];
     s32 restFrames;         // 0x228: a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ResetRootRestFrames)
 };
 
 // A list head typed for the objects it holds: the first element, the last, and the offset of the link in an element.
-struct UpdatedObjectList { UpdatedObject* head; u8 pad4[4]; s32 offset; };
+struct UpdatedObjectList { UpdatedObject* head; UpdatedObject* tail; s32 offset; };
 
 // The flag byte of a pair of contact tables (World::tablePairFlags, kept the same at both orders;
 // SetContactPairFlags sets and clears them).
@@ -172,14 +172,14 @@ struct World : BaseObject {
     QueuedCall* queuedCallTail; // 0x1ECC: its last
     s32 regroupCount;       // 0x1ED0: objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
     PlacedObject** regroupObjects; // 0x1ED4: 0x1000 bytes, the queue QueueObjectForRegroup appends to
-    u8 pad1ED8[0x1EE0 - 0x1ED8];
+    u8 reservedAfterRegroup[0x1EE0 - 0x1ED8];
     Vec4 gravity;           // 0x1EE0: (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each 0x03 object's at set-up (InitCollider), which the player replaces (InitPlayer), class 0x3D zeroes and the level's gravity property can override; and some effects' acceleration
     s32 scriptEntryCount;   // 0x1EF0: the number of scriptEntries (LoadScriptEntryTable)
     WorldScriptEntry* scriptEntries; // 0x1EF4: 8-byte entries, an expression and the scope it was evaluated in (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
     s32 scheduledCallsKey;  // 0x1EF8: the stream's name count (LoadScriptEntryTable), the key of the world scope's list of delayed calls (ScheduleScriptCall adds, RunDueDelayedScriptCalls runs); one past the level's names [inference]
     s32 cloneBatchCount;    // 0x1EFC
     CloneBatch cloneBatches[8]; // 0x1F00: the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
-    u8 pad1F40[0x2300 - 0x1F40];
+    u8 reservedAfterCloneBatches[0x2300 - 0x1F40];
     s32 clueBottleCount;    // 0x2300: the level's clue bottles (InitClueBottle numbers them)
     s32 signalRepeaterCount; // 0x2304: numbers class 0x38's objects (InitSignalRepeater)
     f32 deadlineTime;       // 0x2308: the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up

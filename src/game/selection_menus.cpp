@@ -517,13 +517,13 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
         KeyRecord* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
-                line = (KeyRecord*)GetLoadedKeyRecord(5);
+                line = GetLoadedKeyRecord(5);
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
             HideoutCaption* caption = &g_hideoutCaptionText;
             if (g_hideoutChoiceSoundGap <= g_gameClock.time - caption->lastLineTime) {
-                line = (KeyRecord*)GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
+                line = GetLoadedKeyRecord(g_hideoutChoiceSounds[choice]);
                 caption->lastLineTime = g_gameClock.time;
             }
         }

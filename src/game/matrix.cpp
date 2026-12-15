@@ -388,7 +388,7 @@ void OrthonormalizeMatrix(Mat3* m)
 // out = a's transpose times b (a^T b), for 3x3 matrices: column c of a weights b's rows into row c
 // of out. For rotations it is the turn that, applied after a, gives b (a (a^T b) = b): the
 // rotation from a to b in the parent's axes, as ApproachRotationWithRamp and the blends use it.
-void MultiplyTransposedByMatrix3x3(Mat3* a, Mat3* b, Mat3* out)
+void MultiplyTransposedByMatrix3x3(Mat3* a, const Mat3* b, Mat3* out)
 {
     Mat3 t;
     Vu0::MulTransposed(t, *a, *b);

@@ -27,7 +27,7 @@ struct GsTex0 {
 // marks as ending the packet (bit 15, EOP) when the entry has a flag, adding the flag to the first.
 struct QueuedGifTags {
     s32 firstTag;           // 0x00: the first GIF tag's first word
-    u8 pad0[0xC];
+    u8 firstTagRest[0xC];   // 0x04: the rest of the first GIF tag
     s32 secondTag;          // 0x10: the second GIF tag's first word
 };
 

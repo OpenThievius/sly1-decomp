@@ -21,8 +21,10 @@
 
 #include "shapes.h"   // Quad16
 
-// Eight bytes that the copy method keeps through the parent's copy, moved unaligned.
-struct __attribute__((packed)) LightSaved { s32 a; s32 b; };
+// The world list's link (next, previous), which the copy method keeps through the parent's copy
+// as one unaligned doubleword.
+struct Light;
+struct __attribute__((packed)) LightListLink { Light* next; Light* prev; };
 
 // What kind of light a light is (Light::mode): what RefreshLightShape uploads,
 // which bounds UpdateLightBounds finds and which VU0 test CollectLightsForSphere gives its
@@ -49,7 +51,7 @@ enum LightShape {
 struct Light : PlacedObject {
     s32 mode;               // 0x2D0: LightKind; 0 at setup
     s32 shape;              // 0x2D4: LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)
-    u8 pad2D8[0x2E0 - 0x2D8];
+    u8 reservedAfterShape[0x2E0 - 0x2D8];
     Vec4 hsv;               // 0x2E0: hue, saturation and value, 0 to 255 (SetLightColor, ConvertHsv255ToRgb255); the value is the first level
     f32 secondLevel;        // 0x2F0: paired with secondAngle
     f32 thirdLevel;         // 0x2F4: paired with 360 less thirdAngle
@@ -63,7 +65,7 @@ struct Light : PlacedObject {
                             // lighting is collected again. A script flag (SetLightValue); the first key
                             // CompareObjectsForSort sorts the lights by; compared by the copy method
     s32 sortKey;            // 0x308: the second sort key; nonzero, its group is keyed (UploadLightVolumes)
-    u8 pad30C[0x310 - 0x30C];
+    u8 reservedAfterSortKey[0x310 - 0x30C];
     Vec4 givenDirection;    // 0x310: the direction SetLightDirection stores; direction is its negated unit vector
     Vec4 direction;         // 0x320: the light's unit direction in its own frame, for the directional and spot kinds (RefreshLightShape); g_unitZVector at setup
     f32 rangeMin;           // 0x330: 200.0 at setup
@@ -82,7 +84,7 @@ struct Light : PlacedObject {
     Vec4 planes[6];         // 0x370: the four sides (BuildFrustumSideNormals), the far and the near plane, each with its distance in w;
                             // a spot light sends them to VU0 (UploadLightVolumes)
     s32 mask;               // 0x3D0: the visibility areas it reaches (QueryVisibilityAreaMask; all 28 bits for a directional light)
-    u8 pad3D4[0x3E0 - 0x3D4];
+    u8 reservedAfterMask[0x3E0 - 0x3D4];
     union {
         Quad16 axis;        // 0x3E0: a spot light's axis, scaled by half the range to its middle (UpdateLightBounds)
         Mat3 basis;         // 0x3E0: the frame RefreshLightShape builds from the direction and the up hint
@@ -90,11 +92,11 @@ struct Light : PlacedObject {
     // One field named twice: the eight bytes a copy keeps (CopyLight) are the world list's
     // link itself (next, prev), so a copied light stays where it was in World::lights.
     union {
-        LightSaved saved;   // 0x410: kept through a copy
+        LightListLink saved;   // 0x410: kept through a copy
         Light* next;        // 0x410: the next in the world's list (World::lights)
     };
     u32 packetSize;         // 0x418: DetachPacketBuffer's count for the packet below
-    u8 pad41C[0x420 - 0x41C];
+    u8 reservedAfterPacketSize[0x420 - 0x41C];
     Quad16 packet[0x20];    // 0x420: the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
                             // and the start of its kind's microprogram), which the lit draws reference
                             // (DrawModelPart, BuildLitVertexPacket)

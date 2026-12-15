@@ -1142,7 +1142,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
         if (HasStreamVoice() != 0) {
             return;
         }
-        StartStreamVoice((KeyRecord*)(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD)));
+        StartStreamVoice(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD));
         self->sound = HasStreamVoice();
         break;
 #endif

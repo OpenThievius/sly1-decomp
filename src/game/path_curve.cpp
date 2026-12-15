@@ -297,11 +297,11 @@ PathCurve* CreatePathCurve(s32 kind)
     switch (kind) {
     case PATH_CURVE_KIND_POLYLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(PathCurve));
-        curve->vt = (const PathCurveVt*)&g_pathCurveKind0Methods;
+        curve->vt = &g_pathCurveKind0Methods;
         break;
     case PATH_CURVE_KIND_SPLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(SplinePathCurve));
-        curve->vt = (const PathCurveVt*)&g_pathCurveKind1Methods;
+        curve->vt = &g_pathCurveKind1Methods;
         break;
     default:
         curve = NULL;
@@ -446,7 +446,7 @@ void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan)
 // Draws one segment of the path curve (its drawSegment method) as a line from point idx to the next
 // one (the first one, when wrap is set, for the last; otherwise nothing), with the points
 // transformed by matrix, in the color at color.
-void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* color, s32 depthTest)
+void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, U32P* color, s32 depthTest)
 {
     Quad16 from;
     Quad16 to;
@@ -463,7 +463,7 @@ void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, 
     }
     TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[idx], 1.0f, (Vec4*)&from);
     TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[next], 1.0f, (Vec4*)&to);
-    lineColor = *(U32P*)color;
+    lineColor = *color;
     DrawProjectedLine((Vec4*)&from, (Vec4*)&to, &lineColor, camera, depthTest);
 }
 
@@ -607,8 +607,8 @@ void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4
 
 // Draws the segment from key idx to the next (kind 1's drawSegment method) as a curve through
 // matrix: its two points and their tangents, drawn in the
-// color at colorPtr. The last key starts no segment.
-void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* colorPtr)
+// color at colorPtr (depthTest unused). The last key starts no segment.
+void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* camera, U32P* colorPtr, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -621,7 +621,7 @@ void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* c
         Vu0::Q(to) = Vu0::Transform(*matrix, Vu0::Q(self->points[idx + 1]), 1.0f);
         Vu0::Q(outTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->outTan[idx]));
         Vu0::Q(inTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->inTan[idx + 1]));
-        U32P color = *(U32P*)colorPtr;
+        U32P color = *colorPtr;
         DrawProjectedCurve(&from, &outTangent, &to, &inTangent, &color, camera, 1, duration);
     }
 }

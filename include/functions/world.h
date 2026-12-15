@@ -29,6 +29,7 @@ struct World;
 
 #ifdef VERSION_EU
 #include <key_record.h>
+struct KeyRecord;
 #endif
 
 void ProcessPathFollowerContacts(PathFollower* self);
@@ -89,7 +90,7 @@ void FillPickupDropPool(World* self);
 void LoadWorld(World* self, BufferedStream* stream);
 s32 ClipSegmentToPlanes(Vec4* ends);
 void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag);
-void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, void* color, u8* camera, s32 unused6, f32 duration);
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, U32P* color, u8* camera, s32 unused6, f32 duration);
 void SetWorldLightingParamA(World* self, f32 value);
 void SetWorldLightingParamB(World* self, f32 value);
 void SetWorldSoundLevel(World* self, f32 level);
@@ -160,11 +161,11 @@ extern s32 g_levelImageTailBytes;
 #ifdef VERSION_EU
 void LoadTextTable(BufferedStream* stream);
 const char* GetTextTableEntry(s32 i);
-const char* GetLoadedKeyRecord(u32 i);
+KeyRecord* GetLoadedKeyRecord(u32 i);
 extern s32* g_textTableEntries;
 extern KeyRecord g_emptyKeyRecord;
 extern s32 g_textTableCount;
-extern const char* g_loadedKeyRecords[14];
+extern KeyRecord* g_loadedKeyRecords[14];
 #endif
 
 #endif

@@ -186,7 +186,7 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* 
 // (from turned by that much about the axis, from R; or the target itself when it arrives) goes to
 // outRot and the spin (the axis times the angular speed, in the parent's axes) to outSpin; either
 // may be null. The floats come between the pointer parameters, where the callers evaluate them.
-void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 dt, Mat3* outRot, Vec4* outSpin)
+void ApproachRotationWithRamp(Mat3* from, const Mat3* to, RampProfile* ramp, f32 dt, Mat3* outRot, Vec4* outSpin)
 {
     Mat3 relative;
     Mat3 built;

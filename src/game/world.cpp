@@ -195,7 +195,7 @@ s32 g_levelImageDataKey = 0;
 s32 g_levelImageTailBytes = 0;
 #ifdef VERSION_EU
 // PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
-const char* g_loadedKeyRecords[14] = { NULL };
+KeyRecord* g_loadedKeyRecords[14] = { NULL };
 #endif
 
 // The key the race's walker heads for, or the one it stands at when it heads for none.
@@ -928,7 +928,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset((ObjectList*)&self->endedAnimationPlayers, offsetof(AnimationPlayer, next));
     SetListLinkOffset(&self->walkerHandles, offsetof(StateWalker, worldNext));
     SetListLinkOffset(&self->soundRecords, offsetof(PlayingSound, link));
-    SetListLinkOffset(&self->soundLevelEntries, 0x4);
+    SetListLinkOffset(&self->soundLevelEntries, offsetof(SoundLevelEntry, link));
     SetListLinkOffset(&self->lights, offsetof(Light, next));
     SetListLinkOffset(&self->rangeRecords, offsetof(RangeRecord, next));
     SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
@@ -1771,12 +1771,12 @@ void LoadWorld(World* self, BufferedStream* stream)
 #ifdef VERSION_EU
 // PAL only: returns loaded key record i (one of the 14 LoadWorld reads) for i below 14, else an
 // empty record.
-const char* GetLoadedKeyRecord(u32 i)
+KeyRecord* GetLoadedKeyRecord(u32 i)
 {
     if (i < 0xE) {
         return g_loadedKeyRecords[i];
     }
-    return (const char*)&g_emptyKeyRecord;
+    return &g_emptyKeyRecord;
 }
 #endif
 
@@ -1862,13 +1862,13 @@ void DrawProjectedLine(Vec4* from, Vec4* to, U32P* color, u8* camera, s32 flag)
 
 // Draws a curve (two points and their tangents, SampleCurvePoints over duration) as 9 projected
 // line segments through 10 samples, in the color color (path debug drawing, path_curve.cpp).
-void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, void* color, u8* camera, s32 unused6, f32 duration)
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, U32P* color, u8* camera, s32 unused6, f32 duration)
 {
     CurveFrame frame;
 
     SampleCurvePoints(duration, start, startTangent, end, endTangent, 10, (Vec4*)frame.pts, 0.0f, duration);
     for (u32 i = 1; i < 10; i++) {
-        frame.c = *(U32P*)color;
+        frame.c = *color;
         DrawProjectedLine((Vec4*)&frame.pts[i - 1], (Vec4*)&frame.pts[i], &frame.c, camera, 1);
     }
 }

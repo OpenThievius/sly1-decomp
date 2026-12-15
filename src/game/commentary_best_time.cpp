@@ -329,12 +329,12 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         if (level->flags & LEVEL_FLAG_SPRINT) {
             f32 bestTimeLeft = level->sprintBestTimeLeft;
             if (bestTimeLeft < 1.0f) {
-                FormatToString((char*)&g_bestTimeText, "Best time: &10.%d", (s32)(bestTimeLeft * 10.0f));
+                FormatToString(g_bestTimeText.c, "Best time: &10.%d", (s32)(bestTimeLeft * 10.0f));
             } else {
                 s32 wholeSeconds = (s32)bestTimeLeft;
                 s32 minutes = wholeSeconds / 60;
                 s32 seconds = wholeSeconds % 60;
-                FormatToString((char*)&g_bestTimeText, "Best time: &1%d:%02d", minutes, seconds);
+                FormatToString(g_bestTimeText.c, "Best time: &1%d:%02d", minutes, seconds);
             }
             SetScreenElementHoldTime(self, 0.0f);
             self->vt->setText(self, g_bestTimeText.c);

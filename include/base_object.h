@@ -44,7 +44,7 @@ struct ListLink {
 struct ObjectCallback {
     void (*fn)(void* ctx, s32 kind, void* arg);    // 0x00
     void* ctx;                                     // 0x04: fn's first argument, of any kind: the listener object (AddObjectListener, AddEffectListener), the trail segment, an Effect (OnTrailAnchorEnded, through AddObjectCallback and AddEffectCallback), or on an animation player's list (AddAnimationPlayerCallback, AddAnimationPlayerRecordCallback) or a state walker's StateWalker::calls (AddStateWalkerListener) a state walker or a PlacedObject** slot
-    u8 pad08[0x10 - 0x08];
+    u8 unusedArgs[0x10 - 0x08];                         // 0x08: the words a QueuedCall (the same pool's records) keeps its second and third arguments in; cleared by TakeCallRecord, unused here
     ObjectCallback* next;                               // 0x10
 };
 

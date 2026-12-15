@@ -14,7 +14,7 @@ struct ContactPart;
 // A part's descriptor: the two contact slots the pass calls.
 struct ContactPartVt
 {
-    u8 pad0[0x10C];
+    u8 earlierSlots[0x10C];
     void (*collectContacts)(ContactPart* c);   // 0x10C: ColliderDescriptor::collectContacts (slot 63)
     void (*releaseContacts)(ContactPart* c);   // 0x110: ColliderDescriptor::releaseContacts (slot 64)
 };
@@ -45,17 +45,17 @@ struct ContactNodeList
 
 struct ContactBody
 {
-    u8 pad0[0x2C8];
+    u8 objectFields[0x2C8];
     u64 placedFlags;        // 0x2C8: PlacedObject::flags
-    u8 pad1[0x2D8 - 0x2D0];
+    u8 reservedAfterFlags[0x2D8 - 0x2D0];
     ContactPart* parts;     // 0x2D8: Collider::parts' head
-    u8 pad2[0x414 - 0x2DC];
+    u8 reservedAfterParts[0x414 - 0x2DC];
     ContactBody* next;      // 0x414: Collider::updatedLink, in the world's updatedObjects
-    u8 pad3[0x480 - 0x418];
+    u8 reservedAfterLink[0x480 - 0x418];
     ContactNodeList* contacts; // 0x480: Collider::contacts
-    u8 pad4[0x4B8 - 0x484];
+    u8 reservedAfterContacts[0x4B8 - 0x484];
     s32 stateBits;          // 0x4B8: Collider::stateBits
-    u8 pad5[0x538 - 0x4BC];
+    u8 reservedAfterStateBits[0x538 - 0x4BC];
     u64 colliderFlags;      // 0x538: Collider::colliderFlags
 };
 
