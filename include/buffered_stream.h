@@ -72,7 +72,7 @@ struct BufferedStream {
     s32 filledChunks;       // 0x50: the chunks requested and not yet consumed
     s32 readChunk;          // 0x54: the chunk the reader is in
     s32 writeChunk;         // 0x58: the chunk being filled; chunkCount - 1 at the start, so the first read fills chunk 0
-    u8 pad5C[0x60 - 0x5C];
+    u8 reserved[0x60 - 0x5C];
 };
 
 #endif

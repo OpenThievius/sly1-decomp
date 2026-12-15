@@ -52,7 +52,7 @@ struct IopResetCommand {
         u8 packetSize; // 0x00: the header's first byte
     };
     s32 cmd;      // 0x08
-    s32 padC;
+    s32 reserved;
     s32 len;      // 0x10: the argument's length
     void* option; // 0x14: the second argument
     u8 text[0x50];
@@ -62,7 +62,7 @@ struct IopResetCommand {
 // Two semaphore parameter records declared together, eight words apart.
 struct SemaphoreParamsPair {
     SemaphoreParams first;
-    u8 pad18[8];
+    u8 reserved[8];
     SemaphoreParams second;
 };
 
@@ -70,7 +70,7 @@ struct SemaphoreParamsPair {
 struct SyscallEntry {
     s32 num;
     s32* (*handler)(s32 value);
-    u8 pad08[4];
+    u8 reserved[4];
 };
 
 extern "C" void StopIopDma(char* text, void* option);

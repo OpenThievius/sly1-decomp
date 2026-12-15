@@ -16,7 +16,7 @@ struct FlagBits {
 };
 
 struct FlagTable {
-    u8 pad000[0x004];       // 0x000: no code reads or writes it
+    u8 reserved[0x004];     // 0x000: no code reads or writes it
     s32 nextIndex;          // 0x004: the last index TakeFlagTableIndex gave out (RestoreFlagTableSnapshot clears it)
     FlagBits live;          // 0x008: the flags (TestFlagTableBit reads bit n at 0xC + n / 8)
     s32 changed;            // 0x20C: set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it

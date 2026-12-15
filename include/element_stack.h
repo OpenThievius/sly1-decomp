@@ -27,7 +27,7 @@ enum ElementStackState {
 // (SetElementStackState), and the elements, whose top gets the pad each frame
 // (UpdateElementStack, element_stack.cpp).
 struct ElementStack {
-    u8 pad00[4];
+    u8 reserved[4];
     s32 state;              // 0x04: 0 .. 8 (SetElementStackState)
     f32 stateTime;          // 0x08: the clock when the state was set
     ScreenElement* items[8]; // 0x0C: items[count - 1] is the top

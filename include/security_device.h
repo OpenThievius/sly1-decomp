@@ -28,17 +28,7 @@ struct SecurityDevice;
 struct Alarm;
 struct CursorAnimator;
 struct PathCurveObject;
-
-// The track player FindTrackPlayer returns (an AnimationPlayer, attachment.h), as StopTrackPlayer
-// and UpdateSecurityDevice reach into it: its speed, held and zeroed (as an integer) while the player
-// is in state 4, then given back.
-struct TrackPlayer {
-    u8 pad00[0x18];
-    union {
-        s32 w;
-        f32 f;
-    } speed;                // 0x18: AnimationPlayer::speed
-};
+struct AnimationPlayer;
 
 // SecurityDevice::state. A device comes on over beginDuration, waits armed for an accepted object,
 // is tripped by one, and goes out over its end duration; in alarm mode (alarmMode set) it runs
@@ -93,7 +83,7 @@ struct SecurityDevice : Collider {
     f32 endDuration;        // 0x5BC: how long it takes to go out
     s32 keptOff;            // 0x5C0: set when the device is shut down by its alarm being disabled just then: off, it does not begin again (searchlight, floor sensor)
     PlayingSound* sound;    // 0x5C4: a sound (StartSoundEffect starts it, StopSoundRecord stops it)
-    TrackPlayer* heldTrack; // 0x5C8: the track the device rides, stopped while Sly is hurt (StopTrackPlayer)
+    AnimationPlayer* heldTrack; // 0x5C8: the track the device rides, stopped while Sly is hurt (StopTrackPlayer)
     f32 heldTrackSpeed;     // 0x5CC: that track's speed, given back once he recovers
 
     const SecurityDeviceDescriptor* desc30() const { return (const SecurityDeviceDescriptor*)desc; }
@@ -123,20 +113,20 @@ struct LaserBeam {
 struct Laser : SecurityDevice {
     s32 sensesPlayer;       // 0x5D0: loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
     s32 beamCount;          // 0x5D4
-    u8 pad5D8[0x5E0 - 0x5D8];
+    u8 reserved1[0x5E0 - 0x5D8];
     LaserBeam beams[16]; // 0x5E0
     s32 maxBeamPoints;      // 0xAE0: the point count of its longest curve, the size of the point buffers
     PlacedObject* idleBeamObject; // 0xAE4: the beam object drawn in idle mode (states 0 to 3)
     PlacedObject* alarmBeamObject; // 0xAE8: the beam object drawn in alarm mode (states 4 to 7)
     f32 alarmEndDuration;   // 0xAEC: how long the beams take to go out in alarm mode
     Laser* listNext;   // 0xAF0: the link in the world's list at +0x1CA8
-    u8 padAF4[0xAF8 - 0xAF4];
+    u8 reserved2[0xAF8 - 0xAF4];
     s32 inList;             // 0xAF8: 1 while it is in the list
     f32 nextStepTime;       // 0xAFC: when it next traces its beams
     s32 watchesPlayerOnly;  // 0xB00: only the player is accepted (IsSoleAcceptedObject): the beams are traced against him alone
     f32 fade;               // 0xB04: 1.0 at set-up; caps the beams' reach
     f32 fadeRate;           // 0xB08: added to the fade each second (SetLaserFadeInTime, SetLaserFadeOutTime)
-    u8 padB0C[0xB10 - 0xB0C];
+    u8 reserved3[0xB10 - 0xB0C];
 };
 
 // 0x32, the searchlight: its light is the collider, a shape along its x axis scaled across (y and z) as it
@@ -150,7 +140,7 @@ struct Searchlight : SecurityDevice {
     f32 shrinkDuration;     // 0x5E0: how long the light takes to shrink to its thinnest
     f32 beamDuration;       // 0x5E4: how long the beam takes to reach Sly
     f32 growDuration;       // 0x5E8: how long the light takes to grow back
-    u8 pad5EC[0x5F0 - 0x5EC];
+    u8 reserved[0x5F0 - 0x5EC];
 };
 
 // A range of a floor sensor's frames (SetFloorSensorFrame): the first and the last, the time it
@@ -177,7 +167,7 @@ struct FloorSensor : SecurityDevice {
     CursorAnimator* frameAnimator; // 0x610: the frame-run animator of PlacedObject's list at 0x280 that SetFloorSensorFrame steps
     f32 armedStartTime;     // 0x614: when the armed state it left began, for the endings' blink
     s32 tripped;            // 0x618: set by a trip, which leaves it armed (EnterFloorSensorState); a tripped sensor trips no more until it has been off or, when it has no armed time of its own, is switched to alarm mode
-    u8 pad61C[0x620 - 0x61C];
+    u8 reserved[0x620 - 0x61C];
 };
 
 typedef char check_Desc30[sizeof(SecurityDeviceDescriptor) == 0x148 ? 1 : -1];

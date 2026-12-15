@@ -37,7 +37,7 @@ struct SignalRepeater : Collider {
     StateWalker* walker;    // 0x5AC: the walker CreateStateWalker makes on stateGraph (SignalRepeaterStateKey)
     s32 flagIndex;          // 0x5B0: its bit in the flag table g_flagTable (TakeFlagTableIndex)
     s32 ordinal;            // 0x5B4: the world's count at +0x2304 when it was made: its progress mark (LowerAssistForProgress)
-    u8 pad5B8[0x5C0 - 0x5B8];
+    u8 reserved[0x5C0 - 0x5B8];
 };
 
 typedef char check_SignalRepeater[sizeof(SignalRepeater) == 0x5C0 ? 1 : -1];

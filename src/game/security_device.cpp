@@ -178,11 +178,11 @@ s32 IsSoleAcceptedObject(SecurityDevice* self, BaseObject* object)
 // keeping its speed so that UpdateSecurityDevice can give it back once the player recovers.
 void StopTrackPlayer(SecurityDevice* self)
 {
-    TrackPlayer* track = (TrackPlayer*)FindTrackPlayer(self);
+    AnimationPlayer* track = FindTrackPlayer(self);
 
     if (track != NULL) {
-        self->heldTrackSpeed = track->speed.f;
-        track->speed.w = 0;
+        self->heldTrackSpeed = track->speed;
+        track->speed = 0.0f;
         self->heldTrack = track;
     }
 }
@@ -192,12 +192,12 @@ void StopTrackPlayer(SecurityDevice* self)
 void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    TrackPlayer* track = self->heldTrack;
+    AnimationPlayer* track = self->heldTrack;
     if (track != NULL) {
         Player* player = g_player;
         if (player != NULL) {
             if (player->state != PLAYER_STATE_HURT) {
-                track->speed.f = self->heldTrackSpeed;
+                track->speed = self->heldTrackSpeed;
                 self->heldTrack = NULL;
                 self->heldTrackSpeed = 0.0f;
             }
