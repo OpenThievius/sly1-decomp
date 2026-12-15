@@ -143,7 +143,7 @@ src/sdk/iop_reset.cpp	extern const char g_ttyWordLengthErrorText[] = "TTY: err t
 src/sdk/iop_reset.cpp	}	12	s32 FindSystemCallTable(void)	\nASM_FUNC(func_001F9E40);\n\n	\n
 src/sdk/iop_reset.cpp	}	13	extern "C" void InitKernelLibrary()	\nASM_FUNC(func_001F9E90);\n\nLINKER_REMNANT(func_001F9EA0);\n\n	\n
 src/sdk/memory_card_client.cpp	extern const char g_cardNewCardFailureMessage[] = "sceMcUdCheckNewCard RPC faild\\n";	1	s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)	\nLINKER_REMNANT(func_002095A8);\n\n	\n
-src/sdk/memory_card_client.cpp	}	21	void CopyCardReadReply(ReadHeadTail* reply)	\nLINKER_REMNANT(func_002097D8);\n\n	\n
+src/sdk/memory_card_client.cpp	}	21	void CopyCardReadReply(void* reply)	\nLINKER_REMNANT(func_002097D8);\n\n	\n
 src/sdk/memory_card_client.cpp	}	53	s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing, s32 entryCount, void* entries)	\nLINKER_REMNANT(func_00209E40);\n\n	\n
 src/sdk/memory_card_client.cpp	}	59	s32 RequestCardFormat(s32 port, s32 slot)	\nLINKER_REMNANT(func_00209FA0);\n\n	\n
 src/sdk/memory_card_client.cpp	}	63	s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)	\nLINKER_REMNANT(func_0020A070);\n\n	\n

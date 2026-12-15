@@ -117,7 +117,7 @@ void RemoveRat(Rat* self)
 // Copies the collider but keeps this rat's own link in the world's list of rats.
 void CopyRat(Rat* self, Rat* src)
 {
-    PackedS64 link = self->ratLink;
+    U64P link = self->ratLink;
     CopyCollider(self, src);
     self->ratLink = link;
 }
@@ -487,11 +487,11 @@ void SetRatHidden(Rat* self, s32 suspend)
         RemoveFromList(&self->world->rats, self);
         self->companionObject->desc->removeFromParent(self->companionObject);
     } else {
-        Quad4 holePoint;
+        Vec4 holePoint;
         AppendToList(&self->world->rats, self);
         self->companionObject->desc->addToParent(self->companionObject);
-        GetRatHolePoint(self, (Vec4*)&holePoint);
-        PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&holePoint, (Vec4*)&g_unitZVector);
+        GetRatHolePoint(self, &holePoint);
+        PlaceColliderClearOfContacts(self, &holePoint, &g_unitZVector);
     }
     SetColliderPartListed(self, suspend == 0);
     ListWalk parts(&self->parts);

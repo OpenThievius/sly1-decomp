@@ -23,7 +23,7 @@ typedef struct RemoteCallClient {
     RemoteCallPacketRef packet;      // 0x00: the request packet in flight, NULL when none
     s32 id;                          // 0x04: that packet's id, to tell a reused packet
     s32 sema;                        // 0x08: the semaphore a waiting request sleeps on, -1 when none
-    u8 pad0C[0x10 - 0x0C];           // 0x0C
+    u8 reserved[0x10 - 0x0C];        // 0x0C
     s32 bindStatus;                  // 0x10: cleared by BindRemoteService, never read
     s32 callAddr;                    // 0x14: the bind reply's call address, where a request's data goes
     s32 bindReplyWord;               // 0x18: the bind reply's third word, never read

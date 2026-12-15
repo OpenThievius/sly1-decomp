@@ -56,7 +56,7 @@ struct SpawnMesh {
     SpawnTriangle* triangles; // 0x0C
     Vec4* normals;          // 0x10
     f32 totalArea;          // 0x14
-    u8 pad18[0x20 - 0x18];
+    u8 totalAreaPadding[0x20 - 0x18];
     Vec4 extent;            // 0x20: where a spawn message's sound plays (HandleSpawnMessage)
 };
 
@@ -81,15 +81,14 @@ struct SpawnLink {
 struct __attribute__((aligned(16))) SpawnTail {
     s32 effectKind;         // 0x00 (0x1B0)
     s32 trailKind;          // 0x04 (0x1B4)
-    s32 pad08;              // 0x08
-    s32 pad0C;              // 0x0C
+    s32 trailKindPadding[2]; // 0x08
     union {
         f32 curve0;         // 0x10 (0x1C0): the effects' size curve (effectSizeCurve): k0, replaced by the scale
         u32 curve0Bits;
     };
     f32 curve1;             // 0x14 (0x1C4): k1
     s32 curve2;             // 0x18 (0x1C8): k2
-    s32 pad1C;              // 0x1C
+    s32 curvePadding;       // 0x1C
     union {
         f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
         u32 scaleMinBits;
@@ -101,7 +100,7 @@ struct __attribute__((aligned(16))) SpawnTail {
                             //       the splash burst gives its liquid volume (SpawnSurfaceContactEffects)
     s32 ownerExclusive;     // 0x34 (0x1E4): AcquireEffectOwner's exclusive (0: the shared owner, no collisions)
     s32 boundsMargin;       // 0x38 (0x1E8): EffectSpawnerRecord::boundsMargin, left 0
-    s32 pad3C;              // 0x3C
+    s32 boundsMarginPadding; // 0x3C
 };
 
 // The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).
@@ -166,9 +165,9 @@ enum SpawnMessageFlag {
 // reader uses (LookSource, SpawnRecordParts, SpawnArraysRecord, ...).
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 uses;               // 0x00: objects sharing it
-    u8 pad04[0x10 - 0x04];
+    u8 usesPadding[0x10 - 0x04];
     s32 kind;               // 0x10: the shape the points are chosen on (SpawnShapeKind)
-    u8 pad14[0x20 - 0x14];
+    u8 kindPadding[0x20 - 0x14];
     union {
         struct {
             union {
@@ -178,32 +177,33 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
             };
             SpawnLink* links;       // 0x24: kind 3's links
             f32 linkWeight;         // 0x28: the sum of the links' weights (ResolveSpawnRecordTargets)
-            u8 pad2C[0x40 - 0x2C];
+            u8 linksPadding[0x40 - 0x2C];
         };
         Vec4 sourcePoint;   // 0x20: a point (PlaceEffectAtSource)
         Vec4 box[2];        // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
         SpawnMesh mesh;     // 0x20: kind 4's mesh (ReadSpawnMesh)
     };
     s32 directionMode;      // 0x50: how each point's direction is chosen (SpawnDirectionMode, ChooseSpawnPosition)
-    u8 pad54[0x60 - 0x54];
+    u8 directionModePadding[0x60 - 0x54];
     Vec4 direction;         // 0x60: the shape's direction (a point for SPAWN_DIRECTION_AWAY_FROM_POINT)
     ParticleRange jitter;   // 0x70: how far each point is pushed along its direction (ChooseSpawnPosition)
     SpawnFrame* frame;      // 0x78: a frame the record's points are placed in (GenerateSpawnSetupPair)
     BaseObject* target;     // 0x7C: the object whose frame the points are given in (the spawner itself unless an id names another)
     s32 anchorMotionMode;   // 0x80: how much of the target's motion a spawn takes (AnchorMotionMode: ConvertSpawnToAnchorSpace, GenerateSpawnSetupPair)
-    u8 pad84[0xA0 - 0x84];
+    u8 anchorMotionModePadding[0xA0 - 0x84];
     ParticleRange speed;    // 0xA0: the range of each spawn's speed (SpawnPlacement::speed)
-    u8 padA8[0x110 - 0xA8];
+    u8 spawnBlockRest[0x110 - 0xA8]; // 0xA8: the rest of the spawn block (EffectSpawnData from the flatten on),
+                            // read through SpawnPlacement, LookSource and SpawnRecordParts
     Quad16 effectAlphaCurve; // 0x110: the opacity over the fraction of life: each effect's alpha curve (SpawnRecordEffects), a particle's opacity (the particle system's first curve)
     s32 effectMode;         // 0x120: 1 when the record spawns individual effects
-    u8 pad124[0x130 - 0x124];
+    u8 effectModePadding[0x130 - 0x124];
     union {
         struct {
             s32 motionMode;         // 0x130: how its particles move (the particle system's motionMode, ApplySpawnRecordLook):
                                     // 0 by the velocity step, 1 still, 2 each along a curve to a second end
                                     // (GenerateSpawnSetupPair), which needs an extra record (EmitParticleChunk)
             s32 textureKey;         // 0x134: the key of the particles' texture record (SetParticleTextureRecord)
-            u8 pad138[0x140 - 0x138];
+            u8 textureKeyPadding[0x140 - 0x138];
             f32 sizeCurve[4];       // 0x140: a particle's size over the fraction of its life (LookSourceTail::sizeCurve)
             f32 frameCurve[4];      // 0x150: its texture frame over its age (LookSourceTail::frameCurve)
             f32 colorWeightCurve[4]; // 0x160: its color's weight with pairedColors (LookSourceTail::colorWeightCurve)
@@ -223,22 +223,22 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 fixedTurnDirection; // 0x198: clear, a spinning sprite moving up the screen turns the other way (EmitParticleChunk)
     ParticleRange turnRateRange; // 0x19C: the range of a spinning sprite's turn rate, in radians a second
     s32 randomAngle;        // 0x1A4: set, each spinning sprite starts at a random angle
-    u8 pad1A8[0x1B0 - 0x1A8];
+    u8 randomAnglePadding[0x1B0 - 0x1A8];
     s32 effectKind;         // 0x1B0: the EffectKind each spawn is made as, -1 for particles; set, starting the
                             // spawner sets effectMode (StartEffectSpawner). A record member's spawn message where
                             // a body crosses a liquid volume's surface also sets the scale for kind 4 and the
                             // collider for kind 2 (BroadcastSpawnAtPoint, UpdatePlayerWaterContact)
     s32 trailKind;          // 0x1B4: the kind of effect trailing each effect (SetTrailSegmentAnchor), -1 for none
-    u8 pad1B8[0x1C0 - 0x1B8];
+    u8 trailKindPadding[0x1C0 - 0x1B8];
     f32 effectSizeCurve[3]; // 0x1C0: each effect's size curve over the fraction of its life, k0 replaced by a scale drawn from effectScaleRange (SpawnRecordEffects, AimEffectAtNearestObject)
-    u8 pad1CC[0x1D0 - 0x1CC];
+    u8 effectSizeCurvePadding[0x1D0 - 0x1CC];
     ParticleRange effectScaleRange; // 0x1D0: the range each effect's scale is drawn from (SpawnRecordEffects)
     BaseObject* found[3];   // 0x1D8: the objects the spawner's ids name: the object each effect shows (Effect::object),
                             // the object a projectile's hit mark shows (CopyEffectSourceIds) and the
                             // collider each effect is tested against (Effect::target)
     s32 ownerExclusive;     // 0x1E4: AcquireEffectOwner's exclusive: 1 takes an owner whose effects collide (CollideEffects)
     f32 boundsMargin;       // 0x1E8
-    u8 pad1EC[0x1F0 - 0x1EC];
+    u8 boundsMarginPadding[0x1F0 - 0x1EC];
     union {
         f32 radius;         // 0x1F0: kind 24's radius, the effect's own (RandomizeEffectSpin); 25 by default (SetSpawnRecordKind)
         s32 kindFlag;       // 0x1F0: kinds 19 and 23: the effect's facesCamera or strikes (CopyEffectSourceIds, PlaceEffectAtSource)
@@ -250,7 +250,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         f32 messageRate;    // 0x1F4: kind 27's messages per unit of time, the effect's own (ResolveEffectTarget); 10 by default
     };
     f32 friction;           // 0x1F8: kind 24's friction, the effect's own (RandomizeEffectSpin); 0.8 by default
-    u8 pad1FC[0x200 - 0x1FC];
+    u8 reserved[0x200 - 0x1FC];
 };
 
 typedef char check_Rec50[sizeof(EffectSpawnerRecord) == 0x200 ? 1 : -1];

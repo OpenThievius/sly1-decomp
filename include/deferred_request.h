@@ -30,7 +30,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareEntriesByValueDescending)
     s32 group;              // 0x08
-    u8 pad0C[0x10 - 0x0C];
+    u8 groupPadding[0x10 - 0x0C]; // to the 16-aligned block
     ScaledTransform block;  // 0x10: the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
                             // a particle system's request keeps only its fade in block.outerFade
                             // (QueueParticleSystemDraw, WriteParticlePacket)
@@ -45,7 +45,7 @@ struct __attribute__((aligned(16))) DeferredRequest {
         PortraitArc* arc;   //       QueueArcDraw: DrawArcOutlinePacket, EndArcMaskPacket
         TrailRing* trail;   //       QueueTrailRibbonDraw, DrawTrailRibbon
     };
-    u8 pad64[0x80 - 0x64];
+    u8 reserved[0x80 - 0x64];
 };
 
 typedef char check_DeferredRequest[sizeof(DeferredRequest) == 0x80 ? 1 : -1];

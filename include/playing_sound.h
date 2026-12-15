@@ -19,7 +19,7 @@ struct PlayingSound {
     f32 startTime;          // 0x10: g_gameTime when its voice started; never read
     f32 baseVolume;         // 0x14: the volume before distance; SetSoundRecordVolume rescales by it
     s32 voice;              // 0x18: the IOP voice handle, 0 while silent
-    u8 pad1C[4];
+    u8 voicePadding[4]; // to the 16-aligned position
     Quad16 position;        // 0x20: where it plays when it follows no object
     BaseObject* object;     // 0x30: the object it follows (its position at 0x140)
     f32 farRange;           // 0x34: beyond it the sound is silenced or ended (UpdateSoundEmitters)
@@ -41,7 +41,7 @@ struct PlayingSound {
     union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } interval; // 0x78: the ambient repeat interval, < 0 for none
     union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } ambientDistance; // 0x80: the low and high distance from the listener
                             // a repeat without an object is placed at (ScheduleAmbientSoundRecord)
-    u8 pad88[8];
+    u8 reserved[8];
     s32 Clamp(s32 v, s32 lo, s32 hi)
     {
         if (v < lo) {

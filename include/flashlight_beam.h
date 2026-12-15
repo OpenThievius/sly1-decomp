@@ -25,7 +25,7 @@ struct FlashlightBeam : PlacedObject {
     f32 v[3];               // 0x2E0: 1.0, 0.2, 0.1 at setup
     f32 currentScale;       // 0x2EC: 1.0 at setup; read by the update and draw methods
     f32 targetScale;        // 0x2F0: 1.0 at setup; read by the update method
-    u8 pad2F4[0x300 - 0x2F4];
+    u8 reserved[0x300 - 0x2F4];
 };
 
 typedef char check_FlashlightBeam[sizeof(FlashlightBeam) == 0x300 ? 1 : -1];

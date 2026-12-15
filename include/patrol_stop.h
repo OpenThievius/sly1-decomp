@@ -27,7 +27,7 @@ struct PatrolStop : PlacedObject {
     s32 targetCount;        // 0x2E4
     WalkerTargetEntry targets[4]; // 0x2E8: the keyed walker targets
     PatrolStopGroup* group; // 0x328: the record of the ones sharing groupId (GroupGuardSquadPatrolStops), whose timeouts an agent schedules
-    u8 pad32C[0x330 - 0x32C];
+    u8 reserved[0x330 - 0x32C];
 };
 
 typedef char check_PatrolStop[sizeof(PatrolStop) == 0x330 ? 1 : -1];

@@ -473,7 +473,7 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         PlacedObject* charmDisplay = self->data.charmDisplays[1];
         if (charmDisplay != NULL) {
             g_switchedEffectParams.shownObject = charmDisplay;
-            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, &g_switchedEffectParams, &g_switchedEffectBlock, 0, 0);
+            SpawnEffectsAt(&self->data.charmAnchor->worldPos, &g_unitZVector, 1, &g_switchedEffectParams, &g_switchedEffectBlock, 0, 0);
         }
     }
 }

@@ -44,7 +44,7 @@ struct ObjectGroupKeptWords {
 struct ObjectGroup : PlacedObject {
     GroupList cells;           // 0x2D0
     ObjectGroupKeptWords kept; // 0x2DC: restored after the common copy
-    u8 pad2E4[0x2F0 - 0x2E4];
+    u8 reserved[0x2F0 - 0x2E4];
 };
 
 typedef char check_ObjectGroup[sizeof(ObjectGroup) == 0x2F0 ? 1 : -1];

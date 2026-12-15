@@ -15,7 +15,7 @@ struct AnimRecord;
 
 // A point of the ring: the time it was added (0x00), its alpha (0x04), and the ribbon's two edges:
 // firstEdge (0x10) and secondEdge (0x20), the points AddTrailPoint stores and DrawTrailRibbon draws.
-struct TrailPoint { f32 time; f32 alpha; u8 pad8[8]; f32 firstEdge[4]; f32 secondEdge[4]; };
+struct TrailPoint { f32 time; f32 alpha; u8 reserved[8]; f32 firstEdge[4]; f32 secondEdge[4]; };
 
 // The ring of up to 0x40 points a trail keeps: the placed object it follows (its 0x2A8 is read),
 // the oldest live one at +0x08, the next free at +0x0C (ResetTrailRing empties it), and the
@@ -30,7 +30,7 @@ struct TrailRing {
     f32 edgeAlphaScale;     // 0x10: the alpha of a point's second edge, as a share of the first's (0.5 for the player)
     f32 edgeSpread;         // 0x14: when above 0, the two edges are pushed apart along the camera's 0xA0
     s32 edgeCount;          // 0x18: the edges in use (1 or 2)
-    u8 pad1C[4];
+    u8 edgeCountPadding[4]; // to the 16-aligned offsets
     Vec4 edgeOffsets[2];   // 0x20: the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)
     union {
         TimePolynomial speedAlpha; // 0x40: a new point's alpha over the trail's speed (AddTrailPoint)

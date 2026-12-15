@@ -86,7 +86,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
 void GenerateSpawnArrays(s32 count, void* record, sptr* out);
 void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetup* second);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
-void SpawnEffectsAt(Quad16* point, Quad16* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument);
+void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument);
 void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value);
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength);
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);

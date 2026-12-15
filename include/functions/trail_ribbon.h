@@ -15,7 +15,10 @@ void ResetTrailRing(TrailRing* self);
 void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale, f32 dt);
 void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject);
 void DrawTrailRibbon(DeferredRequest* self);
-extern u8 g_trailEdgeTexCoord[8];
-extern u8 g_trailZeroTexCoord[16];
+
+#include <shapes.h>
+
+extern U64P g_trailEdgeTexCoord;
+extern U64P g_trailZeroTexCoord[2];
 
 #endif
