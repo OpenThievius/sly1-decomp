@@ -74,7 +74,7 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* text);
 void DrawElementWithFadedFrame(ButtonHintElement* self);
 void InitPointerTextCaption(PointerTextCaption* self);
 #ifdef VERSION_EU
-void SetElementTextAfterSlideOut(PointerTextCaption* self, u16* text);
+void SetElementTextAfterSlideOut(PointerTextCaption* self, const u16* text);
 #else
 void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text);
 #endif
@@ -85,7 +85,7 @@ void HideElementOrDropPendingText(PointerTextCaption* self);
 void DrawSlidingGlyphElement(PointerTextCaption* self);
 void InitCopiedTextCaption(CopiedTextCaption* self);
 #ifdef VERSION_EU
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text);
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const u16* text);
 #else
 void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text);
 #endif
@@ -148,7 +148,7 @@ extern f32 g_savingIconElementScale;
 
 #ifdef VERSION_EU
 void SetScreenElementByteText(ScreenElement* self, const char* s);
-void SetScreenElementWideText(ScreenElement* self, u16* s);
+void SetScreenElementWideText(ScreenElement* self, const u16* s);
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level);
 void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode);
 void RebuildPromptWideText(PromptElement* self);

@@ -12,7 +12,7 @@
 // ConstructWorldLoadRequestGlobalAtStartup.
 struct WorldLoadRequest {
     s32 state;              // 0x00: 1 while a load is queued
-    IdentityKey* key;       // 0x04: the level to load, or 0 to stay (the key of its sector range is
+    const IdentityKey* key; // 0x04: the level to load, or 0 to stay (the key of its sector range is
                             // words 0 ^ 5 and 1 ^ 7, KeyId)
     s32 arrivalKeyA;        // 0x08: the ids FindOrActivateSwitchedCollider starts from
     s32 arrivalKeyB;        // 0x0C

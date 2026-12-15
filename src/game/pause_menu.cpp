@@ -416,7 +416,7 @@ char* g_speakerChoiceTexts[2] = { "Speakers: Stereo", "Speakers: Mono" };
 char* g_lookControlChoiceTexts[2] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc-u-com: &2(&. Up = Look Up" };
 char* g_turretControlChoiceTexts[2] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
 char* g_jetPackControlChoiceTexts[2] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
-u32 g_pauseStreamKey[8] = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
+KeyRecord g_pauseStreamKey = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
 ChoiceLabels g_choiceTextSets[27] = {
     { 0, NULL },
     { 0, NULL },
@@ -585,7 +585,7 @@ void FormatGameSummary(GameProgress* self, u16* dst)
     s32 percent = ComputeCompletionPercent(self);
     FormatToString(pct, "%d%% - ", percent);
     CopyStringToWide(dst, (u8*)pct);
-    AppendWideString(dst, (u16*)GetLevelName((self->episodeIndex << 8) | self->levelIndex));
+    AppendWideString(dst, GetLevelName((self->episodeIndex << 8) | self->levelIndex));
 }
 
 // The label of a menu choice in PAL: its text id, or one of two by the setting it shows, from
@@ -1027,7 +1027,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
         if (HasStreamVoice() == 0) {
-            StartStreamVoice((KeyRecord*)g_pauseStreamKey);
+            StartStreamVoice(&g_pauseStreamKey);
             self->sound = HasStreamVoice();
         }
         break;
@@ -1249,9 +1249,9 @@ void StartPauseMenuExitFade(void)
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
 #ifdef VERSION_EU
-    request.key = (IdentityKey*)&g_frontEndLevelKey + g_languageIndex;
+    request.key = &g_frontEndLevelKey[g_languageIndex];
 #else
-    request.key = (IdentityKey*)&g_frontEndLevelKey;
+    request.key = &g_frontEndLevelKey;
 #endif
     request.arrivalKeyA = -1;
     request.arrivalKeyB = -1;
@@ -1467,7 +1467,7 @@ void UpdatePauseMenu(PauseMenu* self)
             CancelPauseMenuPage(self);
         }
         found = 0;
-        scan = (u16*)GetTextTableEntry(row->title);
+        scan = GetTextTableEntry(row->title);
         for (;;) {
             u16 c = scan[0];
             u16 next;
@@ -2108,9 +2108,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
 #ifdef VERSION_EU
-            StartLevelFade((IdentityKey*)&g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_MAP);
 #else
-            StartLevelFade((IdentityKey*)&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade(&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
 #endif
             return;
         case PAUSE_MENU_CHOICE_QUIT:
@@ -2235,7 +2235,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
-        StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
+        StartLevelFade(LookupLevelInfo(3), 0x1BE, SCREEN_FADE_STYLE_SLOW);
         return;
     // PAL's boot-swap warning: closes and sets g_bootSwapWarningClosed (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:

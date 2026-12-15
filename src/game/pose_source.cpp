@@ -2204,17 +2204,17 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
     self->pos = &owner->initialPos;
     self->rot = &owner->initialRot;
     self->count = &owner->valueCount;
-    self->vec = const_cast<Vec4*>(&g_zeroVector);
-    self->rotVec = const_cast<Vec4*>(&g_zeroVector);
+    self->vec = &g_zeroVector;
+    self->rotVec = &g_zeroVector;
     self->values = owner->defaultValues;
     LinkRecord* link = (LinkRecord*)owner->linkRecord;
     if (link != NULL) {
         if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-            self->slope = const_cast<f32*>(&g_zeroVector.x);
+            self->slope = &g_zeroVector.x;
             self->value = &link->initialAngle;
         }
     }
-    self->ident = const_cast<Mat3*>(&g_identityMatrix);
+    self->ident = &g_identityMatrix;
 }
 
 // Gives the linked position and velocity, then calls the owner's adjustAttachedPosition method

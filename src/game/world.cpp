@@ -158,7 +158,7 @@ f32 g_pathFollowerGripMinSpeed = 800.0f;
 f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
 #ifdef VERSION_EU
 // PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
-s32* g_textTableEntries = NULL;
+u16** g_textTableEntries = NULL;
 #endif
 // One word: PAL puts g_textTableEntries just before it and the next vector's alignment after it.
 s32 g_lightMask = 1;
@@ -920,12 +920,12 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
     SetListLinkOffset(&self->rootPlacedObjects, offsetof(PlacedObject, rootListLink));
     SetListLinkOffset(&self->steppedRootObjects, offsetof(PlacedObject, rootListLink));
-    SetListLinkOffset((ObjectList*)&self->activeRoots, offsetof(PlacedObject, activeRootLink));
-    SetListLinkOffset((ObjectList*)&self->updatedObjects, offsetof(Collider, updatedLink));
+    SetListLinkOffset(&self->activeRoots, offsetof(PlacedObject, activeRootLink));
+    SetListLinkOffset(&self->updatedObjects, offsetof(Collider, updatedLink));
     SetListLinkOffset(&self->bodies, offsetof(Collider, bodyLink));
     SetListLinkOffset(&self->animationPlayers, offsetof(AnimationPlayer, next));
     SetListLinkOffset(&self->listedAnimationPlayers, offsetof(AnimationPlayer, next));
-    SetListLinkOffset((ObjectList*)&self->endedAnimationPlayers, offsetof(AnimationPlayer, next));
+    SetListLinkOffset(&self->endedAnimationPlayers, offsetof(AnimationPlayer, next));
     SetListLinkOffset(&self->walkerHandles, offsetof(StateWalker, worldNext));
     SetListLinkOffset(&self->soundRecords, offsetof(PlayingSound, link));
     SetListLinkOffset(&self->soundLevelEntries, offsetof(SoundLevelEntry, link));
@@ -1327,7 +1327,7 @@ PlacedObject* PopSpawnedClone(World* self, s32 index)
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
     s32 size = world->colliderCount * sizeof(Collider*);
-    ScopedListFrame walk((ObjectList*)&world->updatedObjects);
+    ScopedListFrame walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
     if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
@@ -1378,7 +1378,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
 void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
     s32 size = world->colliderCount * sizeof(Collider*);
-    ScopedListFrame walk((ObjectList*)&world->updatedObjects);
+    ScopedListFrame walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
     if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
@@ -1598,17 +1598,17 @@ void SkipBufferedBlocks(BufferedStream* self)
 void LoadTextTable(BufferedStream* stream)
 {
     g_textTableCount = ReadBufferedU16(stream);
-    g_textTableEntries = (s32*)AllocateFrontMemory(g_textTableCount * 4);
+    g_textTableEntries = (u16**)AllocateFrontMemory(g_textTableCount * sizeof(u16*));
     for (s32 i = 0; i < g_textTableCount; i++) {
         ReadBufferedWideString(stream, (void**)&g_textTableEntries[i]);
     }
 }
 
 // PAL only: returns entry i of the text table when i is in range, otherwise PAL's empty string.
-const char* GetTextTableEntry(s32 i)
+u16* GetTextTableEntry(s32 i)
 {
     if (i >= 0 && i < g_textTableCount) {
-        return (const char*)g_textTableEntries[i];
+        return g_textTableEntries[i];
     }
     return g_emptyText;
 }

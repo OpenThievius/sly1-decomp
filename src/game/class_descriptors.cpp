@@ -150,9 +150,9 @@
 #include "functions/particle_system.h"
 #include "functions/switch.h"
 
-// The elements' setText method. PAL's takes 16-bit text where the slot declares a byte string.
+// The elements' setText method (PAL's text is 16-bit).
 #ifdef VERSION_EU
-#define SET_SCREEN_ELEMENT_TEXT (ElementTextFn)SetScreenElementWideText
+#define SET_SCREEN_ELEMENT_TEXT SetScreenElementWideText
 #else
 #define SET_SCREEN_ELEMENT_TEXT SetScreenElementText
 #endif
@@ -396,7 +396,7 @@ extern const ScreenElementMethods g_gaugeBarElementMethods = { InitScreenElement
 extern const ScreenElementMethods g_buttonHintElementMethods = {
     InitScreenElement, (ElementFn)InitFramedElement, UpdateScreenElementSlide, NULL,
     NULL, ResetScreenElement, NULL, NULL,
-    (ElementTextFn)SetScreenElementWideText, (ElementFn)DrawElementWithFadedFrame, NULL, GetScreenElementSlideInTime,
+    SetScreenElementWideText, (ElementFn)DrawElementWithFadedFrame, NULL, GetScreenElementSlideInTime,
     GetScreenElementHoldTime, GetScreenElementSlideOutTime, ShowScreenElement, HideScreenElement,
     SetScreenElementMode, SetScreenElementClock, AreScreenElementsTogether, NULL,
 };

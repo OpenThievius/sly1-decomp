@@ -950,7 +950,7 @@ void AwardLuckyCharm(World* world)
         charm->desc->reparent(charm, NULL);
         UnprojectCameraPoint(g_camera, g_awardedCharmScreenPoint, &launchPoint);
         charm->desc02()->setPosition(charm, &launchPoint);
-        charm->desc02()->setRotation(charm, (Mat3*)&g_identityMatrix);
+        charm->desc02()->setRotation(charm, &g_identityMatrix);
         charm->desc02()->setVelocity(charm, &g_zeroVector);
         charm->desc02()->setSpin(charm, &g_zeroVector);
         charm->desc02()->setState(charm, PICKUP_STATE_ORBITING);
@@ -1276,7 +1276,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         pickup->desc->addToParent(pickup);
         pickup->desc->reparent(pickup, NULL);
         pickup->desc02()->setPosition(pickup, point);
-        pickup->desc02()->setRotation(pickup, (Mat3*)&g_identityMatrix);
+        pickup->desc02()->setRotation(pickup, &g_identityMatrix);
         pickup->desc02()->setVelocity(pickup, &g_zeroVector);
         pickup->desc02()->setSpin(pickup, &g_zeroVector);
         pickup->walkerTimeOffset = (f32)i * g_scatterStagger;

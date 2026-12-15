@@ -55,7 +55,7 @@ void ComputeColliderInverseInertia(Collider* self, f32 scale);
 void DropColliderContacts(Collider* self, s32 mode);
 void SaveColliderPreviousPosition(Collider* self);
 void SetColliderPosition(Collider* self, const Vec4* pos);
-void SetColliderRotation(Collider* self, Mat3* src);
+void SetColliderRotation(Collider* self, const Mat3* src);
 void PlaceColliderClearOfContacts(Collider* self, const Vec4* start, const Vec4* step);
 void SetColliderVelocity(Collider* self, const Vec4* velocity);
 void SetColliderSpin(Collider* self, const Vec4* spin);

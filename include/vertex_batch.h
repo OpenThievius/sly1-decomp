@@ -18,7 +18,7 @@ struct Light;
 struct BatchVertex {
     Vec3 pos;               // 0x00
     f32 nx, ny, nz;         // 0x0C: the normal (BuildLitVertexPacket)
-    u8 color[4];            // 0x18: times the record's rangeColor
+    u8 color[4];            // 0x18: times the record's color
     f32 u, v;               // 0x1C: texture coordinates
     s32 flag;               // 0x24: AddVertex's flag; nonzero puts 0x8000 over the fog base in the position's w
 };

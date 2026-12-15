@@ -384,9 +384,9 @@ void BuildRangeRecordPacket(RangeRecord* self)
             }
             UsePacketBufferMemory(&packet, sizeof(self->packetBlock) / 16, self->packetBlock);
             ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, NULL, (u8**)&uniforms);
-            AnimRecordEntry* mesh = self->link->ents;
-            ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->type, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
-            meshEntry->value = mesh->addr;
+            FrameSource* mesh = self->link->sources;
+            ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->stride, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
+            meshEntry->value = (s32)mesh->frames;
             meshEntry->flag = 0;
             SubmitMeshQueueEntry(meshEntry);
             WriteVifMscal(&packet, g_rangeRecordProgram);
@@ -429,7 +429,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             BuildViewProjectionMatrix((f32*)&eye, (f32*)&basis, &projection, self->viewProjection);
             CopyMemory(uniforms, self->viewProjection, sizeof(self->viewProjection));
             for (s32 i = 0; i < 4; i++) {
-                uniforms->color[i] = (self->link->rangeColor[i] + 1) >> 1;
+                uniforms->color[i] = (self->link->color[i] + 1) >> 1;
             }
         }
     }

@@ -20,7 +20,7 @@
 #include "packet_writer.h"
 #include "ee_registers.h"
 #include "screen_element.h"
-#include "strip_mesh.h"
+#include "cursor_animator.h"
 #include "shapes.h"
 #include "word_copy.h"
 #include "camera.h"
@@ -96,12 +96,12 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // This file's functions, named before their definitions.
 void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
-void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
+void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, AnimRecord* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
                    WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt,
                    s32** outs);
 void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
-                   StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
+                   AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
                    f32* weights, VifWriter* pkt, s32** outs);
 
@@ -306,7 +306,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
                 WeightIndices* ents;
                 Vec3* verts;
                 Vec3* vnrms;
-                StripMesh* mesh;
+                AnimRecord* mesh;
                 f32* weights;
                 PushBackMemoryMark();
                 ReadBufferedVector3(stream, strip);
@@ -327,7 +327,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
                 ReadBufferedStreamBytes(stream, nuvs * 8, uvs);
                 refs = (VertexRefs*)AllocateBackMemory(nrefs * 4);
                 ReadBufferedStreamBytes(stream, nrefs * 4, refs);
-                mesh = (StripMesh*)&g_animRecords[ReadBufferedU16(stream)];
+                mesh = &g_animRecords[ReadBufferedU16(stream)];
                 strip->mesh = mesh;
                 strip->litScale = ReadBufferedU8(stream);
                 strip->nbones = ReadBufferedU8(stream);
@@ -588,7 +588,7 @@ void BuildOutlinePacket(AttachmentCopy* self, s32 mode, ModelOutline* hdr, s32 v
 // Builds the VIF packets of an unlit strip mesh (the lit one is BuildLitStripMeshPacket): the
 // unpack header, then the vertex positions, colors and UVs, with weights and deltas when skinned,
 // per the mesh's kind.
-void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
+void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, ModelStrip* hdr, AnimRecord* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
                    WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt,
                    s32** outs)
@@ -641,7 +641,7 @@ void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, Model
     case 4:
         head = g_unlitKind4BatchFinishProgram;
         tail = g_unlitKind4BatchProgram;
-        hasUv = mesh->mode & 2;
+        hasUv = mesh->flags & ANIM_RECORD_FLAG_TEXTURED;
         tinted = hasUv;
         break;
     case 9:
@@ -696,14 +696,14 @@ void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, Model
         }
         posOut += 4;
     }
-    // The mesh's animation cursor, from the part's animator or the mesh's own hook; one that links
+    // The mesh's animation cursor, from the part's animator or the mesh's own animator; one that links
     // a node sends it ahead.
     node = NULL;
     if (part->animator != NULL) {
-        node = part->animator->methods->findCursor(part->animator, (const AnimRecord*)mesh);
+        node = part->animator->methods->findCursor(part->animator, mesh);
     }
-    if (node == NULL && mesh->hook != NULL) {
-        node = ((CursorHook*)mesh->hook)->vt[5]((CursorHook*)mesh->hook, mesh);
+    if (node == NULL && mesh->owner != NULL) {
+        node = mesh->owner->methods->findCursor(mesh->owner, mesh);
     }
     WriteStripMeshMscal(mode, pkt);
     if (node != NULL && (node->flags & 2)) {
@@ -793,8 +793,8 @@ void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, Model
         }
     }
     // The strips' index lists, then start the batch.
-    for (s32 i = 0; i < mesh->nstrips; i++) {
-        FrameSource* source = &mesh->strips[i];
+    for (s32 i = 0; i < mesh->sourceCount; i++) {
+        FrameSource* source = &mesh->sources[i];
         ReserveVifUnpack(pkt, 0xC, source->stride, off, &stripSize, &stripCursor);
         QueueMeshStrip(mesh, source, stripCursor, stripSize, vertexCount, node);
         hdr->unpack->strip[i] = off;
@@ -811,7 +811,7 @@ void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 mode, Model
 // normals, colors and UVs of the strip (with the skin weights and their deltas when the mesh is
 // skinned or morphs), marking the owner lit.
 void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
-                   StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
+                   AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
                    f32* weights, VifWriter* pkt, s32** outs)
 {
@@ -1014,10 +1014,10 @@ void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerBy
     }
     node = NULL;
     if (part->animator != NULL) {
-        node = part->animator->methods->findCursor(part->animator, (const AnimRecord*)mesh);
+        node = part->animator->methods->findCursor(part->animator, mesh);
     }
-    if (node == NULL && mesh->hook != NULL) {
-        node = mesh->hook->vt[5](mesh->hook, mesh);
+    if (node == NULL && mesh->owner != NULL) {
+        node = mesh->owner->methods->findCursor(mesh->owner, mesh);
     }
     if (node != NULL && (node->flags & 2)) {
         ReserveVifUnpack(&pkt[2], 4, 1, 0x16, &nodeLinkSize, &nodeLinkCursor);
@@ -1044,8 +1044,8 @@ void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerBy
     }
     WriteVifMscal(&pkt[2], g_litBatchThirdProgram);
     s32 slot = 0;
-    for (s32 i = 0; i < mesh->nstrips; i++) {
-        FrameSource* source = &mesh->strips[i];
+    for (s32 i = 0; i < mesh->sourceCount; i++) {
+        FrameSource* source = &mesh->sources[i];
         ReserveVifUnpack(&pkt[2], 0xC, source->stride, off, &stripSize, &stripCursor);
         QueueMeshStrip(mesh, source, stripCursor, stripSize, vertexCount, node);
         hdr->unpack->strip[slot++] = off;
@@ -1218,7 +1218,7 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
             for (FrameLink* link = links; link != NULL; link = link->next) {
                 FrameTarget* target = link->dst;
                 if (link->src != NULL) {
-                    QueueMeshStrip((StripMesh*)cursor->record, link->src, target->dstAddr, target->count, target->flag, cursor);
+                    QueueMeshStrip(cursor->record, link->src, target->dstAddr, target->count, target->flag, cursor);
                 } else {
                     QueueNodeLink(target->dstAddr, target->count, cursor);
                 }
@@ -1251,10 +1251,10 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg)
                             }
                             if (alreadyRequeued == 0) {
                                 FrameSource* source = NULL;
-                                for (s32 n = 0; n < strip->mesh->nstrips; n++) {
-                                    FrameSource* candidate = &strip->mesh->strips[n];
-                                    u32 limit = (u32)candidate->base + ((strip->mesh->frameCount * candidate->stride) << 4);
-                                    if (!((u32)queuedOld->value < (u32)candidate->base) && (u32)queuedOld->value < limit) {
+                                for (s32 n = 0; n < strip->mesh->sourceCount; n++) {
+                                    FrameSource* candidate = &strip->mesh->sources[n];
+                                    u32 limit = (u32)candidate->frames + ((strip->mesh->count * candidate->stride) << 4);
+                                    if (!((u32)queuedOld->value < (u32)candidate->frames) && (u32)queuedOld->value < limit) {
                                         source = candidate;
                                         break;
                                     }

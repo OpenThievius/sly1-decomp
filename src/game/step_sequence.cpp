@@ -486,7 +486,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         // The caption, typed in the speaker's color so that it ends with the clip or the duration.
         caption = msg->text;
         if (caption && *caption) {
-            g_binocucomScreen.vt->setText(&g_binocucomScreen, (const char*)caption);
+            g_binocucomScreen.vt->setText(&g_binocucomScreen, caption);
             if (speaker) {
                 *(Rgba4*)&g_binocucomScreen.textColor = speaker->colorBytes;
             } else {
@@ -511,7 +511,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
 #else
             if (0.0f < duration) {
                 BinocucomScreen* captionBox = &g_binocucomScreen;
-                captionBox->charsPerSecond = (f32)((u32)GetStringLength((const char*)msg->text) + CAPTION_TYPING_SLACK) / duration;
+                captionBox->charsPerSecond = (f32)((u32)GetStringLength(msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {
                 BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;

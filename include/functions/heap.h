@@ -33,8 +33,8 @@ void* AllocateZeroedBackMemory(s32 size);
 void PopBackMemoryMark(void);
 void* AllocateObjectMemory(u32 size);
 void FreeObjectMemory(void* self);
-void CopyQuadwords(void* dst, void* src, s32 count);
-void CopyMemory(void* dst, void* src, u32 size);
+void CopyQuadwords(void* dst, const void* src, s32 count);
+void CopyMemory(void* dst, const void* src, u32 size);
 
 #include <recursive_lock.h>
 

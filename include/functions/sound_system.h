@@ -110,7 +110,7 @@ extern s32 g_soundBankLoaded[];
 extern s32 g_soundEntryLoops[0xC10 / sizeof(s32)];
 extern s32 g_musicParams[0x60 / sizeof(s32)];
 extern s32 g_levelMusicPlayState;
-extern s32 g_levelMusicKey;
+extern KeyRecord* g_levelMusicKey;
 extern s32 g_levelMusicVoice;
 extern s32 g_streamVoice;
 extern s32 g_streamVoicePending;

@@ -39,7 +39,11 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad);
 void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad);
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open);
 void ResetBinocucomScreen(BinocucomScreen* self);
+#ifdef VERSION_EU
+void SetBinocucomText(BinocucomScreen* self, const u16* text);
+#else
 void SetBinocucomText(BinocucomScreen* self, const char* text);
+#endif
 s32 IsBinocucomTextTyped(BinocucomScreen* self);
 void SetBinocucomSubject(BinocucomScreen* self, BaseObject* subject);
 void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent);

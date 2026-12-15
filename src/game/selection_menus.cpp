@@ -473,13 +473,13 @@ void ConfirmHideoutChoice(Hideout* self)
             // names a world: words 1 and 7 differ, the sector range RunPendingWorldLoad reads from
             // their XOR (every key of g_levelInfos passes).
             if (animation == NULL || HasAnimationScreenFade(animation) == 0) {
-                LevelInfo* firstLevel = (LevelInfo*)LookupLevelInfo(self->choice << 8);
+                const IdentityKey* firstLevel = LookupLevelInfo(self->choice << 8);
                 s32 hasLevel = 0;
                 if (firstLevel != NULL) {
-                    hasLevel = (firstLevel->key.signedWords[1] != firstLevel->key.signedWords[7]);
+                    hasLevel = (firstLevel->signedWords[1] != firstLevel->signedWords[7]);
                 }
                 if (hasLevel) {
-                    StartLevelFade(&firstLevel->key, -1, SCREEN_FADE_STYLE_SLOW);
+                    StartLevelFade(firstLevel, -1, SCREEN_FADE_STYLE_SLOW);
                 } else {
                     popCaption = 0;
                 }
@@ -986,10 +986,10 @@ void DrawMovieSelector(MovieSelector* self)
         }
     }
     // The title, then the grid of cells with the cursor's pulsing.
-    const char* title = GetTextTableEntry(PAL_TEXT_LOCKED_MOVIE_TITLE);
+    u16* title = GetTextTableEntry(PAL_TEXT_LOCKED_MOVIE_TITLE);
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
-    PalTextReader reader((u16*)title, self->font, 0);
+    PalTextReader reader(title, self->font, 0);
     PalCaptionLayout* textLayout = &layout;
     textLayout->Draw(&reader, 0, &g_gsPacketWriter);
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;

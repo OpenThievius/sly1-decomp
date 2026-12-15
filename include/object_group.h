@@ -16,14 +16,6 @@ struct ObjectGroup;
 
 struct LoadStream;  // the level stream an object is loaded from
 
-// An intrusive list head (SetListLinkOffset sets its element size, ClearList empties it):
-// the first cell, the last, the offset of the link inside a cell.
-struct GroupList {
-    u32 first;              // 0x00
-    u32 second;             // 0x04
-    u32 third;              // 0x08
-};
-
 // A cell of ObjectGroup::cells (16 bytes from the front heap, linked at +8): the object it
 // stands for and the group's id; the object's alias (BaseObject::alias) points back at it.
 struct GroupCell {
@@ -42,7 +34,7 @@ struct ObjectGroupKeptWords {
 // 0x53: a list of cells that point at the loaded objects (LoadObjectGroup fills it; copying
 // (CopyObjectGroup) makes new cells that point at the copy's objects).
 struct ObjectGroup : PlacedObject {
-    GroupList cells;           // 0x2D0
+    ObjectList cells;          // 0x2D0: the cells (GroupCell), linked at GroupCell::next
     ObjectGroupKeptWords kept; // 0x2DC: restored after the common copy
     u8 reserved[0x2F0 - 0x2E4];
 };

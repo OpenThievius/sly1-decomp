@@ -78,7 +78,7 @@ void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* 
 // Writes a unit vector perpendicular to v: w, made from v by zeroing its smallest-magnitude
 // component and swapping the other two with one negated, is already perpendicular to v and never
 // zero for a nonzero v; out is v cross w, normalized (perpendicular to both).
-void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
+void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
 {
     Vec4 w;
     f32 x = v->x;
@@ -117,7 +117,7 @@ void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
 // when they are parallel), about which a positive turn by the angle takes a to b. axis may be null,
 // except that when a or b is shorter than 0.0001 the x axis is written to it unchecked and 0
 // returned.
-f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis)
+f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)
 {
     u128 va = Vu0::Length(Vu0::Q(*a));
     u128 vb = Vu0::Length(Vu0::Q(*b));

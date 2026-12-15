@@ -246,14 +246,14 @@ void SetScreenElementByteText(ScreenElement* self, const char* s)
     } else {
         self->wideText[0] = 0;
     }
-    self->vt->setText(self, (const char*)self->wideText);
+    self->vt->setText(self, self->wideText);
 }
 
 // Only in PAL: sets the element's 16-bit text: a string that is set and not empty (GetWideStringLength,
 // its length) is copied to the text at +0x8, laid out at the element's font scale into the line
 // record at +0x408, and the size taken from the record; otherwise the text is cleared and the
 // size is zero.
-void SetScreenElementWideText(ScreenElement* self, u16* s)
+void SetScreenElementWideText(ScreenElement* self, const u16* s)
 {
     if (s != NULL && GetWideStringLength(s) != 0) {
         CopyWideString(self->wideText, s);
@@ -1667,7 +1667,7 @@ void InitPointerTextCaption(PointerTextCaption* self)
 // being applied when it is hidden (SetElementModeApplyingPendingText).
 #ifdef VERSION_EU
 // PAL: the text is 16-bit (SetScreenElementWideText, CompareWideStrings).
-void SetElementTextAfterSlideOut(PointerTextCaption* self, u16* text)
+void SetElementTextAfterSlideOut(PointerTextCaption* self, const u16* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1843,7 +1843,7 @@ void InitCopiedTextCaption(CopiedTextCaption* self)
 // caption slides out first, the text being applied when it is hidden.
 #ifdef VERSION_EU
 // PAL: the text is 16-bit (SetScreenElementWideText, CompareWideStrings, CopyWideString).
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, u16* text)
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const u16* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1998,14 +1998,14 @@ void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
     s32 levelId = (episode << 8) | level;
     LevelRecord* record = &g_saveData->episodes[episode].levels[level];
     u32 levelHas = GetLevelFlags(levelId);
-    CopyWideString(buffers.name, (const u16*)GetLevelName(levelId));
+    CopyWideString(buffers.name, GetLevelName(levelId));
     char* glyphs = buffers.glyphs;
     FormatFlagGlyphs(glyphs, record, levelHas);
     if (GetStringLength(glyphs) != 0) {
         AppendStringToWide(buffers.name, (const u8*)" ");
         AppendStringToWide(buffers.name, (const u8*)glyphs);
     }
-    self->vt->setText(self, (const char*)buffers.name);
+    self->vt->setText(self, buffers.name);
 }
 #endif
 
@@ -2071,9 +2071,9 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
     if (sprints != 0) {
         FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys != 0 || vaults != 0) ? " " : "", record->sprintsBeaten, sprints);
     }
-    CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_episodeTitles[episode]));
+    CopyWideString(text, GetTextTableEntry((s32)g_episodeTitles[episode]));
     AppendStringToWide(text, (const u8*)counts);
-    self->vt->setText(self, (const char*)text);
+    self->vt->setText(self, text);
 }
 #endif
 
@@ -2434,7 +2434,7 @@ void InitTitleElement(TitleElement* self)
         SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
 #ifdef VERSION_EU
-        const char* text = GetTextTableEntry(PAL_TEXT_GAME_TITLE);
+        u16* text = GetTextTableEntry(PAL_TEXT_GAME_TITLE);
         self->vt->setText(self, text);
 #else
         self->vt->setText(self, "Sly Cooper\nand the Thievius Raccoonus");
@@ -2579,12 +2579,12 @@ void RebuildPromptWideText(PromptElement* self)
         c.c[2] = 0x6F;
         c.c[3] = 0xFF;
         self->rgba = c;
-        CopyWideString(text, (const u16*)GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
+        CopyWideString(text, GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
         AppendStringToWide(text, (const u8*)"\n");
-        AppendWideString(text, (u16*)GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
+        AppendWideString(text, GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
         if (g_languageCount >= 2) {
             AppendStringToWide(text, (const u8*)"\n");
-            AppendWideString(text, (u16*)GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
+            AppendWideString(text, GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
         }
     } else {
         c.c[0] = 0x6F;
@@ -2592,9 +2592,9 @@ void RebuildPromptWideText(PromptElement* self)
         c.c[2] = 0x1F;
         c.c[3] = 0xFF;
         self->rgba = c;
-        CopyWideString(text, (const u16*)GetTextTableEntry(PAL_TEXT_NO_CONTROLLER));
+        CopyWideString(text, GetTextTableEntry(PAL_TEXT_NO_CONTROLLER));
     }
-    self->vt->setText(self, (const char*)text);
+    self->vt->setText(self, text);
 }
 #endif
 
@@ -2717,7 +2717,7 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
         glyph[1] = 0;
         glyph[0] = MZ_RUBY_CALL_GLYPH;
     }
-    self->vt->setText(self, (const char*)glyph);
+    self->vt->setText(self, glyph);
 }
 #else
 void InitLetterGlyphElement(BeatGlyphElement* self)
@@ -2838,7 +2838,7 @@ void InitSavingIconElement(SavingIconElement* self)
     glyph = GetSavingIconGlyph();
     glyphText[1] = 0;
     glyphText[0] = glyph;
-    self->vt->setText(self, (const char*)glyphText);
+    self->vt->setText(self, glyphText);
     self->wideText[0] = 0;
 }
 #else

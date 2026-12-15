@@ -7,13 +7,13 @@
 #include "common.h"
 
 struct AnimCursor;
+struct AnimRecord;
 struct BumpAllocator;
 struct FrameSource;
 struct FrameTarget;
 struct GifWriter;
 struct ImageRecord;
 struct PaletteRecord;
-struct StripMesh;
 struct TextureHeader;
 
 void InitMeshQueue();
@@ -30,7 +30,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet);
 void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator);
 void* BuildMaskedImagesPacket(s32 mask);
 void SubmitMeshQueueEntry(FrameTarget* self);
-void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor);
+void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor);
 void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor);
 void RemapMeshQueueValues(s32 first, u32 size, u8* oldBase, u8* newBase);
 void FlushMeshQueue(void);

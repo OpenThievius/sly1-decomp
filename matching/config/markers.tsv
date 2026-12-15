@@ -87,7 +87,7 @@ src/game/path_curve.cpp	}	48	f32 MeasurePathCurveDistance(NearestTimeQuery* self
 src/game/path_curve.cpp	}	53	f32 GetPathCurveSearchStep(PathCurve* self)	\nLINKER_REMNANT(func_0014DCF8);\n\n	\n
 src/game/patrol_stop.cpp	}	25		\nLINKER_REMNANT(func_001EFCE0);\n	
 src/game/pause_menu.cpp	}	253		\n// The style above is built by the file's static initializer (ConstructMenuBoxStyle), and its\n// startup entry (ConstructMenuBoxStyleAtStartup) follows the 16 bytes left of two layout setters\n// this file wrote out after it.\nLINKER_REMNANT_AFTER_INIT(func_001963A8);\n	
-src/game/placed_object.cpp	}	289	void SetPlacedObjectRotation(PlacedObject* self, Mat3* src)	\nLINKER_REMNANT(func_00127468);\n\n	\n
+src/game/placed_object.cpp	}	289	void SetPlacedObjectRotation(PlacedObject* self, const Mat3* src)	\nLINKER_REMNANT(func_00127468);\n\n	\n
 src/game/placed_object.cpp	}	624	#define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18)	\nLINKER_REMNANT(func_0012B6A0);\n\n	\n
 src/game/placed_object.cpp	}	751	void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)	\nLINKER_REMNANT(func_0012D5C8);\n\n	\n
 src/game/placed_object.cpp	}	952	s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
@@ -113,7 +113,7 @@ src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider*
 src/game/value_pools.cpp	}	33	f32* AcquireMatrixPayload(void)	\nLINKER_REMNANT(func_0011C610);\n\n	\n
 src/game/value_pools.cpp	}	40	f32* AcquirePairPayload(void)	\nLINKER_REMNANT(func_0011C850);\n\n	\n
 src/game/value_pools.cpp	}	43	f32* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
-src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
+src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
 src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* writer, s32 target)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
 src/game/warp_menu.cpp	}	139		\n// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes\n// here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
 src/game/world.cpp	}	110	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n

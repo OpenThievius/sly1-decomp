@@ -6,7 +6,7 @@
 #include "globals.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
-#include "strip_mesh.h"
+#include "cursor_animator.h"
 #include "bump_allocator.h"
 #include "texture_header.h"
 #include "vu0.h"
@@ -39,7 +39,7 @@ FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 // A packet of masked images: room for 3 * 8 quadwords per palette slot and 8 per image slot, and
 // the tags around them.
 #define MASKED_IMAGES_PACKET_SIZE(paletteSlots, imageSlots) ((((paletteSlots) * 2 + (paletteSlots) + (imageSlots)) * 8) | 4)
-// StripMesh::flags: a mesh shared between instances [inference: its strips are copied through a
+// AnimRecord::maskC of a mesh: shared between instances [inference: its strips are copied through a
 // local entry unless a frame cursor links them].
 #define STRIP_MESH_SHARED 0x10000000
 // The image masks: bits of the image records' flags (as anim_record.cpp).
@@ -267,7 +267,7 @@ void SubmitMeshQueueEntry(FrameTarget* self)
 // a shared mesh's strip that no frame cursor moves) and fills it with the size, destination
 // address, flag and the strip's data at the cursor's frame, submits it and, when a frame cursor
 // moves the strip, links the entry to the cursor so FlushCursors can repoint it.
-void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor)
+void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor)
 {
     FrameTarget localEntry;
     FrameTarget* entry;
@@ -281,7 +281,7 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
         link = cursor->flags & ANIM_CURSOR_FRAMES;
     }
     queued = g_meshQueueCount;
-    if (queued >= MESH_QUEUE_CAPACITY || (mesh != NULL && (mesh->flags & STRIP_MESH_SHARED) != 0 && link == 0)) {
+    if (queued >= MESH_QUEUE_CAPACITY || (mesh != NULL && (mesh->maskC & STRIP_MESH_SHARED) != 0 && link == 0)) {
         link = (queued < MESH_QUEUE_CAPACITY) ? link : 0;
         entry = &localEntry;
     } else {
@@ -294,7 +294,7 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
         frame = cursor->frame;
     }
     s32 stride = source->stride;
-    s32 base = source->base;
+    s32 base = (s32)source->frames;
     s32 offset = frame * stride * 16;
     entry->dstAddr = dstAddr;
     entry->flag = flag;

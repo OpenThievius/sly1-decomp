@@ -47,7 +47,7 @@ extern const char g_levelCredits0505[32];
 extern const char g_levelCredits0506[40];
 
 #ifdef VERSION_EU
-extern char g_emptyText[8];
+extern u16 g_emptyText[4];
 #endif
 
 #endif

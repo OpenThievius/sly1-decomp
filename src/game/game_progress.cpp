@@ -458,15 +458,15 @@ void UpdateGroupsNearCamera(World* world)
             if (active != ((member->flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0)) {
                 if (active != 0) {
                     SetObjectTreeFrozen(member, 0);
-                    AppendToList((ObjectList*)&world->activeRoots, member);
+                    AppendToList(&world->activeRoots, member);
                     if (member->desc->flags & CLASS_FLAG_COLLIDER) {
-                        AppendToList((ObjectList*)&world->updatedObjects, member);
+                        AppendToList(&world->updatedObjects, member);
                     }
                 } else {
                     SetObjectTreeFrozen(member, 1);
-                    RemoveFromList((ObjectList*)&world->activeRoots, member);
+                    RemoveFromList(&world->activeRoots, member);
                     if (member->desc->flags & CLASS_FLAG_COLLIDER) {
-                        RemoveFromList((ObjectList*)&world->updatedObjects, member);
+                        RemoveFromList(&world->updatedObjects, member);
                     }
                 }
                 member->flags = (member->flags & keepMask) | activeBit;
@@ -548,14 +548,14 @@ void SelectLanguage(s32 p)
 
 // PAL only, in place of FindLevelInfoByKey: the level that has the key in any of its five
 // languages (a key the same pointer or with the same two words), or 0.
-LevelInfo* FindLevelInfoByAnyKey(IdentityKey* wanted)
+const LevelInfo* FindLevelInfoByAnyKey(const IdentityKey* wanted)
 {
     s32 same;
-    LevelInfo* level = (LevelInfo*)g_levelInfos;
-    LevelInfo* end = level + LEVEL_INFO_COUNT;
+    const LevelInfo* level = g_levelInfos;
+    const LevelInfo* end = level + LEVEL_INFO_COUNT;
     do {
         u32 language = 0;
-        IdentityKey* levelKey = level->keys;
+        const IdentityKey* levelKey = level->keys;
         do {
             if (wanted == levelKey) {
                 same = 1;
@@ -583,21 +583,20 @@ LevelInfo* FindLevelInfoByAnyKey(IdentityKey* wanted)
 #endif
 
 #ifndef VERSION_EU
-// The level whose world has this key (the key is the first member of a LevelInfo, so callers pass
-// a world key cast to one), or 0.
-LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
+// The level whose world has this key, or 0.
+const LevelInfo* FindLevelInfoByKey(const IdentityKey* worldKey)
 {
-    LevelInfo* level = (LevelInfo*)g_levelInfos;
-    LevelInfo* end = (LevelInfo*)(g_levelInfos + LEVEL_INFO_COUNT);
+    const LevelInfo* level = g_levelInfos;
+    const LevelInfo* end = g_levelInfos + LEVEL_INFO_COUNT;
     s32 same;
 
     do {
-        if (worldKey == level) {
+        if (worldKey == &level->key) {
             same = 1;
         } else if (worldKey == NULL || level == NULL) {
             same = 0;
         } else {
-            same = ((worldKey->key.signedWords[2] ^ worldKey->key.signedWords[6]) ^ (level->key.signedWords[2] ^ level->key.signedWords[6])) == 0;
+            same = ((worldKey->signedWords[2] ^ worldKey->signedWords[6]) ^ (level->key.signedWords[2] ^ level->key.signedWords[6])) == 0;
         }
         if (!same) {
             level++;
@@ -610,9 +609,9 @@ LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
 #endif
 
 // The level with the id ((episode << 8) | level), or 0.
-void* FindLevelInfo(s32 id)
+const LevelInfo* FindLevelInfo(s32 id)
 {
-    LevelInfo* level = (LevelInfo*)g_levelInfos;
+    const LevelInfo* level = g_levelInfos;
     const LevelInfo* end = g_levelInfos + LEVEL_INFO_COUNT;
     for (;;) {
         if (id != level->id) {
@@ -629,50 +628,50 @@ void* FindLevelInfo(s32 id)
 // The name of the level with the id, or "<none>" (PAL: the text of the level's name id, or the
 // empty text).
 #ifdef VERSION_EU
-char* GetLevelName(s32 id)
+u16* GetLevelName(s32 id)
 {
-    LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
+    const LevelInfo* level = FindLevelInfo(id);
     if (level != NULL) {
-        return (char*)GetTextTableEntry(level->nameId);
+        return GetTextTableEntry(level->nameId);
     }
     return g_emptyText;
 }
 #else
 char* GetLevelName(s32 id)
 {
-    void* level = FindLevelInfo(id);
+    const LevelInfo* level = FindLevelInfo(id);
     if (level == NULL) {
         return g_missingLevelName;
     }
-    return (char*)((LevelInfo*)level)->name;
+    return (char*)level->name;
 }
 #endif
 
-// FindLevelInfo of the id (PAL: the key of the language being played in the level found, the
-// level's keys coming first in its entry).
+// The key of the level with the id (FindLevelInfo; PAL: its key of the language being played),
+// or 0.
 #ifdef VERSION_EU
-void* LookupLevelInfo(s32 id)
+const IdentityKey* LookupLevelInfo(s32 id)
 {
-    LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
+    const LevelInfo* level = FindLevelInfo(id);
     if (level == NULL) {
         return NULL;
     }
     return &level->keys[g_languageIndex];
 }
 #else
-void* LookupLevelInfo(s32 id)
+const IdentityKey* LookupLevelInfo(s32 id)
 {
-    return FindLevelInfo(id);
+    return &FindLevelInfo(id)->key;
 }
 #endif
 
 // The id of the level whose world has this key, or -1.
-s32 GetLevelIdByKey(LevelInfo* worldKey)
+s32 GetLevelIdByKey(const IdentityKey* worldKey)
 {
 #ifdef VERSION_EU
-    LevelInfo* level = FindLevelInfoByAnyKey(&worldKey->key);
+    const LevelInfo* level = FindLevelInfoByAnyKey(worldKey);
 #else
-    LevelInfo* level = FindLevelInfoByKey(worldKey);
+    const LevelInfo* level = FindLevelInfoByKey(worldKey);
 #endif
     return level != NULL ? level->id : -1;
 }
@@ -680,21 +679,21 @@ s32 GetLevelIdByKey(LevelInfo* worldKey)
 // What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
 u32 GetLevelFlags(s32 id)
 {
-    LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
+    const LevelInfo* level = FindLevelInfo(id);
     return level != NULL ? level->flags : 0;
 }
 
 // Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
 void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
 {
-    LevelInfo* level;
-    LevelInfo* end;
+    const LevelInfo* level;
+    const LevelInfo* end;
 
     *sprints = 0;
     *vaults = 0;
-    level = (LevelInfo*)g_levelInfos;
+    level = g_levelInfos;
     *keys = 0;
-    end = (LevelInfo*)(g_levelInfos + LEVEL_INFO_COUNT);
+    end = g_levelInfos + LEVEL_INFO_COUNT;
     do {
         if ((level->id >> 8) == episode) {
             if (level->signedFlags & LEVEL_FLAG_KEY) {
@@ -717,8 +716,8 @@ void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
 s32 ComputeCompletedGoals(void)
 {
     u32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
-    LevelInfo* level = (LevelInfo*)g_levelInfos;
-    LevelInfo* end = (LevelInfo*)(g_levelInfos + LEVEL_INFO_COUNT);
+    const LevelInfo* level = g_levelInfos;
+    const LevelInfo* end = g_levelInfos + LEVEL_INFO_COUNT;
     do {
         LevelRecord* record = GetLevelRecord(level->id);
         goals &= ~level->flags | record->bits;
@@ -813,9 +812,9 @@ void FadeOutToGoalMovie(s32 goal)
     case LEVEL_FLAG_SPRINT: break;  // every sprint: no movie here (UnlockGoalRewards unlocks two)
     }
 #ifdef VERSION_EU
-    StartLevelFade(const_cast<IdentityKey*>(&g_hideoutLevelKey[g_languageIndex]), -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_SLOW);
 #else
-    StartLevelFade(const_cast<IdentityKey*>(&g_hideoutLevelKey), -1, SCREEN_FADE_STYLE_SLOW);
+    StartLevelFade(&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
 #endif
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
@@ -856,7 +855,7 @@ s32 ChecksumGameProgress(GameProgress* progress)
 // flags (WorldLoadFlag): lives and charms are reset (or always after a game over), the checkpoint's
 // flag table is restored, or the whole session is reset; otherwise the level's flag table is
 // cleared.
-void EnterLevel(LevelInfo* worldKey, s32 flags)
+void EnterLevel(const IdentityKey* worldKey, s32 flags)
 {
     s32 id = GetLevelIdByKey(worldKey);
     s32 episodeIndex = (id != -1) ? (id >> 8) : 0;
@@ -932,9 +931,9 @@ void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
 #ifdef VERSION_EU
-    StartLevelFade(const_cast<IdentityKey*>(&g_frontEndLevelKey[g_languageIndex]), -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade(&g_frontEndLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_QUICK);
 #else
-    StartLevelFade(const_cast<IdentityKey*>(&g_frontEndLevelKey), -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade(&g_frontEndLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 #endif
 }
 
@@ -950,12 +949,12 @@ enum {
 void ResumeAtSavedLevel(void)
 {
     // The saved level's key, the front end's level's when there is none.
-    IdentityKey* key = (IdentityKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
+    const IdentityKey* key = LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == NULL) {
 #ifdef VERSION_EU
-        key = const_cast<IdentityKey*>(&g_frontEndLevelKey[g_languageIndex]);
+        key = &g_frontEndLevelKey[g_languageIndex];
 #else
-        key = const_cast<IdentityKey*>(&g_frontEndLevelKey);
+        key = &g_frontEndLevelKey;
 #endif
     }
     ClearTwoWords(&g_sprintSpeedUpCounter);
@@ -995,7 +994,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     s32 boss;
     // A point per level outside episode 0 for its visit, and one per goal it has that is done.
     for (levelIndex = 0; levelIndex < LEVEL_INFO_COUNT; levelIndex++) {
-        LevelInfo* level = (LevelInfo*)g_levelInfos + levelIndex;
+        const LevelInfo* level = &g_levelInfos[levelIndex];
         u32 id = level->id;
         s32 episode = (s32)id >> 8;
         if (episode != 0) {
@@ -1603,25 +1602,25 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         s32 channel;
         vertex = &batch->vertex[i];
         for (channel = 0; channel < 4; channel++) {
-            colors[channel] = (batch->record->rangeColor[channel] * vertex->color[channel] + 0x100) / 0x1FE;
+            colors[channel] = (batch->record->color[channel] * vertex->color[channel] + 0x100) / 0x1FE;
         }
         colors += 4;
     }
     // The record's GIF tags of its animator's current frame, closed with the vertex count, then the
     // last microprogram.
-    for (frameIndex = 0; frameIndex < batch->record->entCount; frameIndex++) {
-        AnimRecordEntry* frameData = &batch->record->ents[frameIndex];
+    for (frameIndex = 0; frameIndex < batch->record->sourceCount; frameIndex++) {
+        FrameSource* frameData = &batch->record->sources[frameIndex];
         s32 frame;
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->type, address, &copySize, (u8**)&tags);
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
         frame = 0;
         if (batch->record->owner != NULL) {
             frame = batch->record->owner->cursor.frame;
         }
-        CopyMemory(tags, frameData->data + frame * frameData->type, copySize);
+        CopyMemory(tags, frameData->frames + frame * frameData->stride, copySize);
         tags->w[0] |= GIF_TAG_EOP | batch->vertexCount;
         tags->w[4] |= GIF_TAG_EOP;
         header->frameOffsets[frameIndex] = address;
-        address += frameData->type;
+        address += frameData->stride;
     }
     WriteVifMscalf(&g_vifPacketWriter, g_unlitBatchFinishProgram);
 }
@@ -1689,7 +1688,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     for (i = 0; i < batch->vertexCount; i++) {
         vertex = &batch->vertex[i];
         for (s32 channel = 0; channel < 4; channel++)
-            colors[channel] = (batch->record->rangeColor[channel] * vertex->color[channel] + 0x100) / 0x1FE;
+            colors[channel] = (batch->record->color[channel] * vertex->color[channel] + 0x100) / 0x1FE;
         colors += 4;
     }
     // The packets of the batch's lights by reference, in their own DMA tags.
@@ -1714,17 +1713,17 @@ void BuildLitVertexPacket(VertexBatch* batch)
     // The record's GIF tags of its animator's current frame, closed with the vertex count, then the
     // last microprogram.
     s32 slot = 0;
-    for (s32 t = 0; t < batch->record->entCount; t++) {
-        AnimRecordEntry* frameData = &batch->record->ents[t];
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->type, address, &copySize, (u8**)&tags);
+    for (s32 t = 0; t < batch->record->sourceCount; t++) {
+        FrameSource* frameData = &batch->record->sources[t];
+        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
         CursorAnimator* animator = batch->record->owner;
         s32 frame = animator ? animator->cursor.frame : 0;
-        CopyMemory((ByteSpan*)tags, frameData->data + frame * frameData->type, copySize);
+        CopyMemory((ByteSpan*)tags, frameData->frames + frame * frameData->stride, copySize);
         tags[0] |= GIF_TAG_EOP | batch->vertexCount;
         tags[4] |= GIF_TAG_EOP;
         header->frameOffsets[slot] = address;
         slot++;
-        address += frameData->type;
+        address += frameData->stride;
     }
     WriteVifMscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
 }

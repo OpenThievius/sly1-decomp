@@ -16,6 +16,7 @@ struct EpisodeRecord;
 struct FoundList;
 struct GameProgress;
 struct GifWriter;
+struct IdentityKey;
 struct LevelInfo;
 struct LevelRecord;
 struct Mat3;
@@ -30,7 +31,6 @@ struct World;
 
 #ifdef VERSION_EU
 #include <pal_language.h>
-struct IdentityKey;
 #endif
 
 void QueueObjectForRegroup(World* world, PlacedObject* obj);
@@ -50,11 +50,15 @@ void UpdateWorldObjectLists(World* world);
 void ResolveLookupIds(ActivationGroup* self);
 void AddLookupId(ActivationGroup* obj, s32 value);
 void RunResetGameSession();
-LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey);
-void* FindLevelInfo(s32 id);
+const LevelInfo* FindLevelInfoByKey(const IdentityKey* worldKey);
+const LevelInfo* FindLevelInfo(s32 id);
+#ifdef VERSION_EU
+u16* GetLevelName(s32 id);
+#else
 char* GetLevelName(s32 id);
-void* LookupLevelInfo(s32 id);
-s32 GetLevelIdByKey(LevelInfo* worldKey);
+#endif
+const IdentityKey* LookupLevelInfo(s32 id);
+s32 GetLevelIdByKey(const IdentityKey* worldKey);
 u32 GetLevelFlags(s32 id);
 void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints);
 s32 ComputeCompletedGoals(void);
@@ -64,7 +68,7 @@ void UnlockGoalRewards(s32 goal);
 void FadeOutToGoalMovie(s32 goal);
 void ResetGameProgress(GameProgress* self);
 s32 ChecksumGameProgress(GameProgress* progress);
-void EnterLevel(LevelInfo* worldKey, s32 flags);
+void EnterLevel(const IdentityKey* worldKey, s32 flags);
 void AddElapsedTime(f32 seconds);
 LevelRecord* GetLevelRecord(s32 id);
 s32 GetLevelRecordFlags(s32 id);
@@ -177,7 +181,7 @@ extern const char g_levelNameAStrangeReunion[24];
 #ifdef VERSION_EU
 void SelectLanguageFromSystem(s32 key);
 void SelectLanguage(s32 p);
-LevelInfo* FindLevelInfoByAnyKey(IdentityKey* wanted);
+const LevelInfo* FindLevelInfoByAnyKey(const IdentityKey* wanted);
 extern s32 g_languageIds[PAL_LANGUAGE_COUNT];
 extern s32 g_languageCount;
 extern s32 g_languageIndex;

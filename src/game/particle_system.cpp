@@ -166,7 +166,7 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* owner)
             return NULL;
         }
     }
-    AppendToList((ObjectList*)&owner->chunks, record);
+    AppendToList(&owner->chunks, record);
     return record;
 }
 
@@ -202,7 +202,7 @@ void InitParticleSystem(ParticleSystem* self)
 {
     AppendToList(&self->world->freeParticleSystems, self);
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)&self->chunks, offsetof(ParticleChunk, next));
+    SetListLinkOffset(&self->chunks, offsetof(ParticleChunk, next));
     // Fade cull mode 2 and the field at bit 40 to 1, set together in a copy of the flags.
     u64 flags = self->flags;
     flags &= ~(3ULL << 28);
@@ -252,7 +252,7 @@ void SetParticleTextureRecord(ParticleSystem* self, s32 key)
         s32 i = 0;
         u8* dst = self->colors[0];
         do {
-            dst[i] = (u8)((self->textureRecord->rangeColor[i] + 1) >> 1);
+            dst[i] = (u8)((self->textureRecord->color[i] + 1) >> 1);
             i++;
         } while (i < 4);
     }

@@ -68,10 +68,15 @@ struct AnimatorParams {
     f32 vHigh;              // 0x18: type 8: the high v limit, its only reader
 };
 
-// What a cursor writes when it moves (FlushCursors): value = base + ((index * stride) << 4).
+struct Quad4;           // a quadword (shapes.h)
+
+// The frames of one of an AnimRecord's sources (LoadScreenResources allocates them, a mesh's
+// strips are its sources): the quadwords of one frame and the buffer of the frames, which
+// BuildAnimRecordGifPackets sends to the GIF and a cursor's links point the mesh queue at when it
+// moves (FlushCursors: value = frames + index * stride quadwords).
 struct FrameSource {
-    s32 stride;             // 0x00
-    s32 base;               // 0x04
+    s32 stride;             // 0x00: the quadwords of one frame
+    Quad4* frames;          // 0x04
 };
 // An entry of the mesh queue (g_meshQueueEntries, 0x4000 of them; texture_upload.cpp): SubmitMeshQueueEntry
 // copies count quadwords from value to dst and, with a flag, marks the copy's GIF tags.
@@ -114,19 +119,8 @@ struct AnimCursor {
     AnimCursor* next;       // 0x18: in the list to flush
 };
 
-struct Quad4;           // a quadword (shapes.h)
-
-// An entry of an AnimRecord's list (LoadScreenResources allocates them): a count of quadwords per
-// frame and the buffer of them that BuildAnimRecordGifPackets sends to the GIF.
-struct AnimRecordEntry {
-    s32 type;               // 0x00
-    union {
-        s32 addr;           // 0x04: LoadScreenResources stores the allocation
-        Quad4* data;        // 0x04: BuildAnimRecordGifPackets reads it
-    };
-};
-
-// AnimRecord::maskC bit: the record is drawn in every camera area, whatever the camera's mask.
+// AnimRecord::maskC bit: the record is drawn in every camera area, whatever the camera's mask
+// (a mesh's record: shared between instances, QueueMeshStrip).
 #define ANIM_RECORD_ALL_AREAS 0x10000000
 
 // What an animated image record draws (AnimRecord::kind), named by the GS set-up
@@ -148,7 +142,7 @@ enum AnimRecordKind {
 // AnimRecord::flags: how its frames are blended and tested.
 enum AnimRecordFlag {
     ANIM_RECORD_FLAG_ADDITIVE = 0x01,       // blends add the source (B = zero) instead of mixing
-    ANIM_RECORD_FLAG_TEXTURED = 0x02,       // kind 4: its first pass is textured (and its fans too)
+    ANIM_RECORD_FLAG_TEXTURED = 0x02,       // kind 4: its first pass is textured (and its fans too); a mesh's strips have texture coordinates
     ANIM_RECORD_FLAG_FAIL_RGB = 0x04,       // pixels failing the alpha test still write their RGB
     ANIM_RECORD_FLAG_OPAQUE = 0x08,         // no blending, a fixed test
     ANIM_RECORD_FLAG_INVERSE_BLEND = 0x10,  // the destination mixed over the source
@@ -156,22 +150,24 @@ enum AnimRecordFlag {
 };
 
 // A record of g_animRecords (0x28 bytes each, LoadScreenResources reads them): FindAnimRecord finds one
-// by its key. Its owner is the object that binds it.
+// by its key. Its owner is the object that binds it. A model's strip names one as its mesh
+// (ModelStrip::mesh): its kind picks the strip's packet builder, and its sources are the strips'
+// frames (BuildStripMeshPacket, BuildLitStripMeshPacket, QueueMeshStrip).
 struct AnimRecord {
     u8 kind;                // 0x00: AnimRecordKind
     u8 flags;               // 0x01: AnimRecordFlag bits
     s16 key;                // 0x02
-    u8 rangeColor[4];       // 0x04: halved into the uniforms of a range record that links it (BuildRangeRecordPacket)
-    u8 color[4];            // 0x08: halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
+    u8 color[4];            // 0x04: the tint, halved: into the uniforms of a range record that links it (BuildRangeRecordPacket), times each vertex's color of a mesh or vertex batch
+    u8 gifColor[4];         // 0x08: halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
     u32 maskC;              // 0x0C: a range record that links it is drawn when it has 0x10000000 or every bit of the camera's mask (RangeRecordMatchesKinds)
     s16 linkKey;            // 0x10: the key of the record a kind 0 record takes its third pass's textures from (BuildAnimRecordGifPackets)
     u8 reserved;            // 0x12
     u8 nelem;               // 0x13: the elements at 0x14
     TextureTable* elems;    // 0x14: nelem texture tables of 0x14 bytes (ReadTextureTable reads them)
-    s32 entCount;           // 0x18: the number of entries at 0x1C
-    AnimRecordEntry* ents;  // 0x1C: entCount entries
+    s32 sourceCount;        // 0x18: the number of sources at 0x1C
+    FrameSource* sources;   // 0x1C: sourceCount sources
     s32 count;              // 0x20: frames (the first element's second word)
-    CursorAnimator* owner;  // 0x24
+    CursorAnimator* owner;  // 0x24: the animator whose cursor gives the frame (findCursor)
 };
 
 struct CursorAnimatorMethods {

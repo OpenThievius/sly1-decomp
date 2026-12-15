@@ -840,7 +840,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
     if (active != NULL) {
         TransformPointBetweenFrames(NULL, self, &active->worldPos, &frameMotion);
-        f32 angle = ComputeAngleBetweenVectors((Vec4*)&g_unitXVector, &frameMotion, &lookAxis);
+        f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &frameMotion, &lookAxis);
         angle = MinF(1.0f, angle);
         f32 pitchWeight = -angle * lookAxis.y;
         f32 yawWeight = angle * lookAxis.z;

@@ -11,7 +11,7 @@
 #include "placed_object.h"
 #include "shapes.h"
 
-struct StripMesh;           // strip_mesh.h
+struct AnimRecord;          // cursor_animator.h
 struct StripUnpack;         // placed_model_parts.h
 struct StripExtra;          // model_build.h
 struct Oscillator;          // oscillator.h
@@ -66,7 +66,7 @@ struct ModelStrip {
     Vec4 pos;               // 0x00: the center of its bounding sphere (w unused)
     f32 radius;             // 0x10
     u32 litScale;           // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->litScale
-    StripMesh* mesh;        // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
+    AnimRecord* mesh;       // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
     StripUnpack* unpack;    // 0x1C: the VU addresses its packets unpack to (in its first packet)
     StripExtra* extra;      // 0x20: a linked part's pointers into the packets
     s32 nbones;             // 0x24: the bones that move it (0 to 4)

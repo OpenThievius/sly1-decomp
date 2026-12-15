@@ -112,7 +112,7 @@ BestTimeTextBuffer g_bestTimeText = {};
 #else
 // PAL only: the empty text GetTextTableEntry, GetLevelName and GetMovieTitle
 // return. PAL formats the best time on SetSprintCaptionState's stack and has no buffer here.
-char g_emptyText[8] = "";
+u16 g_emptyText[4] = { 0 };
 #endif
 
 // The entry of g_levelEntries whose level id is levelKey (CurrentLevelKey), or null.
@@ -317,10 +317,10 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
                 s32 seconds = wholeSeconds % 60;
                 FormatToString(time, " &1%d:%02d", minutes, seconds);
             }
-            CopyWideString(text, (const u16*)GetTextTableEntry(PAL_TEXT_BEST_TIME));
+            CopyWideString(text, GetTextTableEntry(PAL_TEXT_BEST_TIME));
             AppendStringToWide(text, (u8*)time);
             SetScreenElementHoldTime(self, 0.0f);
-            self->vt->setText((ScreenElement*)self, (const char*)text);
+            self->vt->setText((ScreenElement*)self, text);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
             self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_SPRINT_BEGINNING));

@@ -1848,7 +1848,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
         obj->desc->load(obj, src);
         // A group brings its first eight members; anything else is a member itself.
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
-            GroupCell* cell = (GroupCell*)((ObjectGroup*)obj)->cells.first;
+            GroupCell* cell = (GroupCell*)((ObjectGroup*)obj)->cells.head;
             createdCount = 0;
             while (cell != NULL) {
                 if ((u32)createdCount < MEMBER_GROUP_CAPACITY) {
@@ -2716,7 +2716,7 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
             continue;
         }
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
-            for (GroupCell* link = (GroupCell*)((ObjectGroup*)obj)->cells.first; link != NULL; link = link->next) {
+            for (GroupCell* link = (GroupCell*)((ObjectGroup*)obj)->cells.head; link != NULL; link = link->next) {
                 CollectObjectInSearchScope(link->node, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
             }
         } else if (obj->alias == NULL || obj->alias->id != obj->id) {

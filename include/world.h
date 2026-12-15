@@ -41,9 +41,6 @@ struct UpdatedObject {
     s32 restFrames;         // 0x228: a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ResetRootRestFrames)
 };
 
-// A list head typed for the objects it holds: the first element, the last, and the offset of the link in an element.
-struct UpdatedObjectList { UpdatedObject* head; UpdatedObject* tail; s32 offset; };
-
 // The flag byte of a pair of contact tables (World::tablePairFlags, kept the same at both orders;
 // SetContactPairFlags sets and clears them).
 enum ContactPairFlag {
@@ -92,8 +89,8 @@ struct World : BaseObject {
     ObjectList bodies;      // 0x3C: the bodies, linked at Collider::bodyLink (offset 0x2D0)
     ObjectList rootObjects; // 0x48: the objects without a parent (AddObjectToParentList)
     ObjectList rootPlacedObjects; // 0x54: the placed objects without a parent (RegisterPlacedObject)
-    UpdatedObjectList activeRoots; // 0x60: the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame with game time
-    UpdatedObjectList updatedObjects; // 0x6C: the objects updated every frame
+    ObjectList activeRoots; // 0x60: the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame with game time
+    ObjectList updatedObjects; // 0x6C: the objects updated every frame
     ObjectList steppedRootObjects; // 0x78: the placed objects without a parent that are on the frame step clock (+0x294 set)
     ObjectList hashLists[0x200]; // 0x84: the 0x200 hash lists (link offset 0xC, InitWorldHashLists)
     BaseObject* objectsByClass[0x95]; // 0x1884: the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
@@ -116,7 +113,7 @@ struct World : BaseObject {
     FreeListPool animationPlayerPool; // 0x1B58: the 0xEC-byte AnimationPlayer records (NewAnimationPlayer)
     ObjectList animationPlayers; // 0x1B64: the animation players (link offset 0x34)
     ObjectList listedAnimationPlayers; // 0x1B70: the animation players of listed objects (link offset 0x34)
-    UpdatedObjectList endedAnimationPlayers; // 0x1B7C: the players that ended, given back to animationPlayerPool after the update
+    ObjectList endedAnimationPlayers; // 0x1B7C: the players that ended, given back to animationPlayerPool after the update
     FreeListPool walkerHandlePool; // 0x1B88: the 0x40-byte StateWalker handles (CreateStateWalker)
     ObjectList walkerHandles; // 0x1B94: the handles in use (CreateStateWalker adds each)
     FreeListPool soundRecordPool; // 0x1BA0: the free sound records (StopWorldSoundRecords)

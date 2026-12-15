@@ -1001,7 +1001,7 @@ void* CopyWideString(void* dst, const u16* src)
 
 // Only in PAL: appends the second zero-terminated u16 string to the first (strcat) and returns the
 // first.
-u16* AppendWideString(u16* dst, u16* src)
+u16* AppendWideString(u16* dst, const u16* src)
 {
     s32 dstLength = GetWideStringLength(dst);
     s32 srcLength = GetWideStringLength(src);
@@ -1010,7 +1010,7 @@ u16* AppendWideString(u16* dst, u16* src)
 }
 
 // Compares two zero-terminated u16 strings, returning the difference at the first unequal unit, or 0.
-s32 CompareWideStrings(u16* a, u16* b)
+s32 CompareWideStrings(const u16* a, const u16* b)
 {
     while (*a != 0 || *b != 0) {
         s32 difference = *a - *b;

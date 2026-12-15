@@ -39,8 +39,12 @@ void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset);
 void StepStraightShot(SteeredShot* self, f32 dt);
 void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset);
 void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt);
-s32 FindKeyIndex(IdentityKey* key);
+s32 FindKeyIndex(const IdentityKey* key);
+#ifdef VERSION_EU
+u16* GetMovieTitle(s32 index);
+#else
 const char* GetMovieTitle(s32 index);
+#endif
 void QueueMovieByIndex(s32 movie);
 void QueueMovieWithSuccessor(s32 movie, u32 nextMovie);
 void RunMovieDecodeThread(void);
@@ -61,9 +65,9 @@ s32 FeedMovieDecoderWithoutWaiting(MpegHandle* decoder, MpegMessage* message, Mo
 s32 IgnoreMovieDecoderError(void);
 void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height);
 void DrawMovieFrame(void* packetMemory, s32 width, s32 height);
-void QueueMovie(MoviePlayer* self, void* key);
+void QueueMovie(MoviePlayer* self, const void* key);
 void PlayQueuedMovies(MoviePlayer* self);
-void PlayMovie(MoviePlayer* self, IdentityKey* key);
+void PlayMovie(MoviePlayer* self, const IdentityKey* key);
 void InitMoviePlayback(MoviePlayer* self, StreamReader* reader);
 void AdvanceCodeChecksum(MoviePlayer* self);
 void StepMovieFrame(MoviePlayer* self);
