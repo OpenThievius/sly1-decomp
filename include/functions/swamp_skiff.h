@@ -18,6 +18,7 @@ struct PadRecord;
 struct Piranha;
 struct SwampSkiff;
 struct TikiTorch;
+struct TimerElement;
 
 void InitObjectGroup(ObjectGroup* self);
 void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);
@@ -31,7 +32,7 @@ s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 void UpdateSwampSkiff(SwampSkiff* self, f32 dt);
 TikiTorch* FindUnlitTorchAhead(SwampSkiff* self);
 void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
-void EndSwampSkiffOnTimeout(s32 timer, s32 reason);
+void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason);
 void HandleSwampSkiffActivation(SwampSkiff* self, void* activator);
 void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt);
 void ShowSwampSkiffDisplays(SwampSkiff* self);
@@ -55,6 +56,7 @@ void StartTikiTorch(TikiTorch* self);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <shapes.h>
 
 extern f32 g_swampSkiffAfloatTopSpeed;
 extern f32 g_swampSkiffAfloatPushStrength;
@@ -82,9 +84,9 @@ extern Vec4 g_swampSkiffContactSpinGain;
 extern Vec4 g_piranhaMaxAcceleration;
 extern Vec4 g_piranhaAccelTurnCurve;
 extern Vec4 g_piranhaWanderMinDistance;
-extern Vec4 g_piranhaAnimSpeedCurve;
-extern Vec4 g_piranhaAnimSpeedRange;
-extern Vec4 g_piranhaAssistAnimSpeedCurve;
+extern PaddedQuadratic g_piranhaAnimSpeedCurve;
+extern f32 g_piranhaAnimSpeedRange[4] __attribute__((aligned(16)));
+extern PaddedQuadratic g_piranhaAssistAnimSpeedCurve;
 extern f32 g_piranhaAssistAnimSpeedRange[2];
 extern f32 g_piranhaLoseSightDistance;
 extern f32 g_piranhaSightDistance;

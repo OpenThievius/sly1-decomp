@@ -47,9 +47,9 @@ struct FrameStyle;  // a text frame's style (include/font_frame.h)
 struct WarpPage;    // a warp page, class 0x67 (include/warp_page.h)
 struct PadRecord;   // the pad's state (include/pad_record.h)
 
-// A four-byte word that may sit at any address: copying one is a pair of unaligned loads.
+// A four-byte word that may sit at any address.
 struct __attribute__((packed)) S32P { s32 v; };
-// A float that may sit at any address: storing one is a pair of unaligned stores (swl, swr).
+// A float that may sit at any address.
 struct __attribute__((packed)) F32P { f32 v; };
 // A color as four bytes (red, green, blue, alpha), copied as a whole.
 struct RgbaBytes { u8 c[4]; };
@@ -488,7 +488,7 @@ struct BinocucomScreen : ScreenElement {
     // directly, at 0x57C
     s32 lineCount;              // 0x26C: line breaks found in the text
     s32 lineBreaks[16];         // 0x270: the character index of each
-    u8 pad2B0[0x2F0 - 0x2B0];
+    u8 reserved[0x40];          // 0x2B0
 #endif
     f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
     u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)
@@ -497,7 +497,6 @@ struct BinocucomScreen : ScreenElement {
 #else
     char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
 #endif
-    u8 pad2F9[0x2FC - 0x2F9];
     BaseObject* subject;        // 0x2FC: the object a line names as its subject (SetBinocucomSubject), which the target camera
                                 //        looks at (its label g_binocucomScreen.subject, UpdateTargetCameraController)
     f32 targetZoom;             // 0x300: 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent;
@@ -521,9 +520,9 @@ struct BinocucomScreen : ScreenElement {
     s32 markerCount;            // 0x354: the markers below
     BinocucomMarker markers[31]; // 0x358: `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
 #ifdef VERSION_EU
-    u8 pad6DC[0x6E8 - 0x6DC];   // PAL 0x6DC: padding to the object's end
+    u8 tail[0x6E8 - 0x6DC];     // PAL 0x6DC: unused to the object's end
 #else
-    u8 pad450[0x458 - 0x450];   // padding to the object's end
+    u8 tail[0x458 - 0x450];     // 0x450: unused to the object's end
 #endif
 };
 
@@ -601,7 +600,7 @@ struct SprintCaption : ScreenElement {
 struct AimReticle : ScreenElement {
     f32 rateX;                  // 0x260: the aim's speeds, eased to the stick (SteerTurretVanReticle)
     f32 rateY;                  // 0x264
-    u8 pad268[0x270 - 0x268];
+    u8 reserved[8];             // 0x268
     f32 aim[4];                 // 0x270: the aim, x and y in -1..1, and the zoom (SteerTurretVanReticle); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
     AimSpot* target;            // 0x280: the class 0x75 object the aim chose last (SteerTurretVanReticle)
     AnimRecord* icon;           // 0x284: FindAnimRecord(0x36A) (StartTurretVan)

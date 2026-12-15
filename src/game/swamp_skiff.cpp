@@ -136,9 +136,9 @@ Vec4 g_swampSkiffContactSpinGain = { 0.0f, 0.75f, 0.0f, 0.0f };
 Vec4 g_piranhaMaxAcceleration = { 5000.0f, 0.0f, 0.0f, 0.0f };
 Vec4 g_piranhaAccelTurnCurve = { 3.0f, -2.0f, -1.0f, 0.0f };
 Vec4 g_piranhaWanderMinDistance = { 500.0f, 0.0f, 0.0f, 0.0f };
-Vec4 g_piranhaAnimSpeedCurve = { 1.8f, -0.00024999998f, 0.0f, 0.0f };
-Vec4 g_piranhaAnimSpeedRange = { 1.1f, 1.6f, 0.0f, 0.0f };
-Vec4 g_piranhaAssistAnimSpeedCurve = { 1.4f, -0.005f, 0.0f, 0.0f };
+PaddedQuadratic g_piranhaAnimSpeedCurve = { { 1.8f, -0.00024999998f, 0.0f } };
+f32 g_piranhaAnimSpeedRange[4] __attribute__((aligned(16))) = { 1.1f, 1.6f, 0.0f, 0.0f };
+PaddedQuadratic g_piranhaAssistAnimSpeedCurve = { { 1.4f, -0.005f, 0.0f } };
 f32 g_piranhaAssistAnimSpeedRange[2] = { 0.9f, 1.2f };
 f32 g_piranhaLoseSightDistance = 2000.0f;
 f32 g_piranhaSightDistance = 1100.0f;
@@ -369,7 +369,7 @@ void StartSwampSkiff(SwampSkiff* self)
     self->carryWalker = (StateWalker*)CreateStateWalker(self->carryGraph, self, -1, 1);
 
     // The flamethrower's aim: a pose source on the pose object, aimed at the rest target
-    self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, (const AttachmentMethods*)&g_aimSwitchPoseSourceMethods);
+    self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, &g_aimSwitchPoseSourceMethods);
     self->poseSource->rotationMode = 2;
     InsertAttachment(self->poseObject, self->poseSource);
     self->poseSource->hasTarget = 1;
@@ -582,7 +582,7 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
 // Timer end callback: when the time is up (reason 1) and the stage walker is neither at nor
 // heading to SWAMP_SKIFF_STAGE_WON, sets its target to SWAMP_SKIFF_STAGE_TIMED_OUT and raises the
 // assist level by the share of torches left unlit.
-void EndSwampSkiffOnTimeout(s32 timer, s32 reason)
+void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason)
 {
     s32 keys[4];
     if (reason == 1) {
@@ -865,7 +865,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
             g_minigameCountCaption.limit = &self->torchCount;
             SetWorldActiveFollower(self->world, self);
             StartTimer(&g_timerElement, self->timeLimit);
-            SetTimerLimit(&g_timerElement, 0.0f, (TimerElementFn)EndSwampSkiffOnTimeout);
+            SetTimerLimit(&g_timerElement, 0.0f, EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
         } else {
             // Won or timed out: the game ends
@@ -1031,10 +1031,10 @@ void UpdatePiranhaState(Piranha* self)
         return;
     }
     for (s32 i = 0; i < 3; i++) {
-        curve[i] = g_currentLevel->assistLevel * ((f32*)&g_piranhaAssistAnimSpeedCurve)[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&g_piranhaAnimSpeedCurve)[i];
+        curve[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedCurve.c[i] + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedCurve.c[i];
     }
     for (s32 i = 0; i < 2; i++) {
-        range[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&g_piranhaAnimSpeedRange)[i];
+        range[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i] + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedRange[i];
     }
     u128 pos = Vu0::Q(self->worldPos);
     SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();

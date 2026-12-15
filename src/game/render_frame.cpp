@@ -65,10 +65,10 @@ extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 // A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position), as
 // CaptureStaticLighting reads it through a LightCaptureRecord.
 struct Vu1LitVertex {
-    u8 pad00[0x10];
+    Quad16 normalOrUv;      // 0x00
     Quad16 firstColor;      // 0x10
     Quad16 secondColor;     // 0x20
-    u8 pad30[0x40 - 0x30];
+    Quad16 position;        // 0x30
 };
 
 // A color as four words, packed into one: each word a byte, the first lowest.

@@ -37,7 +37,6 @@ struct KeyLock : PlacedObject {
     s32 ids[8];             // 0x2E0: ids of further padlocks (AddKeyLockId)
     s32 objectCount;        // 0x300: how many padlocks it has
     Padlock* objects[8]; // 0x304: its padlocks (those under it, found by kind 0x5C, then those ids names)
-    u8 pad324[0x330 - 0x324];
 };
 
 typedef char check_KeyLock[sizeof(KeyLock) == 0x330 ? 1 : -1];

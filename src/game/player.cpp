@@ -471,7 +471,7 @@ void StartPlayer(Player* self)
     self->data.pickupReachObject = self;
     self->data.keyAnimation = self->subStateAnims[28];
     // Pose sources and matrix attachments on the rig, arms and feet.
-    ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)&g_childSumPoseSourceMethods);
+    ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, &g_childSumPoseSourceMethods);
     sumSource->positionMode = 9;
     sumSource->rotationMode = 9;
     sumSource->key = 3;
@@ -483,7 +483,7 @@ void StartPlayer(Player* self)
     AddMatrixAttachment((PlacedObject*)self->armPartB, 5, (Attachment**)&self->armAttachmentB);
     AddMatrixAttachment(self->footA, 7, (Attachment**)&self->footAttachmentA);
     AddMatrixAttachment(self->footB, 7, (Attachment**)&self->footAttachmentB);
-    self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
+    self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, &g_snapshotPoseSourceMethods);
     self->rigPoseSource->key = 1;
     InsertAttachment(self->rigObject, self->rigPoseSource);
     // The cane's swoosh trail, its edge pushed out past the tip by the bounds radius.
@@ -534,12 +534,12 @@ void StartPlayer(Player* self)
         self->stateNodes[PLAYER_STATE_LEDGE_HANG] = self->stateNodes[PLAYER_STATE_AIR];
     }
     // Snapshot pose sources on Sly, his arm and the cane; the path-lean blend; the tail chain.
-    self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
+    self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, &g_snapshotPoseSourceMethods);
     InsertAttachment(self, self->selfPoseSource);
-    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
+    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, &g_snapshotPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
     InsertAttachment((PlacedObject*)self->armPartB, self->snapshotPoseFirst);
-    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const AttachmentMethods*)&g_snapshotPoseSourceMethods);
+    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), &g_snapshotPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
     InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
     self->flags &= ~PLACED_FLAG_AREA_CULL_MODE_MASK;
@@ -1261,7 +1261,7 @@ void PosePlayerTargetPart(Player* self)
             Mat3 tilt;
             Vu0::Q(footDelta) = Vu0::Sub(Vu0::Q(self->footAttachmentA->pos), Vu0::Q(self->footAttachmentB->pos));
             f32 angle = g_railWalkAttackTiltScale * ArctangentOfRatio(footDelta.z, g_railWalkFootSpan);
-            BuildAxisAngleMatrix((const Vec4*)&g_unitYVector, angle, (Mat3*)&tilt);
+            BuildAxisAngleMatrix(&g_unitYVector, angle, &tilt);
             Vu0::Q(self->rigPoseSource->pos) = Vu0::Add(Vu0::Q(g_railWalkAttackRigPivot), Vu0::Rotate(tilt, Vu0::Sub(Vu0::Q(g_railWalkAttackRigOffset), Vu0::Q(g_railWalkAttackRigPivot))));
             angles = g_railWalkAttackRigAngles;
         }
@@ -1395,9 +1395,9 @@ motion:
 // The leg part's link record (PlacedObject::linkRecord, a two-segment chain) as MeasurePlayerFootProbe
 // reads it: the part's offset and extent in the union LinkRecord gives the followed objects (0x60, 0x70),
 // then the chain's upper joint (LinkRecord::linkParent, read as an object) and its lower segment
-// (LinkRecord::chainEnd), whose position is the second extent. Kept as a view: it reads LinkRecord's
+// (LinkRecord::chainEnd), whose position is the second extent. It reads LinkRecord's
 // union as two vectors where attachment.h names the followed objects.
-struct ProbeBody { u8 pad00[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; PlacedObject* extentSource; };
+struct ProbeBody { u8 recordHead[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; PlacedObject* extentSource; };
 
 // The clip marker event whose time is the pose a foot probe is measured at [inference: the foot
 // planted]; time 0 when the clip has none.
@@ -2445,7 +2445,7 @@ held:
     // blocked), otherwise L1 starts the sequence the replay prompt offers, or L1/R1 raises or
     // lowers the Binocucom; with binocucomBlocked the Binocucom is lowered and only a framed
     // caption may be replayed.
-    if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
+    if (!IsTopCameraController(&g_camera->baseController)) {
         PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = g_binocucomScreen.sequence;
         if (seq != NULL && seq->state == SEQUENCE_STATE_RUNNING && seq->buttonSkipBlocked == 0 && (routedPad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
@@ -4198,7 +4198,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     if (self->forcedCameraZone == self->ownCameraZone) {
                         self->forcedCameraZone->desc02()->setPosition(self->forcedCameraZone, &g_zeroVector);
-                        self->forcedCameraZone->desc02()->setRotation(self->forcedCameraZone, (Mat3*)&g_identityMatrix);
+                        self->forcedCameraZone->desc02()->setRotation(self->forcedCameraZone, const_cast<Mat3*>(&g_identityMatrix));
                         self->forcedCameraZone->desc02()->setVelocity(self->forcedCameraZone, &g_zeroVector);
                         self->forcedCameraZone->desc02()->setSpin(self->forcedCameraZone, &g_zeroVector);
                     }
@@ -4339,9 +4339,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     // Knocked back: turn him partly to face away from his flight, by a share his speed sets.
                     f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
                     f32 turnBlend = g_knockedTurnCurve[0] + len * (g_knockedTurnCurve[1] + len * g_knockedTurnCurve[2]);
-                    f32* range = (f32*)&g_unitRange;
-                    f32 lo = range[0];
-                    f32 hi = range[1];
+                    f32 lo = g_unitRange.lo;
+                    f32 hi = g_unitRange.hi;
                     f32 clamped;
                     if (turnBlend < lo) {
                         clamped = lo;
@@ -4411,7 +4410,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             walkerGraph = self->stateGraph;
             walkerEntry = PLAYER_WALKER_ENTRY_SWING_HANG_STILL;
             break;
-        // Rolling: at least the roll's start speed, spinning to match.
+        // Rolling: at least the roll's start speed, the spin following the speed.
         case PLAYER_SUBSTATE_ROLL: {
             Vec4 velocity;
             u128 vel = Vu0::Q(self->velocity);
@@ -4692,7 +4691,7 @@ done:
 s32 IsPlayerCameraFree(Player* self)
 {
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) return 0;
-    return IsTopCameraController((CameraController*)&g_camera->baseController) == 0;
+    return IsTopCameraController(&g_camera->baseController) == 0;
 }
 
 // The player's slot for starting a switched-collider effect: starts it, and for modes 0 (a treasure

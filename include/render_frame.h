@@ -42,7 +42,7 @@ struct RenderFrame {
     u32 vifPacketSize;      // 0x08: the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
     u8* vifPacket;          // 0x0C: the VIF packet's buffer (VIF_PACKET_BYTES), sent to VIF1 first
     LightCaptureRecord* lightCaptures; // 0x10: the frame's light capture records
-    u8 pad14[0x18 - 0x14];
+    u8 reserved[4];         // 0x14
     u32 uploadedFonts;      // 0x18: the mask bits of the fonts whose images the GS packet already
                             //       uploads (AddFontImagesToFrame); BeginRenderFrame clears it
     s32 hasMaskedImages;    // 0x1C: set by the background group (PrepareBackgroundGroup): ActivateRenderFrame
