@@ -202,7 +202,7 @@ void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* 
             s32 sourceIndex = ReadBufferedS16(stream);
             *part = self->parts[sourceIndex];
             *pose = self->poses[sourceIndex];
-            part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4));
+            part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4A));
             ReadBufferedMatrix4(stream, part->matrix);
         } else {
             part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;

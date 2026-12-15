@@ -49,7 +49,7 @@ struct RangeUniforms {
     s32 color[4];
     f32 nearZ;
     f32 farZ;
-    u8 pad58[4];
+    u8 reserved[4];         // the third word of the planes, which the record never writes
     f32 clipZ;
 };
 
@@ -426,7 +426,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 uniforms->clipZ = uniforms->nearZ - g_rangeRecordClipMargin;
             }
             // The uniforms: the view-projection matrix and the link's color, halved (rounded)
-            BuildViewProjectionMatrix((f32*)&eye, (f32*)&basis, &projection, (Quad16*)self->viewProjection);
+            BuildViewProjectionMatrix((f32*)&eye, (f32*)&basis, &projection, self->viewProjection);
             CopyMemory(uniforms, self->viewProjection, sizeof(self->viewProjection));
             for (s32 i = 0; i < 4; i++) {
                 uniforms->color[i] = (self->link->rangeColor[i] + 1) >> 1;

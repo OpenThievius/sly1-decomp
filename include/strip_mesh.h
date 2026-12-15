@@ -10,6 +10,7 @@
 #include "common.h"
 #include "cursor_animator.h"
 struct CursorHook;      // placed_model_parts.h
+struct TextureTable;    // texture_table.h
 
 // The node, parameter 5, is a cursor animator's cursor (AnimCursor): QueueMeshStrip tests its
 // flag 1, multiplies the strip's stride by its frame and links a FrameLink to its list,
@@ -20,11 +21,14 @@ struct CursorHook;      // placed_model_parts.h
 struct StripMesh {
     u8 kind;                // 0x00: BuildStripMeshPacket, BuildLitStripMeshPacket
     u8 mode;                // 0x01
-    u8 pad02[0x04 - 0x02];
+    s16 key;                // 0x02: the key of the anim record the mesh is (AnimRecord::key)
     u8 color[4];            // 0x04
-    u8 pad08[0x0C - 0x08];
+    u8 gifColor[4];         // 0x08: the record's GIF color (AnimRecord::color)
     s32 flags;              // 0x0C: QueueMeshStrip tests 0x10000000
-    u8 pad10[0x18 - 0x10];
+    s16 linkKey;            // 0x10: AnimRecord::linkKey
+    u8 reserved;
+    u8 tableCount;          // 0x13: AnimRecord::nelem
+    TextureTable* tables;   // 0x14: AnimRecord::elems
     s32 nstrips;            // 0x18: BuildStripMeshPacket, BuildLitStripMeshPacket
     FrameSource* strips;    // 0x1C
     s32 frameCount;         // 0x20: the frames of a strip; its end is base + frameCount * stride quadwords

@@ -52,7 +52,6 @@ struct TriangleList {
 struct ColoredTriangleSet : BaseObject {
     s32 pointCount;         // 0x34: the number of points
     TrianglePoint* points;  // 0x38: the points
-    u8 pad3C[0x40 - 0x3C];
     TrianglePoint boundsMin; // 0x40: the low corner, w 1.0 as each point's
     TrianglePoint boundsMax; // 0x50: the high corner, w 1.0
     f32 width;              // 0x60: boundsMax.x - boundsMin.x
