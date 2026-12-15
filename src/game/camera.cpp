@@ -625,7 +625,7 @@ void UpdateCameraLocation(Camera* self)
 void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Quad16* out)
 {
     Mat4 frame;
-    Mat4 view;
+    Mat4A view;
     // The camera's frame as a 4x4 matrix: the three axis rows and the position.
     InitIdentityMatrix(&frame);
     for (s32 i = 0; i < 3; i++) {
@@ -636,7 +636,7 @@ void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Q
     }
     // The view is its inverse, then projected.
     InvertMatrix4x4(&frame, &view);
-    Mat4A viewProjection = MultiplyMatrices(*(Mat4A*)projection, *(Mat4A*)&view);
+    Mat4A viewProjection = MultiplyMatrices(*(Mat4A*)projection, view);
     out[0] = ((Quad16*)&viewProjection)[0];
     out[1] = ((Quad16*)&viewProjection)[1];
     out[2] = ((Quad16*)&viewProjection)[2];

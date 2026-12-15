@@ -10,17 +10,12 @@
 #define DART_H
 
 #include "collider.h"
+#include "unaligned_word.h"
 
 struct DartShooter;     // masked_collider.h
 struct MemberObject;    // transform_object.h
 struct AnimationPlayer; // attachment.h
 struct BufferedStream;
-
-// Eight bytes at an odd word offset, which the copy method keeps across
-// the copy (CopyDart).
-struct __attribute__((packed)) PooledKeptPair {
-    u64 value;
-};
 
 // A dart's states (Dart::state; SetDartState).
 enum DartState {
@@ -41,7 +36,7 @@ struct Dart : Collider {
     f32 landEventValue;     // 0x560: handed to SendPointEventToWorldListener when it lands (UpdateThrownDart)
     f32 fadeOutTime;        // 0x564: handed to FadeOutPlacedObject when the state becomes 5
     f32 delay;              // 0x568: the update method waits this long in state 4
-    PooledKeptPair ownWords; // 0x56C: the object's own, kept across a copy (CopyDart)
+    UnalignedDword ownWords; // 0x56C: the object's own eight bytes at an odd word offset, kept across a copy (CopyDart)
     Animation* landingClip; // 0x574: the clip it plays as it comes to rest on a barrel (UpdateThrownDart)
     AnimationPlayer* landingPlayer; // 0x578: the player of its landing clip, whose end (notification 6) clears it (the notification handler)
     Collider* flightTarget; // 0x57C: thrown (state 2), the object it flies at (UpdateThrownDart); cleared when the state leaves 2

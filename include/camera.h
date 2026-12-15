@@ -63,7 +63,7 @@ enum CameraControllerKey {
 // a stack ordered by key: PushCameraController pushes, RemoveCameraControllers removes, UpdateCamera runs the
 // first. The stack's size is the span up to the first controller (no code checks a limit).
 struct Camera : BaseObject {
-    u8 pad34[0x40 - 0x34];
+    u8 basePadding[0x40 - 0x34];
     Vec4 position;          // 0x40: the camera's position
     f32 planes[3][4];       // 0x50: the rows of a 3x4 matrix whose columns are the normals of
                             //       the four side planes through position (IsSphereInCameraView)
@@ -81,7 +81,7 @@ struct Camera : BaseObject {
     f32 rangeScale;         // 0xB0: distanceScale over fieldOfView, at least 1: zooming in (a narrower
                             //       view) pushes every draw and fade distance out by it
                             //       (ComputeCameraDistanceFade, UpdateEffectSpawner)
-    u8 padB4[0xC0 - 0xB4];
+    u8 rangeScalePadding[0xC0 - 0xB4];
     Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
                             //       m[1][1], its x and y scales, go to VU1 with a particle system's
                             //       draw (WriteParticlePacket)
@@ -133,24 +133,24 @@ struct Camera : BaseObject {
     Vec4 lookOffset;        // 0x270: an offset sprung toward zero for a target (UpdateCameraTargetTracking)
                             //       and by the follow controller toward the player's look point; added to its look point
     Vec4 lookVelocity;      // 0x280: its velocity
-    u8 pad290[0x2B0 - 0x290];
+    u8 reserved[0x2B0 - 0x290];
     // The orbit's velocities (UpdateOrbitCameraPlacement's springs; SetCameraPlacement zeroes them).
     f32 headingRate;        // 0x2B0: the rate of the heading of the camera around orbitFocus
     f32 pitchRate;          // 0x2B4: the rate of its elevation above orbitFocus
     f32 distanceRate;       // 0x2B8: the rate of its distance from orbitFocus
     f32 yawRate;            // 0x2BC: the rate of the camera's own yaw
     f32 tiltRate;           // 0x2C0: the rate of the camera's own pitch
-    u8 pad2C4[0x2D0 - 0x2C4];
+    u8 tiltRatePadding[0x2D0 - 0x2C4];
     Vec4 orbitFocus;        // 0x2D0: the point the orbit was last placed around (UpdateOrbitCameraPlacement,
                             //       SetCameraLookAnchor)
     Collider* currentTarget; // 0x2E0: the target object the camera last tracked (the top entry's target, UpdateCamera;
                             //       SetColliderPosition clears it when the object jumps)
-    u8 pad2E4[0x2F0 - 0x2E4];
+    u8 currentTargetPadding[0x2F0 - 0x2E4];
     CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in objects
     PlacedObject* objects[8]; // 0x344: up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
-    u8 pad368[0x370 - 0x368];
+    u8 controllerSwitchPadding[0x370 - 0x368];
     Mat3 groundFrame;       // 0x370: the backward axis flattened to the ground, the side axis and
                             //       the up axis (BuildCameraGroundFrame, which also fills billboardFrame)
     Mat3 billboardFrame;    // 0x3A0: the camera's frame turned half a turn about its up axis (forward

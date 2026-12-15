@@ -51,7 +51,7 @@ struct CameraController {
 
 // g_valueCameraControllerMethods's: the base with a word of padding to the next object.
 struct ValueCameraController : CameraController {
-    u8 pad0C[0x10 - 0x0C];  // 0x0C
+    u8 reserved[0x10 - 0x0C];  // 0x0C
 };
 
 // The modes of the target camera controller, the value on top of its stack (PeekStackValue).
@@ -101,7 +101,7 @@ typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60
 
 // g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to +0x20.
 struct FrameCameraController : CameraController {
-    u8 pad0C[0x10 - 0x0C];  // 0x0C
+    u8 reserved[0x10 - 0x0C];  // 0x0C
     Vec4 mountOffset;       // 0x10: rotated by the target's frame and added to the eye and the
                             //       point looked at (UpdateFrameCameraController); no code writes it
     Mat3 frame;             // 0x20: a rotation InitFrameCameraController sets to the identity
@@ -135,7 +135,7 @@ struct FollowCameraController : CameraController {
     Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
                             // of geometry
     f32 lastMoveTime;       // 0x60: the game time the camera last moved or was held
-    u8 pad64[0x70 - 0x64];  // 0x64
+    u8 reserved[0x70 - 0x64];  // 0x64
 };
 
 // One entry of the camera's stack (Camera::stack), sorted by key.

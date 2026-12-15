@@ -61,7 +61,7 @@ void SetColliderVelocity(Collider* self, const Vec4* velocity);
 void SetColliderSpin(Collider* self, const Vec4* spin);
 void AddColliderForce(Collider* self, Vec4* force);
 void AddColliderTorque(Collider* self, Vec4* torque);
-void SetColliderAnchors(Collider* self, s32 linearMode, Vec4* linearAnchor, s32 angularMode, Vec4* angularAnchor);
+void SetColliderAnchors(Collider* self, s32 linearMode, const Vec4* linearAnchor, s32 angularMode, const Vec4* angularAnchor);
 void ReparentCollider(Collider* self, BaseObject* parent);
 void ReframeColliderAnchors(Collider* self, PlacedObject* frame);
 void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain);

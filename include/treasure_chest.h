@@ -37,11 +37,11 @@ struct TreasureChest : Collider {
         };
         ParticleRange spawnerInterval;  // 0x57C
     };
-    u8 pad584[0x590 - 0x584];
+    u8 spawnerIntervalPadding[0x590 - 0x584];
     TimePolynomial scalePoly;  // 0x590: 1, 0, 0 at set-up
-    u8 pad59C[0x5A0 - 0x59C];
-    PackedWord8 keptBytes;  // 0x5A0: kept across the copy method (CopyTreasureChest)
-    u8 pad5A8[0x5B0 - 0x5A8];
+    u8 scalePolyPadding[0x5A0 - 0x59C];
+    UnalignedDword keptBytes; // 0x5A0: kept across the copy method (CopyTreasureChest)
+    u8 reserved[0x5B0 - 0x5A8];
 };
 
 typedef char check_TreasureChest[sizeof(TreasureChest) == 0x5B0 ? 1 : -1];

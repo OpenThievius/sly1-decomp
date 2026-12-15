@@ -954,7 +954,7 @@ void AddColliderTorque(Collider* self, Vec4* torque)
 
 // Sets the two anchors (mode and vector each, the vector left alone when null) and refreshes the
 // root's anchor flags if COLLIDER_FLAG_ANCHORS_LOCKED no longer says whether both are ANCHOR_LOCKED.
-void SetColliderAnchors(Collider* self, s32 linearMode, Vec4* linearAnchor, s32 angularMode, Vec4* angularAnchor)
+void SetColliderAnchors(Collider* self, s32 linearMode, const Vec4* linearAnchor, s32 angularMode, const Vec4* angularAnchor)
 {
     self->linearAnchorMode = linearMode;
     u64 flag = (self->colliderFlags >> COLLIDER_FLAG_ANCHORS_LOCKED_BIT) & 1;

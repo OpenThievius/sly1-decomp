@@ -1072,7 +1072,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         spawning->desc02()->setRotation(spawning, &turn);
         spawning->desc02()->setVelocity(spawning, &g_zeroVector);
         spawning->desc02()->setSpin(spawning, &g_zeroVector);
-        SetColliderAnchors(spawning, 2, (Vec4*)&g_unitZVector, 3, NULL);
+        SetColliderAnchors(spawning, 2, &g_unitZVector, 3, NULL);
         SetTreasureChestState((TreasureChest*)spawning, TREASURE_CHEST_UNTOUCHED);
         RemoveFromList((ObjectList*)self->spareChests, spawning);
         AppendToList((ObjectList*)self->waitingChests, spawning);
@@ -1266,7 +1266,7 @@ void DropCrabChest(ChestHuntManager* controller, Crab* crab)
     partner->desc->reparent(partner, NULL);
     partner->desc02()->setVelocity(partner, &g_zeroVector);
     partner->desc02()->setSpin(partner, &g_zeroVector);
-    SetColliderAnchors(partner, 2, (Vec4*)&g_unitZVector, 3, NULL);
+    SetColliderAnchors(partner, 2, &g_unitZVector, 3, NULL);
 }
 
 // Turns the tube active as the crab starts docking onto it (SetCrabState, on the
@@ -1483,7 +1483,7 @@ void InitCrab(Crab* self)
     self->state = -1;
     self->offsetWaitMin = 1.0f;
     self->offsetWaitMax = 2.5f;
-    SetColliderAnchors(self, 1, (Vec4*)&g_unitZVector, 2, (Vec4*)&g_unitZVector);
+    SetColliderAnchors(self, 1, &g_unitZVector, 2, &g_unitZVector);
 }
 
 // The crab's load method: loads the collider, resolves its six object links and sets up its
@@ -1498,7 +1498,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
 // The crab's copy method: copies as a collider but keeps its own 8 bytes at +0x5B0.
 void CopyCrab(Crab* self, Crab* src)
 {
-    PackedWord8 kept = self->keptBytes;
+    UnalignedDword kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
@@ -1829,7 +1829,7 @@ void* FindTouchedTreasureChest(Collider* self)
 void InitTreasureChest(TreasureChest* self)
 {
     InitCollider(self);
-    SetColliderAnchors(self, 2, (Vec4*)&g_unitZVector, 3, NULL);
+    SetColliderAnchors(self, 2, &g_unitZVector, 3, NULL);
     TimePolynomial* scale = &self->scalePoly;
     self->recoverDelay = 1.0f;
     scale->x = 1.0f;
@@ -1852,7 +1852,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 // The treasure chest's copy method: copies as a collider but keeps its own 8 bytes at +0x5A0.
 void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 {
-    PackedWord8 kept = self->keptBytes;
+    UnalignedDword kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
@@ -2031,7 +2031,7 @@ void LoadSpawnPoint(SpawnPoint* self, BufferedStream* stream)
 // collider but keeps its own 8 bytes of kept data.
 void CopySpawnPoint(SpawnPoint* self, SpawnPoint* src)
 {
-    PackedWord8 kept = self->keptBytes;
+    UnalignedDword kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
