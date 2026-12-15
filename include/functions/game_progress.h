@@ -27,6 +27,10 @@ struct Vec4;
 struct VertexBatch;
 struct World;
 
+#ifdef VERSION_EU
+struct IdentityKey;
+#endif
+
 void QueueObjectForRegroup(World* world, PlacedObject* obj);
 void MergeObjectLinkLists(World* world, PlacedObject* self, PlacedObject* other);
 void DissolveObjectLinkList(World* world, PlacedObject* owner);
@@ -69,7 +73,7 @@ void ResumeAtSavedLevel(void);
 s32 ComputeCompletionPercent(GameProgress* progress);
 void SetLuckyCharms(s32 charms);
 s32 HasLuckyCharm();
-void* GetSequencePlayedSlot(void* self, s32 id);
+s32* GetSequencePlayedSlot(LevelRecord* self, s32 id);
 void ClearTwoWords(void* words);
 void ResetCounter(Counter* counter);
 s32 IncrementCounter(Counter* counter);
@@ -117,7 +121,7 @@ void CollectNonNullRefs(AttachmentCopy* owner);
 #ifdef VERSION_EU
 void SelectLanguageFromSystem(s32 key);
 void SelectLanguage(s32 p);
-u8* FindLevelInfoByAnyKey(u8* key);
+LevelInfo* FindLevelInfoByAnyKey(IdentityKey* wanted);
 #endif
 
 #endif

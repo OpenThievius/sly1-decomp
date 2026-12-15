@@ -2679,8 +2679,8 @@ void LoadFollowRecord(PlacedObject* self, void* r)
         }
         if (flags & LINK_TWO_SEGMENT_CHAIN) {
             record->chainEnd = (BaseObject*)ReadBufferedS16(stream);
-            ReadBufferedVector3(stream, &record->quads[0]);
-            ReadBufferedVector3(stream, &record->quads[1]);
+            ReadBufferedVector3(stream, &record->chainTarget);
+            ReadBufferedVector3(stream, &record->chainEndOffset);
             f32 angle = WrapAngle(ReadBufferedFloat(stream));
             record->linkFlags = 0;
             record->initialAngle = angle;

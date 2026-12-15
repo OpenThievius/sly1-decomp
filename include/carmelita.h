@@ -7,7 +7,7 @@
 // zone Sly is in by leaping from perch to perch out of his reach, faces him, fires its pool's
 // explosive shots at him and at the target points of the zone's attack pattern (class 0x64,
 // include/carmelita_attack_pattern.h), with that pattern's firing settings, holds fire while he
-// is hurt, and now and then opens one of seven random stream voice lines. That matches Carmelita
+// is hurt, and now and then opens one of seven random stream voice lines. That is Carmelita
 // in Two to Tango and Duel by the Dragon, who leaps between perches, shoots at Sly and at the
 // platforms around him, and has seven chase barks. Written for this project from what the game's
 // code does.
@@ -80,11 +80,11 @@ struct Carmelita : Collider {
     // these fields after. All six levels that place her (Paris, Two to Tango, Duel by the Dragon, A
     // Daring Rescue, A Temporary Truce, A Strange Reunion) hold the same five under her, on US and
     // PAL; no script names their ids and no property holds them, so the game never shows them.
-    BaseObject* f57C;       // 0x57C: id 0x2F8, at load (g_carmelitaLoadLinks): a small prop of three one-part pieces, two of them animated, placed above heightObject
-    BaseObject* f580;       // 0x580: id 0x2F9, at load: one larger model, placed just below heightObject
-    BaseObject* f584;       // 0x584: id 0x2FA, at start (g_carmelitaResolveLinks): a point on the hand bone that also holds the point launchPool fires from; out of the tree it stays where the hand was at start
-    BaseObject* f588;       // 0x588: id 0x2FB, at load: a 24-frame animation of 0x2F8 and its two animated pieces, ending with an event that stops it
-    BaseObject* f58C;       // 0x58C: id 0x2FC, at load: a 60-frame animation of the same pieces
+    BaseObject* topProp;            // 0x57C: id 0x2F8, at load (g_carmelitaLoadLinks): a small prop of three one-part pieces, two of them animated, placed above heightObject
+    BaseObject* lowerModel;         // 0x580: id 0x2F9, at load: one larger model, placed just below heightObject
+    BaseObject* handPoint;          // 0x584: id 0x2FA, at start (g_carmelitaResolveLinks): a point on the hand bone that also holds the point launchPool fires from; out of the tree it stays where the hand was at start
+    BaseObject* shortPropAnimation; // 0x588: id 0x2FB, at load: a 24-frame animation of 0x2F8 and its two animated pieces, ending with an event that stops it
+    BaseObject* longPropAnimation;  // 0x58C: id 0x2FC, at load: a 60-frame animation of the same pieces
     BaseObject* lookTarget; // 0x590: the object it looks at (SetCarmelitaMode, mode 3)
     TransformObject* trailObject; // 0x594: CreateTypedRecord(0x73, ...)
     s32 mode;               // 0x598: a CarmelitaMode; -1 at set-up

@@ -111,9 +111,9 @@ struct LevelRecord {
     f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetSprintCaptionState)
     f32 assistLevel;        // 0x0C: the level's assist level, 0 to 1 (assist_controller.h)
     f32 extraLifeMeter;     // 0x10: 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
-    s32 chestHuntIntroPlayed;  // 0x14: the played flag of step sequence 0x33B, the chest hunt manager's intro (GetSequencePlayedSlot, which step sequences read and set as an s32);
-                            // nonzero: SetChestHuntState does not look the intro up again
-    u8 pad18[0x44 - 0x18];  // 0x18: from 0x14 to 0x44, the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot)
+    s32 playedFlags[12];    // 0x14: the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot,
+                            // which step sequences read and set); the first is the chest hunt
+                            // manager's intro: nonzero, SetChestHuntState does not look it up again
     EntrySlot entrySlots[4]; // 0x44: the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
     s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number

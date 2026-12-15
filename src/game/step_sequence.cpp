@@ -134,7 +134,7 @@ void StartStepSequence(StepSequence* self)
     if (self->playedSlotIndex == -1) {
         self->playedSlotIndex = self->id;
     }
-    s32* slot = (s32*)GetSequencePlayedSlot(g_currentLevel, self->playedSlotIndex);
+    s32* slot = GetSequencePlayedSlot(g_currentLevel, self->playedSlotIndex);
     self->playedSlot = slot;
     if (!slot) {
         self->playedSlot = &self->ownPlayedSlot;
@@ -788,9 +788,9 @@ void ResetStepSequence(StepSequence* self)
 void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
 {
     if ((u32)self->extraPlayedSlotCount >= sizeof(self->extraPlayedSlots) / sizeof(self->extraPlayedSlots[0])) return;
-    void* level = GetLevelRecord(key);
+    LevelRecord* level = GetLevelRecord(key);
     if (!level) return;
-    s32* slot = (s32*)GetSequencePlayedSlot(level, kind);
+    s32* slot = GetSequencePlayedSlot(level, kind);
     if (!slot) return;
     u32 count = self->extraPlayedSlotCount;
     self->extraPlayedSlots[count] = slot;

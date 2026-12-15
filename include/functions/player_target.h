@@ -10,6 +10,7 @@ struct BaseObject;
 struct ClimbableScoreContext;
 struct FootProbe;
 struct LeapTimeScoreArgs;
+struct OwnerSnapshotAttachment;
 struct PadRecord;
 struct Player;
 struct Rail;
@@ -29,7 +30,7 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias);
 s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
 void ControlPlayerInContext(Player* self, PadRecord* pad);
-void FitPlayerFootToRail(Player* self, FootProbe* probe, u8* footPart);
+void FitPlayerFootToRail(Player* self, FootProbe* probe, OwnerSnapshotAttachment* footPart);
 void UpdatePlayerContextAnimation(Player* self);
 void PinPlayerToSpireOrRail(Player* self);
 void SetPlayerSneakPhase(Player* self, s32 phase);

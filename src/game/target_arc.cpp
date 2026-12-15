@@ -363,7 +363,10 @@ done:
 void RecordPlayerTargetMemo(Player* self)
 {
     Vec4 pos = g_zeroVector;
-    TargetMemo saved;
+    union {
+        TargetMemo saved;
+        Vec4 pointPos;      // the target point in the world, before saved is filled
+    };
     void* key = NULL;
     f32 along = 0.0f;
     // Where Sly is now: the object he holds or rides, a distance along it, or the ground point.
@@ -409,8 +412,8 @@ void RecordPlayerTargetMemo(Player* self)
                     return;
                 }
                 key = point;
-                ConvertPositionToWorld(point, (Vec4*)&saved);
-                Vu0::Q(saved.pos) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*(Vec4*)&saved));
+                ConvertPositionToWorld(point, &pointPos);
+                Vu0::Q(saved.pos) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(pointPos));
                 along = ArctangentOfRatio(saved.pos.y, saved.pos.x) * self->targetPoint->circleRadius;
             }
             break;

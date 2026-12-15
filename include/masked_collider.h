@@ -116,7 +116,7 @@ struct DartShooter : PlayerFlaggedCollider {
     s32 objectCount;        // 0x6C4: how many darts StartDartShooter makes, the template included
     BaseObject* heldObject; // 0x6C8: the activation handler lets go of it
     Dart* reservedObject;   // 0x6CC: the dart it holds while its state is 5 (AcquireDart)
-    f32 acquireDelay;       // 0x6D0: how long before AcquireDart is tried again
+    f32 acquireDelay;       // 0x6D0: how long before AcquireDart runs again
     f32 throwHeight;        // 0x6D4: the height above throwTarget (Sly) a throw aims at (ThrowHeldDart)
     f32 acquireTime;        // 0x6D8: the clock when AcquireDart took the object
     PlacedObject* throwTarget; // 0x6DC: Sly's rig object, what it throws at without an aimed rat (SyncDartShooterWithPlayer)

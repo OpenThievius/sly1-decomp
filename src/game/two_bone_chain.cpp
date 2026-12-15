@@ -97,9 +97,12 @@ static inline void MulRotationInto(Mat3* out, const Mat3& outer, const Mat3& inn
     Vec4 row1Copy;
     Vec4 row2Copy;
     Mat3 product;
-    *(u128*)&row0Copy = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
-    *(u128*)&row1Copy = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
-    *(u128*)&row2Copy = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
+    Vu0::Q(product.r[0]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
+    row0Copy = product.r[0];
+    Vu0::Q(product.r[1]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
+    row1Copy = product.r[1];
+    Vu0::Q(product.r[2]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
+    row2Copy = product.r[2];
     *out = product;
 }
 
@@ -120,7 +123,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     PlacedObject* top = (PlacedObject*)record->chainTop;
     // Out of reach: pull the end back to the chain's full length from the upper bone.
     if (flags & LINK_CHAIN_LIMIT_REACH) {
-        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(record->quads[1])));
+        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(record->chainEndOffset)));
         Vec4 to;
         Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos)).q;
@@ -146,7 +149,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         upperBone->desc->recomputeFrame(upperBone);
     }
     // The target and the joints (end, elbow, shoulder) in the top's frame.
-    Vec4 target = *(Vec4*)&record->quads[0];
+    Vec4 target = record->chainTarget;
     Vec4 vel = g_zeroVector;
     TransformStateToAncestorFrame(self, top, &target, NULL, &vel, NULL);
     Vec4 pos[4];
@@ -154,7 +157,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vec4 vels[4];
     Vec4 spins[4];
     AccumulateFrameChain(lowerBone, top, 3, &pos[1], &rot[1], &vels[1], &spins[1]);
-    Vu0::Q(pos[0]) = Vu0::Rotate(rot[1], Vec::Of(record->quads[1])).q;
+    Vu0::Q(pos[0]) = Vu0::Rotate(rot[1], Vec::Of(record->chainEndOffset)).q;
     Vu0::Q(pos[0]) = Vu0::Add(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
     Vec4 upperSeg;
     Vec4 lowerSeg;

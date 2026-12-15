@@ -52,8 +52,7 @@ enum DiscSectorCheckState {
 // The sector size the check's CRC-32 covers.
 #define DISC_SECTOR_SIZE 0x800
 
-// The type NormalizeDiscPath reads the path's characters as: PAL reads them unsigned. (The path
-// stays an s8* parameter in both, so PAL's reads need the casts to it.)
+// The type NormalizeDiscPath reads the path's characters as: PAL reads them unsigned.
 #ifdef VERSION_EU
 typedef u8 DiscPathChar;
 #else
@@ -248,7 +247,7 @@ void FormatDiscPath(void* self, const char* name, s32 withDevice)
         path[GetStringLength((const char*)path)] = '\\';
     }
     FormatToString((char*)self, g_discPathFormat,
-                  withDevice ? (void*)g_discDevicePrefix : (void*)g_emptyPathPrefix, buf);
+                  withDevice ? g_discDevicePrefix : g_emptyPathPrefix, buf);
 }
 
 // Starts a read of count sectors at a sector, retrying until the drive accepts it, with no limit:

@@ -104,6 +104,10 @@ struct LinkRecord {
     union {
         Quad16 quads[4];      // 0x60: flag 0x80, given by DrawPlacedObject
         struct {
+            Vec4 chainTarget;   // 0x60: flag 0x20: the point the chain's end reaches for, in the owner's frame
+            Vec4 chainEndOffset; // 0x70: flag 0x20: the end's offset from the lower segment
+        };
+        struct {
             BaseObject* followed; // 0x60: the object followed (flags 4 and 8, 0x10, 0x40): the frame
                                   // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
             BaseObject* second; // 0x64: the second one (flag 0x40); with flag 0x10 a mark instead,

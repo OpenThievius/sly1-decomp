@@ -123,10 +123,9 @@ void DoNothingForExceptionRuntime(void) {}
 /* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own last 8
  * bytes. */
 typedef struct ExceptionBlock {
-    s32 f0;
+    s32 pad0;
     u8* storage;            /* 0x04: points to inlineStorage */
-    s32 f8;
-    s32 fc;
+    s32 pad8[2];
     s32 inlineStorage[2];   /* 0x10 */
 } ExceptionBlock;
 

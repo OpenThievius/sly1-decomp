@@ -7,7 +7,7 @@
 #include "common.h"
 #include "identity_key.h"
 
-// Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initializer and
+// Built at startup: its constructor is ConstructWorldLoadRequest; the static initializer and
 // constructor for camera_zone.cpp are ConstructWorldLoadRequestGlobal and
 // ConstructWorldLoadRequestGlobalAtStartup.
 struct WorldLoadRequest {

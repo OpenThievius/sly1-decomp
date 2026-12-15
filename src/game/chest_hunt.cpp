@@ -974,7 +974,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_INTRO: {
         if (self->entryVariant < 3) {
             if (self->entryVariant >= 0) {
-                if (g_currentLevel->chestHuntIntroPlayed) {
+                if (g_currentLevel->playedFlags[0]) {
                     self->link = NULL;
                 } else {
                     self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, NULL);

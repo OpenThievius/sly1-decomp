@@ -144,7 +144,7 @@ void ResumeAtSavedLevel(void);
 s32 ComputeCompletionPercent(GameProgress* progress);
 void SetLuckyCharms(s32 value);
 s32 HasLuckyCharm();
-void* GetSequencePlayedSlot(void* self, s32 index);
+s32* GetSequencePlayedSlot(LevelRecord* self, s32 index);
 void ClearTwoWords(void* p);
 void ResetCounter(Counter* c);
 s32 IncrementCounter(Counter* c);
@@ -625,9 +625,8 @@ void SelectLanguage(s32 p)
 
 // PAL only, in place of FindLevelInfoByKey: the level that has the key in any of its five
 // languages (a key the same pointer or with the same two words), or 0.
-u8* FindLevelInfoByAnyKey(u8* key)
+LevelInfo* FindLevelInfoByAnyKey(IdentityKey* wanted)
 {
-    IdentityKey* wanted = (IdentityKey*)key;
     s32 same;
     LevelInfo* level = (LevelInfo*)g_levelInfos;
     LevelInfo* end = level + LEVEL_INFO_COUNT;
@@ -651,7 +650,7 @@ u8* FindLevelInfoByAnyKey(u8* key)
                 levelKey++;
                 continue;
             }
-            return (u8*)level;
+            return level;
         } while (language < PAL_LANGUAGE_COUNT);
         level++;
     } while (level < end);
@@ -731,11 +730,11 @@ char* GetLevelName(s32 id)
 #ifdef VERSION_EU
 void* LookupLevelInfo(s32 id)
 {
-    u8* level = (u8*)FindLevelInfo(id);
+    LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
     if (level == NULL) {
         return NULL;
     }
-    return level + g_languageIndex * sizeof(IdentityKey);  // LevelInfo::keys[language]
+    return &level->keys[g_languageIndex];
 }
 #else
 void* LookupLevelInfo(s32 id)
@@ -748,7 +747,7 @@ void* LookupLevelInfo(s32 id)
 s32 GetLevelIdByKey(LevelInfo* worldKey)
 {
 #ifdef VERSION_EU
-    LevelInfo* level = (LevelInfo*)FindLevelInfoByAnyKey((u8*)worldKey);
+    LevelInfo* level = FindLevelInfoByAnyKey(&worldKey->key);
 #else
     LevelInfo* level = FindLevelInfoByKey(worldKey);
 #endif
@@ -805,11 +804,11 @@ s32 ComputeCompletedGoals(void)
     s32 notStory = ~LEVEL_FLAG_KEY;
     s32 n = 4;
     // The flags of episodes 1 to 5 (the five with a boss), one record apart.
-    u8* episodeFlags = (u8*)&g_saveData->episodes[1].flags;
+    s32* episodeFlags = &g_saveData->episodes[1].flags;
     do {
-        u32 beaten = *(u32*)episodeFlags & EPISODE_FLAG_BOSS_BEATEN;
+        u32 beaten = *episodeFlags & EPISODE_FLAG_BOSS_BEATEN;
         goals = (beaten == 0) ? (goals & (u32)notStory) : goals;
-        episodeFlags += sizeof(EpisodeRecord);
+        episodeFlags += sizeof(EpisodeRecord) / sizeof(s32);
         n--;
     } while (n >= 0);
     return goals;
@@ -1090,10 +1089,10 @@ s32 ComputeCompletionPercent(GameProgress* progress)
             }
         }
     }
-    // A point per boss beaten.
+    // A point per boss beaten (episodes 1 to 5).
     for (boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
         total++;
-        if (*(u32*)((u8*)&progress->episodes[1].flags + boss * sizeof(EpisodeRecord)) & EPISODE_FLAG_BOSS_BEATEN) done++;
+        if ((&progress->episodes[1])[boss].flags & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
     if (done == 0) return 0;
     if (done == total) return 100;
@@ -1114,17 +1113,16 @@ s32 HasLuckyCharm()
 }
 
 // The step sequences whose played flag the level record keeps (ids 0x33B to 0x346, the sequences'
-// object ids), and where that table of 12 words sits in the record (LevelRecord, from +0x14).
+// object ids, LevelRecord::playedFlags).
 #define PLAYED_FLAG_FIRST_ID 0x33B
 #define PLAYED_FLAG_COUNT 12
-#define PLAYED_FLAG_TABLE_OFFSET 0x14
 
 // Gives the address of the played flag of the step sequence with id (0x33B to 0x346) in a level
 // record, or 0 outside that range (the sequence then keeps its own word, StartStepSequence).
-void* GetSequencePlayedSlot(void* self, s32 id)
+s32* GetSequencePlayedSlot(LevelRecord* self, s32 id)
 {
     if ((u32)(id - PLAYED_FLAG_FIRST_ID) >= PLAYED_FLAG_COUNT) return NULL;
-    return &((s32*)((u8*)self + PLAYED_FLAG_TABLE_OFFSET))[id - PLAYED_FLAG_FIRST_ID];
+    return &self->playedFlags[id - PLAYED_FLAG_FIRST_ID];
 }
 
 // Zeroes 8 bytes.
@@ -1209,7 +1207,7 @@ void LoseLife(void)
         reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         // The level loaded last, at the arrival point of the world load request it is part of.
         reload.key = &g_worldLoadRequest.current;
-        WorldLoadRequest* request = (WorldLoadRequest*)((u8*)reload.key - offsetof(WorldLoadRequest, current));
+        WorldLoadRequest* request = &g_worldLoadRequest;
         reload.arrivalKeyA = request->arrivalKeyA;
         reload.arrivalKeyB = request->arrivalKeyB;
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;

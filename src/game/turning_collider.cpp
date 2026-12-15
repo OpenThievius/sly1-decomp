@@ -140,7 +140,7 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
     LinkRecord* record = leg->linkRecord;
     if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
         // The direction from the hip to the leg's target
-        TransformPointBetweenFrames(leg, NULL, (Vec4*)&record->quads[0], &target);
+        TransformPointBetweenFrames(leg, NULL, &record->chainTarget, &target);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(((PlacedObject*)leg->linkRecord->linkParent)->worldPos));
         u128 len = Vu0::Length(Vu0::Q(dir));
         const Vec4* fallback = &g_unitXVector;

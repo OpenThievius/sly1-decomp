@@ -78,6 +78,14 @@ enum ParticleSpriteKind {
 // The texture frames a particle system keeps at most (ParticleSystem::frames).
 #define PARTICLE_TEXTURE_FRAME_LIMIT 0x20
 
+// The draw settings at PARTICLE_VU_DRAW.
+struct ParticleDrawParams {
+    s32 flags;              // 1: the colors are paired
+    s32 colorCount;
+    s32 frameCount;         // texture frames
+    f32 frameStep;          // the clock's step
+};
+
 // The particle microprograms' VU memory (quadword addresses), as WriteParticlePacket fills it.
 enum ParticleVuAddress {
     PARTICLE_VU_LAYOUT = 0x00,            // the points' start, the output's start, the count
@@ -241,8 +249,7 @@ void SetParticleTextureRecord(ParticleSystem* self, s32 key)
         s32 i = 0;
         u8* dst = self->colors[0];
         do {
-            u8* recordBytes = (u8*)self->textureRecord + i;
-            dst[i] = (u8)((recordBytes[4] + 1) >> 1);
+            dst[i] = (u8)((self->textureRecord->rangeColor[i] + 1) >> 1);
             i++;
         } while (i < 4);
     }
@@ -662,7 +669,7 @@ void WriteParticlePacket(DeferredRequest* request)
         FlipVifBaseOffset();
         if (sent++ < 2) {
             f32* viewParams;
-            s32* drawParams;
+            ParticleDrawParams* drawParams;
             ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_VIEW, NULL, (u8**)&viewParams);
             Camera* camera = g_camera;
             viewParams[0] = camera->projection.m[0][0];
@@ -670,12 +677,12 @@ void WriteParticlePacket(DeferredRequest* request)
             viewParams[2] = owner->stretchScale;
             viewParams[3] = g_gameClock.time;
             ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_DRAW, NULL, (u8**)&drawParams);
-            drawParams[0] = 0;
+            drawParams->flags = 0;
             if (owner->pairedColors != 0)
-                drawParams[0] |= 1;
-            drawParams[1] = owner->colorCount;
-            drawParams[2] = owner->frameCount;
-            *(f32*)&drawParams[3] = g_gameClock.step;
+                drawParams->flags |= 1;
+            drawParams->colorCount = owner->colorCount;
+            drawParams->frameCount = owner->frameCount;
+            drawParams->frameStep = g_gameClock.step;
             // The colors end where the GS state packet starts.
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_8, owner->colorCount, (u32*)owner->colors, PARTICLE_VU_GS_STATE - owner->colorCount);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->opacityCurve, PARTICLE_VU_CURVES);

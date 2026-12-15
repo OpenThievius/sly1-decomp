@@ -1309,14 +1309,14 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
 // between the probe point and it, and stores the span's far end relative to the probe at +0x20 of
 // out (zero for an inactive probe).
-void FitPlayerFootToRail(Player* self, FootProbe* probe, u8* footPart)
+void FitPlayerFootToRail(Player* self, FootProbe* probe, OwnerSnapshotAttachment* footPart)
 {
     Vec4 pos;
     Vec4 localPoint;
     ColliderSpan span;
     if (probe->hit == 0) {
         // the object's class is not known
-        *(Vec4*)(footPart + 0x20) = g_zeroVector;
+        footPart->pos = g_zeroVector;
         return;
     }
     // The track point under the foot: the probe's offset along the track, the way the player faces.
@@ -1340,7 +1340,7 @@ void FitPlayerFootToRail(Player* self, FootProbe* probe, u8* footPart)
     TransformPointBetweenFrames((PlacedObject*)frame, self, &pos, &localPoint);
     if (CollectBoundsSpans(&probe->probeStart, &probe->footPoint, &localPoint, probe->radius, 1, &span) > 0) {
         // the object's class is not known
-        Vu0::Q(*(Vec4*)(footPart + 0x20)) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(probe->footPoint));
+        Vu0::Q(footPart->pos) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(probe->footPoint));
     }
 }
 
@@ -1423,8 +1423,8 @@ void UpdatePlayerContextAnimation(Player* self)
             MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, footLift, probeA);
             FootProbe* probeB = &self->footProbeB;
             MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, footLift, probeB);
-            FitPlayerFootToRail(self, probeA, (u8*)self->footAttachmentA);
-            FitPlayerFootToRail(self, probeB, (u8*)self->footAttachmentB);
+            FitPlayerFootToRail(self, probeA, self->footAttachmentA);
+            FitPlayerFootToRail(self, probeB, self->footAttachmentB);
         }
         break;
     }

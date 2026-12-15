@@ -82,8 +82,8 @@ enum FollowerMarkerCode {
 // (0x2A): the current follower, the two link tables of class 0x47 and the two floats
 // LaunchPoolItemAtTarget reads.
 Carmelita* g_currentCarmelita = NULL;
-s32 g_carmelitaLoadLinks[16] = { 0x0, 0x2EE, offsetof(Carmelita, stateGraph), 0x0, 0x2F8, offsetof(Carmelita, f57C), 0x0, 0x2F9, offsetof(Carmelita, f580), 0x0, 0x2FB, offsetof(Carmelita, f588), 0x0, 0x2FC, offsetof(Carmelita, f58C), 0x0 };
-s32 g_carmelitaResolveLinks[6] = { 0x0, 0x2FA, offsetof(Carmelita, f584), 0x0, 0x2F7, offsetof(Carmelita, heightObject) };
+s32 g_carmelitaLoadLinks[16] = { 0x0, 0x2EE, offsetof(Carmelita, stateGraph), 0x0, 0x2F8, offsetof(Carmelita, topProp), 0x0, 0x2F9, offsetof(Carmelita, lowerModel), 0x0, 0x2FB, offsetof(Carmelita, shortPropAnimation), 0x0, 0x2FC, offsetof(Carmelita, longPropAnimation), 0x0 };
+s32 g_carmelitaResolveLinks[6] = { 0x0, 0x2FA, offsetof(Carmelita, handPoint), 0x0, 0x2F7, offsetof(Carmelita, heightObject) };
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 
 // Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
