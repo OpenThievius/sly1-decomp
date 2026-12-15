@@ -14,7 +14,6 @@
 #include "mul_rotation.h"
 #include "game_clock.h"
 #include "list_iter.h"
-#include "fn_table.h"
 #include "placed_object.h"
 #include "object_event.h"
 #include "attack_kind.h"

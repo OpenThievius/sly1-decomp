@@ -18,7 +18,6 @@
 #include "functions/class_descriptors.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
-#include "fn_table.h"
 
 // What the nearest-time search (FindLocalMinimum) passes its measure: the curve and two points,
 // the ends of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime), or

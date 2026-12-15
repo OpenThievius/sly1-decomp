@@ -53,7 +53,6 @@
 // A quadratic evaluated at t and clamped to a range (UpdateChestHuntTuning).
 #include "clamped_quadratic.h"
 #include "math_constants.h"
-#include "fn_table.h"
 
 // What a trail segment's far end follows (Effect::mode).
 enum TrailAnchor {

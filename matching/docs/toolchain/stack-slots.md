@@ -336,7 +336,7 @@ retail's layout once its rules are applied:
   f32 hi = 1.0f;`): retail loads 1.0 before the first test and branches on both. And the
   position named before the weighted sum that reads it (`u128 pos = Q(act->worldPos);`), so its
   `lqc2` comes before the Scalar's slot store (the two-pass argument rule, func_00191570). A
-  method called through desc02() rather than a cast table, and an `if (any != 0)` written in
+  method called through descriptor() rather than a cast table, and an `if (any != 0)` written in
   retail's block order, finished it.
 
 ### A block's local slot taken by a Scalar's copy; a frame address named before a call (func_00158480)

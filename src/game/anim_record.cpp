@@ -40,7 +40,6 @@
 #include "color_quad.h"
 #include "gs_registers.h"
 #include "math_constants.h"
-#include "fn_table.h"
 
 // The image masks: bits of AnimRecord::maskC and of the image records' flags.
 #define IMAGE_MASK_RESIDENT 0x10000000      // always in GS memory, uploaded once per level
