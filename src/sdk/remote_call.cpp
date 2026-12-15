@@ -287,7 +287,7 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
         break;
     case REMOTE_CMD_CALL:
         client = (RemoteCallClient*)reply->client;
-        if (client->callback != 0) {
+        if (client->callback != NULL) {
             ((RemoteCallEndFn)client->callback)((void*)client->callbackArg);
             client = (RemoteCallClient*)reply->client;
         }
@@ -296,7 +296,7 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
         client = (RemoteCallClient*)reply->client;
         client->server = reply->sendBytes;
         client->callAddr = reply->recvAddr;
-        client->cancelBuffer = reply->recvBytes;
+        client->bindReplyWord = reply->recvBytes;
         break;
     }
     // Wake the waiting client and give its packet back.
@@ -364,7 +364,7 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
 // client in). Returns a RemoteCallResult.
 extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 {
-    self->command = 0;
+    self->bindStatus = 0;
     self->server = 0;
     RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
     if (packet == NULL) return REMOTE_CALL_NO_PACKET;

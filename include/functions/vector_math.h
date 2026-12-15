@@ -18,7 +18,7 @@ void ComputeUnitPerpendicular(Vec4* v, Vec4* out);
 f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis);
 void FindClosestLineParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* dist, Vec4* normal);
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* st, f32* dist, Vec4* dir);
-void GetVectorAngles(Vec3* v, f32* heading, f32* elevation);
+void GetVectorAngles(Vec4* v, f32* heading, f32* elevation);
 void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out);
 s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, Collider* body);
 s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Collider* body);

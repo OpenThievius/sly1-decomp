@@ -14,6 +14,7 @@ struct DeferredRequest;
 struct Mat3;
 struct MzRubyBoss;
 struct MzRubyDodgeCollider;
+struct MzRubyExpectedPress;
 struct MzRubyTimeline;
 struct ObjectNotice;
 struct PadRecord;
@@ -21,7 +22,6 @@ struct PlacedObject;
 struct Player;
 struct ScaledTransform;
 struct TimelineEntry;
-struct U64P;
 struct Vec4;
 
 void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self);
@@ -32,7 +32,7 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self);
 void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt);
 s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self);
-void AppendMzRubyExpectedPress(MzRubyDodgeCollider* list, const U64P* src);
+void AppendMzRubyExpectedPress(MzRubyDodgeCollider* list, const MzRubyExpectedPress* src);
 s32 ApplyHitToMzRubyDodgeCollider(void);
 void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* pos, Vec4* vel);
 void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* rot, Vec4* spin);

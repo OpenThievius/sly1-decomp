@@ -33,6 +33,7 @@
 #include "screen_to_gs.h"
 #include "light.h"
 #include "caption_speaker.h"
+#include "gs_color.h"
 #include "deferred_request.h"
 #include "scaled_transform.h"
 #include "rounded_lerp.h"
@@ -80,10 +81,10 @@ struct ArcPointStep {
 // The draw group of the arc's packets.
 #define ARC_DRAW_GROUP 2
 
-extern u8 g_arcGrayColor[8];
+extern Rgba4 g_arcGrayColor[2];
 extern f32 g_arcLightRange[2];
-extern Rgba4 g_binocucomBlueColor;
-extern Rgba4 g_binocucomDarkBlue;
+extern GsColor g_binocucomBlueColor;
+extern GsColor g_binocucomDarkBlue;
 extern Vec4 g_lightColor;
 extern f32 g_lightFirstAngle;
 extern f32 g_lightSecondLevel;
@@ -262,7 +263,7 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
         Rgba4 color;
         {
             Rgba4 from = *(Rgba4*)&point->colorB;
-            Rgba4 to = *(Rgba4*)g_arcGrayColor;
+            Rgba4 to = g_arcGrayColor[0];
             f32 amount = point->level;
             Rgba4 mixed;
             mixed.r = RoundedLerp::Of(from.r, to.r, amount);
@@ -327,7 +328,7 @@ void WriteArcPointVertices(PortraitArc* self, PacketWriter* buf)
 // the last.
 void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
 {
-    Rgba4 tickColor;
+    GsColor tickColor;
     f32 amount;
     switch (self->fade) {
     case ARC_FADE_DIMMED:
@@ -339,16 +340,16 @@ void WriteArcTickVertices(PortraitArc* self, PacketWriter* buf)
     }
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
     {
-        Rgba4 from = g_binocucomBlueColor;
-        Rgba4 to = g_binocucomDarkBlue;
-        Rgba4 mixed;
+        GsColor from = g_binocucomBlueColor;
+        GsColor to = g_binocucomDarkBlue;
+        GsColor mixed;
         mixed.r = RoundedLerp::Of(from.r, to.r, amount);
         mixed.g = RoundedLerp::Of(from.g, to.g, amount);
         mixed.b = RoundedLerp::Of(from.b, to.b, amount);
         mixed.a = RoundedLerp::Of(from.a, to.a, amount);
         tickColor = mixed;
     }
-    AddGifRgbaEntry(buf, *(u32*)&tickColor);
+    AddGifRgbaEntry(buf, tickColor.Word());
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
     f32 centerX = self->x + self->centerOffsetX;
     f32 centerY = self->y + ARC_RADIUS;
@@ -934,10 +935,10 @@ void ResetArc(PortraitArc* self)
 void ConstructGrayColor(s32 initialize, u32 priority)
 {
     if (priority == 0xFFFF && initialize) {
-        g_arcGrayColor[0] = ARC_GRAY_LEVEL;
-        g_arcGrayColor[1] = ARC_GRAY_LEVEL;
-        g_arcGrayColor[2] = ARC_GRAY_LEVEL;
-        g_arcGrayColor[3] = ARC_GRAY_LEVEL;
+        g_arcGrayColor[0].r = ARC_GRAY_LEVEL;
+        g_arcGrayColor[0].g = ARC_GRAY_LEVEL;
+        g_arcGrayColor[0].b = ARC_GRAY_LEVEL;
+        g_arcGrayColor[0].a = ARC_GRAY_LEVEL;
     }
 }
 
@@ -950,5 +951,5 @@ void ConstructGrayColorAtStartup(void)
     ConstructGrayColor(1, 0xFFFF);
 }
 
-u8 g_arcGrayColor[8] = { 0 };
+Rgba4 g_arcGrayColor[2] = { 0 };
 f32 g_arcLightRange[2] = { 500.0f, 2500.0f };

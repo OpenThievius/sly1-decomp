@@ -138,7 +138,7 @@ void* g_sortedLights[256] = {NULL};
 s32 g_lightGroupCount = 0;
 LightGroup g_lightGroups[16] = {};
 Vec4 g_defaultAimYawCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
-Vec4 g_defaultAimYawLimits = { -F32_MAX, F32_MAX, 0.0f, 0.0f };
+ValueRange g_defaultAimYawLimits = { -F32_MAX, F32_MAX };
 Vec4 g_defaultAimPitchCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ValueRange g_defaultAimPitchLimits = { -1.0f, 1.0f };
 const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
@@ -358,9 +358,9 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     self->targetId = -1;
     self->aimRange = 800.0f;
     self->yaw.curve = g_defaultAimYawCurve;
-    self->yaw.limitPair = *(U64P*)&g_defaultAimYawLimits;
+    self->yaw.limits = g_defaultAimYawLimits;
     self->pitch.curve = g_defaultAimPitchCurve;
-    self->pitch.limitPair = *(U64P*)&g_defaultAimPitchLimits;
+    self->pitch.limits = g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
 }
@@ -431,13 +431,14 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
     ComputeObjectFrameAtTime((PlacedObject*)(ResolveAimTarget(self)), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
     TransformPointBetweenFrames(NULL, (PlacedObject*)self->owner->parent, &pos, &pos);
-    *(u128*)&toTarget = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
-    s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(*(u128*)&toTarget));
+    u128 delta = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
+    Vu0::Set(toTarget, delta);
+    s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(delta));
     if (outside) {
         *rot = owner->initialRot;
         return;
     }
-    GetVectorAngles((Vec3*)&toTarget, &angles[0], &angles[1]);
+    GetVectorAngles(&toTarget, &angles[0], &angles[1]);
     angles[0] = self->yaw.Apply(angles[0]);
     angles[1] = self->pitch.Apply(angles[1]);
     BuildYawPitchMatrix(angles[0], angles[1], rot);

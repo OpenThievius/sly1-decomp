@@ -13,8 +13,8 @@
 #define CRC32_INITIAL 0xFFFFFFFF        // a running CRC's start
 #define CODE_START_ADDRESS 0x00100000   // where the executable is loaded: the checksummed code's base
 
-// One byte (the low 8 bits of byte) added to a reflected CRC-32 through a 256-entry table of u32,
-// read as bytes with the offsets scaled by hand (indexing the u32 table changes the code).
+// One byte (the low 8 bits of byte) added to a reflected CRC-32 through a 256-entry table of u32
+// whose entries are addressed by byte offset.
 static inline u32 Crc32AddByte(const u8* table, u32 crc, u32 byte)
 {
     return *(u32*)(table + (((crc ^ byte) & 0xFF) << 2)) ^ (crc >> 8);

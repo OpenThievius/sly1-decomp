@@ -206,14 +206,14 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
 {
     // Hold Sly and the collider on the anchor's frame.
     if (self->frameAnchor != NULL && g_player != NULL) {
-        Vec4U pos;
-        Mat3U mat;
-        GetObjectWorldPosition(self->frameAnchor, (Vec4*)&pos);
-        GetObjectWorldRotation(self->frameAnchor, (Mat3*)&mat);
-        g_player->desc02()->setPosition(g_player, (Vec4*)&pos);
-        g_player->desc02()->setRotation(g_player, (Mat3*)&mat);
-        self->desc02()->setPosition(self, (Vec4*)&pos);
-        self->desc02()->setRotation(self, (Mat3*)&mat);
+        Vec4 pos;
+        Mat3 mat;
+        GetObjectWorldPosition(self->frameAnchor, &pos);
+        GetObjectWorldRotation(self->frameAnchor, &mat);
+        g_player->desc02()->setPosition(g_player, &pos);
+        g_player->desc02()->setRotation(g_player, &mat);
+        self->desc02()->setPosition(self, &pos);
+        self->desc02()->setRotation(self, &mat);
     }
     // A face button pressed now: keep it when it is the next note and lands within the window.
     if (self->judging != 0) {
@@ -333,11 +333,11 @@ s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self)
 
 // Appends an eight-byte (time, direction) entry to the collider's list of beats that
 // JudgeMzRubyDodgeInput works through.
-void AppendMzRubyExpectedPress(MzRubyDodgeCollider* list, const U64P* src)
+void AppendMzRubyExpectedPress(MzRubyDodgeCollider* list, const MzRubyExpectedPress* src)
 {
     s32 index = list->entryCount;
     list->entryCount = index + 1;
-    U64P* dst = (U64P*)&list->entries[index];
+    MzRubyExpectedPress* dst = &list->entries[index];
     *dst = *src;
 }
 
@@ -531,7 +531,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
         f32 level = agent->rampNode->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, agent->rampNode->level, &params.rows[2].shape);
-        DrawAngleSortedRing((Vec4*)&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
+        DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
     }
 }
 
@@ -708,7 +708,7 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
     self->castTime = g_gameClock.time;
     expected.note = note;
     expected.beat = (f32)e->bar * MZ_RUBY_BEATS_PER_BAR + e->beat + (f32)self->responseDelayBeats;
-    AppendMzRubyExpectedPress(self->dodgeCollider, (const U64P*)&expected);
+    AppendMzRubyExpectedPress(self->dodgeCollider, &expected);
 }
 
 // Mz. Ruby's notification handler: her notifications. Her cast clip's throw event launches the note
@@ -916,7 +916,7 @@ void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 flag)
 void UpdateMzRubyBossState(MzRubyBoss* self)
 {
     Vec4 diff;
-    Mat3U rotation;
+    Mat3 rotation;
     s32 stage;
     SwitchedCollider* collider;
     f32 dirY;
@@ -941,9 +941,9 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         if (self->state <= AGENT_STATE_ATTACK) {
             if (self->state >= AGENT_STATE_FACE_TARGET) {
                 if (self->faceObject != NULL) {
-                    GetObjectWorldRotation((BaseObject*)self->faceObject, (Mat3*)&rotation);
-                    dirY = rotation.m[0][1];
-                    dirX = rotation.m[0][0];
+                    GetObjectWorldRotation(self->faceObject, &rotation);
+                    dirY = rotation.r[0].y;
+                    dirX = rotation.r[0].x;
                     break;
                 }
             }

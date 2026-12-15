@@ -2040,7 +2040,7 @@ void MoveTumblingEffect(Effect* self, f32 dt)
     Mat3 turn;
     TurnEffectAboutRow(self, *(Mat3*)self->rotation, &turn, spinRate * dt);
     f32 drag = self->drag;
-    self->dragBits = 0;
+    self->drag = 0.0f;
     Vec4 along;
     Vec4 across;
     SplitVectorAlongAxis(&self->velocity, self->rotation, &along, &across);
@@ -2128,8 +2128,8 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 {
     TransformPointBetweenFrames((PlacedObject*)src->target, NULL, &src->sourcePoint, &self->pos);
-    self->dragBits = 0;
-    self->spinDragBits = 0;
+    self->drag = 0.0f;
+    self->spinDrag = 0.0f;
     self->mode = src->placedMode;
     self->strikes = src->kindFlag;
 }
@@ -2390,7 +2390,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
 void UpdateDelayedEffect(Effect* self)
 {
     if (self->start <= g_gameClock.time) {
-        if (self->sourceBits != 0) {
+        if (self->source != NULL) {
             TakeDelayedEffectSourcePose(self);
         }
     }

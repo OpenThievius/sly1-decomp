@@ -219,8 +219,8 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
 }
 
 // The heading of a vector (atan2(y, x)) and its elevation above the xy plane, both wrapped to
-// -pi..pi, written to heading and elevation (each only when not null): VectorToAngles for a Vec3.
-void GetVectorAngles(Vec3* v, f32* heading, f32* elevation)
+// -pi..pi, written to heading and elevation (each only when not null).
+void GetVectorAngles(Vec4* v, f32* heading, f32* elevation)
 {
     if (heading)
         *heading = WrapAngle(ArctangentOfRatio(v->y, v->x));

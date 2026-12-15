@@ -21,24 +21,24 @@
 #include "functions/heap.h"
 #include "functions/text_format.h"
 
-// A 16-byte value moved with one load and one store (lq/sq).
+// A 16-byte value, copied as one unit.
 typedef u64 Quadword __attribute__((mode(TI)));
 
 extern u8 g_heapBaseRoundUp[];
-s32 g_heapBottom __attribute__((aligned(16)));
+u8* g_heapBottom __attribute__((aligned(16)));
 u8* g_permanentCursor;
 u8* g_frontResetMark;
 u8* g_frontCursor;
 u8* g_backCursor;
-s32 g_heapTop;
+u8* g_heapTop;
 RecursiveLock g_heapLock __attribute__((aligned(8)));
 s32 g_backMarkIndex;
 u8* g_backMarks[50] __attribute__((aligned(8)));
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-s32 g_heapStart = 0;
-s32 g_heapEnd;
+u8* g_heapStart = NULL;
+u8* g_heapEnd;
 
 // The top of the heap: the end of the EE's 32 MB of main memory.
 #define HEAP_TOP 0x2000000
@@ -62,12 +62,12 @@ void ClearKeyId(KeyId* keyId)
 // is emptied and the heap lock is initialized.
 void InitHeap(void)
 {
-    g_heapStart = (s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT;
-    g_heapEnd = HEAP_TOP;
+    g_heapStart = (u8*)((s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT);
+    g_heapEnd = (u8*)HEAP_TOP;
     // Every front cursor starts at the bottom and the back cursor at the top; g_heapBottom and
     // g_heapTop keep the two ends and nothing reads them.
-    g_heapBottom = (s32)(g_permanentCursor = g_frontResetMark = g_frontCursor = (u8*)g_heapStart);
-    g_backCursor = (u8*)(g_heapTop = g_heapEnd);
+    g_heapBottom = g_permanentCursor = g_frontResetMark = g_frontCursor = g_heapStart;
+    g_backCursor = g_heapTop = g_heapEnd;
     g_backMarkIndex = -1;
     InitRecursiveLock(&g_heapLock);
 }

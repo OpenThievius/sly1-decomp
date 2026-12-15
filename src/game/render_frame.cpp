@@ -98,7 +98,7 @@ extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern s32 g_frameReadySemaphore;
-extern s32 g_drawLightCaptures;
+extern LightCaptureRecord* g_drawLightCaptures;
 extern void* g_maskedImagesPacket;
 extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
@@ -144,7 +144,7 @@ static inline u32 PackColor(Quad16 color)
 // (FBRST's STC).
 s32 CaptureStaticLighting(s32 cause)
 {
-    LightCaptureRecord* record = (LightCaptureRecord*)g_drawLightCaptures;
+    LightCaptureRecord* record = g_drawLightCaptures;
     Vu1LitVertex* begin = record->begin;
     Vu1LitVertex* end = record->end;
     MeshRangeCache* output = record->out;
@@ -159,12 +159,12 @@ s32 CaptureStaticLighting(s32 cause)
     }
     s32 entryCount = end - begin;
     dst += 2;
-    Quad16* run = ((LightCaptureRecord*)g_drawLightCaptures)->run;
+    Quad16* run = g_drawLightCaptures->run;
     Quad16* runEnd = run + entryCount;
     for (Quad16* quad = run; quad < runEnd; quad++) {
         *dst++ = PackColor(*quad);
     }
-    g_drawLightCaptures += sizeof(LightCaptureRecord);
+    g_drawLightCaptures++;
     *(volatile u32*)VIF1_FBRST = VIF_FBRST_STC;
     SyncAndEnableInterrupts();
     return -1;
@@ -181,7 +181,7 @@ void InitRenderFrames(void)
         RenderFrame* frame = &g_renderFrames[i];
         frame->gsPacket = g_sharedBuffers.render.gsPackets[i];
         frame->vifPacket = g_sharedBuffers.render.vifPackets[i];
-        frame->lightCaptures = g_sharedBuffers.render.lightCaptures[i];
+        frame->lightCaptures = (LightCaptureRecord*)g_sharedBuffers.render.lightCaptures[i];
         SetListLinkOffset(&frame->releasedObjects, RELEASED_OBJECT_LINK);
         SetListLinkOffset(&frame->detachedRecords, DETACHED_RECORD_LINK);
         SetListLinkOffset(&frame->deferredReleases, DEFERRED_RELEASE_LINK);
@@ -229,7 +229,7 @@ void BeginRenderFrame(void)
     frame->hasMaskedImages = 0;
     UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
     UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
-    g_buildLightCaptures = (LightCaptureRecord*)g_buildFrame->lightCaptures;
+    g_buildLightCaptures = g_buildFrame->lightCaptures;
     BeginDmaTag((PacketWriter*)&g_gsPacketWriter);
     BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
 }
@@ -296,7 +296,7 @@ void SubmitRenderFrame(void)
 // images, starts their DMA chain.
 void ActivateRenderFrame(RenderFrame* self)
 {
-    g_drawLightCaptures = self->lightCapturesWord;
+    g_drawLightCaptures = self->lightCaptures;
     SwitchActiveImageMask(self->imageMask);
     if (self->hasMaskedImages != 0 && g_maskedImagesPacket != NULL) {
         // PATH3 intermittent, so the images flow between the VIF1's packets
@@ -547,7 +547,7 @@ GsWriterState g_gsPacketWriter = {NULL};
 VifWriterState g_vifPacketWriter = {NULL};
 s32 g_frameCount = 1;
 LightCaptureRecord* g_buildLightCaptures = NULL;
-s32 g_drawLightCaptures = 0;
+LightCaptureRecord* g_drawLightCaptures = NULL;
 RenderFrame* g_buildFrame = NULL;
 // What the frame being built releases; SubmitRenderFrame moves each list into the frame's own.
 ObjectList g_deferredReleaseListA = {};

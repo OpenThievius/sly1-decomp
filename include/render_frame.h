@@ -41,10 +41,7 @@ struct RenderFrame {
     u8* gsPacket;           // 0x04: the GS packet's buffer (GS_PACKET_BYTES), sent to the GIF after the VIF packet
     u32 vifPacketSize;      // 0x08: the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
     u8* vifPacket;          // 0x0C: the VIF packet's buffer (VIF_PACKET_BYTES), sent to VIF1 first
-    union {
-        u8* lightCaptures;      // 0x10: the frame's light capture records (LightCaptureRecord)
-        s32 lightCapturesWord;  // 0x10: the same, as ActivateRenderFrame hands it to g_drawLightCaptures
-    };
+    LightCaptureRecord* lightCaptures; // 0x10: the frame's light capture records
     u8 pad14[0x18 - 0x14];
     u32 uploadedFonts;      // 0x18: the mask bits of the fonts whose images the GS packet already
                             //       uploads (AddFontImagesToFrame); BeginRenderFrame clears it

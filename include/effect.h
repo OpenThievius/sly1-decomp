@@ -134,10 +134,7 @@ struct Effect {
     Vec4 pos;                 // 0x80: the effect's current point
     Vec4 prevPos;             // 0x90: the point it was at last frame
     Vec4 velocity;            // 0xA0
-    union {
-        f32 drag;           // 0xB0: its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block BuildVelocityStepMatrix reads (MoveEffect)
-        s32 dragBits;       // 0xB0
-    };
+    f32 drag;               // 0xB0: its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block BuildVelocityStepMatrix reads (MoveEffect)
     u8 padB4[0xC0 - 0xB4];  // 0xB4
     Vec4 acceleration;      // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 2, 6, 14 and 26, half of it for 7, -0.2 of it for 3
     f32 swirlRate;          // 0xD0: with drag and acceleration, the VelocityStep BuildVelocityStepMatrix reads
@@ -148,10 +145,7 @@ struct Effect {
     BaseObject* swirlFrame; // 0xF4
     u8 padF8[0x100 - 0xF8]; // 0xF8
     Vec4 spin;             // 0x100: a spin the effect turns by (MoveEffect)
-    union {
-        s32 spinDragBits;   // 0x110
-        f32 spinDrag;       // 0x110: its drag, per second (MoveEffect)
-    };
+    f32 spinDrag;           // 0x110: its spin's drag, per second (MoveEffect)
     Oscillator* oscillator;     // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
     ObjectCallback* hooks;      // 0x118: run at its end with OBJECT_NOTIFY_EFFECT_ENDED (ReleaseEffect): the listeners
                                 //        (AddEffectListener) and callbacks (AddEffectCallback)
@@ -185,10 +179,7 @@ struct Effect {
         s32 (*points)(void* src, s32 max, void* out); // 0x130: kind 18's points, from source (DrawPhasedEffect)
         f32 turnAngle;      // 0x130: kind 26: the angle it turns by over its life, about turnAxis (TakeDelayedEffectSourcePose)
     };
-    union {
-        BaseObject* source; // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
-        s32 sourceBits;     // 0x134
-    };
+    BaseObject* source;     // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
     u8 pad138[0x140 - 0x138];   // 0x138
 };
 
