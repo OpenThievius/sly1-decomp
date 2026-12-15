@@ -192,8 +192,9 @@ readable names through `matching/config/names/`, PAL's through `matching/layout/
 and compares it with what retail holds at the same place. Every other word of a function or of
 the data is compared as it is, and a word that holds the address of one of retail's functions as
 a plain number is reported: the build moves what it names. Functions of our own writing
-(`src/asm/`) have no retail place; `--own` lists what they use. It prints `0 problems` for both
-versions. It found why the first PAL build did not boot: PAL's table of the third kernel patch's
+(`src/asm/`) have no retail place; `--own` lists what they use. Every other function must be
+retail's code, whatever its size (AGENTS.md, "Rules"): one that is not is a problem unless
+`matching/config/other_code.tsv` gives the reason. It prints `0 problems` for both versions. It found why the first PAL build did not boot: PAL's table of the third kernel patch's
 handlers held retail's addresses as numbers (`0x1FBC30`, `0x1FC000`), as US's once did, so the
 kernel's word copy ran in the middle of another function. PAL now builds the shared table, which
 takes both addresses from the functions.

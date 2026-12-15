@@ -113,6 +113,15 @@ done: `master` is the authority.
 
 ## Rules
 
+- **The game's build compiles to retail's code.** `make` and `make VERSION=eu` must give, for
+  every function of `src/` outside `src/asm/` and the VU section (`src/vu/`), retail's code word
+  for word at the build's own addresses, as the matching build does. A function may differ only
+  for an explicit reason, written in `matching/config/other_code.tsv` (the function, its file and
+  why, such as a flag the game's build needs that retail's compile did not use). Run
+  `python3 matching/tools/address_check.py` (and `--version eu`) after any change to `src/` or to
+  the build: it fails on a function that differs with no such row (docs/BUILDING.md, "Where the
+  code differs from retail's"). The files of `src/asm/` and `src/vu/` are our own code and are
+  not held to retail's.
 - **Everything is our own derivation.** Everything here is derived from the retail executable of
   your own disc and from public hardware documentation; nothing is taken from anyone else's work:
   no code, symbol maps, splits, names or notes from other decompilations or ports of this game,

@@ -117,9 +117,13 @@ Each replacement was checked against retail's function, for its results and for 
 ## Where the code differs from retail's
 
 Apart from `src/asm/` and the VU section, the game's build compiles the same source as the
-matching build, so its functions are retail's code at other addresses;
-`matching/tools/address_check.py` compares each with retail's, relocations aside, and reports
-any whose words differ.
+matching build, so its functions must be retail's code at other addresses (AGENTS.md, "Rules").
+`matching/tools/address_check.py` compares each with retail's, relocations aside, whatever its
+size, and fails on any whose words differ unless `matching/config/other_code.tsv` gives the
+reason. One does now, in both versions: the static initializer of `src/game/movie_player.cpp`.
+The game's build compiles that file with `-fconserve-space`, so that its 2.6 MB of zeroed buffers
+stay out of the executable's data, and with that flag GCC 2.95 guards the construction of
+`g_moviePlayer` with a sentry that retail, compiled without the flag, does not have.
 
 The compiler's choice between two equally good registers can depend on how a name is spelled.
 The matching build spells every global and function by its address name
@@ -128,9 +132,9 @@ name can give a function other registers than retail's while the matching build 
 Three did: `DrawBinocucomRim`, `SetupHideoutChoices` and `UnloadLevelMusic`, each with two
 callee-saved registers traded (`s2` and `s3`, `s7` and `s8`, `s0` and `s1`), because of one
 global each. Those globals are named `g_binocucomBlueColor`, `g_hideoutCaptionText` and
-`g_levelMusicPlayState`, spellings that give retail's registers in US and PAL alike, so no
-function differs now. Renaming one of them can bring a swap back; `address_check.py` reports it
-as "compiled to other code than retail's".
+`g_levelMusicPlayState`, spellings that give retail's registers in US and PAL alike. Renaming one
+of them can bring a swap back; `address_check.py` reports it as "compiled to other code than
+retail's".
 
 ## Checking that it runs
 
