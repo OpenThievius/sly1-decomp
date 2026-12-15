@@ -39,16 +39,13 @@
 #include "functions/screen_element_set.h"
 #include "functions/world.h"
 #include "shared_buffers.h"
+#include "vu_programs.h"
 
 s32 g_projectionConstantsUploaded;
 s32 g_colorCleared;
 s32 g_depthCleared;
 u32 g_cameraUploadedThisFrame;
 SharedBuffers g_sharedBuffers;
-extern u8 g_groupMicroprogram[];
-extern u8 g_groupMicroprogramEnd[];
-extern u8 g_alternateMicroprogram[];
-extern u8 g_alternateMicroprogramEnd[];
 
 // The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
 // them too.

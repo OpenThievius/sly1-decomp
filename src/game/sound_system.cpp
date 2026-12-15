@@ -75,6 +75,7 @@
 #include "sound_entry.h"
 #include "sound_volume_channel.h"
 #include "math_constants.h"
+#include "kernel_calls.h"
 
 // The states of the level music (LoadLevelMusic, StartLevelMusic).
 enum LevelMusicState {
@@ -121,9 +122,6 @@ s32 g_musicParams[0x60 / sizeof(s32)];
 
 // The data of other files.
 extern SoundEntry g_soundEntries[];
-
-// The math library, the kernel and the disc library.
-extern "C" void SyncDataCache(s32 a);
 
 // This file's functions, named before their definitions.
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,

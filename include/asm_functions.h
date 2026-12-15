@@ -6,6 +6,7 @@
 #define ASM_FUNCTIONS_H
 
 #include "common.h"
+#include "kernel_calls.h"
 
 typedef unsigned int u128 __attribute__((mode(TI)));
 
@@ -18,8 +19,5 @@ struct RangeRecord;
 struct FaceTreeNode;
 struct Vec4;
 struct Jetpack;
-
-// The library's memory, string and thread functions.
-extern "C" void RunThread(s32 thread, void* arg);
 
 #endif

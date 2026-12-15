@@ -21,6 +21,7 @@
 #include "functions/dma.h"
 #include "functions/graph.h"
 #include "screen_to_gs.h"
+#include "kernel_calls.h"
 
 // The size of a screen-clear packet (FillScreenColor), in quadwords.
 #define SCREEN_CLEAR_PACKET_QWORDS 0x2C
@@ -48,11 +49,6 @@
 u8 g_blackClearPacket[0x2C0] __attribute__((aligned(16)));
 u8 g_frameClearPacket[0x2C0] __attribute__((aligned(16)));
 u8 g_depthClearPacket[0x2C0] __attribute__((aligned(16)));
-
-extern "C" void SyncDataCache(s32 mode);
-extern "C" void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 
 // The file's globals: the word HandleVblankStart reads, then the display's double buffer
 // (gs_double_buffer.h), which FillDisplayDoubleBuffer fills, then the frame counter and modes.

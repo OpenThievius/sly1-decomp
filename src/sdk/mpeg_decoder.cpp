@@ -15,10 +15,7 @@
 #include "functions/text_format.h"
 #include "functions/memory_set.h"
 #include "functions/mpeg_decoder.h"
-
-// Other files' functions.
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
+#include "kernel_calls.h"
 
 // The EE's scratchpad: the decoder's macroblock work buffers live in it.
 #define MPEG_SCRATCHPAD 0x70000000

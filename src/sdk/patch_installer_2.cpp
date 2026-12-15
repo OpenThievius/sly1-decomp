@@ -9,6 +9,7 @@
 // Its data is the code and the table.
 #include "common.h"
 #include "syscall_patch_slot.h"
+#include "kernel_calls.h"
 
 // The system configuration as ReadSystemConfig and WriteSystemConfig read and write it here: its
 // first word. PAL's src/eu/only/sdk/system_configuration.c gives the record four words
@@ -16,11 +17,8 @@
 // record does not give.
 struct ConfigWord { u32 value; };
 
-extern "C" void ReadSystemConfig(ConfigWord* word);
-extern "C" void WriteSystemConfig(ConfigWord* word);
 extern "C" void SetSystemCallHandlerSecondPatch(s32 number, s32 handler);
 extern "C" void CopyKernelWordsSyscallSecondPatch(s32 dst, void* src, s32 bytes);
-extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 FindPatchedHandlerSecondPatch(s32 key);
 
 // Copies bytes / 4 words from src to dst and returns 0; the second patch installer installs it as

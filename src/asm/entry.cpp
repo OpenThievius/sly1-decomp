@@ -36,6 +36,8 @@
 #include "functions/iop_reset.h"
 #include "functions/main_loop.h"
 #include "functions/entry.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 #define STRINGIFY_(x) #x
 #define STRINGIFY(x) STRINGIFY_(x)
@@ -48,8 +50,6 @@ extern "C" u8 _stack[];
 extern "C" u8 _stack_size[];
 extern "C" u8 _end[];
 
-extern u8 g_globalPointer[];
-
 // The block the kernel writes the program's arguments into when it makes the main thread: their
 // count, then the words RunMainLoop takes (an address of them, as RunMainLoop declares it), with
 // room for the 0x148 bytes the kernel may write.
@@ -60,9 +60,6 @@ struct ProgramArguments {
 extern "C" {
 ProgramArguments g_programArguments;
 }
-
-extern "C" s32 EnableInterrupts(void);
-extern "C" void SyncDataCache(s32 mode);
 
 // System call 0x3C: makes the calling program's main thread with the global pointer, the stack
 // (base and size) and the argument block given, returning to `end` when its code returns, and

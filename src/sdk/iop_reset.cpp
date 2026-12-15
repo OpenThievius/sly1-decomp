@@ -20,6 +20,7 @@
 #include "functions/remote_call.h"
 #include "functions/request_thread.h"
 #include "functions/iop_reset.h"
+#include "kernel_calls.h"
 
 // The registers this file shares with the IOP, their status bits, the reset command and the
 // transfer's flags, named for what this file does with them.
@@ -72,14 +73,6 @@ struct SyscallEntry {
     s32* (*handler)(s32 value);
     u8 reserved[4];
 };
-
-extern "C" void StopIopDma(char* text, void* option);
-extern "C" s32 ReadIopRegister(u32 reg);
-extern "C" u32 WriteIopRegister(u32 reg, u32 value);
-extern "C" s32 StartIopDma(IopDmaTransfer* span, s32 n);
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
-extern "C" s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
 
 SyscallEntry g_kernelWordSearchCall = { KERNEL_WORD_SEARCH_SYSCALL, FindKernelWord };
 s32 g_librarySemaphore0;

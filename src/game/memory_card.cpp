@@ -260,21 +260,17 @@ struct CardFileName {
 
 // The running job's thread id (NO_THREAD when none).
 u8 g_backgroundJobStack[0x4000] __attribute__((aligned(16)));
-extern u8 g_globalPointer[];
 u8 g_cardDirectoryBuffer[0x480] __attribute__((aligned(64)));
 char g_cardDirectoryPath[0x50] __attribute__((aligned(64)));
 
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
-extern "C" s32 EndOwnThread();
-extern "C" s32 MakeThread(ThreadParams* param);
-extern "C" void SetThreadPriority(s32 thread, s32 priority);
 #include "functions/pause_menu.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "functions/memory_card.h"
 #include "functions/memory_set.h"
 #include "functions/screen_element_set.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 MemoryCard g_memoryCard = {};
 BackgroundJob g_backgroundJob = {0};

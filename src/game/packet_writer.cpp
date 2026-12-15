@@ -10,9 +10,7 @@
 #include "functions/dma.h"
 #include "functions/graph.h"
 #include "functions/packet_writer.h"
-
-// Other files' functions.
-extern "C" void SyncDataCache(s32 unused);
+#include "kernel_calls.h"
 
 // Resets the DMA controller and GS paths and keeps the channel records of VIF0, VIF1, GIF, from-SPR
 // and to-SPR (channels 0, 1, 2, 8 and 9).
