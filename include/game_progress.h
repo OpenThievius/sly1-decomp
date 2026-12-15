@@ -151,14 +151,8 @@ struct GameProgress {
     s32 lives;              // 0x19E0: 5 at the start, at most 99; LoseLife's game over is a count below 0
     s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
-    union {
-        s32 optionFlags;    // 0x19EC: SetHideoutChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled
-        u32 optionBits;     // 0x19EC: the same, read unsigned (the options page's toggles, ActivatePauseMenuSelection)
-    };
-    union {
-        s32 vaultRewards;   // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses
-        u32 vaultRewardBits; // 0x19F0: the same, read unsigned
-    };
+    u32 optionFlags;        // 0x19EC: GameOption bits: SetHideoutChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled, the options page's toggles, ActivatePauseMenuSelection
+    s32 vaultRewards;       // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses
     u32 unlockedMovies;     // 0x19F4: MOVIE_BIT of each movie the hideout's movie selector may play (movie.h): set when a movie is queued, by an episode's first entry, a boss and a goal
     s32 watchedMovies;      // 0x19F8: MOVIE_BIT of each movie played to the end, which may then be skipped (PlayMovie)
     s32 lastPowerUp;        // 0x19FC: the power-up whose label was shown last (SelectPowerUp), selected again when the player is activated (SetPlayerTracked); -1 for none

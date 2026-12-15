@@ -23,7 +23,6 @@ struct TextReader {
 
     union {
         s32 text;           // 0x00: the string the reader was built on, RewindTextReader
-        u32 u00;            // 0x00
         char* start;        // 0x00: the text's start, as WrapTextLines backs up to it
     };
     char* cur;              // 0x04: ReadTextChar

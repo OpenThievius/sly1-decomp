@@ -115,8 +115,6 @@ void StartHackingAvatar(HackingAvatar* self)
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
-    // Two floats (drivenObject's arcBoxU and arcBoxV) copied as one unaligned doubleword, and the
-    // captions' targets stored unaligned.
     *(U64P*)&self->drivenBaseX = *(U64P*)&self->drivenObject->arcBoxU;
     CounterCaption* collectedCaption = &g_hackingCodeCaption;
     ((PtrP*)&collectedCaption->target)->v = &self->collectedCount;
@@ -137,8 +135,8 @@ void StartHackingAvatar(HackingAvatar* self)
 // lasts) and drives the linked object by the stick.
 void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
 {
-    f32 aimTurn[12];
-    f32 aimRotation[12];
+    Mat3 aimTurn;
+    Mat3 aimRotation;
     u32 tint[4];
     u32 alertTint[4];
     UpdateSwitchedCollider(self, dt);
@@ -191,9 +189,9 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     }
     // Turn the aim object toward the aim heading.
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - heading, (Mat3*)aimTurn);
-    ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)aimTurn, (RampProfile*)g_hackingAvatarAimRamp, dt, (Mat3*)aimRotation, NULL);
-    self->aimObject->desc02()->setRotation(self->aimObject, (Mat3*)aimRotation);
+    BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
+    ApproachRotationWithRamp(&self->aimObject->rot, &aimTurn, (RampProfile*)g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
+    self->aimObject->desc02()->setRotation(self->aimObject, &aimRotation);
     // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
     // state goes on (held at full in the saved state).
     tint[0] = HACKING_AVATAR_TINT_NORMAL;

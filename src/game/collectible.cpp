@@ -721,7 +721,7 @@ void CollectAllClueBottles(void)
 // Pages") gives VAULT_REWARD_ALL.
 void SetVaultRewards(u32 value)
 {
-    g_saveData->vaultRewardBits = value;
+    g_saveData->vaultRewards = value;
 }
 
 // Whether a vault with this reward must stay locked: it would be the last of all the vaults

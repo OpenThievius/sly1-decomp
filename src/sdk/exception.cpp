@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's exception handling: terminate and unexpected and their setters, the routines
-// the compiler's throw, catch and exception specifications call (the current exception, its
+// throw expressions, catch clauses and exception specifications call (the current exception, its
 // allocation, push and pop, the handler entry, the specification check), the throws of bad_cast
-// and bad_typeid, uncaught_exception and exception::what; the compiler writes out (`#pragma
-// implementation`) the inline members of include/exception.h, the vtables of exception and
+// and bad_typeid, uncaught_exception and exception::what; and (`#pragma implementation`) the out-of-line
+// copies of the inline members of include/exception.h, the vtables of exception and
 // bad_exception and their type information. C++, built by the Linux cc1plus of 2.9-ee-991111
 // (config/cflags.tsv, docs/TOOLCHAIN.md).
 #include "common.h"
@@ -119,7 +119,7 @@ void* GetActiveExceptionRecord(ExceptionLookupArg* self)
 }
 
 // Marks the active exception record as caught, counts the handler in its 64-bit count and returns
-// it; the compiler calls it on entering a catch.
+// it; every catch clause calls it on entry.
 ThrownException* BeginCatchHandler(void)
 {
     ThrownException* record = GetActiveExceptionSlot()->active;
@@ -165,7 +165,7 @@ void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerS
 
 // Allocates an exception record holding the thrown object, its type and its destructor, sets
 // MatchPendingThrowType as its callback and links it at the head of the active chain; the
-// compiler's throw calls it.
+// every throw expression calls it.
 void PushThrownException(void* object, const type_info* type, void* destructor)
 {
     ThrownException* record = (ThrownException*)AllocateRuntimeBlockOrTerminate(sizeof(ThrownException));
@@ -215,7 +215,7 @@ void PopThrownException(ThrownException* self)
 }
 
 // Clears the caught flag of the active exception record; terminates when none is active; the
-// compiler calls it on leaving a handler without catching.
+// a handler calls it when it is left without catching.
 void AbandonCatchHandler(void)
 {
     ThrownException* record = GetActiveExceptionSlot()->active;

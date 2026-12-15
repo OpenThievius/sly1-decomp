@@ -89,14 +89,14 @@ extern Font* g_defaultFont;
 extern Font* g_fonts[5];
 
 // The animators' method tables.
-extern const Fn_Table g_frameRunAnimatorMethods[];
-extern const Fn_Table g_framePingPongAnimatorMethods[];
-extern const Fn_Table g_randomJumpAnimatorMethods[];
-extern const Fn_Table g_angleFrameAnimatorMethods[];
-extern u8 g_crossfadeAnimatorMethods[];
-extern const Fn_Table g_scrollAnimatorMethods[];
-extern const Fn_Table g_circleAnimatorMethods[];
-extern const Fn_Table g_triangleAnimatorMethods[];
+extern const CursorAnimatorMethods g_frameRunAnimatorMethods;
+extern const CursorAnimatorMethods g_framePingPongAnimatorMethods;
+extern const CursorAnimatorMethods g_randomJumpAnimatorMethods;
+extern const CursorAnimatorMethods g_angleFrameAnimatorMethods;
+extern const CursorAnimatorMethods g_crossfadeAnimatorMethods;
+extern const CursorAnimatorMethods g_scrollAnimatorMethods;
+extern const CursorAnimatorMethods g_circleAnimatorMethods;
+extern const CursorAnimatorMethods g_triangleAnimatorMethods;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -953,17 +953,17 @@ s32 GetAnimatorSize(s32 type)
 }
 
 // The method table of an animator type, null for an unknown type.
-void* GetAnimatorMethods(s32 type)
+const CursorAnimatorMethods* GetAnimatorMethods(s32 type)
 {
     switch (type) {
-    case ANIMATOR_FRAME_RUN: return (void*)g_frameRunAnimatorMethods;
-    case ANIMATOR_FRAME_PING_PONG: return (void*)g_framePingPongAnimatorMethods;
-    case ANIMATOR_RANDOM_JUMP: return (void*)g_randomJumpAnimatorMethods;
-    case ANIMATOR_ANGLE_FRAME: return (void*)g_angleFrameAnimatorMethods;
-    case ANIMATOR_CROSSFADE: return g_crossfadeAnimatorMethods;
-    case ANIMATOR_SCROLL: return (void*)g_scrollAnimatorMethods;
-    case ANIMATOR_CIRCLE: return (void*)g_circleAnimatorMethods;
-    case ANIMATOR_TRIANGLE: return (void*)g_triangleAnimatorMethods;
+    case ANIMATOR_FRAME_RUN: return &g_frameRunAnimatorMethods;
+    case ANIMATOR_FRAME_PING_PONG: return &g_framePingPongAnimatorMethods;
+    case ANIMATOR_RANDOM_JUMP: return &g_randomJumpAnimatorMethods;
+    case ANIMATOR_ANGLE_FRAME: return &g_angleFrameAnimatorMethods;
+    case ANIMATOR_CROSSFADE: return &g_crossfadeAnimatorMethods;
+    case ANIMATOR_SCROLL: return &g_scrollAnimatorMethods;
+    case ANIMATOR_CIRCLE: return &g_circleAnimatorMethods;
+    case ANIMATOR_TRIANGLE: return &g_triangleAnimatorMethods;
     }
     return NULL;
 }
@@ -977,9 +977,9 @@ CursorAnimator* ReadAnimator(void* stream)
     CursorAnimator* result = NULL;
     if (type != ANIMATOR_NONE) {
         CursorAnimator* animator = (CursorAnimator*)AllocateZeroedFrontMemory(GetAnimatorSize(type));
-        void* methods = GetAnimatorMethods(type);
+        const CursorAnimatorMethods* methods = GetAnimatorMethods(type);
         animator->type = type;
-        animator->methods = (const CursorAnimatorMethods*)methods;
+        animator->methods = methods;
         AnimatorParams params;
         ReadBufferedStreamBytes((BufferedStream*)stream, ANIMATOR_PARAMS_STREAM_SIZE, &params);
         animator->methods->load(animator, &params);

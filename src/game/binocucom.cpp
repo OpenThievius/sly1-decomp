@@ -93,10 +93,10 @@ struct NotchedEdge {
     f32 notchTipValue;      // the value at its tip: the parabola's at the middle plus the notch's depth
 };
 
-// A RampProfile's (ramp_profile.h) first three words, its two speeds read as one doubleword: the
-// aim's two ramps (g_binocucomAimActiveRamp, g_binocucomAimIdleRamp), which HandleBinocucomPad
-// copies to its frame as 12 bytes.
-struct AimRamp { u64 speeds __attribute__((packed)); u32 rampTime; };
+// The first three fields of a RampProfile (ramp_profile.h): the aim's two ramps
+// (g_binocucomAimActiveRamp, g_binocucomAimIdleRamp), which HandleBinocucomPad copies and hands
+// to the rotation ramp.
+struct AimRamp { f32 maxSpeed; f32 endSpeed; f32 rampTime; };
 
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
 // and its position.
@@ -1036,7 +1036,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
                 GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
-                AddGifRgbaEntry(gs, *(u32*)&color);
+                AddGifRgbaEntry(gs, color.Word());
                 // Right of the center, then its mirror to the left.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
                 AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 2.0f), ScreenToGs::Y(y + scale * 10.0f), 0, 0);
@@ -1055,7 +1055,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
                 GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
-                AddGifRgbaEntry(gs, *(u32*)&color);
+                AddGifRgbaEntry(gs, color.Word());
                 // Below the center, then its mirror above.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
                 AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 10.0f), ScreenToGs::Y(y + scale * 2.0f), 0, 0);
@@ -1801,7 +1801,7 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         AimRamp idleRamp = g_binocucomAimIdleRamp;
         f32 sideways = ClampHelper::Of(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
         f32 vertical = ClampHelper::Of(pad->stickY, -1.0f, 1.0f);
-        if (g_saveData->optionBits & GAME_OPTION_INVERT_LOOK) {
+        if (g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) {
             vertical = -vertical;
         }
         // Ease the aim toward the point the push asks for, faster while a stick is pushed.
@@ -1826,10 +1826,10 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
     }
     UpdateBinocucomMarkers(self, pad);
 }
-// The aim's ramps (RampProfile's first three words: its top speed, its speed at the target and the
+// The aim's ramps (its top speed, its speed at the target and the
 // seconds between): 80, 50 and 0.5 while a stick is pushed, 250, 200 and 0.1 once released.
-extern const AimRamp g_binocucomAimActiveRamp = { 0x4248000042A00000ULL, 0x3F000000 };
-extern const AimRamp g_binocucomAimIdleRamp = { 0x43480000437A0000ULL, 0x3DCCCCCD };
+extern const AimRamp g_binocucomAimActiveRamp = { 80.0f, 50.0f, 0.5f };
+extern const AimRamp g_binocucomAimIdleRamp = { 250.0f, 200.0f, 0.1f };
 
 enum {
     MAX_BINOCUCOM_LABELS = 0x100,

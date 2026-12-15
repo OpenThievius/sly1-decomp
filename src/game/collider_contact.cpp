@@ -400,18 +400,18 @@ void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit
     // the others are flipped so their inside end comes first and grouped by that end's vertex
     for (i = 0; i < count; i++) {
         hit = &base[i];
-        if (hit->entryWord) {
-            if (hit->exitWord) {
+        if (hit->entryFace) {
+            if (hit->exitFace) {
                 hit->next = *head;
                 *head = hit;
                 continue;
             }
-        } else if (!hit->exitWord) {
+        } else if (!hit->exitFace) {
             hit->next = unmatched;
             unmatched = hit;
             continue;
         }
-        if (!hit->exitWord) {
+        if (!hit->exitFace) {
             Vec4 swap;
             swap = hit->firstPoint;
             hit->firstPoint = hit->secondPoint;
@@ -419,12 +419,12 @@ void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit
             swap = hit->firstAxis;
             hit->firstAxis = hit->secondAxis;
             hit->secondAxis = swap;
-            s32 entryWord = hit->entryWord;
-            s32 exitWord = hit->exitWord;
+            MeshFace* entryFace = hit->entryFace;
+            MeshFace* exitFace = hit->exitFace;
             f32 entryTime = hit->entryTime;
             f32 exitTime = hit->exitTime;
-            hit->entryWord = exitWord;
-            hit->exitWord = entryWord;
+            hit->entryFace = exitFace;
+            hit->exitFace = entryFace;
             hit->entryTime = exitTime;
             hit->exitTime = entryTime;
             hit->keyEnd = 1;

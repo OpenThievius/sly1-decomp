@@ -10,10 +10,7 @@
 #include "common.h"
 
 struct OutputBuffer {
-    union {
-        u8* target;         // 0x00: AppendToOutputBuffer (memory written to directly when set)
-        s32 targetWord;     // 0x00: FlushOutputBuffer tests it
-    };
+    u8* target;             // 0x00: AppendToOutputBuffer (memory written to directly when set)
     s32 capacity;           // 0x04: AppendToOutputBuffer (limit of target)
     s32 used;               // 0x08: AppendToOutputBuffer (bytes written into target)
     s32 handle;             // 0x0C: FlushOutputBuffer (negative: no output)

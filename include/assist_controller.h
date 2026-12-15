@@ -47,7 +47,7 @@ struct AssistTuning {
     f32 lifeMeterStepLowLives; // 0x50
     s32 lifeIntervalCount;  // 0x54: the entries of lifeIntervals
     ThresholdRange* lifeIntervals; // 0x58: the drops between two extra lives, by the meter (g_extraLifeIntervals)
-    s32 f5C;                // 0x5C
+    u8 pad5C[0x60 - 0x5C];
 };
 
 typedef char check_AssistTuning[sizeof(AssistTuning) == 0x60 ? 1 : -1];

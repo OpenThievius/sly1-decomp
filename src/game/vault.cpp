@@ -161,10 +161,10 @@ void StartVault(Vault* self)
         if ((self->reward & VAULT_REWARD_ALL_MASK) == 0) {
             // The first page Sly lacks, Dive upward.
             self->reward = VAULT_REWARD_DIVE;
-            if (g_saveData->vaultRewardBits & VAULT_REWARD_DIVE) {
+            if (g_saveData->vaultRewards & VAULT_REWARD_DIVE) {
                 do {
                     self->reward = self->reward << 1;
-                } while ((self->reward & VAULT_REWARD_ALL_MASK) && (g_saveData->vaultRewardBits & self->reward));
+                } while ((self->reward & VAULT_REWARD_ALL_MASK) && (g_saveData->vaultRewards & self->reward));
             }
             self->reward &= VAULT_REWARD_ALL;
         }
@@ -416,7 +416,7 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
             reaction = VAULT_REACTION_NONE;
             if (found == total) {
                 reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
-            } else if ((g_saveData->vaultRewardBits & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {
+            } else if ((g_saveData->vaultRewards & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {
                 // The progress lines play only until Sly has any episode's blueprints.
                 if (found == total - 1) {
                     reaction = VAULT_REACTION_ONE_LEFT;

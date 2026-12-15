@@ -18,7 +18,7 @@
 OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle)
 {
     self->handle = handle;
-    self->targetWord = 0;
+    self->target = NULL;
     self->capacity = 0;
     self->used = 0;
     self->count = 0;
@@ -94,7 +94,7 @@ void FlushOutputBuffer(OutputBuffer* self)
     if (self->pending == 0) {
         return;
     }
-    if (self->targetWord != 0) {
+    if (self->target != NULL) {
         return;
     }
     // With no file, print in pieces of at most 0x80 bytes, each made a string.
