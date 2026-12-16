@@ -588,7 +588,6 @@ void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
 void SetWarpPageMode(WarpPage* self, u32 next)
 {
     s32 i;
-    Animation* pageAnimation;
     s32 current = self->mode;
     if (current == (s32)next) {
         return;
@@ -693,11 +692,13 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             }
         }
         self->lastCursor = self->cursor;
-        pageAnimation = self->openAnimation;
+        Animation* pageAnimation = self->openAnimation;
         if (pageAnimation != NULL) {
-            goto playPageAnimation;
+            ReplaceAnimationPlayer(pageAnimation, self, 0, &self->closePlayer, 0.0f, 1.0f);
+        } else {
+            next = WARP_PAGE_CLOSED;
         }
-        goto closeInstead;
+        break;
     }
     // CLOSING: hide the caption (with the close sound when leaving by the menu), announce the
     // level a warp reached and play the close animation.
@@ -709,14 +710,13 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             }
         }
         AnnouncePendingWarpEntry(self);
-        pageAnimation = self->closeAnimation;
-        if (pageAnimation == NULL) {
-            goto closeInstead;
+        Animation* pageAnimation = self->closeAnimation;
+        if (pageAnimation != NULL) {
+            ReplaceAnimationPlayer(pageAnimation, self, 0, &self->closePlayer, 0.0f, 1.0f);
+        } else {
+            next = WARP_PAGE_CLOSED;
         }
-    playPageAnimation:
-        ReplaceAnimationPlayer(pageAnimation, self, 0, &self->closePlayer, 0.0f, 1.0f);
-        self->mode = next;
-        goto stampTime;
+        break;
     }
     // BROWSING: grow the rings of every entry but the selected one, where the marker stands.
     case WARP_PAGE_BROWSING:
@@ -725,8 +725,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                 self->entries[n].ringScaleTarget = 1.0f;
             }
         }
-        self->mode = next;
-        goto stampTime;
+        break;
     case WARP_PAGE_WARPING:
         self->lastCursor = -1;
         break;
@@ -752,14 +751,8 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     default:
         break;
     }
-setMode:
     self->mode = next;
-stampTime:
     self->modeTime = g_gameClock.elapsed;
-    return;
-closeInstead:
-    next = WARP_PAGE_CLOSED;
-    goto setMode;
 }
 
 // Moves the warp page's cursor: while CLOSED or CLOSING it stores the cursor and the open kind and

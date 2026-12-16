@@ -294,20 +294,15 @@ void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx
 {
     // Walk the links until one points at a matching node, then unlink and release that node.
     ObjectCallback* node;
-    goto test;
-advance:
-    link = &(*link)->next;
-test:
-    node = *link;
-    if (node == NULL) {
-        return;
+    while ((node = *link) != NULL) {
+        if ((void*)node->fn == fn && node->ctx == ctx) {
+            *link = node->next;
+            node->next = NULL;
+            ReleaseCallRecords(world, (QueuedCall*)node);
+            break;
+        }
+        link = &(*link)->next;
     }
-    if ((void*)node->fn != fn || node->ctx != ctx) {
-        goto advance;
-    }
-    *link = node->next;
-    node->next = NULL;
-    ReleaseCallRecords(world, (QueuedCall*)node);
 }
 
 // Registers a callback (function and context) on the object.
