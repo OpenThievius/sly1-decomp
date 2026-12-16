@@ -122,9 +122,9 @@ f32 g_jetpackPitchCoefficients[4] = { 0.0f, 0.3f, 0.0f, 0.0f };
 f32 g_jetpackTiltCoefficients[4] = { 0.0f, 0.001f, 0.0f, 0.0f };
 f32 g_jetpackTiltLimits[2] = { 0.0f, 0.3f };
 RampProfile g_jetpackPartRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
-f32 g_jetpackAimRotationRamp[6] = { 30.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
+RampProfile g_jetpackAimRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
 
-f32 g_jetpackHurtTintFadeCurve[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
+PaddedQuadratic g_jetpackHurtTintFadeCurve = { { 1.0f, 0.0f, -0.75f } };
 f32 g_jetpackHurtTintPulseCurve[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
 
 ObjectLink g_clockwerkBossLinks[13] = {
@@ -395,10 +395,10 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformPointBetweenFrames(NULL, self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
         f32 targetX = (targetInAim.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
         f32 targetY = (targetInAim.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
+        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highX);
+        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowX);
+        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
+        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) {
             stickY = -stickY;
@@ -412,8 +412,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             goalX = (lowX + highX) * 0.5f;
             goalY = (lowY + highY) * 0.5f;
         }
-        self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, &g_jetpackAimSpeedRamp, NULL);
-        self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, &g_jetpackAimSpeedRamp, NULL);
+        self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, &g_jetpackAimSpeedRamp.ramp, NULL);
+        self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, &g_jetpackAimSpeedRamp.ramp, NULL);
         self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, targetX + g_jetpackAimMargin[0], targetX + g_jetpackAimMargin[1]);
         f32 clampedY = ClampBetween(self->aimY + dt * self->aimRateY, targetY + g_jetpackAimMargin[0], targetY + g_jetpackAimMargin[1]);
         self->aimY = clampedY;
@@ -434,10 +434,10 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         // GAME_OPTION_INVERT_JET_PACK turns the stick's y round); through the hit or fall clip,
         // eased toward the middle of steerX's range and the top of steerY's, the bottom of the
         // anchor's range (z -300 on g_jetpackAnchorVerticalCurve), faster as the clip goes on.
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highX);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowX);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
         RampProfileHead steerRamp = g_jetpackSteerRamp.ramp;
         if (self->mode == JETPACK_MODE_FLY) {
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
@@ -451,8 +451,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             steerRamp.maxSpeed *= progressScale;
             steerRamp.endSpeed *= progressScale;
         }
-        self->steerRateX = ApproachValueWithRamp(self->steerRateX, goalX, dt, (RampProfile*)&steerRamp, NULL);
-        self->steerRateY = ApproachValueWithRamp(self->steerRateY, goalY, dt, (RampProfile*)&steerRamp, NULL);
+        self->steerRateX = ApproachValueWithRamp(self->steerRateX, goalX, dt, &steerRamp, NULL);
+        self->steerRateY = ApproachValueWithRamp(self->steerRateY, goalY, dt, &steerRamp, NULL);
         self->steerX = ClampBetween(self->steerX + dt * self->steerRateX, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
         self->steerY = ClampBetween(self->steerY + dt * self->steerRateY, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
 
@@ -507,12 +507,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     // Ease the parts toward their aims.
     Mat3 eased;
     for (i = 0; i < 2; i++) {
-        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp, dt, &eased, NULL);
+        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp.ramp, dt, &eased, NULL);
         self->turnedParts[i]->descriptor()->setRotation(self->turnedParts[i], &eased);
     }
     if (self->thirdTurnedPart->orientationAttachment == NULL) {
         MulRotationRowsIndexed(&thirdPartAim, thirdPartAim, self->thirdTurnedPart->initialRot);
-        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &thirdPartAim, (RampProfile*)g_jetpackAimRotationRamp, dt, &eased, NULL);
+        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &thirdPartAim, &g_jetpackAimRotationRamp.ramp, dt, &eased, NULL);
         self->thirdTurnedPart->descriptor()->setRotation(self->thirdTurnedPart, &eased);
     }
     HandleStepSequenceSkipButtons(self, pad);
@@ -571,7 +571,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transf
             fadeTime = 0.0f;
         }
         wave = Cosine((g_gameClock.time - self->pulseStartTime) * JETPACK_HURT_PULSE_RATE);
-        fade = g_jetpackHurtTintFadeCurve[0] + fadeTime * (g_jetpackHurtTintFadeCurve[1] + fadeTime * g_jetpackHurtTintFadeCurve[2]);
+        fade = g_jetpackHurtTintFadeCurve.Eval(fadeTime);
         fadeClamped = ClampBetween(fade, g_unitRange.lo, g_unitRange.hi);
         pulse = g_jetpackHurtTintPulseCurve[0] + wave * (g_jetpackHurtTintPulseCurve[1] + wave * g_jetpackHurtTintPulseCurve[2]);
         pulse = ClampBetween(pulse, g_unitRange.lo, g_unitRange.hi);

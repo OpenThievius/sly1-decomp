@@ -90,7 +90,7 @@ ObjectLink g_turretVanLinks[10] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x366, offsetof(TurretVan, pathFrameObject) }
 };
 f32 g_turretVanRecoverPressWindow = 0.15f;
-f32 g_turretVanRotationRamp[3] = { 30.0f, 0.0f, 0.5f };
+RampProfileHead g_turretVanRotationRamp = { 30.0f, 0.0f, 0.5f };
 f32 g_turretVanAimShare = 0.5f;
 f32 g_turretVanSpringRampCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_turretVanPositionSpring = 6.0f;
@@ -181,7 +181,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
             TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
-            ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_turretVanRotationRamp, dt, &rot, NULL);
+            ApproachRotationWithRamp(&self->sidePart->rot, &rot, &g_turretVanRotationRamp, dt, &rot, NULL);
             self->sidePart->descriptor()->setRotation(self->sidePart, &rot);
             // Point the aim part at the reticle's place in the world
             UnprojectCameraPoint(g_camera, (f32*)g_spinningSpriteElement.aim, &aimPoint);

@@ -43,7 +43,7 @@
 // rest of the array.
 f32 g_flashlightSightPointsAlerted[16] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, -70.0f, 40.0f, 0.0f, 0.0f, 70.0f, 40.0f, 0.0f };
 f32 g_flashlightSightPointsCalm[16] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
-f32 g_defaultLookPoint[8] = { 1000.0f, 0.0f, 0.0f, 0.0f, 2.0f, -2.0f, 0.0f, 0.0f };
+Vec4 g_defaultLookPoint[2] = { { 1000.0f, 0.0f, 0.0f, 0.0f }, { 2.0f, -2.0f, 0.0f, 0.0f } };
 
 // Initializes the agent: close radius 2000, reach radius and heights 300, no close zone, no
 // beam, and its 17 look entries set to id -1.
@@ -288,7 +288,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
             aim->point = g_zeroVector;
         } else {
             aim->target = self;
-            aim->point = *(Vec4*)g_defaultLookPoint;
+            aim->point = g_defaultLookPoint[0];
         }
         beamScale = 1.3f;
         if (squadState == AGENT_SQUAD_STATE_CALM) {
@@ -302,7 +302,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
             aim->point = g_zeroVector;
         } else if (IsAgentFacingBlocked(self) != 0) {
             aim->target = self;
-            aim->point = *(Vec4*)g_defaultLookPoint;
+            aim->point = g_defaultLookPoint[0];
         } else {
             void* target = self->descriptor()->selectTarget(self);
             if (target != NULL) {
@@ -310,7 +310,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
                 aim->point = g_zeroVector;
             } else {
                 aim->target = self;
-                aim->point = *(Vec4*)g_defaultLookPoint;
+                aim->point = g_defaultLookPoint[0];
             }
         }
         beamScale = 1.3f;
@@ -318,7 +318,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
     // No squad: ahead, with the beam shrunk.
     case AGENT_SQUAD_STATE_EMPTY:
         aim->target = self;
-        aim->point = *(Vec4*)g_defaultLookPoint;
+        aim->point = g_defaultLookPoint[0];
         beamScale = 0.1f;
         break;
     }

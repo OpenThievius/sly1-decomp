@@ -49,7 +49,7 @@ float g_pathProbeDistance = 50.0f;
 float g_pathSpeedEaseRate = 1.0f;
 float g_pathTurnThreshold = 0.4f;
 float g_pathPlaceStep[2] = {10.0f, 0.0f};
-float g_pathVelocityRamp[4] = {1500.0f, 0.0f, 0.5f, 0.0f};
+RampProfile g_pathVelocityRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 
 // Sets up the player's path animations: each of the two path clips' speed (the forward velocity
 // of footB in it), the blend of the two, and the hand and foot points the player holds the
@@ -218,7 +218,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     f32 easeStep;
 
     // Ease the pose offset back to nothing; no more while grabbing on or turning round.
-    Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_pathVelocityRamp, NULL);
+    Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_pathVelocityRamp.ramp, NULL);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
@@ -378,8 +378,8 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
             startStop = curve->lengths[0] + g_pathStartMargin;
             endStop = curve->lengths[curve->count - 1] - g_pathFinishMargin;
         }
-        ApproachValueWithRamp(self->pathPos, startStop, g_gameClock.dt, &profile, &startStopSpeed);
-        ApproachValueWithRamp(self->pathPos, endStop, g_gameClock.dt, &profile, &endStopSpeed);
+        ApproachValueWithRamp(self->pathPos, startStop, g_gameClock.dt, &profile.ramp, &startStopSpeed);
+        ApproachValueWithRamp(self->pathPos, endStop, g_gameClock.dt, &profile.ramp, &endStopSpeed);
         velocity = ClampBetween(velocity, -endStopSpeed, -startStopSpeed);
     }
     // Move along the path, then blend the two clips by speed; nearly still is the standing

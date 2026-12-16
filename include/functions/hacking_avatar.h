@@ -31,20 +31,22 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state);
 void AddHackingAvatarPlacePoint(HackingAvatar* self, BaseObject* point);
 void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item);
 
+#include <object_link.h>
+#include <ramp_profile.h>
 #include <shapes.h>
 
-extern s32 g_hackingAvatarLinks[36];
+extern ObjectLink g_hackingAvatarLinks[12];
 extern s32 g_hackingCodeTotal;
 extern f32 g_hackingAvatarHitRadius;
 extern PaddedQuadratic g_hackingAvatarStepScaleCurve;
-extern f32 g_hackingAvatarAimRamp[3];
+extern RampProfileHead g_hackingAvatarAimRamp;
 extern PaddedQuadratic g_hackingAvatarAlertFadeCurve;
 extern PaddedQuadratic g_hackingAvatarAlertPulseCurve;
 extern f32 g_hackingAvatarStickSpeedScale[2];
 extern f32 g_hackingAvatarMinSpeedLimit;
 extern f32 g_hackingAvatarAccelLimit;
 extern f32 g_hackingAvatarMinStickGain;
-extern f32 g_hackingAvatarTurnRamp[3];
+extern RampProfileHead g_hackingAvatarTurnRamp;
 extern f32 g_hackingAvatarPushSpeed;
 extern f32 g_hackingAvatarItemSpeedRange[2];
 extern PaddedQuadratic g_hackingAvatarItemSpinRange;

@@ -24,8 +24,11 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self);
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self);
 void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req);
 void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen);
+
+#include <placed_object.h>
+
 extern f32 g_flashlightSightPointsAlerted[16];
 extern f32 g_flashlightSightPointsCalm[16];
-extern f32 g_defaultLookPoint[8];
+extern Vec4 g_defaultLookPoint[2];
 
 #endif

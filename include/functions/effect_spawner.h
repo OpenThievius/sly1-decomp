@@ -146,8 +146,9 @@ void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, ScaledTransform* t
 s32 IsPointInsideObjectFaces(FlashlightBeam* self, void* point);
 
 #include <effect_spawner.h>
+#include <value_range.h>
 
 extern SpawnOutput g_spawnRecordDefaults;
-extern f32 g_spawnScaleRatioRange[2];
+extern ValueRange g_spawnScaleRatioRange;
 
 #endif

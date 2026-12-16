@@ -17,6 +17,9 @@ void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);
 s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint);
 void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt);
+
+#include <ramp_profile.h>
+
 extern float g_charmPulseFadeCurve[4];
 extern float g_charmPulseWaveCurve[4];
 extern float g_hitRecoverHopSpeed;
@@ -24,6 +27,6 @@ extern float g_waterProbeTop;
 extern float g_waterProbeBottom;
 extern float g_waterFeetLift;
 extern float g_swimDrag[2];
-extern float g_swimSurfaceRamp[4];
+extern RampProfile g_swimSurfaceRamp;
 
 #endif

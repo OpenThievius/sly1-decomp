@@ -77,18 +77,31 @@ enum HackingAvatarState {
 #include "functions/screen_element_set.h"
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
-s32 g_hackingAvatarLinks[36] = { 4, 1317, 1632, 4, 1320, 1580, 2, 354, 1420, 2, 355, 1424, 6, 352, 1412, 0, 1319, 1636, 0, 1321, 1560, 0, 1322, 1564, 0, 1323, 1568, 0, 1324, 1572, 0, 1325, 1652, 0, 1326, 1656 };
+ObjectLink g_hackingAvatarLinks[12] = {
+    { 4, 1317, 1632 },
+    { 4, 1320, 1580 },
+    { 2, 354, 1420 },
+    { 2, 355, 1424 },
+    { 6, 352, 1412 },
+    { 0, 1319, 1636 },
+    { 0, 1321, 1560 },
+    { 0, 1322, 1564 },
+    { 0, 1323, 1568 },
+    { 0, 1324, 1572 },
+    { 0, 1325, 1652 },
+    { 0, 1326, 1656 }
+};
 s32 g_hackingCodeTotal = 13;
 f32 g_hackingAvatarHitRadius = 150.0f;
 PaddedQuadratic g_hackingAvatarStepScaleCurve = { { 0.2f, 0.0f, 0.0f } };
-f32 g_hackingAvatarAimRamp[3] = { 40.0f, 0.0f, 0.3f };
+RampProfileHead g_hackingAvatarAimRamp = { 40.0f, 0.0f, 0.3f };
 PaddedQuadratic g_hackingAvatarAlertFadeCurve = { { 1.0f, 0.0f, -0.75f } };
 PaddedQuadratic g_hackingAvatarAlertPulseCurve = { { 0.7f, 0.3f, 0.0f } };
 f32 g_hackingAvatarStickSpeedScale[2] = { 1200.0f, 1.0f };
 f32 g_hackingAvatarMinSpeedLimit = 0.25f;
 f32 g_hackingAvatarAccelLimit = 3000.0f;
 f32 g_hackingAvatarMinStickGain = 0.1f;
-f32 g_hackingAvatarTurnRamp[3] = { 20.0f, 0.0f, 0.3f };
+RampProfileHead g_hackingAvatarTurnRamp = { 20.0f, 0.0f, 0.3f };
 f32 g_hackingAvatarPushSpeed = 1000.0f;
 f32 g_hackingAvatarItemSpeedRange[2] = { 0.0f, 300.0f };
 PaddedQuadratic g_hackingAvatarItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
@@ -111,7 +124,7 @@ void StartHackingAvatar(HackingAvatar* self)
 {
     StartPlacedObject(self);
     self->baseRadius = self->sphereRadius;
-    ResolveObjectLinks(self, sizeof(g_hackingAvatarLinks) / sizeof(g_hackingAvatarLinks[0]) / 3, (ObjectLink*)g_hackingAvatarLinks);
+    ResolveObjectLinks(self, sizeof(g_hackingAvatarLinks) / sizeof(g_hackingAvatarLinks[0]), g_hackingAvatarLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;
@@ -191,7 +204,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     // Turn the aim object toward the aim heading.
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
-    ApproachRotationWithRamp(&self->aimObject->rot, &aimTurn, (RampProfile*)g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
+    ApproachRotationWithRamp(&self->aimObject->rot, &aimTurn, &g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
     self->aimObject->descriptor()->setRotation(self->aimObject, &aimRotation);
     // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
     // state goes on (held at full in the saved state).
@@ -295,7 +308,7 @@ void StepHackingAvatar(HackingAvatar* self, f32 dt)
     Vec4 dtVector;
     StepCollider(self, dt);
     BuildYawPitchMatrix(self->heading, 0.0f, &facing);
-    TurnColliderTowardRotation(self, dt, &facing, g_hackingAvatarTurnRamp);
+    TurnColliderTowardRotation(self, dt, &facing, &g_hackingAvatarTurnRamp.maxSpeed);
     Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->velocity));
     ClampVectorLength(&accel, &accel, g_hackingAvatarAccelLimit * self->speedLimit * dt);
     Vu0::Q(dtVector) = Vu0::FromFloat(dt);
@@ -438,7 +451,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         self->aimHeading = awayHeading;
         spin = g_zeroVector;
         f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-        ApproachAngleWithRamp(facing, self->heading, 0.0f, g_hackingAvatarTurnRamp, &spin.z);
+        ApproachAngleWithRamp(facing, self->heading, 0.0f, &g_hackingAvatarTurnRamp, &spin.z);
         self->descriptor()->setSpin(self, (Vec4*)&spin);
         self->hitsLeft = 0;
         g_hackingHitsCaption.shown = -1; // redraw the hits caption at once

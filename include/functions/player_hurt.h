@@ -33,17 +33,20 @@ void DrawPlayerShockRing(DeferredRequest* request);
 void DrawPlayerBurnRing(DeferredRequest* request);
 void DrawPlayerElectricRollRing(DeferredRequest* request);
 
+#include <placed_object.h>
+#include <point2.h>
+#include <ramp_profile.h>
 #include <ring_params.h>
 
 extern RingAnchor g_playerRingAnchors[8];
 extern float g_hurtHoldVelocityGain[4];
-extern f32 g_knockbackTurnAwayRamp[4];
-extern f32 g_sinkVelocity[4];
+extern RampProfile g_knockbackTurnAwayRamp;
+extern Vec4 g_sinkVelocity;
 extern f32 g_knockbackLandingVolumeCurve[4];
 extern f32 g_knockbackLandingVolumeRange[2];
 extern f32 g_hurtLandingSoundPitch;
 extern float g_hullAngleStep;
-extern float g_ringSevenPoints[14];
-extern float g_ringSeventeenPoints[34];
+extern Point2 g_ringSevenPoints[7];
+extern Point2 g_ringSeventeenPoints[17];
 
 #endif

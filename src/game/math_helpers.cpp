@@ -57,7 +57,7 @@ f32 ClampToMagnitude(f32 value, f32 limit)
 // With s the time still to go inside the ramp, the speed is endSpeed + (maxSpeed - endSpeed) s /
 // rampTime and the distance still to go endSpeed s + (maxSpeed - endSpeed) s^2 / (2 rampTime); the
 // ramp itself is (endSpeed + maxSpeed) rampTime / 2 long.
-f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* profile, f32* outVelocity)
+f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)
 {
     f32 roots[4];
     s32 below = 0;
@@ -71,12 +71,12 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* profile, f
         distance = -distance;
     }
     // Beyond the ramp: cruise at maxSpeed, stopping short if the time runs out first.
-    rampDistance = (profile->ramp.endSpeed + profile->ramp.maxSpeed) * profile->ramp.rampTime * 0.5f;
+    rampDistance = (ramp->endSpeed + ramp->maxSpeed) * ramp->rampTime * 0.5f;
     if (rampDistance <= distance) {
-        f32 cruiseTime = (distance - rampDistance) / profile->ramp.maxSpeed;
+        f32 cruiseTime = (distance - rampDistance) / ramp->maxSpeed;
         if (dt <= cruiseTime) {
-            remaining = distance - profile->ramp.maxSpeed * dt;
-            velocity = -profile->ramp.maxSpeed;
+            remaining = distance - ramp->maxSpeed * dt;
+            velocity = -ramp->maxSpeed;
             goto done;
         }
         dt = dt - cruiseTime;
@@ -84,13 +84,13 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* profile, f
     }
     // Inside the ramp: solve for the time to go from here, step dt along it, and read the
     // distance and speed left at that point (none, at endSpeed, once it arrives).
-    SolveQuadratic((profile->ramp.maxSpeed - profile->ramp.endSpeed) / (profile->ramp.rampTime + profile->ramp.rampTime), profile->ramp.endSpeed, -distance, roots);
+    SolveQuadratic((ramp->maxSpeed - ramp->endSpeed) / (ramp->rampTime + ramp->rampTime), ramp->endSpeed, -distance, roots);
     timeToGo = roots[0] - dt;
     if (0.0f < timeToGo) {
-        remaining = (profile->ramp.maxSpeed - profile->ramp.endSpeed) * timeToGo * timeToGo / (profile->ramp.rampTime + profile->ramp.rampTime) + profile->ramp.endSpeed * timeToGo;
-        velocity = -(profile->ramp.endSpeed + (profile->ramp.maxSpeed - profile->ramp.endSpeed) * timeToGo / profile->ramp.rampTime);
+        remaining = (ramp->maxSpeed - ramp->endSpeed) * timeToGo * timeToGo / (ramp->rampTime + ramp->rampTime) + ramp->endSpeed * timeToGo;
+        velocity = -(ramp->endSpeed + (ramp->maxSpeed - ramp->endSpeed) * timeToGo / ramp->rampTime);
     } else {
-        velocity = -profile->ramp.endSpeed;
+        velocity = -ramp->endSpeed;
         remaining = 0.0f;
     }
 done:
@@ -113,11 +113,10 @@ done:
 // profile's maxAccel (when positive): if the new velocity would differ from the old velocity by
 // more than maxAccel times dt, it is clamped and the value is moved with the constant acceleration
 // instead. The new velocity goes to outVelocity if given.
-f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, void* profile, f32* outVelocity)
+f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
 {
-    RampProfile* ramp = (RampProfile*)profile;
     f32 newVelocity;
-    f32 result = ApproachValueWithRamp(value, target, dt, ramp, &newVelocity);
+    f32 result = ApproachValueWithRamp(value, target, dt, &ramp->ramp, &newVelocity);
     f32 maxAccel = ramp->maxAccel;
     if (0.0f < maxAccel) {
         f32 highest = velocity + maxAccel * dt;
@@ -137,26 +136,26 @@ f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, v
 
 // ApproachValueWithRamp for an angle: steps along the wrapped difference to the target and wraps
 // the result to -pi..pi.
-f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, void* profile, f32* outVelocity)
+f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)
 {
     f32 offset = WrapAngle(target - angle);
-    f32 step = ApproachValueWithRamp(0.0f, offset, dt, (RampProfile*)profile, outVelocity);
+    f32 step = ApproachValueWithRamp(0.0f, offset, dt, ramp, outVelocity);
     return WrapAngle(angle + step);
 }
 
 // ApproachValueClampingVelocity for an angle: the step is taken along the wrapped difference to the
 // target and the result is wrapped to -pi..pi.
-f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, void* self, f32* out)
+f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* out)
 {
     f32 offset = WrapAngle(target - angle);
-    f32 step = ApproachValueClampingVelocity(0.0f, velocity, offset, dt, self, out);
+    f32 step = ApproachValueClampingVelocity(0.0f, velocity, offset, dt, ramp, out);
     return WrapAngle(angle + step);
 }
 
 // from moved toward to over dt seconds by ApproachValueWithRamp of the distance between them under
 // ramp, along the line between them; the velocity (toward to) is stored to vel when it is given.
 // to itself, and a zero velocity, when the two are nearer than 1e-4.
-u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* vel)
+u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfileHead* ramp, Vec4* vel)
 {
     f32 step;
     Vu0::Vec fromVec;
@@ -185,7 +184,7 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfile* ramp, Vec4* 
 // (from turned by that much about the axis, from R; or the target itself when it arrives) goes to
 // outRot and the spin (the axis times the angular speed, in the parent's axes) to outSpin; either
 // may be null. The floats come between the pointer parameters, where the callers evaluate them.
-void ApproachRotationWithRamp(Mat3* from, const Mat3* to, RampProfile* ramp, f32 dt, Mat3* outRot, Vec4* outSpin)
+void ApproachRotationWithRamp(Mat3* from, const Mat3* to, RampProfileHead* ramp, f32 dt, Mat3* outRot, Vec4* outSpin)
 {
     Mat3 relative;
     Mat3 built;

@@ -69,7 +69,7 @@ extern RampProfileHead g_turningColliderSinkRamp;
 extern f32 g_previousStickLevel;
 extern f32 g_footstepSoundMinInterval[1];
 extern f32 g_phaseTimeOffset;
-extern f32 g_turningColliderHookRamp[3];
+extern RampProfileHead g_turningColliderHookRamp;
 extern f32 g_turningColliderContactFriction;
 extern f32 g_turningColliderUnusedFloat1;
 extern f32 g_turningColliderUnusedFloat2;

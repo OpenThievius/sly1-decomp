@@ -36,6 +36,7 @@ void StepPlayerInContext(Player* self);
 s32 HasNoAlertedGuardSquad(Player* self);
 
 #include <camera_zone.h>
+#include <ramp_profile.h>
 
 extern float g_nearbyTargetRange;
 extern float g_railEdgeInset;
@@ -62,6 +63,6 @@ extern float g_contextEnterTurnLimit;
 extern float g_invisibleMoveStickScale;
 extern float g_railEdgeRampTime;
 extern FollowCameraSettings g_playerCameraZoneSettings;
-extern float g_railSlideSpeedRamp[3];
+extern RampProfileHead g_railSlideSpeedRamp;
 
 #endif

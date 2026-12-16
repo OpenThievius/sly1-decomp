@@ -1723,7 +1723,7 @@ void DrawPauseMenu(PauseMenu* self)
     if (page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
-    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != NULL) {
@@ -1894,7 +1894,7 @@ void DrawPauseMenu(PauseMenu* self)
     if (self->page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
-    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != NULL) {

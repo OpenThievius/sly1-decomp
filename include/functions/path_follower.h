@@ -22,54 +22,56 @@ void SteerPathFollower(PathFollower* self);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <ramp_profile.h>
+#include <shapes.h>
 #include <value_range.h>
 
 extern float g_pathLookAhead;
 extern s32 g_pathFollowerTallyGoal;
 extern float g_nitroBoostTime;
 extern float g_nitroCooldown;
-extern float g_leanCurve[4];
-extern float g_leanRange[4];
-extern float g_nitroGripCurve[4];
-extern float g_nitroGripRange[4];
-extern float g_maxAccelCurve[4];
-extern float g_maxAccelRange[4];
-extern float g_nitroEffectFadeCurve[4];
+extern PaddedQuadratic g_leanCurve;
+extern ValueRange g_leanRange;
+extern PaddedQuadratic g_nitroGripCurve;
+extern ValueRange g_nitroGripRange;
+extern PaddedQuadratic g_maxAccelCurve;
+extern ValueRange g_maxAccelRange;
+extern PaddedQuadratic g_nitroEffectFadeCurve;
 extern f32 g_pathFollowerDefaultBlendEnds[16];
 extern Vec4 g_pathFollowerDefaultPaceBlendCurve;
 extern ObjectLink g_pathFollowerLinks[20];
 extern float g_uprightSteerDelay;
 extern f32 g_uprightRampTime;
 extern Vec4 g_uprightPull;
-extern float g_wheelSlipCurve[4];
-extern float g_wheelSlipRange[2];
+extern PaddedQuadratic g_wheelSlipCurve;
+extern ValueRange g_wheelSlipRange;
 extern float g_suspensionDampingGain;
 extern float g_suspensionSpringGain;
 extern float g_suspensionDampingCurve[4];
 extern float g_suspensionSpringCurve[4];
-extern float g_airSteerCurve[4];
+extern PaddedQuadratic g_airSteerCurve;
 extern float g_airSteerTurn[4];
 extern float g_driveForceFull;
 extern float g_gripLimitCap;
 extern float g_steerRateGain;
 extern float g_steerSpeedCap;
-extern f32 g_steerSpeedCurve[4];
-extern f32 g_headingAlignCurve[4];
-extern f32 g_headingAlignRange[2];
-extern f32 g_speedRampBelow[4];
-extern f32 g_speedRampAbove[6];
-extern f32 g_wheelSpinCurve[4];
-extern f32 g_wheelSpinRange[2];
+extern PaddedQuadratic g_steerSpeedCurve;
+extern PaddedQuadratic g_headingAlignCurve;
+extern ValueRange g_headingAlignRange;
+extern RampProfile g_speedRampBelow;
+extern RampProfile g_speedRampAbove;
+extern PaddedQuadratic g_wheelSpinCurve;
+extern ValueRange g_wheelSpinRange;
 extern f32 g_forceLeverDrop;
-extern f32 g_paceRamp[4];
+extern RampProfile g_paceRamp;
 extern f32 g_paceChangeInterval[4];
-extern f32 g_avoidSpanCurve[4];
-extern f32 g_avoidSpanRange[2];
+extern PaddedQuadratic g_avoidSpanCurve;
+extern ValueRange g_avoidSpanRange;
 extern ValueRange g_lateralOffsetRange;
-extern f32 g_lateralOffsetRamp[3];
+extern RampProfileHead g_lateralOffsetRamp;
 extern f32 g_turnProbeLength;
 extern f32 g_cornerSpeedFactor[2];
-extern f32 g_steerAngleRamp[3];
+extern RampProfileHead g_steerAngleRamp;
 extern f32 g_steerAngleLimit;
 extern f32 g_steerAngleGain;
 

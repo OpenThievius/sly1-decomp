@@ -36,10 +36,10 @@
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 
 // The reticle's tuning values, its texture coordinates and its corners.
-f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.1f };
+RampProfileHead g_turretVanAimRateRamp = { 20.0f, 0.0f, 0.1f };
 f32 g_turretVanAimRateScale = 1.5f;
-f32 g_turretVanAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.15f, 0.0f };
-f32 g_turretVanReticleAlphaRamp[3] = { 5.0f, 0.0f, 0.1f };
+RampProfile g_turretVanAimDistanceRamp = { 5000.0f, 500.0f, 0.15f, 0.0f };
+RampProfileHead g_turretVanReticleAlphaRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_turretVanReticleSpinRate = 3.0f;
 f32 g_turretVanReticleTexCoords[10] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_turretVanReticleCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
@@ -78,16 +78,16 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     }
     // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
     // to the chosen spot's, at least 1000
-    self->rate[0] = ApproachValueWithRamp(self->rate[0], pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
+    self->rate[0] = ApproachValueWithRamp(self->rate[0], pad->stickX, g_gameClock.dt, &g_turretVanAimRateRamp, NULL);
     f32 stickY = pad->stickY;
     if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
         stickY = -stickY;
     }
-    self->rate[1] = ApproachValueWithRamp(self->rate[1], stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
+    self->rate[1] = ApproachValueWithRamp(self->rate[1], stickY, g_gameClock.dt, &g_turretVanAimRateRamp, NULL);
     self->aim[0] = ClampBetween(self->aim[0] + g_gameClock.dt * self->rate[0] * g_turretVanAimRateScale, -1.0f, 1.0f);
     self->aim[1] = ClampBetween(self->aim[1] - g_gameClock.dt * self->rate[1] * g_turretVanAimRateScale, -1.0f, 1.0f);
     f32 minDepth = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, NULL);
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, &g_turretVanAimDistanceRamp.ramp, NULL);
     self->target = chosen;
 }
 
@@ -107,7 +107,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     if (g_camera->snapping != 0) {
         self->alphaScale = targetAlpha;
     } else {
-        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_gameClock.step, (RampProfile*)g_turretVanReticleAlphaRamp, NULL);
+        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_gameClock.step, &g_turretVanReticleAlphaRamp, NULL);
     }
     if (self->alphaScale == 0.0f) {
         return;

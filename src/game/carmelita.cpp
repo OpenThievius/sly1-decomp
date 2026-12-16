@@ -77,8 +77,17 @@ enum FollowerMarkerCode {
 // (0x2A): the current follower, the two link tables of Carmelita and the two floats
 // LaunchPoolItemAtTarget reads.
 Carmelita* g_currentCarmelita = NULL;
-s32 g_carmelitaLoadLinks[16] = { 0x0, 0x2EE, offsetof(Carmelita, stateGraph), 0x0, 0x2F8, offsetof(Carmelita, topProp), 0x0, 0x2F9, offsetof(Carmelita, lowerModel), 0x0, 0x2FB, offsetof(Carmelita, shortPropAnimation), 0x0, 0x2FC, offsetof(Carmelita, longPropAnimation), 0x0 };
-s32 g_carmelitaResolveLinks[6] = { 0x0, 0x2FA, offsetof(Carmelita, handPoint), 0x0, 0x2F7, offsetof(Carmelita, heightObject) };
+ObjectLink g_carmelitaLoadLinks[5] = {
+    { 0x0, 0x2EE, offsetof(Carmelita, stateGraph) },
+    { 0x0, 0x2F8, offsetof(Carmelita, topProp) },
+    { 0x0, 0x2F9, offsetof(Carmelita, lowerModel) },
+    { 0x0, 0x2FB, offsetof(Carmelita, shortPropAnimation) },
+    { 0x0, 0x2FC, offsetof(Carmelita, longPropAnimation) }
+};
+ObjectLink g_carmelitaResolveLinks[2] = {
+    { 0x0, 0x2FA, offsetof(Carmelita, handPoint) },
+    { 0x0, 0x2F7, offsetof(Carmelita, heightObject) }
+};
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 
 // Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
@@ -104,7 +113,7 @@ void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream)
 {
     s32 i;
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 5, (ObjectLink*)g_carmelitaLoadLinks);
+    ResolveObjectLinks(self, 5, g_carmelitaLoadLinks);
     // Find the turn-to-leap edge
     for (i = 0; i < self->stateGraph->edgeCount; i++) {
         StateEdge* edge = &self->stateGraph->edges[i];
@@ -125,7 +134,7 @@ void ResolveCarmelitaLinks(Carmelita* self)
     Vec4 heightObjectPos;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 2, (ObjectLink*)g_carmelitaResolveLinks);
+    ResolveObjectLinks(self, 2, g_carmelitaResolveLinks);
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);

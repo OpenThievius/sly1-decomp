@@ -8,9 +8,11 @@
 
 #include "common.h"
 
-// The ramp itself, all ApproachValueWithRamp reads: kept in 12 bytes and copied whole where a
-// caller keeps a ramp of its own (TurningCollider's sink, rest and turn ramps and their defaults,
-// the Binocucom's aim ramps, the submarine's turn).
+// The ramp itself, all ApproachValueWithRamp reads, and so what it, ApproachAngleWithRamp,
+// ApproachPointWithRamp and ApproachRotationWithRamp take (a RampProfile passes its `ramp`): kept
+// in 12 bytes by the three-float ramps of .data, and copied whole where a caller keeps a ramp of its
+// own (TurningCollider's sink, rest and turn ramps and their defaults, the Binocucom's aim ramps,
+// the submarine's turn).
 struct RampProfileHead {
     f32 maxSpeed;
     f32 endSpeed;           // the speed at the target

@@ -96,8 +96,8 @@ s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 fadeDistanc
 #include <placed_object.h>
 #include <ramp_profile.h>
 
-extern f32 g_cameraResetPosition[4];
-extern f32 g_cameraResetTarget[4];
+extern Vec4 g_cameraResetPosition;
+extern Vec4 g_cameraResetTarget;
 extern f32 g_cameraDefaultFogNear;
 extern f32 g_cameraDefaultFogFar;
 extern f32 g_cameraDefaultFogStrength;
@@ -105,10 +105,10 @@ extern RampProfile g_cameraDefaultRamp;
 extern f32 g_cameraShakeDuration;
 extern f32 g_cameraShakeAngularFrequency;
 extern f32 g_cameraShakeFalloffCurve[4];
-extern s32 g_cameraShakeOffset[4];
-extern f32 g_cameraShakeRotation[4];
-extern s32 g_cameraShakeProjectionScale[4];
-extern s32 g_cameraShakeProjectionShift[4];
+extern Vec4 g_cameraShakeOffset;
+extern Vec4 g_cameraShakeRotation;
+extern Vec4 g_cameraShakeProjectionScale;
+extern Vec4 g_cameraShakeProjectionShift;
 extern f32 g_cameraAimSpringStiffness;
 extern f32 g_cameraAimSpringDamping;
 extern f32 g_freePointRingSamples[9];

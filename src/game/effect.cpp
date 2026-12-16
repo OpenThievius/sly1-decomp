@@ -67,7 +67,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // The file's globals, all initialized.
 
 // Every effect's alpha curve until its kind sets its own (InitEffect).
-f32 g_defaultEffectAlphaCurve[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };
+Vec4 g_defaultEffectAlphaCurve = { 1.0f, 1.666667f, -2.666667f, 0.0f };
 
 // An effect touching a liquid volume (HandleEffectContact): its velocity goes half way to the
 // liquid's flow there, reaches it over 0.5 s, the effect ends then, and an impact effect 1.5 times
@@ -113,17 +113,17 @@ f32 g_phaseFadeInSizeCurve[4] = { 135.0f, 0.0f, -85.0f, 0.0f };
 
 f32 g_phaseSizeCurve[4] = { 50.0f, 170.0f, -85.0f, 0.0f };
 
-f32 g_phaseScaleDistanceCurve[4] = { 1.0f, 0.0005f, 0.0f, 0.0f };
+PaddedQuadratic g_phaseScaleDistanceCurve = { { 1.0f, 0.0005f, 0.0f } };
 
-f32 g_phaseScaleDistanceRange[4] = { 1.0f, 10.0f, 0.0f, 0.0f };
+ValueRange g_phaseScaleDistanceRange = { 1.0f, 10.0f };
 
-f32 g_phaseAlphaDistanceCurve[4] = { 1.65f, -0.0002f, 0.0f, 0.0f };
+PaddedQuadratic g_phaseAlphaDistanceCurve = { { 1.65f, -0.0002f, 0.0f } };
 
-f32 g_phaseAlphaDistanceRange[4] = { 0.65f, 1.0f, 0.0f, 0.0f };
+ValueRange g_phaseAlphaDistanceRange = { 0.65f, 1.0f };
 
-f32 g_phaseDashCountCurve[4] = { 0.0f, 6.0f, 0.0f, 0.0f };
+PaddedQuadratic g_phaseDashCountCurve = { { 0.0f, 6.0f, 0.0f } };
 
-f32 g_phaseDashCountRange[4] = { 5.0f, 16.0f, 0.0f, 0.0f };
+ValueRange g_phaseDashCountRange = { 5.0f, 16.0f };
 
 Vec4 g_phaseFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 
@@ -141,21 +141,21 @@ f32 g_tumbleTargetSpeed = 200.0f;
 
 f32 g_spinLifeScaleRange[4] = { 0.75f, 1.25f, 0.0f, 0.0f };
 
-f32 g_spinSpeedCurve[4] = { 0.0f, 0.001f, 0.0f, 0.0f };
+PaddedQuadratic g_spinSpeedCurve = { { 0.0f, 0.001f, 0.0f } };
 
 Vec4 g_facingEffectAlphaCurve = { 0.0f, 4.0f, -4.0f, 0.0f };
 
 Vec4 g_facingEffectSizeCurve = { 0.25f, 3.0f, -3.0f, 0.0f };
 
-f32 g_facingEffectRollCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_facingEffectRollCurve = { { 0.0f, 1.0f, 0.0f } };
 
-f32 g_facingEffectNearCurve[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
+PaddedQuadratic g_facingEffectNearCurve = { { 0.0f, 0.75f, 0.0f } };
 
-f32 g_facingEffectNearRange[4] = { 1.0f, 5.0f, 0.0f, 0.0f };
+ValueRange g_facingEffectNearRange = { 1.0f, 5.0f };
 
-f32 g_facingEffectFadeCurve[4] = { 0.5f, 0.0f, 0.5f, 0.0f };
+PaddedQuadratic g_facingEffectFadeCurve = { { 0.5f, 0.0f, 0.5f } };
 
-f32 g_facingEffectFadeRange[2] = { 0.5f, 1.0f };
+ValueRange g_facingEffectFadeRange = { 0.5f, 1.0f };
 
 // The effect owner CreateEffect and the spawners put effects in: with exclusive 0 the world's shared
 // owner when there is one, otherwise one taken from the free list and added to the world (it
@@ -424,7 +424,7 @@ void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->life = 1.0f;
     self->target = target;
     self->scaleCurve[0] = scale;
-    self->alphaCurve = *(Vec4*)g_defaultEffectAlphaCurve;
+    self->alphaCurve = g_defaultEffectAlphaCurve;
     self->prevPos = self->pos = *(Vec4*)pos;
     Mat3* rot = &self->rotation;
     *rot = g_identityMatrix;
@@ -1540,10 +1540,10 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         f32 alphaByDepth;
         f32 scaleByDepth;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, t);
-        ClampedQuadratic::Clamp(alphaByDepth, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseAlphaDistanceCurve, depth), (const ValueRange*)g_phaseAlphaDistanceRange);
+        ClampedQuadratic::Clamp(alphaByDepth, g_phaseAlphaDistanceCurve.Eval(depth), &g_phaseAlphaDistanceRange);
         draw.outerFade = alpha * alphaByDepth >? draw.outerFade;
         f32 pieceScale = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, t);
-        ClampedQuadratic::Clamp(scaleByDepth, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseScaleDistanceCurve, depth), (const ValueRange*)g_phaseScaleDistanceRange);
+        ClampedQuadratic::Clamp(scaleByDepth, g_phaseScaleDistanceCurve.Eval(depth), &g_phaseScaleDistanceRange);
         f32 length = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(v), Vu0::Q(v))));
         scaleMin = pieceScale * scaleByDepth <? scaleMin;
         p->length = length;
@@ -1565,7 +1565,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     // How many pieces the strip holds (fixed the first time); start from the point reached.
     if (self->pieceCount < 0) {
         f32 pieces;
-        ClampedQuadratic::Clamp(pieces, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseDashCountCurve, total), (const ValueRange*)g_phaseDashCountRange);
+        ClampedQuadratic::Clamp(pieces, g_phaseDashCountCurve.Eval(total), &g_phaseDashCountRange);
         self->pieceCount = (s32)pieces;
         cur = count;
     } else {
@@ -2135,7 +2135,7 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
     self->radius = src->radius;
     self->bounce = src->bounce;
     self->friction = src->friction;
-    ClampedQuadratic::Get(spinSpeed, (const QuadraticCoeffs*)g_spinSpeedCurve, speed);
+    ClampedQuadratic::Clamp(spinSpeed, g_spinSpeedCurve.Eval(speed), &g_unitRange);
     f32 maxSpin = spinSpeed * 10.0f;
     f32* spin = (f32*)&self->spin;
     for (s32 axis = 0; axis < 3; axis++) {
@@ -2207,15 +2207,15 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
         f32 size = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, age);
         f32 near;
-        ClampedQuadratic::Clamp(near, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectNearCurve, distance), (const ValueRange*)g_facingEffectNearRange);
+        ClampedQuadratic::Clamp(near, g_facingEffectNearCurve.Eval(distance), &g_facingEffectNearRange);
         Vu0::Q(scale) = Vu0::Splat(size * near);
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, age);
         f32 fade;
-        ClampedQuadratic::Clamp(fade, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectFadeCurve, distance), (const ValueRange*)g_facingEffectFadeRange);
+        ClampedQuadratic::Clamp(fade, g_facingEffectFadeCurve.Eval(distance), &g_facingEffectFadeRange);
         draw.outerFade = alpha * fade;
         draw.innerFade = 1.0f;
-        BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
+        BuildAxisAngleMatrix(&g_unitXVector, g_facingEffectRollCurve.Eval(age), &roll);
         MulRotation(&rot, basis, roll);
         BuildScaledTransformMatrix(&pos, &rot, &scale, &draw.matrix);
         ((PlacedObject*)self->object)->descriptor()->queueModelParts((PlacedObject*)self->object, cam, &draw);

@@ -36,15 +36,16 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* 
 void DrawWarpMenu(WarpPageList* self);
 
 #include <object_link.h>
+#include <ramp_profile.h>
 
 extern f32 g_warpMenuUnavailableScale;
 extern s32 g_warpHubGateFlags[6];
 extern ObjectLink g_warpPageLinks[52];
 extern s32 g_pendingWarpEntry;
-extern f32 g_warpPointRamp[4];
-extern f32 g_warpRingScaleRamp[4];
-extern f32 g_warpMarkRampFromMenu[4];
-extern f32 g_warpMarkRamp[4];
+extern RampProfile g_warpPointRamp;
+extern RampProfile g_warpRingScaleRamp;
+extern RampProfile g_warpMarkRampFromMenu;
+extern RampProfile g_warpMarkRamp;
 extern s32 g_tideOfTerrorWarpCursors[11][4];
 extern s32 g_sunsetSnakeEyesWarpCursors[11][4];
 extern s32 g_viciousVoodooWarpCursors[11][4];

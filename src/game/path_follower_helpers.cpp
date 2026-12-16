@@ -64,23 +64,23 @@ enum FollowerWheel {
 f32 g_wheelParticleTurnRange[2] = { 0.4f, 0.8f };
 f32 g_wheelParticleNarrowTurnRange[2] = { 0.05f, 0.3f };
 f32 g_wheelParticleTiltRange[2] = { 0.1f, 0.4f };
-f32 g_followerSpeedRamp[3] = { 10.0f, 0.0f, 0.1f };
+RampProfileHead g_followerSpeedRamp = { 10.0f, 0.0f, 0.1f };
 f32 g_followerSoundSpeedScale = 4000.0f;
 Vec4 g_followerEngineAPitchCoefficients = { -0.5f, 0.7f, 0.0f, 0.0f };
-f32 g_followerEngineAVolumeCoefficients[4] = { 1.0f, -0.5f, 0.0f, 0.0f };
-f32 g_followerEngineAVolumeLimits[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_followerEngineBPitchCoefficients[4] = { -0.5f, 2.0f, 0.0f, 0.0f };
-f32 g_followerEngineBVolumeCoefficients[4] = { 0.5f, 4.0f, 0.0f, 0.0f };
-f32 g_followerEngineBVolumeLimits[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
-f32 g_followerSoundMixCoefficients[4] = { 1.0f, -0.6f, 0.0f, 0.0f };
-f32 g_followerSoundMixLimits[2] = { 0.25f, 1.0f };
+PaddedQuadratic g_followerEngineAVolumeCoefficients = { { 1.0f, -0.5f, 0.0f } };
+ValueRange g_followerEngineAVolumeLimits = { 0.0f, 1.0f };
+PaddedQuadratic g_followerEngineBPitchCoefficients = { { -0.5f, 2.0f, 0.0f } };
+PaddedQuadratic g_followerEngineBVolumeCoefficients = { { 0.5f, 4.0f, 0.0f } };
+ValueRange g_followerEngineBVolumeLimits = { 0.0f, 2.0f };
+PaddedQuadratic g_followerSoundMixCoefficients = { { 1.0f, -0.6f, 0.0f } };
+ValueRange g_followerSoundMixLimits = { 0.25f, 1.0f };
 f32 g_followerSoundBoost = 1.1f;
 f32 g_followerSlideSpeedScale = 1000.0f;
-f32 g_followerSlidePitchCoefficients[4] = { 0.5f, 0.25f, 0.0f, 0.0f };
-f32 g_followerSlideVolumeCoefficients[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
-f32 g_followerSlideVolumeLimits[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_followerSlideGainCoefficients[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_followerSlideGainLimits[2] = { 0.0f, 1.0f };
+PaddedQuadratic g_followerSlidePitchCoefficients = { { 0.5f, 0.25f, 0.0f } };
+PaddedQuadratic g_followerSlideVolumeCoefficients = { { 0.0f, 2.0f, -1.0f } };
+ValueRange g_followerSlideVolumeLimits = { 0.0f, 1.0f };
+PaddedQuadratic g_followerSlideGainCoefficients = { { 0.0f, 1.0f, 0.0f } };
+ValueRange g_followerSlideGainLimits = { 0.0f, 1.0f };
 f32 g_followerSlideSidewaysFactor = 0.75f;
 
 // The wheels' particles, each frame the follower runs: the nitro effect's fade over the boost,
@@ -91,7 +91,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
     // The nitro's effect fades with the boost and stops at nothing.
     if (self->nitroEffect != NULL) {
         f32 boostFraction = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
-        self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(boostFraction));
+        self->nitroEffect->rateScale = g_unitRange.Clamp(g_nitroEffectFadeCurve.Eval(boostFraction));
         EffectSpawner* effect = self->nitroEffect;
         if (effect->rateScale == 0.0f) {
             ((void (*)(BaseObject*))effect->desc->removeFromParent)(effect);
@@ -319,7 +319,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     } else if (hi < targetFraction) {
         targetFraction = hi;
     }
-    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, (RampProfile*)g_followerSpeedRamp, NULL);
+    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, &g_followerSpeedRamp, NULL);
     f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
     f32 shareMin = 0.0f;
     f32 shareMax = 1.0f;
@@ -331,14 +331,14 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     } else {
         share = forwardFraction;
     }
-    f32 mix = ((ValueRange*)g_followerSoundMixLimits)->Limit(((QuadraticCurve*)g_followerSoundMixCoefficients)->Eval(self->drive));
+    f32 mix = g_followerSoundMixLimits.Limit(g_followerSoundMixCoefficients.Eval(self->drive));
     mix = (1.0f - mix) * share + mix * g_followerSoundBoost * self->soundSpeed;
     SetSoundRecordPitch(*(PlayingSound**)self->engineSoundA, ((QuadraticCurve*)&g_followerEngineAPitchCoefficients)->Eval(mix) + self->engineAPitchOffset);
     SetSoundRecordVolume(*(PlayingSound**)self->engineSoundA,
-                         ((ValueRange*)g_followerEngineAVolumeLimits)->Clamp(((QuadraticCurve*)g_followerEngineAVolumeCoefficients)->Eval(mix)));
-    SetSoundRecordPitch(*(PlayingSound**)self->engineSoundB, ((QuadraticCurve*)g_followerEngineBPitchCoefficients)->Eval(mix) + self->engineBPitchOffset);
+                         g_followerEngineAVolumeLimits.Clamp(g_followerEngineAVolumeCoefficients.Eval(mix)));
+    SetSoundRecordPitch(*(PlayingSound**)self->engineSoundB, g_followerEngineBPitchCoefficients.Eval(mix) + self->engineBPitchOffset);
     SetSoundRecordVolume(*(PlayingSound**)self->engineSoundB,
-                         ((ValueRange*)g_followerEngineBVolumeLimits)->Clamp(((QuadraticCurve*)g_followerEngineBVolumeCoefficients)->Eval(mix)));
+                         g_followerEngineBVolumeLimits.Clamp(g_followerEngineBVolumeCoefficients.Eval(mix)));
     // The slide: by the sideways drift (and the overspeed), scaled by the drive.
     Vec4 localVelocity;
     Vec4 drift;
@@ -356,8 +356,8 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     } else {
         slide = driftFraction;
     }
-    slide = slide * ((ValueRange*)g_followerSlideGainLimits)->Clamp(((QuadraticCurve*)g_followerSlideGainCoefficients)->Eval(self->drive));
-    SetSoundRecordPitch(*(PlayingSound**)self->slideSound, ((QuadraticCurve*)g_followerSlidePitchCoefficients)->Eval(slide) + self->slidePitchOffset);
+    slide = slide * g_followerSlideGainLimits.Clamp(g_followerSlideGainCoefficients.Eval(self->drive));
+    SetSoundRecordPitch(*(PlayingSound**)self->slideSound, g_followerSlidePitchCoefficients.Eval(slide) + self->slidePitchOffset);
     SetSoundRecordVolume(*(PlayingSound**)self->slideSound,
-                         ((ValueRange*)g_followerSlideVolumeLimits)->Clamp(((QuadraticCurve*)g_followerSlideVolumeCoefficients)->Eval(slide)));
+                         g_followerSlideVolumeLimits.Clamp(g_followerSlideVolumeCoefficients.Eval(slide)));
 }

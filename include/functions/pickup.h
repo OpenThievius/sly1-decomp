@@ -76,6 +76,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt);
 #include <effect.h>
 #include <object_link.h>
 #include <placed_object.h>
+#include <ramp_profile.h>
 
 extern ObjectLink g_pickupLinks[5];
 extern f32 g_pickupDragRate;
@@ -83,17 +84,17 @@ extern f32 g_pickupAimZScale;
 extern f32 g_pickupGrowTime;
 extern f32 g_pickupArriveTime;
 extern f32 g_pickupFallTimeout;
-extern f32 g_pickupFallAcceleration[4];
-extern f32 g_pickupOrbitTarget[4];
-extern f32 g_pickupRollRamp[4];
-extern f32 g_pickupOrbitRamps[12];
+extern Vec4 g_pickupFallAcceleration;
+extern Vec4 g_pickupOrbitTarget;
+extern RampProfile g_pickupRollRamp;
+extern RampProfile g_pickupOrbitRamps[3];
 extern f32 g_pickupTouchRadius;
 extern f32 g_pickupGlintInterval;
 extern Vec4 g_pickupFacingDirection;
 extern f32 g_charmPushOffOffset[4];
 extern f32 g_pickupGrowScaleCurve[4];
 extern f32 g_pickupArriveScaleCurve[4];
-extern f32 g_awardedCharmStartVelocity[4];
+extern Vec4 g_awardedCharmStartVelocity;
 extern f32 g_awardedCharmScreenPoint[4];
 extern Vec4 g_awardedCharmVelocity;
 extern CollectFlightParams g_coinCollectEffectParams;

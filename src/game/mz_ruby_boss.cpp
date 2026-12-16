@@ -550,7 +550,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
         f32 level = agent->rampNode->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, agent->rampNode->level, &params.rows[2].shape);
-        DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
+        DrawAngleSortedRing(&agent->worldPos, 7, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
     }
 }
 

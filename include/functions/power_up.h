@@ -24,10 +24,13 @@ void CollectDecoyContacts(Decoy* self);
 s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev);
 void ComputeDecoyWorldFrame(Decoy* self);
 void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg);
+
+#include <ramp_profile.h>
+
 extern s32 g_powerUpRewards[8];
 extern const char* g_powerUpLabels[7];
 extern s32 g_selectedPowerUp;
-extern float g_fastTimeRamp[3];
+extern RampProfileHead g_fastTimeRamp;
 extern float g_fastTimeScale;
 extern float g_slowTimeScale[2];
 extern s32 g_decoyLinkIds[4];

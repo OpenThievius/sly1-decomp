@@ -120,10 +120,10 @@ ObjectLink g_warpPageLinks[52] = {
     { OBJECT_LINK_UNREAD, 0x1F7, offsetof(WarpPage, entries[10].firstAnchor) },
 };
 s32 g_pendingWarpEntry = -1;
-f32 g_warpPointRamp[4] = { 600.0f, 0.0f, 0.25f, 0.0f };
-f32 g_warpRingScaleRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
-f32 g_warpMarkRampFromMenu[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
-f32 g_warpMarkRamp[4] = { 1.0f, 0.0f, 0.2f, 0.0f };
+RampProfile g_warpPointRamp = { 600.0f, 0.0f, 0.25f, 0.0f };
+RampProfile g_warpRingScaleRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
+RampProfile g_warpMarkRampFromMenu = { 2.0f, 0.0f, 0.1f, 0.0f };
+RampProfile g_warpMarkRamp = { 1.0f, 0.0f, 0.2f, 0.0f };
 s32 g_tideOfTerrorWarpCursors[11][4] = {
     { 1, 10, 10, 5 },
     { 2, 0, 3, 5 },
@@ -473,7 +473,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             self->lastCursor = self->cursor;
         }
         Vu0::Q(self->smoothPoint) = ApproachPointWithRamp(Vu0::Q(self->smoothPoint), Vu0::Q(self->targetPoint), g_gameClock.step,
-                                                          (RampProfile*)g_warpPointRamp, NULL);
+                                                          &g_warpPointRamp.ramp, NULL);
         break;
     case WARP_PAGE_WARPING:
         if (self->lastCursor != self->cursor) {
@@ -520,17 +520,17 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     if (self->mode != WARP_PAGE_CLOSED) {
         for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
             WarpEntry* entry = &self->entries[i];
-            entry->ringScale = ApproachValueWithRamp(entry->ringScale, entry->ringScaleTarget, g_gameClock.step, (RampProfile*)g_warpRingScaleRamp, NULL);
+            entry->ringScale = ApproachValueWithRamp(entry->ringScale, entry->ringScaleTarget, g_gameClock.step, &g_warpRingScaleRamp.ramp, NULL);
             entry->phase = WrapAngle(entry->phase + entry->speed * g_gameClock.step);
             PlacedObject* availableMark = entry->availableObject;
             PlacedObject* cursorMark = entry->cursorObject;
             if (availableMark != NULL) {
                 availableMark->rampNode->level = ApproachValueWithRamp(availableMark->rampNode->level, entry->availableLevel, dt,
-                                                       (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpMarkRampFromMenu : g_warpMarkRamp), NULL);
+                                                       self->openKind == WARP_OPEN_FROM_MENU ? &g_warpMarkRampFromMenu.ramp : &g_warpMarkRamp.ramp, NULL);
             }
             if (cursorMark != NULL) {
                 cursorMark->rampNode->level = ApproachValueWithRamp(cursorMark->rampNode->level, entry->cursorLevel, dt,
-                                                       (RampProfile*)(self->openKind == WARP_OPEN_FROM_MENU ? g_warpMarkRampFromMenu : g_warpMarkRamp), NULL);
+                                                       self->openKind == WARP_OPEN_FROM_MENU ? &g_warpMarkRampFromMenu.ramp : &g_warpMarkRamp.ramp, NULL);
             }
         }
     }
@@ -958,7 +958,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
     } else {
         self->scaleTarget = g_warpMenuUnavailableScale;
     }
-    self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, (RampProfile*)g_warpMarkRampFromMenu, NULL);
+    self->scale = ApproachValueWithRamp(self->scale, self->scaleTarget, g_gameClock.step, &g_warpMarkRampFromMenu.ramp, NULL);
 }
 
 // Its top-of-stack notice (setTopOfStack): opening hides the other elements, puts the cursor on the

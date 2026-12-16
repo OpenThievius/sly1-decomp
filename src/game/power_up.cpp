@@ -73,7 +73,7 @@ const char* g_powerUpLabels[7] = {
 const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
 #endif
 s32 g_selectedPowerUp = POWER_UP_NONE;
-float g_fastTimeRamp[3] = {2.0f, 0.0f, 0.1f};
+RampProfileHead g_fastTimeRamp = { 2.0f, 0.0f, 0.1f };
 float g_fastTimeScale = 1.5f;
 float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_decoyLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
@@ -222,7 +222,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, (RampProfile*)g_fastTimeRamp, NULL);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, &g_fastTimeRamp, NULL);
         }
         g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;

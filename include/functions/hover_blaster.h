@@ -40,6 +40,8 @@ void SetHoverBlasterState(HoverBlaster* self, s32 state);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <shapes.h>
+#include <value_range.h>
 
 extern Vec4 g_chainLinkDefaultTipOffset;
 extern Vec4 g_hoverBlasterHeadingWeightCurve;
@@ -48,8 +50,8 @@ extern f32 g_hoverBlasterSpringCurve[4];
 extern f32 g_hoverBlasterPositionSpringScale[1];
 extern f32 g_hoverBlasterRotationSpringScale;
 extern Vec4 g_hoverBlasterReachCurve;
-extern f32 g_hoverBlasterReachRange[4];
-extern f32 g_hoverBlasterLeanCurve[4];
+extern ValueRange g_hoverBlasterReachRange;
+extern PaddedQuadratic g_hoverBlasterLeanCurve;
 extern f32 g_hoverBlasterLeanTiltFactor[4];
 extern f32 g_hoverBlasterPartLeanCurve[4];
 extern f32 g_hoverBlasterBodyLeanFactor[4];

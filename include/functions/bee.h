@@ -32,6 +32,8 @@ s32 IsBeeGroundCandidate(Bee* context, Collider* candidate);
 s32 IsBeeUnsupported(Bee* self);
 
 #include <object_link.h>
+#include <placed_object.h>
+#include <ramp_profile.h>
 #include <value_range.h>
 
 extern const f32 g_beeNoLandingDistance[2];
@@ -46,8 +48,8 @@ extern ValueRange g_beeWrapDelayRange;
 extern ValueRange g_beeMessageIntervalRange;
 extern ObjectLink g_beeLoadLinks[2];
 extern ObjectLink g_beeStartLinks[2];
-extern f32 g_beeRotationRamp[6];
-extern f32 g_beeFallPositionSteer[4];
+extern RampProfile g_beeRotationRamp;
+extern SpringGains g_beeFallPositionSteer;
 extern f32 g_beeFallRotationSteer[4];
 extern f32 g_beeFadeOutCurve[4];
 extern f32 g_beeFadeInCurve[4];

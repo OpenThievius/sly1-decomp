@@ -193,13 +193,13 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
         }
     }
     // Ease the cursor toward the coordinates, flipped, offset and clamped.
-    Vec3 ramp = { 1.0f, 0.1f, 0.1f };
+    RampProfileHead ramp = { 1.0f, 0.1f, 0.1f };
     f32 flippedU = 1.0f - hitU;
     f32 flippedV = 1.0f - hitV;
     f32 cursorU = ClampBetween(flippedU - self->uOffset, self->uMin, self->uMax);
     f32 cursorV = ClampBetween(flippedV - self->vOffset, self->vMin, self->vMax);
-    ApproachValueWithRamp(self->cursor.u, cursorU, g_gameClock.dt, (RampProfile*)&ramp, NULL);
-    ApproachValueWithRamp(self->cursor.v, cursorV, g_gameClock.dt, (RampProfile*)&ramp, NULL);
+    ApproachValueWithRamp(self->cursor.u, cursorU, g_gameClock.dt, &ramp, NULL);
+    ApproachValueWithRamp(self->cursor.v, cursorV, g_gameClock.dt, &ramp, NULL);
     SetCursorCoords(&self->cursor, cursorU, cursorV);
 }
 

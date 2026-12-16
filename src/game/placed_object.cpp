@@ -148,7 +148,7 @@ SpringGains g_defaultRotationSpring = { { 0.0f, 15.0f, 1.5f, 0.0f } };
 SpringGains g_defaultSpinSpring = { { 0.0f, 2.5f, 0.25f, 0.0f } };
 RampProfile g_defaultPositionRamp = { 1500.0f, 0.0f, 0.5f, 4500.0f };
 RampProfile g_defaultRotationRamp = { 15.0f, 0.0f, 0.5f, 45.0f };
-f32 g_fadeRampProfile[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
+RampProfile g_fadeRampProfile = { 2.0f, 0.0f, 0.1f, 0.0f };
 f32 g_steeringHeadingCurve[4] = { -50.0f, 4.0f, 0.0f, 0.0f };
 f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 
@@ -1581,7 +1581,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
                 goal = 0.5f;
             }
             if (goal != state->fade) {
-                state->fade = ApproachValueWithRamp(state->fade, goal, g_gameClock.dt, (RampProfile*)g_fadeRampProfile, NULL);
+                state->fade = ApproachValueWithRamp(state->fade, goal, g_gameClock.dt, &g_fadeRampProfile.ramp, NULL);
             }
             request.block.outerFade = request.block.outerFade * state->fade;
         }

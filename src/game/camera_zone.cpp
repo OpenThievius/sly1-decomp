@@ -98,13 +98,13 @@ FollowCameraSettings g_cameraZoneSettingsDefaults = {
     1.0f, 1.0f, 1.0f, { 0 },
     1.0f, 1.0f, { 0 }
 };
-f32 g_cameraZoneLeadCurveDefault[4] = { 0, 0.5f, 0, 0 };
+CameraZoneQuadratic g_cameraZoneLeadCurveDefault = { { 0.0f, 0.5f, 0.0f, 0.0f } };
 ValueRange g_cameraZoneLeadRangeDefault = { 0, F32_MAX };
 f32 g_followCameraTurnLimit = 2.5f;
 f32 g_followCameraAimGain = 2.5f;
 f32 g_followCameraStepRate[4] = { 15.0f, 0.0f, 0.0f, 0.0f };
 f32 g_followCameraTurnTiltCoefficients[4] = { 1.0f, -2.0f, -2.0f, 0.0f };
-f32 g_followCameraTurnTiltLimits[2] = { 1.0f, 2.0f };
+ValueRange g_followCameraTurnTiltLimits = { 1.0f, 2.0f };
 f32 g_followCameraAngleProfileScales[6] = { 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
 f32 g_followCameraTurnBlendCoefficients[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 RampProfile g_followCameraFadeRamp = { 4.0f, 0.0f, 0.25f, 0.0f };
@@ -159,7 +159,7 @@ void InitCameraZone(CameraZone* self)
     self->holdRampTime = 2.0f;
     self->holdSpeed = 1.0f;
     self->axisMode = CAMERA_TURN_AXIS_FROM_POSE;
-    self->leadCurve = *(CameraZoneQuadratic*)g_cameraZoneLeadCurveDefault;
+    self->leadCurve = g_cameraZoneLeadCurveDefault;
     self->leadRange = g_cameraZoneLeadRangeDefault;
     self->forcedState = CAMERA_ZONE_NOT_FORCED;
 }
@@ -575,7 +575,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     }
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
     // The free turn fades out while the placement's pose asks it to.
-    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & COLLIDER_POSE_FLAG_NO_CAMERA_TURN) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp, NULL);
+    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & COLLIDER_POSE_FLAG_NO_CAMERA_TURN) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp.ramp, NULL);
     self->holdStartTime = placement->pose.stampTime >? self->holdStartTime;
     Vec4 frame;
     Vec4 dir;
@@ -737,7 +737,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         }
         f32 turn = ClampToMagnitude(Vu0::ToFloat(Vu0::Dot(Vu0::Q(lead), Vu0::Q(axis))) / camDistance, g_followCameraTurnLimit) * self->turnScale;
         f32 stickY = stick.y;
-        turn *= ((ValueRange*)g_followCameraTurnTiltLimits)->Clamp(g_followCameraTurnTiltCoefficients[0] + stickY * (g_followCameraTurnTiltCoefficients[1] + stickY * g_followCameraTurnTiltCoefficients[2]));
+        turn *= g_followCameraTurnTiltLimits.Clamp(g_followCameraTurnTiltCoefficients[0] + stickY * (g_followCameraTurnTiltCoefficients[1] + stickY * g_followCameraTurnTiltCoefficients[2]));
         f32 sinceTurn = g_gameClock.time - self->lastTurnTime;
         turn *= g_unitRange.Limit(g_followCameraTurnBlendCoefficients[0] + sinceTurn * (g_followCameraTurnBlendCoefficients[1] + sinceTurn * g_followCameraTurnBlendCoefficients[2]));
         f32 freeAngle = WrapAngle(angle + turn * dt);
@@ -834,7 +834,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             driftProfile.ramp.maxSpeed = g_followCameraAngleProfileScales[0] * speed;
             driftProfile.ramp.endSpeed = g_followCameraAngleProfileScales[1] * speed;
             driftProfile.ramp.rampTime = g_followCameraAngleProfileScales[2];
-            f32 driftAngle = ApproachAngleWithRamp(angle, WrapAngle(angle + WrapAngle(goal - angle)), dt, &driftProfile, NULL);
+            f32 driftAngle = ApproachAngleWithRamp(angle, WrapAngle(angle + WrapAngle(goal - angle)), dt, &driftProfile.ramp, NULL);
             f32 driftMiss = __builtin_fabsf(WrapAngle(goal - driftAngle));
             if (__builtin_fabsf(WrapAngle(goal - freeAngle)) < driftMiss) {
                 driftAngle = freeAngle;

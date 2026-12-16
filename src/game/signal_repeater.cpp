@@ -54,7 +54,7 @@ enum SignalRepeaterStateKey {
 
 // The loader's link table of SignalRepeater, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).
-u32 g_signalRepeaterLinks[4] = { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph), 0 };
+ObjectLink g_signalRepeaterLinks[1] = { { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph) } };
 FlagTable g_flagTable = { { 0 } };
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a
@@ -194,7 +194,7 @@ void InitSignalRepeater(SignalRepeater* self)
 void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_signalRepeaterLinks);
+    ResolveObjectLinks(self, 1, g_signalRepeaterLinks);
 
     // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
     ListWalk frame(&self->children);

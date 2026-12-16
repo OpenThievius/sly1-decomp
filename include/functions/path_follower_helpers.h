@@ -15,27 +15,30 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed );
 void UpdatePathFollowerSound(PathFollower* self, f32 dt);
 
 #include <placed_object.h>
+#include <ramp_profile.h>
+#include <shapes.h>
+#include <value_range.h>
 
 extern f32 g_wheelParticleTurnRange[2];
 extern f32 g_wheelParticleNarrowTurnRange[2];
 extern f32 g_wheelParticleTiltRange[2];
-extern f32 g_followerSpeedRamp[3];
+extern RampProfileHead g_followerSpeedRamp;
 extern f32 g_followerSoundSpeedScale;
 extern Vec4 g_followerEngineAPitchCoefficients;
-extern f32 g_followerEngineAVolumeCoefficients[4];
-extern f32 g_followerEngineAVolumeLimits[4];
-extern f32 g_followerEngineBPitchCoefficients[4];
-extern f32 g_followerEngineBVolumeCoefficients[4];
-extern f32 g_followerEngineBVolumeLimits[4];
-extern f32 g_followerSoundMixCoefficients[4];
-extern f32 g_followerSoundMixLimits[2];
+extern PaddedQuadratic g_followerEngineAVolumeCoefficients;
+extern ValueRange g_followerEngineAVolumeLimits;
+extern PaddedQuadratic g_followerEngineBPitchCoefficients;
+extern PaddedQuadratic g_followerEngineBVolumeCoefficients;
+extern ValueRange g_followerEngineBVolumeLimits;
+extern PaddedQuadratic g_followerSoundMixCoefficients;
+extern ValueRange g_followerSoundMixLimits;
 extern f32 g_followerSoundBoost;
 extern f32 g_followerSlideSpeedScale;
-extern f32 g_followerSlidePitchCoefficients[4];
-extern f32 g_followerSlideVolumeCoefficients[4];
-extern f32 g_followerSlideVolumeLimits[4];
-extern f32 g_followerSlideGainCoefficients[4];
-extern f32 g_followerSlideGainLimits[2];
+extern PaddedQuadratic g_followerSlidePitchCoefficients;
+extern PaddedQuadratic g_followerSlideVolumeCoefficients;
+extern ValueRange g_followerSlideVolumeLimits;
+extern PaddedQuadratic g_followerSlideGainCoefficients;
+extern ValueRange g_followerSlideGainLimits;
 extern f32 g_followerSlideSidewaysFactor;
 
 #endif

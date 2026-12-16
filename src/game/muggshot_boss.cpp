@@ -51,6 +51,7 @@
 #include "functions/player_hurt.h"
 #include "functions/screen_element_set.h"
 #include "quadratic_curve.h"
+#include "scalar_math.h"
 #include "agent_state.h"
 #include "math_constants.h"
 
@@ -142,7 +143,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(MUGGSHOT_BURN_TEXTURE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
+    DrawAngleSortedRing(&agent->worldPos, 7, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
 }
 
 s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
@@ -151,8 +152,10 @@ f32 g_muggshotBossAimLookaheadTime = 0.25f;
 f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };
 s32 g_muggshotBossPhaseEndStates[4] = { AGENT_STATE_HURT, AGENT_STATE_HURT, AGENT_STATE_DEFEATED, 0 };
 s32 g_muggshotBossRetreatStages[6] = { MUGGSHOT_STAGE_RETREAT_1, MUGGSHOT_STAGE_RETREAT_2, MUGGSHOT_STAGE_DEFEATED, 0, 0, 0 };
-f32 g_muggshotBossPaceCurve[4] = { 0.0f, 0.00125f, 0.0f, 0.0f };
-f32 g_muggshotBossAssistedPaceCurve[4] = { 0.0f, 0.0004f, 0.0f, 0.0f };
+PaddedQuadratic g_muggshotBossPaceCurve = { { 0.0f, 0.00125f, 0.0f } };
+PaddedQuadratic g_muggshotBossAssistedPaceCurve = { { 0.0f, 0.0004f, 0.0f } };
+// The turn blend quadratic's three coefficients (EvaluateQuadratic), then a zero and a float
+// (0.1) that no code reads.
 f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
@@ -452,8 +455,8 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         if (target != NULL) {
             f32 dist = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q)));
-            f32 pace = g_unitRange.Limit(((QuadraticCurve*)g_muggshotBossPaceCurve)->Eval(dist));
-            f32 assistedPace = g_unitRange.Limit(((QuadraticCurve*)g_muggshotBossAssistedPaceCurve)->Eval(dist));
+            f32 pace = g_unitRange.Limit(g_muggshotBossPaceCurve.Eval(dist));
+            f32 assistedPace = g_unitRange.Limit(g_muggshotBossAssistedPaceCurve.Eval(dist));
             f32 level;
             GetMuggshotBossLevelFactor(self, &level);
             weight = level * assistedPace + (1.0f - level) * pace;
@@ -462,7 +465,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         }
         f32 facing = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
         f32 turn = __builtin_fabsf(WrapAngle(facing - self->heading));
-        f32 turnScale = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
+        f32 turnScale = g_unitRange.Clamp(EvaluateQuadratic(g_muggshotBossTurnBlendCurve, turn));
         SetPlayerBlendWeights(self->heading, weight * turnScale, self, self->blendItems, self->blendView);
         // A footfall each time either foot's blend entry enters its cycle's first range
         PositionCurve* curve;

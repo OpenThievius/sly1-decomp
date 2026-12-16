@@ -51,7 +51,7 @@ extern RampProfile g_cameraZoomRampFar;
 extern RampProfile g_cameraZoomRampNear;
 extern RampProfile g_cameraZoomSpeedDecayRamp;
 extern RampProfile g_cameraZoomFractionRamp;
-extern f32 g_cameraTurnSpeedDecayRamp[3];
+extern RampProfileHead g_cameraTurnSpeedDecayRamp;
 extern f32 g_cameraAimPushSpeed;
 
 #endif

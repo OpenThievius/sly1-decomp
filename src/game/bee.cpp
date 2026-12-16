@@ -212,13 +212,13 @@ void StepBee(Bee* self, f32 dt)
         // Bank: face along the arc with the felt acceleration (less gravity) as up
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(self->gravity));
         BuildBasisFromXAndZHint(&vel, &accel, &basis);
-        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_beeRotationRamp, dt, NULL, &spin);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_beeRotationRamp.ramp, dt, NULL, &spin);
         self->descriptor()->setSpin(self, &spin);
         break;
     }
     case BEE_STATE_STRUCK:
         AddColliderForce(self, &self->gravity);
-        SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_beeFallPositionSteer, dt);
+        SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_beeFallPositionSteer.gains, dt);
         SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, g_beeFallRotationSteer, dt);
         break;
     case BEE_STATE_PERCH:
@@ -673,8 +673,8 @@ ValueRange g_beeWrapDelayRange = { 0.1f, 0.8f };
 ValueRange g_beeMessageIntervalRange = { 5.0f, 15.0f };
 ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { OBJECT_LINK_UNREAD, 0x259, offsetof(Bee, messageReceiver) } };
 ObjectLink g_beeStartLinks[2] = { { OBJECT_LINK_NO_START, 0x258, offsetof(Bee, maskedObject) }, { OBJECT_LINK_UNREAD, 0x25A, offsetof(Bee, messageSource) } };
-f32 g_beeRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };
-f32 g_beeFallPositionSteer[4] = { 0.0f, 0.25f, 0.00025f, 0.0f };
+RampProfile g_beeRotationRamp = { 7.0f, 1.0f, 0.25f, 0.0f };
+SpringGains g_beeFallPositionSteer = { { 0.0f, 0.25f, 0.00025f, 0.0f } };
 f32 g_beeFallRotationSteer[4] = { 0.0f, 0.25f, 0.025f, 0.0f };
 f32 g_beeFadeOutCurve[4] = { 1.0f, 1.5f, -2.5f, 0.0f };
 f32 g_beeFadeInCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
