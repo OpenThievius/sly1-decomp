@@ -82,7 +82,7 @@ extern const PropertyEntry g_chestHuntKeyHolderProperties[149];
 extern const PropertyEntry g_dartProperties[155];
 extern const PropertyEntry g_carmelitaProperties[156];
 extern const PropertyEntry g_tikiTorchProperties[149];
-extern const PropertyEntry g_boxColliderProperties[152];
+extern const PropertyEntry g_contactlessColliderProperties[152];
 extern const PropertyEntry g_clockwerkBossProperties[154];
 extern const PropertyEntry g_clockwerkHeadProperties[151];
 extern const PropertyEntry g_decoyProperties[152];

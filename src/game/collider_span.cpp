@@ -244,7 +244,7 @@ s32 TestBoundsSegmentHit(void* center, void* from, void* to, s32 max, ColliderSp
 static inline u128 NormalizeOfCopy(u128 v, u128 vc, u128 fallback)
 {
     u128 len = Vu0::Length(vc);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloat(len) < 0.0001f) {
         return fallback;
     }
     return Vu0::DivX(v, len);
@@ -286,7 +286,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     }
     Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Q(normal), Vu0::Q(g_unitZVector)));
     // Lines further apart than the radius miss.
-    f32 gap = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
+    f32 gap = Vu0::ToFloat(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
     if (radius < gap)
         return 0;
     // The unit direction square to both the normal and a-b.
@@ -299,8 +299,8 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     // How far either side of the closest approach c-d stays inside the cylinder, as times along c-d
     // and params along a-b.
     f32 halfSpan = Fpu::Sqrt(radius * radius - gap * gap) / Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(across)));
-    f32 cdDotAb = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(ab)));
-    f32 abDotAb = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
+    f32 cdDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(cd), Vu0::Q(ab)));
+    f32 abDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
     out->time[0] = closestTime - halfSpan;
     out->time[1] = closestTime + halfSpan;
     halfSpan = halfSpan * cdDotAb;

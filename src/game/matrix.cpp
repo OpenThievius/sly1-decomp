@@ -441,9 +441,9 @@ void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
     Mat3* upright = scratch ? scratch : &rotation;
     BuildShortestArcRotation(&self->r[2], &g_unitZVector, upright);
     if (out) {
-        u128 row0 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[0]));
+        u128 row0 = Vu0::Rotate(*upright, Vu0::Q(self->r[0]));
         u128 row1 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[1]));
-        u128 row2 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[2]));
+        u128 row2 = Vu0::Rotate(*upright, Vu0::Q(self->r[2]));
         Vu0::Q(product.r[0]) = row0;
         Vu0::Q(rotated.r[0]) = row0;
         Vu0::Q(product.r[1]) = row1;
@@ -634,7 +634,7 @@ void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
 {
     Vec4 perpendicular;
     out->r[0] = *x;
-    Vu0::Q(out->r[0]) = Vu0::NormalizeOrMoved(Vu0::Q(out->r[0]), Vu0::Q(g_unitXVector));
+    Vu0::Q(out->r[0]) = Vu0::NormalizeOr(Vu0::Q(out->r[0]), Vu0::Q(g_unitXVector));
     u128 cr = Vu0::Cross(Vu0::Q(*hint), Vu0::Q(out->r[0]));
     Vu0::Q(out->r[1]) = cr;
     Vu0::Q(perpendicular) = cr;
@@ -736,7 +736,7 @@ void BuildRotationBetweenVectors(Vec4* a, Vec4* b, Mat3* m)
 {
     Vec4 axis;
     f32 lengthA = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*a)));
-    f32 lengthB = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*b)));
+    f32 lengthB = Vu0::ToFloat(Vu0::Length(Vu0::Q(*b)));
     if (lengthA < 0.0001f || lengthB < 0.0001f) {
         *m = g_identityMatrix;
         return;

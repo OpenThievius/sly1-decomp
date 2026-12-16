@@ -34,9 +34,7 @@ struct ObjectEvent {
     Vec4 pos;              // where it happened: Crab and TreasureChest play their hit sound there; a guard's height is its z
     Vec4 velocity;         // the sender's velocity there (ComputeObjectMotionInFrame); it pushes along it (OBJECT_EVENT_FLAG_KNOCK); passed on in the kind-6 message
 
-    // Zeroes the whole event. Through `this`, the frame address goes straight into the call's
-    // argument register, so GCSE does not take it for an expression shared with the address
-    // DeliverObjectEvent is given later (SendDiveLandingEvents).
+    // Zeroes the whole event.
     void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
 };
 

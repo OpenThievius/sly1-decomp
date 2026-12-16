@@ -591,7 +591,7 @@ void SampleSplinePathAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* di
     const Vec4* points = (const Vec4*)self->points;
     EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], pos, dir, NULL);
     if (dir) {
-        Vu0::Q(*dir) = Vu0::NormalizeOrMoved(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
+        Vu0::Q(*dir) = Vu0::NormalizeOr(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
     }
 }
 

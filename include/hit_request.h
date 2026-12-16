@@ -39,8 +39,8 @@ struct HitNotice {
     PlacedObject* source;
 };
 
-// One stack slot a receiver uses for both: the hit it hands on, then its notice
-// (ApplyHitToHoverBlaster, ApplyHitToTurretVan).
+// The hit a receiver hands on and then its notice, which share one buffer (ApplyHitToHoverBlaster,
+// ApplyHitToTurretVan).
 union HitRequestOrNotice {
     HitRequest request;
     HitNotice notice;

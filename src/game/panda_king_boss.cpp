@@ -115,7 +115,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
             SlotMessage msg;
             msg.kind = PANDA_KING_MESSAGE_HIT;
             msg.vb = ev->pos;
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
             self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         }
         // The reaction: by the cane's attack mode, the jump attack's, or the default

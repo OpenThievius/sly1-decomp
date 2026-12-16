@@ -176,13 +176,13 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
             Vec4 edgeNormal;
             Vu0::Vec e = Vu0::Cross(Vu0::Vec::Of(edge[j]), Vu0::Vec::Of(normal));
             Vu0::Q(edgeNormal) = Vu0::DivX(e, Vu0::Length(e)).q;
-            f32 dEdge = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[order[j]])));
-            f32 dCrossing = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - dEdge;
+            f32 dEdge = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[order[j]])));
+            f32 dCrossing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - dEdge;
             if (0.0f < dCrossing) {
                 break;
             }
             // The share of the opposite corner: the crossing's distance to this edge over the corner's.
-            f32 weight = dCrossing / (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[next[j]]))) - dEdge);
+            f32 weight = dCrossing / (Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[next[j]]))) - dEdge);
             sumU += weight * uv[next[j]].x;
             sumV += weight * uv[next[j]].y;
         }

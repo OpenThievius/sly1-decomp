@@ -150,7 +150,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vu0::Q(upperSeg) = Vu0::Sub(Vec::Of(pos[1]), Vec::Of(pos[2])).q;
     Vu0::Q(lowerSeg) = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
     Vu0::Q(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2])).q;
-    f32 upperLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(upperSeg)));
+    f32 upperLen = Vu0::ToFloat(Vu0::Length(Vec::Of(upperSeg)));
     f32 lowerLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerSeg)));
     f32 targetLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(toTarget)));
     Vec4 axis;

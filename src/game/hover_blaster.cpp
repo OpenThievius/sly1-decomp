@@ -499,9 +499,9 @@ static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
 {
     const u128* q = (const u128*)&m;
     Mat3 t;
-    Vu0::Q(t.r[0]) = Vu0::RotateUntied(r, q[0]);
+    Vu0::Q(t.r[0]) = Vu0::Rotate(r, q[0]);
     out.r[0] = t.r[0];
-    Vu0::Q(t.r[1]) = Vu0::RotateUntied(r, q[1]);
+    Vu0::Q(t.r[1]) = Vu0::Rotate(r, q[1]);
     out.r[1] = t.r[1];
     Vu0::Q(t.r[2]) = Vu0::RotateUntied(r, q[2]);
     out.r[2] = t.r[2];
@@ -567,8 +567,8 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanTiltFactor[0] * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
     // The heading matrix: the heading's turn, tilted.
-    u128 row0 = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[0]));
-    Vu0::Q(self->headingMatrix.r[1]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[1]));
+    u128 row0 = Vu0::Rotate(tilt, Vu0::Q(turn.r[0]));
+    Vu0::Q(self->headingMatrix.r[1]) = Vu0::Rotate(tilt, Vu0::Q(turn.r[1]));
     Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[2]));
     Vu0::Q(self->headingMatrix.r[0]) = row0;
     lean = self->headingMatrix;
@@ -584,7 +584,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     self->secondaryPartAttachment->rot = partRot;
     // The primary part's velocity: its own scaled by a curve of its speed, plus the stick's
     // direction scaled by a curve of its deflection.
-    f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
+    f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
     f32 speedWeight;
     if (0.0f < speed) {
         speedWeight = g_hoverBlasterSpeedInfluenceGain * g_unitRange.Clamp(EvaluateQuadratic(g_hoverBlasterSpeedInfluenceCurve, speed)) / speed;
@@ -720,7 +720,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         dir = self->velocity;
         dir.z = 0.0f;
         u128 length = Vu0::Length(Vu0::Q(dir));
-        if (Vu0::ToFloatMoved(length) < 0.0001f) {
+        if (Vu0::ToFloat(length) < 0.0001f) {
             dir = *fallback;
         } else {
             Vu0::Set(dir, Vu0::DivX(Vu0::Q(dir), length));

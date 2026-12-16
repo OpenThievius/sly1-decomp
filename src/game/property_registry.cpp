@@ -3173,7 +3173,7 @@ extern const PropertyEntry g_tikiTorchProperties[149] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148),
 };
-extern const PropertyEntry g_boxColliderProperties[152] = {
+extern const PropertyEntry g_contactlessColliderProperties[152] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4891,7 +4891,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 175, g_explosiveShotProperties }, { 178, g_straightShotProperties }, { 179, g_homingShotProperties }, { 169, g_explosiveHatProperties },
     { 167, g_beeProperties }, { 160, g_ratProperties }, { 150, g_crabProperties }, { 153, g_treasureChestProperties },
     { 149, g_spawnPointProperties }, { 149, g_chestHuntKeyHolderProperties }, { 155, g_dartProperties }, { 156, g_carmelitaProperties },
-    { 149, g_tikiTorchProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
+    { 149, g_tikiTorchProperties }, { 152, g_contactlessColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_clockwerkHeadProperties },
     { 152, g_decoyProperties }, { 127, g_particleSystemProperties }, { 133, g_cameraShotProperties }, { 127, g_boneProperties },
     { 200, g_effectSpawnerProperties }, { 149, g_lightProperties }, { 127, g_drawForwardingObjectProperties }, { 127, g_objectGroupProperties },
     { 128, g_skyDomeProperties }, { 133, g_pickupProperties }, { 133, g_luckyCharmPickupProperties }, { 134, g_extraLifePickupProperties },

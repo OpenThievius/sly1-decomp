@@ -1792,7 +1792,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
     } else {
         Vec4* fallback = (Vec4*)args[1].node->value.v;
         u128 length = Vu0::Length(vector);
-        if (Vu0::ToFloatMoved(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
+        if (Vu0::ToFloat(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
             *out = *fallback;
         } else {
             Vu0::Q(*out) = Vu0::DivX(vector, length);
@@ -1911,8 +1911,8 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     BuildAxisAngleMatrix(&axis, angle * args[2].f, &delta);
     const Mat3* from = (const Mat3*)args[0].p;
     u128 row0 = Vu0::Q(from->r[0]);
-    Vu0::Q(rotatedCopy.r[0]) = Vu0::Q(rotated.r[0]) = Vu0::RotateUntied(delta, row0);
-    Vu0::Q(rotatedCopy.r[1]) = Vu0::Q(rotated.r[1]) = Vu0::RotateUntied(delta, Vu0::Q(from->r[1]));
+    Vu0::Q(rotatedCopy.r[0]) = Vu0::Q(rotated.r[0]) = Vu0::Rotate(delta, row0);
+    Vu0::Q(rotatedCopy.r[1]) = Vu0::Q(rotated.r[1]) = Vu0::Rotate(delta, Vu0::Q(from->r[1]));
     Vu0::Q(rotatedCopy.r[2]) = Vu0::Q(rotated.r[2]) = Vu0::RotateUntied(delta, Vu0::Q(from->r[2]));
     *(Mat3*)matrix = rotated;
     ResetMatrixHomogeneous((Mat4A*)matrix);

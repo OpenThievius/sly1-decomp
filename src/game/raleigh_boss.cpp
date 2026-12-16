@@ -86,7 +86,7 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
     for (u32 i = 0; i < 6; i++) {
         PlacedObject* platform = self->platforms[i];
         u128 d = Vu0::Sub(Vu0::Q(platform->worldPos), Vu0::Q(*point));
-        f32 dist = Vu0::ToFloatMoved(Vu0::DotXY(d, d));
+        f32 dist = Vu0::ToFloat(Vu0::DotXY(d, d));
         if (dist < best) {
             best = dist;
             nearest = platform;

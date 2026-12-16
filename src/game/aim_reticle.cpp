@@ -65,7 +65,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
         f32 screenRadius = spot->radius / (screen.z * g_camera->projectionScaleX);
         u128 offset = Vu0::Sub(Vu0::Q(screen), Vu0::Q(self->aim));
         f32 minScore = 0.0001f;
-        f32 score = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
+        f32 score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
         score = minScore >? score;
         if (spot == self->target) {
             score *= 0.5f;

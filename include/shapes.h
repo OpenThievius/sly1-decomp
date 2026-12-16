@@ -3,10 +3,9 @@
 // floats, an unaligned word and a color.
 //
 // The alignment is part of each shape: a 16-aligned block is copied as a quadword, a 4-aligned
-// one as four words, a packed one as unaligned words, and a 16-aligned local gets a 16-aligned
-// stack slot. So a view takes the shape whose alignment
-// it has, never another one of the same size. The 16-aligned four floats and the three-row
-// matrix are Vec4 and Mat3 (placed_object.h); this header does not repeat them.
+// one as four words, a packed one as unaligned words. Data takes the shape whose alignment it
+// has, never another of the same size. The 16-aligned four floats and the three-row matrix are
+// Vec4 and Mat3 (placed_object.h); this header does not repeat them.
 #ifndef SHAPES_H
 #define SHAPES_H
 

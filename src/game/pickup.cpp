@@ -261,9 +261,9 @@ static inline void SetRotationProduct(PlacedObject* object, const Mat3& a, const
     Vec4 x;
     Vec4 y;
     Vec4 z;
-    Vu0::Q(x) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
+    Vu0::Q(x) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
     r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
+    Vu0::Q(y) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
     r.r[1] = y;
     Vu0::Q(z) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
     r.r[2] = z;
@@ -332,7 +332,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         }
         // On the orbit around the charm anchor, facing it, the spin rolled out
         ComputePolarOffset((Vec3*)&offset, self->motionPos.x, self->motionPos.y, self->motionPos.z);
-        *(Vu0::Vec*)&self->pos = Vu0::Add(Vu0::Vec::Of(lead->charmAnchor->worldPos), Vu0::Vec::Of(offset));
+        Vu0::V(self->pos) = Vu0::Add(Vu0::Vec::Of(lead->charmAnchor->worldPos), Vu0::Vec::Of(offset));
         self->velocity = g_zeroVector;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(lead->charmAnchor->worldPos), Vu0::Q(self->pos));
         offset.z *= g_pickupAimZScale;
@@ -558,7 +558,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
                     u128 fallback = Vu0::Q(g_zeroVector);
                     u128 rel = Vu0::Sub(Vu0::Q(ownVelocity), Vu0::Q(reachVelocity));
-                    u128 dir = Vu0::NormalizeOrMoved(offset, fallback);
+                    u128 dir = Vu0::NormalizeOr(offset, fallback);
                     if (-50.0f < Vu0::ToFloat(Vu0::Dot(rel, dir))) {
                         self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
                         return;

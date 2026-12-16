@@ -122,7 +122,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         Vu0::Vec probeDir = NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(ahead), Vu0::Vec::Of(behind)), Vu0::Vec::Of(g_unitZVector));
         Vu0::Q(dir) = probeDir.q;
         if (probe == 0) {
-            *(Vu0::Vec*)&firstDir = probeDir;
+            Vu0::V(firstDir) = probeDir;
         }
         if (-0.9f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(startDir), Vu0::Q(dir)))) {
             break;
@@ -144,7 +144,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
     u128 fallbackUp = Vu0::Q(g_unitYVector);
     u128 acrossLength = Vu0::Length(across);
     Vu0::Vec up;
-    if (Vu0::ToFloatMoved(acrossLength) < 0.0001f) {
+    if (Vu0::ToFloat(acrossLength) < 0.0001f) {
         up.q = fallbackUp;
     } else {
         up.q = Vu0::DivX(across, acrossLength);
@@ -160,7 +160,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         Vu0::Vec flippedRow1 = Vu0::MulX(Vu0::Vec::Of(frame.r[1]), minusOne);
         Vu0::Q(flip) = minusOne.q;
         Vu0::Q(frame.r[1]) = flippedRow1.q;
-        *(Vu0::Vec*)&frame.r[2] = flippedRow2;
+        Vu0::V(frame.r[2]) = flippedRow2;
     }
     if (out != NULL) {
         *out = frame;
@@ -444,7 +444,7 @@ void PinPlayerToClimbable(Player* self)
     }
     TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &pos, &pos);
     TransformDirectionBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &dir, &dir);
-    Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
+    Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
     TransformPointBetweenFrames(self, NULL, &self->climbHandPoint, &handPoint);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(handPoint), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));

@@ -97,7 +97,7 @@ struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 fr
 #include "functions/screen_element_set.h"
 #include "vu_programs.h"
 
-// An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampHelper is the float one.
+// An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampBetween is the float one.
 static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)
 {
     if (v < lo) return lo;

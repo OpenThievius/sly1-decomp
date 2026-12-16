@@ -496,7 +496,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
                 PlacedObject* other = self->items[j];
                 if (IsObjectAttached(other)) {
                     u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(other->pos));
-                    nearest = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) <? nearest;
+                    nearest = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) <? nearest;
                 }
             }
             if (bestDistance < nearest) {

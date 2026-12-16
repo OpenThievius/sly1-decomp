@@ -492,7 +492,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &bottleMotion, NULL, NULL, NULL);
     u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-    u128 awayDir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
+    u128 awayDir = Vu0::NormalizeOr(away, Vu0::Q(g_zeroVector));
     if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -50.0f) {
         self->descriptor()->collect(self);
     }

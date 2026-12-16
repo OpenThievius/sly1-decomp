@@ -83,7 +83,7 @@ f32 g_ledgeJumpRiseSpeed = 800.0f;
 f32 g_launchedVelocityGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
 f32 g_diveCollectionVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
 f32 g_doubleJumpLeapDelay[4] = { 0.400000006f, 0.0f, 0.0f, 0.0f };
-// The 22 segment ends TestProbeSegmentsAgainstColliders transforms; TransformByMatrixWithW loads each whole (lqc2).
+// The 22 segment ends TestProbeSegmentsAgainstColliders transforms; TransformByMatrixWithW loads each whole.
 Vec4 g_probeSegmentEndpoints[22] = {
     { 50.0f, 0.0f, 75.0f, 0.0f },
     { 50.0f, 0.0f, -150.0f, 0.0f },
@@ -943,7 +943,7 @@ void UpdatePlayerInAir(Player* self)
             PlaceOnTargetCurve(self->targetCurve, NULL, &self->heading, self->targetCurvePos);
             break;
         default:
-            if (g_airFaceVelocitySpeed < Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))))) {
+            if (g_airFaceVelocitySpeed < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))))) {
                 self->heading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
             }
             break;
@@ -1178,7 +1178,7 @@ void UpdatePlayerInAir(Player* self)
             f32 remaining = self->selfPoseSource->time - g_gameClock.time + g_gameClock.dt;
             EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity, &self->selfPoseSource->pos, &self->selfPoseSource->vec, NULL, NULL, &targetPos);
             EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity, &self->selfPoseSource->pos, &self->selfPoseSource->vec, NULL, NULL, &targetVel);
-            if (g_leapMaxVelocityChange[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
+            if (g_leapMaxVelocityChange[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }
         }

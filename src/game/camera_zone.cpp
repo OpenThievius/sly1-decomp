@@ -715,7 +715,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         Vec4 stick;
         Vu0::Vec stickVector;
         stickVector.q = Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f);
-        *(Vu0::Vec*)&stick = stickVector;
+        Vu0::V(stick) = stickVector;
         *(Vu0::Vec*)&stick = Vu0::NormalizeOr(Vu0::Vec::Of(stick), Vu0::Vec::Of(g_unitXVector));
         Vec4 toCam;
         Vu0::Q(toCam) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(cam->position));
@@ -997,14 +997,14 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     // Five probe points around the target in a frame facing the camera, and the box around them and
     // the camera (the box's top grows from its bottom, not from the top so far).
     lo = hi = cam->position;
-    *(Vu0::Vec*)&basis.r[2] = Vu0::Vec::Of(g_unitZVector);
+    Vu0::V(basis.r[2]) = Vu0::Vec::Of(g_unitZVector);
     Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(basis.r[1]) = side.q;
-    *(Vu0::Vec*)&basis.r[0] = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
+    Vu0::V(basis.r[0]) = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
     for (i = 0; i < 5; i++) {
         Vu0::Vec probe = Vu0::Add(Vu0::Vec::Of(target->worldPos), Vu0::Rotate(basis, Vu0::Vec::Of(g_followCameraProbeOffsets[i])));
-        *(Vu0::Vec*)&lo = Vu0::Min(Vu0::Vec::Of(lo), probe);
-        *(Vu0::Vec*)&hi = Vu0::Max(Vu0::Vec::Of(lo), probe);
+        Vu0::V(lo) = Vu0::Min(Vu0::Vec::Of(lo), probe);
+        Vu0::V(hi) = Vu0::Max(Vu0::Vec::Of(lo), probe);
         Vu0::Q(probes[i]) = probe.q;
     }
     PushBackMemoryMark();

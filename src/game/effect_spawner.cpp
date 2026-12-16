@@ -1061,7 +1061,7 @@ static inline f32 RandomInRange(const ParticleRange& r)
 static inline Vu0::Vec NormalizedOr(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloat(len) < 0.0001f) {
         return fallback;
     }
     Vu0::Vec r;

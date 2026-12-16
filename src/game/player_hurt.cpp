@@ -531,7 +531,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Vu0::Vec cameraX = Vu0::Vec::Of(camera->rotationMatrix.r[1]);
             Vu0::Vec alongY = Vu0::Vec::Scalar(offset->y * reach);
             Vu0::Vec cameraY = Vu0::Vec::Of(camera->rotationMatrix.r[2]);
-            *(Vu0::Vec*)&point = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
+            Vu0::V(point) = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
             entry = &entries[count];
             ProjectPointToCamera(g_camera, &point, (f32*)entry);
             count++;
@@ -551,7 +551,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     for (s32 j = 1; j < count; j++) {
         Vec4 fromCenter;
         entry = &entries[j];
-        *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(entries[0].pos));
+        Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(entries[0].pos));
         entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
     }
     SortElements(&entries[1], count - 1, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
@@ -579,10 +579,10 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     boundsMin = boundsMax = center;
     for (i = count - 1; i >= 0; i--) {
         entry = &entries[i];
-        *(Vu0::Vec*)&boundsMin = Vu0::Min(Vu0::Vec::Of(boundsMin), Vu0::Vec::Of(entry->pos));
-        *(Vu0::Vec*)&boundsMax = Vu0::Max(Vu0::Vec::Of(boundsMax), Vu0::Vec::Of(entry->pos));
+        Vu0::V(boundsMin) = Vu0::Min(Vu0::Vec::Of(boundsMin), Vu0::Vec::Of(entry->pos));
+        Vu0::V(boundsMax) = Vu0::Max(Vu0::Vec::Of(boundsMax), Vu0::Vec::Of(entry->pos));
     }
-    *(Vu0::Vec*)&center = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax), Vu0::Vec::Scalar(0.5f));
+    Vu0::V(center) = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax), Vu0::Vec::Scalar(0.5f));
     // Add the points where the hull crosses the center's x
     for (i = count - 1; i >= 0; i--) {
         entry = &entries[i];
@@ -594,14 +594,14 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Vu0::Vec p0 = Vu0::Vec::Of(entry[0].pos);
             Vu0::Vec s1 = Vu0::Vec::Scalar(fraction);
             Vu0::Vec p1 = Vu0::Vec::Of(entry[1].pos);
-            *(Vu0::Vec*)&entries[count++].pos = Vu0::MulXSum(p0, s0, p1, s1);
+            Vu0::V(entries[count++].pos) = Vu0::MulXSum(p0, s0, p1, s1);
         }
     }
     // Sort the points by their angle about the center
     for (i = count - 1; i >= 0; i--) {
         Vec4 fromCenter;
         entry = &entries[i];
-        *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+        Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
         entry->angle = WrapAngle(ArctangentOfRatio(fromCenter.y, fromCenter.x));
     }
     SortElements(entries, count, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
@@ -626,8 +626,8 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
                     f32 fraction = (f32)i / (f32)(steps + 1);
                     Vec4 fromCenter;
                     entry = &entries[count++];
-                    *(Vu0::Vec*)&entry->pos = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
-                    *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+                    Vu0::V(entry->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
+                    Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
                     entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
                 }
             }
@@ -662,7 +662,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             f32 texCoord[2];
             next = i + 1;
             entry = &entries[i];
-            *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+            Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
             f32 angle = entry->angle;
             while (angle < prev) {
                 angle += 2.0f * PI;
@@ -681,7 +681,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
                 texCoord[1] = params->rows[row].v;
                 f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(fromCenter)));
                 Vu0::Vec radiusScale = Vu0::Vec::Scalar(((rows + row)->x + distance * ((rows + row)->y + distance * (rows + row)->z)) / distance);
-                *(Vu0::Vec*)&point = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
+                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
                 SetVertexTexCoord(&batch, (U64P*)texCoord);
                 RingColor color = params->rows[row].color;

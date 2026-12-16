@@ -439,7 +439,7 @@ void ReleasePathFollowerContacts(PathFollower* self) { self->contactStamp++; }
 // Whether a lies below b along axis (their dot products with it).
 static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
 {
-    return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(a), Vu0::Q(axis))) < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(b), Vu0::Q(axis)));
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(a), Vu0::Q(axis))) < Vu0::ToFloat(Vu0::Dot(Vu0::Q(b), Vu0::Q(axis)));
 }
 
 // A wheel's radius: the front pair (wheels 0, 1) and the rear pair (2, 3) have their own.
@@ -548,10 +548,10 @@ static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
     Vec4 row0;
     Vec4 row1;
     Vec4 row2;
-    Vu0::Q(row0) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
+    Vu0::Q(row0) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
     product.r[0] = row0;
     out->r[0] = product.r[0];
-    Vu0::Q(row1) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
+    Vu0::Q(row1) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
     product.r[1] = row1;
     out->r[1] = product.r[1];
     Vu0::Q(row2) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));

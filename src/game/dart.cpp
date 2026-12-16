@@ -176,7 +176,7 @@ void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other)
     away.z = 0.0f;
     Vec4 push;
     Vec4* awayPtr = &away;
-    *(Vu0::Vec*)awayPtr = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
+    Vu0::V(*awayPtr) = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
     const PlacedObjectDescriptor* desc = other->descriptor();
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_launchHorizontalSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_launchLiftSpeed));
     desc->setVelocity(other, &push);
