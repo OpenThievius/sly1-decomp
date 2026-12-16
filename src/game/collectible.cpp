@@ -7,6 +7,7 @@
 // episode visited (MarkEpisodeVisited, UnlockAllLevels). Its data is the globals below, all
 // initialized.
 #include "common.h"
+#include "mul_rotation.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "switched_collider.h"
@@ -621,26 +622,6 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
     return 1;
 }
 
-// out = a times b, row by row.
-static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    Mat3 product;
-    Vec4 row0Out;
-    Vec4 row1Out;
-    Vec4 row2Out;
-    const u128* rows = (const u128*)&a;
-    u128 row0 = rows[0];
-    u128 row1 = rows[1];
-    u128 row2 = rows[2];
-    Vu0::Q(row0Out) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
-    product.r[0] = row0Out;
-    Vu0::Q(row1Out) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
-    product.r[1] = row1Out;
-    Vu0::Q(row2Out) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
-    product.r[2] = row2Out;
-    *out = product;
-}
-
 // The clue bottle's transform method: its transform for the frame. The bottle turns about the
 // vertical by its spin (kept upright when it has a parent), and bobs by stepping forward then back
 // through its keyframe objects over each cycle of twice halfCycle.
@@ -654,7 +635,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
     }
     self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &spin);
-    MulRotation(&turned, self->worldRot, spin);
+    MulRotationRowsX(&turned, self->worldRot, spin);
     if (self->parent != NULL) {
         RotateMatrixUpright(&turned, NULL, &turned);
     }

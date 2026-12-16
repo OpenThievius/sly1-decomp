@@ -201,7 +201,7 @@ void ApproachRotationWithRamp(Mat3* from, const Mat3* to, RampProfile* ramp, f32
             *outRot = *to;
         } else {
             BuildAxisAngleMatrix(&axis, travel, &built);
-            MulRotationRowsX(outRot, built, *from);
+            MulRotation(outRot, built, *from);
         }
     }
     if (outSpin != NULL) {

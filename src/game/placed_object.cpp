@@ -1099,7 +1099,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
         PlacedObject* parent = (PlacedObject*)self->parent;
         if (parent != NULL) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(parent->worldRot, Vu0::Q(self->pos)), Vu0::Q(parent->worldPos));
-            MulRotationIntoWorld(self, parent->worldRot, self->rot);
+            MulRotationCopied(&self->worldRot, parent->worldRot, self->rot);
         } else {
             self->worldPos = self->pos;
             self->worldRot = self->rot;
@@ -1182,7 +1182,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
         moved = 1;
         Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(clock->dt * 0.5f), Vu0::Q(self->angularVelocity), Vu0::Scalar(clock->dt * 0.5f));
         BuildRotationFromVector(&turn, &turnRotation);
-        MulRotationIntoRot(self, turnRotation, self->rot);
+        MulRotationCopied(&self->rot, turnRotation, self->rot);
         OrthonormalizeMatrix(&self->rot);
     }
     // Move the placed children; anything moved recomputes the frame unless the caller will
@@ -2319,7 +2319,7 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
     Mat3 local;
     if (from != to) {
         if (from != NULL) {
-            MulRotationRows(&world, from->worldRot, *in);
+            MulRotationRowsIndexed(&world, from->worldRot, *in);
             in = &world;
         }
         if (to != NULL) {
@@ -2681,7 +2681,7 @@ void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* offs
     if (link != NULL) {
         Mat3 result;
         if ((link->flags & LINK_FIRST_OFFSET) && rotation != NULL) {
-            MulRotationRows(&result, *rotation, link->m[0]);
+            MulRotationRowsIndexed(&result, *rotation, link->m[0]);
             *rotation = result;
         }
         if (link->flags & LINK_SECOND_OFFSET) {

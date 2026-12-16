@@ -271,7 +271,7 @@ static inline void SetRotationProduct(PlacedObject* object, const Mat3& a, const
 }
 
 // The same with a's rows loaded once as values and each row's two stores chained, as
-// MulRotationRowsX (include/mul_rotation.h).
+// MulRotation(include/mul_rotation.h).
 static inline void SetRotationProductRows(PlacedObject* object, const Mat3& a, const Mat3& b)
 {
     const u128* q = (const u128*)&a;
@@ -809,7 +809,7 @@ void SetPickupState(Pickup* self, s32 state)
         dir.z = dir.z * g_pickupAimZScale;
         BuildBasisFromX(&dir, &basis);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &turned);
-        MulRotationRowsX(&basis, basis, turned);
+        MulRotation(&basis, basis, turned);
         MultiplyTransposedByMatrix3x3(&basis, &self->worldRot, &turned);
         MatrixToAxisAngle(&turned, &self->spinAngle, &self->spinAxis);
         self->orbitSettled = 0;

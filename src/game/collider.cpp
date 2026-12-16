@@ -296,7 +296,7 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
         Vu0::Q(self->angularVelocity) = Vu0::Add(Vu0::Vec::Of(self->angularVelocity), Vu0::Vec::Of(self->pendingAngular)).q;
         Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->pendingAngular), Vu0::Scalar(g_gameClock.dt * 0.5f));
         BuildRotationFromVector(&delta, &turn);
-        MulRotationIntoRot(self, turn, self->rot);
+        MulRotationCopied(&self->rot, turn, self->rot);
         if (self->orientationAttachment != NULL) {
             SettlePoseSourceModes(self->orientationAttachment);
         }

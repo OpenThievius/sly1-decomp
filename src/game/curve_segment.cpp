@@ -204,16 +204,16 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         Vu0::Q(axis) = Vu0::Q(*fromSpin);
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, uvv * duration * spinRate, &turn);
-        MulRotationRowsX(&fromTurned, turn, *from);
+        MulRotation(&fromTurned, turn, *from);
         Vu0::Q(axis) = Vu0::Q(*toSpin);
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
-        MulRotationRowsX(&toTurned, turn, *to);
+        MulRotation(&toTurned, turn, *to);
         MultiplyTransposedByMatrix3x3(&fromTurned, &toTurned, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, &axis);
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - duration) + uuu), &turn);
-        MulRotationRowsX(outRotation, turn, fromTurned);
+        MulRotation(outRotation, turn, fromTurned);
     }
     // The spin: the basis' derivatives over the turn from a to b and the two end spins.
     if (outSpin != NULL) {
