@@ -431,11 +431,11 @@ void ApplyTurningColliderDrive(TurningCollider* self)
     Vec4 spinArm;
     Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
     Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
-    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
+    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
     Vu0::Q(spinArm) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
     Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(spinArm));
-    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
+    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
 }
 

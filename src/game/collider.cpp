@@ -704,7 +704,7 @@ void StepCollider(Collider* self, f32 dt)
     Vec4U force;
     if (self->parent == NULL) {
         if ((self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
-            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, 0);
+            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, NULL);
             AddColliderForce(self, (Vec4*)&force);
         }
     }
@@ -1303,7 +1303,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     f32 drag = self->dragFactor * other->dragFactor;
     if (push != 0.0f) {
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));
-        ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
+        ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
         AddColliderForce(self, &force);
     }
     if (drag != 0.0f) {
@@ -1735,7 +1735,7 @@ s32 CollectContactingParts(Collider* obj, s32* outCount, void*** outArr)
                 void** seen;
                 for (seen = parts; seen < end; seen++)
                     if (*seen == other) break;
-                if (!(seen < end)) {
+                if (seen >= end) {
                     *end = other;
                     end++;
                 }
@@ -2260,7 +2260,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                     break;
                 }
             }
-            if (!(i < n)) {
+            if (i >= n) {
                 flags &= ~SOLVE_DEPTH;
             }
         }
@@ -2279,7 +2279,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                     i++;
                 } while (i < n);
             }
-            if (!(i < n)) {
+            if (i >= n) {
                 flags &= ~SOLVE_VELOCITY;
             }
         }

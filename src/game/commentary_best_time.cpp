@@ -194,7 +194,7 @@ void InitSprintCaption(SprintCaption* self)
     } else {
         self->commentaryPrompt = 0;
     }
-    self->hourglass = 0;
+    self->hourglass = NULL;
 }
 
 // The per-frame update of the caption element: slides it; while the commentary prompt is up, L1

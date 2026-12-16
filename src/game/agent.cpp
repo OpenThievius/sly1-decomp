@@ -968,7 +968,7 @@ void FaceAgentAlongPath(Agent* self)
 
     // Skip the path points already within reach (g_agentPathPointReachDistance, 50 in the ground plane).
     for (;;) {
-        if (!(self->pathIndex < self->pathCount)) break;
+        if (self->pathIndex >= self->pathCount) break;
         s32 i = self->pathIndex;
         u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->pathPoints[i]));
         s32 outOfReach = g_agentPathPointReachDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));

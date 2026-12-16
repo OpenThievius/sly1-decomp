@@ -783,7 +783,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     f32 hold = self->dragFactor * liquid->dragFactor;
     if (push != 0.0f) {
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));
-        ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
+        ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
         AddColliderForce(self, &force);
     }
     // Take on the liquid's flow: velocity along and across the normal, then damp the spin
@@ -908,7 +908,7 @@ void StepPiranha(Piranha* self, f32 dt)
         AddColliderForce(self, &accel);
         if (self->parent == NULL && (self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
             Vec4 force;
-            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, 0);
+            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, NULL);
             AddColliderForce(self, &force);
         }
         for (ColliderAttachment* link = self->attached; link != NULL; link = link->next) {
@@ -1073,7 +1073,7 @@ void UpdatePiranha(Piranha* self, f32 dt)
         ev.target = self;
         if (DeliverObjectEvent(&ev, 0, NULL) != NULL) {
             s32 shots = skiff->fuelShots + 1;
-            if (!(shots < g_swampSkiffMaxFuelShots)) {
+            if (shots >= g_swampSkiffMaxFuelShots) {
                 shots = g_swampSkiffMaxFuelShots;
             }
             skiff->fuelShots = shots;

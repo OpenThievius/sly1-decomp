@@ -2173,7 +2173,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         u16 text[0x200];
         PalTextLines lines = self->lines;
-        if (!(shown < total)) {
+        if (shown >= total) {
             shown = total;
         }
         f32 lineTyped = 0.0f;
@@ -2334,7 +2334,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         TextReader whole(self->text, self->font);
         s32 length = CountTextChars(&whole);
         s32 typed = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
-        if (!(typed < length)) {
+        if (typed >= length) {
             typed = length;
         }
         // The line being typed, and how far its typing has gone (0 to 1), which scrolls the text

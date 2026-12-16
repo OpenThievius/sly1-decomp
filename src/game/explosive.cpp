@@ -486,7 +486,7 @@ void DetonateExplosive(Explosive* self)
             f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.poly.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
-            ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, 0);
+            ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, NULL);
             Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
             collider->descriptor()->setVelocity(collider, &newVelocity);
             // A random spin in proportion to the push.
@@ -497,7 +497,7 @@ void DetonateExplosive(Explosive* self)
                 f32 spinY = RandomFloatInRange(negJitter, jitter);
                 f32 spinZ = RandomFloatInRange(negJitter, jitter);
                 Vu0::Q(spinKick) = Vu0::FromFloats(spinX, spinY, spinZ);
-                ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, 0);
+                ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, NULL);
                 Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->angularVelocity), Vu0::Q(spinKick));
                 collider->descriptor()->setSpin(collider, &newSpin);
             }

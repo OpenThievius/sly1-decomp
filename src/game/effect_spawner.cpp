@@ -921,7 +921,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             };
             Vec4 pos = *contactPoint;
             pos.z += 30.0f;
-            SpawnEffectsAt(&pos, &g_unitZVector, RandomIntInRange(4, 6), &effects, &spawn, 0, 0);
+            SpawnEffectsAt(&pos, &g_unitZVector, RandomIntInRange(4, 6), &effects, &spawn, NULL, NULL);
         }
     } else if (collider != NULL) {
         StopSoundRecord(collider->playingSound, 0);
@@ -2489,8 +2489,8 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
             if (upFlags & SEARCH_MARK_BITS) {
                 s32 level = (s32)(up->flags >> SEARCH_MARK_SHIFT) & 0xF;
                 u32 best = *nearestLevel;
-                if (!(best < level)) {
-                    if (!(level < best)) goto add;
+                if (best >= level) {
+                    if (level >= best) goto add;  // best == level: one more at the same level
                     *nearestLevel = level;
                     *count = 0;
                     *found = NULL;

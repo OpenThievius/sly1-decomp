@@ -488,7 +488,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
             // The automatic leaps (PLAYER_SUBSTATE_LEAP_TO_TARGET up to the context sub-states);
             // the other air sub-states as below
             if (self->subState < PLAYER_SUBSTATE_CONTEXT_IDLE) {
-                if (!(self->subState < PLAYER_SUBSTATE_LEAP_TO_TARGET)) return 1;
+                if (self->subState >= PLAYER_SUBSTATE_LEAP_TO_TARGET) return 1;
             }
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {

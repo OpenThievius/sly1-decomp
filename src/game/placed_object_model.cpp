@@ -1120,7 +1120,7 @@ void BindAttachmentTargets(PlacedObjectModel* self, PlacedObject* ctx)
 // place in the block at `to`.
 static inline void MovePointerInto(s32* p, u8* from, s32 size, u8* to)
 {
-    if (p != NULL && !((u8*)*p < from) && (u8*)*p < from + size) {
+    if (p != NULL && (u8*)*p >= from && (u8*)*p < from + size) {
         *p = (s32)((u8*)*p + (to - from));
     }
 }
@@ -1213,7 +1213,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                     strip->addr[j] = (u8*)CopyToFrontMemory(size, old);
                     for (s32 k = 0; k < queuedBefore; k++) {
                         FrameTarget* queuedOld = &g_meshQueueEntries[k];
-                        if (!(queuedOld->dstAddr < old) && queuedOld->dstAddr < end) {
+                        if (queuedOld->dstAddr >= old && queuedOld->dstAddr < end) {
                             s32 alreadyRequeued = 0;
                             for (s32 m = queuedBefore; m < g_meshQueueCount; m++) {
                                 FrameTarget* queued = &g_meshQueueEntries[m];
@@ -1227,7 +1227,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                                 for (s32 n = 0; n < strip->mesh->sourceCount; n++) {
                                     FrameSource* candidate = &strip->mesh->sources[n];
                                     u32 limit = (u32)candidate->frames + ((strip->mesh->count * candidate->stride) << 4);
-                                    if (!((u32)queuedOld->source < (u32)candidate->frames) && (u32)queuedOld->source < limit) {
+                                    if ((u32)queuedOld->source >= (u32)candidate->frames && (u32)queuedOld->source < limit) {
                                         source = candidate;
                                         break;
                                     }

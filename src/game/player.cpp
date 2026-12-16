@@ -1043,7 +1043,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
             s32 i;
 #ifdef VERSION_EU
             // PAL opens them all only when every key is found and the memory checksum has not failed.
-            s32 all = !(g_currentEpisode->keysFound < self->keyLock->objectCount) && g_memoryChecksumFailed == 0;
+            s32 all = g_currentEpisode->keysFound >= self->keyLock->objectCount && g_memoryChecksumFailed == 0;
             for (i = 0; i < self->keyLock->objectCount; i++) {
                 Padlock* padlock = self->keyLock->objects[i];
                 if (i < g_currentEpisode->keysFound) {
@@ -1067,7 +1067,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                 Padlock* padlock = self->keyLock->objects[i];
                 s32 most = g_currentEpisode->keysFound;
                 if (i < most) {
-                    if (!(most < self->keyLock->objectCount)) {
+                    if (most >= self->keyLock->objectCount) {
                         SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
                     } else {
                         SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_SOME);
@@ -1076,7 +1076,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                     SetStateWalkerTarget(padlock->walker, KEY_LOCK_MISSING);
                 }
             }
-            if (!(g_currentEpisode->keysFound < self->keyLock->objectCount)) {
+            if (g_currentEpisode->keysFound >= self->keyLock->objectCount) {
                 SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
                 g_currentEpisode->flags |= self->keyLock->flagMask;
             } else {

@@ -1304,7 +1304,7 @@ void StartSwitch(Switch* self)
         s32 i;
         for (i = 0; i < self->slidePointCount; i++) {
             Vu0::Q(work) = Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos));
-            ConstrainColliderVector(self, &self->linearAnchor, &work, &work, 0);
+            ConstrainColliderVector(self, &self->linearAnchor, &work, &work, NULL);
             Vu0::Q(self->slidePoints[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(work));
         }
         u128 span = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]), Vu0::Q(self->slidePoints[0]));

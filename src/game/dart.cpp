@@ -208,7 +208,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             if (g_player != NULL && g_player->heldObject == touched) {
                 StartPadRecordPattern(&g_padRecord, DART_RUMBLE_CAUGHT, 0.25f);
             }
-            if (!(CountDartsInBarrel(touched) < ((Barrel*)touched)->heldLimit)) {
+            if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->heldLimit) {
                 Dart* earliest = FindEarliestDartInBarrel((Dart*)touched);
                 if (earliest != NULL) {
                     SetDartState(earliest, DART_STATE_FADING);

@@ -1574,7 +1574,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
             }
         }
     }
-    if (!(cur < count)) {
+    if (cur >= count) {
         self->startPointId = pts[0].id;
         cur = 0;
     }
