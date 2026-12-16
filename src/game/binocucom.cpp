@@ -607,9 +607,9 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     layout.Pos(0.0f, 0.0f);
     layout.Size(SCREEN_WIDTH, SCREEN_HEIGHT);
     {
-        Quad4 color;
-        color.w[0] = gray;
-        layout.Color((const Rgba*)color.w);
+        LayoutColorBuffer color;
+        color.color.word = gray;
+        layout.Color(&color.color);
     }
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1313,7 +1313,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         layout.y = y;
         layout.w = g_pointLabelWidth * point->labelScale;
         layout.h = height;
-        layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
+        layout.lines = &self->lines;
         style = g_binocucomPointLabelStyle;
         Font* frameFont = GetFontById(FONT_ID_COUNTER);
         style.font = frameFont;

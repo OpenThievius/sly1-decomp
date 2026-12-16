@@ -315,9 +315,9 @@ void ApplySpawnRecordLook(ParticleSystem* self, EffectSpawnerRecord* src)
             self->frameCurve = output->particles.frameCurve;
         }
     }
-    RemapQuadraticParameter((Vec3*)&src->spawn.opacityCurve, 1.0f / src->spawn.life, 0.0f, (Vec3*)self->opacityCurve);
-    RemapQuadraticParameter(&src->output.particles.sizeCurve, 1.0f / src->spawn.life, 0.0f, (Vec3*)self->sizeCurve);
-    RemapQuadraticParameter(&src->output.particles.colorWeightCurve, 1.0f / src->spawn.life, 0.0f, (Vec3*)self->colorWeightCurve);
+    RemapQuadraticParameter((Vec3*)&src->spawn.opacityCurve, 1.0f / src->spawn.life, 0.0f, &self->opacityCurve);
+    RemapQuadraticParameter(&src->output.particles.sizeCurve, 1.0f / src->spawn.life, 0.0f, &self->sizeCurve);
+    RemapQuadraticParameter(&src->output.particles.colorWeightCurve, 1.0f / src->spawn.life, 0.0f, &self->colorWeightCurve);
     // A record that neither accelerates, drags nor swirls gives still particles; a moving system
     // takes the record's velocity step.
     s32 sourceMode = src->output.particles.motionMode;
@@ -667,10 +667,10 @@ void WriteParticlePacket(DeferredRequest* request)
             drawParams->frameStep = g_gameClock.step;
             // The colors end where the GS state packet starts.
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_8, owner->colorCount, (u32*)owner->colors, PARTICLE_VU_GS_STATE - owner->colorCount);
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->opacityCurve, PARTICLE_VU_CURVES);
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->sizeCurve, PARTICLE_VU_CURVES + 1);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->opacityCurve, PARTICLE_VU_CURVES);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->sizeCurve, PARTICLE_VU_CURVES + 1);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->frameCurve, PARTICLE_VU_CURVES + 2);
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->colorWeightCurve, PARTICLE_VU_CURVES + 3);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->colorWeightCurve, PARTICLE_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_additiveStatePacket : g_blendStatePacket), PARTICLE_VU_GS_STATE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->frameCount, owner->frames, PARTICLE_VU_TEXTURE_FRAMES, NULL);

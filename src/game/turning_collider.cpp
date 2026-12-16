@@ -247,16 +247,16 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 // plays a step sound at the player, never the same one twice in a row, with the volume
 // cues[2] or cues[3], then varies the pitch. A point at offset is crossed when the phase
 // now lies in the first half-cycle after it and lay in the second half before.
-void PlayFootstepSound(Player* self, f32* cues, f32 phase)
+void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
 {
     f32 oldPhase = self->stepPhase;
     f32 volume;
     self->stepPhase = phase;
     if (g_gameClock.time - self->stepSoundHoldTime < g_footstepSoundMinInterval[0]) return;
-    if (WrapModulo(phase - cues[0], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues[0], 1.0f)) {
-        volume = cues[2];
-    } else if (WrapModulo(self->stepPhase - cues[1], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues[1], 1.0f)) {
-        volume = cues[3];
+    if (WrapModulo(phase - cues->firstStep, 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues->firstStep, 1.0f)) {
+        volume = cues->firstVolume;
+    } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues->secondStep, 1.0f)) {
+        volume = cues->secondVolume;
     } else {
         return;
     }

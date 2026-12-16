@@ -13,6 +13,7 @@
 
 #include "placed_object.h"
 struct BufferedStream;
+struct TransformObject;   // transform_object.h
 
 // CarmelitaAttackPattern::pickMode (ChooseAttackPatternTarget).
 enum EntryPickMode {
@@ -23,7 +24,7 @@ enum EntryPickMode {
 // InitCarmelitaAttackPattern sets the firing settings; LoadEntryTable gathers the target points
 // (the TransformObject objects under it, at most 0x10 of them) after the common load.
 struct CarmelitaAttackPattern : PlacedObject {
-    u8 entries[64]; // up to sixteen pointers to its target points (TransformObject)
+    TransformObject* entries[16]; // its target points
     s32 entryCount;         // how many were found (at most 0x10)
     s32 pickMode;           // an EntryPickMode: the target point nearest to the active collider, or a random one (ChooseAttackPatternTarget)
     s32 followerMode;       // 0, 1 or other: which clips Carmelita plays to fire (SetCarmelitaMode); also the

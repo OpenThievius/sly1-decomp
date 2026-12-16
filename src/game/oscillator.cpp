@@ -197,7 +197,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             f32 weights[0x100];
             s32 vertexCount = (vertexRange->off[1] - vertexRange->off[0]) / vertexRange->vertexStride;
             Vec4* end = verts + vertexCount;
-            CopyMemory(verts, (Vec4*)data->positions, vertexCount * sizeof(Vec4));
+            CopyMemory(verts, data->positions, vertexCount * sizeof(Vec4));
             Vec4* vert;
             f32* weight = weights;
             // Each vertex's weight from its distance (whole, or in a plane, or along an axis).

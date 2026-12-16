@@ -327,7 +327,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     for (s32 i = 0; i < self->triggerCount; i++) {
         void* shape = self->triggers[i];
         if (TestPointAgainstObjectShape((PlacedObject*)shape, &player->worldPos)) {
-            GetObjectWorldPosition((BaseObject*)shape, (Vec4*)g_flagTable.point);
+            GetObjectWorldPosition((BaseObject*)shape, &g_flagTable.point);
             ActivateSignalRepeater(self);
             break;
         }

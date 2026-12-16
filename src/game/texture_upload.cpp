@@ -254,7 +254,7 @@ void* BuildMaskedImagesPacket(s32 mask)
 // of the copy as ending the packet and adds the flag to the first.
 void SubmitMeshQueueEntry(FrameTarget* self)
 {
-    CopyMemory(self->dst, (void*)self->value, self->count);
+    CopyMemory(self->dst, self->source, self->count);
     s32 flag = self->flag;
     if (flag != 0) {
         QueuedGifTags* tags = self->dst;
@@ -294,11 +294,11 @@ void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size
         frame = cursor->frame;
     }
     s32 stride = source->stride;
-    s32 base = (s32)source->frames;
+    u8* base = (u8*)source->frames;
     s32 offset = frame * stride * 16;
     entry->dstAddr = dstAddr;
     entry->flag = flag;
-    entry->value = base + offset;
+    entry->source = base + offset;
     SubmitMeshQueueEntry(entry);
     if (link != 0) {
         FrameLink* frameLink = (FrameLink*)AllocateZeroedFrontMemory(FRAME_LINK_SIZE);
@@ -327,7 +327,7 @@ void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor)
         g_meshQueueCount = queued + 1;
     }
     entry->count = size;
-    entry->value = (s32)cursor + CURSOR_LINK_DATA_OFFSET;
+    entry->source = (u8*)cursor + CURSOR_LINK_DATA_OFFSET;
     entry->dstAddr = dstAddr;
     entry->flag = 0;
     SubmitMeshQueueEntry(entry);

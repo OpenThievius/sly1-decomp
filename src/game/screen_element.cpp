@@ -1045,7 +1045,11 @@ void UpdateTimerElement(TimerElement* self)
 // The timer's draw scratch: first the color word Color reads, then the clock icon's string.
 union TimerDrawScratch {
     Rgba color;
+#ifdef VERSION_EU
+    u8 icon[16];            // PAL's font strings are bytes
+#else
     char icon[16];
+#endif
 };
 
 // Draws the timer: its frame box, the clock icon, then the time text after it, in the warning
@@ -1076,9 +1080,9 @@ void DrawTimerElement(TimerElement* self)
         PushFontScale(self->font, self->scale, self->scale);
         scratch.icon[0] = TIMER_GLYPH_CLOCK;
         scratch.icon[1] = 0;
-        DrawFontString(self->font, (u8*)scratch.icon, &layout, NULL, &g_gsPacketWriter);
+        DrawFontString(self->font, scratch.icon, &layout, NULL, &g_gsPacketWriter);
         // The time follows the icon, from the element's top
-        f32 textX = self->x + MeasureFontString(self->font, (const u8*)scratch.icon);
+        f32 textX = self->x + MeasureFontString(self->font, scratch.icon);
         layout.y = self->y;
         layout.x = textX;
         if (self->warned != 0) {
@@ -1452,9 +1456,9 @@ void DrawGauge(GaugeBar* self)
     layout.Pos(self->x + self->barX, self->y + self->barY);
     layout.Size(barWidth, emptyHeight);
     {
-        Quad4 colorWord;
-        colorWord.w[0] = gray;
-        layout.Color((const Rgba*)colorWord.w);
+        LayoutColorBuffer colorWord;
+        colorWord.color.word = gray;
+        layout.Color(&colorWord.color);
     }
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);

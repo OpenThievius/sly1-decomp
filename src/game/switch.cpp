@@ -168,7 +168,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         for (i = 0; i < self->slotCount; i++) {
             slot = &self->slots[i];
             if (MatchesObjectId(child, slot->key)) {
-                slot->node = (s32)child;
+                slot->node = child;
                 switch (slot->kind) {
                 case MASKED_SLOT_IGNORED:
                 case MASKED_SLOT_FLUNG:
@@ -186,7 +186,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
             slot = &self->slots[self->slotCount];
             self->slotCount = self->slotCount + 1;
             slot->kind = MASKED_SLOT_HIDDEN_FLUNG;
-            slot->node = (s32)child;
+            slot->node = child;
         }
         child->desc->removeFromParent(child);
     nextChild:;
@@ -295,7 +295,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             if (slot->kind == MASKED_SLOT_IGNORED) {
                 continue;
             }
-            node = (MaskedCollider*)slot->node;
+            node = slot->node;
             if (node == NULL) {
                 continue;
             }

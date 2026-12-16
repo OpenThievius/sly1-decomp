@@ -237,13 +237,13 @@ void DrawTrailRibbon(DeferredRequest* self)
             index++;
             vertexColor = color;
             SetVertexColor(&batch, &vertexColor);
-            SetVertexPosition(&batch, (Vec3*)point->firstEdge);
+            SetVertexPosition(&batch, (Vec3*)&point->firstEdge);
             AddVertex(&batch, 0);
             color.a = (s32)((f32)color.a * ring->edgeAlphaScale);
             SetVertexTexCoord(&batch, g_trailZeroTexCoord);
             vertexColor = color;
             SetVertexColor(&batch, &vertexColor);
-            SetVertexPosition(&batch, (Vec3*)point->secondEdge);
+            SetVertexPosition(&batch, (Vec3*)&point->secondEdge);
             AddVertex(&batch, 0);
             if (index >= TRAIL_RING_SIZE)
                 index = 0;

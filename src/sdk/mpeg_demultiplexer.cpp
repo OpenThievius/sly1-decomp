@@ -141,7 +141,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     keepGoing = 1;
     i = 0;
     table = decoder->streamTable;
-    InitBitReader(&bits, data, ringStart, ringSize);
+    InitBitReader(&bits, (u8*)data, (u8*)ringStart, ringSize);
     reader = &bits;
     result = 0;
     for (; catchAll == NULL && i < decoder->streamCount; i++) {
@@ -168,8 +168,8 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
                 MpegStreamEntry* entry = &table[i];
                 if (entry->id == (record->packet.id & entry->mask)) {
                     args.kind = kind;
-                    args.packet = (u8*)GetPositionAhead(reader, record->packet.position);
-                    args.payload = (u8*)GetPositionAhead(reader, record->packet.payloadPosition);
+                    args.packet = GetPositionAhead(reader, record->packet.position);
+                    args.payload = GetPositionAhead(reader, record->packet.payloadPosition);
                     args.pts = record->packet.pts;
                     args.payloadSize = record->packet.payloadSize;
                     args.dts = record->packet.dts;
@@ -179,8 +179,8 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
             }
             if (i == decoder->streamCount && catchAll != NULL) {
                 args.kind = kind;
-                args.packet = (u8*)GetPositionAhead(reader, record->packet.position);
-                args.payload = (u8*)GetPositionAhead(reader, record->packet.payloadPosition);
+                args.packet = GetPositionAhead(reader, record->packet.position);
+                args.payload = GetPositionAhead(reader, record->packet.payloadPosition);
                 args.pts = record->packet.pts;
                 args.payloadSize = record->packet.payloadSize;
                 args.dts = record->packet.dts;

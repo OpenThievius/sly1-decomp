@@ -72,7 +72,12 @@ struct MovieStream {
 #ifdef VERSION_EU
     s32 streamId;           // PAL only: the audio track the data must carry (-1 until known)
 #endif
-    u8 header[0x28];        // the header ring's memory
+    union {
+        u8 header[0x28];    // the header ring's memory
+#ifdef VERSION_EU
+        PalMovieStreamHeader audioHeader; // PAL: what InitIopRingSinkFromHeader reads of it
+#endif
+    };
     RingBuffer headerRing;
     RingBuffer dataRing;
     IopRingSink sink;       // where the data ring drains

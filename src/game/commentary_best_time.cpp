@@ -158,7 +158,7 @@ void InitSprintCaption(SprintCaption* self)
 #ifndef VERSION_EU
         // (PAL's entries have no commentary record)
         if (!HasCommentaryVoice(g_currentWorld->commentaryRecord)) {
-            g_currentWorld->commentaryRecord = (KeyRecord*)entry->commentary;
+            g_currentWorld->commentaryRecord = (KeyRecord*)&entry->commentary;
         }
 #endif
         if (g_currentWorld->creditsText == NULL || !GetStringLength(g_currentWorld->creditsText)) {

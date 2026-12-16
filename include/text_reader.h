@@ -21,10 +21,8 @@ struct TextReader {
     // color, and rewinds it.
     TextReader(char* string, Font* font);
 
-    union {
-        s32 text;           // the string the reader was built on, RewindTextReader
-        char* start;        // the text's start, as WrapTextLines backs up to it
-    };
+    char* text;             // the string the reader was built on (RewindTextReader); WrapTextLines
+                            // backs up to it
     char* cur;              // ReadTextChar
     Font* font;             // ReadTextChar, SumTextWidth, DrawAlignedText
     Font* defaultFont;      // the font the reader was built with; ReadTextChar, MeasureTextHeight, MeasureText

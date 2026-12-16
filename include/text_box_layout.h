@@ -6,8 +6,8 @@
 // `#pragma implementation` (src/game/binocucom.cpp) writes them out, after its static
 // initializer; every other file refers to them by name.
 //
-// PAL's layout is a word longer: the word at 0x14 holds a record of the text's lines (PAL's
-// DrawWrappedAlignedText reads it), and the two alignments move to 0x18 and 0x1C. The setters here are
+// PAL's layout is a word longer: the word at 0x14 holds a record of the text's lines (lines, which
+// PAL's DrawWrappedAlignedText reads), and the two alignments move to 0x18 and 0x1C. The setters here are
 // the same bytes in both versions, so in PAL SetHorizontalAlign writes the line record and
 // SetVerticalAlign the horizontal alignment; PAL's own SetTextLayoutVerticalPlacement
 // writes the vertical one, the word PAL adds (verticalPlacement). PAL's code
@@ -16,6 +16,8 @@
 #define TEXT_BOX_LAYOUT_H
 
 #pragma interface
+
+struct PalTextLines;    // pal_text_lines.h
 
 // Where the text sits in the layout's rectangle on one axis (DrawFontString, DrawAlignedText):
 // against the left or top edge, centered (any value but these two centers), or against the right
@@ -26,11 +28,23 @@ enum TextAlign {
     TEXT_ALIGN_END = 2
 };
 
+// The four-word stack buffer the draws hand a layout its color in (TextBoxLayout::Color): the
+// color is its first word.
+struct LayoutColorBuffer {
+    Rgba color;
+    s32 unused[3];
+};
+
 struct TextBoxLayout {
     f32 x, y;
     f32 w, h;
     Rgba color;
-    s32 horizontalAlign;    // a TextAlign
+    union {
+        s32 horizontalAlign; // US: a TextAlign
+        PalTextLines* lines; // PAL: the record of the text's lines (BreakTextIntoLines) its wrapped
+                            // draw lays the text out by, NULL for one line of the whole text
+                            // (DrawWrappedAlignedText)
+    };
     s32 verticalAlign;      // a TextAlign
 #ifdef VERSION_EU
     s32 verticalPlacement;  // PAL 0x1C: PAL's vertical alignment (SetTextLayoutVerticalPlacement); the two

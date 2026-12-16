@@ -225,7 +225,7 @@ struct CardDirEntry {
     s32 size;
     u16 attributes;
     u8 reserved[10];
-    u8 name[0x10];
+    char name[0x10];
 };
 
 typedef char check_CardDirEntry[sizeof(CardDirEntry) == 0x30 ? 1 : -1];
@@ -349,7 +349,7 @@ s32 IsBackgroundJobRunning(BackgroundJob* job)
 void ConvertMemoryCardDirEntry(CardDirEntry* entry, CardFileInfo* info)
 {
     FillMemory(info, 0, sizeof(CardFileInfo));
-    CopyString(info, (const char*)entry->name);
+    CopyString(info, entry->name);
     info->size = entry->size;
     if (entry->attributes & CARD_ATTRIBUTE_READ) {
         info->flags |= CARD_FILE_READ;

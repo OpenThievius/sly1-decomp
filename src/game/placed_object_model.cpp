@@ -366,7 +366,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                         FixMovedPointer(outs.p[2], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                         if (strip->extra != NULL) {
                             StripExtra* extra = strip->extra;
-                            FixMovedPointer(&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                            FixMovedPointer((s32*)&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
                             for (s32 slot = 0; slot < part->link->extraCount; slot++) {
                                 FixMovedPointer(&extra->secondStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                                 FixMovedPointer(&extra->firstStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
@@ -648,7 +648,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     if (part->link != NULL) {
         StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(0x34);
         hdr->extra = extra;
-        extra->positions = (s32)posOut;
+        extra->positions = (Vec4*)posOut;
     }
     // The UVs (0 for none), and the positions with the fog term in w (a vertex with flag bit 7 gets
     // a different base).
@@ -847,7 +847,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     if (part->link != NULL) {
         StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(0x34);
         hdr->extra = extra;
-        extra->positions = (s32)posOut;
+        extra->positions = (Vec4*)posOut;
     }
     for (i = 0; i < vertexCount; i++) {
         ref = &recs[i];
@@ -1227,7 +1227,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                                 for (s32 n = 0; n < strip->mesh->sourceCount; n++) {
                                     FrameSource* candidate = &strip->mesh->sources[n];
                                     u32 limit = (u32)candidate->frames + ((strip->mesh->count * candidate->stride) << 4);
-                                    if (!((u32)queuedOld->value < (u32)candidate->frames) && (u32)queuedOld->value < limit) {
+                                    if (!((u32)queuedOld->source < (u32)candidate->frames) && (u32)queuedOld->source < limit) {
                                         source = candidate;
                                         break;
                                     }
@@ -1239,7 +1239,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                     RemapMeshQueueValues(queuedBefore, size, old, strip->addr[j]);
                     if (linked) {
                         strip->extra = (StripExtra*)CopyToFrontMemory(sizeof(StripExtra), strip->extra);
-                        MovePointerInto(&strip->extra->positions, old, strip->qwc[j] << 4, strip->addr[j]);
+                        MovePointerInto((s32*)&strip->extra->positions, old, strip->qwc[j] << 4, strip->addr[j]);
                         for (s32 k = 0; k < 4; k++) {
                             MovePointerInto(&strip->extra->secondStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);
                             MovePointerInto(&strip->extra->firstStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);

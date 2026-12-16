@@ -118,7 +118,7 @@ void StartVault(Vault* self)
     ResolveObjectLinks(self, sizeof(g_vaultLinks.e) / sizeof(g_vaultLinks.e[0]), g_vaultLinks.e);
     for (i = 0; i < VAULT_DIAL_COUNT; i++)
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
-    StateWalker* walker = CreateStateWalker((StateGraph*)self->stateGraph, self, VAULT_KEY_REST, 1);
+    StateWalker* walker = CreateStateWalker(self->stateGraph, self, VAULT_KEY_REST, 1);
     self->rewardIndex = -1;
     self->stateWalker = walker;
 

@@ -222,8 +222,8 @@ typedef void (*MpegBlockFn)(MpegBlockPart*);
 // of its predictions, the routines that predict (and add) and their luma and chroma blocks, then
 // the picture's address it goes to and the flags of what was decoded.
 struct MpegMacroblock {
-    u32 work;               // the scratchpad buffer the predictions are fetched to
-    u32 output;             // the scratchpad buffer the IPU's output goes to
+    u8* work;               // the scratchpad buffer the predictions are fetched to
+    u8* output;             // the scratchpad buffer the IPU's output goes to
     u8* src0[4];            // the source of each prediction's first transfer
     u8* src1[4];            // and of its second
     MpegBlockFn luma[4];
@@ -330,7 +330,7 @@ struct MpegDecoder {
     s32 currentMacroblock;
     s32 pictureStartFlag;   // cleared with currentMacroblock at each picture's start; never read
     u32 windowInvalid;      // the IPU's setting, as SendIpuCommand last wrote it
-    u32 scratchDestination; // the scratchpad buffer the macroblock is assembled in
+    u8* scratchDestination; // the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;
     u8 pictureReadyPadding[4];
     s64 pts;                // the picture's time stamps, as the callback of kind 5 gave them (-1: none)

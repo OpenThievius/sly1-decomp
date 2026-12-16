@@ -196,7 +196,7 @@ void HandleTurretActivation(Turret* self, u8* on)
         g_camera->targetController.maxMagnification = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
-        g_camera->targetController.anchorObject = (BaseObject*)self->cameraAnchor;
+        g_camera->targetController.anchorObject = self->cameraAnchor;
         if (self->useOwnRotation != 0) {
             g_camera->rotationMatrix = self->worldRot;
         }

@@ -327,11 +327,11 @@ ObjectLink g_playerObjectLinks[27] = {
     { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x192, offsetof(Player, mine) },
     { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x151, offsetof(Player, decoy) }
 };
-Vec4U g_runFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
-Vec4U g_eightWayFootstepCues = { 0.0f, 0.25f, 0.45f, 0.45f };
-Vec4U g_unreadFootstepCues = { 0.0f, 0.25f, 0.45f, 0.45f };
-Vec4U g_sneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
-Vec4U g_reversedSneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
+FootstepCues g_runFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
+FootstepCues g_eightWayFootstepCues = { 0.0f, 0.25f, 0.45f, 0.45f };
+FootstepCues g_unreadFootstepCues = { 0.0f, 0.25f, 0.45f, 0.45f };
+FootstepCues g_sneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
+FootstepCues g_reversedSneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
 Vec4 g_ledgeHandOffsetInitial = { 37.0f, 0.0f, 25.0f, 0.0f };
 f32 g_playerGravityScale = 1.3f;
 f32 g_playerMass = 238689.0f;
@@ -2788,14 +2788,14 @@ void UpdatePlayer(Player* self, f32 dt)
         UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
         {
             f32 phase = StateAnimationPhase(self);
-            PlayFootstepSound(self, (f32*)&self->footstepCues[0], phase);
+            PlayFootstepSound(self, &self->footstepCues[0], phase);
         }
         break;
     case PLAYER_STATE_WALK_EIGHT_WAY:
         UpdateEightEntryBlendWeights(self, self->eightWaySlots, self->eightWayBlend);
         {
             f32 phase = StateAnimationPhase(self);
-            PlayFootstepSound(self, (f32*)&self->footstepCues[1], phase);
+            PlayFootstepSound(self, &self->footstepCues[1], phase);
         }
         break;
     case PLAYER_STATE_AIR:

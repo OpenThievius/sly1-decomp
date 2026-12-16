@@ -168,11 +168,9 @@ struct AnimationPlayer {
     AnimationPlayer* animNext; // in its animation's list at Animation::players (FindAnimationPlayerByScope)
     AnimationPlayer* animPrev; // the previous one in its animation's list
     ObjectList followers;   // the attachments that follow it (linked through TrackFollowAttachment::playerLink)
-    union {
-        s32 soundHandle;    // its address goes to ClearSoundRecordHandle (StopAnimationPlayer)
-        PlayingSound* sound; // the PlayingSound its sound effect plays as (RunAnimationEvent starts it
-                            // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord)
-    };
+    PlayingSound* sound;    // the PlayingSound its sound effect plays as (RunAnimationEvent starts it
+                            // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord;
+                            // StopAnimationPlayer clears it with ClearSoundRecordHandle)
     FoundList roots;        // the roots (CreateAnimationPlayer), their objects rootStore from set-up
                             // (NewAnimationPlayer): RegisterObjectGroup takes them (CreateAnimationPlayer),
                             // UnregisterObjectGroup gives them back (StopAnimationPlayer)

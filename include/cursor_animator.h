@@ -72,7 +72,7 @@ struct Quad4;           // a quadword (shapes.h)
 // The frames of one of an AnimRecord's sources (LoadScreenResources allocates them, a mesh's
 // strips are its sources): the quadwords of one frame and the buffer of the frames, which
 // BuildAnimRecordGifPackets sends to the GIF and a cursor's links point the mesh queue at when it
-// moves (FlushCursors: value = frames + index * stride quadwords).
+// moves (FlushCursors: source = frames + index * stride quadwords).
 struct FrameSource {
     s32 stride;             // the quadwords of one frame
     Quad4* frames;
@@ -81,7 +81,7 @@ struct FrameSource {
 // copies count quadwords from value to dst and, with a flag, marks the copy's GIF tags.
 struct FrameTarget {
     s32 count;              // the quadwords to copy
-    s32 value;              // where they come from
+    u8* source;             // where they come from
     union {
         struct QueuedGifTags* dst;  // where they go (SubmitMeshQueueEntry)
         u8* dstAddr;                // RemapMeshQueueValues moves the ones inside a range

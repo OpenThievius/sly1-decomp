@@ -134,10 +134,10 @@ void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma)
 static inline void OpenCountTag(PacketWriter* self)
 {
     u8* tag = self->cur;
-    self->openHeader = (s32*)tag;
+    self->openHeader = (u64*)tag;
     self->cur = tag + 16;
     *(u64*)tag = DMA_TAG_CNT;
-    ((u64*)self->openHeader)[1] = 0;
+    self->openHeader[1] = 0;
 }
 
 // Closes any open tag and opens a new count tag at the cursor.
@@ -226,7 +226,7 @@ void CloseDmaTag(PacketWriter* self)
     } else if (self->closesOwnPacket != 0) {
         self->Close(0);
     }
-    s32* header = self->openHeader;
+    s32* header = (s32*)self->openHeader;
     if (header != NULL) {
         *header = *header | (((self->cur - (u8*)header) >> 4) - 1);
         self->openHeader = NULL;

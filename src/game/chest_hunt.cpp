@@ -48,6 +48,7 @@
 #include "ramp_profile.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "playing_sound.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
@@ -441,12 +442,12 @@ void SetSubmarineState(Submarine* self, s32 state)
     }
     // Keep the loop sound when it is already the one playing, otherwise replace it
     if (self->stateSound) {
-        if (loopSound == *self->stateSound) return;
-        StopSoundRecord((PlayingSound*)self->stateSound, 0);
+        if (loopSound == self->stateSound->entry) return;
+        StopSoundRecord(self->stateSound, 0);
         self->stateSound = NULL;
     }
     if (loopSound != -1) {
-        StartSoundEffect(loopSound, (PlayingSound**)&self->stateSound, (BaseObject*)self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(loopSound, &self->stateSound, (BaseObject*)self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
@@ -500,16 +501,16 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         }
     }
     if (self->aimStateSound != NULL) {
-        if (sound == *self->aimStateSound) {
+        if (sound == self->aimStateSound->entry) {
             return;
         }
-        StopSoundRecord((PlayingSound*)self->aimStateSound, 0);
+        StopSoundRecord(self->aimStateSound, 0);
         self->aimStateSound = NULL;
     }
     if (sound == -1) {
         return;
     }
-    StartSoundEffect(sound, (PlayingSound**)&self->aimStateSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, &self->aimStateSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Plays the spawner sound at the walker and lets that effect spawner spawn again.

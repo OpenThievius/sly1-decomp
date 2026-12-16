@@ -657,16 +657,15 @@ void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
                 return NULL;
             }
             s32 pick = RandomIntInRange(0, self->entryCount - 1);
-            void** entries = (void**)self->entries;
-            return entries[pick];
+            return self->entries[pick];
         }
         f32 nearest = F32_MAX;
         void* found = NULL;
         Collider* player = (Collider*)GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
-            void* candidate = ((void**)self->entries)[i];
+            TransformObject* candidate = self->entries[i];
             Vec4 candidatePos;
-            GetObjectWorldPosition((BaseObject*)candidate, &candidatePos);
+            GetObjectWorldPosition(candidate, &candidatePos);
             u128 toCandidate = Vu0::Sub(Vu0::Q(candidatePos), Vu0::Q(player->worldPos));
             f32 distanceSquared = Vu0::ToFloat(Vu0::Dot(toCandidate, toCandidate));
             if (distanceSquared < nearest) {

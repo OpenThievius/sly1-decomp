@@ -33,6 +33,7 @@
 #include "base_object.h"
 #include "font.h"
 #include "scope_marker.h"
+#include "sound_record.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "playing_sound.h"
@@ -1960,22 +1961,13 @@ void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message)
 }
 
 // Gives the member's sound record, creating it on first use.
-s32 GetOrCreateSoundParams(HoldingMember* self)
+SoundRecord* GetOrCreateSoundParams(HoldingMember* self)
 {
-    if (self->soundParams == 0) {
-        InitSoundParams((SoundRecord**)&self->soundParams);
+    if (self->soundParams == NULL) {
+        InitSoundParams(&self->soundParams);
     }
     return self->soundParams;
 }
-
-// The sound a spawner member plays (HoldingMember::soundParams): the sound, two radii, a volume and a pitch.
-struct SpawnSoundParams {
-    s32 id;
-    f32 outerRange;
-    f32 innerRange;
-    f32 baseVolume;
-    f32 pitch;
-};
 
 // Handles a spawn message (from SendMessageAfterDelay, at once or when its delay is over): starts
 // from a copy of the spawner's record, overrides it with what the message's flags carry (target,
@@ -2058,7 +2050,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
     }
     SpawnEffectsFromRecord(count, &rec, owners);
     // The sound plays at the spawn's center for its shape kind, carried to the world.
-    if (member->soundParams != 0) {
+    if (member->soundParams != NULL) {
         switch (rec.shape.kind) {
         case SPAWN_SHAPE_POINT:
             soundPos = rec.shape.point;
@@ -2082,8 +2074,8 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
             Vu0::Q(soundPos) = Vu0::Add(Vu0::Rotate(placed->rot, Vu0::Q(soundPos)), Vu0::Q(placed->pos));
         }
         TransformPointBetweenFrames(rec.shape.target, NULL, &soundPos, &soundPos);
-        SpawnSoundParams* sound = (SpawnSoundParams*)member->soundParams;
-        StartSoundEffect(sound->id, NULL, NULL, &soundPos, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, 0.0f, NULL, NULL);
+        SoundRecord* sound = member->soundParams;
+        StartSoundEffect(sound->soundId, NULL, NULL, &soundPos, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, 0.0f, NULL, NULL);
     }
 }
 

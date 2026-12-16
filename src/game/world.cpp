@@ -104,7 +104,7 @@ struct ColoredTriangleSet;
 typedef u64 UQuadword __attribute__((mode(TI)));
 
 // DrawProjectedCurve's frame: the ten samples and the color copied beside them.
-struct CurveFrame { Quad16 pts[10]; Rgba c; };
+struct CurveFrame { Vec4 pts[10]; Rgba c; };
 
 // DrawProjectedLine's frame: the line's ends in world space, then in clip space, and a color.
 struct SegmentFrame { Vec4 buf[4]; Rgba tmp; };
@@ -1871,10 +1871,10 @@ void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTan
 {
     CurveFrame frame;
 
-    SampleCurvePoints(duration, start, startTangent, end, endTangent, 10, (Vec4*)frame.pts, 0.0f, duration);
+    SampleCurvePoints(duration, start, startTangent, end, endTangent, 10, frame.pts, 0.0f, duration);
     for (u32 i = 1; i < 10; i++) {
         frame.c = *color;
-        DrawProjectedLine((Vec4*)&frame.pts[i - 1], (Vec4*)&frame.pts[i], &frame.c, camera, 1);
+        DrawProjectedLine(&frame.pts[i - 1], &frame.pts[i], &frame.c, camera, 1);
     }
 }
 

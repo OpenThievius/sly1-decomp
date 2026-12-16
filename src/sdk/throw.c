@@ -45,7 +45,7 @@ typedef struct UnwindEntry {
  * with other types: the save kinds as signed bytes (unsigned ones, as unwind.c has them, change
  * three of its functions), the offset cfaAdjust by its low word, the slots also as words. */
 typedef struct __attribute__((aligned(8))) UnwindFrame {
-    s32 cfa;
+    u8* cfa;
     UnwindEntry* entry;
     s32 cfaAdjust;
     s32 cfaAdjustHigh;      /* the high word of cfaAdjust, which unwind.c writes as 64 bits */
@@ -380,7 +380,7 @@ u8* ResolveSavedRegisterSlot(u32 idx, UnwindFrame* self, UnwindFrame* other)
         idx = self->saved.wide.tbl[idx];
     }
     if (self->how[idx] == REGISTER_SAVED_IN_MEMORY) {
-        return (u8*)self->cfa + self->saved.wide.tbl[idx];
+        return self->cfa + self->saved.wide.tbl[idx];
     }
     AbortProgram();
 }
@@ -413,7 +413,7 @@ UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* bu
     /* The caller's frame address register, as the inner frame saved it or as it still is */
     if (inner->how[cfaReg] != REGISTER_UNSAVED) {
         s64 savedCfa = *(s64*)ResolveSavedRegisterSlot(cfaReg, inner, NULL);
-        frame->cfa = (s32)savedCfa;
+        frame->cfa = (u8*)(s32)savedCfa;
     } else {
         frame->cfa = inner->cfa;
     }
@@ -565,7 +565,7 @@ here:
     cur = FindFrameUnwindState(&&here, cur);
     if (cur == NULL)
         RunTerminateHook();
-    cur->cfa = (s32)__builtin_dwarf_cfa();
+    cur->cfa = __builtin_dwarf_cfa();
     *cp = *cur;
     handler = FindHandlerAndRestoreRegisters(ctx, (char*)__builtin_return_address(0) - 1, cp, &cur);
     offset = cur->cfa - cp->cfa;
@@ -591,7 +591,7 @@ here:
     cur = FindFrameUnwindState(&&here, cur);
     if (cur == NULL)
         RunTerminateHook();
-    cur->cfa = (s32)__builtin_dwarf_cfa();
+    cur->cfa = __builtin_dwarf_cfa();
     *cp = *cur;
     handler = FindHandlerAndRestoreRegisters(ctx, (char*)__builtin_return_address(0) - 1, cp, &cur);
     offset = cur->cfa - cp->cfa;

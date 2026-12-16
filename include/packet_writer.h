@@ -17,7 +17,7 @@ public:
 
     u8* end;                // end of the buffer (UsePacketBufferMemory sets begin and cur to its base)
     u8* begin;              // start of the buffer
-    s32* openHeader;        // the open packet's header word (CloseDmaTag)
+    u64* openHeader;        // the open packet's DMA tag (CloseDmaTag fills in its size)
     u8* cur;                // where the next word goes
     s32 padsOnClose;        // nonzero: closing pads `cur` to 16 bytes (CloseDmaTag)
     s32 closesOwnPacket;    // nonzero (a GIF writer): closing a DMA tag calls Close first

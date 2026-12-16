@@ -50,8 +50,10 @@ enum ParticleSpriteKind {
 struct ParticleSystem : PlacedObject {
     EffectSpawner* spawner; // the spawner it was copied from (AddParticleSystemListener); drawn at each of its feeders
     u8 spawnerPadding[12];
-    u8 sizeCurve[0x10];     // a particle's size over its age in seconds (SpawnParticleParams::sizeCurve, remapped)
-    u8 opacityCurve[0x10];  // its opacity, likewise (EffectSpawnData::opacityCurve)
+    Vec3 sizeCurve;         // a particle's size over its age in seconds (SpawnParticleParams::sizeCurve, remapped)
+    u8 sizeCurvePadding[4];
+    Vec3 opacityCurve;      // its opacity, likewise (EffectSpawnData::opacityCurve)
+    u8 opacityCurvePadding[4];
     union {
         Quad16 frameCurve;  // the texture frame added to a particle's first frame over its age: zeroed, then
                             // the record's (SpawnParticleParams::frameCurve) or a rate (ApplySpawnRecordLook)
@@ -60,7 +62,8 @@ struct ParticleSystem : PlacedObject {
             f32 frameRate;  // its rate: frames a second
         };
     };
-    u8 colorWeightCurve[0x10]; // the weight of a particle's color with pairedColors (EffectSpawnerRecord::colorWeightCurve, remapped)
+    Vec3 colorWeightCurve;  // the weight of a particle's color with pairedColors (EffectSpawnerRecord::colorWeightCurve, remapped)
+    u8 colorWeightCurvePadding[4];
     s32 motionMode;         // how its particles move (ParticleMotionMode): PARTICLE_MOTION_CURVED gives each
                             // chunk an extra record (AcquireParticleChunk); PARTICLE_MOTION_STILL when the
                             // record's motion is still
