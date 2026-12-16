@@ -1,4 +1,4 @@
-# Written by matching/tools/layout.py: layout/us/libcalls.tsv at eu's addresses.
+# Written by matching/tools/layout.py: matching/layout/us/libcalls.tsv at eu's addresses.
 name	function	what
 dpcmp	func_001FE6C8	double compare
 dpsub	func_001FE138	double subtract
