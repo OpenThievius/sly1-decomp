@@ -176,36 +176,36 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, ScriptScope* sco
     }
     // The pooled kinds: a new payload with the same numbers.
     case SCRIPT_TAG_VECTOR: {
-        Quad16* p = (Quad16*)AcquireVectorPayload();
-        *p = *(Quad16*)src->p;
+        Vec4* p = (Vec4*)AcquireVectorPayload();
+        *p = *src->vector;
         AddRefVectorPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_MATRIX: {
         Mat4A* p = (Mat4A*)AcquireMatrixPayload();
-        *p = *(Mat4A*)src->p;
+        *p = *src->matrix;
         AddRefMatrixPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_QUADRATIC: {
-        Quad16* p = (Quad16*)AcquireQuadraticPayload();
-        *p = *(Quad16*)src->p;
+        Vec4* p = (Vec4*)AcquireQuadraticPayload();
+        *p = *src->vector;
         AddRefQuadraticPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
         ScriptValuePair* p = (ScriptValuePair*)AcquirePairPayload();
-        *p = *(ScriptValuePair*)src->p;
+        *p = *src->pair;
         AddRefPairPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
         ScriptValueTriple* p = (ScriptValueTriple*)AcquireTriplePayload();
-        *p = *(ScriptValueTriple*)src->p;
+        *p = *src->triple;
         AddRefTriplePayload(p);
         dst->p = p;
         break;

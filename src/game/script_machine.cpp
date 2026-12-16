@@ -829,7 +829,7 @@ void CollectScriptPools(MarkStacks* self)
             ScriptValue* value = &variable->value;
             switch (value->tag) {
             case SCRIPT_TAG_LIST: {
-                MarkEntry* chain = (MarkEntry*)value->p;
+                MarkEntry* chain = value->entry;
                 if (IsPoolEntryUnmarked(chain)) {
                     MarkPoolEntryUsed(chain);
                     PushMarkChain(self, chain);
@@ -837,7 +837,7 @@ void CollectScriptPools(MarkStacks* self)
                 break;
             }
             case SCRIPT_TAG_FUNCTION: {
-                MarkEntry* record = (MarkEntry*)value->p;
+                MarkEntry* record = value->entry;
                 if (IsPoolEntryUnmarked(record)) {
                     MarkPoolEntryUsed(record);
                     PushMarkRecord(self, (MarkRecord*)record);
@@ -845,7 +845,7 @@ void CollectScriptPools(MarkStacks* self)
                 break;
             }
             case SCRIPT_TAG_HOST_FUNCTION:
-                MarkPoolEntryUsed((MarkEntry*)value->p);
+                MarkPoolEntryUsed(value->entry);
                 break;
             }
         }

@@ -21,7 +21,7 @@ s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point);
 s32 ClassifyAgainstUnitRange(f32 height);
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans);
 s32 IsPointPathShortcutBlocked(PlaneNode* tree, Vec4* from, Vec4* to);
-s32 GetPointGraphItemIndex(PointGraph* graph, s32 address);
+s32 GetPointGraphItemIndex(PointGraph* graph, GraphPoint* point);
 void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32 maxPath, s32* outCount, GraphPoint** outPath);
 void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path);
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
