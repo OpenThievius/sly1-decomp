@@ -475,7 +475,7 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
     if (g_fileClientOpen == 0) {
         OpenFileClient();
     }
-    if (IsFileServiceVersionUnknown() != 0) {
+    if (IsFileServiceVersionUnknown()) {
         UnlockFileRequests();
         return FILE_ERROR_UNKNOWN_SERVICE;
     }

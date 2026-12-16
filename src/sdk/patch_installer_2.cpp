@@ -140,7 +140,7 @@ void InstallSecondKernelPatch(void)
 {
     SyscallPatchSlot* slot;
     u32 i;
-    if (IsSecondKernelPatchNeeded() != 0) {
+    if (IsSecondKernelPatchNeeded()) {
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[0].key, g_secondKernelPatchHandlers[0].value);
         CopyKernelWordsSyscallSecondPatch(SECOND_PATCH_CODE_ADDRESS, g_secondKernelPatchCode, sizeof(g_secondKernelPatchCode));
         SyncDataCache(CACHE_WRITE_BACK_DATA);

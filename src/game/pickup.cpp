@@ -451,9 +451,9 @@ s32 IsPickupBounceSurface(void* unused, Collider* self)
     if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(self->root, CLASS_DEBRIS) != 0 ||
-        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) != 0 || IsObjectOfKind(self->root, CLASS_BEE) != 0 ||
-        IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE) != 0) {
+    if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) || IsObjectOfKind(self->root, CLASS_DEBRIS) ||
+        IsObjectOfKind(self->root, CLASS_EXPLOSIVE) || IsObjectOfKind(self->root, CLASS_BEE) ||
+        IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE)) {
         return 0;
     }
     return 1;
@@ -556,7 +556,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     return;
                 }
                 // The Coin Magnet takes a coin not moving away from it fast
-                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, CLASS_COIN_PICKUP) != 0) {
+                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, CLASS_COIN_PICKUP)) {
                     ComputeObjectMotionInFrame(data->pickupReachObject, NULL, &data->pickupReachObject->worldPos, &reachVelocity, NULL, NULL, NULL);
                     ComputeObjectMotionInFrame(self, NULL, pos, &ownVelocity, NULL, NULL, NULL);
                     u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
@@ -1308,7 +1308,7 @@ void RemoveLuckyCharmPickups(World* world)
     Pickup* pickup = (Pickup*)world->pickupList.head;
     if (pickup == NULL) return;
     do {
-        if (IsObjectOfKind(pickup, CLASS_LUCKY_CHARM_PICKUP) != 0) {
+        if (IsObjectOfKind(pickup, CLASS_LUCKY_CHARM_PICKUP)) {
             pickup->descriptor()->setState(pickup, PICKUP_STATE_GONE);
         }
         pickup = pickup->nextPickup;

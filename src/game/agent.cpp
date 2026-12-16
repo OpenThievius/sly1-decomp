@@ -265,11 +265,11 @@ void StartAgent(Agent* self)
 // fixed ground [inference]).
 s32 TestAgentIgnoresContact(Agent* self, Collider* other)
 {
-    if (TestCollidersIgnoreContact(self, other) != 0) {
+    if (TestCollidersIgnoreContact(self, other)) {
         return 1;
     }
     if (self->projectilePool != NULL) {
-        if (IsObjectInPool(self->projectilePool, other) != 0) {
+        if (IsObjectInPool(self->projectilePool, other)) {
             return 1;
         }
     }
@@ -433,7 +433,7 @@ f32 ComputeAgentTargetBearing(Agent* self)
 // turn about the up axis when it has no pitch), unless facing is blocked.
 void SetAgentFacingAngles(Agent* self, f32 heading, f32 pitch)
 {
-    if (IsAgentFacingBlocked(self) != 0) return;
+    if (IsAgentFacingBlocked(self)) return;
     self->heading = heading;
     self->pitch = pitch;
     if (self->usesPitch != 0) {
@@ -509,7 +509,7 @@ void UpdateAgent(Agent* self, f32 dt)
         if (self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
             Player* target = (Player*)self->descriptor()->selectTarget(self);
             if (target != NULL && target == g_player) {
-                if (target->decoy != NULL && IsObjectAttached(target->decoy) != 0) {
+                if (target->decoy != NULL && IsObjectAttached(target->decoy)) {
                     SetAgentDecoyTarget(self, g_player->decoy);
                     if (self->descriptor()->canSeeTarget(self) == 0) {
                         SetAgentDecoyTarget(self, NULL);
@@ -523,7 +523,7 @@ void UpdateAgent(Agent* self, f32 dt)
                 }
             }
         }
-    } else if (IsObjectAttached((Collider*)decoy) == 0 || self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
+    } else if (!IsObjectAttached((Collider*)decoy) || self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
         SetAgentDecoyTarget(self, NULL);
     }
     // On landing while the loop-back is armed, restart the clip (landLeap, LandAgentLeap).
@@ -757,7 +757,7 @@ s32 ChooseAgentState(Agent* self)
                     next = AGENT_STATE_FACE_TARGET;
                 } else if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->descriptor()->canAttackTarget(self) != 0) {
                     next = AGENT_STATE_ATTACK;
-                } else if (HasAgentReachedPathEnd(self) != 0 && self->stateClips[AGENT_STATE_FACE_TARGET].obj != NULL) {
+                } else if (HasAgentReachedPathEnd(self) && self->stateClips[AGENT_STATE_FACE_TARGET].obj != NULL) {
                     next = AGENT_STATE_FACE_TARGET;
                 }
                 break;
@@ -854,8 +854,8 @@ s32 IsAgentLandingSurface(void* context, Collider* candidate)
             return 0;
     }
     // Guards and the other switched colliders, bees and rats are not ground.
-    if (IsObjectOfKind(candidate->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(candidate->root, CLASS_BEE) != 0
-        || IsObjectOfKind(candidate->root, CLASS_RAT) != 0)
+    if (IsObjectOfKind(candidate->root, CLASS_SWITCHED_COLLIDER) || IsObjectOfKind(candidate->root, CLASS_BEE)
+        || IsObjectOfKind(candidate->root, CLASS_RAT))
         return 0;
     return 1;
 }
@@ -1110,7 +1110,7 @@ void UpdateAgentState(Agent* self)
         break;
     case AGENT_STATE_PATROL:
     case AGENT_STATE_IDLE:
-        if (HasAnimationDrivenAttachment(self) != 0)
+        if (HasAnimationDrivenAttachment(self))
             SteerAgentAlongPatrolClip(self);
         break;
     case AGENT_STATE_PATROL_ACTION:
@@ -1423,7 +1423,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     if (self->requestsBlocked != 0) {
         return 1;
     }
-    if (self->projectilePool != NULL && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source) != 0) {
+    if (self->projectilePool != NULL && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source)) {
         return 1;
     }
     s32 handled = HandleObjectEvent(self, ev);
@@ -1801,7 +1801,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         HitNotice* notice = (HitNotice*)msg;
         Collider* mine = (notice->receiver->desc->flags & CLASS_FLAG_COLLIDER) ? notice->receiver : NULL;
         Collider* other = (notice->source->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)notice->source : NULL;
-        if (TestAgentTargetContact(self, (s32)mine, other) == 0) {
+        if (!TestAgentTargetContact(self, (s32)mine, other)) {
             break;
         }
         Collider* found[32];
@@ -1815,7 +1815,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             if (mate == self) {
                 continue;
             }
-            if (TestAgentTargetContact(mate, (s32)mine, other) == 0) {
+            if (!TestAgentTargetContact(mate, (s32)mine, other)) {
                 continue;
             }
             count++;
@@ -1859,7 +1859,7 @@ s32 CanAgentAttackTarget(Agent* self)
     }
     // In range, and facing it closely enough: the angle allowed widens up close.
     f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos))));
-    if (IsInsideRange(&self->attackRange, dist) == 0) {
+    if (!IsInsideRange(&self->attackRange, dist)) {
         return 0;
     }
     f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
@@ -1871,7 +1871,7 @@ s32 CanAgentAttackTarget(Agent* self)
     if (g_gameClock.time < self->nextAttackTime) {
         return 0;
     }
-    if (self->projectilePool != NULL && HasObjectPoolChoice(self->projectilePool) == 0) {
+    if (self->projectilePool != NULL && !HasObjectPoolChoice(self->projectilePool)) {
         return 0;
     }
     return 1;
@@ -1921,7 +1921,7 @@ void SetAgentStateClip(Agent* self, s32 index, s32 value)
 // The animation object of a state clip slot (0 for a bad index).
 void* GetAgentStateClip(Agent* self, s32 index)
 {
-    if (IsAgentSlotIndex(index) == 0)
+    if (!IsAgentSlotIndex(index))
         return NULL;
     return self->stateClips[index].obj;
 }
@@ -2205,13 +2205,13 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
         if (other->parent != NULL) {
             return;
         }
-        if (IsObjectOfKind(other, CLASS_DECOY) == 0) {
+        if (!IsObjectOfKind(other, CLASS_DECOY)) {
             return;
         }
     }
     for (s32 i = 0; i < self->attackPartCount; i++) {
         AgentAttackPart* attackPart = &self->attackParts[i];
-        if (IsObjectAttached(attackPart->part) != 0) {
+        if (IsObjectAttached(attackPart->part)) {
             // A sphere collider (flag bit 40) against the part's whole face tree, else the
             // faces the broad phase found.
             if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -2230,7 +2230,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
 {
     other->descriptor()->setVelocity(other, &self->launchVelocity);
-    if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
+    if (IsObjectOfKind(other, CLASS_PLAYER)) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
 }
@@ -2306,7 +2306,7 @@ void DeliverAgentAttackHits(Agent* self)
             AgentAttackPart* attackPart;
             for (i = 0; i < self->attackPartCount; i++) {
                 attackPart = &self->attackParts[i];
-                if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part) != 0) {
+                if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part)) {
                     break;
                 }
             }
@@ -2315,7 +2315,7 @@ void DeliverAgentAttackHits(Agent* self)
                 Collider* part = other->part;
                 HitRequest request;
                 Vec4 vel;
-                if (IsObjectOfKind(part, CLASS_SWITCHED_COLLIDER) != 0) {
+                if (IsObjectOfKind(part, CLASS_SWITCHED_COLLIDER)) {
                     InitHitRequest(&request, attackPart->hitKind, self);
                     // A knockdown from a flying agent launches with no velocity; a knockback (or a
                     // walking agent's knockdown) launches along the part's motion, boosted, limited
@@ -2397,7 +2397,7 @@ s32 CanAgentSeeTarget(Agent* self)
 s32 IsPlayerHiddenFromAgent(Agent* self)
 {
     Player* player = (Player*)self->descriptor()->selectTarget(self);
-    if (IsObjectOfKind(player, CLASS_PLAYER) == 0) {
+    if (!IsObjectOfKind(player, CLASS_PLAYER)) {
         return 0;
     }
     if (player->state != PLAYER_STATE_CONTEXT) {

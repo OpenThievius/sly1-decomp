@@ -471,7 +471,7 @@ void ConfirmHideoutChoice(Hideout* self)
             // episode by itself; otherwise fade to the episode's first level (level 0) when its key
             // names a world: words 1 and 7 differ, the sector range RunPendingWorldLoad reads from
             // their XOR (every key of g_levelInfos passes).
-            if (animation == NULL || HasAnimationScreenFade(animation) == 0) {
+            if (animation == NULL || !HasAnimationScreenFade(animation)) {
                 const IdentityKey* firstLevel = LookupLevelInfo(self->choice << 8);
                 s32 hasLevel = 0;
                 if (firstLevel != NULL) {
@@ -641,7 +641,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     }
     // Keep the voice stream fed while it plays.
     if (self->voicePlaying != 0) {
-        if (CheckStreamVoicePending() != 0) {
+        if (CheckStreamVoicePending()) {
             PollIopCommands();
         }
         self->voicePlaying = HasStreamVoice();
@@ -877,7 +877,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
     }
     if ((pad->pressed & PAD_BUTTON_CROSS) != 0) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
-        if (IsMovieUnlocked(self->cursor) != 0) {
+        if (IsMovieUnlocked(self->cursor)) {
             QueueMovieByIndex(self->cursor);
             return;
         }
@@ -986,7 +986,7 @@ void DrawMovieSelector(MovieSelector* self)
     }
     // The title, then the grid of cells with the cursor's pulsing.
     u16* title = GetTextTableEntry(PAL_TEXT_LOCKED_MOVIE_TITLE);
-    if (IsMovieUnlocked(self->cursor) != 0)
+    if (IsMovieUnlocked(self->cursor))
         title = GetMovieTitle(self->cursor);
     PalTextReader reader(title, self->font, 0);
     PalCaptionLayout* textLayout = &layout;
@@ -1060,7 +1060,7 @@ void DrawMovieSelector(MovieSelector* self)
     }
     // The title, at the top of the box.
     const char* title = "???";
-    if (IsMovieUnlocked(self->cursor) != 0)
+    if (IsMovieUnlocked(self->cursor))
         title = GetMovieTitle(self->cursor);
     LayoutBuilder* textLayout = &layout;
     DrawFontString(self->font, title, textLayout, NULL, &g_gsPacketWriter);

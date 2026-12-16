@@ -225,11 +225,11 @@ void StartObjectPool(ObjectPool* self)
     if (self->launchSourceId != -1) {
         BaseObject* found = FindNearestObjectById(self->world, self->launchSourceId, self);
         if (found != NULL) {
-            if (IsObjectOfKind(found, CLASS_POINT_OBJECT) != 0) {
+            if (IsObjectOfKind(found, CLASS_POINT_OBJECT)) {
                 self->launch.pointObject = (PointObject*)found;
-            } else if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT)) {
                 self->launch.frameObject = (TransformObject*)found;
-            } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT)) {
                 self->launch.placedObject = (PlacedObject*)found;
             }
         }
@@ -238,9 +238,9 @@ void StartObjectPool(ObjectPool* self)
     if (self->targetId != -1) {
         BaseObject* found = FindNearestObjectById(self->world, self->targetId, self);
         if (found != NULL) {
-            if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
+            if (IsObjectOfKind(found, CLASS_PLACED_OBJECT)) {
                 self->target.frameObject = (PlacedObject*)found;
-            } else if (IsObjectOfKind(found, CLASS_AIM_SPOT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_AIM_SPOT)) {
                 self->target.aimSpot = (AimSpot*)found;
             }
         }
@@ -249,9 +249,9 @@ void StartObjectPool(ObjectPool* self)
     if (self->headingSourceId != -1) {
         BaseObject* found = FindNearestObjectById(self->world, self->headingSourceId, self);
         if (found != NULL) {
-            if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
+            if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT)) {
                 self->heading.object = (TransformObject*)found;
-            } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT)) {
                 self->heading.collider = (PlacedObject*)found;
             }
         }
@@ -367,13 +367,13 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
         EndListWalk(&it);
     }
     // Nor is an object in the world, an unselectable explosive or a held masked collider
-    if (IsObjectAttached(object) != 0) {
+    if (IsObjectAttached(object)) {
         return 0;
     }
-    if (IsObjectOfKind(object, CLASS_EXPLOSIVE) != 0 && ((Explosive*)object)->selectable == 0) {
+    if (IsObjectOfKind(object, CLASS_EXPLOSIVE) && ((Explosive*)object)->selectable == 0) {
         return 0;
     }
-    if (IsObjectOfKind(object, CLASS_MASKED_COLLIDER) != 0 && ((MaskedCollider*)object)->hold != 0) {
+    if (IsObjectOfKind(object, CLASS_MASKED_COLLIDER) && ((MaskedCollider*)object)->hold != 0) {
         return 0;
     }
     return 1;
@@ -396,7 +396,7 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
         ObjectPoolEntry* entry = &self->entries[entryIndex];
         if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) != 0) {
             for (i = 0; i < entry->count; i++) {
-                if (IsObjectPoolItemFree(self, entry->objects[i]) != 0) {
+                if (IsObjectPoolItemFree(self, entry->objects[i])) {
                     goto found;
                 }
             }
@@ -425,7 +425,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
 
         if (entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) {
             for (s32 i = 0; i < entry->count; i++) {
-                if (IsObjectPoolItemFree(self, entry->objects[i]) != 0) {
+                if (IsObjectPoolItemFree(self, entry->objects[i])) {
                     chosen = entry->objects[i];
                     if (self->share != NULL && self->share->shared != 0) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];

@@ -219,7 +219,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
 // it, and stops only once he is past the far radius (a hysteresis kept in targetNear).
 s32 CanChickenSeeTarget(Chicken* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0) {
+    if (IsPadSelectFlagHeld(self->world)) {
         return 0;
     }
     switch (self->state) {
@@ -304,7 +304,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     s32 next = ChooseAgentState(self);
     if (next == AGENT_STATE_DEFEATED) return next;
     SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (player != NULL && IsContactBetweenParts(self, player) != 0) {
+    if (player != NULL && IsContactBetweenParts(self, player)) {
         HitRequestBuffer hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
         next = AGENT_STATE_DEFEATED;
@@ -313,7 +313,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     // The chain reaction through the roosters it touches (World::chickenHuntAgents)
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
          other = *(ChickenHuntAgent**)&other->listLink) {
-        if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) != 0 && IsContactBetweenParts(self, other) != 0) {
+        if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
             ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, NULL);
         }
     }
@@ -324,7 +324,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
 // or while hurt.
 s32 CanBombRoosterSeeTarget(BombRooster* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0) return 0;
+    if (IsPadSelectFlagHeld(self->world)) return 0;
     if (self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
     return 1;
 }

@@ -205,7 +205,7 @@ void PopThrownException(ThrownException* self)
     if (self->cleanup != NULL) {
         self->cleanup(self->object, CLEANUP_DESTROY_ONLY);
     }
-    if (IsPointerType(self->type) == 0) {
+    if (!IsPointerType(self->type)) {
         FreeRuntimeBlock(self->value);
     }
     FreeRuntimeBlock(self);

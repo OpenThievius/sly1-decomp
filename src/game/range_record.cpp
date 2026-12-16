@@ -104,7 +104,7 @@ void PrepareRangeRecord(RangeRecord* self)
     if (self->link == NULL) {
         LinkRangeRecord(self, RANGE_RECORD_DEFAULT_KEY);
     }
-    if (HasRangeRecordRanges(self) == 0) {
+    if (!HasRangeRecordRanges(self)) {
         StoreRangeRecordNear(self, RANGE_RECORD_DEFAULT_NEAR);
         StoreRangeRecordFar(self, RANGE_RECORD_DEFAULT_FAR);
     }

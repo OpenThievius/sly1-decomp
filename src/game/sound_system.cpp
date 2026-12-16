@@ -296,7 +296,7 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (self == NULL) {
         return;
     }
-    if (HasStreamVoice() != 0) {
+    if (HasStreamVoice()) {
         StopStreamVoice();
     }
     KeyId location; // the stream's disc location; none, no stream
@@ -337,7 +337,7 @@ void StartStreamVoice(const KeyRecord* self)
     if (g_streamVoiceLocked != 0) {
         return;
     }
-    if (HasStreamVoice() != 0) {
+    if (HasStreamVoice()) {
         StopStreamVoice();
     }
     KeyId location; // the stream's disc location; none, no stream
@@ -426,7 +426,7 @@ void StopStreamVoice(void)
     if (g_streamVoiceLocked != 0) return;
     if (g_streamVoice == 0) return;
     StopSoundVoice(g_streamVoice);
-    while (IsVoiceBusy(g_streamVoice) != 0) {
+    while (IsVoiceBusy(g_streamVoice)) {
         s32 delay = 0x4E20;
         while (--delay >= 0) {
         }
@@ -640,7 +640,7 @@ void RecomputeSoundLevel(SoundLevelEntry* removed)
     ListFrame it;
     ObjectList* entries = &g_currentWorld->soundLevelEntries;
     BeginListWalk(&it, entries);
-    if (IsListEmpty(entries) != 0) {
+    if (IsListEmpty(entries)) {
         g_currentSoundLevel = 0;
     } else {
         g_currentSoundLevel = SOUND_LEVEL_MIN;
@@ -818,7 +818,7 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
 // plain distance.
 ListenerDistanceFn ChooseSoundListenerFunction(void)
 {
-    if (IsTopCameraController(&g_camera->targetController) == 0) return MeasureListenerDistance;
+    if (!IsTopCameraController(&g_camera->targetController)) return MeasureListenerDistance;
     s32 mode = PeekStackValue(&g_camera->targetController);
     if (mode >= TARGET_CAMERA_MODE_LOOK_AT) return MeasureListenerDistance;
     if (mode <= TARGET_CAMERA_MODE_FREE_LOOK) return MeasureListenerDistance;
@@ -1100,12 +1100,12 @@ void SetWorldFadeVolume(s32 includeMusic, f32 factor)
 void UpdateSoundEmitters(void)
 {
     ListFrame it;
-    if (IsSoundEmitterUpdateDisabled() != 0) return;
+    if (IsSoundEmitterUpdateDisabled()) return;
     void* listener = GetSoundListenerPosition();
     ListenerDistanceFn measureDistance = ChooseSoundListenerFunction();
     BeginListWalk(&it, &g_currentWorld->soundRecords);
     // A stream voice that has ended: let it go, and undo a locked one's ducking.
-    if (g_streamVoice != 0 && IsVoiceBusy(g_streamVoice) == 0) {
+    if (g_streamVoice != 0 && !IsVoiceBusy(g_streamVoice)) {
         if (g_streamVoiceLocked != 0) {
             SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, 1.0f);
             SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_EFFECTS, 1.0f);
@@ -1154,7 +1154,7 @@ void UpdateSoundEmitters(void)
         void* soundPos;
         f32 distance;
         // A sound whose object has left the world stops.
-        if (sound->object != NULL && IsObjectAttached(sound->object) == 0) {
+        if (sound->object != NULL && !IsObjectAttached(sound->object)) {
             StopSoundRecord(sound, 0);
             continue;
         }

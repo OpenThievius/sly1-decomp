@@ -98,7 +98,7 @@ void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* matrix)
 // narrows linearly to 45 degrees either side at 1500: at 1250 it is 112.5 degrees either side.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0) {
+    if (IsPadSelectFlagHeld(self->world)) {
         return 0;
     }
     if (self->state == AGENT_STATE_HURT) {
@@ -113,7 +113,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     s32 offLeash;
     if (self->disabled != 0 || target == NULL) {
         offLeash = 1;
-    } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER) != 0
+    } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER)
                && ((SwitchedCollider*)target)->descriptor()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
         offLeash = 1;
     } else if (self->zone != NULL) {
@@ -135,7 +135,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     if (self->engagedOrLaunched != 0) {
         return 1;
     }
-    if (self->sightZone == NULL || TestPointAgainstObjectShape(self->sightZone, &target->worldPos) == 0) {
+    if (self->sightZone == NULL || !TestPointAgainstObjectShape(self->sightZone, &target->worldPos)) {
         u128 toTarget = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
         f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toTarget, toTarget)));
         if (!(distance < self->farRange)) {
@@ -153,7 +153,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
             return 0;
         }
     }
-    if (IsPlayerHiddenFromAgent(self) != 0) {
+    if (IsPlayerHiddenFromAgent(self)) {
         return 0;
     }
     self->engaged = 1;

@@ -269,7 +269,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
-    if (!(g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING && g_sprintCaption.commentaryPrompt == 0 && IsStreamVoiceLocked() == 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
+    if (!(g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING && g_sprintCaption.commentaryPrompt == 0 && !IsStreamVoiceLocked() && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:
@@ -282,7 +282,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     // Nothing while the base camera controller is on top; without Sly it may start.
     FillMemory(interact, 0, sizeof(interact));
     host = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (IsTopCameraController(&g_camera->baseController) != 0) {
+    if (IsTopCameraController(&g_camera->baseController)) {
         interact[1] = 0;
         interact[0] = 0;
     } else if (host != NULL) {
@@ -597,16 +597,16 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (g_rightArcElement.target == self->rightSpeaker && g_rightArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
     }
     if (flags & STEP_WAIT_VOICE_PENDING) {
-        if (CheckStreamVoicePending() == 0) flags &= ~(u32)STEP_WAIT_VOICE_PENDING;
+        if (!CheckStreamVoicePending()) flags &= ~(u32)STEP_WAIT_VOICE_PENDING;
     }
     if (flags & STEP_WAIT_VOICE) {
-        if (HasStreamVoice() == 0) flags &= ~(u32)STEP_WAIT_VOICE;
+        if (!HasStreamVoice()) flags &= ~(u32)STEP_WAIT_VOICE;
     }
     if (flags & STEP_WAIT_CLIP) {
         if (self->animationPlayer == NULL) flags &= ~(u32)STEP_WAIT_CLIP;
     }
     if (flags & STEP_WAIT_TEXT) {
-        if (IsBinocucomTextTyped(&g_binocucomScreen) != 0) flags &= ~(u32)STEP_WAIT_TEXT;
+        if (IsBinocucomTextTyped(&g_binocucomScreen)) flags &= ~(u32)STEP_WAIT_TEXT;
     }
     if (flags & STEP_WAIT_ZOOM) {
         if (g_camera->targetController.zoomFraction == g_binocucomScreen.targetZoom) flags &= ~(u32)STEP_WAIT_ZOOM;
@@ -699,7 +699,7 @@ void RunStepSequence(StepSequence* self)
 {
     if (self->stepIndex < self->stepCount) {
         for (;;) {
-            if (TestStepWaitConditions(self) != 0) {
+            if (TestStepWaitConditions(self)) {
                 return;
             }
             if (self->animationPlayer != NULL) {
@@ -740,7 +740,7 @@ void TriggerStepSequence(StepSequence* self)
 {
     if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0)
         return;
-    if (IsStreamVoiceLocked() != 0)
+    if (IsStreamVoiceLocked())
         return;
     if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT)
         return;

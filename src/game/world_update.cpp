@@ -235,7 +235,7 @@ void UpdateWorld(World* self, f32 dt)
         BeginListWalk(&walk, &self->activeRoots);
         for (PlacedObject* obj; (obj = NextInList<PlacedObject>(&walk)) != NULL;) {
             if (obj->restFrames < 2) {
-                if (IsObjectTreeAtRest(obj) != 0) {
+                if (IsObjectTreeAtRest(obj)) {
                     obj->restFrames++;
                 } else {
                     ResetRootRestFrames(obj);

@@ -313,7 +313,7 @@ static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
 void UpdateSubmarine(Submarine* self, f32 dt)
 {
     UpdateSwitchedCollider(self, dt);
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         Vec4 pos;
         Vec4 vel;
         Vec4 toTarget;
@@ -558,7 +558,7 @@ void StepSubmarine(Submarine* self, f32 dt)
 // velocity -= moveOffset - (moveOffset . normal) normal.
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 {
-    if (HasAnimationDrivenAttachment(self) == 0) {
+    if (!HasAnimationDrivenAttachment(self)) {
         Vec4* velocity = &contact->end[index].velocity;
         Vec4 drive;
         Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
@@ -572,7 +572,7 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 // points up (z above 0.7, floor-like) gets friction 20.
 void ComputeSubmarineContactValue(Submarine* self, BodyContact* contact)
 {
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         return;
     }
     if (0.7f < contact->normal.z) {
@@ -747,7 +747,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
             void* tube = NULL;
             for (s32 j = 0; j < foundCount; j++) {
-                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SPAWN_POINT) != 0) {
+                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SPAWN_POINT)) {
                     tube = found[j];
                     break;
                 }
@@ -1329,7 +1329,7 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     ListFrame frame;
     ChestHuntManager* controller = (ChestHuntManager*)self;
     Crab* seeker = (Crab*)child;
-    if (IsListEmpty(&controller->waitingChests) != 0) {
+    if (IsListEmpty(&controller->waitingChests)) {
         return 0;
     }
     f32 best = F32_MAX;
@@ -1413,7 +1413,7 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
 s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* obj)
 {
     ListFrame frame;
-    if (IsListEmpty(&self->freeTubes) != 0) {
+    if (IsListEmpty(&self->freeTubes)) {
         return 0;
     }
     f32 best = F32_MAX;
@@ -1786,7 +1786,7 @@ void* FindTouchedTreasureChest(Collider* self)
 {
     ContactRow* cur = self->contacts->head;
     while (cur) {
-        if (cur->head != NULL && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST) != 0)
+        if (cur->head != NULL && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST))
             return cur->other;
         cur = cur->next;
     }
@@ -2018,7 +2018,7 @@ void StartSpawnPoint(SpawnPoint* self)
     }
     BaseObject* child = (BaseObject*)self->children.head;
     while (child != NULL) {
-        if (IsObjectOfKind(child, CLASS_POINT_OBJECT) != 0) {
+        if (IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
             self->anchorChild = child;
             break;
         }
@@ -2250,7 +2250,7 @@ void StartPadPatternFromTable(PadPatternPlayer* self, s32 index, f32 time)
 void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration)
 {
     if (self->state != PAD_PATTERN_UNCLAIMED && pattern->count > 0) {
-        if (IsPadPatternEnabled(g_saveData) != 0) {
+        if (IsPadPatternEnabled(g_saveData)) {
             self->timeLeft = duration;
             self->pattern = pattern;
             self->step = 0;

@@ -245,14 +245,14 @@ void MergeObjectGroupMembers(World* self, FoundList* group)
 {
     s32 i = 0;
     while (i < group->count) {
-        if (IsObjectAttached(group->objects[i]) != 0) {
+        if (IsObjectAttached(group->objects[i])) {
             break;
         }
         i++;
     }
     s32 first = i;
     for (; i < group->count; i++) {
-        if (IsObjectAttached(group->objects[i]) != 0) {
+        if (IsObjectAttached(group->objects[i])) {
             MergeObjectLinkLists(self, group->objects[first]->linkListOwner, group->objects[i]->linkListOwner);
         }
     }

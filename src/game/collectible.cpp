@@ -260,7 +260,7 @@ void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* mes
 // The contact filter: a collectible ignores agents and explosives, and nothing else.
 s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 {
-    if (IsObjectOfKind(other, CLASS_AGENT) != 0 || IsObjectOfKind(other, CLASS_EXPLOSIVE) != 0) {
+    if (IsObjectOfKind(other, CLASS_AGENT) || IsObjectOfKind(other, CLASS_EXPLOSIVE)) {
         return 1;
     }
     return 0;
@@ -272,7 +272,7 @@ void LatchCollectibleContact(Collectible* self, BodyContact* contact, s32 side)
 {
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
     if (data->pickupReachObject == NULL) return;
-    if (IsObjectDescendantOf(contact->end[1 - side].part, data->pickupReachObject) != 0) {
+    if (IsObjectDescendantOf(contact->end[1 - side].part, data->pickupReachObject)) {
         self->contactLatched = 1;
     }
 }
@@ -674,7 +674,7 @@ void CollectAllClueBottles(s32 arg)
         do {
             MarkClueBottleFound((ClueBottle*)*slot);
             if ((*slot)->parent != NULL) {
-                if (IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER) != 0) {
+                if (IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER)) {
                     BaseObject* holder = (*slot)->parent;
                     holder->desc->removeFromParent(holder);
                 }

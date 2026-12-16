@@ -178,7 +178,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
             hit = 3;
             break;
         }
-        if (TestFlagTableBit(&g_flagTable, self->phaseFlagIndices[hit]) == 0) {
+        if (!TestFlagTableBit(&g_flagTable, self->phaseFlagIndices[hit])) {
             LowerAssistForProgress(&g_assistController, NULL);
         }
         SetFlagTableBit(&g_flagTable, self->phaseFlagIndices[hit]);

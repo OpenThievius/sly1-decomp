@@ -357,7 +357,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 
     // With a Lucky Charm, the hit clip ends early once it stops, or on Cross pressed while the
     // clip's window is open (pressArmed) and within g_jetpackRecoverPressWindow of the press.
-    if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
+    if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm()) {
         AnimationPlayer* clipPlayer = self->modeAnimPlayer;
         if (clipPlayer == NULL || clipPlayer->speed == 0.0f) {
             self->descriptor()->finishHit(self);
@@ -593,7 +593,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transf
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
 {
     if (hitKind == HIT_KIND_PIT || self->mode == JETPACK_MODE_CHARM_HIT || self->mode == 0
-        || self->mode == JETPACK_MODE_FALL || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world) != 0) {
+        || self->mode == JETPACK_MODE_FALL || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;
@@ -617,7 +617,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     if (self->descriptor()->isImmuneToHit(self, request->kind) != 0) {
         return 0;
     }
-    if (HasLuckyCharm() != 0) {
+    if (HasLuckyCharm()) {
         self->pulseActive = 1;
         self->pulseStartTime = g_gameClock.time;
     }
@@ -628,7 +628,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
         TransformStateToAncestorFrame(self->anchorFrame, NULL, &anchor, NULL, &anchorVel, NULL);
         self->descriptor()->setVelocity(self, &anchorVel);
     }
-    if (HasLuckyCharm() != 0) {
+    if (HasLuckyCharm()) {
         SetJetpackMode(self, JETPACK_MODE_CHARM_HIT);
     } else {
         SetJetpackMode(self, JETPACK_MODE_FALL);

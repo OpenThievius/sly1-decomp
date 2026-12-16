@@ -501,7 +501,7 @@ void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold)
         owner = owner->parent;
     }
     if (owner != NULL) {
-        if (IsObjectAttached(owner) != 0) {
+        if (IsObjectAttached(owner)) {
             SetContactPairFlags(self->world, self->contacts,
                                 ((Collider*)((PlacedObject*)owner)->root)->contacts,
                                 hold != 0 ? CONTACT_PAIR_FORCED : 0, hold != 0 ? 0 : CONTACT_PAIR_FORCED);
@@ -519,7 +519,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
 {
     Vec4 fromOrigin;
     Mat3 frame;
-    if (IsObjectAttached(node) == 0) {
+    if (!IsObjectAttached(node)) {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         return;
     }

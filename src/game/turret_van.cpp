@@ -343,7 +343,7 @@ void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose)
 // held.
 s32 IsTurretVanImmuneToHit(TurretVan* self)
 {
-    if (self->walkerMode != TURRET_VAN_MODE_READY || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
+    if (self->walkerMode != TURRET_VAN_MODE_READY || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world)) return 1;
     return 0;
 }
 
@@ -391,7 +391,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         self->pulseActive = 1;
     }
     self->pulseStartTime = g_gameTime;
-    if (HasLuckyCharm() != 0 || g_player == NULL) {
+    if (HasLuckyCharm() || g_player == NULL) {
         SetTurretVanMode(self, TURRET_VAN_MODE_HIT);
     } else {
         // Without one the player falls off the walker and is knocked back, launched from its frame

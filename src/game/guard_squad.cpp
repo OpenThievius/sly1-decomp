@@ -260,7 +260,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
         // a flashlight guard.
         if (self->targetSeen != 0) {
             for (i = 0; i < self->members.count; i++) {
-                if (IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT) == 0) {
+                if (!IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT)) {
                     break;
                 }
             }

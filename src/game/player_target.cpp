@@ -194,7 +194,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     }
     // Hooks and climbables count from the edge of the cane's reach, and only within it.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
-        if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (target == NULL || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT) != 0) {
+        if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (target == NULL || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT)) {
             GetObjectWorldPosition(spot, &localPos);
             f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_caneReach;
             if (distance < (best <? 0.0f) || spot == target) {
@@ -225,7 +225,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     // The vault becomes the target once every clue bottle is found, unless it is the last vault
     // and the story is not finished, when Sly is near its use object or already aims at it.
     Vault* vault = world->vault;
-    if (vault != NULL && bottlesFound >= world->clueBottleCount && IsLastVaultLocked(vault->reward) == 0) {
+    if (vault != NULL && bottlesFound >= world->clueBottleCount && !IsLastVaultLocked(vault->reward)) {
         GetObjectWorldPosition(self->world->vault->useObject, &localPos);
         dist = Vu0::Distance(localPos, self->worldPos);
         if (dist < g_vaultUseDistance || self->world->vault == target) {

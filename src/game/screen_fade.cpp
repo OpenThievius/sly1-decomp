@@ -162,7 +162,7 @@ void SetFadeSkipRequest(ScreenFade* dst, FadeRequest* request, s32 style)
 // switches the fade to the mode and gives 1; otherwise gives 0.
 s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
 {
-    if (IsPadSelectFlagHeld(g_currentWorld) != 0 && self->skipRequest.kind != FADE_REQUEST_KIND_NONE && (pad->pressed & PAD_BUTTON_START) != 0) {
+    if (IsPadSelectFlagHeld(g_currentWorld) && self->skipRequest.kind != FADE_REQUEST_KIND_NONE && (pad->pressed & PAD_BUTTON_START) != 0) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
         self->active = self->skipRequest;
         self->style = self->skipStyle;

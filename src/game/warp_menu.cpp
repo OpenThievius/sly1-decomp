@@ -463,10 +463,10 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     case WARP_PAGE_BROWSING:
         if (self->lastCursor != self->cursor) {
             SelectWarpPageEntry(self, self->cursor);
-            if (IsWarpEntryAvailable(self, self->lastCursor, NULL, NULL) != 0) {
+            if (IsWarpEntryAvailable(self, self->lastCursor, NULL, NULL)) {
                 self->entries[self->lastCursor].cursorLevel = 0.0f;
             }
-            if (IsWarpEntryAvailable(self, self->cursor, NULL, NULL) != 0) {
+            if (IsWarpEntryAvailable(self, self->cursor, NULL, NULL)) {
                 self->entries[self->cursor].cursorLevel = 1.0f;
             }
             self->entries[WARP_ENTRY_HUB_GATE].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
@@ -881,7 +881,7 @@ void InitWarpMenu(WarpPageList* self)
 {
     SetupScreenElementText(self);
 #ifndef VERSION_EU
-    if (IsFontLoaded(FONT_ID_COUNTER) != 0) {
+    if (IsFontLoaded(FONT_ID_COUNTER)) {
         self->frame = &g_warpTextStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }

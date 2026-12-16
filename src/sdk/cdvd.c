@@ -351,7 +351,7 @@ s32 SyncDiscNCommand(s32 mode)
         if (g_discMessagesEnabled > 0) {
             PrintBuffered("N cmd wait\n");
         }
-        while (g_discNCommandBusy != 0 || IsRemoteCallPending(&g_discNClient) != 0) {
+        while (g_discNCommandBusy != 0 || IsRemoteCallPending(&g_discNClient)) {
             WaitDiscTicks(DISC_POLL_TICKS);
         }
         return 0;
@@ -370,7 +370,7 @@ s32 SyncDiscSCommand(s32 mode)
         if (g_discMessagesEnabled > 0) {
             PrintBuffered("S cmd wait\n");
         }
-        while (IsRemoteCallPending(&g_discSClient) != 0) {
+        while (IsRemoteCallPending(&g_discSClient)) {
             WaitDiscTicks(DISC_POLL_TICKS);
         }
         return 0;

@@ -387,7 +387,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
 // itself outside all of them (FLT_MAX when there is none).
 f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
 {
-    if (IsInsideAnyRange(count, spans, x) == 0) {
+    if (!IsInsideAnyRange(count, spans, x)) {
         return x;
     }
     // Inside a span: the closest span end that no other span covers.
@@ -396,12 +396,12 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
     for (s32 i = 0; i < count; i++) {
         ValueRange* span = &spans[i];
         f32 distance = __builtin_fabsf(x - span->lo);
-        if (distance < bestDistance && IsInsideAnyRange(count, spans, span->lo) == 0) {
+        if (distance < bestDistance && !IsInsideAnyRange(count, spans, span->lo)) {
             best = span->lo;
             bestDistance = distance;
         }
         distance = __builtin_fabsf(x - span->hi);
-        if (distance < bestDistance && IsInsideAnyRange(count, spans, span->hi) == 0) {
+        if (distance < bestDistance && !IsInsideAnyRange(count, spans, span->hi)) {
             best = span->hi;
             bestDistance = distance;
         }

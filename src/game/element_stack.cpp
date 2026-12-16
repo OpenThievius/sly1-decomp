@@ -349,7 +349,7 @@ void ApplyStackTimeScale(ElementStack* self, f32 scale)
 // caption (g_binocucomScreen.state).
 s32 AreMenusAndFadeClear(void)
 {
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld) != 0
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld)
         || (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != PAUSE_MENU_PAGE_PAUSED)
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK

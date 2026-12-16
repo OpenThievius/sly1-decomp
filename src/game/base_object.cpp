@@ -79,11 +79,11 @@ void AddObjectToParentList(BaseObject* self)
     } else {
         list = &((PlacedObject*)self->parent)->children;
     }
-    if (IsInList(list, self) != 0) {
+    if (IsInList(list, self)) {
         return;
     }
     AppendToList(list, self);
-    if (IsObjectAttached(self) != 0) {
+    if (IsObjectAttached(self)) {
         self->desc->attach(self);
     }
 }
@@ -110,8 +110,8 @@ void RemoveObjectFromParentList(BaseObject* self)
     } else {
         list = &((PlacedObject*)self->parent)->children;
     }
-    if (IsInList(list, self) != 0) {
-        if (IsObjectAttached(self) != 0) {
+    if (IsInList(list, self)) {
+        if (IsObjectAttached(self)) {
             RemoveFromList(list, self);
             self->desc->detach(self);
             return;
@@ -220,7 +220,7 @@ s32 IsObjectAttached(BaseObject* self)
             list = node->world;
             list = &((World*)list)->rootObjects;
         }
-        if (IsInList((ObjectList*)list, node) == 0) {
+        if (!IsInList((ObjectList*)list, node)) {
             return 0;
         }
         node = next;

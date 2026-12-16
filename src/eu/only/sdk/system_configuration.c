@@ -81,7 +81,7 @@ u32 GetSystemLanguage(void)
     SystemConfig config;
     u32 language;
     ReadSystemConfig(&config);
-    if (IsRomVersionRegionT() != 0) {
+    if (IsRomVersionRegionT()) {
         language = g_toolRomLanguage;
     } else {
         u32 word;

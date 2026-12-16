@@ -1002,7 +1002,7 @@ void UpdatePlayerInAir(Player* self)
         SetPlayerState(self, PLAYER_STATE_LEDGE_HANG, PLAYER_SUBSTATE_NONE);
         return;
     }
-    if (IsPlayerStuckInAir(self) != 0) {
+    if (IsPlayerStuckInAir(self)) {
         TossPlayerAtTarget(self, NULL, 0.0f);
         return;
     }

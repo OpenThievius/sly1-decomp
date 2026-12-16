@@ -1574,7 +1574,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
     // Invisibility with no squad alerted fades Sly toward the see-through scales; otherwise
     // both fades return to 1.
     f32 target;
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedGuardSquad(self) != 0) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedGuardSquad(self)) {
         f32 since = g_gameClock.time - self->stateStartTime;
         f32 blend;
         if (0.5f <= since) {
@@ -1734,7 +1734,7 @@ void PrunePlayerContacts(Player* self)
                     s32 side = (contact->end[0].body != self);
                     if (contact->end[side].part == self->heldObject) {
                         void* other = contact->end[1 - side].body;
-                        if (other == NULL || IsObjectOfKind((BaseObject*)other, CLASS_DART) == 0) {
+                        if (other == NULL || !IsObjectOfKind((BaseObject*)other, CLASS_DART)) {
                             *slot = contact->next;
                             contact->next = head;
                             head = contact;
@@ -1834,27 +1834,27 @@ void UpdatePlayerBounds(Player* self)
 Collider* FindFirstAttachedAttackVolume(Player* self, s32* outGroup)
 {
     Collider* volume = self->attackVolumes[ATTACK_VOLUME_CANE];
-    if (volume != NULL && IsObjectAttached(volume) != 0) {
+    if (volume != NULL && IsObjectAttached(volume)) {
         *outGroup = ATTACK_EVENT_SLOT_CANE;
         return self->attackVolumes[ATTACK_VOLUME_CANE];
     }
     volume = self->attackVolumes[ATTACK_VOLUME_DIVE];
-    if (volume != NULL && IsObjectAttached(volume) != 0) {
+    if (volume != NULL && IsObjectAttached(volume)) {
         *outGroup = ATTACK_EVENT_SLOT_DIVE;
         return self->attackVolumes[ATTACK_VOLUME_DIVE];
     }
     volume = self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK];
-    if (volume != NULL && IsObjectAttached(volume) != 0) {
+    if (volume != NULL && IsObjectAttached(volume)) {
         *outGroup = ATTACK_EVENT_SLOT_JUMP_ATTACK;
         return self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK];
     }
     volume = self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION];
-    if (volume != NULL && IsObjectAttached(volume) != 0) {
+    if (volume != NULL && IsObjectAttached(volume)) {
         *outGroup = ATTACK_EVENT_SLOT_JUMP_ATTACK;
         return self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION];
     }
     volume = self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL];
-    if (volume != NULL && IsObjectAttached(volume) != 0) {
+    if (volume != NULL && IsObjectAttached(volume)) {
         *outGroup = ATTACK_EVENT_SLOT_DIVE;
         return self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL];
     }
@@ -2775,7 +2775,7 @@ void UpdatePlayer(Player* self, f32 dt)
 {
     UpdateTurningCollider(self, dt);
     ApplyPendingPlayerStateRequest(self);
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         UpdatePlayerWhileAnimationDriven(self);
     }
     if (self->pulseActive != 0 && self->state != PLAYER_STATE_HURT && self->pulseFadeDuration < g_gameClock.time - self->pulseFadeStart) {
