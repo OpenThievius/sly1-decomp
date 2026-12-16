@@ -2086,6 +2086,20 @@ void DrawStreakedEffect(Effect* self, Camera* camera)
     }
 }
 
+// Sends the object hit an ATTACK_KIND_PROJECTILE event from the effect's owner, and gives
+// whether the object took it.
+static inline bool StrikeObject(Effect* self, PlacedObject* hit, Vec4* where)
+{
+    ObjectEvent ev;
+    FillMemory(&ev, 0, sizeof(ev));
+    ev.pos = *where;
+    ev.velocity = self->velocity;
+    ev.target = hit;
+    ev.source = self->owner;
+    ev.attackMask = ATTACK_KIND_PROJECTILE;
+    return DeliverObjectEvent(&ev, 0, NULL) != NULL;
+}
+
 // Contact method of the streaked effect: when it strikes it first sends the object hit an
 // event of ATTACK_KIND_PROJECTILE and is removed if the object takes it. If it bounces (mode) it
 // moves to the hit point and reflects its velocity (the part along the hit direction reversed and
@@ -2093,19 +2107,7 @@ void DrawStreakedEffect(Effect* self, Camera* camera)
 // Always gives 1.
 s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec4* dir)
 {
-    if (self->strikes != 0) {
-        ObjectEvent ev;
-        FillMemory(&ev, 0, sizeof(ev));
-        ev.pos = *where;
-        ev.velocity = self->velocity;
-        ev.target = hit;
-        ev.source = self->owner;
-        ev.attackMask = ATTACK_KIND_PROJECTILE;
-        if (DeliverObjectEvent(&ev, 0, NULL) != NULL) {
-            goto remove;
-        }
-    }
-    if (self->mode != 0) {
+    if ((self->strikes == 0 || !StrikeObject(self, hit, where)) && self->mode != 0) {
         Mat3 basis;
         Vec4 v;
         self->pos = *where;
@@ -2117,7 +2119,6 @@ s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec
         Vu0::Q(self->velocity) = Vu0::Rotate(basis, Vu0::Q(v));
         return 1;
     }
-remove:
     RemoveEffect(self);
     return 1;
 }
