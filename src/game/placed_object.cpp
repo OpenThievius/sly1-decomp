@@ -2763,7 +2763,7 @@ void GetPlacedObjectScaleZ(PlacedObject* self, f32* out)
 
 // Gives the object a range record from the world's pool, initialized and on the world's range
 // record list, if it has none; gives it back.
-void* EnsureRangeRecord(PlacedObject* self)
+RangeRecord* EnsureRangeRecord(PlacedObject* self)
 {
     if (self->rangeRecord == NULL) {
         void* record = PopZeroedFreeSlot(&self->world->rangeRecordPool);
@@ -2793,50 +2793,50 @@ void SetRangeRecordPresent(PlacedObject* self, s32 present)
 // Links the object's range record (made if needed) to the record for key.
 void SetRangeRecordKey(PlacedObject* self, s32 key)
 {
-    LinkRangeRecord((RangeRecord*)EnsureRangeRecord(self), key);
+    LinkRangeRecord(EnsureRangeRecord(self), key);
 }
 
 // Sets the range record's near range (made if needed).
 void SetRangeRecordNear(PlacedObject* self, f32 range)
 {
-    StoreRangeRecordNear((RangeRecord*)EnsureRangeRecord(self), range);
+    StoreRangeRecordNear(EnsureRangeRecord(self), range);
 }
 
 // Sets the range record's far range (made if needed).
 void SetRangeRecordFar(PlacedObject* self, f32 range)
 {
-    StoreRangeRecordFar((RangeRecord*)EnsureRangeRecord(self), range);
+    StoreRangeRecordFar(EnsureRangeRecord(self), range);
 }
 
 // Sets the range record's inner distance (made if needed).
 void SetRangeRecordInner(PlacedObject* self, f32 distance)
 {
-    StoreRangeRecordInner((RangeRecord*)EnsureRangeRecord(self), distance);
+    StoreRangeRecordInner(EnsureRangeRecord(self), distance);
 }
 
 // Sets the range record's outer distance (made if needed).
 void SetRangeRecordOuter(PlacedObject* self, f32 distance)
 {
-    StoreRangeRecordOuter((RangeRecord*)EnsureRangeRecord(self), distance);
+    StoreRangeRecordOuter(EnsureRangeRecord(self), distance);
 }
 
 // Sets the near and far ranges of the range record from a cone angle in degrees
 // (ScaleRangeRecordByAngle).
 void SetRangeRecordInnerAndOuter(PlacedObject* self, f32 degrees)
 {
-    ScaleRangeRecordByAngle((RangeRecord*)EnsureRangeRecord(self), degrees);
+    ScaleRangeRecordByAngle(EnsureRangeRecord(self), degrees);
 }
 
 // Stores the range record's vector (made if needed).
 void SetRangeRecordVector(PlacedObject* self, void* vector)
 {
-    StoreRangeRecordVector((RangeRecord*)EnsureRangeRecord(self), (Vec4*)vector);
+    StoreRangeRecordVector(EnsureRangeRecord(self), (Vec4*)vector);
 }
 
 // Stores the id of the range record's texture object (made if needed).
 void SetRangeRecordCode(PlacedObject* self, s32 textureObjectId)
 {
-    ((RangeRecord*)EnsureRangeRecord(self))->textureObjectId = textureObjectId;
+    EnsureRangeRecord(self)->textureObjectId = textureObjectId;
 }
 
 // The object's range record or, when it has none, a shared default one (re-initialized each time).

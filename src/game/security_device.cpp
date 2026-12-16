@@ -1014,7 +1014,7 @@ s32 TestSearchlightIgnoresContact() { return 1; }
 // or one it ignores; and only while it is not hidden (PLACED_FLAG_HIDDEN).
 s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || (void*)collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider)) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider)) {
         return 0;
     }
     s64 highFlags = collider->flagsHi;

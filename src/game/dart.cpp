@@ -193,7 +193,7 @@ void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other)
 void UpdateThrownDart(Dart* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
-    Collider* touched = (Collider*)FindContactingPart(self);
+    Collider* touched = FindContactingPart(self);
     if (touched != NULL) {
         s32 lands = 1;
         if (touched == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {

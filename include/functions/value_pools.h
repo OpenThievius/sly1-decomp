@@ -15,7 +15,7 @@ void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount);
 void ShutDownEntryPool(EntryPool* pool);
 void* PopPoolFreeEntry(EntryPool* self);
 void* TakePoolEntry(EntryPool* self);
-void* GetPoolEntry(EntryPool* self, s32 index);
+PoolEntryHeader* GetPoolEntry(EntryPool* self, s32 index);
 void MarkPoolLiveEnd(EntryPool* self);
 void ClearPoolLiveStates(EntryPool* self);
 void ReleaseDeadPoolEntries(EntryPool* self);

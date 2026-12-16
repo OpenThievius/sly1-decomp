@@ -218,7 +218,7 @@ void QueueGuardSquadUpdate(GuardSquad* self)
 }
 
 // The target (selectTarget) of the squad's first member.
-void* GetGuardSquadTarget(GuardSquad* self)
+PlacedObject* GetGuardSquadTarget(GuardSquad* self)
 {
     Agent* first = self->members.found[0];
     return first->descriptor()->selectTarget(first);
@@ -300,7 +300,7 @@ s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
     if (i >= self->members.count) {
         return 0;
     }
-    PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
+    PlacedObject* target = GetGuardSquadTarget(self);
     if (target != NULL) {
         self->lastSeenTargetPos = target->worldPos;
     }
@@ -446,7 +446,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
         f32 memberCount = (f32)self->members.count;
         f32 radius = memberCount * g_guardSquadSearchSpacing[0] * 0.15915494f;  // 1 / (2 pi)
         f32 step = TWO_PI / memberCount;
-        PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
+        PlacedObject* target = GetGuardSquadTarget(self);
         f32 heading;
         if (target != NULL) {
             heading = ArctangentOfRatio(target->velocity.y, target->velocity.x);

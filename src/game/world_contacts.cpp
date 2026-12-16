@@ -116,12 +116,12 @@ ContactRow* FindContactRow(Collider* self, Collider* other)
 }
 
 // The first contact between the two colliders' bodies, or 0 when they have none.
-s32 GetContactRowHead(Collider* self, Collider* other)
+BodyContact* GetContactRowHead(Collider* self, Collider* other)
 {
     ContactRow* row = FindContactRow(self, other);
-    s32 head = 0;
+    BodyContact* head = NULL;
     if (row != NULL) {
-        head = (s32)row->head;
+        head = row->head;
     }
     return head;
 }

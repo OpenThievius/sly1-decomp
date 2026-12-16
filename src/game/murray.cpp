@@ -50,11 +50,11 @@ void StartMurray(Murray* self)
 {
     StartAgent(self);
     ResolveObjectLinks(self, 2, g_murrayStartLinks);
-    self->data.keyAnimation = (Animation*)ResolveAgentClip(self, 0xEF);
-    self->defeatClip = (Animation*)ResolveAgentClip(self, 0x16C);
-    self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
-    self->defeatClipSink = (Animation*)ResolveAgentClip(self, 0x16A);
-    self->hurtClipSink = (Animation*)ResolveAgentClip(self, 0x16B);
+    self->data.keyAnimation = ResolveAgentClip(self, 0xEF);
+    self->defeatClip = ResolveAgentClip(self, 0x16C);
+    self->hurtClip = ResolveAgentClip(self, 0x16D);
+    self->defeatClipSink = ResolveAgentClip(self, 0x16A);
+    self->hurtClipSink = ResolveAgentClip(self, 0x16B);
 }
 
 // Murray's enter-state method: RETURN forgets its state target and its
@@ -193,7 +193,7 @@ void UpdateMurrayState(Murray* self)
             angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         } else {
-            SwitchedCollider* other = (SwitchedCollider*)GetActiveSwitchedCollider();
+            SwitchedCollider* other = GetActiveSwitchedCollider();
             if (other == NULL || other == self) {
                 break;
             }

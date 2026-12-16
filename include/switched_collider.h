@@ -306,7 +306,7 @@ typedef s32 (*AgentTestFn)(Agent* self);
 typedef void (*AgentFn)(Agent* self);
 typedef void (*AgentStateFn)(Agent* self, s32 state, void* context);
 typedef void (*AgentGoalFn)(Agent* self, s32 on);
-typedef void* (*AgentTargetFn)(Agent* self);
+typedef PlacedObject* (*AgentTargetFn)(Agent* self);
 
 // The slots TurningCollider adds, 84 to 87 (Player and HoverBlaster have the same).
 #define TURNING_COLLIDER_DESCRIPTOR_SLOTS \

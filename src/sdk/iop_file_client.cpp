@@ -234,17 +234,17 @@ FileHandleEntry* ClaimFreeFileHandle(void)
 #endif
 
 // Returns the entry of the file client's table of 32 open handles for a handle, or 0.
-s32 FindFileHandle(s32 fd)
+FileHandleEntry* FindFileHandle(s32 fd)
 {
     CreateFileTableLock();
     AwaitSemaphore(g_fileHandleTableSemaphore);
     if ((u32)fd >= FILE_HANDLE_COUNT) {
         PostSemaphore(g_fileHandleTableSemaphore);
-        return 0;
+        return NULL;
     }
     FileHandleEntry* entry = &g_fileHandleTable[fd];
     PostSemaphore(g_fileHandleTableSemaphore);
-    return (s32)entry;
+    return entry;
 }
 
 // Copies the word at src's uncached address to dst, byte by byte where either may be unaligned.
@@ -545,7 +545,7 @@ extern "C" s32 CloseFile(s32 fd)
     s32 reply;
 
     // The handle, once the client is open.
-    entry = (FileHandleEntry*)FindFileHandle(fd);
+    entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_CLOSE);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
@@ -596,7 +596,7 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
     s32 bytesRead;
 
     // The handle, once the client is open.
-    entry = (FileHandleEntry*)FindFileHandle(fd);
+    entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_READ);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
@@ -670,7 +670,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
     s32 head;
 
     // The handle, once the client is open.
-    entry = (FileHandleEntry*)FindFileHandle(fd);
+    entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_WRITE);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
@@ -744,7 +744,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
 {
     FileControlRequest* request = &g_fileRequestBuffer.control;
     s32 result = 1;
-    FileHandleEntry* entry = (FileHandleEntry*)FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_CONTROL);
     g_fileControlOutput = out;
     if (g_fileClientOpen == 0) {

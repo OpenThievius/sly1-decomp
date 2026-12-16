@@ -158,7 +158,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
     UpdateCollider(self, dt);
     s32 touched = self->contactLatched;
     self->contactLatched = 0;
-    SwitchedCollider* active = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* active = GetActiveSwitchedCollider();
     if (active == NULL) {
         return;
     }

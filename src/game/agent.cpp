@@ -419,7 +419,7 @@ void StepAgent(Agent* self, f32 dt)
 // one).
 f32 ComputeAgentTargetBearing(Agent* self)
 {
-    PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
+    PlacedObject* target = self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0.0f;
     }
@@ -561,7 +561,7 @@ void UpdateAgent(Agent* self, f32 dt)
         Mat3 headingTurn;
         Mat3 floorTilt;
         s32 floorSide;
-        BodyContact* floor = (BodyContact*)FindColliderFloorContact(self, 0, &floorSide);
+        BodyContact* floor = FindColliderFloorContact(self, 0, &floorSide);
         if (floor != NULL) {
             Vec4 sideSignCopy;
             u128 sideSign = Vu0::FromFloatAt(g_contactSideSigns[floorSide]);
@@ -1036,7 +1036,7 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
     case AGENT_STATE_ATTACK: {
-        PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
+        PlacedObject* target = self->descriptor()->selectTarget(self);
         if (target != NULL) SetAgentGoalPoint(self, &target->worldPos);
         break;
     }
@@ -1779,7 +1779,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             ObjectPool* pool = self->projectilePool;
             if (pool != NULL) {
                 if (pool->targetId == -1) {
-                    pool->target.frameObject = (PlacedObject*)self->descriptor()->selectTarget(self);
+                    pool->target.frameObject = self->descriptor()->selectTarget(self);
                 }
                 LaunchChosenPoolObject(self->projectilePool, 1);
             }
@@ -1913,7 +1913,7 @@ void SetAgentStateClip(Agent* self, s32 index, s32 value)
         if (value == -1) {
             slot->obj = NULL;
         } else {
-            slot->obj = (BaseObject*)ResolveAgentClip(self, value);
+            slot->obj = ResolveAgentClip(self, value);
         }
     }
 }
@@ -1942,7 +1942,7 @@ void AddAgentHitClip(Agent* self, s32 attackMask, s32 id)
 // Finds the animation object with the id in the world (looked up from the agent's copy source)
 // and prepares it for this agent: never auto-started, the agent's own track moved to the end
 // as the root motion (movedTrack), started; returns it or 0.
-void* ResolveAgentClip(Agent* self, s32 id)
+Animation* ResolveAgentClip(Agent* self, s32 id)
 {
     Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self->copySource);
     if (clip != NULL) {
@@ -1960,7 +1960,7 @@ void ResolveAgentClips(Agent* self)
     IdObjectSlot* slot = self->stateClips;
     for (s32 left = AGENT_CLIP_SLOT_COUNT - 1; left >= 0; left--, slot++) {
         if (slot->id != -1) {
-            slot->obj = (BaseObject*)ResolveAgentClip(self, slot->id);
+            slot->obj = ResolveAgentClip(self, slot->id);
             slot->id = -1;
         }
     }
@@ -1968,7 +1968,7 @@ void ResolveAgentClips(Agent* self)
     for (s32 i = 0; i < self->hitClipCount; i++) {
         AgentHitClip* hitClip = &self->hitClips[i];
         if (hitClip->id != -1) {
-            hitClip->clip = (Animation*)ResolveAgentClip(self, hitClip->id);
+            hitClip->clip = ResolveAgentClip(self, hitClip->id);
             hitClip->id = -1;
         }
     }
@@ -2042,19 +2042,19 @@ void SetAgentPathGraphId(Agent* self, s32 id)
 // The agent's selectTarget: picks the target (the decoy, else the secondary target, else the active
 // switched collider, the player, dropped while it is in hit phase 2), stops listening to the old
 // target and listens to the new one when it changes, and returns it.
-void* SelectAgentTarget(Agent* self)
+PlacedObject* SelectAgentTarget(Agent* self)
 {
-    void* chosen;
+    PlacedObject* chosen;
     if (self->decoyTarget != NULL) {
-        chosen = self->decoyTarget;
+        chosen = (PlacedObject*)self->decoyTarget;
     } else if (self->hasSecondaryTarget != 0) {
         chosen = self->secondaryTarget;
     } else {
         chosen = GetActiveSwitchedCollider();
     }
-    void* active = GetActiveSwitchedCollider();
+    SwitchedCollider* active = GetActiveSwitchedCollider();
     if (active != NULL && active == chosen) {
-        if (((SwitchedCollider*)chosen)->descriptor()->getHitPhase((SwitchedCollider*)chosen) == HIT_PHASE_DOWN) {
+        if (active->descriptor()->getHitPhase(active) == HIT_PHASE_DOWN) {
             chosen = NULL;
         }
     }
@@ -2066,9 +2066,9 @@ void* SelectAgentTarget(Agent* self)
         current->desc->removeListener(current, self);
     }
     if (chosen != NULL) {
-        ((BaseObject*)chosen)->desc->addListener((BaseObject*)chosen, self);
+        chosen->desc->addListener(chosen, self);
     }
-    self->target = (BaseObject*)chosen;
+    self->target = chosen;
     return chosen;
 }
 

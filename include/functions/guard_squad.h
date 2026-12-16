@@ -9,6 +9,7 @@
 struct Agent;
 struct Alarm;
 struct GuardSquad;
+struct PlacedObject;
 
 GuardSquad* CreateGuardSquad(void* world);
 void InitGuardSquad(GuardSquad* self);
@@ -19,7 +20,7 @@ void RemoveGuardSquadMember(GuardSquad* self, Agent* member);
 void ResolveGuardSquadIds(GuardSquad* self);
 void GroupGuardSquadPatrolStops(GuardSquad* self);
 void QueueGuardSquadUpdate(GuardSquad* self);
-void* GetGuardSquadTarget(GuardSquad* self);
+PlacedObject* GetGuardSquadTarget(GuardSquad* self);
 void UpdateGuardSquad(GuardSquad* self);
 s32 ChooseGuardSquadState(GuardSquad* self);
 s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self);

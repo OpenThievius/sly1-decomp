@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BodyContact;
 struct BodyContactTable;
 struct Collider;
 struct ContactRow;
@@ -15,7 +16,7 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
 ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTable* other);
 ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable* key);
 ContactRow* FindContactRow(Collider* self, Collider* other);
-s32 GetContactRowHead(Collider* self, Collider* other);
+BodyContact* GetContactRowHead(Collider* self, Collider* other);
 void AddColliderToSweepAxes(World* self, Collider* collider);
 void RemoveColliderFromSweepAxes(World* self, void* owner);
 void MarkSweepAxesUnsorted(World* self);

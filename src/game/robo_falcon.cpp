@@ -90,7 +90,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
     UpdateMaskedCollider(self, dt);
     if (self->curveTable != NULL) {
         // The active switched collider, or for a turret the object it stands for.
-        target = (SwitchedCollider*)GetActiveSwitchedCollider();
+        target = GetActiveSwitchedCollider();
         if (IsObjectOfKind(target, CLASS_TURRET)) {
             target = ((Turret*)target)->target;
         }

@@ -256,7 +256,7 @@ void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode)
 }
 
 // The active collider (the global active index into the list), or 0 when none is active.
-void* GetActiveSwitchedCollider()
+SwitchedCollider* GetActiveSwitchedCollider()
 {
     s32 index = g_activeSwitchedCollider;
     if (index < 0) return NULL;
@@ -265,9 +265,9 @@ void* GetActiveSwitchedCollider()
 
 // The active switched collider, else the player when it is enabled, else the first of the list,
 // else 0.
-void* GetCurrentSwitchedCollider(void)
+SwitchedCollider* GetCurrentSwitchedCollider(void)
 {
-    void* current = GetActiveSwitchedCollider();
+    SwitchedCollider* current = GetActiveSwitchedCollider();
     if (current == NULL && g_player != NULL && g_player->enabled != 0) {
         current = g_player;
     }
@@ -381,7 +381,7 @@ void ActivateSwitchedCollider(void* value)
 // is active.
 SwitchedColliderData* GetActiveSwitchedColliderData()
 {
-    SwitchedCollider* active = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* active = GetActiveSwitchedCollider();
     if (active) return &active->data;
     return (SwitchedColliderData*)&g_defaultSwitchedColliderData;
 }

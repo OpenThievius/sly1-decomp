@@ -772,10 +772,10 @@ f32 MeasureListenerDistance(void* listener, void* position)
 
 // Where sounds are heard from: the active switched collider's position (worldPos) when it has
 // one and its camera is free, otherwise the camera's position.
-void* GetSoundListenerPosition(void)
+Vec4* GetSoundListenerPosition(void)
 {
-    SwitchedCollider* collider = (SwitchedCollider*)GetActiveSwitchedCollider();
-    void* listener;
+    SwitchedCollider* collider = GetActiveSwitchedCollider();
+    Vec4* listener;
     if (collider != NULL && collider->descriptor()->isCameraFree(collider) != 0) {
         listener = &collider->worldPos;
     } else {
@@ -794,7 +794,7 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
         self->pitchOffset = 0;
         return;
     }
-    PlacedObject* listener = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* listener = GetActiveSwitchedCollider();
     if (listener != NULL) {
         Vec4 relativeVel;
         Vec4 toListener;
@@ -1009,7 +1009,7 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
         f32 distance = RandomFloatInRange(self->ambientDistance.range.low, self->ambientDistance.range.high);
         u128 offset = Vu0::FromFloats(Cosine(angle) * distance, Sine(angle) * distance, 0.0f);
         Vu0::Q(self->position) = offset;
-        Vu0::Q(self->position) = Vu0::Add(offset, Vu0::Q(*(Vec4*)GetSoundListenerPosition()));
+        Vu0::Q(self->position) = Vu0::Add(offset, Vu0::Q(*GetSoundListenerPosition()));
     }
 }
 

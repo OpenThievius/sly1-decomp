@@ -1063,7 +1063,7 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
 // Whether there is a contact between a descendant of this collider and a descendant of other.
 s32 IsContactBetweenParts(Collider* self, void* other)
 {
-    BodyContact* contact = (BodyContact*)GetContactRowHead(self, (Collider*)other);
+    BodyContact* contact = GetContactRowHead(self, (Collider*)other);
     PlacedObject* root = self->root;
     for (; contact != NULL; contact = contact->next) {
         // The contact's end on this collider's body, and the far end.
@@ -1079,7 +1079,7 @@ s32 IsContactBetweenParts(Collider* self, void* other)
 
 // Walks the contacts of the collider's root and gives the object at the far end of the first one
 // whose near end is the collider or one of its descendants; 0 if none.
-void* FindContactingPart(Collider* self)
+Collider* FindContactingPart(Collider* self)
 {
     Collider* root = self->body();
     ContactRow* row = root->contacts->head;
@@ -1545,7 +1545,7 @@ void SendColliderNotification(Collider* self, s32 kind, void* data)
 // looks like a floor under it: its normal points up from the collider's own end (z above 0.7, or
 // below -0.7 when the collider is end 1), and the collider's point of it lies lowest. *ownEnd
 // (when asked) gets which end is the collider's.
-void* FindColliderFloorContact(Collider* self, s32 key, s32* ownEnd)
+BodyContact* FindColliderFloorContact(Collider* self, s32 key, s32* ownEnd)
 {
     ContactRow* row = (self)->contacts->head;
     BodyContact* best = NULL;

@@ -85,11 +85,11 @@ void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount)
     pool->count = entryCount;
     pool->mem = (u8*)AllocateFrontMemory((payloadSize + POOL_ENTRY_HEADER_SIZE) * entryCount);
     // Link each entry to the next one; the last ends the free list.
-    PoolEntryHeader* entry = (PoolEntryHeader*)GetPoolEntry(pool, 0);
+    PoolEntryHeader* entry = GetPoolEntry(pool, 0);
     pool->freeList = entry;
     for (s32 i = 1; i < entryCount; i++) {
         PoolEntryHeader* prev = entry;
-        entry = (PoolEntryHeader*)GetPoolEntry(pool, i);
+        entry = GetPoolEntry(pool, i);
         prev->next = entry;
     }
     entry->next = NULL;
@@ -128,9 +128,9 @@ void* TakePoolEntry(EntryPool* self)
 }
 
 // The address of entry number index in the pool's memory.
-void* GetPoolEntry(EntryPool* self, s32 index)
+PoolEntryHeader* GetPoolEntry(EntryPool* self, s32 index)
 {
-    return self->mem + index * self->stride;
+    return (PoolEntryHeader*)(self->mem + index * self->stride);
 }
 
 // Remembers the current head of the live list as the pool's mark; the sweep only looks past it.

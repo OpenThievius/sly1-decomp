@@ -21,13 +21,10 @@ s32 OpenFile(const char* name, u32 flags, ...);
 struct CommandChannel;
 struct CommandPacket;
 struct FileCommandCall;
-
-#ifdef VERSION_EU
 struct FileHandleEntry;
-#endif
 
 void CreateFileTableLock(void);
-s32 FindFileHandle(s32 fd);
+FileHandleEntry* FindFileHandle(s32 fd);
 void HandleFileReply(CommandPacket* packet, CommandChannel* channel);
 void CreateFileRequestLock(void);
 s32 LockFileRequests(s32 request);
