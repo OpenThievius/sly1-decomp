@@ -597,8 +597,8 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             }
             TransformPointBetweenFrames(player->climbable->parent, NULL, &pos, &pos);
             TransformPointBetweenFrames(player->climbable->parent, NULL, &dir, &dir);
-            ProjectPointToCamera(g_camera, &pos, (f32*)&worldPos);
-            ProjectPointToCamera(g_camera, &dir, (f32*)&worldDir);
+            ProjectPointToCamera(g_camera, &pos, &worldPos);
+            ProjectPointToCamera(g_camera, &dir, &worldDir);
             Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));
             screenDir.z = 0.0f;
             Vu0::Set(screenDir, Vu0::NormalizeOr(Vu0::Q(screenDir), Vu0::Q(g_unitYVector)));

@@ -102,7 +102,7 @@ void CopyDart(Dart* self, Collider* other)
 void LoadDart(Dart* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
+    FindOrBuildMemberGroup(&self->memberGroup, self);
 }
 
 // Dart's notification handler: when its landing clip's player ends, the object has settled.
@@ -661,13 +661,13 @@ void ResetCollectedItems(DartShooter* self)
 }
 
 // Notes an object in the holder's range: Sly, or one of its own listed items.
-void RecordCollectedItem(DartShooter* self, void* object)
+void RecordCollectedItem(DartShooter* self, BaseObject* object)
 {
-    if (IsObjectOfKind((BaseObject*)object, CLASS_PLAYER)) {
+    if (IsObjectOfKind(object, CLASS_PLAYER)) {
         self->playerTouched = 1;
         return;
     }
-    if (!IsObjectOfKind((BaseObject*)object, CLASS_RAT)) {
+    if (!IsObjectOfKind(object, CLASS_RAT)) {
         return;
     }
     s32 found = 0;

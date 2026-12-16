@@ -395,11 +395,11 @@ void StartHoverBlaster(HoverBlaster* self)
     StartTurningCollider(self);
     ResolveObjectLinks(self, sizeof(g_hoverBlasterLinks) / sizeof(g_hoverBlasterLinks[0]), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
-    AddMatrixAttachment(self->primaryPart, 5, (Attachment**)&self->primaryPartAttachment);
+    AddMatrixAttachment(self->primaryPart, 5, &self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = POSE_SOURCE_MODE_SPRING;
     self->primaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->primaryPart->descriptor()->chooseActiveAttachments(self->primaryPart);
-    AddMatrixAttachment(self->secondaryPart, 5, (Attachment**)&self->secondaryPartAttachment);
+    AddMatrixAttachment(self->secondaryPart, 5, &self->secondaryPartAttachment);
     self->secondaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
@@ -560,8 +560,8 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     // The left stick: a reach behind it, and a lean about the horizontal axis across it.
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
     f32 reach = g_hoverBlasterReachRange.Clamp(EvaluateQuadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
-    ComputePolarOffset((Vec3*)&offset, stickHeading + PI, reach, 0.0f);
-    ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
+    ComputePolarOffset(&offset, stickHeading + PI, reach, 0.0f);
+    ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
     f32 leanAmount = g_unitRange.Limit(EvaluateQuadratic(g_hoverBlasterLeanCurve.c, pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanTiltFactor[0] * leanAmount, &tilt);
@@ -592,7 +592,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
         speedWeight = 0.0f;
     }
     f32 stickWeight = g_hoverBlasterStickInfluenceGain * g_unitRange.Clamp(EvaluateQuadratic(g_hoverBlasterStickInfluenceCurve, pad->stickMagnitude));
-    ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
+    ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));
     Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedVecRows(self->primaryPart->parent->worldRot, Vu0::Q(vel));

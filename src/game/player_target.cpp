@@ -397,7 +397,7 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t)
     TransformPointBetweenFrames(node->parent, NULL, &localPoint, &worldPoint);
     TransformDirectionBetweenFrames(node->parent, NULL, &localDir, &worldDir);
     // The stick's push along the rail, kept to what the walk can stop in before either end.
-    ComputePolarOffset((Vec3*)&stick, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railItems[1].velocity))) * self->stickLevel, 0.0f);
+    ComputePolarOffset(&stick, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railItems[1].velocity))) * self->stickLevel, 0.0f);
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stick), Vu0::Q(worldDir)));
     f32 distance = node->curve->vt->lengthAtTime(node->curve, t);
     // Slowing to the rail's end speed over g_railLandingRampTime as the walk nears an end.
@@ -1062,8 +1062,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         } else {
             sideHeading = heading - HALF_PI;
         }
-        ComputePolarOffset((Vec3*)&sideDir, sideHeading, 1.0f, 0.0f);
-        ComputePolarOffset((Vec3*)&stickDir, self->stickHeading, 1.0f, 0.0f);
+        ComputePolarOffset(&sideDir, sideHeading, 1.0f, 0.0f);
+        ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
         f32 cosine = g_sneakStickGain * Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
         f32 side;
         side = ClampBetween(cosine, -1.0f, 1.0f);
@@ -1179,7 +1179,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         stickDir.z = 0.0f;
         *(Vu0::Vec*)&stickDir = NormalizeOrElse(Vu0::Vec::Of(stickDir), Vu0::Vec::Of(g_unitXVector));
         f32 angle = ArctangentOfRatio(stickDir.y, stickDir.x);
-        ComputePolarOffset((Vec3*)&railStickDir, self->stickHeading, 1.0f, 0.0f);
+        ComputePolarOffset(&railStickDir, self->stickHeading, 1.0f, 0.0f);
         if (rail->steerGuide == NULL) {
             sideStep = stickDir;
         } else {

@@ -443,7 +443,7 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
     if (curve->vt->findNearestNearLength != NULL) {
         curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
     }
-    TransformPointBetweenFrames(path->parent, (PlacedObject*)self, &onCurve, (Vec4*)&targetPoint);
+    TransformPointBetweenFrames(path->parent, self, &onCurve, (Vec4*)&targetPoint);
     FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
     BlendCellCornerRecords(grid, cell, &aimPoint);
 }

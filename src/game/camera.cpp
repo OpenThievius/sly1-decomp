@@ -131,7 +131,7 @@ void InitCameraModule(void)
 // negated forward row, the side a camera behind it sits on), so heading plus pi is the facing.
 void ComputeTargetLookAheadOffset(Camera* camera, void* target, CameraPlacement* placement, Vec4* out)
 {
-    ComputePolarOffset((Vec3*)out, placement->pose.heading + PI, placement->pose.lookAheadDistance, 0.0f);
+    ComputePolarOffset(out, placement->pose.heading + PI, placement->pose.lookAheadDistance, 0.0f);
 }
 
 // One step of a damped spring pulling pos toward target: the velocity gains
@@ -584,21 +584,21 @@ void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(camera->rotationMatrix, Vu0::Q(local)), Vu0::Q(camera->position));
 }
 
-// Projects a world point into the camera's frame: out[2] is the depth along the camera's x axis,
-// out[0] and out[1] the sideways and up offsets scaled by the camera's y and z scale and, for a
+// Projects a world point into the camera's frame: out->z is the depth along the camera's x axis,
+// out->x and out->y the sideways and up offsets scaled by the camera's y and z scale and, for a
 // point in front of the camera (depth above CAMERA_MIN_DEPTH), divided by the depth.
-void ProjectPointToCamera(Camera* camera, Vec4* point, f32* out)
+void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out)
 {
     Vec4 local;
     Vu0::Q(local) = Vu0::RotateTransposed(camera->rotationMatrix, Vu0::Sub(Vu0::Q(*point), Vu0::Q(camera->position)));
-    out[2] = local.x;
-    out[1] = local.z;
-    out[0] = -local.y;
-    out[0] /= camera->projectionScaleX;
-    out[1] /= camera->projectionScaleY;
+    out->z = local.x;
+    out->y = local.z;
+    out->x = -local.y;
+    out->x /= camera->projectionScaleX;
+    out->y /= camera->projectionScaleY;
     if (CAMERA_MIN_DEPTH < local.x) {
-        out[0] /= local.x;
-        out[1] /= local.x;
+        out->x /= local.x;
+        out->y /= local.x;
     }
 }
 

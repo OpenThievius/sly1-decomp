@@ -96,12 +96,12 @@ void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f3
 
 // Writes the mask of the areas a sphere (point and radius) reaches into *out, from the world's
 // tree; VISIBILITY_ALL_AREAS when there is no tree object or no plane tree.
-void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, u128* vec, s32* out)
+void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, Vec4* point, s32* out)
 {
     if (self != NULL && self->root != NULL) {
-        u128 point = *vec;
+        u128 quad = Vu0::Q(*point);
         *out = 0;
-        QueryVisibilityTreeMask(self, (sptr)self->root, point, radius, out);
+        QueryVisibilityTreeMask(self, (sptr)self->root, quad, radius, out);
     } else {
         *out = VISIBILITY_ALL_AREAS;
     }

@@ -37,9 +37,9 @@ struct LightCaptureRecord {
 };
 
 struct RenderFrame {
-    u32 gsPacketSize;       // the GS packet's quadwords (SubmitRenderFrame, CloseDrawBuffer)
+    s32 gsPacketSize;       // the GS packet's quadwords (SubmitRenderFrame, CloseDrawBuffer)
     u8* gsPacket;           // the GS packet's buffer (GS_PACKET_BYTES), sent to the GIF after the VIF packet
-    u32 vifPacketSize;      // the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
+    s32 vifPacketSize;      // the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
     u8* vifPacket;          // the VIF packet's buffer (VIF_PACKET_BYTES), sent to VIF1 first
     LightCaptureRecord* lightCaptures; // the frame's light capture records
     u8 reserved[4];

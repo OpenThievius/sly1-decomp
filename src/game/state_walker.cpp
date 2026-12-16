@@ -445,7 +445,7 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
 }
 
 // The walker in the graph's list that drives object, or 0.
-void* FindStateWalkerForObject(StateGraph* self, void* object)
+StateWalker* FindStateWalkerForObject(StateGraph* self, void* object)
 {
     ListFrame unusedFrame;
     for (StateWalker* node = (StateWalker*)self->walkers.head; node != NULL; node = node->next) {

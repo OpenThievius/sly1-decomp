@@ -74,7 +74,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
 {
     s32 id = RAT_FRAME_FIRST_ID;
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup((void**)&self->group, self);
+    FindOrBuildMemberGroup(&self->group, self);
     ResolveObjectLinks(self, 1, g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
         void* frameObject = FindDescendantById(self->world, id, self);
@@ -529,7 +529,7 @@ void SetRatState(Rat* self, s32 state)
     case RAT_STATE_WANDER: {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(0.0f, self->wanderRadius);
-        ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
+        ComputePolarOffset(&offset, angle, radius, 0.0f);
         Vu0::Q(self->wanderPoint) = Vu0::Add(Vu0::Q(self->initialPos), Vu0::Q(offset));
         self->frame = 0;
         self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 5.0f);

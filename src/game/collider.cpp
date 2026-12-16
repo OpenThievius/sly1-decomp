@@ -936,14 +936,14 @@ void AddColliderTorque(Collider* self, Vec4* torque)
 // root's anchor flags if COLLIDER_FLAG_ANCHORS_LOCKED no longer says whether both are ANCHOR_LOCKED.
 void SetColliderAnchors(Collider* self, s32 linearMode, const Vec4* linearAnchor, s32 angularMode, const Vec4* angularAnchor)
 {
-    self->linearAnchorMode = linearMode;
+    self->linearAnchor.kind = linearMode;
     u64 flag = (self->colliderFlags >> COLLIDER_FLAG_ANCHORS_LOCKED_BIT) & 1;
     if (linearAnchor != NULL) {
-        self->linearAnchor = *linearAnchor;
+        self->linearAnchor.axis = *linearAnchor;
     }
-    self->angularAnchorMode = angularMode;
+    self->angularAnchor.kind = angularMode;
     if (angularAnchor != NULL) {
-        self->angularAnchor = *angularAnchor;
+        self->angularAnchor.axis = *angularAnchor;
     }
     Collider* sub = self->body();
     if (sub != NULL) {
@@ -968,11 +968,11 @@ void ReparentCollider(Collider* self, BaseObject* parent)
         return;
     }
     Collider* oldRoot = self->body();
-    TransformDirectionBetweenFrames(self->parent, NULL, &self->linearAnchor, &linearWorld);
-    TransformDirectionBetweenFrames(self->parent, NULL, &self->angularAnchor, &angularWorld);
+    TransformDirectionBetweenFrames(self->parent, NULL, &self->linearAnchor.axis, &linearWorld);
+    TransformDirectionBetweenFrames(self->parent, NULL, &self->angularAnchor.axis, &angularWorld);
     ReparentPlacedObject(self, parent);
-    TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &linearWorld, &self->linearAnchor);
-    TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &angularWorld, &self->angularAnchor);
+    TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &linearWorld, &self->linearAnchor.axis);
+    TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &angularWorld, &self->angularAnchor.axis);
     if (self->root != NULL) {
         if ((self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) != 0 && oldRoot != NULL) {
             UpdateAnchorModeFlags(oldRoot);
@@ -994,9 +994,9 @@ void ReframeColliderAnchors(Collider* self, PlacedObject* frame)
     Vec4 linearAnchor;
     Vec4 angularAnchor;
     ReframePlacedObject(self, frame);
-    Vu0::Q(linearAnchor) = Vu0::Rotate(frame->rot, Vu0::Q(self->linearAnchor));
-    Vu0::Q(angularAnchor) = Vu0::Rotate(frame->rot, Vu0::Q(self->angularAnchor));
-    SetColliderAnchors(self, self->linearAnchorMode, &linearAnchor, self->angularAnchorMode, &angularAnchor);
+    Vu0::Q(linearAnchor) = Vu0::Rotate(frame->rot, Vu0::Q(self->linearAnchor.axis));
+    Vu0::Q(angularAnchor) = Vu0::Rotate(frame->rot, Vu0::Q(self->angularAnchor.axis));
+    SetColliderAnchors(self, self->linearAnchor.kind, &linearAnchor, self->angularAnchor.kind, &angularAnchor);
 }
 
 // Adds a torque that turns the collider toward the target rotation without overshooting, in the
@@ -1480,7 +1480,7 @@ void SetColliderLinearAnchorPreset(Collider* self, s32 index)
     s32 mode;
     GetAnchorPreset(index, &mode, &presetAxis);
     Vu0::Q(axis) = Vu0::Rotate(self->rot, Vu0::Q(presetAxis));
-    SetColliderAnchors(self, mode, &axis, self->angularAnchorMode, &self->angularAnchor);
+    SetColliderAnchors(self, mode, &axis, self->angularAnchor.kind, &self->angularAnchor.axis);
 }
 
 // Property setter and load: gives the angular anchor (the second) preset index: its mode, and
@@ -1492,7 +1492,7 @@ void SetColliderAngularAnchorPreset(Collider* self, s32 index)
     s32 mode;
     GetAnchorPreset(index, &mode, &presetAxis);
     Vu0::Q(axis) = Vu0::Rotate(self->rot, Vu0::Q(presetAxis));
-    SetColliderAnchors(self, self->linearAnchorMode, &self->linearAnchor, mode, &axis);
+    SetColliderAnchors(self, self->linearAnchor.kind, &self->linearAnchor.axis, mode, &axis);
 }
 
 // Property load: stores the low 4 bits of value as the collider's camera class (bits 32 to 35 of
@@ -1661,8 +1661,8 @@ void UpdateAnchorModeFlags(Collider* self)
 {
     ListFrame frame;
     s32 locked = 0;
-    if (self->linearAnchorMode == ANCHOR_LOCKED) {
-        locked = (self->angularAnchorMode == ANCHOR_LOCKED);
+    if (self->linearAnchor.kind == ANCHOR_LOCKED) {
+        locked = (self->angularAnchor.kind == ANCHOR_LOCKED);
     }
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_ANCHORS_LOCKED) | ((u64)locked << COLLIDER_FLAG_ANCHORS_LOCKED_BIT);
     s32 treeLocked = locked & 1;
@@ -2146,11 +2146,11 @@ void ComputeColliderImpulseResponse(Collider* self, s32 mode, BodyContact* c, s3
         // inertia, as its angular anchor allows.
         ImpulseRow* row = &rows[part->index];
         Vu0::Set(torque, Vu0::Cross(Vu0::Sub(Vu0::Q(end->point), Vu0::Q(part->worldPos)), Vu0::Q(push)));
-        ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->linearAnchor, &push, &linear, &push);
+        ConstrainVectorByParentAnchor(part, &part->linearAnchor, &push, &linear, &push);
         Vu0::Q(invMass) = Vu0::FromFloat(1.0f / part->mass);
         Vu0::Q(row->linear) = Vu0::MulX(Vu0::Q(linear), Vu0::Q(invMass));
         ApplyColliderInverseInertia(part, &torque, &row->angular);
-        ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->angularAnchor, &row->angular, &row->angular, NULL);
+        ConstrainVectorByParentAnchor(part, &part->angularAnchor, &row->angular, &row->angular, NULL);
     }
 }
 
@@ -2180,9 +2180,9 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
             continue;
         }
         // Otherwise what its anchors take of it, plus the spin a push on its offset gives it.
-        ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->linearAnchor, &vel, NULL, &vel);
-        ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->angularAnchor, &parentRow->angular, NULL, &spin);
-        if (part->angularAnchorMode != ANCHOR_LOCKED) {
+        ConstrainVectorByParentAnchor(part, &part->linearAnchor, &vel, NULL, &vel);
+        ConstrainVectorByParentAnchor(part, &part->angularAnchor, &parentRow->angular, NULL, &spin);
+        if (part->angularAnchor.kind != ANCHOR_LOCKED) {
             s32 noOffset = __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Vec::Of(part->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatY(Vu0::Vec::Of(part->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Vec::Of(part->offset))) < 0.0001f;
@@ -2207,7 +2207,7 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
                     f32 worldOffsetSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(worldOffset), Vu0::Vec::Of(worldOffset)));
                     Vu0::Q(extraSpin) = Vu0::Cross(Vu0::Vec::Of(vel), Vu0::Vec::Of(worldOffset)).q;
                     Vu0::Q(extraSpin) = Vu0::MulX(Vu0::Vec::Of(extraSpin), Vu0::Vec::Scalar(mass / (mass + axisInertia / offsetSq) / worldOffsetSq)).q;
-                    ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->angularAnchor, &extraSpin, &extraSpin, NULL);
+                    ConstrainVectorByParentAnchor(part, &part->angularAnchor, &extraSpin, &extraSpin, NULL);
                     Vu0::Q(spin) = Vu0::Add(Vu0::Vec::Of(spin), Vu0::Vec::Of(extraSpin)).q;
                 }
             }
@@ -2500,23 +2500,23 @@ void SetColliderForcedState(Collider* self, s32 locked)
         saved &= ~((u64)1 << SAVED_TREE_LOCKED);
         u64 treeLocked = (flags >> COLLIDER_FLAG_TREE_LOCKED_BIT) & 1;
         flags |= COLLIDER_FLAG_ANCHORS_LOCKED;
-        s32 linearMode = self->linearAnchorMode;
-        s32 angularMode = self->angularAnchorMode;
+        s32 linearMode = self->linearAnchor.kind;
+        s32 angularMode = self->angularAnchor.kind;
         flags |= COLLIDER_FLAG_TREE_LOCKED;
         saved |= treeLocked << SAVED_TREE_LOCKED;
         self->savedLinearAnchorMode = linearMode;
         self->savedAngularAnchorMode = angularMode;
         self->savedAnchorFlags = saved;
-        self->linearAnchorMode = ANCHOR_LOCKED;
-        self->angularAnchorMode = ANCHOR_LOCKED;
+        self->linearAnchor.kind = ANCHOR_LOCKED;
+        self->angularAnchor.kind = ANCHOR_LOCKED;
         self->colliderFlags = flags;
     } else {
         u64 anchorsLocked = (s32)self->savedAnchorFlags & 1;
         u64 treeLocked = (u64)((s32)(self->savedAnchorFlags >> SAVED_TREE_LOCKED) & 1);
         s32 linearMode = self->savedLinearAnchorMode;
         s32 angularMode = self->savedAngularAnchorMode;
-        self->linearAnchorMode = linearMode;
-        self->angularAnchorMode = angularMode;
+        self->linearAnchor.kind = linearMode;
+        self->angularAnchor.kind = angularMode;
         self->colliderFlags = ((self->colliderFlags & ~COLLIDER_FLAG_ANCHORS_LOCKED) | (anchorsLocked << COLLIDER_FLAG_ANCHORS_LOCKED_BIT))
             & ~COLLIDER_FLAG_TREE_LOCKED | (treeLocked << COLLIDER_FLAG_TREE_LOCKED_BIT);
     }

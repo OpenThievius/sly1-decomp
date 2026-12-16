@@ -116,7 +116,7 @@ void LoadBee(Bee* self, BufferedStream* stream)
     u32 i;
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 2, g_beeLoadLinks);
-    FindOrBuildMemberGroup((void**)&self->group, self);
+    FindOrBuildMemberGroup(&self->group, self);
     for (i = 0; i < BEE_FLY_OBJECT_COUNT; i++) {
         s32 kind = i + BEE_FLY_OBJECT_ID_FIRST;
         BaseObject* object = FindDescendantById(self->world, kind, self);
@@ -456,7 +456,7 @@ void SetBeeState(Bee* self, s32 state)
         if (state != BEE_STATE_LAND) {
             f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = RandomFloatInRange(self->targetRadiusRange.lo, self->targetRadiusRange.hi);
-            ComputePolarOffset((Vec3*)&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.lo, self->targetHeightRange.hi));
+            ComputePolarOffset(&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.lo, self->targetHeightRange.hi));
             Vu0::Q(self->targetPos) = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(self->initialPos));
         }
         if (state == BEE_STATE_LAND) {
@@ -465,7 +465,7 @@ void SetBeeState(Bee* self, s32 state)
         } else {
             f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = RandomFloatInRange(self->tangentRadiusRange.lo, self->tangentRadiusRange.hi);
-            ComputePolarOffset((Vec3*)&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.lo, self->tangentHeightRange.hi));
+            ComputePolarOffset(&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.lo, self->tangentHeightRange.hi));
         }
         // The arc's time: per axis its start and end positions and velocities
         f32 curves[3][4];

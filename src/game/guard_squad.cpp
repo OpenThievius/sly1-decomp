@@ -458,7 +458,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
             f32 jitter = RandomFloatInRange(g_guardSquadSearchAngleJitter[0], g_guardSquadSearchAngleJitter[1]);
             f32 angle = WrapAngle(heading + jitter * step);
             f32 radiusScale = RandomFloatInRange(g_guardSquadSearchRadiusScale[0], g_guardSquadSearchRadiusScale[1]);
-            ComputePolarOffset((Vec3*)&offset, angle, radiusScale * radius, 0.0f);
+            ComputePolarOffset(&offset, angle, radiusScale * radius, 0.0f);
             u128 spot = Vu0::Add(Vu0::Q(self->lastSeenTargetPos), Vu0::Q(offset));
             member->searchHeading = angle;
             Vu0::Q(member->searchSpot) = spot;

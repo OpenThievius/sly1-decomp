@@ -261,7 +261,7 @@ void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLeng
             radius += SNEAK_REVERSED_STAND_OFF;
             break;
         }
-        ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
+        ComputePolarOffset(&offset, angle, radius, 0.0f);
         ConvertPositionToWorld(self, out);
         Vu0::Q(*out) = Vu0::Add(Vu0::Q(*out), Vu0::Q(offset));
     }

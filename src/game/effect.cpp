@@ -1288,7 +1288,7 @@ void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     const CollectFlightParams* params = self->params;
-    ProjectPointToCamera(g_camera, (Vec4*)pos, &self->cameraPoint);
+    ProjectPointToCamera(g_camera, (Vec4*)pos, (Vec4*)&self->cameraPoint);
     f32 x = RandomFloatInRange(params->rows[8], params->rows[12]);
     f32 y = RandomFloatInRange(params->rows[9], params->rows[13]);
     f32 z = RandomFloatInRange(params->rows[10], params->rows[14]);

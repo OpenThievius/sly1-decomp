@@ -957,14 +957,14 @@ void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* links)
         if (flags & OBJECT_LINK_SEARCH_UNATTACHED) {
             findFlags |= OBJECT_SEARCH_UNATTACHED;
         }
-        void* found = FindFirstObjectById(world, findFlags, link->id, self);
+        BaseObject* found = FindFirstObjectById(world, findFlags, link->id, self);
         if (found) {
             if (!(link->flags & OBJECT_LINK_NO_STORE)) {
                 // the field of self at the link's offset
                 *(void**)((u8*)self + link->offset) = found;
             }
             if (!(link->flags & OBJECT_LINK_NO_START)) {
-                StartAndDetachObject((BaseObject*)found);
+                StartAndDetachObject(found);
             }
             if (link->flags & OBJECT_LINK_LISTEN) {
                 AddObjectListener((BaseObject*)found, self);
@@ -1102,7 +1102,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     u32 maskMode = self->visibilityMaskMode;
     if (maskMode == PLACED_VISIBILITY_MASK_QUERIED) {
         if (self->world->visibilityAreaTree != NULL) {
-            QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
+            QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
         } else {
             self->visibilityMask = ALL_VISIBILITY_BITS;
         }
@@ -2367,27 +2367,27 @@ void ReleaseAnimationDrivenAttachments(Player* self)
 // rotated into the ancestor, from's own motion at point is added, to's motion there is taken
 // away, and the result is rotated into to. A null vector is skipped. CopyPlacedObjectFrame uses
 // it for the velocity and the spin.
-void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, Vec4* point, Vec4* inVel, Vec4* inSpin, Vec4* inAccel, Vec4* inSpinAccel, Vec4* outVel, Vec4* outSpin, Vec4* outAccel, Vec4* outSpinAccel)
+void ConvertVectorsBetweenObjectFrames(PlacedObject* from, PlacedObject* to, Vec4* point, Vec4* inVel, Vec4* inSpin, Vec4* inAccel, Vec4* inSpinAccel, Vec4* outVel, Vec4* outSpin, Vec4* outAccel, Vec4* outSpinAccel)
 {
     Vec4 vec[4];
     Vec4 motion[4];
-    BaseObject* root = FindCommonAncestor(from, to);
+    PlacedObject* root = FindCommonAncestor(from, to);
     // Each vector into the common ancestor's frame
     if (inVel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inVel, &vec[0]);
+        TransformDirectionBetweenFrames(from, root, inVel, &vec[0]);
     }
     if (inSpin != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inSpin, &vec[1]);
+        TransformDirectionBetweenFrames(from, root, inSpin, &vec[1]);
     }
     if (inAccel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inAccel, &vec[2]);
+        TransformDirectionBetweenFrames(from, root, inAccel, &vec[2]);
     }
     if (inSpinAccel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)from, (PlacedObject*)root, inSpinAccel, &vec[3]);
+        TransformDirectionBetweenFrames(from, root, inSpinAccel, &vec[3]);
     }
     // Plus from's motion at the point, less to's
     if (from != NULL) {
-        ComputeObjectMotionInFrame((PlacedObject*)from, (PlacedObject*)root, point, inVel != NULL ? &motion[0] : NULL, inSpin != NULL ? &motion[1] : NULL, inAccel != NULL ? &motion[2] : NULL, inSpinAccel != NULL ? &motion[3] : NULL);
+        ComputeObjectMotionInFrame(from, root, point, inVel != NULL ? &motion[0] : NULL, inSpin != NULL ? &motion[1] : NULL, inAccel != NULL ? &motion[2] : NULL, inSpinAccel != NULL ? &motion[3] : NULL);
         if (inVel != NULL) {
             Vu0::Q(vec[0]) = Vu0::Add(Vu0::Q(vec[0]), Vu0::Q(motion[0]));
         }
@@ -2402,7 +2402,7 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, Vec4* p
         }
     }
     if (to != NULL) {
-        ComputeObjectMotionInFrame((PlacedObject*)to, (PlacedObject*)root, point, outVel != NULL ? &motion[0] : NULL, outSpin != NULL ? &motion[1] : NULL, outAccel != NULL ? &motion[2] : NULL, outSpinAccel != NULL ? &motion[3] : NULL);
+        ComputeObjectMotionInFrame(to, root, point, outVel != NULL ? &motion[0] : NULL, outSpin != NULL ? &motion[1] : NULL, outAccel != NULL ? &motion[2] : NULL, outSpinAccel != NULL ? &motion[3] : NULL);
         if (outVel != NULL) {
             Vu0::Q(vec[0]) = Vu0::Sub(Vu0::Q(vec[0]), Vu0::Q(motion[0]));
         }
@@ -2418,16 +2418,16 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* from, BaseObject* to, Vec4* p
     }
     // Then into to's frame
     if (outVel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[0], outVel);
+        TransformDirectionBetweenFrames(root, to, &vec[0], outVel);
     }
     if (outSpin != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[1], outSpin);
+        TransformDirectionBetweenFrames(root, to, &vec[1], outSpin);
     }
     if (outAccel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[2], outAccel);
+        TransformDirectionBetweenFrames(root, to, &vec[2], outAccel);
     }
     if (outSpinAccel != NULL) {
-        TransformDirectionBetweenFrames((PlacedObject*)root, (PlacedObject*)to, &vec[3], outSpinAccel);
+        TransformDirectionBetweenFrames(root, to, &vec[3], outSpinAccel);
     }
 }
 
@@ -2656,7 +2656,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
         link->chainEnd = chainEnd;
         PlacedObject* chainParent = chainEnd->parent;
         link->linkParent = chainParent;
-        link->chainTop = (PlacedObject*)FindCommonAncestor(self, chainParent);
+        link->chainTop = FindCommonAncestor(self, chainParent);
     }
     if (link->flags & LINK_PAIR) {
         link->followed = (PlacedObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
@@ -3121,12 +3121,12 @@ AnimationPlayer* FindTrackPlayer(PlacedObject* node)
 
 // Creates an identity-matrix pose source for the object with the given sort key, inserts it into
 // the object's attachments and gives it back in *out.
-void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out)
+void AddMatrixAttachment(PlacedObject* self, s32 key, OwnerSnapshotAttachment** out)
 {
-    Attachment* attachment;
+    OwnerSnapshotAttachment* attachment;
 
     if (self != NULL) {
-        attachment = CreatePoseSource(self->world, self, &g_identityPoseSourceMethods);
+        attachment = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, &g_identityPoseSourceMethods);
         attachment->key = key;
         InsertAttachment(self, attachment);
         *out = attachment;
@@ -3962,7 +3962,7 @@ void GetPlacedObjectSpecialFlag(PlacedObject* self, s32* out)
 // Sets the two objects the follow record follows, one for position and one for rotation (0xC flags;
 // the parent when one equals it), allocating the record if needed. The object's local pose is then
 // recomputed in the new frames, keeping its world pose.
-void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTarget)
+void SetFollowObjects(PlacedObject* self, PlacedObject* positionTarget, PlacedObject* rotationTarget)
 {
     if (positionTarget == self->parent || rotationTarget == self->parent || positionTarget == rotationTarget) {
         if (positionTarget != NULL || rotationTarget != NULL) {
@@ -3974,19 +3974,19 @@ void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTa
         // but its own (& where & ~ was meant).
         LinkRecord* record = self->linkRecord;
         if (positionTarget != self->parent) {
-            record->followed = (PlacedObject*)positionTarget;
+            record->followed = positionTarget;
             record->flags = record->flags | LINK_FOLLOW_POSITION;
         } else {
             record->flags = record->flags & LINK_FOLLOW_POSITION;
         }
         if (rotationTarget != self->parent) {
-            record->followed = (PlacedObject*)rotationTarget;
+            record->followed = rotationTarget;
             record->flags = record->flags | LINK_FOLLOW_ROTATION;
         } else {
             record->flags = record->flags & LINK_FOLLOW_ROTATION;
         }
-        TransformPointBetweenFrames(NULL, (PlacedObject*)positionTarget, &self->worldPos, &self->pos);
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)rotationTarget, &self->worldRot, &self->rot);
+        TransformPointBetweenFrames(NULL, positionTarget, &self->worldPos, &self->pos);
+        TransformRotationBetweenFrames(NULL, rotationTarget, &self->worldRot, &self->rot);
     }
 }
 
@@ -4170,7 +4170,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
         switch (event->kind) {
         case ANIM_EVENT_START_VOICE:
         case ANIM_EVENT_QUEUE_MOVIE:
-            ReadOptionalKeyRecord(stream, (u8**)&event->firstArg.keyRecord);
+            ReadOptionalKeyRecord(stream, &event->firstArg.keyRecord);
             break;
         case ANIM_EVENT_PLAY_SOUND: {
             SoundChoice choice;
@@ -5116,7 +5116,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_SET_COLLIDER_ANCHORS: {
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : (void*)self->anim);
         if (target != NULL) {
-            SetColliderAnchors(target, event->secondArg.h.lo < 0 ? target->linearAnchorMode : event->secondArg.h.lo, NULL, event->secondArg.h.hi < 0 ? target->angularAnchorMode : event->secondArg.h.hi, NULL);
+            SetColliderAnchors(target, event->secondArg.h.lo < 0 ? target->linearAnchor.kind : event->secondArg.h.lo, NULL, event->secondArg.h.hi < 0 ? target->angularAnchor.kind : event->secondArg.h.hi, NULL);
         }
         break;
     }
@@ -5366,7 +5366,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         void* scope = self->object ? self->object : (void*)self->anim;
         Collider* graph = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.lo, scope);
         Collider* walked;
-        void* walker;
+        StateWalker* walker;
         if (graph == NULL) {
             break;
         }
@@ -5375,11 +5375,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (walker == NULL) {
             walker = CreateStateWalker((StateGraph*)graph, walked, event->secondArg.h.lo, ANIMATION_PLAYER_FOLLOW_CURVES);
         }
-        SetStateWalkerTarget((StateWalker*)walker, event->secondArg.h.lo);
+        SetStateWalkerTarget(walker, event->secondArg.h.lo);
         break;
     }
     case ANIM_EVENT_DESTROY_STATE_WALKER: {
-        void* walker = NULL;
+        StateWalker* walker = NULL;
         void* scope = self->object;
         if (scope == NULL) {
             scope = self->anim;
@@ -5389,7 +5389,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             walker = FindStateWalkerForObject((StateGraph*)graph, (Collider*)FindNearestObjectById(world, event->secondArg.i, scope));
         }
         if (walker != NULL) {
-            DestroyStateWalker((StateWalker*)walker);
+            DestroyStateWalker(walker);
         }
         break;
     }

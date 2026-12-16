@@ -355,10 +355,10 @@ s32 GetTurningColliderContactMode(TurningCollider* self) { return 3; }
 // contacts push it but never spin it; the player overrides it (GetPlayerContactMode).
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
-    s32 old = self->angularAnchorMode;
-    self->angularAnchorMode = self->descriptor()->getContactMode(self);
+    s32 old = self->angularAnchor.kind;
+    self->angularAnchor.kind = self->descriptor()->getContactMode(self);
     ComputeColliderImpulseResponse(self, flags, contact, end, item, rows);
-    self->angularAnchorMode = old;
+    self->angularAnchor.kind = old;
 }
 
 // Sets the collider's rotation and takes the heading and stick heading from it.

@@ -129,9 +129,9 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
             Vu0::Set(torqueArm, Vu0::Cross(arm, Vu0::Vec::Of(axis)).q);
             Vu0::Vec mass = Vu0::Vec::ScalarAtValue(((Collider*)body)->mass);
             Vu0::Set(linearResponse, Vu0::DivX(Vu0::Vec::Of(axis), mass).q);
-            ConstrainVectorByParentAnchor((Collider*)body, (VectorConstraint*)&((Collider*)body)->linearAnchor, &linearResponse, &responses[bodyIndex][axisIndex].linear, NULL);
+            ConstrainVectorByParentAnchor((Collider*)body, &((Collider*)body)->linearAnchor, &linearResponse, &responses[bodyIndex][axisIndex].linear, NULL);
             ApplyColliderInverseInertia((Collider*)body, &torqueArm, &angularResponse);
-            ConstrainVectorByParentAnchor((Collider*)body, (VectorConstraint*)&((Collider*)body)->angularAnchor, &angularResponse, &responses[bodyIndex][axisIndex].angular, NULL);
+            ConstrainVectorByParentAnchor((Collider*)body, &((Collider*)body)->angularAnchor, &angularResponse, &responses[bodyIndex][axisIndex].angular, NULL);
             ComputeColliderPointVelocity((Collider*)body, point, &responses[bodyIndex][axisIndex], &pointVelocity[bodyIndex]);
         }
         Vu0::Vec vel0 = Vu0::Vec::Of(pointVelocity[0]);

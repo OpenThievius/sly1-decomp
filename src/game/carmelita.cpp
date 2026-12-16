@@ -351,7 +351,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
     CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
     // A straight shot: straight at the target, its speed changing from start to end so that it
     // arrives after the flight time.
-    if (IsObjectOfKind((BaseObject*)item, CLASS_STRAIGHT_SHOT)) {
+    if (IsObjectOfKind(item, CLASS_STRAIGHT_SHOT)) {
         Vec4 dir;
         const Vec4* fallback = &g_unitXVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
@@ -381,7 +381,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
     // A homing shot: thrown straight up, then curving onto its target to arrive after the
     // flight time, falling at the drop speed.
-    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_SHOT)) {
+    } else if (IsObjectOfKind(item, CLASS_HOMING_SHOT)) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;

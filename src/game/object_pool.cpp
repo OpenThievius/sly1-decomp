@@ -258,7 +258,7 @@ void StartObjectPool(ObjectPool* self)
     }
     // The frame the whole launch happens in
     if (self->frameId != -1) {
-        self->launchFrame = FindNearestObjectById(self->world, self->frameId, self);
+        self->launchFrame = (PlacedObject*)FindNearestObjectById(self->world, self->frameId, self);
     }
 }
 
@@ -495,7 +495,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             obj->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         obj->linkRecord->flags |= LINK_FOLLOWS_FRAME;
-        obj->linkRecord->followed = (PlacedObject*)pool->launchFrame;
+        obj->linkRecord->followed = pool->launchFrame;
     }
     // Put it in the world at the launch point
     obj->desc->addToParent(obj);
@@ -666,7 +666,7 @@ void ClearObjectPoolHeading(ObjectPool* self)
 // Gives where a pool's shots start, from its launch record: the position in pos and the rotation
 // in rot (three rows), from its point object (with the record's rotation), its frame object, its
 // placed object, or the record's own position and rotation; converted into frame when given.
-void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, void* frame)
+void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotation, PlacedObject* frame)
 {
     if (self->pointObject != NULL) {
         ConvertPositionToWorld(self->pointObject, pos);
@@ -682,8 +682,8 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotat
         *rotation = self->rot;
     }
     if (frame != NULL) {
-        TransformPointBetweenFrames(NULL, (PlacedObject*)frame, pos, pos);
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, rotation, rotation);
+        TransformPointBetweenFrames(NULL, frame, pos, pos);
+        TransformRotationBetweenFrames(NULL, frame, rotation, rotation);
     }
 }
 
@@ -691,13 +691,13 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotat
 // point's local position in its frame object (or its point object's), as it is now, or, in the
 // lead modes, as the frame will be a time ahead (a clamped quadratic of the distance from
 // `target`, the launch point).
-void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to)
+void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, PlacedObject* to)
 {
     Vec4 here;
     Mat3 rot;
     Vec4 toPos;
     Mat3 toRot;
-    void* frame;
+    PlacedObject* frame;
     Vec4* localPoint;
     // The point: the record's own in its frame object, or the aim spot's in its parent
     if (self->frameObject != NULL || self->aimSpot == NULL) {
@@ -709,18 +709,18 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
     }
     switch (self->aimMode) {
     case OBJECT_POOL_AIM_MODE_CURRENT:
-        TransformPointBetweenFrames((PlacedObject*)frame, (PlacedObject*)to, localPoint, out);
+        TransformPointBetweenFrames(frame, to, localPoint, out);
         return;
     case OBJECT_POOL_AIM_MODE_LEAD:
     case OBJECT_POOL_AIM_MODE_HOMING: {
         // Lead: the point as its frame will be after the lead time, a clamped curve of the distance
-        TransformPointBetweenFrames((PlacedObject*)frame, NULL, localPoint, &here);
+        TransformPointBetweenFrames(frame, NULL, localPoint, &here);
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(here), Vu0::Q(*target))));
         f32 lead = self->leadTime.Limit(self->leadPolynomial.Eval(len));
-        ComputeObjectFrameAtTime((PlacedObject*)frame, NULL, lead, &here, &rot, NULL, NULL);
+        ComputeObjectFrameAtTime(frame, NULL, lead, &here, &rot, NULL, NULL);
         Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*localPoint)), Vu0::Q(here));
         if (to != NULL) {
-            ComputeObjectFrameAtTime((PlacedObject*)to, NULL, lead, &toPos, &toRot, NULL, NULL);
+            ComputeObjectFrameAtTime(to, NULL, lead, &toPos, &toRot, NULL, NULL);
             Vu0::Q(*out) = Vu0::RotateTransposed(toRot, Vu0::Sub(Vu0::Q(*out), Vu0::Q(toPos)));
         }
         break;
@@ -730,15 +730,15 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
 
 // Writes the yaw a heading record names: that of its object's rotation, or of its collider's,
 // seen from the frame, else the yaw stored in the record.
-void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame)
+void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, PlacedObject* frame)
 {
     Mat3 rot;
     if (self->object != NULL) {
         GetObjectWorldRotation(self->object, &rot);
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &rot, &rot);
+        TransformRotationBetweenFrames(NULL, frame, &rot, &rot);
         *out = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
     } else if (self->collider != NULL) {
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &self->collider->worldRot, &rot);
+        TransformRotationBetweenFrames(NULL, frame, &self->collider->worldRot, &rot);
         *out = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
     } else {
         *out = self->yaw;
@@ -747,12 +747,12 @@ void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame)
 
 // Writes the pitch a heading record names: the elevation of its object's rotation seen from the
 // frame, else the pitch stored in the record.
-void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame)
+void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, PlacedObject* frame)
 {
     Mat3 rot;
     if (self->object != NULL) {
         GetObjectWorldRotation(self->object, &rot);
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &rot, &rot);
+        TransformRotationBetweenFrames(NULL, frame, &rot, &rot);
         // The forward axis's rise over its run in the ground plane
         u128 forward = Vu0::Q(rot.r[0]);
         *out = ArctangentOfRatio(rot.r[0].z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(forward, forward))));

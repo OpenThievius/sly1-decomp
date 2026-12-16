@@ -21,7 +21,7 @@
 struct SinCos { f32 sine; f32 cosine; };
 
 // Writes the vector (cos angle * scale, sin angle * scale, z).
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z)
+void ComputePolarOffset(Vec4* out, f32 angle, f32 scale, f32 z)
 {
     SinCos p;
     ComputeSinCos(angle, &p.sine, &p.cosine);

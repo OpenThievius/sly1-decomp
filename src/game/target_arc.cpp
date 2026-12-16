@@ -61,7 +61,7 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
     Vec4 launchVelocity;
     Vec4 endMotion;
     Vec4 endOffset = g_targetArcEndOffset;
-    BaseObject* parent;
+    PlacedObject* parent;
     if (src->obj != NULL) {
         parent = src->obj->parent;
         if (IsObjectOfKind(src->obj, CLASS_HOOK_SPOT)) {
@@ -78,10 +78,10 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_climbableArcBackOffset[0]));
         } else if (IsObjectOfKind(src->obj, CLASS_TARGET_CURVE)) {
             PlaceOnTargetCurve((TargetCurve*)src->obj, &endPos, NULL, src->curveDistance);
-            TransformPointBetweenFrames(NULL, (PlacedObject*)parent, &endPos, &endPos);
+            TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
         } else if (IsObjectOfKind(src->obj, CLASS_TARGET_POINT)) {
             PlaceOnTargetPoint((TargetPoint*)src->obj, &endPos, NULL, src->curveDistance);
-            TransformPointBetweenFrames(NULL, (PlacedObject*)parent, &endPos, &endPos);
+            TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
         } else if (IsObjectOfKind(src->obj, CLASS_PATH_CURVE_OBJECT)) {
             PathCurve* shape = ((PathCurveObject*)src->obj)->curve;
             if (shape->vt->sampleAtLength != NULL) {
@@ -98,7 +98,7 @@ void ComputeTargetArc(Player* self, TargetHit* src, f32 dt, Vec4* vel, Vec4* pos
     }
     // Follow the target's motion over dt, then solve the launch for the offset end point.
     endMotion = g_zeroVector;
-    TransformPointAtTime((PlacedObject*)parent, NULL, dt, &endPos, NULL, &endMotion, NULL);
+    TransformPointAtTime(parent, NULL, dt, &endPos, NULL, &endMotion, NULL);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
     u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(dt));
     launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(dt * -0.5f));

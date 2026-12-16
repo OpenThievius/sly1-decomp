@@ -454,7 +454,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             row1.q = rows[1];
             row2.q = rows[2];
             Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
-            ProjectPointToCamera(g_camera, &ahead, (f32*)&screen);
+            ProjectPointToCamera(g_camera, &ahead, &screen);
             push.x = pad->stickX;
             if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
                 push.y = pad->stickY;

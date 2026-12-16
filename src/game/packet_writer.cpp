@@ -90,7 +90,7 @@ void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory)
 
 // Closes the buffer's tag, gives its quadword count and start address, and clears the buffer
 // without freeing it.
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin)
+void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin)
 {
     CloseDmaTag(self);
     if (outCount != NULL) {

@@ -181,7 +181,7 @@ void AddDmaRefTagIfChanged(PacketWriter* writer, void* value, void* end)
 // Builds a small GIF packet that writes FINISH, puts it in the VIF stream after
 // a flush, adds the group microprogram's DMA reference when it changed and an end tag, then
 // detaches the packet buffer.
-void WriteGsFinishPacket(VifWriter* self, u32* outCount, u8** outBegin)
+void WriteGsFinishPacket(VifWriter* self, s32* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
     GifWriter gif;
@@ -198,7 +198,7 @@ void WriteGsFinishPacket(VifWriter* self, u32* outCount, u8** outBegin)
 
 // Ends a draw packet: a one-register tag writing FINISH, the packet end, a DMA
 // end tag, and detaches the buffer.
-void CloseDrawBuffer(GifWriter* writer, u32* outCount, u8** outBegin)
+void CloseDrawBuffer(GifWriter* writer, s32* outCount, u8** outBegin)
 {
     BeginGifTag(writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(writer, GS_FINISH, 0);
@@ -424,13 +424,13 @@ void BlendPreviousFrame(void)
     // lines left out of the scissor.
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     u64 zbuf = *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1.zbuf : &g_displayDoubleBuffer.draw0.writes.zbuf);
-    AddGifRegisterWrite(&writer, GS_TEXFLUSH, (u64)0);
+    AddGifRegisterWrite(&writer, GS_TEXFLUSH, 0);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
     u64 sourceFrame = *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes.frame : &g_displayDoubleBuffer.draw1.frame);
     AddGifRegisterWrite(&writer, GS_TEX0_1, TextureFromFrame(sourceFrame));
-    AddGifRegisterWrite(&writer, GS_TEX1_1, (u64)BLIT_TEX1);
-    AddGifRegisterWrite(&writer, GS_CLAMP_1, (u64)BLIT_CLAMP);
-    AddGifRegisterWrite(&writer, GS_TEST_1, (u64)BLIT_TEST);
+    AddGifRegisterWrite(&writer, GS_TEX1_1, BLIT_TEX1);
+    AddGifRegisterWrite(&writer, GS_CLAMP_1, BLIT_CLAMP);
+    AddGifRegisterWrite(&writer, GS_TEST_1, BLIT_TEST);
     AddGifRegisterWrite(&writer, GS_ALPHA_1, BLIT_ALPHA);
     AddGifRegisterWrite(&writer, GS_RGBAQ, BLIT_RGBAQ);
     AddGifRegisterWrite(&writer, GS_SCISSOR_1, GS_SCISSOR(0, BLIT_WIDTH - 1, 1, BLIT_HEIGHT - 2));
@@ -448,7 +448,7 @@ void BlendPreviousFrame(void)
     AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf));
     AddGifRegisterWrite(&writer, GS_SCISSOR_1, GS_SCISSOR(0, BLIT_WIDTH - 1, 0, BLIT_HEIGHT - 1));
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&writer, GS_FINISH, (u64)0);
+    AddGifRegisterWrite(&writer, GS_FINISH, 0);
     EndGifPacket(&writer);
     AddDmaEndTag(&writer);
     CloseDmaTag(&writer);

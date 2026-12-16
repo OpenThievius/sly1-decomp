@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BaseObject;
 struct BufferedStream;
 struct Collider;
 struct Dart;
@@ -40,7 +41,7 @@ void SelectEarliestDart(DartShooter* self);
 Rat* FindFirstAttachedRat(DartShooter* self);
 void AddDartShooterItem(DartShooter* self, s32 itemId);
 void ResetCollectedItems(DartShooter* self);
-void RecordCollectedItem(DartShooter* self, void* object);
+void RecordCollectedItem(DartShooter* self, BaseObject* object);
 
 #include <object_link.h>
 

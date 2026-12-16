@@ -313,7 +313,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     // The chain reaction through the roosters it touches (World::chickenHuntAgents)
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
          other = *(ChickenHuntAgent**)&other->listLink) {
-        if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
+        if (other != (void*)self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
             ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, NULL);
         }
     }
@@ -583,7 +583,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
                 }
                 GetObjectWorldPosition(candidate->anchor, &pos);
                 if (pass == 0) {
-                    ProjectPointToCamera(g_camera, &((PlacedObject*)candidate->obj)->worldPos, screen);
+                    ProjectPointToCamera(g_camera, &((PlacedObject*)candidate->obj)->worldPos, (Vec4*)screen);
                     if (screen[0] < -1.0f || 1.0f < screen[0] || screen[1] < -1.0f || 1.0f < screen[1]) {
                         continue;
                     }

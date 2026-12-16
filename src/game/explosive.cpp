@@ -116,7 +116,7 @@ void InitExplosive(Explosive* self)
 void LoadExplosive(Explosive* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
+    FindOrBuildMemberGroup(&self->memberGroup, self);
 }
 
 // The copy method: copies the collider and gives this object its own copy (in front memory) of the
@@ -355,8 +355,8 @@ void RecordExplosiveHitPose(Explosive* self, Collider* hitter, Vec4* pos, Vec4* 
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
         MulPoseRows(self, turn, self->worldRot);
         LinkRecord* rec = self->linkRecord;
-        void* frame = (rec != NULL && (rec->flags & LINK_FOLLOW_ROTATION) != 0) ? rec->followed : self->parent;
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)frame, &self->hitRot, &self->hitRot);
+        PlacedObject* frame = (rec != NULL && (rec->flags & LINK_FOLLOW_ROTATION) != 0) ? rec->followed : self->parent;
+        TransformRotationBetweenFrames(NULL, frame, &self->hitRot, &self->hitRot);
         break;
     }
     case EXPLOSIVE_POSE_ALONG_VELOCITY:
@@ -392,7 +392,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     Vec4* awayPtr = &away;
     Vu0::V(*awayPtr) = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_explosiveKnockbackLift));
-    ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &push, &push, NULL);
+    ConstrainVectorByParentAnchor(other, &other->linearAnchor, &push, &push, NULL);
     other->descriptor()->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER)) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);

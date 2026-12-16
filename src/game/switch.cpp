@@ -109,7 +109,7 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     if (self->receiverKey == -1) {
-        FindOrBuildMemberGroup((void**)&self->receiver, self);
+        FindOrBuildMemberGroup((MemberObject**)&self->receiver, self);
         return;
     }
     BaseObject* receiver = FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
@@ -230,7 +230,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
         return 0;
     }
     for (i = 0; i < self->eventKindCount; i++) {
-        if (IsObjectOfKind((MaskedCollider*)ev->source, self->eventKinds[i])) {
+        if (IsObjectOfKind(ev->source, self->eventKinds[i])) {
             break;
         }
     }
@@ -932,10 +932,10 @@ void ResolveZoneObjects(void* self, ZoneSideRecord* list, void* context)
     s32 count = list->seen.count;
     s32* ids = list->seen.values;
     for (s32 i = 0; i < count; i++) {
-        void* object = FindFirstObjectById((World*)self, ZONE_OBJECT_LOOKUP, ids[i], context);
+        BaseObject* object = FindFirstObjectById((World*)self, ZONE_OBJECT_LOOKUP, ids[i], context);
         if (object) {
-            AppendToQueuedObjects(list, (BaseObject*)object);
-            StartAndDetachObject((BaseObject*)object);
+            AppendToQueuedObjects(list, object);
+            StartAndDetachObject(object);
         }
     }
 }
@@ -1106,7 +1106,7 @@ void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries
         if (GatherObjectsWithId(self, ZONE_WALKER_LOOKUP, entry->id, context, 1, &found) != 1) {
             return;
         }
-        void* walker = FindObjectHandle((PlacedObject*)found, entry->key);
+        StateWalker* walker = FindObjectHandle((PlacedObject*)found, entry->key);
         if (walker != NULL) {
             s32 state;
             if (on != 0) {
@@ -1115,7 +1115,7 @@ void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries
                 state = entry->offState;
             }
             if (state != -1) {
-                SetStateWalkerTarget((StateWalker*)walker, state);
+                SetStateWalkerTarget(walker, state);
             }
         }
     }
@@ -1319,7 +1319,7 @@ void StartSwitch(Switch* self)
         Vec4 lastTip;
         Vec4 axis;
         s32 lastIndex = self->leverRotationCount - 1;
-        TransformDirectionBetweenFrames(self->parent, self, &self->angularAnchor, &axis);
+        TransformDirectionBetweenFrames(self->parent, self, &self->angularAnchor.axis, &axis);
         Vec4* side;
         Vec4* last;
         const Vec4* up;
@@ -1785,11 +1785,11 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
         // Its position in the world, by what it is.
         if (candidate->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             pos = candidate->worldPos;
-        } else if (IsObjectOfKind((Collider*)candidate, CLASS_CAMERA)) {
+        } else if (IsObjectOfKind(candidate, CLASS_CAMERA)) {
             pos = ((TransformObject*)candidate)->pos;
-        } else if (IsObjectOfKind((Collider*)candidate, CLASS_POINT_OBJECT)) {
+        } else if (IsObjectOfKind(candidate, CLASS_POINT_OBJECT)) {
             ConvertPositionToWorld((BaseObject*)candidate, &pos);
-        } else if (IsObjectOfKind((Collider*)candidate, CLASS_TRANSFORM_OBJECT)) {
+        } else if (IsObjectOfKind(candidate, CLASS_TRANSFORM_OBJECT)) {
             GetObjectWorldPosition((BaseObject*)candidate, &pos);
         }
         s32 inside = 0;

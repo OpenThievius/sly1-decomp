@@ -81,7 +81,7 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
         switch (step->type) {
         case STEP_START_VOICE:
         case STEP_MOVIE:
-            ReadOptionalKeyRecord(stream, (u8**)&step->arg1.p);
+            ReadOptionalKeyRecord(stream, &step->arg1.key);
             break;
         case STEP_LEFT_SPEAKER:
         case STEP_RIGHT_SPEAKER:

@@ -195,7 +195,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     if (collider != NULL && (collider = collider->descriptor()->getTarget(collider)) != NULL && collider->descriptor()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;
-        ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);
+        ProjectPointToCamera(g_camera, &collider->worldPos, &screenPos);
         screenX = ClampBetween(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
         matrix.m[3][0] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
         screenY = ClampBetween(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);

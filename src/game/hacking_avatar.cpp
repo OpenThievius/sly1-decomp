@@ -282,7 +282,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         f32 speedLimit = g_hackingAvatarMinSpeedLimit;
         speedLimit = speedLimit >? pad->stickMagnitude;
         self->speedLimit = speedLimit;
-        ComputePolarOffset((Vec3*)&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
+        ComputePolarOffset(&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
         self->stickGain = (g_hackingAvatarMinStickGain >? pad->stickMagnitude);
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
         if (0.0f < pad->secondStickMagnitude) {
@@ -523,7 +523,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
         if (IsObjectOfKind(item, CLASS_PLAYER_FLAGGED_COLLIDER)) {
             Vec4 velocity;
             Vec4 spin;
-            ComputePolarOffset((Vec3*)&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hackingAvatarItemSpeedRange[0], g_hackingAvatarItemSpeedRange[1]), 0.0f);
+            ComputePolarOffset(&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hackingAvatarItemSpeedRange[0], g_hackingAvatarItemSpeedRange[1]), 0.0f);
             item->descriptor()->setVelocity(item, &velocity);
             Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hackingAvatarItemSpinRange.c[0], g_hackingAvatarItemSpinRange.c[1])));
             item->descriptor()->setSpin(item, &spin);

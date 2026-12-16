@@ -58,7 +58,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     // The aim spot in front of the camera nearest the reticle (the current one counts half)
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
         GetObjectWorldPosition(spot, &screen);
-        ProjectPointToCamera(g_camera, &screen, (f32*)&screen);
+        ProjectPointToCamera(g_camera, &screen, &screen);
         if (screen.z < 100.0f) {
             continue;
         }

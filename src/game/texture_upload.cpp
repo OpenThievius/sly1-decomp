@@ -395,7 +395,7 @@ void* UploadImagesByMask(u32 mask)
             BuildPaletteTexRegister(record, address);
             StartPaletteUpload(record, address, &gifWriter);
             *(u64*)((uptr)gifWriter.cur - 16) |= GIF_TAG_EOP; // the image tag ends its packet
-            DetachPacketBuffer(&gifWriter, (u32*)&packetCount, &packetBegin);
+            DetachPacketBuffer(&gifWriter, &packetCount, &packetBegin);
             WriteVifDirect(&vifWriter, packetCount, packetBegin, 0);
             WriteVifDirectRef(&vifWriter, record->blockCount, record->data, 0);
             if (record->flags & IMAGE_MASK_UPLOADED) {
@@ -413,7 +413,7 @@ void* UploadImagesByMask(u32 mask)
             BuildImageTexRegister(record, address);
             StartImageUpload(record, address, &gifWriter);
             *(u64*)((uptr)gifWriter.cur - 16) |= GIF_TAG_EOP; // the image tag ends its packet
-            DetachPacketBuffer(&gifWriter, (u32*)&packetCount, &packetBegin);
+            DetachPacketBuffer(&gifWriter, &packetCount, &packetBegin);
             WriteVifDirect(&vifWriter, packetCount, packetBegin, 0);
             WriteVifDirectRef(&vifWriter, record->blockCount, record->data, 0);
             if (record->flags & IMAGE_MASK_UPLOADED) {
@@ -428,7 +428,7 @@ void* UploadImagesByMask(u32 mask)
         BeginGifTag(&gifWriter, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
         EndGifPacket(&gifWriter);
-        DetachPacketBuffer(&gifWriter, (u32*)&packetCount, &packetBegin);
+        DetachPacketBuffer(&gifWriter, &packetCount, &packetBegin);
         WriteVifDirect(&vifWriter, packetCount, packetBegin, 0);
         WriteVifFlush(&vifWriter);
         CloseDmaTag(&vifWriter);
