@@ -4178,7 +4178,6 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             SoundChoice choice;
             SoundChoice* joined;
             s32 j;
-            s32 previous;
             AnimEvent* earlier;
             merged = 0;
             // A sound: its id joins the nearest earlier sound event at the same time and this
@@ -4193,28 +4192,19 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             choice.count = 1;
             choice.cur = 0;
             // Search back for that earlier event
-            previous = i - 1;
-            do {
-                j = previous;
-                goto test;
-            join:
+            for (j = i - 1;; j--) {
+                earlier = &(*out)[j];
+                if (earlier->time.f != event->time.f || j < 0) break;
+                if (earlier->kind != ANIM_EVENT_PLAY_SOUND) continue;
+                // Drop this event: the next one is read into its slot
+                *count = *count - 1;
+                i--;
+                merged = 1;
+                joined = earlier->firstArg.sound;
+                if (joined->count >= 6) break;  // already full: the id is lost
                 joined->ids[joined->count++] = choice.ids[0];
-                goto done;
-            } while (0);
-        test:
-            earlier = &(*out)[j];
-            if (earlier->time.f != event->time.f) goto done;
-            if (j < 0) goto done;
-            if (earlier->kind != ANIM_EVENT_PLAY_SOUND) {
-                j--;
-                goto test;
+                break;
             }
-            *count = *count - 1;
-            i = previous;
-            merged = 1;
-            joined = earlier->firstArg.sound;
-            if (joined->count < 6) goto join;
-        done:
             if (!merged) {
                 event->firstArg.sound = (SoundChoice*)AllocateFrontMemory(sizeof(SoundChoice));
                 *event->firstArg.sound = choice;

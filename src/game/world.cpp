@@ -1166,51 +1166,47 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondA
 {
     QueuedCall* prev = NULL;
     QueuedCall* removed = NULL;
-    QueuedCall* cur = self->queuedCallHead;
+    QueuedCall* cur;
     QueuedCall* next;
     s32 bit;
 
-    if (cur != NULL) {
-        do {
-            next = cur->next;
-            // A call matches when every field the mask names equals the argument
-            bit = QUEUED_CALL_MATCH_CODE;
-            while (bit < QUEUED_CALL_MATCH_THIRD_ARG << 1) {
-                if (mask & bit) {
-                    switch (bit) {
-                    case QUEUED_CALL_MATCH_CODE:
-                        if (cur->code != code) goto keep;
-                        break;
-                    case QUEUED_CALL_MATCH_ARG:
-                        if (cur->arg != arg) goto keep;
-                        break;
-                    case QUEUED_CALL_MATCH_SECOND_ARG:
-                        if (cur->secondArg != secondArg) goto keep;
-                        break;
-                    case QUEUED_CALL_MATCH_THIRD_ARG:
-                        if (cur->thirdArg != thirdArg) goto keep;
-                        break;
-                    }
+    for (cur = self->queuedCallHead; cur != NULL; cur = next) {
+        next = cur->next;
+        // A call matches when every field the mask names equals the argument
+        bit = QUEUED_CALL_MATCH_CODE;
+        while (bit < QUEUED_CALL_MATCH_THIRD_ARG << 1) {
+            if (mask & bit) {
+                switch (bit) {
+                case QUEUED_CALL_MATCH_CODE:
+                    if (cur->code != code) goto keep;
+                    break;
+                case QUEUED_CALL_MATCH_ARG:
+                    if (cur->arg != arg) goto keep;
+                    break;
+                case QUEUED_CALL_MATCH_SECOND_ARG:
+                    if (cur->secondArg != secondArg) goto keep;
+                    break;
+                case QUEUED_CALL_MATCH_THIRD_ARG:
+                    if (cur->thirdArg != thirdArg) goto keep;
+                    break;
                 }
-                bit <<= 1;
             }
-            // Unlink a match into the removed chain
-            if (prev != NULL) {
-                prev->next = next;
-            } else {
-                self->queuedCallHead = next;
-            }
-            if (next == NULL) {
-                self->queuedCallTail = prev;
-            }
-            cur->next = removed;
-            removed = cur;
-            goto advance;
-        keep:
-            prev = cur;
-        advance:
-            cur = next;
-        } while (cur != NULL);
+            bit <<= 1;
+        }
+        // Unlink a match into the removed chain
+        if (prev != NULL) {
+            prev->next = next;
+        } else {
+            self->queuedCallHead = next;
+        }
+        if (next == NULL) {
+            self->queuedCallTail = prev;
+        }
+        cur->next = removed;
+        removed = cur;
+        continue;
+    keep:
+        prev = cur;
     }
     ReleaseCallRecords(self, removed);
 }
