@@ -47,6 +47,10 @@
 #include "functions/switch.h"
 #include "math_constants.h"
 
+// The sound level she pushes while her perch has an attack pattern: the top, as an alerted guard
+// squad's.
+#define CARMELITA_SOUND_LEVEL 0x6B
+
 // The state walker's target keys, one per mode (and clip variant).
 enum FollowerStateKey {
     FOLLOWER_KEY_TURN = 0x2EF,
@@ -238,7 +242,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         // It attacks only while the player can be hit.
         player = (Collider*)GetActiveSwitchedCollider();
         if (player != NULL && player == (Collider*)g_player) {
-            if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == 0) {
+            if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
                 if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
                     if (self->followedObject->tuneObject != NULL) {
                         mode = FOLLOWER_MODE_ATTACK;
@@ -296,7 +300,7 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
         tune = followable->tuneObject;
     }
     // A new attack pattern: the trail countdown starts over; the pattern picks the pool's item, and
-    // sound level 0x6B (the guards' alert level) holds while there is one.
+    // CARMELITA_SOUND_LEVEL holds while there is one.
     if (tune != self->lastTune) {
         self->lastTune = tune;
         self->trailCountdown = 3;
@@ -308,7 +312,7 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
         if (self->soundLevel != NULL) {
             return;
         }
-        self->soundLevel = PushSoundLevel(0x6B);
+        self->soundLevel = PushSoundLevel(CARMELITA_SOUND_LEVEL);
     } else {
         if (self->soundLevel != NULL) {
             RemoveSoundLevelAndRecompute(self->soundLevel);
@@ -400,7 +404,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
 void PlaceCarmelitaOnFollowed(Carmelita* self)
 {
     Vec3 anchorPos;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &g_zeroVector);
     self->descriptor()->setSpin(self, &g_zeroVector);
     ConvertPositionToWorld(self->followedObject->anchor, (Vec4*)&anchorPos);
@@ -419,7 +423,7 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
     ConvertPositionToWorld(self->followedObject->anchor, &target);
     target.z = target.z + self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
-    SetColliderAnchors(self, 0, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));

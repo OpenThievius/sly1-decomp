@@ -12,11 +12,18 @@
 
 struct MaskedCollider;  // masked_collider.h
 
+// Debris::state (SetDebrisState sets it, UpdateDebris runs it).
+enum DebrisState {
+    DEBRIS_STATE_HELD = 0,      // not released yet
+    DEBRIS_STATE_FLYING = 1,    // released: flies and tumbles
+    DEBRIS_STATE_FADING = 2,    // fading out, once at rest two frames or past its time limit
+};
+
 struct Debris : Collider {
-    s32 state;              // 0 until released, 1 flying, 2 fading out; SetDebrisState sets it
+    s32 state;              // a DebrisState; SetDebrisState sets it
     f32 stamp;              // the clock when the state changed (g_gameTime)
-    f32 limit;              // how long state 1 lasts at most (10 by default)
-    f32 param;              // the fade-out time handed to FadeOutPlacedObject when the state becomes 2 (1.5 by default)
+    f32 limit;              // how long DEBRIS_STATE_FLYING lasts at most (10 by default)
+    f32 param;              // the fade-out time handed to FadeOutPlacedObject on DEBRIS_STATE_FADING (1.5 by default)
     MaskedCollider* holder; // the masked collider that held it, or none (AttachMaskedColliderChildren)
     s32 acceptAll;          // set, it ignores even other debris (TestDebrisIgnoresContact)
     u8 reserved[8];

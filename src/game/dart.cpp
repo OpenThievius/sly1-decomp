@@ -10,6 +10,7 @@
 #include "hit_kind.h"
 #include "player_state.h"
 #include "dart.h"
+#include "effect_spawner.h"
 #include "class_id.h"
 #include "object_event.h"
 #include "masked_collider.h"
@@ -54,7 +55,6 @@ enum {
 #define DART_SOUND_LAND 0x33            // a thrown dart lands
 #define DART_SOUND_CAUGHT 0x34          // a dart sticks in a barrel
 #define DART_RUMBLE_CAUGHT 4            // the pad pattern when a dart sticks in the barrel Sly is in
-#define DART_LAND_EVENT_KIND 4          // the flags of the landing message: its point (SlotMessage::vb)
 #define DART_MAX_LEAD_TIME 0.25f        // a thrown dart aims at most this far ahead of its target
 #define SHOOTER_RAT_THROW_HEIGHT 15.0f  // the height above an aimed rat a throw goes to
 #define SHOOTER_MAX_ITEMS 8             // itemIds, items and collected hold at most this many
@@ -223,7 +223,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             self->desc->reparent(self, touched);
             self->descriptor()->setVelocity(self, &g_zeroVector);
             self->descriptor()->setSpin(self, &g_zeroVector);
-            SetColliderAnchors(self, 3, NULL, 3, NULL);
+            SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
             SetDartState(self, DART_STATE_LANDED);
             if (self->landingClip != NULL) {
                 CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
@@ -264,7 +264,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             BaseObject* group = (BaseObject*)self->memberGroup;
             if (group != NULL) {
                 SlotMessage ev;
-                ev.flags = DART_LAND_EVENT_KIND;
+                ev.flags = SPAWN_MESSAGE_POINT;
                 ev.vb = self->worldPos;
                 group->desc->receiveMessage(group, &ev);
             } else {
@@ -381,7 +381,7 @@ void StartDartShooter(DartShooter* self)
     original->desc->reparent(original, NULL);
     original->desc->removeFromParent(original);
     AppendQueuedCall(self->world, (void*)SyncDartShooterWithPlayer, self, 0, 0);
-    self->walker = CreateStateWalker(self->stateGraph, self, SHOOTER_KEY_IDLE, 1);
+    self->walker = CreateStateWalker(self->stateGraph, self, SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
 // Class 0x23's update method, every frame: while it is not on hold and knows Sly, and its walker
@@ -442,7 +442,7 @@ s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
 
 // Class 0x23's activation handler: sends the object it holds back to the free queue, snaps
 // the walker to SHOOTER_KEY_IDLE and drops it once there, and tells the aim attachment (its release
-// method, with 7) before the masked collider's own activation.
+// method, with RELEASE_KEEP_ALL) before the masked collider's own activation.
 void ReleaseDartShooter(DartShooter* self)
 {
     s32 currentKey;
@@ -460,7 +460,7 @@ void ReleaseDartShooter(DartShooter* self)
         }
     }
     AimAttachment* aim = self->aimPart->aimAttachment;
-    aim->vt->release(aim, 7);
+    aim->vt->release(aim, RELEASE_KEEP_ALL);
     HandleMaskedColliderActivation(self);
 }
 
@@ -546,7 +546,7 @@ s32 AcquireDart(DartShooter* self)
     object->taker = self;
     object->desc->addToParent(object);
     object->desc->reparent(object, self->savedParent);
-    SetColliderAnchors(object, 3, NULL, 3, NULL);
+    SetColliderAnchors(object, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     object->descriptor()->setPosition(object, &self->savedPos);
     object->descriptor()->setRotation(object, &self->savedRot);
     object->descriptor()->setVelocity(object, &g_zeroVector);
@@ -588,10 +588,10 @@ void ThrowHeldDart(DartShooter* self)
     self->targetObject = NULL;
     self->heldObject = NULL;
     thrown->desc->reparent(thrown, NULL);
-    SetColliderAnchors(thrown, 0, NULL, 0, NULL);
+    SetColliderAnchors(thrown, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     if (thrown->baseAttachment != NULL) {
         Attachment* attachment = thrown->baseAttachment;
-        attachment->vt->release(attachment, 7);
+        attachment->vt->release(attachment, RELEASE_KEEP_ALL);
     }
     // Face the point above the target; the flight time at flightSpeed gives how far the target
     // moves meanwhile, and the object flies at that led point.
@@ -693,7 +693,7 @@ void RecordCollectedItem(DartShooter* self, void* object)
 }
 
 // The file's globals: those its functions read.
-ObjectLink g_dartLinks[1] = { { 2, 0x2BC, offsetof(Dart, landingClip) } };
+ObjectLink g_dartLinks[1] = { { OBJECT_LINK_UNREAD, 0x2BC, offsetof(Dart, landingClip) } };
 f32 g_launchHorizontalSpeed = 500.0f;
 f32 g_launchLiftSpeed = 800.0f;
-ObjectLink g_takerLinks[3] = { { 4, 0x2B4, offsetof(DartShooter, aimPart) }, { 4, 0x2B5, offsetof(DartShooter, aimPartMount) }, { 0, 0x2B6, offsetof(DartShooter, stateGraph) } };
+ObjectLink g_takerLinks[3] = { { OBJECT_LINK_NO_START, 0x2B4, offsetof(DartShooter, aimPart) }, { OBJECT_LINK_NO_START, 0x2B5, offsetof(DartShooter, aimPartMount) }, { 0, 0x2B6, offsetof(DartShooter, stateGraph) } };

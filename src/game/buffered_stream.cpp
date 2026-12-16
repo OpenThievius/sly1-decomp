@@ -12,6 +12,7 @@
 #include "min_of.h"
 #include "plane_node.h"
 #include "key_record.h"
+#include "disc_sync.h"
 #include "functions/buffered_stream.h"
 #include "functions/disc_access.h"
 #include "functions/heap.h"
@@ -192,8 +193,8 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
                 self->readDone = arrived;
             } else {
                 s32 busy;
-                if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) busy = SyncDiscNCommand(1);
-                else busy = SyncDiscRead(1);
+                if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) busy = SyncDiscNCommand(DISC_SYNC_POLL);
+                else busy = SyncDiscRead(DISC_SYNC_POLL);
                 if (busy == 0) {
                     s32 error;
                     if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) error = GetDiscError();

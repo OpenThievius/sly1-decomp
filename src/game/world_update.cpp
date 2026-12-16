@@ -220,7 +220,7 @@ void UpdateWorld(World* self, f32 dt)
         UpdateWorldDeltaLists(self, g_gameClock.dt);
         UpdateUnflaggedParts(self);
         UpdateWorldContacts(self, 0);
-        ProcessColliderGroups(self, 1, g_gameClock.dt);
+        ProcessColliderGroups(self, SOLVE_HALF_STEP, g_gameClock.dt);
         // Each object's update, then the contacts it causes.
         BeginListWalk::Of(&walk, &self->updatedObjects);
         for (Collider* obj; (obj = NextInList<Collider>::Of(&walk)) != NULL;) {
@@ -230,7 +230,7 @@ void UpdateWorld(World* self, f32 dt)
         }
         g_activeListFrames = walk.prev;
         UpdateWorldContacts(self, 1);
-        ProcessColliderGroups(self, 6, g_gameClock.dt);
+        ProcessColliderGroups(self, SOLVE_VELOCITY | SOLVE_DEPTH, g_gameClock.dt);
         // Count up to two frames that each awake root spends at rest; motion resets it.
         BeginListWalk::Of(&walk, &self->activeRoots);
         for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>::Of(&walk)) != NULL;) {

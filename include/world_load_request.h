@@ -23,4 +23,12 @@ struct WorldLoadRequest {
 
 typedef char check_WorldLoadRequest[sizeof(WorldLoadRequest) == 0x34 ? 1 : -1];
 
+// ReloadLevel's mode: how the level loaded last is entered again.
+enum ReloadLevelMode {
+    RELOAD_LEVEL_KEEP_LIVES = 0,        // lives and charms kept
+    RELOAD_LEVEL_FROM_CHECKPOINT = 1,   // the last checkpoint's flag table restored (StartScreenFadeFromFlagTable)
+    RELOAD_LEVEL_RESET_LIVES = 2,       // lives and charms reset (WORLD_LOAD_FLAG_RESET_LIVES)
+    RELOAD_LEVEL_NEW_SESSION = 3,       // the whole session reset (WORLD_LOAD_FLAG_NEW_SESSION)
+};
+
 #endif

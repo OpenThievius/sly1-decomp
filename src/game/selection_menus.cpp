@@ -12,6 +12,7 @@
 #include "pause_menu_page.h"
 #include "hit_request.h"
 #include "placed_object.h"
+#include "attachment.h"
 #include "value_range.h"
 #include "state_walker.h"
 #include "hideout.h"
@@ -171,7 +172,7 @@ void SetupHideoutChoices(Hideout* self)
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, NULL, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, NULL, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, NULL, -1, 0);
-    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, 1);
+    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The last choice the cursor reaches: step back from 5 while neither the boss of the episode
     // before is beaten nor this episode entered.
     self->lastChoice = CHOICE_LAST_EPISODE;
@@ -243,7 +244,7 @@ void SetupHideoutChoices(Hideout* self)
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, NULL, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, NULL, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, NULL, -1, 0);
-    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, 1);
+    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The last choice the cursor reaches: step back from 5 while neither the boss two episodes
     // before is beaten nor the episode before entered, so that it stops one past the last open
     // episode.
@@ -1110,19 +1111,39 @@ void DrawMovieSelector(MovieSelector* self)
 // The two styles are built by the file's static initializer (ConstructBoxStyles); their bytes are
 // zero until then.
 SouvenirDisplayLinks g_souvenirDisplayLinks = {
-    { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
-      { 2, 0x51E, 0x2E0 }, { 2, 0x51F, 0x2E4 }, { 2, 0x520, 0x2E8 }, { 2, 0x521, 0x2EC },
-      { 2, 0x522, 0x2F0 } },
+    { { OBJECT_LINK_UNREAD, 0x51A, offsetof(SouvenirDisplay, souvenirs[0]) },
+      { OBJECT_LINK_UNREAD, 0x51B, offsetof(SouvenirDisplay, souvenirs[1]) },
+      { OBJECT_LINK_UNREAD, 0x51C, offsetof(SouvenirDisplay, souvenirs[2]) },
+      { OBJECT_LINK_UNREAD, 0x51D, offsetof(SouvenirDisplay, souvenirs[3]) },
+      { OBJECT_LINK_UNREAD, 0x51E, offsetof(SouvenirDisplay, souvenirs[4]) },
+      { OBJECT_LINK_UNREAD, 0x51F, offsetof(SouvenirDisplay, souvenirs[5]) },
+      { OBJECT_LINK_UNREAD, 0x520, offsetof(SouvenirDisplay, souvenirs[6]) },
+      { OBJECT_LINK_UNREAD, 0x521, offsetof(SouvenirDisplay, souvenirs[7]) },
+      { OBJECT_LINK_UNREAD, 0x522, offsetof(SouvenirDisplay, souvenirs[8]) } },
     0
 };
 // The hideout's links: the four walker graphs, the start animations of episodes 1 to 5, the
 // episode objects, and the step sequences 0x33B to 0x33E.
+#define HIDEOUT_SEQUENCE_LINK (OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START)
 ObjectLink g_hideoutLinks[18] = {
-    { 0, 0x4F9, 0x2DC }, { 0, 0x4FA, 0x2E4 }, { 0, 0x4FB, 0x2EC }, { 1, 0x4FC, 0x2F4 },
-    { 0, 0x50B, 0x328 }, { 0, 0x50C, 0x32C }, { 0, 0x50D, 0x330 }, { 0, 0x50E, 0x334 },
-    { 0, 0x50F, 0x338 }, { 1, 0x510, 0x310 }, { 1, 0x511, 0x314 }, { 1, 0x512, 0x318 },
-    { 1, 0x513, 0x31C }, { 1, 0x514, 0x320 }, { 7, 0x33B, 0x33C }, { 7, 0x33C, 0x340 },
-    { 7, 0x33D, 0x344 }, { 7, 0x33E, 0x348 }
+    { 0, 0x4F9, offsetof(Hideout, walkers[0].graph) },
+    { 0, 0x4FA, offsetof(Hideout, walkers[1].graph) },
+    { 0, 0x4FB, offsetof(Hideout, walkers[2].graph) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x4FC, offsetof(Hideout, walkers[3].graph) },
+    { 0, 0x50B, offsetof(Hideout, episodeStartAnimations[1]) },
+    { 0, 0x50C, offsetof(Hideout, episodeStartAnimations[2]) },
+    { 0, 0x50D, offsetof(Hideout, episodeStartAnimations[3]) },
+    { 0, 0x50E, offsetof(Hideout, episodeStartAnimations[4]) },
+    { 0, 0x50F, offsetof(Hideout, episodeStartAnimations[5]) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x510, offsetof(Hideout, episodeObjects[0]) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x511, offsetof(Hideout, episodeObjects[1]) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x512, offsetof(Hideout, episodeObjects[2]) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x513, offsetof(Hideout, episodeObjects[3]) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x514, offsetof(Hideout, episodeObjects[4]) },
+    { HIDEOUT_SEQUENCE_LINK, 0x33B, offsetof(Hideout, sequences[0]) },
+    { HIDEOUT_SEQUENCE_LINK, 0x33C, offsetof(Hideout, sequences[1]) },
+    { HIDEOUT_SEQUENCE_LINK, 0x33D, offsetof(Hideout, sequences[2]) },
+    { HIDEOUT_SEQUENCE_LINK, 0x33E, offsetof(Hideout, sequences[3]) }
 };
 // By choice, the browse and confirm states of the hideout's state graphs.
 ChoiceKeys g_hideoutChoiceKeys[6] = {

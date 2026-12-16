@@ -32,6 +32,7 @@
 #include "font_frame.h"
 #include "music_param.h"
 #include "object_message.h"
+#include "group_marker.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -70,25 +71,45 @@
 // nothing reads it.
 TimelineEntry g_mzRubySpareTimelineEntry;
 
+// The dodge collider's walker keys [inference: idle, judging Sly's answers, and the dodge of each
+// button: Square dodges right, Circle left, Triangle ducks and Cross jumps].
+enum MzRubyDodgeState {
+    MZ_RUBY_DODGE_STATE_IDLE = 0x4CA,
+    MZ_RUBY_DODGE_STATE_JUDGING = 0x4CB,
+    MZ_RUBY_DODGE_STATE_RIGHT = 0x4CC,
+    MZ_RUBY_DODGE_STATE_LEFT = 0x4CD,
+    MZ_RUBY_DODGE_STATE_DUCK = 0x4CE,
+    MZ_RUBY_DODGE_STATE_JUMP = 0x4CF,
+};
+
 f32 g_mzRubyTimingWindowRange[4] = { 0.5f, 0.8f, 0.0f, 0.0f };
 f32 g_mzRubyTimingWindowCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 ObjectLink g_mzRubyDodgeColliderLoadLinks[1] = { { 0, 0x4C9, offsetof(MzRubyDodgeCollider, walkerGraph) } };
 ObjectLink g_mzRubyDodgeColliderStartLinks[4] = {
-    { 4, 0x4D0, offsetof(MzRubyDodgeCollider, noteTargets[0]) },
-    { 4, 0x4D1, offsetof(MzRubyDodgeCollider, noteTargets[1]) },
-    { 4, 0x4D2, offsetof(MzRubyDodgeCollider, noteTargets[2]) },
-    { 4, 0x4D3, offsetof(MzRubyDodgeCollider, noteTargets[3]) }
+    { OBJECT_LINK_NO_START, 0x4D0, offsetof(MzRubyDodgeCollider, noteTargets[0]) },
+    { OBJECT_LINK_NO_START, 0x4D1, offsetof(MzRubyDodgeCollider, noteTargets[1]) },
+    { OBJECT_LINK_NO_START, 0x4D2, offsetof(MzRubyDodgeCollider, noteTargets[2]) },
+    { OBJECT_LINK_NO_START, 0x4D3, offsetof(MzRubyDodgeCollider, noteTargets[3]) }
 };
 f32 g_mzRubyKnockbackSpeed = 700.0f;
 f32 g_mzRubyKnockbackLift = 650.0f;
-// By MzRubyNote: the dodge collider's walker key for the dodge of each note's button (0x4CC to
-// 0x4CF), and the sound it plays [inference: Square dodges right, Triangle ducks, Circle dodges left
-// and Cross jumps, each with Sly's sung reply].
-s32 g_mzRubyDodgeStates[4] = { 1228, 1230, 1229, 1231 };
-s32 g_mzRubyDodgeSounds[4] = { 574, 576, 575, 577 };
+// The sound of each dodge (g_mzRubyDodgeSounds).
+#define MZ_RUBY_SOUND_DODGE_RIGHT 574
+#define MZ_RUBY_SOUND_DODGE_LEFT 575
+#define MZ_RUBY_SOUND_DODGE_DUCK 576
+#define MZ_RUBY_SOUND_DODGE_JUMP 577
+
+// By MzRubyNote: the dodge collider's walker key for the dodge of each note's button, and the
+// sound it plays [inference: each with Sly's sung reply].
+s32 g_mzRubyDodgeStates[4] = {
+    MZ_RUBY_DODGE_STATE_RIGHT, MZ_RUBY_DODGE_STATE_DUCK, MZ_RUBY_DODGE_STATE_LEFT, MZ_RUBY_DODGE_STATE_JUMP
+};
+s32 g_mzRubyDodgeSounds[4] = {
+    MZ_RUBY_SOUND_DODGE_RIGHT, MZ_RUBY_SOUND_DODGE_DUCK, MZ_RUBY_SOUND_DODGE_LEFT, MZ_RUBY_SOUND_DODGE_JUMP
+};
 s32 g_mzRubyBossNoteClipIds[4] = { 1247, 1248, 1249, 1250 };
 ObjectLink g_mzRubyBossStartLinks[5] = {
-    { 1, 0x4EB, offsetof(MzRubyBoss, walkerGraph) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x4EB, offsetof(MzRubyBoss, walkerGraph) },
     { 0, 0x4E7, offsetof(MzRubyBoss, notePools[0]) },
     { 0, 0x4E8, offsetof(MzRubyBoss, notePools[1]) },
     { 0, 0x4E9, offsetof(MzRubyBoss, notePools[2]) },
@@ -103,14 +124,15 @@ RingAnchor g_mzRubyBossRingAnchors[9] = {
     { 0x54, 80.0f, NULL }
 };
 
-// The dodge collider's walker keys [inference: idle, and judging Sly's answers].
-enum MzRubyDodgeState {
-    MZ_RUBY_DODGE_STATE_IDLE = 0x4CA,
-    MZ_RUBY_DODGE_STATE_JUDGING = 0x4CB,
-};
-
-// The sound a note that hits Sly plays.
+// The sound a note that hits Sly plays, and the cue played as her call and Sly's response start.
 #define MZ_RUBY_SOUND_NOTE_HIT 0x51
+#define MZ_RUBY_SOUND_PHRASE_CUE 0
+
+// The music's parameter set to 1 as she stops the song on a note that hits Sly.
+#define MZ_RUBY_MUSIC_PARAM_SONG_STOPPED 2
+
+// The episode whose boss she is (MarkBossBeaten).
+#define MZ_RUBY_EPISODE 3
 
 // Mz. Ruby's music runs in bars of four beats.
 #define MZ_RUBY_BEATS_PER_BAR 4.0f
@@ -273,7 +295,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
-                SetMusicParam(2, 1); // the music's parameter 2 goes to 1 as she stops the song
+                SetMusicParam(MZ_RUBY_MUSIC_PARAM_SONG_STOPPED, 1);
                 goto advance; // the entry is spent without the Cross hand-back below
             }
             // A charm takes the hit: Sly pulses until the end of the current response.
@@ -551,8 +573,8 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, ScaledTransform* xf
     ApplyPlacedObjectTransform(self, cam, applied);
 }
 
-// Mz. Ruby's draw method: draws the agent, and while hurt also queues a deferred request (group
-// 0xD, sorted by its distance along the camera's view) that draws her burn ring.
+// Mz. Ruby's draw method: draws the agent, and while hurt also queues a deferred request (the
+// translucent group, sorted by its distance along the camera's view) that draws her burn ring.
 void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* matrix)
 {
     DrawAgent(self, cam, matrix);
@@ -560,7 +582,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, ScaledTransform* matrix)
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         f32 depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->rotation)));
-        request.group = 0xD;
+        request.group = DRAW_GROUP_TRANSLUCENT;
         request.depth = depth;
         request.mzRuby = self;
         request.callback = DrawMzRubyBossBurnRing;
@@ -638,7 +660,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip)
         break;
     case AGENT_STATE_DEFEATED:
         DecrementGaugeCount(&g_gaugeBarElement);
-        MarkBossBeaten(3); // the third boss
+        MarkBossBeaten(MZ_RUBY_EPISODE);
         StartMemoryCardSave(&g_memoryCard);
         break;
     }
@@ -1109,7 +1131,7 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* entry)
         self->boss->dodgeCollider->judging = 1;
         g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, MZ_RUBY_GLYPH_SHOWN);
         ResetPadStepRepeat(&g_padRecord);
-        StartSoundEffect(0, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, NULL, NULL);
+        StartSoundEffect(MZ_RUBY_SOUND_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, NULL, NULL);
         break;
     case MZ_RUBY_TIMELINE_RESPONSE_END:
         self->boss->dodgeCollider->judging = 0;
@@ -1119,7 +1141,7 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* entry)
     case MZ_RUBY_TIMELINE_CALL_START:
         self->boss->callShown = 1;
         g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, MZ_RUBY_GLYPH_SHOWN);
-        StartSoundEffect(0, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, NULL, NULL);
+        StartSoundEffect(MZ_RUBY_SOUND_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, NULL, NULL);
         break;
     case MZ_RUBY_TIMELINE_CALL_END:
         self->boss->callShown = 0;

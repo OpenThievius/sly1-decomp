@@ -4,12 +4,15 @@
 // (docs/DISC.md "Animations").
 //
 // Four factories make them, each by the curve's kind (stored at +4): CreatePositionCurve the
-// position curves (tables g_positionCurveKind0Methods, g_positionCurveKind1Methods, g_positionCurveKind2Methods), CreateRotationCurve the rotation
-// curves (g_rotationCurveKind0Methods, g_rotationCurveKind1Methods, g_rotationCurveKind2Methods), CreateScaleCurve the scale curves (g_scaleCurveKind0Methods,
-// g_scaleCurveKind1Methods) and CreateScalarCurve the scalar curves (g_scalarCurveKind0Methods ... g_scalarCurveKind4Methods). AnimationTrack holds
-// them (LoadAnimation). Each family has its own base table (g_aimPoseSourceBases's words 10..25: four
-// tables of four slots nothing refers to), so the families are four classes of their own, with
-// no common type: each family's code reads a curve through its own type ({table, kind}).
+// position curves (tables g_axisPositionCurveMethods, g_vectorKeyPositionCurveMethods,
+// g_blendedPositionCurveMethods), CreateRotationCurve the rotation curves
+// (g_axisRotationCurveMethods, g_keyedRotationCurveMethods, g_blendedRotationCurveMethods),
+// CreateScaleCurve the scale curves (g_axisScaleCurveMethods, g_keyedScaleCurveMethods) and
+// CreateScalarCurve the scalar curves (g_hermiteScalarCurveMethods ...
+// g_valueBlendScalarCurveMethods). AnimationTrack holds them (LoadAnimation). Each family has its
+// own base table (g_aimPoseSourceBases's words 10..25: four tables of four slots nothing refers
+// to), so the families are four classes of their own, with no common type: each family's code
+// reads a curve through its own type ({table, kind}).
 //
 // Every field line ends with its offset; the sizes are the factories' allocations.
 #ifndef ANIM_CURVE_H
@@ -43,15 +46,25 @@ struct ScalarCurveVt {
     ScalarCurveEval eval;
     ScalarCurveRead read;
     ScalarCurveTimes times;
-    void* m3;                  // 0 in all five tables and in the family's base table (g_aimPoseSourceBases.scalar); no code calls it
+    void* reserved;            // 0 in all five tables and in the family's base table (g_aimPoseSourceBases.scalar); no code calls it
+};
+
+// ScalarCurve::kind: the curve's type, as the stream and BuildCombinedBlendAnimation give it to
+// CreateScalarCurve.
+enum ScalarCurveKind {
+    SCALAR_CURVE_KIND_HERMITE = 0,      // HermiteScalarCurve: keys with slopes
+    SCALAR_CURVE_KIND_BEZIER = 1,       // BezierScalarCurve: keys with handles
+    SCALAR_CURVE_KIND_LINEAR = 2,       // LinearScalarCurve: straight between the keys
+    SCALAR_CURVE_KIND_ANGLE_BLEND = 3,  // AngleBlendScalarCurve: the blend's items mixed as angles
+    SCALAR_CURVE_KIND_VALUE_BLEND = 4,  // ValueBlendScalarCurve: the blend's items' values summed
 };
 
 struct ScalarCurve {
     const ScalarCurveVt* vt;
-    s32 kind;                  // 0..4 (CreateScalarCurve); calls go through vt; never read
+    s32 kind;                  // ScalarCurveKind (CreateScalarCurve); calls go through vt; never read
 };
 
-// A key of a kind 0 curve (g_scalarCurveKind0Methods): a Hermite key, a value with the slopes into
+// A key of a kind 0 curve (g_hermiteScalarCurveMethods): a Hermite key, a value with the slopes into
 // and out of it, each side with a kind byte (ReadHermiteScalarCurve reads, EvaluateHermiteScalarCurve
 // evaluates).
 struct HermiteScalarKey {
@@ -64,7 +77,7 @@ struct HermiteScalarKey {
     f32 outSlope;           // the slope out of the key, the segment starting here
 };
 
-// A key of a kind 1 curve (g_scalarCurveKind1Methods): a Bezier key, a value with a handle on each
+// A key of a kind 1 curve (g_bezierScalarCurveMethods): a Bezier key, a value with a handle on each
 // side, each side with a kind byte (ReadBezierScalarCurve).
 struct BezierScalarKey {
     f32 time;
@@ -77,7 +90,7 @@ struct BezierScalarKey {
     f32 outHandleValue;     // the out-handle's value: value plus the stream's offset; SolveBezierSegment's startHandleValue
 };
 
-// A key of a kind 2 curve (g_scalarCurveKind2Methods): linear (ReadLinearScalarCurve, EvaluateLinearScalarCurve).
+// A key of a kind 2 curve (g_linearScalarCurveMethods): linear (ReadLinearScalarCurve, EvaluateLinearScalarCurve).
 struct LinearScalarKey {
     f32 time;
     f32 value;
@@ -144,12 +157,19 @@ struct PositionCurveVt {
     PositionCurveEval eval;
     PositionCurveRead read;
     PositionCurveTimes times;
-    void* m3;                       // 0 in all three tables and in the family's base table (g_aimPoseSourceBases.position); no code calls it
+    void* reserved;                 // 0 in all three tables and in the family's base table (g_aimPoseSourceBases.position); no code calls it
+};
+
+// PositionCurve::kind (CreatePositionCurve).
+enum PositionCurveKind {
+    POSITION_CURVE_KIND_AXIS = 0,   // AxisPositionCurve: a scalar curve per axis
+    POSITION_CURVE_KIND_KEYED = 1,  // VectorKeyPositionCurve: vector keys
+    POSITION_CURVE_KIND_BLEND = 2,  // BlendedPositionCurve: a blend's items mixed
 };
 
 struct PositionCurve {
     const PositionCurveVt* vt;
-    s32 kind;                       // 0..2 (CreatePositionCurve); calls go through vt; never read
+    s32 kind;                       // PositionCurveKind (CreatePositionCurve); calls go through vt; never read
     s32 closed;                     // the curve ends where it began (each kind sets it as it
                                     // reads; a blend, kind 2, only when all its targets are)
 };
@@ -164,7 +184,7 @@ struct __attribute__((aligned(16))) VectorKey {
     Vec4 outTangent;        // the slope out of the key, per second
 };
 
-// Kind 0 (g_positionCurveKind0Methods, 0x30 bytes): a base vector and a scalar curve for each axis (ReadAxisCurves
+// Kind 0 (g_axisPositionCurveMethods, 0x30 bytes): a base vector and a scalar curve for each axis (ReadAxisCurves
 // reads them, GatherAxisCurveTimes gathers their key times).
 // closed: the first and last values are under 1.0 apart (or there are none).
 struct AxisPositionCurve : PositionCurve {
@@ -173,14 +193,14 @@ struct AxisPositionCurve : PositionCurve {
     u8 reserved[4];
 };
 
-// Kind 1 (g_positionCurveKind1Methods, 0x14 bytes).
+// Kind 1 (g_vectorKeyPositionCurveMethods, 0x14 bytes).
 // closed: the last key is within 1.0 of the first (squared) or there is one key.
 struct VectorKeyPositionCurve : PositionCurve {
     s32 count;
     VectorKey* keys;
 };
 
-// Kind 2 (g_positionCurveKind2Methods, 0x18 bytes): a blend, never read from the stream; BuildCombinedBlendAnimation
+// Kind 2 (g_blendedPositionCurveMethods, 0x18 bytes): a blend, never read from the stream; BuildCombinedBlendAnimation
 // makes it (EvaluateBlendedPositionCurve evaluates it).
 struct BlendedPositionCurve : PositionCurve {
     BlendAnimation* blend;     // the blend animation whose items weight the targets
@@ -205,13 +225,20 @@ struct RotationCurveVt {
     RotationCurveTimes times;
 };
 
+// RotationCurve::kind (CreateRotationCurve).
+enum RotationCurveKind {
+    ROTATION_CURVE_KIND_AXIS = 0,   // AxisRotationCurve: an angle curve per axis
+    ROTATION_CURVE_KIND_KEYED = 1,  // KeyedRotationCurve: vector keys of angles
+    ROTATION_CURVE_KIND_BLEND = 2,  // BlendedRotationCurve: a blend's items mixed
+};
+
 struct RotationCurve {
     const RotationCurveVt* vt;
-    s32 kind;                       // 0..2 (CreateRotationCurve); calls go through vt; never read
+    s32 kind;                       // RotationCurveKind (CreateRotationCurve); calls go through vt; never read
     s32 closed;                     // the curve ends where it began, as PositionCurve::closed
 };
 
-// Kind 0 (g_rotationCurveKind0Methods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
+// Kind 0 (g_axisRotationCurveMethods, 0x30 bytes): as the position curves' kind 0, and a flag set when the
 // curve ends where it began (ReadAxisRotationCurve).
 struct AxisRotationCurve : RotationCurve {
     Vec4 base;
@@ -219,14 +246,14 @@ struct AxisRotationCurve : RotationCurve {
     u8 reserved[4];
 };
 
-// Kind 1 (g_rotationCurveKind1Methods, 0x14 bytes): keys as the position curves' kind 1.
+// Kind 1 (g_keyedRotationCurveMethods, 0x14 bytes): keys as the position curves' kind 1.
 // closed: set by ReadKeyedRotationCurve as ReadAxisRotationCurve does.
 struct KeyedRotationCurve : RotationCurve {
     s32 count;
     VectorKey* keys;
 };
 
-// Kind 2 (g_rotationCurveKind2Methods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
+// Kind 2 (g_blendedRotationCurveMethods, 0x1C bytes): a blend, as the position curves' kind 2 (EvaluateBlendedRotationCurve).
 struct BlendedRotationCurve : RotationCurve {
     BlendAnimation* blend;     // the blend animation whose items weight the targets
     BlendSequence* sequence; // as BlendedPositionCurve::sequence
@@ -244,22 +271,28 @@ struct ScaleCurveVt {
     ScaleCurveEval eval;
     ScaleCurveRead read;
     ScaleCurveTimes times;
-    void* m3;                  // 0 in both tables and in the family's base table (g_aimPoseSourceBases.scale); no code calls it
+    void* reserved;            // 0 in both tables and in the family's base table (g_aimPoseSourceBases.scale); no code calls it
+};
+
+// ScaleCurve::kind (CreateScaleCurve).
+enum ScaleCurveKind {
+    SCALE_CURVE_KIND_AXIS = 0,      // AxisScaleCurve: a scalar curve per axis
+    SCALE_CURVE_KIND_KEYED = 1,     // KeyedScaleCurve: vector keys
 };
 
 struct ScaleCurve {
     const ScaleCurveVt* vt;
-    s32 kind;                  // 0..1 (CreateScaleCurve); calls go through vt; never read
+    s32 kind;                  // ScaleCurveKind (CreateScaleCurve); calls go through vt; never read
 };
 
-// Kind 0 (g_scaleCurveKind0Methods, 0x30 bytes): as the position curves' kind 0.
+// Kind 0 (g_axisScaleCurveMethods, 0x30 bytes): as the position curves' kind 0.
 struct AxisScaleCurve : ScaleCurve {
     Vec4 base;
     ScalarCurve* axis[3];
     u8 reserved[4];
 };
 
-// Kind 1 (g_scaleCurveKind1Methods, 0x10 bytes): keys as the position curves' kind 1.
+// Kind 1 (g_keyedScaleCurveMethods, 0x10 bytes): keys as the position curves' kind 1.
 struct KeyedScaleCurve : ScaleCurve {
     s32 count;
     VectorKey* keys;

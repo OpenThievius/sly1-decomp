@@ -16,6 +16,7 @@
 #include "pad_library.h"
 #include "game_progress.h"
 #include "screen_element.h"
+#include "world_load_request.h"
 #include "fpu.h"
 #include "libm.h"
 #include "functions/game_progress.h"
@@ -41,6 +42,11 @@
 // read may work before the pad counts as lost.
 #define PAD_SETUP_TIMEOUT 2.0f
 #define PAD_READ_TIMEOUT 2.0f
+
+// SendPadSetModeCommand's lock word: the pad's own Analog button can no longer switch the mode;
+// and the byte of the vibration map that drives no motor (public DualShock 2 documentation).
+#define PAD_MODE_LOCK 3
+#define PAD_ACTUATOR_UNMAPPED 0xFF
 
 // The bytes of a pad's report (ReadPadFrame, public DualShock 2 documentation).
 enum PadReportByte {
@@ -71,10 +77,9 @@ enum PadReportByte {
 #define BUTTON_CODE_JUDGE_DELAY 1.0f
 #define BUTTON_CODE_SOUND 0x79
 
-// ShowPasswordMessage: the level it works in (episode 4, level 0, as episodeIndex << 8 |
-// levelIndex), the goals it needs, the coins and lives it needs, the byte the password is
-// scrambled with, and how long the message stays.
-#define PASSWORD_LEVEL 0x400
+// ShowPasswordMessage: the level it works in (episode 4, level 0), the goals it needs, the coins
+// and lives it needs, the byte the password is scrambled with, and how long the message stays.
+#define PASSWORD_LEVEL LEVEL_KEY(4, 0)
 #define PASSWORD_GOALS (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)
 #define PASSWORD_COINS 99
 #define PASSWORD_LIVES 0
@@ -111,7 +116,7 @@ u16 g_padButtonMasks[12] = {
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_LEFT, PAD_BUTTON_CIRCLE
 u16 g_reloadButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
-ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, ReloadLevel, 0x0 } };
+ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, ReloadLevel, RELOAD_LEVEL_KEEP_LIVES } };
 u16 g_disableCodesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
 ButtonCodeSlot g_disableCodesButtonCode = { { g_disableCodesButtonSequence, 0xB, DisableButtonCodes, 0x0 } };
 u16 g_lowGravityButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_LEFT };
@@ -259,9 +264,9 @@ void UpdatePadConnection(PadRecord* self)
             }
             break;
         }
-        // Ask for the analog mode (second word 3), then wait for the request.
+        // Ask for the analog mode, locked, then wait for the request.
         case PAD_STEP_DIGITAL:
-            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, 3) == 1) {
+            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, PAD_MODE_LOCK) == 1) {
                 mode = PAD_MODE_WAITING;
             }
             break;
@@ -280,7 +285,7 @@ void UpdatePadConnection(PadRecord* self)
                 mode = PAD_MODE_READY;
                 break;
             }
-            FillMemory(actuators, 0xFF, 6);
+            FillMemory(actuators, PAD_ACTUATOR_UNMAPPED, 6);
             for (s32 i = 0; i < count; i++) {
                 actuators[i] = i;
             }
@@ -792,7 +797,7 @@ void RunCompletedButtonCode(void)
 void DisableButtonCodes(s32 arg)
 {
     g_buttonCodeFlags = 0;
-    ReloadLevel(0);
+    ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
 }
 
 // The codes that turn an effect on (Infinite Lucky Charms, Slippery Objects, low gravity): adds
@@ -801,7 +806,7 @@ void SetButtonCodeFlags(s32 flags)
 {
     g_buttonCodeFlags = g_buttonCodeFlags | (flags & ~BUTTON_CODE_FLAG_RELOAD);
     if (flags & BUTTON_CODE_FLAG_RELOAD) {
-        ReloadLevel(0);
+        ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
     }
 }
 
@@ -814,7 +819,7 @@ void ShowPasswordMessage(s32 arg)
     char text[0x40];
     PasswordLetter password[0x10];
 
-    if ((g_saveData->episodeIndex << 8 | g_saveData->levelIndex) == PASSWORD_LEVEL) {
+    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PASSWORD_LEVEL) {
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
                 PasswordLetter* letter = password;

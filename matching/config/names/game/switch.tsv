@@ -8,10 +8,10 @@ func_0013D068	UpdateMaskedCollider	slot 17 of class 0x20: runs UpdateCollider, t
 func_0013D0B0	HandleMaskedColliderEvent	class 0x20's slot at 0xC4 (inherited by six classes), the slot whose other classes' versions handle an object's events
 func_0013D278	HandleMaskedColliderActivation	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; BreakAlarmBox and ReleaseDartShooter reach it
 func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table g_flagTable with SetFlagTableBit / ClearFlagTableBit
-func_0013D868	AddMaskedColliderKeyKind0	appends (key, kind 0) to the at most 16 slots of a masked collider counted at +0x550
-func_0013D8B0	AddMaskedColliderKeyKind1	appends (key, kind 1) to the at most 16 slots of a masked collider counted at +0x550
-func_0013D900	AddMaskedColliderKeyKind2	appends (key, kind 2) to the at most 16 slots of a masked collider counted at +0x550
-func_0013D950	AddMaskedColliderKeyKind3	appends (key, kind 3) to the at most 16 slots of a masked collider counted at +0x550
+func_0013D868	AddIgnoredMaskedChild	appends (key, kind 0 MASKED_SLOT_IGNORED) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation skips such a slot, leaving the children matching the key alone
+func_0013D8B0	AddFlungMaskedChild	appends (key, kind 1 MASKED_SLOT_FLUNG) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation gives the children matching the key a random velocity and spin
+func_0013D900	AddHiddenAtRestMaskedChild	appends (key, kind 2 MASKED_SLOT_HIDDEN_AT_REST) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation adds the children matching the key back to their parent and stops them at rest
+func_0013D950	AddAtRestMaskedChild	appends (key, kind 3 MASKED_SLOT_AT_REST) to the at most 16 slots of a masked collider counted at +0x550; HandleMaskedColliderActivation stops the children matching the key at rest where they are
 func_0013D9A0	SetAcceptsPlayer	sets bit 0 of the accept mask 0x63C (clearing bit 3) or clears it and, when the mask is then 0, sets bit 3; IsObjectAccepted tests bit 0 against the controlled object
 func_0013D9E0	GetAcceptsPlayer	writes bit 0 of the accept mask 0x63C to the result
 func_0013D9F0	SetAcceptsFlaggedObjects	sets bit 2 of the accept mask 0x63C (clearing bit 3) or clears it and sets bit 3 when the mask is 0; IsObjectAccepted tests bit 2 against the class flag 0x20

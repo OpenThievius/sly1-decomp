@@ -142,15 +142,15 @@ void InitArcPoints(PortraitArc* self, s32 kind)
     }
 }
 
-// Method slot setUp of the arcs: makes the arc's light, a dynamic light (class 0x51) of kind 1
-// (a point light [inference]) with the default lights' color, angles and levels and the arcs'
+// Method slot setUp of the arcs: makes the arc's light, a dynamic light (class 0x51) of kind
+// LIGHT_KIND_POINT (a point light [inference]) with the default lights' color, angles and levels and the arcs'
 // range, and takes it out of its parent (removeFromParent). DrawModelPart gives it as the one
 // light of the shown speaker's parts (ModelPart::portraitArc); QueueArcDraw places it.
 void CreateArcLight(PortraitArc* self)
 {
     SetupScreenElementText(self);
     self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, 0x201, -1);
-    SetLightKind(self->light, 1);
+    SetLightKind(self->light, LIGHT_KIND_POINT);
     SetLightColor(self->light, &g_lightColor);
     SetLightFirstAngle(self->light, g_lightFirstAngle);
     SetLightSecondLevel(self->light, g_lightSecondLevel);

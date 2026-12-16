@@ -438,7 +438,7 @@ void SetBeeState(Bee* self, s32 state)
         self->desc->addToParent(self);
         break;
     case BEE_STATE_PERCH:
-        SetColliderAnchors(self, 0, NULL, 0, NULL);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
         self->index = 0;
         self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.lo, self->messageIntervalRange.hi);
         break;
@@ -506,7 +506,7 @@ void SetBeeState(Bee* self, s32 state)
         self->descriptor()->setRotation(self, &upright);
         self->descriptor()->setVelocity(self, &g_zeroVector);
         self->descriptor()->setSpin(self, &g_zeroVector);
-        SetColliderAnchors(self, 3, NULL, 3, NULL);
+        SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         self->index = 0;
         self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.lo, self->advanceDelayRange.hi);
         self->lastLookTime = g_gameClock.time;
@@ -672,8 +672,8 @@ ValueRange g_beeHoldExtraRange = { 30.0f, 120.0f };
 ValueRange g_beeAdvanceDelayRange = { 0.05f, 0.2f };
 ValueRange g_beeWrapDelayRange = { 0.1f, 0.8f };
 ValueRange g_beeMessageIntervalRange = { 5.0f, 15.0f };
-ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { 2, 0x259, offsetof(Bee, messageReceiver) } };
-ObjectLink g_beeStartLinks[2] = { { 4, 0x258, offsetof(Bee, maskedObject) }, { 2, 0x25A, offsetof(Bee, messageSource) } };
+ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { OBJECT_LINK_UNREAD, 0x259, offsetof(Bee, messageReceiver) } };
+ObjectLink g_beeStartLinks[2] = { { OBJECT_LINK_NO_START, 0x258, offsetof(Bee, maskedObject) }, { OBJECT_LINK_UNREAD, 0x25A, offsetof(Bee, messageSource) } };
 f32 g_beeRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };
 f32 g_beeFallPositionSteer[4] = { 0.0f, 0.25f, 0.000250000012f, 0.0f };
 f32 g_beeFallRotationSteer[4] = { 0.0f, 0.25f, 0.0250000004f, 0.0f };

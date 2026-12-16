@@ -32,6 +32,7 @@
 #include "functions/vif_writer.h"
 #include "functions/camera.h"
 #include "functions/dma.h"
+#include "dma_mode.h"
 #include "functions/group_marker.h"
 #include "functions/render_frame.h"
 #include "functions/world.h"
@@ -285,7 +286,7 @@ void RunRenderThread(void)
         *(volatile s32*)GIF_MODE = 0;
         SendGsPacketAndWait(g_gifChannel, g_drawingFrame->gsPacket);
         BlendPreviousFrame();
-        WaitDmaChannel(g_vif1Channel, 0, 0);
+        WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
         PostSemaphore(g_frameDoneSemaphore);
         FlipDisplayFrame();
         g_fieldOffsetMode = DISPLAY_FIELD_MODE_REARM;

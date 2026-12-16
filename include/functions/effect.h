@@ -104,7 +104,7 @@ void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src);
 void DrawStreakedEffect(Effect* self, Camera* camera);
 s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec4* dir);
 void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src);
-s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal);
+s32 HandleSpinningEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal);
 void DrawSpinningEffect(Effect* self, Camera* camera);
 void InitFacingEffect(Effect* self, void* pos, f32 scale, Collider* target);
 void DrawFacingEffect(Effect* self, Camera* cam);

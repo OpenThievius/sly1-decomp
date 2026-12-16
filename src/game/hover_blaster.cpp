@@ -72,15 +72,15 @@ Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 // The links StartHoverBlaster resolves (ResolveObjectLinks); the next table's alignment adds the
 // word after them.
 ObjectLink g_hoverBlasterLinks[9] = {
-    { 0x0, 0x34D, offsetof(HoverBlaster, targetShape) },
-    { 0x0, 0x350, offsetof(HoverBlaster, walkerGraph) },
-    { 0x4, 0x60, offsetof(HoverBlaster, primaryPart) },
-    { 0x4, 0x50, offsetof(HoverBlaster, secondaryPart) },
-    { 0x4, 0x34E, offsetof(HoverBlaster, playerFrameObject) },
-    { 0x2, 0x161, offsetof(HoverBlaster, data.charmDisplays[0]) },
-    { 0x2, 0x162, offsetof(HoverBlaster, data.charmDisplays[1]) },
-    { 0x2, 0x163, offsetof(HoverBlaster, data.charmDisplays[2]) },
-    { 0x4, 0x160, offsetof(HoverBlaster, data.charmAnchor) }
+    { 0, 0x34D, offsetof(HoverBlaster, targetShape) },
+    { 0, 0x350, offsetof(HoverBlaster, walkerGraph) },
+    { OBJECT_LINK_NO_START, 0x60, offsetof(HoverBlaster, primaryPart) },
+    { OBJECT_LINK_NO_START, 0x50, offsetof(HoverBlaster, secondaryPart) },
+    { OBJECT_LINK_NO_START, 0x34E, offsetof(HoverBlaster, playerFrameObject) },
+    { OBJECT_LINK_UNREAD, 0x161, offsetof(HoverBlaster, data.charmDisplays[0]) },
+    { OBJECT_LINK_UNREAD, 0x162, offsetof(HoverBlaster, data.charmDisplays[1]) },
+    { OBJECT_LINK_UNREAD, 0x163, offsetof(HoverBlaster, data.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, data.charmAnchor) }
 };
 f32 g_hoverBlasterSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterPositionSpringScale[1] = { 6.0f };
@@ -194,7 +194,7 @@ static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
 }
 
 // The same, with b's rows read as its members.
-static inline Mat3 MulRotationValue2(const Mat3& a, const Mat3& b) return r
+static inline Mat3 MulRotationValueByMembers(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;
     u128 row0 = p[0];
@@ -346,7 +346,7 @@ void SimulateChain(ChainLink* self)
         }
         Vu0::Set(restDir, Vu0::Rotate(linkRot, Vec::Of(step->restOffset)));
         BuildRotationBetweenVectors(&restDir, &segment, &turn);
-        linkRot = MulRotationValue2(turn, linkRot);
+        linkRot = MulRotationValueByMembers(turn, linkRot);
         OrthonormalizeMatrix(&linkRot);
         step->node->worldRot = linkRot;
         step->node->rot = MultiplyByTransposedMatrix3x3(frameRot, linkRot);
@@ -398,13 +398,13 @@ void StartHoverBlaster(HoverBlaster* self)
     ResolveObjectLinks(self, sizeof(g_hoverBlasterLinks) / sizeof(g_hoverBlasterLinks[0]), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
     AddMatrixAttachment(self->primaryPart, 5, (Attachment**)&self->primaryPartAttachment);
-    self->primaryPartAttachment->positionMode = 1;
-    self->primaryPartAttachment->rotationMode = 1;
+    self->primaryPartAttachment->positionMode = POSE_SOURCE_MODE_SPRING;
+    self->primaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->primaryPart->descriptor()->chooseActiveAttachments(self->primaryPart);
     AddMatrixAttachment(self->secondaryPart, 5, (Attachment**)&self->secondaryPartAttachment);
-    self->secondaryPartAttachment->rotationMode = 1;
+    self->secondaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
-    self->walker = (StateWalker*)CreateStateWalker(self->walkerGraph, self, -1, 1);
+    self->walker = (StateWalker*)CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     if (self->parkable == 0 || g_player == NULL) {
         state = HOVER_BLASTER_STATE_STEERED;
     } else {
@@ -441,12 +441,12 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
             // The other end's part, and up its parents the first with a part mode.
             selfEnd = (contact->end[0].body != self);
             owner = contact->end[1 - selfEnd].part;
-            while (owner != NULL && owner->partMode == 0) {
+            while (owner != NULL && owner->partMode == PART_MODE_NONE) {
                 owner = (Collider*)owner->parent;
             }
             if (owner != NULL) {
                 mode = owner->partMode;
-                if (mode == 1 || mode == 4) {
+                if (mode == PART_MODE_COPY || mode == PART_MODE_MOVE) {
                     InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
                     while (owner != NULL) {
                         if (owner->descriptor()->prepareHit(owner, contact, &hit)) {
@@ -558,7 +558,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     HandleStepSequenceSkipButtons(self, pad);
     // Turn with the second stick; move when it points about the way it faces.
     if (IsTopCameraController(&g_camera->baseController) == 0 && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->heading);
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
         if (__builtin_fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_AIMED);
         }
@@ -566,7 +566,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
         SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_STAND);
     }
     // The left stick: a reach behind it, and a lean about the horizontal axis across it.
-    ComputeCameraRelativeStickHeading(g_camera, pad, 0, &stickHeading);
+    ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
     f32 reach = ((ValueRange*)g_hoverBlasterReachRange)->Clamp(Quadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&offset, stickHeading + PI, reach, 0.0f);
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
@@ -762,7 +762,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
         msg.request.onHit = (void (*)(void*, void*))ThrowPlayerFromHoverBlaster;
         g_player->descriptor()->applyHit(g_player, &msg.request);
-        self->partMode = 3;
+        self->partMode = PART_MODE_DROP;
     }
     msg.notice.receiver = self;
     msg.notice.source = req->source;
@@ -834,7 +834,7 @@ s32 GetHoverBlasterHitPhase(HoverBlaster* self)
 
 // Changes the collider's state: leaving a hit state starts the tint's fade (and the thrown state
 // clears its part mode); parked and steered walk the walker to their keys, the hit states jump it
-// to theirs with the fade held (thrown also sets part mode 3); every state but steered stops,
+// to theirs with the fade held (thrown also sets PART_MODE_DROP); every state but steered stops,
 // faces along its heading and stops reaching for pickups.
 void SetHoverBlasterState(HoverBlaster* self, s32 state)
 {
@@ -845,7 +845,7 @@ void SetHoverBlasterState(HoverBlaster* self, s32 state)
             self->tintFadeTime = g_gameClock.time;
             break;
         case HOVER_BLASTER_STATE_THROWN:
-            self->partMode = 0;
+            self->partMode = PART_MODE_NONE;
             self->tintFadeTime = g_gameClock.time;
             break;
         }
@@ -862,7 +862,7 @@ void SetHoverBlasterState(HoverBlaster* self, s32 state)
             break;
         case HOVER_BLASTER_STATE_THROWN:
             TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_THROWN);
-            self->partMode = state;
+            self->partMode = PART_MODE_DROP;
             self->tintFadeTime = HOVER_BLASTER_FADE_TIME_HELD;
             break;
         }

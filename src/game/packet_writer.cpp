@@ -16,7 +16,7 @@
 // and to-SPR (channels 0, 1, 2, 8 and 9).
 void InitDmaChannels()
 {
-    ResetDmaController(1);
+    ResetDmaController(DMA_RESET_ENABLE);
     ResetGsPaths();
     g_vif0Channel = GetDmaChannel(DMA_CHANNEL_VIF0);
     g_vif1Channel = GetDmaChannel(DMA_CHANNEL_VIF1);

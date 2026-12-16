@@ -8,6 +8,7 @@
 #include "crc32.h"
 #include "ee_registers.h"
 #include "game_clock.h"
+#include "gs_display.h"
 #include "screen_fade.h"
 #include "movie.h"
 #include "asm_functions.h"
@@ -70,6 +71,7 @@
 #include "pal_language.h"
 #include "pal_text.h"
 #endif
+#include "disc_sync.h"
 
 // The decode thread's step (MoviePlayer::threadStep): StepMovieFrame decodes the next picture
 // while the thread uploads one and waits for it to be idle before posting the next.
@@ -110,6 +112,10 @@ enum MovieThreadStep {
 #define MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS 0x10
 #define MOVIE_AUDIO_CHANNEL_BLOCK 0x400
 #define MOVIE_STREAM_ID_UNKNOWN -1
+// The loop flags in the second byte of a 16-byte ADPCM frame [inference: SPU2 ADPCM].
+#define ADPCM_LOOP_END 0x1
+#define ADPCM_LOOP_REPEAT 0x2
+#define ADPCM_LOOP_START 0x4
 enum PalMovieFeedResult {
     PAL_MOVIE_FEED_TAKEN = 0,       // the decoder took data (or there is none yet, not waiting)
     PAL_MOVIE_FEED_RINGS_FULL = 1,  // it took none: a ring is short of room and must drain
@@ -182,7 +188,7 @@ static inline s32 IsNearlyZeroVector(const Vec4& v)
         && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }
 
-ObjectLink g_explosiveShotLinks[1] = { { 2, 0x317, offsetof(ExplosiveShot, animation) } };
+ObjectLink g_explosiveShotLinks[1] = { { OBJECT_LINK_UNREAD, 0x317, offsetof(ExplosiveShot, animation) } };
 f32 g_homingShotLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the text ids of
 // the titles in the text table.
@@ -705,8 +711,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
     }
     // Write block by block, wrapping at the ring's end; channel blocks go a block at a time, and
     // each channel's four slots make a loop: the first block's first two frames and the last
-    // block's last frame get flags [inference: SPU2 ADPCM loop start, repeat and end flags, in
-    // the second byte of a 16-byte frame].
+    // block's last frame get loop flags.
     while (left != 0) {
         s32 chunk;
         s32 toEnd = capacity - writePosition;
@@ -720,10 +725,10 @@ s32 IopRingSink::Put(s32 count, u8* data)
             s32 slot = totalWritten / 1024 / channels % 4;
             chunk = MOVIE_AUDIO_CHANNEL_BLOCK;
             if (slot == 0) {
-                block[1] = 6;
-                block[0x11] = 2;
+                block[1] = ADPCM_LOOP_START | ADPCM_LOOP_REPEAT;
+                block[0x11] = ADPCM_LOOP_REPEAT;
             } else if (slot == 3) {
-                block[0x3F1] = slot;
+                block[0x3F1] = ADPCM_LOOP_END | ADPCM_LOOP_REPEAT;
             }
         }
         s32 written = WriteIopRingBlockByFormat(this, chunk, block);
@@ -921,7 +926,7 @@ s32 StartMovieStream(MovieStream* self)
     while (PollIopCommands() != 0) {
     }
     WaitForIopSoundStop(1);
-    SyncDiscRead(0);
+    SyncDiscRead(DISC_SYNC_WAIT);
     self->savedMovieVolume = GetIopVolumeChannel(MOVIE_SOUND_CHANNEL);
     self->savedMasterVolume = GetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER);
     SetIopVolumeChannel(MOVIE_SOUND_CHANNEL, MOVIE_SOUND_VOLUME);
@@ -1367,7 +1372,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
     // The two GS packets, and the CRC-32 table of the code checksum over the executable.
     self->uploadPacket = g_sharedBuffers.movie.uploadPacket;
     self->drawPacket = g_sharedBuffers.movie.drawPacket;
-    g_fieldOffsetMode = 0;
+    g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
     g_moviePlayer.checksumCursor = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.checksumRemaining = (s32)g_movieChecksumLength;
     g_moviePlayer.checksum = CRC32_INITIAL;
@@ -1466,7 +1471,7 @@ void FinishMovie(MoviePlayer* self)
         do {
         } while (self->threadStep != MOVIE_THREAD_IDLE);
     }
-    g_fieldOffsetMode = 3;
+    g_fieldOffsetMode = DISPLAY_FIELD_MODE_FLIP_IN_VBLANK;
     SendResidentImages();
     if (self->movieIndex >= MOVIE_COUNT) {
         bit = 0;

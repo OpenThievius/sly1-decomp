@@ -26,7 +26,7 @@ struct ModelPartRequest;    // model_part_request.h
 // block)). The words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
 struct AnimatorParams {
     s16 recordKey;          // the record's key (LoadAnimatorBase)
-    u16 flag;               // nonzero sets bit 2 of the cursor's flags
+    u16 flag;               // nonzero sets ANIM_CURSOR_STREAM_FLAG in the cursor's flags
     union {
         f32 runTimeMin;     // types 1 and 2: the shortest run through the frames, in seconds (durMin)
         f32 jumpWaitMin;    // type 3: the shortest wait between jumps (RandomJumpAnimator::waitMin)
@@ -62,7 +62,7 @@ struct AnimatorParams {
     union {
         u16 startFrame;     // types 1 to 3: the cursor's starting position (LoadFrameRunAnimator,
                             // LoadFramePingPongAnimator)
-        s16 recordKey2;     // type 5: the second record's key (LoadCrossfadeAnimator)
+        s16 secondRecordKey;     // type 5: the second record's key (LoadCrossfadeAnimator)
         f32 vLow;           // type 8: the low v limit of the triangle (LoadTriangleAnimator)
     };
     f32 vHigh;              // type 8: the high v limit, its only reader
@@ -110,7 +110,7 @@ enum AnimCursorFlag {
 // cursors to flush (g_lastPendingCursor is the list's first); FlushCursors flushes them at the end of
 // the frame.
 struct AnimCursor {
-    s32 flags;              // bit 0 frames, bit 1 coordinates, bit 2 set by the stream
+    s32 flags;              // AnimCursorFlag bits
     AnimRecord* record;     // the record (null until it is bound)
     s32 frame;              // the frame index
     f32 u;
@@ -158,9 +158,9 @@ struct AnimRecord {
     u8 flags;               // AnimRecordFlag bits
     s16 key;
     u8 color[4];            // the tint, halved: into the uniforms of a range record that links it (BuildRangeRecordPacket), times each vertex's color of a mesh or vertex batch
-    u8 gifColor[4];         // halved into the GIF packet of a kind 4 record (BuildAnimRecordGifPackets)
-    u32 maskC;              // a range record that links it is drawn when it has 0x10000000 or every bit of the camera's mask (RangeRecordMatchesKinds)
-    s16 linkKey;            // the key of the record a kind 0 record takes its third pass's textures from (BuildAnimRecordGifPackets)
+    u8 gifColor[4];         // halved into the GIF packet of an ANIM_RECORD_FOUR_PASS record (BuildAnimRecordGifPackets)
+    u32 maskC;              // a range record that links it is drawn when it has ANIM_RECORD_ALL_AREAS or every bit of the camera's mask (RangeRecordMatchesKinds)
+    s16 linkKey;            // the key of the record an ANIM_RECORD_LAYERED record takes its third pass's textures from (BuildAnimRecordGifPackets)
     u8 reserved;
     u8 nelem;               // the elements at 0x14
     TextureTable* elems;    // nelem texture tables of 0x14 bytes (ReadTextureTable reads them)
@@ -181,7 +181,7 @@ struct CursorAnimatorMethods {
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec); // the cursor of a record, or 0
     void (*getOutputs)(CursorAnimator* self, void** out); // type 8: pointers to its outputs (GetTriangleOutputs);
                             // the model reader calls it as AnimatorBindFn, with three more arguments
-    void* m07;              // 0 in all eight animators' tables; no code calls it
+    void* reserved;         // 0 in all eight animators' tables; no code calls it
 };
 
 // The types of the table's slots, to define a table with.
@@ -210,7 +210,7 @@ enum CursorAnimatorType {
 struct CursorAnimator {
     const CursorAnimatorMethods* methods;
     f32 stamp;              // g_gameTime when last stepped (ClaimAnimatorStep)
-    s32 type;               // 1 to 8, selects the table and the size
+    s32 type;               // a CursorAnimatorType, which selects the table and the size
     s32 recordKey;          // the key of its record
     AnimCursor cursor;
 };
@@ -275,7 +275,7 @@ struct CircleAnimator : CursorAnimator {
 // A point of the triangle strip a type 8 animator follows (0x10 bytes; UpdateTriangleAnimatorCursor).
 struct StripPoint {
     f32 x, y, z;
-    u32 flags;              // 0x8000, no triangle ends at this point
+    u32 flags;              // STRIP_POINT_FLAG_NO_TRIANGLE (state_walker.cpp): no triangle ends at this point
 };
 // The texture coordinates of a point of the strip (0xC bytes; UpdateTriangleAnimatorCursor reads u and v).
 struct StripCoord {
@@ -311,8 +311,8 @@ struct CrossfadeAnimator : CursorAnimator {
     f32 lo;
     f32 hi;
     f32 limit;
-    s32 recordKey2;         // the key of the second record
-    AnimCursor cursor2;
+    s32 secondRecordKey;         // the key of the second record
+    AnimCursor secondCursor;
     s32 count;              // the larger of the two records' frames
     s32 mode;               // -1 at binding, then a CrossfadeMode (SetCrossfadeMode)
     f32 modeChangeTime;     // g_gameTime when the mode last changed

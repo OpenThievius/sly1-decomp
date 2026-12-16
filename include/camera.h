@@ -39,6 +39,17 @@ enum CameraControllerMatch {
     CAMERA_MATCH_ALL = CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_TARGET | CAMERA_MATCH_ARGUMENT
 };
 
+// The stick ComputeCameraRelativeStickHeading reads.
+enum CameraRelativeStick {
+    CAMERA_RELATIVE_STICK_LEFT = 0,     // PadRecord::stickX and stickY
+    CAMERA_RELATIVE_STICK_RIGHT = 1     // PadRecord::secondStickX and secondStickY
+};
+
+// UpdateOrbitCameraPlacement's flags.
+enum CameraOrbitFlag {
+    CAMERA_ORBIT_EASED = 1 << 0     // move toward the wanted orbit and view as damped springs (ignored while snapping)
+};
+
 // The keys the camera's controller stack is ordered by (PushCameraController): the entry with the
 // highest key is the top, the one UpdateCamera runs.
 enum CameraControllerKey {

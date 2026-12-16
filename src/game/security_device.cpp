@@ -61,12 +61,6 @@
 // device off for good (keptOff).
 #define ALARM_DISABLED_JUST_NOW 0.2f
 
-// The world's keyed object that draws beams when an object names none of its own.
-#define KEYED_BEAM_OBJECT 11
-
-// SetColliderAnchors' mode for an anchor that allows no motion (collider.cpp's ANCHOR_LOCKED).
-#define SEARCHLIGHT_ANCHOR_LOCKED 3
-
 // A searchlight's thinnest cross-section (its scale) and the width of its beam.
 #define SEARCHLIGHT_THINNEST 0.1f
 #define SEARCHLIGHT_ZAP_WIDTH 10.0f
@@ -77,22 +71,22 @@
 
 // The beam objects a laser draws its beams with: 0x28A in idle mode, 0x28B in alarm mode.
 ObjectLink g_laserLinks[2] = {
-    { 2, 0x28A, offsetof(Laser, idleBeamObject) },
-    { 2, 0x28B, offsetof(Laser, alarmBeamObject) },
+    { OBJECT_LINK_UNREAD, 0x28A, offsetof(Laser, idleBeamObject) },
+    { OBJECT_LINK_UNREAD, 0x28B, offsetof(Laser, alarmBeamObject) },
 };
 
 s32 g_laserStaggerDirty = 0;   // the world's lasers are re-staggered (StaggerLaserSteps) at the next update
 
 ObjectLink g_searchlightLinks[2] = {
-    { 2, 0x28C, offsetof(Searchlight, alarmModel) },
-    { 2, 0x28D, offsetof(Searchlight, zapBeamObject) },
+    { OBJECT_LINK_UNREAD, 0x28C, offsetof(Searchlight, alarmModel) },
+    { OBJECT_LINK_UNREAD, 0x28D, offsetof(Searchlight, zapBeamObject) },
 };
 
 // Initializer of the security device: a collider in idle mode, with no state yet.
 void InitSecurityDevice(SecurityDevice* self)
 {
     InitCollider(self);
-    self->alarmMode = 0;
+    self->alarmMode = SECURITY_ALARM_MODE_IDLE;
     self->state = SECURITY_DEVICE_STATE_NONE;
 }
 
@@ -298,8 +292,8 @@ void PostLoadLaser(Laser* self)
         }
     }
     // The wider reach changes the visibility mask, here and up through the parents (those whose
-    // mask is not asked for every frame: visibilityMaskMode 2)
-    if (self->visibilityMaskMode != 2) {
+    // mask is not asked for every frame: PLACED_VISIBILITY_MASK_QUERIED)
+    if (self->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
         QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
     }
     PlacedObject* object = self;
@@ -311,7 +305,7 @@ void PostLoadLaser(Laser* self)
                 break;
             }
             parent->boundRadius = reach;
-            if (parent->visibilityMaskMode != 2) {
+            if (parent->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
                 QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
             }
             object = (PlacedObject*)object->parent;
@@ -427,11 +421,11 @@ void UpdateLaser(Laser* self, f32 dt)
         break;
     case SECURITY_DEVICE_STATE_ENDING:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) {
-            if (self->alarmMode == 0) {
+            if (self->alarmMode == SECURITY_ALARM_MODE_IDLE) {
                 state = SECURITY_DEVICE_STATE_OFF;
                 break;
             }
-            if (self->alarmMode != 1)
+            if (self->alarmMode != SECURITY_ALARM_MODE_SOUNDING)
                 break;
             state = SECURITY_DEVICE_STATE_ALARM_BEGIN;
             ChooseNextDeviceState(self, &state);
@@ -497,7 +491,7 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
         return;
     }
     if (beamObject == NULL) {
-        beamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
+        beamObject = (PlacedObject*)self->world->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
         if (beamObject == NULL) return;
     }
     PushBackMemoryMark();
@@ -553,8 +547,8 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
 
 // The filter of a laser's sphere query: whether a collider can cut its beams. Not a part left
 // out of queries, one of the laser's own body or one the laser ignores; not invisible Sly when an
-// invisibility reward is usable in this world (GetUsableVaultRewards); and only with bit 32 of its
-// flags clear.
+// invisibility reward is usable in this world (GetUsableVaultRewards); and only while it is not
+// hidden (PLACED_FLAG_HIDDEN, read in the flags' high word).
 s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
 {
     if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
@@ -566,7 +560,7 @@ s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
         }
     }
     s64 highFlags = collider->flagsHi;
-    return ((s32)highFlags & 1) == 0;
+    return ((s32)highFlags & (1 << (PLACED_FLAG_HIDDEN_BIT - 32))) == 0;
 }
 
 // Class 0x31's next-state chooser, from UpdateLaser: once per trace interval (staggered across the
@@ -614,7 +608,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 Camera* camera = g_camera;
                 u128 ones = Vu0::Ones();
                 u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(camera->position));
-                u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ 0xF0;
+                u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE;
                 searchAround = outside == 0;
                 if (searchAround && g_player != NULL && self->sensesPlayer == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
@@ -697,7 +691,7 @@ void SetLaserAlarmMode(Laser* self, s32 alarmMode)
 {
     s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
     self->alarmMode = alarmMode;
-    if (!alarmMode) {
+    if (alarmMode == SECURITY_ALARM_MODE_IDLE) {
         state = SECURITY_DEVICE_STATE_ARMED;
     }
     self->descriptor()->enterState(self, state);
@@ -711,7 +705,7 @@ void ShutDownLaser(Laser* self)
         return;
     }
     s32 state = SECURITY_DEVICE_STATE_ALARM_ENDING;
-    if (!self->alarmMode) {
+    if (self->alarmMode == SECURITY_ALARM_MODE_IDLE) {
         state = SECURITY_DEVICE_STATE_ENDING;
     }
     self->descriptor()->enterState(self, state);
@@ -726,7 +720,7 @@ void SwitchLaserToAlarm(Laser* self)
             self->descriptor()->enterState(self, SECURITY_DEVICE_STATE_ENDING);
         }
     }
-    self->alarmMode = 1;
+    self->alarmMode = SECURITY_ALARM_MODE_SOUNDING;
 }
 
 // Class 0x31's enterState method: a laser coming on (from no state or off) starts its hum; the
@@ -750,7 +744,7 @@ void EnterLaserState(Laser* self, s32 state)
         break;
     case SECURITY_DEVICE_STATE_OFF: {
         f32 endDuration;
-        if (self->alarmMode == 0) endDuration = self->endDuration; else endDuration = self->alarmEndDuration;
+        if (self->alarmMode == SECURITY_ALARM_MODE_IDLE) endDuration = self->endDuration; else endDuration = self->alarmEndDuration;
         // in milliseconds, from whole seconds
         StopSoundRecord(self->sound, (s32)endDuration * 1000);
         self->desc->removeFromParent(self);
@@ -791,7 +785,7 @@ f32 ComputeLaserBeamReach(Laser* self, LaserBeam* beam)
         break;
     case SECURITY_DEVICE_STATE_ENDING:
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
-        endDuration = self->alarmMode == 0 ? self->endDuration : self->alarmEndDuration;
+        endDuration = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? self->endDuration : self->alarmEndDuration;
         if (endDuration == 0.0f) {
             fraction = 0.0f;
         } else {
@@ -834,13 +828,13 @@ void StartSearchlight(Searchlight* self)
         self->alarmModel = self;
     }
     if (self->zapBeamObject == NULL) {
-        self->zapBeamObject = (PlacedObject*)self->world->keyedObjects[KEYED_BEAM_OBJECT];
+        self->zapBeamObject = (PlacedObject*)self->world->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
     }
     if (self->aimAttachment != NULL) {
         self->aimAttachment->nearKey = 0;
     }
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, SEARCHLIGHT_ANCHOR_LOCKED, NULL, SEARCHLIGHT_ANCHOR_LOCKED, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->enterState(self, self->initialState);
 }
 
@@ -912,8 +906,8 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
     case SECURITY_DEVICE_STATE_OFF:
         if (self->keptOff == 0) {
             switch (self->alarmMode) {
-            case 0: state = SECURITY_DEVICE_STATE_BEGIN; break;
-            case 1: state = SECURITY_DEVICE_STATE_ALARM_BEGIN; break;
+            case SECURITY_ALARM_MODE_IDLE: state = SECURITY_DEVICE_STATE_BEGIN; break;
+            case SECURITY_ALARM_MODE_SOUNDING: state = SECURITY_DEVICE_STATE_ALARM_BEGIN; break;
             }
         }
         break;
@@ -1028,14 +1022,14 @@ s32 TestSearchlightIgnoresContact() { return 1; }
 
 // The filter of a searchlight's box query: whether a collider stands between it and the player.
 // Not a part left out of queries, the body the player switched into, the searchlight's own body
-// or one it ignores; and only with bit 32 of its flags clear.
+// or one it ignores; and only while it is not hidden (PLACED_FLAG_HIDDEN).
 s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
 {
     if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || (void*)collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
     }
     s64 highFlags = collider->flagsHi;
-    return ((s32)highFlags & 1) == 0;
+    return ((s32)highFlags & (1 << (PLACED_FLAG_HIDDEN_BIT - 32))) == 0;
 }
 
 // Class 0x32's next-state chooser, from the armed states: trips the searchlight when the player
@@ -1086,8 +1080,8 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     PushBackMemoryMark();
     Vec4* playerPos = &player->worldPos;
     GatherCollidersInBox(self->world, NULL, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))CanColliderBlockSearchlight, self, &count, &list);
-    if (FindNearestSpanObject(1, &self->worldPos, playerPos, count, list, NULL) == NULL) {
-        *state = self->alarmMode == 0 ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
+    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, &self->worldPos, playerPos, count, list, NULL) == NULL) {
+        *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }
     PopBackMemoryMark();
 }
@@ -1098,7 +1092,7 @@ void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
 {
     s32 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
     self->alarmMode = alarmMode;
-    if (!alarmMode) {
+    if (alarmMode == SECURITY_ALARM_MODE_IDLE) {
         state = SECURITY_DEVICE_STATE_ARMED;
     }
     self->descriptor()->enterState(self, state);
@@ -1110,7 +1104,7 @@ void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
 void ShutDownSearchlight(Searchlight* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == 0 ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
+        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
     if (alarm != NULL) {
@@ -1126,8 +1120,8 @@ void ShutDownSearchlight(Searchlight* self)
 // out (unless off), to come back in alarm mode.
 void SwitchSearchlightToAlarm(Searchlight* self)
 {
-    if (self->alarmMode == 0) {
-        self->alarmMode = 1;
+    if (self->alarmMode == SECURITY_ALARM_MODE_IDLE) {
+        self->alarmMode = SECURITY_ALARM_MODE_SOUNDING;
         if (self->state != SECURITY_DEVICE_STATE_OFF) {
             self->descriptor()->enterState(self, SECURITY_DEVICE_STATE_ENDING);
         }
@@ -1283,10 +1277,10 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
         if (self->keptOff == 0) {
             if (self->restartDelay < g_gameClock.time - self->stateStartTime) {
                 switch (self->alarmMode) {
-                case 0:
+                case SECURITY_ALARM_MODE_IDLE:
                     state = SECURITY_DEVICE_STATE_BEGIN;
                     break;
-                case 1:
+                case SECURITY_ALARM_MODE_SOUNDING:
                     state = SECURITY_DEVICE_STATE_ALARM_BEGIN;
                     break;
                 }
@@ -1331,7 +1325,7 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
                     Collider* toucher = other->body;
                     if (own->part == self && IsObjectInAcceptLists(self, toucher) != 0) {
                         if (self->tripped == 0) {
-                            *state = self->alarmMode == 0 ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
+                            *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
                         }
                         if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
                             if (toucher == g_player) {
@@ -1358,14 +1352,14 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
 void SetFloorSensorAlarmMode(FloorSensor* self, s32 alarmMode)
 {
     self->alarmMode = alarmMode;
-    self->descriptor()->enterState(self, alarmMode == 0 ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
+    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED : SECURITY_DEVICE_STATE_ALARM_ARMED);
 }
 
 // Class 0x33's shutDown method: the same as ShutDownSearchlight, for a floor sensor.
 void ShutDownFloorSensor(FloorSensor* self)
 {
     if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == 0 ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
+        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
     if (alarm != NULL) {
@@ -1382,7 +1376,7 @@ void ShutDownFloorSensor(FloorSensor* self)
 // ending, tripping again once it comes back on.
 void SwitchFloorSensorToAlarm(FloorSensor* self)
 {
-    self->alarmMode = 1;
+    self->alarmMode = SECURITY_ALARM_MODE_SOUNDING;
     if (self->armedDuration < 0.0f) {
         self->tripped = 0;
         switch (self->state) {

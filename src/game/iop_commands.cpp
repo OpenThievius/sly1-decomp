@@ -9,6 +9,7 @@
 #include "functions/cdvd.h"
 #include "functions/iop_commands.h"
 #include "kernel_calls.h"
+#include "disc_sync.h"
 
 // Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
@@ -179,8 +180,8 @@ s32 g_soundBankLoadArgs[8] = { 0 };
     }
 
 #ifdef VERSION_EU
-// PAL only: InitIopCommandChannels sets it from bit 1 of its flags; the debug messages are printed
-// only while it is 0.
+// PAL only: InitIopCommandChannels sets it from IOP_CHANNELS_DEBUG_PRINTS_OFF; the debug messages
+// are printed only while it is 0.
 s32 g_iopDebugPrintsOff;
 // Prints one of the file's debug messages; PAL only while g_iopDebugPrintsOff is 0. Defined once
 // per version: each expands to exactly that version's statement, and no `else` may follow a use,
@@ -194,8 +195,8 @@ s32 g_iopDebugPrintsOff;
 // the remote services for commands and sound bank loads, each bound by retrying until the server
 // answers, and the shared packet, whose address is then sent to the IOP.
 #ifdef VERSION_EU
-// PAL takes a flags word: bit 1 turns the debug prints off, and the IOP is sent the flags with the
-// shared packet's address.
+// PAL takes a flags word (IopChannelsFlag bits), which the IOP is sent with the shared packet's
+// address.
 void InitIopCommandChannels(s32 flags)
 {
     s32 spin;
@@ -209,7 +210,7 @@ void InitIopCommandChannels(s32 flags)
     g_iopReplyTables[1] = g_iopReplyTable1;
     g_iopCallbackTables[0] = g_iopCallbackTable0;
     g_iopCallbackTables[1] = g_iopCallbackTable1;
-    if (flags & 2) {
+    if (flags & IOP_CHANNELS_DEBUG_PRINTS_OFF) {
         g_iopDebugPrintsOff = 1;
     } else {
         g_iopDebugPrintsOff = 0;
@@ -333,7 +334,7 @@ s32 PollIopCommands(void)
     }
     // A disc read through the IOP that has finished calls its callback.
     if (g_discReadPending != 0) {
-        SyncDiscRead(1);
+        SyncDiscRead(DISC_SYNC_POLL);
         if (g_discReadDone != 0) {
             g_discReadPending = 0;
             discCallback = g_discReadDoneCallback;
@@ -396,7 +397,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PRINT_IOP_DEBUG(g_bankLoadInProgressMessage);
         return 0;
     }
-    if (SyncDiscRead(1) == 1) {
+    if (SyncDiscRead(DISC_SYNC_POLL) == 1) {
         PRINT_IOP_DEBUG(g_bankLoadCdBusyMessage);
         return 0;
     }
@@ -436,7 +437,7 @@ void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 cal
         PRINT_IOP_DEBUG(g_bankLoadInProgressMessage);
         return;
     }
-    if (SyncDiscRead(1) == 1) {
+    if (SyncDiscRead(DISC_SYNC_POLL) == 1) {
         PRINT_IOP_DEBUG(g_bankLoadCdBusyMessage);
         return;
     }
@@ -798,7 +799,7 @@ s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
         while (PollIopCommands()) {
         }
     }
-    SyncDiscRead(0);
+    SyncDiscRead(DISC_SYNC_WAIT);
     args[0] = word0;
     args[1] = word1;
     args[2] = word2;
@@ -880,7 +881,7 @@ s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode)
     if (g_iopDiscAccess == 0) {
         return ReadDiscSectors(sector, count, buffer, mode);
     }
-    if (SyncDiscRead(1) == 1) {
+    if (SyncDiscRead(DISC_SYNC_POLL) == 1) {
         return 0;
     }
     // The IOP clears the shared packet's busy word when the read is done.
@@ -897,8 +898,8 @@ s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode)
 }
 
 // Waits for the running disc read: without IOP disc access it uses the direct sync; otherwise it
-// polls until the IOP clears the shared packet's busy word. With pollOnly 1 it only tests and
-// returns 1 while still busy.
+// polls until the IOP clears the shared packet's busy word. With pollOnly DISC_SYNC_POLL it only
+// tests and returns 1 while still busy.
 s32 SyncDiscRead(s32 pollOnly)
 {
     if (g_iopDiscAccess == 0) {

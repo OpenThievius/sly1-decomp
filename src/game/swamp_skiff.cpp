@@ -103,19 +103,19 @@ f32 g_swampSkiffFloorPushStrength = 4000.0f;
 s32 g_swampSkiffMaxFuelShots = 5;
 ObjectLink g_swampSkiffLoadLinks[1] = { { 0, 0x3D9, offsetof(SwampSkiff, carryGraph) } };
 ObjectLink g_swampSkiffStartLinks[13] = {
-    { 0x24, 0x3DD, offsetof(SwampSkiff, runOverZone) },
-    { 0x20, 0x3DE, 0x648 },
-    { 0x0, 0x3E7, offsetof(SwampSkiff, groundProbes[0]) },
-    { 0x0, 0x3E8, offsetof(SwampSkiff, groundProbes[1]) },
-    { 0x0, 0x3E9, offsetof(SwampSkiff, groundProbes[2]) },
-    { 0x0, 0x3EA, offsetof(SwampSkiff, groundProbes[3]) },
-    { 0x0, 0x3EC, offsetof(SwampSkiff, carryNode) },
-    { 0x4, 0x3ED, offsetof(SwampSkiff, poseObject) },
-    { 0x0, 0x3EE, offsetof(SwampSkiff, carrier) },
-    { 0x0, 0x3F0, 0x66C },
-    { 0x4, 0x3EF, offsetof(SwampSkiff, restTarget) },
-    { 0x24, 0x3EB, offsetof(SwampSkiff, freeFlameMember) },
-    { 0x1, 0x3F1, offsetof(SwampSkiff, stageGraph) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x3DD, offsetof(SwampSkiff, runOverZone) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x3DE, offsetof(SwampSkiff, unreadUnattachedLink) },
+    { 0, 0x3E7, offsetof(SwampSkiff, groundProbes[0]) },
+    { 0, 0x3E8, offsetof(SwampSkiff, groundProbes[1]) },
+    { 0, 0x3E9, offsetof(SwampSkiff, groundProbes[2]) },
+    { 0, 0x3EA, offsetof(SwampSkiff, groundProbes[3]) },
+    { 0, 0x3EC, offsetof(SwampSkiff, carryNode) },
+    { OBJECT_LINK_NO_START, 0x3ED, offsetof(SwampSkiff, poseObject) },
+    { 0, 0x3EE, offsetof(SwampSkiff, carrier) },
+    { 0, 0x3F0, offsetof(SwampSkiff, unreadLink) },
+    { OBJECT_LINK_NO_START, 0x3EF, offsetof(SwampSkiff, restTarget) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x3EB, offsetof(SwampSkiff, freeFlameMember) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x3F1, offsetof(SwampSkiff, stageGraph) },
 };
 f32 g_swampSkiffTurnGain[6] = { 7.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f };
 Vec4 g_swampSkiffDriveTurnCurve = { 3.0f, -2.0f, -1.0f, 0.0f };
@@ -142,7 +142,7 @@ PaddedQuadratic g_piranhaAssistAnimSpeedCurve = { { 1.4f, -0.005f, 0.0f } };
 f32 g_piranhaAssistAnimSpeedRange[2] = { 0.9f, 1.2f };
 f32 g_piranhaLoseSightDistance = 2000.0f;
 f32 g_piranhaSightDistance = 1100.0f;
-ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, offsetof(TikiTorch, flame) }, { 0x0, 0x3E5, offsetof(TikiTorch, aimPoint) }, { 0x20, 0x3E6, offsetof(TikiTorch, flameMember) } };
+ObjectLink g_tikiTorchLinks[3] = { { 0, 0x3E4, offsetof(TikiTorch, flame) }, { 0, 0x3E5, offsetof(TikiTorch, aimPoint) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x3E6, offsetof(TikiTorch, flameMember) } };
 // The object InitSwampSkiff registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = NULL;
 
@@ -242,9 +242,9 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         {
             target->visibilityMask = visibilityMask;
         }
-        // Fade mode 2 reads a far fade distance; the largest float stands for no limit
+        // PLACED_FADE_CULL_WHOLE reads a far fade distance; the largest float stands for no limit
         s32 fadeMode = ReadBufferedS8((BufferedStream*)rd);
-        if (fadeMode == 2)
+        if (fadeMode == PLACED_FADE_CULL_WHOLE)
         {
             target->fadeCullMode = fadeMode;
             target->fadeDistanceFar = ReadBufferedFloat((BufferedStream*)rd);
@@ -366,11 +366,11 @@ void StartSwampSkiff(SwampSkiff* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0xD, g_swampSkiffStartLinks);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    self->carryWalker = (StateWalker*)CreateStateWalker(self->carryGraph, self, -1, 1);
+    self->carryWalker = (StateWalker*)CreateStateWalker(self->carryGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
 
     // The flamethrower's aim: a pose source on the pose object, aimed at the rest target
     self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, &g_aimSwitchPoseSourceMethods);
-    self->poseSource->rotationMode = 2;
+    self->poseSource->rotationMode = POSE_SOURCE_MODE_SNAP;
     InsertAttachment(self->poseObject, self->poseSource);
     self->poseSource->hasTarget = 1;
     self->poseSource->target = self->restTarget;
@@ -496,7 +496,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         boxBottom.z = boxBottom.z + g_swampSkiffProbeBottom;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &boxTop, &boxBottom, AcceptColliderOfOtherRoot, self, &colliderCount, &colliders);
-        Collider* hit = FindNearestSpanObject(1, &boxTop, &boxBottom, colliderCount, colliders, &span);
+        Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != NULL) {
             normal = span.q[2];
             if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) != 0 && ((PlacedObject*)hit)->oscillatorPart != NULL) {
@@ -579,13 +579,13 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
     RaiseAssistForFailure(&g_assistController, 1.0f - litShare * 0.8f);
 }
 
-// Timer end callback: when the time is up (reason 1) and the stage walker is neither at nor
+// Timer end callback: when the time is up (TIMER_EVENT_EXPIRED) and the stage walker is neither at nor
 // heading to SWAMP_SKIFF_STAGE_WON, sets its target to SWAMP_SKIFF_STAGE_TIMED_OUT and raises the
 // assist level by the share of torches left unlit.
 void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason)
 {
     s32 keys[4];
-    if (reason == 1) {
+    if (reason == TIMER_EVENT_EXPIRED) {
         if (g_swampSkiff->stageWalker != NULL) {
             GetStateWalkerTargetKey(g_swampSkiff->stageWalker, &keys[0]);
             GetStateWalkerCurrentKey(g_swampSkiff->stageWalker, &keys[1]);
@@ -619,7 +619,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     Vec4 toAim;
 
     if (0.0f < pad->stickMagnitude) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->heading);
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
     }
     self->push = pad->stickMagnitude * self->pushStrength;
     // Fire: spend a fuel shot and send the flamethrower to its firing key
@@ -701,7 +701,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
 
 // Once the next spawn time has come, puts the first piranha not in play at a random free spawn
 // node (moved to the used list): position and orientation from the node, velocities cleared,
-// PIRANHA_STATE_AT_SPAWN_NODE, node state 1, and schedules the next time. With every piranha in
+// PIRANHA_STATE_AT_SPAWN_NODE, the node SPAWN_POINT_ACTIVE, and schedules the next time. With every piranha in
 // play the time becomes the largest float, so it stops trying.
 void SpawnPiranhaAtRandomNode(SwampSkiff* self)
 {
@@ -736,16 +736,16 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     piranha->descriptor()->setSpin(piranha, &g_zeroVector);
     ChangeAgentState(piranha, PIRANHA_STATE_AT_SPAWN_NODE, NULL);
     piranha->node = node;
-    SetSpawnPointState(node, 1);
+    SetSpawnPointState(node, SPAWN_POINT_ACTIVE);
     self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
-// Gives the piranha's spawn node back: its spawn point to state 0, from the used list to
+// Gives the piranha's spawn node back: its spawn point to SPAWN_POINT_IDLE, from the used list to
 // the free list, and the piranha's node cleared.
 void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha)
 {
     void* node = piranha->node;
-    SetSpawnPointState((SpawnPoint*)node, 0);
+    SetSpawnPointState((SpawnPoint*)node, SPAWN_POINT_IDLE);
     RemoveFromList(&self->usedSpawnNodes, node);
     AppendToList(&self->freeSpawnNodes, node);
     piranha->node = NULL;

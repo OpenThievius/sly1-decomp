@@ -62,7 +62,7 @@ enum FollowerWheel {
 #define RACE_ASSIST_PLACES 3
 
 f32 g_wheelParticleTurnRange[2] = { 0.400000006f, 0.800000012f };
-f32 g_wheelParticleTurnRangeBank3[2] = { 0.0500000007f, 0.300000012f };
+f32 g_wheelParticleNarrowTurnRange[2] = { 0.0500000007f, 0.300000012f };
 f32 g_wheelParticleTiltRange[2] = { 0.100000001f, 0.400000006f };
 f32 g_followerSpeedRamp[3] = { 10.0f, 0.0f, 0.100000001f };
 f32 g_followerSoundSpeedScale = 4000.0f;
@@ -110,7 +110,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 Vec4 direction;
                 Mat3 rotation;
                 Mat3 tiltRotation;
-                f32* turnRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_NARROW_SOUND_BANK) ? g_wheelParticleTurnRangeBank3 : g_wheelParticleTurnRange;
+                f32* turnRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_NARROW_SOUND_BANK) ? g_wheelParticleNarrowTurnRange : g_wheelParticleTurnRange;
                 f32 turn = RandomFloatInRange(turnRange[0], turnRange[1]);
                 BuildAxisAngleMatrix(&g_unitYVector, turn, &rotation);
                 f32* tiltRange = g_wheelParticleTiltRange;

@@ -51,6 +51,7 @@
 #include "functions/object_list.h"
 #include "functions/player.h"
 #include "player_state.h"
+#include "pickup.h"
 #include "math_constants.h"
 
 #define MASKED_SLOT_CAPACITY 16
@@ -70,7 +71,6 @@
 #define SWITCH_POINT_NEAR 2.0f              // how near a point counts as reached
 #define SWITCH_ANGLE_NEAR 0.1f              // how near a rotation counts as reached (radians)
 #define SWITCH_WALL_SLACK 1e-4f             // how far past a limit before a wall contact is made
-#define SWITCH_WALL_CONTACT 10              // CreatePooledContact's kind for a limit wall
 #define SWITCH_AXIS_PICK 0.9f               // a hinge axis this close to X or Y is taken as that axis
 #define SWITCH_TIP_LENGTH 100.0f            // how far out the limit test points are
 
@@ -265,7 +265,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
         Vu0::Q(impulseScale) = Vu0::FromFloatAt(self->impulseScale);
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(impulseScale));
-        SetColliderAnchors(self, 0, NULL, 0, NULL);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
         ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &push);
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) == 0) {
@@ -288,7 +288,8 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 // The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
-// Whether a slot's object is released at rest rather than flung (kinds 2 and 3).
+// Whether a slot's object is released at rest rather than flung (MASKED_SLOT_HIDDEN_AT_REST and
+// MASKED_SLOT_AT_REST, adjacent values).
 static inline bool IsReleasedAtRest(s32 kind)
 {
     return (u32)(kind - MASKED_SLOT_HIDDEN_AT_REST) < 2;
@@ -342,7 +343,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 Vu0::Q(spinVelocity) = Vu0::FromFloats(randX, randY, randZ);
                 node->descriptor()->setSpin(node, &spinVelocity);
                 if (node->desc->flags & CLASS_FLAG_COLLIDER) {
-                    SetColliderAnchors(node, 0, NULL, 0, NULL);
+                    SetColliderAnchors(node, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
                 }
             }
             // Back into the world: a flung collider free in the level, anything else under the
@@ -366,11 +367,11 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                     node->descriptor()->setRotation(node, &upright);
                     node->descriptor()->setSpin(node, &g_zeroVector);
                     if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE)) {
-                        SetColliderAnchors(node, 0, NULL, 3, NULL);
+                        SetColliderAnchors(node, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
                     } else if (IsObjectOfKind(node, CLASS_TREASURE_KEY)) {
-                        node->PlacedObject::descriptor()->setState(node, 1);
+                        node->PlacedObject::descriptor()->setState(node, PICKUP_STATE_COLLECTED);
                     } else {
-                        node->PlacedObject::descriptor()->setState(node, 3);
+                        node->PlacedObject::descriptor()->setState(node, PICKUP_STATE_FALLING);
                     }
                 }
             }
@@ -385,10 +386,10 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             f32 radius;
             BaseObject* receiver;
             switch (self->radiusKind) {
-            case 0:
+            case MASKED_RADIUS_INNER:
                 radius = MaxF(self->extentRadius, self->sphereRadius);
                 break;
-            case 1:
+            case MASKED_RADIUS_OUTER:
                 radius = MaxF(self->boundRadius, self->outerRadius);
                 break;
             }
@@ -446,27 +447,27 @@ void SetObjectHold(MaskedCollider* self, s32 hold)
     }
 
 // Script setter: the children matching the key are left alone (MASKED_SLOT_IGNORED).
-void AddMaskedColliderKeyKind0(MaskedCollider* self, s32 value)
+void AddIgnoredMaskedChild(MaskedCollider* self, s32 value)
 {
     ADD_MASKED_SLOT(self, value, MASKED_SLOT_IGNORED);
 }
 
 // Script setter: the children matching the key stay in the world and are flung (MASKED_SLOT_FLUNG).
-void AddMaskedColliderKeyKind1(MaskedCollider* self, s32 value)
+void AddFlungMaskedChild(MaskedCollider* self, s32 value)
 {
     ADD_MASKED_SLOT(self, value, MASKED_SLOT_FLUNG);
 }
 
 // Script setter: the children matching the key are hidden and come back at rest
 // (MASKED_SLOT_HIDDEN_AT_REST).
-void AddMaskedColliderKeyKind2(MaskedCollider* self, s32 value)
+void AddHiddenAtRestMaskedChild(MaskedCollider* self, s32 value)
 {
     ADD_MASKED_SLOT(self, value, MASKED_SLOT_HIDDEN_AT_REST);
 }
 
 // Script setter: the children matching the key stay in the world and stop at rest
 // (MASKED_SLOT_AT_REST).
-void AddMaskedColliderKeyKind3(MaskedCollider* self, s32 value)
+void AddAtRestMaskedChild(MaskedCollider* self, s32 value)
 {
     ADD_MASKED_SLOT(self, value, MASKED_SLOT_AT_REST);
 }
@@ -575,7 +576,7 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
     return 0;
 }
 
-// The debris's update method: updates the collider; a released piece (state 1) moves on to state 2
+// The debris's update method: updates the collider; a flying piece moves on to fading
 // once it has been at rest two frames or its time limit has passed.
 void UpdateDebris(Debris* self, f32 dt)
 {
@@ -583,10 +584,10 @@ void UpdateDebris(Debris* self, f32 dt)
 
     UpdateCollider(self, dt);
     next = self->state;
-    if (next != 0) {
-        if (next == 1) {
+    if (next != DEBRIS_STATE_HELD) {
+        if (next == DEBRIS_STATE_FLYING) {
             if (self->restFrames >= 2 || self->limit < g_gameTime - self->stamp) {
-                next = 2;
+                next = DEBRIS_STATE_FADING;
             }
         }
     }
@@ -594,13 +595,13 @@ void UpdateDebris(Debris* self, f32 dt)
 }
 
 // The debris's notification handler: after the base handling, the piece's own release from the
-// masked collider that held it (HandleMaskedColliderActivation) starts state 1.
+// masked collider that held it (HandleMaskedColliderActivation) starts DEBRIS_STATE_FLYING.
 void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_MASKED_RELEASED) {
         if ((Debris*)msg->object == self) {
-            SetDebrisState(self, 1);
+            SetDebrisState(self, DEBRIS_STATE_FLYING);
         }
     }
 }
@@ -619,14 +620,14 @@ s32 TestDebrisIgnoresContact(Debris* self, Collider* src)
     return 1;
 }
 
-// Changes the debris's state and stamps the time; entering state 2 fades the piece out over param
-// seconds.
+// Changes the debris's state and stamps the time; entering DEBRIS_STATE_FADING fades the piece out
+// over param seconds.
 void SetDebrisState(Debris* self, s32 state)
 {
     if (state != self->state) {
         self->state = state;
         self->stamp = g_gameClock.time;
-        if (state == 2) {
+        if (state == DEBRIS_STATE_FADING) {
             FadeOutPlacedObject(self, self->param);
         }
     }
@@ -1586,12 +1587,12 @@ void RebuildSwitchLimitContacts(Switch* self)
     // Past a limit: a contact that stops it there.
     f32 gap = firstAlong - firstLimit;
     if (gap < -SWITCH_WALL_SLACK) {
-        BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[0], gap, SWITCH_WALL_CONTACT, NULL, NULL, &self->extraContacts);
+        BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[0], gap, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
         contact->bounce = 0.0f;
     } else {
         gap = secondAlong - secondLimit;
         if (gap < -SWITCH_WALL_SLACK) {
-            BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[1], gap, SWITCH_WALL_CONTACT, NULL, NULL, &self->extraContacts);
+            BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[1], gap, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
             contact->bounce = 0.0f;
         }
     }
@@ -1650,7 +1651,7 @@ void UpdateSwitch(Switch* self, f32 dt)
         }
         case SWITCH_KIND_PRESSURE_PLATE: {
             // On while some contact of the body is with this part and an object that passes.
-            Collider* root = self->root03();
+            Collider* root = self->body();
             ContactRow* row = root->contacts->head;
             nextMode = ZONE_MODE_OFF;
             for (; row; row = row->next) {
@@ -1714,7 +1715,7 @@ void InitTriggerVolume(TriggerVolume* self)
     InitCollider(self);
     InitZoneRecord(&self->zone);
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
 // The load method: loads the collider and collects its zone's clips; a collider that reports who is

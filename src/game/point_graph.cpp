@@ -25,17 +25,23 @@
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;
 
+// The tag of a plane-tree child that is a triangle (a GraphTri's address with this bit set).
+#define PLANE_CHILD_TRIANGLE 0x1
+// ColliderSpan::spanKind of the spans CollectSegmentSpansInPlaneTree writes: a part of the segment
+// inside the graph's area (collider_span.cpp's SpanKind names the collider tests' kinds).
+#define SPAN_KIND_GRAPH_AREA 3
+
 // An untagged plane-tree child (low bit clear) is another node: gives it; a tagged child gives 0.
 u32 GetNeighborFace(u32 child)
 {
-    return (child & 1) ? 0 : child;
+    return (child & PLANE_CHILD_TRIANGLE) ? 0 : child;
 }
 
 // A tagged plane-tree child (low bit set) is a triangle: gives it with the tag cleared; an untagged
 // child gives 0.
 s32 GetNeighborTriangle(s32 child)
 {
-    if (child & 1) return child & ~1;
+    if (child & PLANE_CHILD_TRIANGLE) return child & ~PLANE_CHILD_TRIANGLE;
     return 0;
 }
 
@@ -173,7 +179,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                         return max;
                     }
                     last = span++;
-                    last->spanKind = 3;     // a span inside the graph's area
+                    last->spanKind = SPAN_KIND_GRAPH_AREA;
                     Vu0::Q(last->q[0]) = SegmentPoint::At(*a, *b, cur.t);
                     Vu0::Q(last->q[1]) = SegmentPoint::At(*a, *b, top->t);
                     last->time[0] = cur.t;
@@ -612,7 +618,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         } else {
             side += 2;
             side = -side;
-            face->below = (sptr)((GraphTri*)graph->tris + side) | 1;
+            face->below = (sptr)((GraphTri*)graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
         side = ReadBufferedS16(stream);
         if (side == -1) {
@@ -622,7 +628,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         } else {
             side += 2;
             side = -side;
-            face->above = (sptr)((GraphTri*)graph->tris + side) | 1;
+            face->above = (sptr)((GraphTri*)graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
     }
     MeasurePointGraphEdges(graph);

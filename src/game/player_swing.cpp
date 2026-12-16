@@ -38,8 +38,6 @@
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
 #define LINK_STICK_TOWARD_ANGLE 1.04719758f // 60 degrees either side of the heading: a push toward
 #define LINK_STICK_AWAY_ANGLE 2.09439516f   // beyond 120 degrees: a push away
-#define LINK_CONTACT_ONE_SIDED 10           // BodyContact::kind: pushes apart only
-#define LINK_CONTACT_TWO_SIDED 11           // holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED)
 
 // The file's globals: the link's tuning constants.
 float g_linkAlongDrag = -0.25f;
@@ -76,8 +74,8 @@ void CreateThreeEntryBlend(Collider* owner, BlendItemSlot* record, BlendAnimatio
     record[0].weight = 0.0f;
     record[1].weight = 0.0f;
     record[2].weight = 1.0f;
-    BuildCombinedBlendAnimation(owner, 12, 3, (u8*)record, 0, NULL, NULL, &blend);
-    SetBlendItemWeights(blend, 12, 3, record);
+    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), 3, (u8*)record, 0, NULL, NULL, &blend);
+    SetBlendItemWeights(blend, sizeof(BlendItemSlot), 3, record);
     if (out != NULL) {
         *out = blend;
     }
@@ -262,7 +260,7 @@ void SwingPlayerOnHook(Player* self)
     if (self->hookAttachment != NULL) {
         PlacedObject* anchorBody = self->hookAttachment->target;
         Attachment* attachment = anchorBody->positionAttachment;
-        if (attachment != NULL && attachment->positionMode == 1) {
+        if (attachment != NULL && attachment->positionMode == POSE_SOURCE_MODE_SPRING) {
             Vec4 springPos;
             Vec4 springVel;
             attachment->vt->getPos(attachment, 0.0f, &springPos, &springVel);
@@ -272,7 +270,7 @@ void SwingPlayerOnHook(Player* self)
             springLinear = g_zeroVector;
         }
         attachment = anchorBody->orientationAttachment;
-        if (attachment != NULL && attachment->rotationMode == 1) {
+        if (attachment != NULL && attachment->rotationMode == POSE_SOURCE_MODE_SPRING) {
             Mat3 springRot;
             Vec4 springSpin;
             attachment->vt->getRot(attachment, 0.0f, &springRot, &springSpin);
@@ -376,7 +374,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     if (self->linkReversed != 0) {
         self->heading = WrapAngle(self->heading + PI);
     }
-    ComputeCameraRelativeStickHeading(g_camera, pad, 0, &stickHeading);
+    ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
     f32 stickOffset = WrapAngle(stickHeading - self->heading);
     // The stick pushes toward (within 60 degrees of the heading) or away (beyond 120).
     if (LINK_STICK_DEAD_ZONE < self->stickLevel) {
@@ -485,7 +483,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     self->linkBlendItems[0].weight = moveWeight * towardWeight;
     self->linkBlendItems[1].weight = moveWeight * (1.0f - towardWeight);
     self->linkBlendItems[2].weight = 1.0f - moveWeight;
-    SetBlendItemWeights(self->linkBlend, 0xC, 3, self->linkBlendItems);
+    SetBlendItemWeights(self->linkBlend, sizeof(BlendItemSlot), 3, self->linkBlendItems);
     f32 swingPhase = ClampBetween(swingAngle / g_linkAngleScale, -1.0f, 1.0f);
     self->stateAnimPlayer->speed = ClampToMagnitude((self->linkBlend->length * (swingPhase + 1.0f) * 0.5f - self->stateAnimPlayer->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }
@@ -586,14 +584,14 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     Vu0::Q(fromOrigin) = Vu0::Sub(Vu0::Add(Vu0::Q(*offset), Vu0::Q(self->pathPoseOffset)), Vu0::Q(*origin));
     Vu0::Q(fromOrigin) = Vu0::RotateTransposed(frame, Vu0::Q(fromOrigin));
     if (holdX != 0 || ((flags & PLAYER_CONTACT_FLOOR_X) != 0 && fromOrigin.x < 0.0001f)) {
-        CreatePooledContact(self, (Collider*)owner, offset, &frame.r[0], fromOrigin.x, holdX != 0 ? LINK_CONTACT_TWO_SIDED : LINK_CONTACT_ONE_SIDED, NULL, NULL, head);
+        CreatePooledContact(self, (Collider*)owner, offset, &frame.r[0], fromOrigin.x, holdX != 0 ? CONTACT_KIND_TWO_SIDED : CONTACT_KIND_ONE_SIDED, NULL, NULL, head);
     }
     if (holdY != 0 || ((flags & PLAYER_CONTACT_FLOOR_Y) != 0 && fromOrigin.y < 0.0001f)) {
-        CreatePooledContact(self, (Collider*)owner, offset, &frame.r[1], fromOrigin.y, holdY != 0 ? LINK_CONTACT_TWO_SIDED : LINK_CONTACT_ONE_SIDED, NULL, NULL, head);
+        CreatePooledContact(self, (Collider*)owner, offset, &frame.r[1], fromOrigin.y, holdY != 0 ? CONTACT_KIND_TWO_SIDED : CONTACT_KIND_ONE_SIDED, NULL, NULL, head);
     }
     // A one-sided contact along z is the player's ground contact (probeVertex)
     if (holdZ != 0 || ((flags & PLAYER_CONTACT_FLOOR_Z) != 0 && fromOrigin.z < 0.0001f)) {
-        CreatePooledContact(self, (Collider*)owner, offset, &frame.r[2], fromOrigin.z, holdZ != 0 ? LINK_CONTACT_TWO_SIDED : LINK_CONTACT_ONE_SIDED, holdZ != 0 ? NULL : self->probeVertex, NULL, head);
+        CreatePooledContact(self, (Collider*)owner, offset, &frame.r[2], fromOrigin.z, holdZ != 0 ? CONTACT_KIND_TWO_SIDED : CONTACT_KIND_ONE_SIDED, holdZ != 0 ? NULL : self->probeVertex, NULL, head);
     }
     *last = *head;
 }

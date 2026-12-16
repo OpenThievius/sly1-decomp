@@ -32,6 +32,13 @@ struct PathCurveObject : BaseObject {
     PathCurve* curve;
 };
 
+// TargetCurve::openEnds: the ends the player may leave the curve by.
+enum TargetCurveOpenEnds {
+    TARGET_CURVE_OPEN_START = 0x1,
+    TARGET_CURVE_OPEN_END = 0x2,
+    TARGET_CURVE_BOTH_ENDS_OPEN = 0x3,
+};
+
 // 0x6F, a target curve: registers itself in the list g_targetCurveList (register and unregister
 // methods); an object id (-1 for none) resolved after loading (post-load method) into an object
 // whose 0x398 it clears.
@@ -39,15 +46,22 @@ struct TargetCurve : PathCurveObject {
     PathCurveObjectLink link; // the link in g_targetCurveList
     s32 sneakMode;          // the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetCurve, ChooseNearbyPlayerTarget)
     s32 targetId;           // -1 for none
-    CameraZone* target;     // the object targetId names (its forcedState cleared after loading)
+    CameraZone* target;     // the object targetId names (forced off after loading)
     s32 sneakUsesCameraZone; // 1 at setup: sneaking along it, the player hands his camera zone to target, or to his own following the curve (SetPlayerState)
-    s32 openEnds;           // bit 0, the player may go on past the curve's start, bit 1 past its end: the
+    s32 openEnds;           // TargetCurveOpenEnds: the player may go on past the curve's start, or its end: the
                             // stick then leaves it there (ControlPlayerInContext) and the push point goes 100 beyond (FillPlayerPushRecord); 3 at setup
     s32 revealsPlayer;      // nonzero, the player sneaking along it is not hidden from agents on either
                             // side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // how far the player may be above it for it to be a landing
                             // target, the largest float at setup (a constant of target_lists.cpp, ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+};
+
+// Climbable::climbFlip: which way the player climbs it.
+enum ClimbFlip {
+    CLIMB_FLIP_BY_SLOPE = -1,   // chosen by its slope where he takes hold (the set-up value)
+    CLIMB_FLIP_NONE = 0,        // climbed as it runs
+    CLIMB_FLIP_FLIPPED = 1,     // climbed against its direction
 };
 
 // 0x70, a climbable: a curve the player takes hold of with the cane (PLAYER_STATE_CLIMB: pipes,
@@ -59,7 +73,7 @@ struct Climbable : PathCurveObject {
     Vec4 sideAxis;          // unit X at setup (InitClimbable); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (ComputeClimbFrameAt)
     s32 grabSound;          // 8 at setup, played as the player takes hold (SetPlayerState)
     s32 releaseSound;       // 9 at setup, played as the player lets go (SetPlayerCaneMode)
-    s32 climbFlip;          // 0, the player climbs it as it runs; 1, flipped; otherwise (-1 at setup) chosen by its slope where he takes hold (SetPlayerState)
+    s32 climbFlip;          // a ClimbFlip (SetPlayerState)
     f32 maxHeightAbove;     // how far the player may be above it for it to be a landing
                             // target, no limit at setup (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)

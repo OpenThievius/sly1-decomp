@@ -111,7 +111,7 @@ struct CameraZone : PlacedObject {
     f32 holdSpeed;          // the speed the hold branch asks for
     f32 limitRampTime;      // ramp of the limit branch
     f32 limitSpeed;         // the speed the limit branch asks for
-    s32 axisMode;           // -1 at construction
+    s32 axisMode;           // a CameraTurnAxis (collider_pose.h); CAMERA_TURN_AXIS_FROM_POSE at construction
     s32 snapsCamera;        // nonzero: its camera controller snaps the camera when it starts
     f32 zoomOverride;       // the camera's zoom goal while its controller runs (0 for none)
     f32 savedZoom;          // the zoom goal it replaced, given back when the controller stops

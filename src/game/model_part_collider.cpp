@@ -15,6 +15,7 @@
 #include "model_part.h"
 #include "cursor_animator.h"
 #include "functions/collider.h"
+#include "group_marker.h"
 #include "functions/group_marker.h"
 #include "functions/matrix.h"
 #include "functions/object_properties.h"
@@ -39,22 +40,17 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
 
-// Initializes the collider, sets flag bit 43 of its flags and its anchors (3, 0, 3, 0).
+// Initializes the collider, sets flag bit 43 of its flags and locks both its anchors.
 void InitContactlessCollider(ContactlessCollider* self)
 {
     InitCollider(self);
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
 // The parts streamed into the scratchpad at a time: 0x34 parts (0x16C0 bytes) and their states
 // (0x820 bytes) fill one block of each of the two transfer buffers.
 #define PART_BLOCK_COUNT 0x34
-
-// The deferred-request groups a part fading out is moved to: the see-through groups drawn after the
-// solid ones [inference: 0xD for the parts drawn as surfaces (kinds 3, 4, 7, 8), 0xE for kinds 5 and 9].
-#define PART_GROUP_FADING 0xD
-#define PART_GROUP_FADING_ALT 0xE
 
 // A part's sort distance that asks for its distance to the camera instead.
 #define PART_DIST_FROM_CAMERA F32_MAX
@@ -83,10 +79,10 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
     StartToSprChain(blockCount * sizeof(ModelPart), self->drawParts, blockCount * sizeof(ModelPartState), self->partStates, 0, 0);
     // Each block: wait for it in the scratchpad and start fetching the next one meanwhile.
     while (blockStart < self->drawPartCount) {
-        WaitDmaChannel(g_toSprChannel, 0, 0);
+        WaitDmaChannel(g_toSprChannel, DMA_WAIT_BLOCK, 0);
         s32 nextStart = blockStart + blockCount;
         g_sprTransferIndex = 1 - g_sprTransferIndex;
-        g_sprTransfers[g_sprTransferIndex].state = 2;
+        g_sprTransfers[g_sprTransferIndex].state = SPR_TRANSFER_WORKING;
         s32 rest = self->drawPartCount - nextStart;
         s32 nextCount = PART_BLOCK_COUNT;
         if (rest < PART_BLOCK_COUNT) {
@@ -106,7 +102,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             u128 ones = Vu0::Ones();
             u128 toPart = Vu0::Sub(Vu0::Q(part->pos), Vu0::Q(cam->position));
             f32 radius = part->radius;
-            u32 outside = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), toPart, ones, Vu0::Scalar(radius)) ^ 0xF0;
+            u32 outside = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), toPart, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE;
             if (outside != 0) {
                 continue;
             }
@@ -146,7 +142,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             } else {
                 request.dist = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
             }
-            // A part fading out draws with the see-through groups.
+            // A part fading out draws with the see-through groups (kinds 3, 4, 7 and 8 drawn as
+            // surfaces, kinds 5 and 9 with the alternate program).
             request.kind = part->kind;
             request.block.innerFade *= request.block.outerFade;
             if (request.block.outerFade < 1.0f) {
@@ -155,11 +152,11 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 case 4:
                 case 7:
                 case 8:
-                    request.kind = PART_GROUP_FADING;
+                    request.kind = DRAW_GROUP_TRANSLUCENT;
                     break;
                 case 5:
                 case 9:
-                    request.kind = PART_GROUP_FADING_ALT;
+                    request.kind = DRAW_GROUP_TRANSLUCENT_ALTERNATE;
                     break;
                 }
             }

@@ -238,12 +238,26 @@ struct MpegMacroblock {
     s32 skipped;
 };
 
+// MpegDecoder::phase: how far the decoder has got with its pictures.
+enum MpegDecoderPhase {
+    MPEG_PHASE_IDLE = 0,        // no picture decoded yet
+    MPEG_PHASE_DECODING = 1,    // a picture decoded (the handle's picture index is reset then)
+    MPEG_PHASE_OUTPUT = 2,      // a picture output (SignalPictureReady keeps its number)
+};
+
+// MpegDecoder::overridePhase: the state of the override of the next time stamp (overridePts).
+enum MpegOverridePhase {
+    MPEG_OVERRIDE_NONE = 0,
+    MPEG_OVERRIDE_ARMED = 1,    // due once the next picture is decoded; no code arms it
+    MPEG_OVERRIDE_DUE = 2,      // FillPictureOutputInfo gives the next output picture overridePts
+};
+
 // The state of one decoder: the sequence and picture headers it has read, its pictures, and the
 // IPU's registers as it last left them.
 struct MpegDecoder {
     s32 ended;              // the sequence's end code was read
     s32 pending;            // pictures decoded and not yet output
-    s32 phase;              // 0 before the first picture, 1 once one is decoded, 2 once one is output
+    s32 phase;              // an MpegDecoderPhase
     MpegCallback callbacks[7]; // the table SetMpegCallback fills in and RunMpegCallback runs
     MpegStreamEntry* streamTable; // the demultiplexer's table (0x40 entries)
     s32 streamCount;
@@ -273,7 +287,7 @@ struct MpegDecoder {
     s32 olderReferenceLost; // like brokenLink, makes a B picture of an open group drop the older reference; only ever cleared
     u8 olderReferenceLostPadding[4];
     s64 overridePts;        // -1 when none
-    s32 overridePhase;      // 0, 1 or 2
+    s32 overridePhase;      // an MpegOverridePhase
     u32 frameBuffer[3];     // the three frames' addresses
     MpegRing ring;
     s32 pictureNumber;

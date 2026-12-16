@@ -12,7 +12,7 @@ extern "C" {
 #endif
 void TerminateProgram(s32 status);
 s32 GetProcessId(void);
-s32 SignalProcess(s32 mode, s32 status);
+s32 SignalProcess(s32 processId, s32 signal);
 void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
 void ClearCommandHandler(s32 cmd);
 void WriteBackDataCacheRange(void* data, s32 size);

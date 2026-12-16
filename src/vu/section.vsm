@@ -37,17 +37,17 @@ GUARD_BAND_Y = 18.1
 
 ; The VU1 entries the EE starts with MSCAL or MSCALF (config/names/data.tsv). VU0's entries are
 ; fixed by the `vcallms` immediates in the C (include/vu0.h) and need no names here.
-.global g_flushBatchProgram, g_stripMeshMode1Program, g_nodeLinkProgram
+.global g_flushBatchProgram, g_batchHeaderCopyProgram, g_nodeLinkProgram
 .global g_skinWeightProgram, g_litSkinWeightProgram
 .global g_positionDeltaProgram, g_normalDeltaProgram, g_normalDeltaFinishProgram
 .global g_extraStreamFirstProgram, g_unlitExtraStreamSecondProgram, g_litExtraStreamSecondProgram
-.global g_litBatchProgram, g_coneProgramMode0, g_coneProgramMode1, g_coneProgramMode23
+.global g_litBatchProgram, g_directionalLightProgram, g_pointLightProgram, g_spotLightProgram
 .global g_litBatchSecondProgram
-.global g_unlitBatchProgram, g_unlitKind4BatchProgram, g_litBatchThirdProgram
-.global g_unlitBatchFinishProgram, g_unlitKind4BatchFinishProgram
+.global g_unlitBatchProgram, g_unlitFourPassBatchProgram, g_litBatchThirdProgram
+.global g_unlitBatchFinishProgram, g_unlitFourPassBatchFinishProgram
 .global g_litBatchFinishProgram, g_litBatchSecondFinishProgram, g_rangeRecordProgram
 .global g_plainParticleProgram, g_stretchedParticleProgram, g_spinningParticleProgram
-.global g_outlineMode0Program, g_outlineMode1Program, g_outlineMorphProgram
+.global g_outlineTransformProgram, g_outlineHeaderCopyProgram, g_outlineMorphProgram
 .global g_outlineEdgeProgram, g_outlineEndProgram
 
 ; The EE's names in the section.

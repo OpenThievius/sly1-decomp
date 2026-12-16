@@ -112,7 +112,7 @@ g_plainParticleProgram:
         nop                             | nop
         nop                             | bal vi14, Alt_particleSt
         addx.z vf20, vf0, vf0
-Alt_p0Point:
+Alt_plainPoint:
         nop                             | lq.xyzw vf17, 3(vi6)
         nop                             | ilw.x vi11, 2(vi6)
         nop                             | ilw.y vi12, 2(vi6)
@@ -145,12 +145,12 @@ Alt_p0Point:
         nop                             | iand vi10, vi10, vi9
         nop                             | iadd vi10, vi10, vi4
         sub.xyz vf21, vf17, vf20        | lq.xyzw vf27, 15(vi10)
-        add.x vf22, vf17, vf20          | ibeq vi2, vi0, Alt_p0Alpha
+        add.x vf22, vf17, vf20          | ibeq vi2, vi0, Alt_plainAlpha
         sub.yz vf22, vf17, vf20
         itof0.xyzw vf26, vf26
         mulw.xyzw vf26, vf26, vf19
         ftoi0.xyzw vf26, vf26
-Alt_p0Alpha:
+Alt_plainAlpha:
         itof0.w vf26, vf26              | sq.xyzw vf27, 0(vi6)
         sub.x vf23, vf17, vf20
         add.yz vf23, vf17, vf20
@@ -166,7 +166,7 @@ Alt_p0Alpha:
         nop
         ftoi0.w vf26, vf26              | fcand vi1, 0xffffff
         nop                             | iaddiu vi6, vi6, 10
-        nop                             | ibne vi1, vi0, Alt_p0Hidden
+        nop                             | ibne vi1, vi0, Alt_plainHidden
         nop                             | sq.xyzw vf26, -8(vi6)
         mula.xyz acc, vf25, vf21        | mfir.w vf21, vi5
         maddw.xyz vf21, vf3, vf0        | mfir.w vf22, vi5
@@ -178,15 +178,15 @@ Alt_p0Alpha:
         maddw.xyz vf24, vf3, vf0        | sq.xyzw vf22, -5(vi6)
         nop                             | sq.xyzw vf23, -3(vi6)
         nop
-        nop                             | ibne vi6, vi7, Alt_p0Point
+        nop                             | ibne vi6, vi7, Alt_plainPoint
         nop                             | sq.xyzw vf24, -1(vi6)
         nop                             | b Alt_particleKick
         nop                             | nop
-Alt_p0Hidden:
+Alt_plainHidden:
         nop                             | isw.w vi5, -7(vi6)
         nop                             | isw.w vi5, -5(vi6)
         nop                             | isw.w vi5, -3(vi6)
-        nop                             | ibne vi6, vi7, Alt_p0Point
+        nop                             | ibne vi6, vi7, Alt_plainPoint
         nop                             | isw.w vi5, -1(vi6)
 Alt_particleKick:
         ; at least four cycles after the last store into the packet, on every path here (a store
@@ -234,7 +234,7 @@ g_stretchedParticleProgram:
         addw.x vf31, vf0, vf9
         addw.y vf31, vf0, vf10
         addw.z vf31, vf0, vf11
-Alt_p1Point:
+Alt_stretchedPoint:
         nop                             | lq.xyzw vf17, 3(vi6)
         nop                             | lq.xyzw vf20, 1(vi6)        ; velocity
         nop                             | ilw.x vi11, 2(vi6)
@@ -268,14 +268,14 @@ Alt_p1Point:
         mul.x vf22, vf22, vf22
         maxx.xw vf19, vf19, vf0         | sq.xyzw vf18, 0(vi6)
         subz.x vf22, vf22, vf23         ; |stretch|^4 - (2 size)^2
-        nop                             | ibeq vi2, vi0, Alt_p1Solid
+        nop                             | ibeq vi2, vi0, Alt_stretchedSolid
         nop                             | nop
         itof0.xyzw vf27, vf27           | lq.xyzw vf18, 46(vi1)
-Alt_p1Solid:
+Alt_stretchedSolid:
         nop
         nop                             | fmand vi1, vi13
         nop                             | nop
-        nop                             | ibeq vi1, vi0, Alt_p1Long
+        nop                             | ibeq vi1, vi0, Alt_stretchedLong
         nop                             | nop
         ; too short: length 2 size
         nop                             | erleng.xyz p, vf20
@@ -285,16 +285,16 @@ Alt_p1Solid:
         muly.xyz vf20, vf20, vf23
         opmula.xyz acc, vf20, vf31
         opmsub.xyz vf21, vf31, vf20
-Alt_p1Long:
+Alt_stretchedLong:
         add.xyz vf20, vf17, vf20        | erleng.xyz p, vf21
-        nop                             | ibeq vi2, vi0, Alt_p1Alpha
+        nop                             | ibeq vi2, vi0, Alt_stretchedAlpha
         nop                             | nop
         sub.w vf22, vf1, vf19           ; blending
         itof0.xyzw vf18, vf18
         mulaw.xyzw acc, vf27, vf22
         maddw.xyzw vf27, vf18, vf19
         ftoi0.xyzw vf27, vf27
-Alt_p1Alpha:
+Alt_stretchedAlpha:
         itof0.w vf27, vf27              | waitp
         nop                             | mfp.x vf26, p
         mulx.w vf27, vf27, vf19         ; opacity
@@ -340,20 +340,20 @@ Alt_p1Alpha:
         maddw.xyz vf22, vf3, vf0        | fcand vi1, 0xffffff
         mula.xyz acc, vf26, vf23        | mfir.w vf23, vi5
         maddw.xyz vf23, vf3, vf0        | iaddiu vi6, vi6, 10
-        nop                             | ibne vi1, vi0, Alt_p1Hidden
+        nop                             | ibne vi1, vi0, Alt_stretchedHidden
         nop
         nop                             | sq.xyzw vf22, -7(vi6)
         nop                             | sq.xyzw vf23, -5(vi6)
         nop                             | sq.xyzw vf24, -3(vi6)
-        nop                             | ibne vi6, vi7, Alt_p1Point
+        nop                             | ibne vi6, vi7, Alt_stretchedPoint
         nop                             | sq.xyzw vf25, -1(vi6)
         nop                             | b Alt_particleKick
         nop                             | nop
-Alt_p1Hidden:
+Alt_stretchedHidden:
         nop                             | sq.xyzw vf22, -7(vi6)
         nop                             | isw.w vi5, -5(vi6)
         nop                             | isw.w vi5, -3(vi6)
-        nop                             | ibne vi6, vi7, Alt_p1Point
+        nop                             | ibne vi6, vi7, Alt_stretchedPoint
         nop                             | isw.w vi5, -1(vi6)
         nop                             | b Alt_particleKick
         nop                             | nop
@@ -392,7 +392,7 @@ g_spinningParticleProgram:
         add.z vf19, vf0, vf0
         addw.xy vf20, vf0, vf0
         add.z vf20, vf0, vf0
-Alt_p2Point:
+Alt_spinningPoint:
         nop                             | lq.w vf30, 2(vi6)           ; spin angle
         nop                             | lq.xyzw vf21, 3(vi6)
         nop                             | ilw.x vi11, 2(vi6)
@@ -406,33 +406,33 @@ Alt_p2Point:
         madday.xyzw acc, vf14, vf21
         maddaz.xyzw acc, vf15, vf21
         maddw.xyzw vf21, vf16, vf0
-        addw.y vf22, vf0, vf22          | ibeq vi3, vi0, Alt_p2Back
+        addw.y vf22, vf0, vf22          | ibeq vi3, vi0, Alt_spinningBack
         mul.w vf22, vf22, vf22
-        nop                             | ibeq vi3, vi13, Alt_p2Ahead
+        nop                             | ibeq vi3, vi13, Alt_spinningAhead
         nop
         ; within a quarter turn: as it is
         nop                             | esin p, vf30.w
         nop                             | move.xyz vf26, vf17
         nop                             | move.xyz vf27, vf18
         nop                             | move.xyz vf28, vf19
-        nop                             | b Alt_p2Turned
+        nop                             | b Alt_spinningTurned
         nop                             | move.xyz vf29, vf20
-Alt_p2Ahead:
+Alt_spinningAhead:
         ; below a quarter turn back: a quarter turn on, the corners a quarter back
         muly.w vf30, vf1, vf25          | esin p, vf25.y
         nop                             | move.xyz vf26, vf19
         nop                             | move.xyz vf27, vf17
         nop                             | move.xyz vf28, vf20
-        nop                             | b Alt_p2Turned
+        nop                             | b Alt_spinningTurned
         nop                             | move.xyz vf29, vf18
-Alt_p2Back:
+Alt_spinningBack:
         ; a quarter turn or more: a quarter turn back, the corners a quarter on
         mulz.w vf30, vf1, vf25          | esin p, vf25.z
         nop                             | move.xyz vf26, vf18
         nop                             | move.xyz vf27, vf20
         nop                             | move.xyz vf28, vf17
         nop                             | move.xyz vf29, vf19
-Alt_p2Turned:
+Alt_spinningTurned:
         mulaw.xyzw acc, vf5, vf0
         madday.xyzw acc, vf6, vf22
         maddw.xyzw vf23, vf7, vf22
@@ -453,7 +453,7 @@ Alt_p2Turned:
         sub.z vf31, vf1, vf31
         muly.x vf31, vf31, vf23         | sq.xyzw vf22, 0(vi6)
         nop                             | esqrt p, vf31.z
-        nop                             | ibeq vi2, vi0, Alt_p2Alpha
+        nop                             | ibeq vi2, vi0, Alt_spinningAlpha
         nop                             | nop
         sub.w vf25, vf1, vf23           | lq.xyzw vf22, 46(vi1)       ; blending
         itof0.xyzw vf24, vf24
@@ -461,7 +461,7 @@ Alt_p2Turned:
         mulaw.xyzw acc, vf24, vf25
         maddw.xyzw vf24, vf22, vf23
         ftoi0.xyzw vf24, vf24
-Alt_p2Alpha:
+Alt_spinningAlpha:
         itof0.w vf24, vf24              | waitp
         mulx.w vf24, vf24, vf23         | mfp.x vf30, p               ; cosine
         mulw.w vf24, vf24, vf17         | mfp.y vf31, p
@@ -494,7 +494,7 @@ Alt_p2Alpha:
         nop
         nop                             | fcand vi1, 0xffffff
         nop
-        nop                             | ibne vi1, vi0, Alt_p2Hidden
+        nop                             | ibne vi1, vi0, Alt_spinningHidden
         nop
         mula.xyz acc, vf25, vf26        | mfir.w vf26, vi5
         maddw.xyz vf26, vf3, vf0        | mfir.w vf27, vi5
@@ -513,15 +513,15 @@ Alt_p2Alpha:
         add.y vf24, vf0, vf0            | sq.xyzw vf30, -6(vi6)
         addw.xz vf24, vf0, vf0          | sq.xyzw vf23, -4(vi6)
         nop
-        nop                             | ibne vi6, vi7, Alt_p2Point
+        nop                             | ibne vi6, vi7, Alt_spinningPoint
         nop                             | sq.xyzw vf24, -2(vi6)
         nop                             | b Alt_particleKick
         nop                             | nop
-Alt_p2Hidden:
+Alt_spinningHidden:
         nop                             | isw.w vi5, -7(vi6)
         nop                             | isw.w vi5, -5(vi6)
         nop                             | isw.w vi5, -3(vi6)
-        nop                             | ibne vi6, vi7, Alt_p2Point
+        nop                             | ibne vi6, vi7, Alt_spinningPoint
         nop                             | isw.w vi5, -1(vi6)
         nop                             | b Alt_particleKick
         nop                             | nop
@@ -544,10 +544,10 @@ Alt_p2Hidden:
 ;   indices     four bytes per quadword: a run of four vectors a, b, c, d
 
 ; ---------------------------------------------------------------------------------------------
-; g_outlineMode0Program: TOP+14..17 = the part's transform times the camera: row k is
+; g_outlineTransformProgram: TOP+14..17 = the part's transform times the camera: row k is
 ; camera[0] * T[k].x + camera[1] * T[k].y + camera[2] * T[k].z + camera[3] * T[k].w.
 ; ---------------------------------------------------------------------------------------------
-g_outlineMode0Program:
+g_outlineTransformProgram:
         nop                             | xtop vi4
         nop                             | lq.xyzw vf2, 4(vi0)
         nop                             | lq.xyzw vf3, 5(vi0)
@@ -584,10 +584,10 @@ g_outlineEndProgram:
         nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_outlineMode1Program: takes the header and the combined transform from the other buffer
+; g_outlineHeaderCopyProgram: takes the header and the combined transform from the other buffer
 ; (base 0x23C - TOP): its +0..+10 and +14..+21 to the same places here.
 ; ---------------------------------------------------------------------------------------------
-g_outlineMode1Program:
+g_outlineHeaderCopyProgram:
         nop                             | xtop vi4
         nop                             | iaddiu vi5, vi0, 0x23C
         nop                             | isub vi5, vi5, vi4
@@ -787,7 +787,7 @@ Alt_tailProject:
         nop
         ; three vectors per pass, each register in turn: the one divided now, the one whose
         ; divide starts, the one transformed (and the next loaded behind the first)
-Alt_tailProject0:
+Alt_tailProjectLoop:
         mulq.xyz vf20, vf8, q           | waitq
         mulax.xyzw acc, vf4, vf10       | div q, vf0.w, vf9.w
         madday.xyzw acc, vf5, vf10      | iaddiu vi7, vi7, 1
@@ -807,7 +807,7 @@ Alt_tailProject0:
         madday.xyzw acc, vf5, vf9       | iaddiu vi7, vi7, 1
         maddaz.xyzw acc, vf6, vf9       | lq.xyzw vf10, 2(vi7)
         maddw.xyzw vf9, vf7, vf0        | sq.xyzw vf22, -1(vi7)
-        nop                             | ibne vi7, vi6, Alt_tailProject0
+        nop                             | ibne vi7, vi6, Alt_tailProjectLoop
         nop
 Alt_tailOutlines:
         nop                             | ilw.z vi8, 22(vi4)

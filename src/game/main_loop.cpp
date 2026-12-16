@@ -66,12 +66,6 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-// A light group's flags; CollectLightsForSphere leaves out a group with one its skipMask lacks.
-enum LightGroupFlag {
-    LIGHT_GROUP_STATIC = 1,         // the lights are not dynamic
-    LIGHT_GROUP_KEYED = 2,          // the lights' second sort key is set
-    LIGHT_GROUP_FROZEN = 4,         // the lights have PLACED_FLAG_FROZEN
-};
 #define LIGHT_GROUP_MAX_LIGHTS 16
 #define LIGHT_POINT_SLOTS 1         // VU0 quadwords of a point light
 #define LIGHT_VOLUME_SLOTS 6        // VU0 quadwords of a spot light (its planes)
@@ -253,7 +247,7 @@ void UploadLightVolumes(World* world)
     }
     AddDmaEndTag(&writer);
     SubmitPacketBuffer(&writer, g_vif0Channel);
-    WaitDmaChannel(g_vif0Channel, 0, 0);
+    WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
     PopBackMemoryMark();
 }
 
@@ -525,7 +519,7 @@ void SendVif0StartupPacket(void)
     g_vif0Channel->chcr |= DMA_CHCR_TTE;
     SyncDataCache(0);
     StartDmaChain(g_vif0Channel, g_vu0ProgramChain);
-    WaitDmaChannel(g_vif0Channel, 0, 0);
+    WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
     g_vif0Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
@@ -535,7 +529,7 @@ void SendVif1StartupPacket()
     g_vif1Channel->chcr |= DMA_CHCR_TTE;
     SyncDataCache(0);
     StartDmaChain(g_vif1Channel, g_vu1ProgramChain);
-    WaitDmaChannel(g_vif1Channel, 0, 0);
+    WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
     g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
 }
 

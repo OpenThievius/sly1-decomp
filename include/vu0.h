@@ -42,6 +42,11 @@ typedef int s128 __attribute__((mode(TI)));
 //   Where a float is made a vector (FromFloat, Scalar...), x holds it; y is its sign extension
 //   (the GPR's upper half of the low doubleword) and z, w are the GPR's upper doubleword: only
 //   the x lane is defined, and every consumer reads it through a broadcast (MulX...) or ToFloat.
+
+// Vu0::PlaneSigns' result when all four plane distances less the radius are negative (the VU0
+// MAC flags' sign bits for x, y, z and w): the sphere is inside every plane of the camera's view.
+#define CAMERA_ALL_PLANES_INSIDE 0xF0
+
 struct Vu0 {
     // A 16-aligned, 16-byte local of a helper's own: it lives on the stack, and a store to it
     // through Q has no alias flag (Scalar's slot is a cast's copy instead).

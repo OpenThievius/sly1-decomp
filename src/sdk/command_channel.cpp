@@ -117,17 +117,21 @@ void ClearHeapBaseRecordWord(void)
     g_heapBaseRecord.word = 0;
 }
 
-// The program's process id, always 1.
+// The program's process id: the program is the only process.
+#define PROGRAM_PROCESS_ID 1
+
+// The program's process id (PROGRAM_PROCESS_ID).
 extern "C" s32 GetProcessId(void)
 {
-    return 1;
+    return PROGRAM_PROCESS_ID;
 }
 
-// Mode 1 terminates the program with status; any other mode does nothing. Returns 0.
-extern "C" s32 SignalProcess(s32 mode, s32 status)
+// Sends a signal to a process (SendSignalFor): signaling the program terminates it with
+// the signal as its status; any other process id does nothing. Returns 0.
+extern "C" s32 SignalProcess(s32 processId, s32 signal)
 {
-    if (mode == 1) {
-        TerminateProgram(status);
+    if (processId == PROGRAM_PROCESS_ID) {
+        TerminateProgram(signal);
     }
     return 0;
 }

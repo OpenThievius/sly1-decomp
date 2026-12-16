@@ -205,7 +205,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     if (g_player != NULL && g_player->state == PLAYER_STATE_HURT) {
         idle = 0;
     }
-    if (g_binocucomScreen.mode != 0) {
+    if (g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         idle = 0;
     }
     // L2 and R2 step to the next usable power-up; clearing lastPowerUp first always shows its label
@@ -485,12 +485,12 @@ void ComputeDecoyWorldFrame(Decoy* self)
     }
 }
 
-// The decoy's notification handler: placed object handling, and on kind 10 it records a contact
-// with the liquid volume it got into (the notice's source) in its contact chain.
+// The decoy's notification handler: placed object handling, and when a contact begins it records
+// a one-sided contact with the liquid volume it got into (the notice's source) in its contact chain.
 void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, 10, NULL, NULL, &self->contacts);
+        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->contacts);
     }
 }

@@ -32,7 +32,7 @@ enum MaskedSlotKind {
     MASKED_SLOT_HIDDEN_FLUNG = 4,           // out of the world until release, then flung out (every unlisted child)
 };
 
-// An entry of the queue at 0x554 (AddMaskedColliderKeyKind0 and its siblings append {kind, value}; the
+// An entry of the queue at 0x554 (AddIgnoredMaskedChild and its siblings append {kind, value}; the
 // callback AttachMaskedColliderChildren fills `node` with the object it found for `key`).
 struct MaskedQueueEntry {
     s32 kind;               // a MaskedSlotKind
@@ -59,15 +59,22 @@ struct MaskedColliderDescriptor {
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
     MaskedColliderFn handleActivation; // slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
-    void* m49;                      // slot 73, 0 in this class and every class under it, never called through this type
+    void* reservedSlot;             // slot 73, 0 in this class and every class under it, never called through this type
+};
+
+// MaskedCollider::radiusKind: which radius the activation handler sends its receiver (the larger
+// of the two).
+enum MaskedRadiusKind {
+    MASKED_RADIUS_INNER = 0,                // sphereRadius or extentRadius
+    MASKED_RADIUS_OUTER = 1,                // outerRadius or boundRadius; the class default
 };
 
 struct MaskedCollider : Collider {
     s32 slotCount;          // entries of slots
-    MaskedQueueEntry slots[16]; // AddMaskedColliderKeyKind0 to AddMaskedColliderKeyKind3 append (kind 0, 1, 2, 3)
+    MaskedQueueEntry slots[16]; // AddIgnoredMaskedChild, AddFlungMaskedChild, AddHiddenAtRestMaskedChild and AddAtRestMaskedChild append
     s32 receiverKey;        // a key for FindFirstObjectById, -1 at set-up
     BaseObject* receiver;   // the object it found (the load method, FindOrBuildMemberGroup when receiverKey is -1)
-    s32 radiusKind;         // which radius the activation handler sends (0 sphereRadius or extentRadius, 1 outerRadius or boundRadius)
+    s32 radiusKind;         // a MaskedRadiusKind: which radius the activation handler sends
     f32 releaseScale;       // the scale of the kind-9 message the activation handler sends receiver with the radius (SlotMessage::scale, HandleMaskedColliderActivation)
     f32 impulseScale;       // 1.0 at set-up
     f32 scaleMin;           // 0.8 at set-up

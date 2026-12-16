@@ -9,6 +9,8 @@
 #include "hit_kind.h"
 #include "player_state.h"
 #include "deferred_request.h"
+#include "group_marker.h"
+#include "effect.h"
 #include "globals.h"
 #include "switched_collider.h"
 #include "game_progress.h"
@@ -70,7 +72,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
         draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->rotation)));
-        draw.group = 0xD;
+        draw.group = DRAW_GROUP_TRANSLUCENT;
         draw.player = self;
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL:
@@ -232,13 +234,13 @@ void UpdatePlayerWaterContact(Player* self)
             if (inSpan != 0) {
                 // A spawn message (a SlotMessage, HandleSpawnMessage) with SPAWN_MESSAGE_POINT (the
                 // point, vb: the member's position at the surface's height), and SPAWN_MESSAGE_FOUND
-                // too (the volume, linkedObject) for a member that spawns effect kind 2.
+                // too (the volume, linkedObject) for a member that spawns EFFECT_KIND_FALLING.
                 SlotMessage message;
                 message.vb = lo;
                 message.vb.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
                 EffectSpawnerRecord* spawner = member->rec;
-                if (spawner->effectMode == 1 && spawner->effectKind == 2) {
+                if (spawner->effectMode == SPAWN_EFFECT_MODE_EFFECTS && spawner->effectKind == EFFECT_KIND_FALLING) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
                     message.linkedObject = self->containingCollider;
                 }

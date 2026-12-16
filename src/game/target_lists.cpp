@@ -66,10 +66,6 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 #define SNEAK_REVERSED_STAND_OFF 70.0f
 // How far from the ends of an open target curve the player is kept.
 #define TARGET_CURVE_END_MARGIN 30.0f
-// TargetCurve::openEnds: both ends open.
-#define TARGET_CURVE_BOTH_ENDS_OPEN 3
-// SetColliderAnchors' mode that pins a held part to its parent [inference].
-#define PART_ANCHOR_PINNED 3
 
 // The three object lists.
 ObjectList g_targetCurveList = { NULL };
@@ -118,13 +114,13 @@ void UnregisterTargetCurve(TargetCurve* self)
 }
 
 // After loading: finds the camera zone the curve targets by id (under its parent), keeps it and
-// clears its forced state.
+// forces it off.
 void PostLoadTargetCurve(TargetCurve* self)
 {
     if (self->targetId != -1) {
         CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
-        target->forcedState = 0;
+        target->forcedState = CAMERA_ZONE_STATE_OFF;
     }
 }
 
@@ -185,7 +181,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
     PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
     PathCurve* curve = self->curve;
     // Ask in the curve's frame, measuring along the ground (up dropped).
-    probe.anchor.kind = 1;
+    probe.anchor.kind = ANCHOR_OFF_AXIS;
     TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, &g_unitZVector, &probe.anchor.axis);
     if (curve->vt->findNearestPoint != NULL) {
@@ -231,13 +227,13 @@ void UnregisterTargetPoint(TargetPoint* self)
 }
 
 // After loading: finds the camera zone the point targets by id (under its parent), keeps it and
-// clears its forced state.
+// forces it off.
 void PostLoadTargetPoint(TargetPoint* self)
 {
     if (self->targetId != -1) {
         CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
-        target->forcedState = 0;
+        target->forcedState = CAMERA_ZONE_STATE_OFF;
     }
 }
 
@@ -380,14 +376,14 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
     }
     if (self->heldByPlayer == 1) {
         self->desc->reparent(self, NULL);
-        SetColliderAnchors(self, 0, NULL, 0, NULL);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
         TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
     }
     if (held == 1) {
         self->desc->reparent(self, (BaseObject*)g_player);
         self->descriptor()->setVelocity(self, &g_zeroVector);
         self->descriptor()->setSpin(self, &g_zeroVector);
-        SetColliderAnchors(self, PART_ANCHOR_PINNED, NULL, PART_ANCHOR_PINNED, NULL);
+        SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         RotateMatrixUpright(&g_player->worldRot, NULL, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
         MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);

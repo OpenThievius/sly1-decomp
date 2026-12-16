@@ -106,7 +106,7 @@ ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable*
 // The contact row of this collider's body about the other collider's body, or 0.
 ContactRow* FindContactRow(Collider* self, Collider* other)
 {
-    ContactRow* row = self->root03()->contacts->head;
+    ContactRow* row = self->body()->contacts->head;
     PlacedObject* wanted = other->root;
     for (; row != NULL; row = row->next) {
         if (row->other == wanted) {
@@ -245,7 +245,7 @@ void SortSweepAxes(World* self)
 // pass redoes what they stand for (a collider that moved or changed).
 void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask)
 {
-    Collider* body = owner->root03();
+    Collider* body = owner->body();
     if (body) {
         body->stateBits &= ~mask;
     }

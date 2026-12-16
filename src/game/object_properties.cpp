@@ -47,13 +47,13 @@ struct ScriptScope;
 // The scratchpad transfers' chains: at most this many blocks each.
 #define SPR_TRANSFER_MAX_BLOCKS 8
 
-// A property's getter (PropertyDescriptor::getter with flags 4, or the method at that offset of
-// the object's table): fills `out` with the value of `obj`.
+// A property's getter (PropertyDescriptor::getter with PROP_GET_FUNCTION, or the method at that
+// offset of the object's table): fills `out` with the value of `obj`.
 typedef void (*PropertyGetter)(void* obj, void* out);
-// A property's setter (PropertyDescriptor::putter with flags 0x20, or the method at that offset
-// of the object's table): stores `value` into `obj`.
+// A property's setter (PropertyDescriptor::putter with PROP_SET_FUNCTION, or the method at that
+// offset of the object's table): stores `value` into `obj`.
 typedef void (*PropertySetter)(void* obj, s32 value);
-typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix, object and 0x2000 kinds take the payload's pointer
+typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix and object (ARG_OBJECT) kinds take the payload's pointer
 
 #include "functions/script_machine.h"
 #include "functions/dma.h"
@@ -669,7 +669,7 @@ void StartToSprChain(s32 size, ...)
     u32 sprAddress = transfer->base;
     // Wait until this buffer's last copy out of the scratchpad is done
     if (transfer->state == SPR_TRANSFER_SENDING_BACK) {
-        WaitDmaChannel(g_fromSprChannel, 0, 0);
+        WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
     }
     transfer->state = SPR_TRANSFER_SENT_IN;
     s32 source = VA_ARG_WORD(ap, s32);
@@ -711,7 +711,7 @@ void StartFromSprChain(void* first, ...)
     s32 block = 0;
     s32 dst = (s32)first;
     transfer->state = SPR_TRANSFER_SENDING_BACK;
-    WaitDmaChannel(g_fromSprChannel, 0, 0);
+    WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
     // The destination addresses, up to the 0 that ends them (the variadic slots start 56 bytes,
     // seven 8-byte register slots, before the one after first)
     char* ap = (char*)__builtin_next_arg(first) - 56;

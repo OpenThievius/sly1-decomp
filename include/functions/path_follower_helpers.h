@@ -17,7 +17,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt);
 #include <placed_object.h>
 
 extern f32 g_wheelParticleTurnRange[2];
-extern f32 g_wheelParticleTurnRangeBank3[2];
+extern f32 g_wheelParticleNarrowTurnRange[2];
 extern f32 g_wheelParticleTiltRange[2];
 extern f32 g_followerSpeedRamp[3];
 extern f32 g_followerSoundSpeedScale;

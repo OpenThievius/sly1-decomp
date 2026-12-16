@@ -78,27 +78,27 @@ ObjectLink g_jetpackLinks[26] = {
     { 0, 0x455, offsetof(Jetpack, posXClip) },
     { 0, 0x456, offsetof(Jetpack, negYClip) },
     { 0, 0x457, offsetof(Jetpack, posYClip) },
-    { 0, 0x458, offsetof(Jetpack, mode1Anim) },
+    { 0, 0x458, offsetof(Jetpack, unusedModeAnim) },
     { 0, 0x459, offsetof(Jetpack, charmHitAnim) },
     { 0, 0x45A, offsetof(Jetpack, fallAnim) },
     { 0, 0x44E, offsetof(Jetpack, stateGraph) },
-    { 4, 0x50, offsetof(Jetpack, thirdTurnedPart) },
-    { 4, 0x45, offsetof(Jetpack, followTarget) },
-    { 4, 0x44C, offsetof(Jetpack, playerFrameObject) },
-    { 4, 0x44D, offsetof(Jetpack, follower) },
+    { OBJECT_LINK_NO_START, 0x50, offsetof(Jetpack, thirdTurnedPart) },
+    { OBJECT_LINK_NO_START, 0x45, offsetof(Jetpack, followTarget) },
+    { OBJECT_LINK_NO_START, 0x44C, offsetof(Jetpack, playerFrameObject) },
+    { OBJECT_LINK_NO_START, 0x44D, offsetof(Jetpack, follower) },
     { 0, 0x162, offsetof(Jetpack, data.charmDisplays[1]) },
     { 0, 0x163, offsetof(Jetpack, data.charmDisplays[2]) },
-    { 4, 0x160, offsetof(Jetpack, data.charmAnchor) },
-    { 32, 0x18D, offsetof(Jetpack, charmLossObject) },
-    { 4, 0x45B, offsetof(Jetpack, turnedParts[0]) },
-    { 4, 0x45C, offsetof(Jetpack, turnedParts[1]) },
-    { 4, 0x465, 0x66C },
-    { 4, 0x466, 0x670 },
-    { 4, 0x45D, offsetof(Jetpack, shotPool) },
-    { 5, 0x461, 0x65C },
-    { 5, 0x45F, offsetof(Jetpack, aimFrame) },
-    { 5, 0x45E, offsetof(Jetpack, aimTargetObject) },
-    { 5, 0x460, offsetof(Jetpack, anchorFrame) }
+    { OBJECT_LINK_NO_START, 0x160, offsetof(Jetpack, data.charmAnchor) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Jetpack, charmLossObject) },
+    { OBJECT_LINK_NO_START, 0x45B, offsetof(Jetpack, turnedParts[0]) },
+    { OBJECT_LINK_NO_START, 0x45C, offsetof(Jetpack, turnedParts[1]) },
+    { OBJECT_LINK_NO_START, 0x465, 0x66C },
+    { OBJECT_LINK_NO_START, 0x466, 0x670 },
+    { OBJECT_LINK_NO_START, 0x45D, offsetof(Jetpack, shotPool) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x461, 0x65C },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45F, offsetof(Jetpack, aimFrame) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45E, offsetof(Jetpack, aimTargetObject) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x460, offsetof(Jetpack, anchorFrame) }
 };
 f32 g_jetpackAnchorSideCurve[4] = { 0.0f, -600.0f, 0.0f, 0.0f };
 f32 g_jetpackAnchorVerticalCurve[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
@@ -135,11 +135,11 @@ ObjectLink g_clockwerkBossLinks[13] = {
     { 0, 0x46D, offsetof(ClockwerkBoss, hoverItems[1].clip) },
     { 0, 0x46E, offsetof(ClockwerkBoss, hoverItems[2].clip) },
     { 0, 0x46F, offsetof(ClockwerkBoss, hoverItems[3].clip) },
-    { 2, 0x470, offsetof(ClockwerkBoss, lookItems[0].clip) },
-    { 2, 0x471, offsetof(ClockwerkBoss, lookItems[1].clip) },
-    { 2, 0x472, offsetof(ClockwerkBoss, lookItems[2].clip) },
-    { 2, 0x473, offsetof(ClockwerkBoss, lookItems[3].clip) },
-    { 2, 0x474, offsetof(ClockwerkBoss, lookItems[4].clip) }
+    { OBJECT_LINK_UNREAD, 0x470, offsetof(ClockwerkBoss, lookItems[0].clip) },
+    { OBJECT_LINK_UNREAD, 0x471, offsetof(ClockwerkBoss, lookItems[1].clip) },
+    { OBJECT_LINK_UNREAD, 0x472, offsetof(ClockwerkBoss, lookItems[2].clip) },
+    { OBJECT_LINK_UNREAD, 0x473, offsetof(ClockwerkBoss, lookItems[3].clip) },
+    { OBJECT_LINK_UNREAD, 0x474, offsetof(ClockwerkBoss, lookItems[4].clip) }
 };
 f32 g_clockwerkBlendLookaheadTime = 0.5f;
 f32 g_clockwerkFlyBlendSpeed = 1250.0f;
@@ -154,7 +154,7 @@ ObjectLink g_clockwerkHeadLinks[3] = {
     { 0, 0x47A, offsetof(ClockwerkHead, thirdHitAnimation) }
 };
 // size: s32, word load/store only
-s32 g_clockwerkHeadStateRequest = 0;
+s32 g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_IDLE;
 
 s32 g_clockwerkHeadEndingStarted = 0;
 
@@ -329,13 +329,6 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
 }
 
-// The first three floats of a ramp profile (RampProfile), copied whole as 12 bytes.
-struct RampProfile3 {
-    f32 maxSpeed;
-    f32 endSpeed;
-    f32 rampTime;
-};
-
 // The product outer inner of two rotations into product: inner's rows each rotated by outer's,
 // each result row kept in a vector local and stored to product's row.
 static inline void RotationProductInto(Mat3* product, const Mat3& outer, const Mat3& inner)
@@ -456,7 +449,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
         ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
         ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
-        RampProfile3 steerRamp = *(RampProfile3*)&g_jetpackSteerRamp;
+        RampProfileHead steerRamp = *(RampProfileHead*)&g_jetpackSteerRamp;
         if (self->mode == JETPACK_MODE_FLY) {
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
@@ -712,7 +705,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         break;
     }
     case 1:
-        clip = self->mode1Anim;
+        clip = self->unusedModeAnim;
         break;
     case JETPACK_MODE_CHARM_HIT:
         clip = self->charmHitAnim;
@@ -726,7 +719,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     }
     self->mode = mode;
     self->modeStartTime = g_gameClock.time;
-    ReplaceAnimationPlayer(clip, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(clip, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
 // Puts the jetpack at its anchor point, moving with it (both in the anchor frame's ancestor).
@@ -865,9 +858,9 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     }
 }
 
-// Whether nothing covers the power meter: unless the Binocucom screen is in state 3 (a framed
-// caption), or it is and neither portrait arc shows a speaker.
-#define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreen.state != 3 || (g_leftArcElement.current == 0 && g_rightArcElement.current == 0))
+// Whether nothing covers the power meter: the Binocucom screen shows no framed caption, or
+// it does and neither portrait arc shows a speaker.
+#define IS_GAUGE_BAR_UNCOVERED() (g_binocucomScreen.state != BINOCUCOM_STATE_FRAMED_CAPTION || (g_leftArcElement.current == 0 && g_rightArcElement.current == 0))
 
 // Shows his power meter while he flies or hovers and nothing (menus, a fade) covers the screen,
 // otherwise hides it (each frame, before drawing).
@@ -932,7 +925,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             SetWorldActiveFollower(self->world, NULL);
         }
     }
-    ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->modePlayer, 0.0f, 1.0f);
     self->mode = mode;
     self->modeTime = g_gameClock.time;
 }
@@ -944,7 +937,7 @@ void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled)
     if (enabled != 0) {
         animation = self->lookBlend;
     }
-    ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->lookPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->lookPlayer, 0.0f, 1.0f);
 }
 
 // Sets his hit animation (the level's script): the object with that id in his group, or none for
@@ -961,7 +954,7 @@ void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 id)
 // Plays his hit animation on himself (hitPlayer).
 void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 {
-    ReplaceAnimationPlayer(self->hitAnimation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(self->hitAnimation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->hitPlayer, 0.0f, 1.0f);
 }
 
 // Hits it takes to beat Clockwerk's head: its power meter's 4 segments of 4 cells.
@@ -1061,7 +1054,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
                 animation = self->hitAnimation;
             }
         }
-        ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
+        ReplaceAnimationPlayer((Animation*)animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->hitPlayer, 0.0f, 1.0f);
         event->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }

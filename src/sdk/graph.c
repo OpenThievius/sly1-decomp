@@ -36,7 +36,7 @@ s32 WriteGsInterruptMask(u64 mask);
 u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { VIF_CODE_STCYCL | (4 << 8) | 4, VIF_CODE_STMASK, 0, VIF_CODE_STMOD };
 u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16))) = { VIF_CODE_MSKPATH3, VIF_CODE_BASE, VIF_CODE_OFFSET, VIF_CODE_ITOP };
 char g_graphLibraryVersion[16] = "PsIIlibgraph2400";
-VideoModeSettings g_videoModeSettings = { 1, 2, 1, 3, 0, 0 };
+VideoModeSettings g_videoModeSettings = { 1, GS_VIDEO_MODE_NTSC, 1, 3, 0, 0 };
 
 /* The GS's privileged registers are 64 bits wide. */
 #define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))

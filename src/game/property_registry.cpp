@@ -1910,7 +1910,7 @@ extern const PropertyEntry g_carmelitaPerchZoneProperties[167] = {
     PROP(0x1B4, 274), PROP(0x1B5, 277), PROP(0x1B6, 278), PROP(0x3A2, 894),
     PROP(0x3A3, 895), PROP(0x3A4, 896), PROP(0x3A5, 897),
 };
-extern const PropertyEntry g_unnamedClass2BProperties[149] = {
+extern const PropertyEntry g_bossBodyProperties[149] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4734,7 +4734,7 @@ extern const PropertyEntry g_blendAnimationProperties[33] = {
     PROP(0x129, 184), PROP(0x12A, 185), PROP(0x12B, 186), PROP(0x12C, 187),
     PROP(0x12D, 188),
 };
-extern const PropertyEntry g_unnamedClass85Properties[21] = {
+extern const PropertyEntry g_emptyObjectProperties[21] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4883,7 +4883,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hackingAvatarProperties }, { 149, g_effectOwnerProperties }, { 160, g_liquidVolumeProperties },
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_alarmBoxProperties }, { 186, g_dartShooterProperties },
     { 184, g_roboFalconProperties }, { 183, g_contactBreakableProperties }, { 184, g_landMineProperties }, { 153, g_debrisProperties },
-    { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_carmelitaPerchZoneProperties }, { 149, g_unnamedClass2BProperties },
+    { 165, g_switchProperties }, { 163, g_triggerVolumeProperties }, { 167, g_carmelitaPerchZoneProperties }, { 149, g_bossBodyProperties },
     { 152, g_collectibleProperties }, { 152, g_persistentCollectibleProperties }, { 155, g_clueBottleProperties }, { 158, g_alarmProperties },
     { 163, g_securityDeviceProperties }, { 167, g_laserProperties }, { 167, g_searchlightProperties }, { 179, g_floorSensorProperties },
     { 153, g_teleportVolumeProperties }, { 149, g_drawForwardingColliderProperties }, { 156, g_contactHazardProperties }, { 156, g_hazardZoneProperties },
@@ -4906,7 +4906,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_zoneShapeProperties },
     { 26, g_ratHoleProperties }, { 34, g_levelExitProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, g_leapTargetPointProperties }, { 25, g_spirePointProperties }, { 23, g_binocucomLabelProperties }, { 33, g_animationProperties },
-    { 33, g_blendAnimationProperties }, { 21, g_unnamedClass85Properties }, { 21, g_visibilityAreaTreeProperties }, { 22, g_activationGroupProperties },
+    { 33, g_blendAnimationProperties }, { 21, g_emptyObjectProperties }, { 21, g_visibilityAreaTreeProperties }, { 22, g_activationGroupProperties },
     { 23, g_stateGraphProperties }, { 23, g_guardSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
     { 27, g_mzRubyTimelineProperties }, { 29, g_screenFlashProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },

@@ -27,6 +27,17 @@ struct BatchVertex {
 // InitVertexBatch copies them in: sixteen bytes, moved as bytes.
 struct FogTermBytes { u8 b[16]; };
 
+// The lighting mode of a draw's header (PartHeaderBatch::mode, VertexBatch::lightingMode, TOP+9.y),
+// which DrawModelPart picks from the part and its light cache and g_litBatchProgram starts by.
+enum LightingMode {
+    LIGHTING_MODE_UNLIT = -1,               // no lights
+    LIGHTING_MODE_CACHED = 0,               // the strip's cached lit colors, and no dynamic light reaches it
+    LIGHTING_MODE_CACHED_AND_DYNAMIC = 1,   // the cached colors, with the dynamic lights added over them
+    LIGHTING_MODE_COLLECTED = 2,            // the lights collected afresh, with no cache to keep
+    LIGHTING_MODE_RECOLLECTED = 3,          // the cache is stale: the lights collected again and the static ones' colors captured into it
+    LIGHTING_MODE_GROUPED = 4,              // the lights collected for the sphere, applied to four normals at a time (a skinned part, a portrait arc's speaker, a vertex batch)
+};
+
 struct VertexBatch {
     Mat4A transform;        // the transform SetVertexBatchTransform builds
     Mat4A rigidInverse;     // its rigid inverse
@@ -36,7 +47,7 @@ struct VertexBatch {
                             // position's w (as ModelPart::fogTerms[0])
     };
     f32 alphaScale;         // what the VU programs multiply each vertex's alpha by (TOP+9.x); 1.0 at set-up
-    s32 lightingMode;       // the header's lighting mode (PartHeaderBatch::mode): -1 unlit, 4 lights
+    s32 lightingMode;       // the header's LightingMode: UNLIT, or GROUPED with lights
                             // collected for the sphere (SelectVertexBatchLights)
     s32 cullBackfaces;      // TOP+9.z: 1 drops the triangles facing away (B_CullBackface);
                             // InitVertexBatch sets it, DrawTrailRibbon clears it

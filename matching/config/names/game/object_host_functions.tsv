@@ -167,19 +167,19 @@ func_00107948	SetScriptRoboFalconPath	builtin: a path curve object and a duratio
 func_00107A10	ResetScriptEntryQueue	builtin wrapper: no arguments, calls ResetEntryQueue
 func_00107AB0	BindScriptEntryQueueToObject	builtin wrapper: one value (kind 0x2000, an object) to BindEntryQueueToObject
 func_00107B60	UnbindScriptEntryQueue	builtin wrapper: no arguments, calls UnbindEntryQueue
-func_00107C00	AddScriptQueueEntryKind0	builtin: one argument forwarded to AddQueueFindObjectEntry, empty result
-func_00107CB0	AddScriptQueueEntryKind1	builtin: one argument forwarded to AddQueuePlacePlayerEntry, empty result
-func_00107D60	AddScriptQueueEntryKind10	builtin: one argument forwarded to AddQueueLookAtNodeEntry, empty result
-func_00107E10	AddScriptQueueEntryKind2	builtin: one argument forwarded to AddQueueScriptEventEntry, empty result
-func_00107EC0	AddScriptQueueEntryKind3	builtin: one argument forwarded to AddQueueForceCameraZoneEntry, empty result
-func_00107F70	AddScriptQueueEntryKind4	builtin: two arguments forwarded to AddQueueWaitEntry, empty result
-func_00108038	AddScriptQueueEntryKind5	builtin: four arguments forwarded to AddQueueJumpEntry, empty result
-func_00108128	AddScriptQueueEntryKind6	builtin: three arguments forwarded to AddQueueWalkToNodeEntry, empty result
-func_00108208	AddScriptQueueEntryKind7	builtin: three arguments forwarded to AddQueueFollowAimCurveEntry, empty result
-func_001082E8	AddScriptQueueEntryKind8	builtin: three arguments forwarded to AddQueueMoveEntry, empty result
-func_001083C8	AddScriptQueueEntryKind9	builtin: two arguments forwarded to AddQueuePlayAnimationEntry, empty result
-func_00108498	AddScriptQueueEntryKind11	builtin: one argument forwarded to AddQueueClockScaleEntry, empty result
-func_00108548	AddScriptQueueEntryKind12	builtin: no arguments, calls AddQueueWaitLeapEndEntry on the object, empty result
+func_00107C00	AddScriptQueueFindObjectEntry	builtin: one argument forwarded to AddQueueFindObjectEntry, empty result
+func_00107CB0	AddScriptQueuePlacePlayerEntry	builtin: one argument forwarded to AddQueuePlacePlayerEntry, empty result
+func_00107D60	AddScriptQueueLookAtNodeEntry	builtin: one argument forwarded to AddQueueLookAtNodeEntry, empty result
+func_00107E10	AddScriptQueueScriptEventEntry	builtin: one argument forwarded to AddQueueScriptEventEntry, empty result
+func_00107EC0	AddScriptQueueForceCameraZoneEntry	builtin: one argument forwarded to AddQueueForceCameraZoneEntry, empty result
+func_00107F70	AddScriptQueueWaitEntry	builtin: two arguments forwarded to AddQueueWaitEntry, empty result
+func_00108038	AddScriptQueueJumpEntry	builtin: four arguments forwarded to AddQueueJumpEntry, empty result
+func_00108128	AddScriptQueueWalkToNodeEntry	builtin: three arguments forwarded to AddQueueWalkToNodeEntry, empty result
+func_00108208	AddScriptQueueFollowAimCurveEntry	builtin: three arguments forwarded to AddQueueFollowAimCurveEntry, empty result
+func_001082E8	AddScriptQueueMoveEntry	builtin: three arguments forwarded to AddQueueMoveEntry, empty result
+func_001083C8	AddScriptQueuePlayAnimationEntry	builtin: two arguments forwarded to AddQueuePlayAnimationEntry, empty result
+func_00108498	AddScriptQueueClockScaleEntry	builtin: one argument forwarded to AddQueueClockScaleEntry, empty result
+func_00108548	AddScriptQueueWaitLeapEndEntry	builtin: no arguments, calls AddQueueWaitLeapEndEntry on the object, empty result
 func_001085E8	StartScriptScreenFlash	builtin wrapper: no arguments, calls StartScreenFlash
 func_00108688	PlayScriptClockwerkBossHitAnimation	builtin: no arguments, calls PlayClockwerkBossHitAnimation on the object, empty result
 func_00108728	SetScriptClockwerkBossHitAnimation	builtin: one argument forwarded to SetClockwerkBossHitAnimation, empty result

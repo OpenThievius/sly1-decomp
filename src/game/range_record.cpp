@@ -63,10 +63,6 @@ struct RangeUniforms {
 #define RANGE_RECORD_EPSILON 0.0001f
 // The owners a strip's MeshRangeCache holds in one frame.
 #define RANGE_SLOT_MAX_OWNERS 4
-// ModelPart::flags: the kinds of range record link (AnimRecord::kind) that reach the part: kind 2
-// (blended) and kind 3 (brightened), anim_record.cpp's ANIM_RECORD_BLENDED and _BRIGHTENED.
-#define MODEL_PART_RANGE_BLENDED 0x1
-#define MODEL_PART_RANGE_BRIGHTENED 0x2
 // The range record packet: the uniforms (six quadwords of 32-bit words) at VU1 address 0x16 and
 // the linked mesh's data at 0x1C, then the range microprogram.
 #define RANGE_VU_UNIFORMS 0x16
@@ -290,7 +286,7 @@ s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags)
     s32 matches = 0;
     if (self->link != NULL) {
         if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-            if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == 2) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == 3)) {
+            if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == ANIM_RECORD_BLENDED) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == ANIM_RECORD_BRIGHTENED)) {
                 matches = 1;
             }
         }

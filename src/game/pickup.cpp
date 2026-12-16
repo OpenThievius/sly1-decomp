@@ -58,17 +58,15 @@
 #include "functions/switched_collider.h"
 #include "math_constants.h"
 
-// The level code (episode << 8 | level) of A Deadly Dance, where collected pickups come back.
-#define PICKUP_LEVEL_A_DEADLY_DANCE 0x308
-
 // Most lives Sly can have.
 #define PICKUP_MAX_LIVES 99
 // Most nitros the player's race vehicle holds (PathFollower::nitros).
 #define PICKUP_MAX_NITROS 99
 
-// The frame of a pickup's message handler (HandleCoinPickupNotification, HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the
-// message it sends the world's object (World::keyedObjects[30], its receiveMessage method: kind 1
-// and itself), and the code GetStateWalkerCurrentKey gives it at 0x50.
+// The frame of a pickup's message handler (HandleCoinPickupNotification,
+// HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the message it sends the
+// world's pickup listener (World::keyedObjects[WORLD_KEYED_PICKUP_LISTENER], its receiveMessage
+// method: kind 1 and itself), and the code GetStateWalkerCurrentKey gives it at 0x50.
 struct NotifyFrame {
     SlotMessage note;
     s32 code;
@@ -88,11 +86,11 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/world_update.h"
 
 ObjectLink g_pickupLinks[5] = {
-    { 0, 0x25F, 0x2E4 },
-    { 2, 0x25B, 0x324 },
-    { 2, 0x25C, 0x328 },
-    { 2, 0x25E, 0x380 },
-    { 2, 0x25D, 0x384 },
+    { 0, 0x25F, offsetof(Pickup, stateGraph) },
+    { OBJECT_LINK_UNREAD, 0x25B, offsetof(Pickup, glintAnchorAway) },
+    { OBJECT_LINK_UNREAD, 0x25C, offsetof(Pickup, glintAnchorToward) },
+    { OBJECT_LINK_UNREAD, 0x25E, offsetof(Pickup, collectListener) },
+    { OBJECT_LINK_UNREAD, 0x25D, offsetof(Pickup, countListener) },
 };
 f32 g_pickupDragRate = -5.0f;
 f32 g_pickupAimZScale = 0.25f;
@@ -177,12 +175,12 @@ void SetConveyorBeltSpeed(ConveyorBelt* self, f32 speed)
     }
 }
 
-// Finds the first scroll animator (texture animator type 6) and sets its U and V scroll speeds to
+// Finds the first scroll animator (ANIMATOR_SCROLL) and sets its U and V scroll speeds to
 // the belt's speed times its two factors, negated, so the texture moves with the belt.
 void ApplyConveyorBeltScroll(ConveyorBelt* self)
 {
     for (s32 i = 0; i < self->elemCount; i++) {
-        if (self->elems[i]->type == 6) {
+        if (self->elems[i]->type == ANIMATOR_SCROLL) {
             ScrollAnimator* element = (ScrollAnimator*)self->elems[i];
             element->velU = -(self->speed * self->factorX);
             element->velV = -(self->speed * self->factorY);
@@ -241,7 +239,7 @@ void StartPickup(Pickup* self)
         aimSpot->desc->removeFromParent(aimSpot);
     }
     GameProgress* progress = g_saveData;
-    if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) != PICKUP_LEVEL_A_DEADLY_DANCE) {
+    if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) != LEVEL_KEY_DEADLY_DANCE) {
         if (TestFlagTableBit(&g_flagTable, self->collectedFlagIndex)) {
             self->initialState = PICKUP_STATE_GONE;
         }
@@ -625,13 +623,13 @@ void UpdatePickup(Pickup* self, f32 dt)
         self->belowCameraPlane = below;
     }
     // While pulled, the count accumulates at countRate and goes to the listener in whole units
-    // (message 0x81)
+    // (PICKUP_MESSAGE_COUNTED)
     if (self->state == PICKUP_STATE_PULLED && self->countListener != NULL) {
         self->countAccum = self->countAccum + dt * self->countRate;
         if (1.0f <= self->countAccum) {
             PickupListenerMessage msg;
             msg.units = (s32)self->countAccum;
-            msg.state = 0x81;
+            msg.state = PICKUP_MESSAGE_COUNTED;
             msg.sender = self;
             self->countListener->vtbl[31](self->countListener, &msg);
             self->countAccum = self->countAccum - (f32)(s32)self->countAccum;
@@ -891,8 +889,8 @@ void FinishCoinVanish(CoinPickup* self)
 }
 
 // The vanishing pickups' notification handler: passes the notification on, and when the state
-// walker reports reaching the vanish key, tells the world's pickup listener (keyedObjects[30]) and
-// queues Finish, which ends the vanish.
+// walker reports reaching the vanish key, tells the world's pickup listener
+// (WORLD_KEYED_PICKUP_LISTENER) and queues Finish, which ends the vanish.
 template <class PickupClass, void (*Finish)(PickupClass*)>
 static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind, void* target)
 {
@@ -902,7 +900,7 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
     if (target != self->stateWalker) return;
     GetStateWalkerCurrentKey((StateWalker*)target, &frame.code);
     if (frame.code != PICKUP_KEY_VANISHING) return;
-    BaseObject* pickupListener = self->world->keyedObjects[30];
+    BaseObject* pickupListener = self->world->keyedObjects[WORLD_KEYED_PICKUP_LISTENER];
     if (pickupListener != NULL) {
         frame.note.kind = 1;
         frame.note.owner = self;
@@ -918,13 +916,14 @@ void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target)
 }
 
 // Updates a coin; a dropped one at rest counts its life down by the frame time (not while the
-// Binocucom screen is in state 2, a conversation in its view) and starts vanishing when it runs out.
+// Binocucom screen shows a conversation, BINOCUCOM_STATE_CONVERSATION) and starts vanishing when
+// it runs out.
 void UpdateCoinPickup(CoinPickup* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
-    if (g_binocucomScreen.state != 2) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
         self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
@@ -1298,7 +1297,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
 void RemoveLuckyCharmPickups(World* world)
 {
     GameProgress* save = g_saveData;
-    if (LEVEL_KEY(save->episodeIndex, save->levelIndex) == PICKUP_LEVEL_A_DEADLY_DANCE) return;
+    if (LEVEL_KEY(save->episodeIndex, save->levelIndex) == LEVEL_KEY_DEADLY_DANCE) return;
     if (save->luckyCharms < GetMaxLuckyCharms()) {
         if (g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING) return;
     }
@@ -1340,13 +1339,14 @@ void HandleExtraLifePickupNotification(ExtraLifePickup* self, s32 kind, void* ta
 }
 
 // Updates an extra life; a dropped one at rest counts its life down by the frame time (not while
-// the Binocucom screen is in state 2, a conversation in its view) and starts vanishing when it runs out.
+// the Binocucom screen shows a conversation, BINOCUCOM_STATE_CONVERSATION) and starts vanishing
+// when it runs out.
 void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
-    if (g_binocucomScreen.state != 2) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
         self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {

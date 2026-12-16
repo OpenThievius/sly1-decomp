@@ -18,7 +18,7 @@ struct ScaledTransform;
 struct Vec4;
 struct World;
 
-void BuildAlphaStatePacket(s32 index, void* outPacket);
+void BuildAlphaStatePacket(s32 subtracted, void* outPacket);
 void InitAlphaStatePackets(void);
 ParticleChunk* AcquireParticleChunk(ParticleSystem* owner);
 void DetachParticleChunk(ParticleChunk* record);
@@ -37,7 +37,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt);
 void QueueParticleSystemDraw(ParticleSystem* owner, Camera* camera, ScaledTransform* src);
 void WriteParticlePacket(DeferredRequest* request);
 void RebuildParticleTexturesInAreas(s32 mask);
-extern s32 g_alphaStatePacket1;
-extern s32 g_alphaStatePacket2;
+extern s32 g_blendStatePacket;
+extern s32 g_additiveStatePacket;
 
 #endif

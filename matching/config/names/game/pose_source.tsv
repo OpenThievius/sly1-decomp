@@ -10,7 +10,7 @@ func_0011EE70	FindCurveSegment	binary-searches the key times (a float at the sta
 func_0011EF40	EvaluateNoPositionCurve	empty; slot 10 of g_aimPoseSourceBases, the position-curve slot whose times slot (12) is GetNoPositionCurveTimes
 func_0011EF48	GetNoPositionCurveTimes	slot 2 of the empty position curve: sets the count to 0 and the times pointer to 0
 func_0011EF60	EvaluateNoRotationCurve	empty; slot 14 of g_aimPoseSourceBases, before GetNoRotationCurve, the rotation-curve slots whose times slot (17) is GetNoRotationCurveTimes
-func_0011EF68	GetNoRotationCurve	empty; slot 15 of g_aimPoseSourceBases and slot 1 of g_rotationCurveKind2Methods, where the keyed rotation curves have GetAxisRotationCurve and GetKeyedRotationCurve
+func_0011EF68	GetNoRotationCurve	empty; slot 15 of g_aimPoseSourceBases and slot 1 of g_blendedRotationCurveMethods, where the keyed rotation curves have GetAxisRotationCurve and GetKeyedRotationCurve
 func_0011EF70	GetNoRotationCurveTimes	sets the count to 0 and the times pointer to 0 for the empty rotation curve
 func_0011EF88	EvaluateNoScaleCurve	empty; slot 18 of g_aimPoseSourceBases, the scale-curve slot whose times slot (20) is GetNoScaleCurveTimes
 func_0011EF90	GetNoScaleCurveTimes	sets the count to 0 and the times pointer to 0 for the empty scale curve
@@ -32,33 +32,33 @@ func_0011F9F8	EvaluateVectorKeyCurve	finds the segment among 0x40-byte vector ke
 func_0011FA88	ReadVectorKeys	reads a count and, per key, a time (scaled by 1/60) and three vectors into 0x40-byte keys
 func_0011FB98	GetVectorKeyTimes	gives the count and, if asked, a new array of the keys' times (stride 0x40)
 func_0011FC20	EvaluateAxisPositionCurve	evaluates the three axis curves around the base vector with EvaluateAxisCurves, then tells the owner's slot 44
-func_0011FC90	ReadAxisPositionCurve	original assembly; slot 1 of g_positionCurveKind0Methods between EvaluateAxisPositionCurve and GetAxisPositionCurveTimes, the read slot of the other curve tables
+func_0011FC90	ReadAxisPositionCurve	original assembly; slot 1 of g_axisPositionCurveMethods between EvaluateAxisPositionCurve and GetAxisPositionCurveTimes, the read slot of the other curve tables
 func_0011FDB8	GetAxisPositionCurveTimes	passes the axis curves to GatherAxisCurveTimes
 func_0011FDD8	EvaluateVectorKeyPositionCurve	evaluates the key list with EvaluateVectorKeyCurve, then tells the owner's slot 44
-func_0011FE40	ReadVectorKeyPositionCurve	original assembly; slot 1 of g_positionCurveKind1Methods between EvaluateVectorKeyPositionCurve and GetVectorKeyPositionCurveTimes, the read slot of the other curve tables
+func_0011FE40	ReadVectorKeyPositionCurve	original assembly; slot 1 of g_vectorKeyPositionCurveMethods between EvaluateVectorKeyPositionCurve and GetVectorKeyPositionCurveTimes, the read slot of the other curve tables
 func_0011FED8	GetVectorKeyPositionCurveTimes	passes the key count and keys to GetVectorKeyTimes
 func_0011FF08	EvaluateAxisRotationCurve	evaluates the three axis curves with EvaluateAxisCurves into temporaries, converts them with BuildEulerRotationMatrix and ConvertEulerRatesToSpin, then tells the owner's slot 45
 func_0011FFA8	GetAxisRotationCurve	returns EvaluateAxisCurves of the axis curves and base vector with four given words
 func_0011FFD8	ReadAxisRotationCurve	reads the axis curves, evaluates the curve at its first and last key times and sets closed to 1 when the two results differ by less than 0.01 (or there are no keys)
-func_00120110	GetAxisRotationCurveKeyTimes	rotation curve kind 0 (table g_rotationCurveKind0Methods) slot 3: forwards its three per-axis scalar curves to GatherAxisCurveTimes, which gathers their key times into the count and array out-parameters
-func_00120130	EvaluateKeyedRotationCurve	rotation curve kind 1 (table g_rotationCurveKind1Methods) slot 0: evaluates its keys with EvaluateVectorKeyCurve into a local buffer, converts the result into the output and state records, then calls the parent's slot 29 on them
-func_001201D0	GetKeyedRotationCurve	slot 1 of the keyed rotation curve table g_rotationCurveKind1Methods: returns EvaluateVectorKeyCurve of its count and keys, as GetAxisRotationCurve does for the axis kind
+func_00120110	GetAxisRotationCurveKeyTimes	rotation curve kind 0 (table g_axisRotationCurveMethods) slot 3: forwards its three per-axis scalar curves to GatherAxisCurveTimes, which gathers their key times into the count and array out-parameters
+func_00120130	EvaluateKeyedRotationCurve	rotation curve kind 1 (table g_keyedRotationCurveMethods) slot 0: evaluates its keys with EvaluateVectorKeyCurve into a local buffer, converts the result into the output and state records, then calls the parent's slot 29 on them
+func_001201D0	GetKeyedRotationCurve	slot 1 of the keyed rotation curve table g_keyedRotationCurveMethods: returns EvaluateVectorKeyCurve of its count and keys, as GetAxisRotationCurve does for the axis kind
 func_001201F0	ReadKeyedRotationCurve	rotation curve kind 1 slot 2: reads the keys from the stream with ReadVectorKeys, then sets closed to 1 when there are fewer than 2 keys or the first and last orientations differ by under 0.01
 func_001202C0	GetKeyedRotationCurveKeyTimes	rotation curve kind 1 slot 3: passes its count and keys to GetVectorKeyTimes to fill the key-time count and array
-func_001202F0	EvaluateAxisScaleCurve	scale curve kind 0 (table g_scaleCurveKind0Methods) slot 0: evaluates the three per-axis scalar curves with EvaluateAxisCurves and writes the three results into a cleared 0x30-byte output
+func_001202F0	EvaluateAxisScaleCurve	scale curve kind 0 (table g_axisScaleCurveMethods) slot 0: evaluates the three per-axis scalar curves with EvaluateAxisCurves and writes the three results into a cleared 0x30-byte output
 func_00120360	ReadAxisScaleCurve	scale curve kind 0 slot 1: reads the base vector and the three per-axis scalar curves from the stream with ReadAxisCurves
 func_00120388	GetAxisScaleCurveKeyTimes	scale curve kind 0 slot 2: forwards its axis scalar curves to GatherAxisCurveTimes to gather their key times
-func_001203A8	EvaluateKeyedScaleCurve	scale curve kind 1 (table g_scaleCurveKind1Methods) slot 0: evaluates its keys with EvaluateVectorKeyCurve and writes the three results into a cleared 0x30-byte output
+func_001203A8	EvaluateKeyedScaleCurve	scale curve kind 1 (table g_keyedScaleCurveMethods) slot 0: evaluates its keys with EvaluateVectorKeyCurve and writes the three results into a cleared 0x30-byte output
 func_00120418	ReadKeyedScaleCurve	scale curve kind 1 slot 1: reads count and keys from the stream with ReadVectorKeys
 func_00120440	GetKeyedScaleCurveKeyTimes	scale curve kind 1 slot 2: passes its count and keys to GetVectorKeyTimes to fill the key-time count and array
-func_00120470	EvaluateBlendedPositionCurve	original assembly; slot 0 of the position curve kind 2 table g_positionCurveKind2Methods: evaluates each target's position curve at its scaled time (FindCyclicRangeIndex for a cyclic range) and sums the results by their weights, as EvaluateValueBlendCurve does for values
-func_00120700	EvaluateBlendedRotationCurve	original assembly; slot 0 of the rotation curve kind 2 table g_rotationCurveKind2Methods: evaluates each target's rotation at its scaled time and mixes them by their weights through BuildEulerRotationMatrix, MultiplyTransposedByMatrix3x3, MatrixToAxisAngle and BuildAxisAngleMatrix
-func_00120AA8	EvaluateAngleBlendCurve	scalar curve kind 3 (table g_scalarCurveKind3Methods) slot 0: evaluates each target curve at its scaled time, mixes the values by their weights as angles (WrapAngle wraps) and sums the slopes
-func_00120D58	EvaluateValueBlendCurve	scalar curve kind 4 (table g_scalarCurveKind4Methods) slot 0: evaluates each target curve at its scaled time and returns the weight-summed value and slope, using the owner's value at index for missing targets
-func_00120FB0	CreatePositionCurve	allocates 0x30, 0x14 or 0x18 bytes for kind 0, 1 or 2, sets the table g_positionCurveKind0Methods, g_positionCurveKind1Methods or g_positionCurveKind2Methods and stores the kind
-func_00121050	CreateRotationCurve	allocates 0x30, 0x14 or 0x1C bytes for kind 0, 1 or 2, sets the table g_rotationCurveKind0Methods, g_rotationCurveKind1Methods or g_rotationCurveKind2Methods and stores the kind
-func_001210F0	CreateScaleCurve	allocates 0x30 or 0x10 bytes for kind 0 or 1, sets the table g_scaleCurveKind0Methods or g_scaleCurveKind1Methods and stores the kind
-func_00121160	CreateScalarCurve	allocates 0x10, 0x14 or 0x18 bytes for kinds 0..4, sets the tables g_scalarCurveKind0Methods ... g_scalarCurveKind4Methods and stores the kind; the curves give one float over time and serve as a position, rotation or scale curve's axis (ReadAxisCurves), a track's chain twist and its morph weights (LoadAnimation), and as the blends of those (kinds 3 and 4, BuildCombinedBlendAnimation)
+func_00120470	EvaluateBlendedPositionCurve	original assembly; slot 0 of the position curve kind 2 table g_blendedPositionCurveMethods: evaluates each target's position curve at its scaled time (FindCyclicRangeIndex for a cyclic range) and sums the results by their weights, as EvaluateValueBlendCurve does for values
+func_00120700	EvaluateBlendedRotationCurve	original assembly; slot 0 of the rotation curve kind 2 table g_blendedRotationCurveMethods: evaluates each target's rotation at its scaled time and mixes them by their weights through BuildEulerRotationMatrix, MultiplyTransposedByMatrix3x3, MatrixToAxisAngle and BuildAxisAngleMatrix
+func_00120AA8	EvaluateAngleBlendCurve	scalar curve kind 3 (table g_angleBlendScalarCurveMethods) slot 0: evaluates each target curve at its scaled time, mixes the values by their weights as angles (WrapAngle wraps) and sums the slopes
+func_00120D58	EvaluateValueBlendCurve	scalar curve kind 4 (table g_valueBlendScalarCurveMethods) slot 0: evaluates each target curve at its scaled time and returns the weight-summed value and slope, using the owner's value at index for missing targets
+func_00120FB0	CreatePositionCurve	allocates 0x30, 0x14 or 0x18 bytes for kind 0, 1 or 2, sets the table g_axisPositionCurveMethods, g_vectorKeyPositionCurveMethods or g_blendedPositionCurveMethods and stores the kind
+func_00121050	CreateRotationCurve	allocates 0x30, 0x14 or 0x1C bytes for kind 0, 1 or 2, sets the table g_axisRotationCurveMethods, g_keyedRotationCurveMethods or g_blendedRotationCurveMethods and stores the kind
+func_001210F0	CreateScaleCurve	allocates 0x30 or 0x10 bytes for kind 0 or 1, sets the table g_axisScaleCurveMethods or g_keyedScaleCurveMethods and stores the kind
+func_00121160	CreateScalarCurve	allocates 0x10, 0x14 or 0x18 bytes for kinds 0..4, sets the tables g_hermiteScalarCurveMethods ... g_valueBlendScalarCurveMethods and stores the kind; the curves give one float over time and serve as a position, rotation or scale curve's axis (ReadAxisCurves), a track's chain twist and its morph weights (LoadAnimation), and as the blends of those (kinds 3 and 4, BuildCombinedBlendAnimation)
 func_00121228	CreatePoseSource	takes a record from the world's pool at +0x1B20, stores the given table at +0 and calls its slot 0 with the owner
 func_00121280	ClonePoseSource	creates a record with the table g_ownerPoseSourceMethods for the new owner and copies the given record into it through slot 1
 func_001212D8	CopyPoseSource	slot 1: copies the source record's bytes (the pool's record size) over itself, then restores its own link and owner

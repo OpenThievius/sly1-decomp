@@ -213,10 +213,10 @@ void UploadProjectionConstants(void)
         VifWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifBaseOffset(writer, 0, 0);
-        CopyWordsToWriter(writer, 8, 1, (u32*)g_projectionScale, 0);
-        CopyWordsToWriter(writer, 8, 1, (u32*)g_projectionOffset, 1);
-        CopyWordsToWriter(writer, 0xC, 1, (u32*)g_projectionExtraConstants, 0xC);
-        CopyWordsToWriter(writer, 4, 1, (u32*)&g_currentWorld->lightingParamB, 3);
+        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionScale, 0);
+        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionOffset, 1);
+        CopyWordsToWriter(writer, VIF_UNPACK_V4_32, 1, (u32*)g_projectionExtraConstants, 0xC);
+        CopyWordsToWriter(writer, VIF_UNPACK_V2_32, 1, (u32*)&g_currentWorld->lightingParamB, 3);
         CloseDmaTag(writer);
     }
 }

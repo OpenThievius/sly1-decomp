@@ -1,7 +1,7 @@
 symbol	name	evidence
 func_00162890	ReadPlacedObjectModel	LoadPlacedObject's reader of the object's model from the level stream: counts, matrices, animation records, mesh strips queued for upload (g_meshQueueCount) and their packets (CopyAttachmentPart, BuildPartVifPackets)
-func_00163938	WriteStripMeshMscal	writes the VIF MSCAL of the strip mesh's microprogram (0x18C0 or 0x18F8 by mode); BuildStripMeshPacket and BuildLitStripMeshPacket call it
-func_00163990	WriteOutlineMscal	writes the VIF MSCAL of an outline's prologue (g_outlineMode0Program 0xFA0 or g_outlineMode1Program 0xFD8 by mode); BuildOutlinePacket calls it before the edge program
+func_00163938	WriteStripMeshMscal	writes the VIF MSCAL of the strip mesh's microprogram (0x18C0 or 0x18F8 by the strip's batch index in its part); BuildStripMeshPacket and BuildLitStripMeshPacket call it
+func_00163990	WriteOutlineMscal	writes the VIF MSCAL of an outline's prologue (g_outlineTransformProgram 0xFA0 or g_outlineHeaderCopyProgram 0xFD8 by the outline's batch index in its part); BuildOutlinePacket calls it before the edge program
 func_001639E8	BuildOutlinePacket	builds a part's outline packet (the part's second list of meshes, after the strips; DISC.md's line meshes): a state packet (GIF tag and ALPHA_1; the RGBAQ it writes with g_defaultOutlineColor is not copied, DrawModelPart uploads the color at TOP+0x1A) and GIF tags of antialiased blended GS lines (prim 0xC1) and depth-only lines, the vertices, the edge records (four indices each, V4-8), the bone weights and, per morph weight, the vertex deltas, then MSCALs of the prologue, g_outlineEdgeProgram and g_outlineEndProgram
 func_00163ED8	BuildStripMeshPacket	writes positions with the per-record flag, optional texture coordinates, weights, morph differences, tinted colors and queues each strip (QueueMeshStrip)
 func_00164868	BuildLitStripMeshPacket	the strip-mesh builder that also carries per-vertex normals and their morph differences

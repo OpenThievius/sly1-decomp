@@ -2,6 +2,7 @@
 #include "common.h"
 #include "vu0.h"
 #include "collider.h"
+#include "switched_collider.h"
 #include "trigger_volume.h"
 #include "fpu.h"
 #include "globals.h"
@@ -32,9 +33,6 @@ enum SpanKind {
 // MeshFace::flags marks TestTreeSegmentHit sets for the length of a test.
 #define SPAN_OBJECT_REACHED 0x100      // the face is among those the query reached
 #define SPAN_OBJECT_EDGES_TESTED 0x200 // its edges' capsules have been tested
-
-// FindNearestSpanObject's flags.
-#define NEAREST_SPAN_LEAVING 1 // a segment that starts inside a collider counts where it leaves
 
 #include "functions/sort.h"
 #include "functions/global_tables.h"

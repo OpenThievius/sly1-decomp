@@ -48,6 +48,13 @@ enum LightShape {
     LIGHT_SHAPE_FIRST = 2,          // the first angle and level (the color's value) are non-zero
 };
 
+// A light group's flags; CollectLightsForSphere leaves out a group with one its skipMask lacks.
+enum LightGroupFlag {
+    LIGHT_GROUP_STATIC = 1,         // the lights are not dynamic
+    LIGHT_GROUP_KEYED = 2,          // the lights' second sort key is set
+    LIGHT_GROUP_FROZEN = 4,         // the lights have PLACED_FLAG_FROZEN
+};
+
 struct Light : PlacedObject {
     s32 mode;               // LightKind; 0 at setup
     s32 shape;              // LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)

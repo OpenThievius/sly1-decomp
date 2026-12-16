@@ -47,6 +47,13 @@ enum SecurityDeviceState {
     SECURITY_DEVICE_STATE_OFF = 8,
 };
 
+// SecurityDevice::alarmMode, set by the setAlarmMode method: which run of states the device goes
+// through.
+enum SecurityAlarmMode {
+    SECURITY_ALARM_MODE_IDLE = 0,       // BEGIN to ENDING; the alarm going idle sets it (placed_object.cpp)
+    SECURITY_ALARM_MODE_SOUNDING = 1,   // ALARM_BEGIN to ALARM_ENDING; the alarm sounding sets it (switchToAlarm)
+};
+
 // Searchlight::zapStep, the steps of a searchlight's alarm-tripped state: the light shrinks
 // to its thinnest, its beam reaches out to Sly (who is burned as it starts), then the light grows
 // back and the searchlight is alarm-armed again.
@@ -81,7 +88,7 @@ struct SecurityDeviceDescriptor {
 
 struct SecurityDevice : Collider {
     Alarm* alarm;    // the alarm the device belongs to (setAlarm); tripping the device sets it sounding
-    s32 alarmMode;          // 0 idle (states 0 to 3), 1 alarm (states 4 to 7); 0 at set-up
+    s32 alarmMode;          // a SecurityAlarmMode; SECURITY_ALARM_MODE_IDLE at set-up
     s32 state;              // a SecurityDeviceState, -1 at set-up
     f32 stateStartTime;     // the time the state was entered
     s32 initialState;       // the state enterState is called with when the device starts; -1 waits for the alarm to arm it (ResetAlarmDevices)

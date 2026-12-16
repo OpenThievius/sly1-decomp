@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Role: a guard's patrol stop: OFF/READY/ON (0/1/2); ON plays its animation on the guard and turns its keyed walker targets on; an animation-less ON stop times out (UpdatePatrolStopGroup).
+// Role: a guard's patrol stop: PATROL_STOP_OFF, READY or ON; ON plays its animation on the guard and turns its keyed walker targets on; an animation-less ON stop times out (UpdatePatrolStopGroup).
 // Class 0x62 (descriptor g_patrolStopClass, 0x330 bytes), a placed object that watches for one object
 // id. Written for this project from what the game's code does.
 //
@@ -12,14 +12,21 @@
 #include "walker_target_entry.h"
 struct PatrolStopGroup; // patrol_stop.h
 
+// The states of a patrol stop (PatrolStop::state; -1 before it starts).
+enum PatrolStopState {
+    PATROL_STOP_OFF = 0,    // waiting for a guard; its walker targets are off
+    PATROL_STOP_READY = 1,  // reached, in its squad's waiting group (GuardSquad::waitingStopGroupId): waits until every stop of its group is READY
+    PATROL_STOP_ON = 2,     // acting: its guard plays its animation and its walker targets are on, until it times out (no animation) or its guard hands it back (LeaveAgentState)
+};
+
 // 0x62: a patrol stop: an object a guard's patrol clip names in an object-callback event, where the
 // guard stops to play this object's animation (AGENT_STATE_PATROL_ACTION; HandleAgentNotification).
 // InitPatrolStop sets state and groupId to -1 (none); HandlePatrolStopNotification resets the
 // object when a player of its animation reaches its end.
 struct PatrolStop : PlacedObject {
-    s32 state;              // -1 for none
+    s32 state;              // a PatrolStopState, -1 for none
     f32 stateTime;          // the game time its state last changed
-    f32 stateDuration;      // how long state 2 lasts (UpdatePatrolStopGroup)
+    f32 stateDuration;      // how long PATROL_STOP_ON lasts (UpdatePatrolStopGroup)
     Animation* animation;   // the object with id 0x2EB, found at start (g_patrolStopLinks);
                             // an agent plays it (PlayAgentPatrolStopAnimation); an ON item with one does not
                             // time out (UpdatePatrolStopGroup)

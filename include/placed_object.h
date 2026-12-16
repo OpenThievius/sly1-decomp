@@ -76,9 +76,16 @@ struct StartRemovalNode {
 struct AnimationStart {
     Animation* anim;        // the animation, or 0 to find it by key
     s32 key;                // -1 at set-up; the animation's id
-    s32 mode;               // 0: value is a time, 1: a fraction of the length, 2: the time at the position
+    s32 mode;               // an AnimationStartMode: what value is
     f32 value;
     f32 speedScale;         // 1.0 at set-up; the player's scale of its speed (CreateAnimationPlayer)
+};
+
+// AnimationStart::mode: where in the animation it starts (StartAnimationFromContext).
+enum AnimationStartMode {
+    ANIMATION_START_AT_TIME = 0,        // value is the time
+    ANIMATION_START_AT_FRACTION = 1,    // value is a fraction of the length
+    ANIMATION_START_AT_POSITION = 2,    // at the time the animation's path is nearest the object
 };
 
 // A node of the world's pool at +0x1C18, in its list at +0x1C30 or +0x1C24 by the owner's
@@ -244,7 +251,7 @@ struct PlacedObject : BaseObject {
             ModelPart* drawParts;   // drawPartCount parts of 0x70 bytes
             ModelPartState* partStates; // drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
             u8 modelState[0x20];
-            u32 recordFlags;        // bit 2 set when a value was stored (SetObjectTreeRecordValue)
+            u32 recordFlags;        // PLACED_RECORD_VALUE_SET once a value was stored (SetObjectTreeRecordValue); never read
             u32 recordValue;        // a value stored in the record and in its children's
         };
     };
@@ -280,10 +287,11 @@ struct PlacedObject : BaseObject {
         struct {
             u8 surfaceKind; // the kind of surface a contact with it reports (SetColliderSurfaceKind;
                             // collider_contact.cpp reads it signed)
-            s8 defaultPositionMode; // -1 at set-up; SetDefaultPositionMode; given to a new position
-                            // attachment's positionMode when not -1
-            s8 defaultOrientationMode; // -1 at set-up; SetDefaultOrientationMode; given to a new
-                            // orientation attachment's rotationMode when not -1
+            s8 defaultPositionMode; // a PoseSourceMode, POSE_SOURCE_MODE_UNSET at set-up; SetDefaultPositionMode;
+                            // given to a new position attachment's positionMode when set
+            s8 defaultOrientationMode; // a PoseSourceMode, POSE_SOURCE_MODE_UNSET at set-up;
+                            // SetDefaultOrientationMode; given to a new orientation attachment's
+                            // rotationMode when set
             u32 visibilityMaskMode : 2; // the first of the common block's three culling modes; set-up: 1 with a
                             // parent, 2 without; at 2 ComputePlacedObjectWorldFrame asks the world's value
                             // list for visibilityMask (an int field: it reads it as ld, then dsll 8, dsra32
@@ -356,6 +364,31 @@ enum PlacedFlagBit {
 enum PlacedGroupMode {
     PLACED_GROUP_MODE_FORCE_ON = 1,       // keeps its group active
     PLACED_GROUP_MODE_FORCE_OFF = 2,      // keeps its group inactive
+};
+
+// PlacedObject::visibilityMaskMode: whether visibilityMask is asked for every frame.
+enum PlacedVisibilityMaskMode {
+    PLACED_VISIBILITY_MASK_KEPT = 1,      // a child's: the mask is left as it is
+    PLACED_VISIBILITY_MASK_QUERIED = 2,   // recomputed each frame from the world's area tree (ComputePlacedObjectWorldFrame)
+};
+
+// PlacedObject::areaCullMode: how the camera's areas cull the object.
+enum PlacedAreaCullMode {
+    PLACED_AREA_CULL_NONE = 0,
+    PLACED_AREA_CULL_PER_PART = 1,        // a model part whose mask lacks a camera area bit is not drawn
+    PLACED_AREA_CULL_WHOLE = 2,           // the object's visibilityMask is tested against the camera's areas
+};
+
+// PlacedObject::fadeCullMode: how distance and the camera planes cull and fade the object.
+enum PlacedFadeCullMode {
+    PLACED_FADE_CULL_NONE = 0,
+    PLACED_FADE_CULL_PER_PART = 1,        // each model part, by its own draw distances
+    PLACED_FADE_CULL_WHOLE = 2,           // the object as a whole, by fadeDistanceFar and fadeDistanceNear
+};
+
+// PlacedObject::recordFlags.
+enum PlacedRecordFlag {
+    PLACED_RECORD_VALUE_SET = 0x2,        // recordValue holds a tint (SetObjectTreeRecordValue)
 };
 
 #define PLACED_FLAG_HIDDEN (1ULL << PLACED_FLAG_HIDDEN_BIT)

@@ -239,8 +239,8 @@ extern const ColliderDescriptor g_colliderClass = { { &g_placedObjectClass.head,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
 extern const PathCurveVt g_pathCurveMethods = { NULL, NULL, NULL, NULL, NULL, (PathArcAt)GetBaseCurveLengthAtTime, (PathArcAt)GetBaseCurveTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, NULL, NULL, NULL, NULL, NULL };
-extern const PathCurveVt g_pathCurveKind0Methods = { ReadPathCurve, SamplePathCurveAtTime, SamplePathCurveAtLength, DrawPathCurveSegment, TransformPathCurvePoints, GetPathCurveLengthAtTime, GetPathCurveTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, FillPathCurveLengths, FindPathCurveNearestPoint, ProjectOntoPathCurveNearTime, ProjectOntoPathCurveNearLength, NULL };
-extern const PathCurveVt g_pathCurveKind1Methods = { (PathLoad)ReadSplinePathCurve, (PathSample)SampleSplinePathAtTime, (PathSample)SampleSplinePathAtLength, (PathDraw)DrawSplinePathSegment, (PathTransform)TransformSplinePathPoints, (PathArcAt)GetSplineLengthAtTime, (PathArcAt)GetSplineTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, (PathFill)FillSplinePathLengths, (PathNearest)FindSplinePathNearestPoint, (PathNearestFrom)FindSplinePathNearestTime, (PathNearestFrom)ProjectOntoSplinePathNearLength, NULL };
+extern const PathCurveVt g_polylinePathCurveMethods = { ReadPathCurve, SamplePathCurveAtTime, SamplePathCurveAtLength, DrawPathCurveSegment, TransformPathCurvePoints, GetPathCurveLengthAtTime, GetPathCurveTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, FillPathCurveLengths, FindPathCurveNearestPoint, ProjectOntoPathCurveNearTime, ProjectOntoPathCurveNearLength, NULL };
+extern const PathCurveVt g_splinePathCurveMethods = { (PathLoad)ReadSplinePathCurve, (PathSample)SampleSplinePathAtTime, (PathSample)SampleSplinePathAtLength, (PathDraw)DrawSplinePathSegment, (PathTransform)TransformSplinePathPoints, (PathArcAt)GetSplineLengthAtTime, (PathArcAt)GetSplineTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, (PathFill)FillSplinePathLengths, (PathNearest)FindSplinePathNearestPoint, (PathNearestFrom)FindSplinePathNearestTime, (PathNearestFrom)ProjectOntoSplinePathNearLength, NULL };
 extern const BaseObjectDescriptor g_pathCurveObjectClass = { { &g_objectClass.head, CLASS_PATH_CURVE_OBJECT }, 0, sizeof(PathCurveObject),
     InitObject, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     AttachObject, DetachObject, RegisterObject, UnregisterObject,
@@ -615,7 +615,7 @@ extern const PlacedObjectDescriptor g_boneClass = { { &g_placedObjectClass.head,
     NULL, ApplyObjectFrameOffsetToPose, RemoveObjectFrameOffsetFromPose, ChooseActiveAttachments,
     UpdateLinkConstraint, HasObjectEventFlags, NULL, NULL,
 };
-extern const ColliderDescriptor g_unnamedClass2B = { { &g_colliderClass.head, CLASS_BOSS_BODY }, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550,
+extern const ColliderDescriptor g_bossBodyClass = { { &g_colliderClass.head, CLASS_BOSS_BODY }, CLASS_FLAG_PLACED_OBJECT | CLASS_FLAG_COLLIDER, 0x550,
     (ObjectFn)InitCollider, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     (ObjectFn)AttachPlacedObject, (ObjectFn)DetachPlacedObject, (ObjectFn)RegisterCollider, (ObjectFn)UnregisterCollider,
     (ObjectPairFn)ClonePlacedObject, (ObjectPairFn)CopyCollider, (ObjectLoadFn)LoadCollider, NULL,
@@ -644,7 +644,7 @@ extern const BaseObjectDescriptor g_visibilityAreaTreeClass = { { &g_objectClass
     NULL, ReparentObject, NULL, AddObjectListener,
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
-extern const BaseObjectDescriptor g_unnamedClass85 = { { &g_objectClass.head, CLASS_EMPTY_OBJECT }, 0, 0x34,
+extern const BaseObjectDescriptor g_emptyObjectClass = { { &g_objectClass.head, CLASS_EMPTY_OBJECT }, 0, 0x34,
     InitObject, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     AttachObject, DetachObject, RegisterObject, UnregisterObject,
     CloneObject, CopyObjectData, LoadObjectProperties, NULL,
@@ -672,19 +672,19 @@ extern const AttachmentAndCurveBases g_aimPoseSourceBases = {
     { EvaluateNoScaleCurve, NULL, GetNoScaleCurveTimes, NULL },
     { EvaluateNoScalarCurve, NULL, GetNoScalarCurveTimes, NULL },
 };
-extern const ScalarCurveVt g_scalarCurveKind0Methods = { (ScalarCurveEval)EvaluateHermiteScalarCurve, (ScalarCurveRead)ReadHermiteScalarCurve, (ScalarCurveTimes)GetHermiteScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_scalarCurveKind1Methods = { (ScalarCurveEval)EvaluateBezierScalarCurve, (ScalarCurveRead)ReadBezierScalarCurve, (ScalarCurveTimes)GetBezierScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_scalarCurveKind2Methods = { (ScalarCurveEval)EvaluateLinearScalarCurve, (ScalarCurveRead)ReadLinearScalarCurve, (ScalarCurveTimes)GetLinearScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_scalarCurveKind3Methods = { (ScalarCurveEval)EvaluateAngleBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
-extern const ScalarCurveVt g_scalarCurveKind4Methods = { (ScalarCurveEval)EvaluateValueBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
-extern const PositionCurveVt g_positionCurveKind0Methods = { (PositionCurveEval)EvaluateAxisPositionCurve, (PositionCurveRead)ReadAxisPositionCurve, (PositionCurveTimes)GetAxisPositionCurveTimes, NULL };
-extern const PositionCurveVt g_positionCurveKind1Methods = { (PositionCurveEval)EvaluateVectorKeyPositionCurve, (PositionCurveRead)ReadVectorKeyPositionCurve, (PositionCurveTimes)GetVectorKeyPositionCurveTimes, NULL };
-extern const PositionCurveVt g_positionCurveKind2Methods = { (PositionCurveEval)EvaluateBlendedPositionCurve, NULL, GetNoPositionCurveTimes, NULL };
-extern const RotationCurveVt g_rotationCurveKind0Methods = { (RotationCurveEval)EvaluateAxisRotationCurve, (RotationCurveGet)GetAxisRotationCurve, (RotationCurveRead)ReadAxisRotationCurve, (RotationCurveTimes)GetAxisRotationCurveKeyTimes };
-extern const RotationCurveVt g_rotationCurveKind1Methods = { (RotationCurveEval)EvaluateKeyedRotationCurve, (RotationCurveGet)GetKeyedRotationCurve, (RotationCurveRead)ReadKeyedRotationCurve, (RotationCurveTimes)GetKeyedRotationCurveKeyTimes };
-extern const RotationCurveVt g_rotationCurveKind2Methods = { (RotationCurveEval)EvaluateBlendedRotationCurve, GetNoRotationCurve, NULL, GetNoRotationCurveTimes };
-extern const ScaleCurveVt g_scaleCurveKind0Methods = { (ScaleCurveEval)EvaluateAxisScaleCurve, (ScaleCurveRead)ReadAxisScaleCurve, (ScaleCurveTimes)GetAxisScaleCurveKeyTimes, NULL };
-extern const ScaleCurveVt g_scaleCurveKind1Methods = { (ScaleCurveEval)EvaluateKeyedScaleCurve, (ScaleCurveRead)ReadKeyedScaleCurve, (ScaleCurveTimes)GetKeyedScaleCurveKeyTimes, NULL };
+extern const ScalarCurveVt g_hermiteScalarCurveMethods = { (ScalarCurveEval)EvaluateHermiteScalarCurve, (ScalarCurveRead)ReadHermiteScalarCurve, (ScalarCurveTimes)GetHermiteScalarCurveTimes, NULL };
+extern const ScalarCurveVt g_bezierScalarCurveMethods = { (ScalarCurveEval)EvaluateBezierScalarCurve, (ScalarCurveRead)ReadBezierScalarCurve, (ScalarCurveTimes)GetBezierScalarCurveTimes, NULL };
+extern const ScalarCurveVt g_linearScalarCurveMethods = { (ScalarCurveEval)EvaluateLinearScalarCurve, (ScalarCurveRead)ReadLinearScalarCurve, (ScalarCurveTimes)GetLinearScalarCurveTimes, NULL };
+extern const ScalarCurveVt g_angleBlendScalarCurveMethods = { (ScalarCurveEval)EvaluateAngleBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
+extern const ScalarCurveVt g_valueBlendScalarCurveMethods = { (ScalarCurveEval)EvaluateValueBlendCurve, NULL, GetNoScalarCurveTimes, NULL };
+extern const PositionCurveVt g_axisPositionCurveMethods = { (PositionCurveEval)EvaluateAxisPositionCurve, (PositionCurveRead)ReadAxisPositionCurve, (PositionCurveTimes)GetAxisPositionCurveTimes, NULL };
+extern const PositionCurveVt g_vectorKeyPositionCurveMethods = { (PositionCurveEval)EvaluateVectorKeyPositionCurve, (PositionCurveRead)ReadVectorKeyPositionCurve, (PositionCurveTimes)GetVectorKeyPositionCurveTimes, NULL };
+extern const PositionCurveVt g_blendedPositionCurveMethods = { (PositionCurveEval)EvaluateBlendedPositionCurve, NULL, GetNoPositionCurveTimes, NULL };
+extern const RotationCurveVt g_axisRotationCurveMethods = { (RotationCurveEval)EvaluateAxisRotationCurve, (RotationCurveGet)GetAxisRotationCurve, (RotationCurveRead)ReadAxisRotationCurve, (RotationCurveTimes)GetAxisRotationCurveKeyTimes };
+extern const RotationCurveVt g_keyedRotationCurveMethods = { (RotationCurveEval)EvaluateKeyedRotationCurve, (RotationCurveGet)GetKeyedRotationCurve, (RotationCurveRead)ReadKeyedRotationCurve, (RotationCurveTimes)GetKeyedRotationCurveKeyTimes };
+extern const RotationCurveVt g_blendedRotationCurveMethods = { (RotationCurveEval)EvaluateBlendedRotationCurve, GetNoRotationCurve, NULL, GetNoRotationCurveTimes };
+extern const ScaleCurveVt g_axisScaleCurveMethods = { (ScaleCurveEval)EvaluateAxisScaleCurve, (ScaleCurveRead)ReadAxisScaleCurve, (ScaleCurveTimes)GetAxisScaleCurveKeyTimes, NULL };
+extern const ScaleCurveVt g_keyedScaleCurveMethods = { (ScaleCurveEval)EvaluateKeyedScaleCurve, (ScaleCurveRead)ReadKeyedScaleCurve, (ScaleCurveTimes)GetKeyedScaleCurveKeyTimes, NULL };
 extern const BaseObjectDescriptor g_animationClass = { { &g_objectClass.head, CLASS_ANIMATION }, CLASS_FLAG_ANIMATION, 0xB0,
     (ObjectFn)InitAnimation, ApplyObjectClassDefaults, AddObjectToParentList, RemoveObjectFromParentList,
     AttachObject, DetachObject, RegisterObject, UnregisterObject,
@@ -794,7 +794,7 @@ extern const EffectKindMethods g_hitMarkEffectMethods = { InitEffect, NULL, NULL
 extern const EffectKindMethods g_tumblingEffectMethods = { InitEffect, SetRandomEffectSpin, NULL, MoveTumblingEffect, UpdateEffect, DrawEffect, EndEffect, HandleTumblingEffectImpact };
 extern const EffectKindMethods g_aimedEffectMethods = { InitEffect, AimEffectAtNearestObject, NULL, MoveEffect, UpdateEffect, DrawEffect, EndEffect, HandleEffectContact };
 extern const EffectKindMethods g_streakedEffectMethods = { InitEffect, PlaceEffectAtSource, NULL, MoveEffect, UpdateEffect, DrawStreakedEffect, EndEffect, HandleStreakedEffectImpact };
-extern const EffectKindMethods g_spinningEffectMethods = { InitEffect, RandomizeEffectSpin, NULL, MoveEffect, UpdateEffect, DrawSpinningEffect, EndEffect, HandleEffectContactUnlessKind6 };
+extern const EffectKindMethods g_spinningEffectMethods = { InitEffect, RandomizeEffectSpin, NULL, MoveEffect, UpdateEffect, DrawSpinningEffect, EndEffect, HandleSpinningEffectContact };
 extern const EffectKindMethods g_facingEffectMethods = { InitFacingEffect, NULL, NULL, MoveEffect, UpdateEffect, DrawFacingEffect, EndEffect, HandleEffectContact };
 extern const EffectKindMethods g_delayedEffectMethods = { InitDelayedEffect, NULL, NULL, MoveDelayedEffect, UpdateDelayedEffect, DrawDelayedEffect, EndEffect, HandleEffectContact };
 extern const EffectKindMethods g_messageEffectMethods = { InitEffect, ResolveEffectTarget, NULL, MoveEffect, SendEffectMessagesAtRate, DrawEffect, EndEffect, HandleEffectContact };

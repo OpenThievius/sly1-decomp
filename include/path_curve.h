@@ -5,8 +5,8 @@
 // (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E (LoadPathCurveObject, PathCurveObject+0x34) and 0x63
 // (LoadCameraZone, CameraZone+0x2E4) keep it and read it from the level stream with its read method.
 //
-// Kind 0 is the base (table g_pathCurveKind0Methods, a time-sorted list of 16-byte points); kind 1
-// (SplinePathCurve, table g_pathCurveKind1Methods) keeps in and out tangents as well (a Hermite spline) and a
+// Kind 0 is the base (table g_polylinePathCurveMethods, a time-sorted list of 16-byte points); kind 1
+// (SplinePathCurve, table g_splinePathCurveMethods) keeps in and out tangents as well (a Hermite spline) and a
 // cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table of the abstract base
 // with lengthAtTime to endLength only (GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength and the two shared
 // functions). Written for this project from what the game's code does (docs/DISC.md).
@@ -53,7 +53,7 @@ struct PathCurveVt {
     void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // the nearest point
     void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // the nearest point, from time t
     void (*findNearestNearLength)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // the nearest point, from an arc length
-    void* m13;                                                                   // 0 in both tables; no code calls it
+    void* reserved;                                                              // 0 in both tables; no code calls it
 };
 
 // Kind 0 (0x1C bytes). The count, times, arc lengths and points are read in this order by
@@ -68,7 +68,7 @@ struct PathCurve {
     Vec4* points;           // count points of 16 bytes
 };
 
-// Kind 1 (0x1D0 bytes, table g_pathCurveKind1Methods): a spline. SampleSplineSegment samples one segment (the
+// Kind 1 (0x1D0 bytes, table g_splinePathCurveMethods): a spline. SampleSplineSegment samples one segment (the
 // one in sampledSegment, -1 after loading) into samples and its arc lengths into sampleLengths.
 struct SplinePathCurve : PathCurve {
     Vec4* inTan;            // count tangents of 16 bytes

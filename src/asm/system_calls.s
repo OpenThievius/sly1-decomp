@@ -38,37 +38,37 @@
 	SYSCALL_STUB DisableDmaInterruptSyscall, 0x17
 	SYSCALL_STUB ScheduleAlarm, 0xFC
 	SYSCALL_STUB SyscallFromInterrupt1A, -0x1A
-	SYSCALL_STUB SyscallFromInterruptFE, -0xFE
+	SYSCALL_STUB CancelAlarmFromInterrupt, -0xFE
 	SYSCALL_STUB MakeThread, 0x20
 	SYSCALL_STUB RunThread, 0x22
 	SYSCALL_STUB EndOwnThread, 0x24
-	SYSCALL_STUB SyscallFromInterrupt26, -0x26
+	SYSCALL_STUB StopThreadFromInterrupt, -0x26
 	SYSCALL_STUB SetThreadPriority, 0x29
-	SYSCALL_STUB SyscallFromInterrupt2A, -0x2A
+	SYSCALL_STUB SetThreadPriorityFromInterrupt, -0x2A
 	SYSCALL_STUB RotateReadyThreads, 0x2B
-	SYSCALL_STUB SyscallFromInterrupt2E, -0x2E
+	SYSCALL_STUB EndThreadWaitFromInterrupt, -0x2E
 	SYSCALL_STUB GetCurrentThreadId, 0x2F
 	SYSCALL_STUB QueryThreadStatus, 0x30
 	SYSCALL_STUB SleepCurrentThread, 0x32
 	SYSCALL_STUB WakeThread, 0x33
 	SYSCALL_STUB WakeThreadFromInterrupt, -0x34
-	SYSCALL_STUB SyscallFromInterrupt36, -0x36
+	SYSCALL_STUB ClearThreadWakeupsFromInterrupt, -0x36
 	SYSCALL_STUB PauseThread, 0x37
-	SYSCALL_STUB SyscallFromInterrupt3A, -0x3A
-	SYSCALL_STUB Syscall3E, 0x3E
+	SYSCALL_STUB UnpauseThreadFromInterrupt, -0x3A
+	SYSCALL_STUB GetThreadHeapBase, 0x3E
 	SYSCALL_STUB NewSemaphore, 0x40
 	SYSCALL_STUB FreeSemaphore, 0x41
 	SYSCALL_STUB PostSemaphore, 0x42
 	SYSCALL_STUB PostSemaphoreFromInterrupt, -0x43
 	SYSCALL_STUB AwaitSemaphore, 0x44
 	SYSCALL_STUB TrySemaphore, 0x45
-	SYSCALL_STUB SyscallFromInterrupt46, -0x46
+	SYSCALL_STUB TrySemaphoreFromInterrupt, -0x46
 	SYSCALL_STUB WriteSystemConfig, 0x4A
 	SYSCALL_STUB ReadSystemConfig, 0x4B
 	SYSCALL_STUB Syscall4E, 0x4E
 	SYSCALL_STUB Syscall52, 0x52
 	SYSCALL_STUB WriteTlbEntrySyscall, 0x56
-	SYSCALL_STUB SyscallFromInterrupt5A, -0x5A
+	SYSCALL_STUB CopyKernelWordsFromInterrupt, -0x5A
 	SYSCALL_STUB Syscall5D, 0x5D
 	SYSCALL_STUB Syscall5F, 0x5F
 	SYSCALL_STUB Syscall62, 0x62
@@ -86,7 +86,7 @@
 	SYSCALL_STUB ArmIopDmaChainFromInterrupt, -0x78
 	SYSCALL_STUB WriteIopRegister, 0x79
 	SYSCALL_STUB ReadIopRegister, 0x7A
-	SYSCALL_STUB Syscall7B, 0x7B
+	SYSCALL_STUB LaunchSystemMenu, 0x7B
 	SYSCALL_STUB CallDebugService, 0x7C
 	SYSCALL_STUB QueryMemorySize, 0x7F
 	SYSCALL_STUB SetUpTlbSyscall, 0x82

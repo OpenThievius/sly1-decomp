@@ -128,11 +128,11 @@
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
 // (UpdatePlayerSpin), followed by two link ids no code reads: those of Player::cane (0x16F)
 // and Player::caneTip (0x170).
-struct SpinRamp { RampProfile ramp; s32 f10; s32 f14; };
+struct SpinRamp { RampProfile ramp; s32 caneLinkId; s32 caneTipLinkId; };
 
 Player* g_player = NULL;
 f32 g_airSteerSpeed = 455.0f;
-f32 g_jumpKind3AirSteerScale = 0.699999988f;
+f32 g_highJumpAirSteerScale = 0.699999988f;
 f32 g_ledgeJumpAirSteerScale = 0.600000024f;
 f32 g_circleMoveSoundVolume = 0.699999988f;
 f32 g_circleRefusedSoundVolume = 0.600000024f;
@@ -145,192 +145,192 @@ f32 g_rollContactBounce = 0.5f;
 f32 g_rollMinDuration = 0.25f;
 
 ObjectLink g_playerCharacterLinks[151] = {
-    {0x0, 0x145, offsetof(Player, stateGraph)},
-    {0x0, 0x82, offsetof(Player, sixWayItems[0].anim)},
-    {0x0, 0x83, offsetof(Player, sixWayItems[1].anim)},
-    {0x2, 0x84, offsetof(Player, sixWayItems[2].anim)},
-    {0x2, 0x85, offsetof(Player, sixWayItems[3].anim)},
-    {0x2, 0x86, offsetof(Player, sixWayItems[4].anim)},
-    {0x2, 0x87, offsetof(Player, sixWayItems[5].anim)},
-    {0x0, 0x92, offsetof(Player, eightWaySlots[0].anim)},
-    {0x0, 0x93, offsetof(Player, eightWaySlots[1].anim)},
-    {0x0, 0x94, offsetof(Player, eightWaySlots[2].anim)},
-    {0x0, 0x95, offsetof(Player, eightWaySlots[3].anim)},
-    {0x0, 0x96, offsetof(Player, eightWaySlots[4].anim)},
-    {0x0, 0x97, offsetof(Player, eightWaySlots[5].anim)},
-    {0x0, 0x98, offsetof(Player, eightWaySlots[6].anim)},
-    {0x0, 0x99, offsetof(Player, eightWaySlots[7].anim)},
-    {0x0, 0x9F, offsetof(Player, sneakSlots[0].anim)},
-    {0x0, 0xA0, offsetof(Player, sneakSlots[1].anim)},
-    {0x0, 0xA1, offsetof(Player, sneakSlots[2].anim)},
-    {0x0, 0xA2, offsetof(Player, sneakSlots[3].anim)},
-    {0x0, 0xA3, offsetof(Player, sneakSlots[4].anim)},
-    {0x0, 0xA4, offsetof(Player, sneakSlots[5].anim)},
-    {0x0, 0xA5, offsetof(Player, sneakSlots[6].anim)},
-    {0x0, 0xA6, offsetof(Player, sneakSlots[7].anim)},
-    {0x0, 0xA7, offsetof(Player, sneakIdleAnim)},
-    {0x0, 0xA9, offsetof(Player, sneakEndLeftAnim)},
-    {0x0, 0xA8, offsetof(Player, sneakEndRightAnim)},
-    {0x0, 0xAA, offsetof(Player, sneakReversedSlots[0].anim)},
-    {0x0, 0xAB, offsetof(Player, sneakReversedSlots[1].anim)},
-    {0x0, 0xAC, offsetof(Player, sneakReversedSlots[2].anim)},
-    {0x0, 0xAD, offsetof(Player, sneakReversedSlots[3].anim)},
-    {0x0, 0xAE, offsetof(Player, sneakReversedSlots[4].anim)},
-    {0x0, 0xAF, offsetof(Player, sneakReversedSlots[5].anim)},
-    {0x0, 0xB0, offsetof(Player, sneakReversedSlots[6].anim)},
-    {0x0, 0xB1, offsetof(Player, sneakReversedSlots[7].anim)},
-    {0x0, 0xB2, offsetof(Player, sneakReversedIdleAnim)},
-    {0x0, 0xB4, offsetof(Player, sneakReversedEndLeftAnim)},
-    {0x0, 0xB3, offsetof(Player, sneakReversedEndRightAnim)},
-    {0x0, 0xB5, offsetof(Player, barrelItems[0].anim)},
-    {0x0, 0xB6, offsetof(Player, barrelItems[1].anim)},
-    {0x2, 0xB7, offsetof(Player, barrelItems[2].anim)},
-    {0x2, 0xB8, offsetof(Player, barrelItems[3].anim)},
-    {0x2, 0xB9, offsetof(Player, barrelItems[4].anim)},
-    {0x2, 0xBA, offsetof(Player, barrelItems[5].anim)},
-    {0x0, 0xBB, offsetof(Player, barrelIdleAnim)},
-    {0x0, 0xBC, 0xE28},
-    {0x0, 0xBD, offsetof(Player, barrelExitAnim)},
-    {0x2, 0xBE, offsetof(Player, railItems[0].anim)},
-    {0x2, 0xBF, offsetof(Player, railItems[1].anim)},
-    {0x2, 0xC0, offsetof(Player, railItems[2].anim)},
-    {0x2, 0xC1, offsetof(Player, railItems[3].anim)},
-    {0x2, 0xC2, offsetof(Player, railItems[4].anim)},
-    {0x2, 0xC3, offsetof(Player, railItems[5].anim)},
-    {0x2, 0xC4, offsetof(Player, reachIdleAnim)},
-    {0x2, 0xDD, offsetof(Player, climbGrabAnim)},
-    {0x2, 0xDE, offsetof(Player, climbReleaseAnim)},
-    {0x0, 0x8C, offsetof(Player, jumpAnimDefault)},
-    {0x0, 0x8D, offsetof(Player, jumpAnimRunning)},
-    {0x0, 0x8E, offsetof(Player, jumpAnimFromHold)},
-    {0x0, 0x90, offsetof(Player, leapAnim)},
-    {0x0, 0x91, offsetof(Player, doubleJumpAnim)},
-    {0x0, 0x157, offsetof(Player, linkBlendItems[0].clip)},
-    {0x0, 0x158, offsetof(Player, linkBlendItems[1].clip)},
-    {0x0, 0x159, offsetof(Player, linkBlendItems[2].clip)},
-    {0x0, 0x8B, offsetof(Player, ledgeGrabAnim)},
-    {0x2, 0x9E, offsetof(Player, pathGrabAnim)},
-    {0x0, 0x9A, offsetof(Player, pathIdleAnim)},
-    {0x0, 0x9D, offsetof(Player, pathTurnAnim)},
-    {0x0, 0x9B, offsetof(Player, pathBlendEntries[0].anim)},
-    {0x0, 0x9C, offsetof(Player, pathBlendEntries[1].anim)},
-    {0x0, 0x7D, offsetof(Player, aimGrid)},
-    {0x0, 0xF3, offsetof(Player, attackBlendA[0].clip)},
-    {0x0, 0xF7, offsetof(Player, attackBlendA[1].clip)},
-    {0x0, 0xF5, offsetof(Player, attackBlendB[0].clip)},
-    {0x0, 0xF9, offsetof(Player, attackBlendB[1].clip)},
-    {0x2, 0xFB, offsetof(Player, attackBlendAStanding[0].clip)},
-    {0x2, 0xFF, offsetof(Player, attackBlendAStanding[1].clip)},
-    {0x2, 0xFD, offsetof(Player, attackBlendBStanding[0].clip)},
-    {0x2, 0x101, offsetof(Player, attackBlendBStanding[1].clip)},
-    {0x2, 0x103, offsetof(Player, recoilAnimA)},
-    {0x2, 0x104, offsetof(Player, recoilAnimB)},
-    {0x0, 0x105, offsetof(Player, diveAnim)},
-    {0x0, 0x107, offsetof(Player, jumpAttackAnim)},
-    {0x0, 0x1B8, offsetof(Player, markerAnim)},
-    {0x2, 0x106, offsetof(Player, diveAnim32)},
-    {0x2, 0x108, 0x25C4},
-    {0x2, 0x11A, offsetof(Player, rollAnim)},
-    {0x0, 0x64, offsetof(Player, stateNodes[0])},
-    {0x2, 0x65, offsetof(Player, stateNodes[1])},
-    {0x2, 0x66, offsetof(Player, stateNodes[2])},
-    {0x2, 0x67, offsetof(Player, stateNodes[7])},
-    {0x2, 0x68, offsetof(Player, stateNodes[8])},
-    {0x2, 0x69, offsetof(Player, contextModeNodes[0])},
-    {0x2, 0x6A, offsetof(Player, contextModeNodes[1])},
-    {0x2, 0x6B, offsetof(Player, contextModeNodes[2])},
-    {0x2, 0x6C, offsetof(Player, contextModeNodes[3])},
-    {0x2, 0x6D, offsetof(Player, contextModeNodes[6])},
-    {0x2, 0x6E, 0x14A8},
-    {0x2, 0x6F, 0x14AC},
-    {0x2, 0x70, 0x14B0},
-    {0x2, 0x71, 0x14B4},
-    {0x2, 0x72, 0x14B8},
-    {0x2, 0x73, 0x14BC},
-    {0x2, 0x74, 0x14C0},
-    {0x2, 0x75, 0x14C4},
-    {0x2, 0x76, 0x14CC},
-    {0x2, 0x78, 0x14D0},
-    {0x2, 0x77, 0x14D4},
-    {0x2, 0x79, 0x14D8},
-    {0x2, 0x7A, 0x14DC},
-    {0x2, 0x7B, offsetof(Player, specialNode)},
-    {0x2, 0x7C, offsetof(Player, stateNodes[13])},
-    {0x0, 0xE2, offsetof(Player, subStateAnims[36])},
-    {0x0, 0xE3, offsetof(Player, subStateAnims[37])},
-    {0x0, 0xE4, offsetof(Player, subStateAnims[38])},
-    {0x0, 0xE5, offsetof(Player, subStateAnims[39])},
-    {0x0, 0xE6, offsetof(Player, subStateAnims[40])},
-    {0x0, 0xE7, offsetof(Player, subStateAnims[41])},
-    {0x0, 0xE8, offsetof(Player, subStateAnims[42])},
-    {0x0, 0xE9, offsetof(Player, subStateAnims[43])},
-    {0x0, 0xEA, offsetof(Player, subStateAnims[45])},
-    {0x0, 0xEC, offsetof(Player, subStateAnims[46])},
-    {0x0, 0xEB, offsetof(Player, subStateAnims[47])},
-    {0x0, 0xED, offsetof(Player, subStateAnims[48])},
-    {0x0, 0xEE, offsetof(Player, subStateAnims[49])},
-    {0x2, 0xEF, offsetof(Player, subStateAnims[28])},
-    {0x2, 0xF1, offsetof(Player, subStateAnims[29])},
-    {0x2, 0xF2, offsetof(Player, subStateAnims[30])},
-    {0x2, 0x109, offsetof(Player, binocucomRaiseAnim)},
-    {0x2, 0x10A, offsetof(Player, binocucomLowerAnim)},
-    {0x2, 0x172, offsetof(Player, textureObject)},
-    {0x6, 0x51, offsetof(Player, tailChain)},
-    {0x6, 0x5A, offsetof(Player, secondChain)},
-    {0x2, 0x17D, offsetof(Player, hitStamps[0].obj)},
-    {0x2, 0x17E, offsetof(Player, hitStamps[1].obj)},
-    {0x2, 0x17F, offsetof(Player, hitStamps[2].obj)},
-    {0x2, 0x180, offsetof(Player, hitStamps[3].obj)},
-    {0x2, 0x181, offsetof(Player, hitStamps[4].obj)},
-    {0x2, 0x182, offsetof(Player, hitStamps[5].obj)},
-    {0x2, 0x183, offsetof(Player, hitStamps[6].obj)},
-    {0x2, 0x184, offsetof(Player, hitStamps[7].obj)},
-    {0x2, 0x185, offsetof(Player, landingListener)},
-    {0x2, 0x186, offsetof(Player, perchLandingListener)},
-    {0x2, 0x18B, offsetof(Player, invisibilityObject)},
-    {0x20, 0x18D, offsetof(Player, charmLossObject)},
-    {0x2, 0x11B, 0x1070},
-    {0x2, 0x11C, 0x107C},
-    {0x2, 0x11D, 0x1088},
-    {0x2, 0x153, offsetof(Player, decoyAnim)},
-    {0x2, 0x154, offsetof(Player, stunAnim)},
-    {0x2, 0x155, offsetof(Player, mineDropAnim)},
-    {0x2, 0x156, offsetof(Player, mineDetonateAnim)}
+    {0, 0x145, offsetof(Player, stateGraph)},
+    {0, 0x82, offsetof(Player, sixWayItems[0].anim)},
+    {0, 0x83, offsetof(Player, sixWayItems[1].anim)},
+    {OBJECT_LINK_UNREAD, 0x84, offsetof(Player, sixWayItems[2].anim)},
+    {OBJECT_LINK_UNREAD, 0x85, offsetof(Player, sixWayItems[3].anim)},
+    {OBJECT_LINK_UNREAD, 0x86, offsetof(Player, sixWayItems[4].anim)},
+    {OBJECT_LINK_UNREAD, 0x87, offsetof(Player, sixWayItems[5].anim)},
+    {0, 0x92, offsetof(Player, eightWaySlots[0].anim)},
+    {0, 0x93, offsetof(Player, eightWaySlots[1].anim)},
+    {0, 0x94, offsetof(Player, eightWaySlots[2].anim)},
+    {0, 0x95, offsetof(Player, eightWaySlots[3].anim)},
+    {0, 0x96, offsetof(Player, eightWaySlots[4].anim)},
+    {0, 0x97, offsetof(Player, eightWaySlots[5].anim)},
+    {0, 0x98, offsetof(Player, eightWaySlots[6].anim)},
+    {0, 0x99, offsetof(Player, eightWaySlots[7].anim)},
+    {0, 0x9F, offsetof(Player, sneakSlots[0].anim)},
+    {0, 0xA0, offsetof(Player, sneakSlots[1].anim)},
+    {0, 0xA1, offsetof(Player, sneakSlots[2].anim)},
+    {0, 0xA2, offsetof(Player, sneakSlots[3].anim)},
+    {0, 0xA3, offsetof(Player, sneakSlots[4].anim)},
+    {0, 0xA4, offsetof(Player, sneakSlots[5].anim)},
+    {0, 0xA5, offsetof(Player, sneakSlots[6].anim)},
+    {0, 0xA6, offsetof(Player, sneakSlots[7].anim)},
+    {0, 0xA7, offsetof(Player, sneakIdleAnim)},
+    {0, 0xA9, offsetof(Player, sneakEndLeftAnim)},
+    {0, 0xA8, offsetof(Player, sneakEndRightAnim)},
+    {0, 0xAA, offsetof(Player, sneakReversedSlots[0].anim)},
+    {0, 0xAB, offsetof(Player, sneakReversedSlots[1].anim)},
+    {0, 0xAC, offsetof(Player, sneakReversedSlots[2].anim)},
+    {0, 0xAD, offsetof(Player, sneakReversedSlots[3].anim)},
+    {0, 0xAE, offsetof(Player, sneakReversedSlots[4].anim)},
+    {0, 0xAF, offsetof(Player, sneakReversedSlots[5].anim)},
+    {0, 0xB0, offsetof(Player, sneakReversedSlots[6].anim)},
+    {0, 0xB1, offsetof(Player, sneakReversedSlots[7].anim)},
+    {0, 0xB2, offsetof(Player, sneakReversedIdleAnim)},
+    {0, 0xB4, offsetof(Player, sneakReversedEndLeftAnim)},
+    {0, 0xB3, offsetof(Player, sneakReversedEndRightAnim)},
+    {0, 0xB5, offsetof(Player, barrelItems[0].anim)},
+    {0, 0xB6, offsetof(Player, barrelItems[1].anim)},
+    {OBJECT_LINK_UNREAD, 0xB7, offsetof(Player, barrelItems[2].anim)},
+    {OBJECT_LINK_UNREAD, 0xB8, offsetof(Player, barrelItems[3].anim)},
+    {OBJECT_LINK_UNREAD, 0xB9, offsetof(Player, barrelItems[4].anim)},
+    {OBJECT_LINK_UNREAD, 0xBA, offsetof(Player, barrelItems[5].anim)},
+    {0, 0xBB, offsetof(Player, barrelIdleAnim)},
+    {0, 0xBC, offsetof(Player, unreadBarrelAnim)},
+    {0, 0xBD, offsetof(Player, barrelExitAnim)},
+    {OBJECT_LINK_UNREAD, 0xBE, offsetof(Player, railItems[0].anim)},
+    {OBJECT_LINK_UNREAD, 0xBF, offsetof(Player, railItems[1].anim)},
+    {OBJECT_LINK_UNREAD, 0xC0, offsetof(Player, railItems[2].anim)},
+    {OBJECT_LINK_UNREAD, 0xC1, offsetof(Player, railItems[3].anim)},
+    {OBJECT_LINK_UNREAD, 0xC2, offsetof(Player, railItems[4].anim)},
+    {OBJECT_LINK_UNREAD, 0xC3, offsetof(Player, railItems[5].anim)},
+    {OBJECT_LINK_UNREAD, 0xC4, offsetof(Player, reachIdleAnim)},
+    {OBJECT_LINK_UNREAD, 0xDD, offsetof(Player, climbGrabAnim)},
+    {OBJECT_LINK_UNREAD, 0xDE, offsetof(Player, climbReleaseAnim)},
+    {0, 0x8C, offsetof(Player, jumpAnimDefault)},
+    {0, 0x8D, offsetof(Player, jumpAnimRunning)},
+    {0, 0x8E, offsetof(Player, jumpAnimFromHold)},
+    {0, 0x90, offsetof(Player, leapAnim)},
+    {0, 0x91, offsetof(Player, doubleJumpAnim)},
+    {0, 0x157, offsetof(Player, linkBlendItems[0].clip)},
+    {0, 0x158, offsetof(Player, linkBlendItems[1].clip)},
+    {0, 0x159, offsetof(Player, linkBlendItems[2].clip)},
+    {0, 0x8B, offsetof(Player, ledgeGrabAnim)},
+    {OBJECT_LINK_UNREAD, 0x9E, offsetof(Player, pathGrabAnim)},
+    {0, 0x9A, offsetof(Player, pathIdleAnim)},
+    {0, 0x9D, offsetof(Player, pathTurnAnim)},
+    {0, 0x9B, offsetof(Player, pathBlendEntries[0].anim)},
+    {0, 0x9C, offsetof(Player, pathBlendEntries[1].anim)},
+    {0, 0x7D, offsetof(Player, aimGrid)},
+    {0, 0xF3, offsetof(Player, attackBlendA[0].clip)},
+    {0, 0xF7, offsetof(Player, attackBlendA[1].clip)},
+    {0, 0xF5, offsetof(Player, attackBlendB[0].clip)},
+    {0, 0xF9, offsetof(Player, attackBlendB[1].clip)},
+    {OBJECT_LINK_UNREAD, 0xFB, offsetof(Player, attackBlendAStanding[0].clip)},
+    {OBJECT_LINK_UNREAD, 0xFF, offsetof(Player, attackBlendAStanding[1].clip)},
+    {OBJECT_LINK_UNREAD, 0xFD, offsetof(Player, attackBlendBStanding[0].clip)},
+    {OBJECT_LINK_UNREAD, 0x101, offsetof(Player, attackBlendBStanding[1].clip)},
+    {OBJECT_LINK_UNREAD, 0x103, offsetof(Player, recoilAnimA)},
+    {OBJECT_LINK_UNREAD, 0x104, offsetof(Player, recoilAnimB)},
+    {0, 0x105, offsetof(Player, diveAnim)},
+    {0, 0x107, offsetof(Player, jumpAttackAnim)},
+    {0, 0x1B8, offsetof(Player, markerAnim)},
+    {OBJECT_LINK_UNREAD, 0x106, offsetof(Player, unusedDiveAnim)},
+    {OBJECT_LINK_UNREAD, 0x108, offsetof(Player, unreadAnim)},
+    {OBJECT_LINK_UNREAD, 0x11A, offsetof(Player, rollAnim)},
+    {0, 0x64, offsetof(Player, stateNodes[0])},
+    {OBJECT_LINK_UNREAD, 0x65, offsetof(Player, stateNodes[1])},
+    {OBJECT_LINK_UNREAD, 0x66, offsetof(Player, stateNodes[2])},
+    {OBJECT_LINK_UNREAD, 0x67, offsetof(Player, stateNodes[7])},
+    {OBJECT_LINK_UNREAD, 0x68, offsetof(Player, stateNodes[8])},
+    {OBJECT_LINK_UNREAD, 0x69, offsetof(Player, contextModeNodes[0])},
+    {OBJECT_LINK_UNREAD, 0x6A, offsetof(Player, contextModeNodes[1])},
+    {OBJECT_LINK_UNREAD, 0x6B, offsetof(Player, contextModeNodes[2])},
+    {OBJECT_LINK_UNREAD, 0x6C, offsetof(Player, contextModeNodes[3])},
+    {OBJECT_LINK_UNREAD, 0x6D, offsetof(Player, contextModeNodes[6])},
+    {OBJECT_LINK_UNREAD, 0x6E, offsetof(Player, unreadNodes[0])},
+    {OBJECT_LINK_UNREAD, 0x6F, offsetof(Player, unreadNodes[1])},
+    {OBJECT_LINK_UNREAD, 0x70, offsetof(Player, unreadNodes[2])},
+    {OBJECT_LINK_UNREAD, 0x71, offsetof(Player, unreadNodes[3])},
+    {OBJECT_LINK_UNREAD, 0x72, offsetof(Player, unreadNodes[4])},
+    {OBJECT_LINK_UNREAD, 0x73, offsetof(Player, unreadNodes[5])},
+    {OBJECT_LINK_UNREAD, 0x74, offsetof(Player, unreadNodes[6])},
+    {OBJECT_LINK_UNREAD, 0x75, offsetof(Player, unreadNodes[7])},
+    {OBJECT_LINK_UNREAD, 0x76, offsetof(Player, unreadNodes[9])},
+    {OBJECT_LINK_UNREAD, 0x78, offsetof(Player, unreadNodes[10])},
+    {OBJECT_LINK_UNREAD, 0x77, offsetof(Player, unreadNodes[11])},
+    {OBJECT_LINK_UNREAD, 0x79, offsetof(Player, unreadNodes[12])},
+    {OBJECT_LINK_UNREAD, 0x7A, offsetof(Player, unreadNodes[13])},
+    {OBJECT_LINK_UNREAD, 0x7B, offsetof(Player, specialNode)},
+    {OBJECT_LINK_UNREAD, 0x7C, offsetof(Player, stateNodes[13])},
+    {0, 0xE2, offsetof(Player, subStateAnims[36])},
+    {0, 0xE3, offsetof(Player, subStateAnims[37])},
+    {0, 0xE4, offsetof(Player, subStateAnims[38])},
+    {0, 0xE5, offsetof(Player, subStateAnims[39])},
+    {0, 0xE6, offsetof(Player, subStateAnims[40])},
+    {0, 0xE7, offsetof(Player, subStateAnims[41])},
+    {0, 0xE8, offsetof(Player, subStateAnims[42])},
+    {0, 0xE9, offsetof(Player, subStateAnims[43])},
+    {0, 0xEA, offsetof(Player, subStateAnims[45])},
+    {0, 0xEC, offsetof(Player, subStateAnims[46])},
+    {0, 0xEB, offsetof(Player, subStateAnims[47])},
+    {0, 0xED, offsetof(Player, subStateAnims[48])},
+    {0, 0xEE, offsetof(Player, subStateAnims[49])},
+    {OBJECT_LINK_UNREAD, 0xEF, offsetof(Player, subStateAnims[28])},
+    {OBJECT_LINK_UNREAD, 0xF1, offsetof(Player, subStateAnims[29])},
+    {OBJECT_LINK_UNREAD, 0xF2, offsetof(Player, subStateAnims[30])},
+    {OBJECT_LINK_UNREAD, 0x109, offsetof(Player, binocucomRaiseAnim)},
+    {OBJECT_LINK_UNREAD, 0x10A, offsetof(Player, binocucomLowerAnim)},
+    {OBJECT_LINK_UNREAD, 0x172, offsetof(Player, textureObject)},
+    {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x51, offsetof(Player, tailChain)},
+    {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x5A, offsetof(Player, secondChain)},
+    {OBJECT_LINK_UNREAD, 0x17D, offsetof(Player, hitStamps[0].obj)},
+    {OBJECT_LINK_UNREAD, 0x17E, offsetof(Player, hitStamps[1].obj)},
+    {OBJECT_LINK_UNREAD, 0x17F, offsetof(Player, hitStamps[2].obj)},
+    {OBJECT_LINK_UNREAD, 0x180, offsetof(Player, hitStamps[3].obj)},
+    {OBJECT_LINK_UNREAD, 0x181, offsetof(Player, hitStamps[4].obj)},
+    {OBJECT_LINK_UNREAD, 0x182, offsetof(Player, hitStamps[5].obj)},
+    {OBJECT_LINK_UNREAD, 0x183, offsetof(Player, hitStamps[6].obj)},
+    {OBJECT_LINK_UNREAD, 0x184, offsetof(Player, hitStamps[7].obj)},
+    {OBJECT_LINK_UNREAD, 0x185, offsetof(Player, landingListener)},
+    {OBJECT_LINK_UNREAD, 0x186, offsetof(Player, perchLandingListener)},
+    {OBJECT_LINK_UNREAD, 0x18B, offsetof(Player, invisibilityObject)},
+    {OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Player, charmLossObject)},
+    {OBJECT_LINK_UNREAD, 0x11B, offsetof(Player, pathLeanItems[PATH_LEAN_RIGHT].clip)},
+    {OBJECT_LINK_UNREAD, 0x11C, offsetof(Player, pathLeanItems[PATH_LEAN_CENTER].clip)},
+    {OBJECT_LINK_UNREAD, 0x11D, offsetof(Player, pathLeanItems[PATH_LEAN_LEFT].clip)},
+    {OBJECT_LINK_UNREAD, 0x153, offsetof(Player, decoyAnim)},
+    {OBJECT_LINK_UNREAD, 0x154, offsetof(Player, stunAnim)},
+    {OBJECT_LINK_UNREAD, 0x155, offsetof(Player, mineDropAnim)},
+    {OBJECT_LINK_UNREAD, 0x156, offsetof(Player, mineDetonateAnim)}
 };
 ObjectLink g_playerObjectLinks[27] = {
-    { 0x4, 0x60, offsetof(Player, rigObject) },
-    { 0x2, 0x161, offsetof(Player, data.charmDisplays[0]) },
-    { 0x2, 0x162, offsetof(Player, data.charmDisplays[1]) },
-    { 0x2, 0x163, offsetof(Player, data.charmDisplays[2]) },
-    { 0x4, 0x5B, 0x2390 },
-    { 0x2, 0x62, 0x2394 },
-    { 0x2, 0x63, 0x2398 },
-    { 0x4, 0x16F, offsetof(Player, cane) },
-    { 0x4, 0x170, offsetof(Player, caneTip) },
-    { 0x2, 0x173, offsetof(Player, climbCane) },
-    { 0x4, 0x160, offsetof(Player, data.charmAnchor) },
-    { 0x20, 0x164, offsetof(Player, data.trailSources[0]) },
-    { 0x20, 0x165, offsetof(Player, data.trailSources[1]) },
-    { 0x20, 0x166, offsetof(Player, data.trailSources[2]) },
-    { 0x22, 0x169, offsetof(Player, keyCollectedCameraZone) },
-    { 0x22, 0x7E, offsetof(Player, attackVolumes[0]) },
-    { 0x2, 0x7F, offsetof(Player, attackVolumes[1]) },
-    { 0x2, 0x80, offsetof(Player, attackVolumes[2]) },
-    { 0x2, 0x1B9, offsetof(Player, attackVolumes[3]) },
-    { 0x22, 0x81, offsetof(Player, attackVolumes[4]) },
-    { 0x6, 0x50, offsetof(Player, hatDropMount) },
-    { 0x26, 0x18E, offsetof(Player, wornHats[0]) },
-    { 0x26, 0x18F, offsetof(Player, wornHats[1]) },
-    { 0x26, 0x190, offsetof(Player, wornHats[2]) },
-    { 0x26, 0x191, offsetof(Player, wornHats[3]) },
-    { 0x22, 0x192, offsetof(Player, mine) },
-    { 0x26, 0x151, offsetof(Player, decoy) }
+    { OBJECT_LINK_NO_START, 0x60, offsetof(Player, rigObject) },
+    { OBJECT_LINK_UNREAD, 0x161, offsetof(Player, data.charmDisplays[0]) },
+    { OBJECT_LINK_UNREAD, 0x162, offsetof(Player, data.charmDisplays[1]) },
+    { OBJECT_LINK_UNREAD, 0x163, offsetof(Player, data.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, 0x5B, offsetof(Player, unreadLinkObjects[0]) },
+    { OBJECT_LINK_UNREAD, 0x62, offsetof(Player, unreadLinkObjects[1]) },
+    { OBJECT_LINK_UNREAD, 0x63, offsetof(Player, unreadLinkObjects[2]) },
+    { OBJECT_LINK_NO_START, 0x16F, offsetof(Player, cane) },
+    { OBJECT_LINK_NO_START, 0x170, offsetof(Player, caneTip) },
+    { OBJECT_LINK_UNREAD, 0x173, offsetof(Player, climbCane) },
+    { OBJECT_LINK_NO_START, 0x160, offsetof(Player, data.charmAnchor) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x164, offsetof(Player, data.trailSources[0]) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x165, offsetof(Player, data.trailSources[1]) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x166, offsetof(Player, data.trailSources[2]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x169, offsetof(Player, keyCollectedCameraZone) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x7E, offsetof(Player, attackVolumes[0]) },
+    { OBJECT_LINK_UNREAD, 0x7F, offsetof(Player, attackVolumes[1]) },
+    { OBJECT_LINK_UNREAD, 0x80, offsetof(Player, attackVolumes[2]) },
+    { OBJECT_LINK_UNREAD, 0x1B9, offsetof(Player, attackVolumes[3]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x81, offsetof(Player, attackVolumes[4]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x50, offsetof(Player, hatDropMount) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x18E, offsetof(Player, wornHats[0]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x18F, offsetof(Player, wornHats[1]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x190, offsetof(Player, wornHats[2]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x191, offsetof(Player, wornHats[3]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_SEARCH_UNATTACHED, 0x192, offsetof(Player, mine) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x151, offsetof(Player, decoy) }
 };
-Vec4U g_footstepCueDefaults0 = { 0.0f, 0.5f, 0.5f, 0.5f };
-Vec4U g_footstepCueDefaults1 = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
-Vec4U g_footstepCueDefaults2 = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
-Vec4U g_footstepCueDefaults3 = { 0.0f, 0.5f, 0.5f, 0.5f };
-Vec4U g_footstepCueDefaults4 = { 0.0f, 0.5f, 0.5f, 0.5f };
+Vec4U g_runFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
+Vec4U g_eightWayFootstepCues = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
+Vec4U g_unreadFootstepCues = { 0.0f, 0.25f, 0.449999988f, 0.449999988f };
+Vec4U g_sneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
+Vec4U g_reversedSneakFootstepCues = { 0.0f, 0.5f, 0.5f, 0.5f };
 Vec4 g_ledgeHandOffsetInitial = { 37.0f, 0.0f, 25.0f, 0.0f };
 f32 g_playerGravityScale = 1.29999995f;
 f32 g_playerMass = 238689.0f;
@@ -408,15 +408,15 @@ s32 g_freezeShockedAnimation = 0;
 void InitPlayer(Player* self)
 {
     InitTurningCollider(self);
-    self->state = -1;
+    self->state = PLAYER_STATE_NONE;
     self->caneMode = PLAYER_CANE_MODE_NONE;
     self->subState = PLAYER_SUBSTATE_NONE;
     self->jumpKind = PLAYER_JUMP_KIND_NONE;
-    self->footstepCues[0] = g_footstepCueDefaults0;
-    self->footstepCues[1] = g_footstepCueDefaults1;
-    self->footstepCues[2] = g_footstepCueDefaults2;
-    self->footstepCues[3] = g_footstepCueDefaults3;
-    self->footstepCues[4] = g_footstepCueDefaults4;
+    self->footstepCues[0] = g_runFootstepCues;
+    self->footstepCues[1] = g_eightWayFootstepCues;
+    self->footstepCues[2] = g_unreadFootstepCues;
+    self->footstepCues[3] = g_sneakFootstepCues;
+    self->footstepCues[4] = g_reversedSneakFootstepCues;
     self->boundsRadius = 15.0f;
     Vu0::Q(self->gravity) = Vu0::FromFloats(0.0f, 0.0f, -1750.0f);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
@@ -472,8 +472,8 @@ void StartPlayer(Player* self)
     self->data.keyAnimation = self->subStateAnims[28];
     // Pose sources and matrix attachments on the rig, arms and feet.
     ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, &g_childSumPoseSourceMethods);
-    sumSource->positionMode = 9;
-    sumSource->rotationMode = 9;
+    sumSource->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
+    sumSource->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
     sumSource->key = 3;
     sumSource->count = 2;
     InsertAttachment(self->rigObject, sumSource);
@@ -496,10 +496,10 @@ void StartPlayer(Player* self)
     TransformPointBetweenFrames(NULL, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->worldPos, &self->trail.edgeOffsets[0]);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((len + self->boundsRadius) / len));
-    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendA, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimA);
-    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendB, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimB);
-    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendAStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimAStanding);
-    BuildCombinedBlendAnimation(self, 12, 2, (u8*)self->attackBlendBStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimBStanding);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendA, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimA);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendB, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimB);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendAStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimAStanding);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendBStanding, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimBStanding);
     if (self->textureObject != NULL) {
         self->textureObject->desc->addToParent(self->textureObject);
         BuildTexturePackets(self->textureObject, self->rangeRecord);
@@ -515,7 +515,7 @@ void StartPlayer(Player* self)
     SetTurningColliderGravityScale(self, g_playerGravityScale);
     SetColliderMass(self, g_playerMass);
     // Mark the attack volumes (cane, dive, jump attack, dive collection, electric roll); the
-    // electric roll's also gets a link record, flagged 8 and following nothing.
+    // electric roll's also gets a link record, flagged LINK_FOLLOW_ROTATION and following nothing.
     MarkAttackVolume(self->attackVolumes[ATTACK_VOLUME_CANE]);
     MarkAttackVolume(self->attackVolumes[ATTACK_VOLUME_DIVE]);
     MarkAttackVolume(self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK]);
@@ -526,7 +526,7 @@ void StartPlayer(Player* self)
         if (self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord == NULL) {
             self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
-        self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->flags |= 8;
+        self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->flags |= LINK_FOLLOW_ROTATION;
         self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->followed = NULL;
     }
     // No ledge-hang animation node of its own: hang with the air state's.
@@ -544,10 +544,10 @@ void StartPlayer(Player* self)
     InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
     self->flags &= ~PLACED_FLAG_AREA_CULL_MODE_MASK;
     self->flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    BuildCombinedBlendAnimation(self, 12, 3, (u8*)&self->pathLeanRight, 0, NULL, NULL, (BlendAnimation**)&self->pathLeanBlend);
-    self->pathLeanCenter = 1.0f;
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, (u8*)self->pathLeanItems, 0, NULL, NULL, (BlendAnimation**)&self->pathLeanBlend);
+    self->pathLeanItems[PATH_LEAN_CENTER].weight = 1.0f;
     if (self->pathLeanBlend != NULL) {
-        SetBlendItemWeights(self->pathLeanBlend, 12, 3, (u8*)&self->pathLeanRight);
+        SetBlendItemWeights(self->pathLeanBlend, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, self->pathLeanItems);
     }
     if (self->tailChain != NULL) {
         self->tailChain->iterations = 2;
@@ -775,15 +775,15 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
     out->friction = out->friction / self->gravityScale;
 }
 
-// The player's contact-limit method (class 0x07). Hurt, with flag 0x10, the limit drops to at
-// most a share of Sly's weight (mass times gravity): per step's time with flag 1, a fixed share
-// without; in every other state the collider's clamp applies.
+// The player's contact-limit method (class 0x07). Hurt, for a friction item, the limit drops to at
+// most a share of Sly's weight (mass times gravity): per step's time in the half-step solve, a
+// fixed share in the others; in every other state the collider's clamp applies.
 void ClampPlayerContactLimit(Player* self, s32 flags, ActiveSetItem* item)
 {
     if (self->state == PLAYER_STATE_HURT) {
-        if (flags & 0x10) {
+        if (flags & SOLVE_ITEM_FRICTION) {
             f32 limit;
-            if (flags & 1) {
+            if (flags & SOLVE_HALF_STEP) {
                 limit = -self->mass * self->gravity.z * g_gameClock.dt * g_hurtContactLimitRate;
             } else {
                 limit = -self->mass * self->gravity.z * g_hurtContactLimitScale[0];
@@ -852,8 +852,9 @@ void ReleasePlayerContacts(Player* self)
 }
 
 // The player's ground-contact test (class 0x07, virtual method 90). Rolling, a contact is ground
-// when its normal, signed by the side (g_contactSideSigns), points up at least 0.7 and its kind is
-// 4 to 6 on side 0; in every other state the turning collider's test decides.
+// when its normal, signed by the side (g_contactSideSigns), points up at least 0.7 and it is a
+// sphere on a mesh vertex, edge or face on side 0; in every other state the turning collider's
+// test decides.
 s32 IsPlayerGroundContact(Player* self, BodyContact* contact, s32 side)
 {
     if (self->state != PLAYER_STATE_ROLL) {
@@ -863,8 +864,8 @@ s32 IsPlayerGroundContact(Player* self, BodyContact* contact, s32 side)
         return 0;
     }
     s32 kind = contact->kind;
-    if (kind < 7) {
-        if (kind >= 4) {
+    if (kind < CONTACT_KIND_SPHERE_SPHERE) {
+        if (kind >= CONTACT_KIND_SPHERE_VERTEX) {
             return side == 0;
         }
     }
@@ -872,14 +873,15 @@ s32 IsPlayerGroundContact(Player* self, BodyContact* contact, s32 side)
 }
 
 // The player's contact resolution for one end of a contact (class 0x07). Hurt, the contact of
-// the lowest vertex (kind 1, side 0) gains the part of the heading velocity along the surface.
+// the lowest vertex (CONTACT_KIND_VERTEX_FACE, side 0) gains the part of the heading velocity
+// along the surface.
 // In every other state but the roll, a ground contact goes through the turning collider's
 // resolution, and a contact on Sly himself loses the velocity of his spin at the point.
 void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
 {
     ContactEnd* end = &contact->end[side];
     if (self->state == PLAYER_STATE_HURT) {
-        if (contact->kind == 1 && side == 0 && contact->featureEnd0.vertex == self->lowestVertex) {
+        if (contact->kind == CONTACT_KIND_VERTEX_FACE && side == 0 && contact->featureEnd0.vertex == self->lowestVertex) {
             Vec4 tangential;
             u128 heading = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
             Vu0::Q(tangential) = Vu0::Sub(heading, Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(heading, Vu0::Q(contact->normal))));
@@ -968,7 +970,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             switch (self->state) {
             case PLAYER_STATE_WALK_EIGHT_WAY:
             case PLAYER_STATE_CONTEXT:
-                self->eightWayHalf = -1;
+                self->eightWayHalf = EIGHT_WAY_HALF_UNCHOSEN;
                 break;
             }
         }
@@ -1252,7 +1254,7 @@ void PosePlayerTargetPart(Player* self)
     s32 mode;
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->caneMode - PLAYER_CANE_MODE_ATTACK_A) < 2) {
         void* angles;
-        mode = 2;
+        mode = POSE_SOURCE_MODE_SNAP;
         if (self->rail->slides != 0) {
             Vu0::Q(self->rigPoseSource->pos) = Vu0::Q(g_railSlideAttackRigOffset);
             angles = g_railSlideAttackRigAngles;
@@ -1267,7 +1269,7 @@ void PosePlayerTargetPart(Player* self)
         }
         BuildEulerRotationMatrix((const Vec4*)angles, &self->rigPoseSource->rot);
     } else {
-        mode = -1;
+        mode = POSE_SOURCE_MODE_UNSET;
     }
     OwnerSnapshotAttachment* part = self->rigPoseSource;
     if (part->positionMode != mode) {
@@ -1288,7 +1290,7 @@ void PosePlayerTargetPart(Player* self)
     PlacedObject* frame = NULL;
     Vec4* contactPoint = NULL;
     OwnerSnapshotAttachment* lead = self->rigAttachment;
-    if (lead == NULL || lead->positionMode == -1)
+    if (lead == NULL || lead->positionMode == POSE_SOURCE_MODE_UNSET)
         return;
     switch (self->state) {
     case PLAYER_STATE_STAND:
@@ -1343,10 +1345,10 @@ void PosePlayerTargetPart(Player* self)
                         self->pathLean = lean;
                         f32 right = lean >? 0.0f;
                         f32 left = -lean >? 0.0f;
-                        self->pathLeanRight = right;
-                        self->pathLeanLeft = left;
-                        self->pathLeanCenter = 1.0f - right - left;
-                        SetBlendItemWeights(self->pathLeanBlend, 0xC, 3, &self->pathLeanRight);
+                        self->pathLeanItems[PATH_LEAN_RIGHT].weight = right;
+                        self->pathLeanItems[PATH_LEAN_LEFT].weight = left;
+                        self->pathLeanItems[PATH_LEAN_CENTER].weight = 1.0f - right - left;
+                        SetBlendItemWeights(self->pathLeanBlend, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, self->pathLeanItems);
                     }
                     goto motion;
                 }
@@ -1658,7 +1660,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         return;
     }
-    if (g_mapScreenList.current != NULL && (u32)(g_mapScreenList.current->mode - 2) < 2) {
+    if (g_mapScreenList.current != NULL && (u32)(g_mapScreenList.current->mode - WARP_PAGE_BROWSING) < 2) {
         return;
     }
     ApplyPlacedObjectTransform(self, camera, transform);
@@ -1745,15 +1747,11 @@ void UpdatePlayerSpin(Player* self)
     }
 }
 
-// The contact kind that holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED): the pins that
-// hold Sly to a climbable (player_climb.cpp) and the held axes of AddPlayerObjectContacts
-// (player_swing.cpp); hanging from a ledge, PrunePlayerContacts keeps such contacts.
-#define CONTACT_KIND_TWO_SIDED 0xB
-
 // Filters Sly's contact list after collision: contacts with the held object go back to the pool
 // unless the other side is a dart, and contacts with the decoy that isGroundContact accepts
 // move onto the decoy's chain. Hanging from a ledge, it also makes the ledge point the ground
-// contact and drops the contacts with the ledge's root, except the path pins.
+// contact and drops the contacts with the ledge's root, except the path pins and the held axes
+// of AddPlayerObjectContacts (CONTACT_KIND_TWO_SIDED).
 void PrunePlayerContacts(Player* self)
 {
     ContactRow* row;
@@ -1961,13 +1959,14 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
     }
 }
 
-// The contact mode the collision pass uses for Sly: 0 on a hook or rolling, 3 otherwise.
+// The angular anchor mode Sly's contacts' impulse response uses: free on a hook or rolling,
+// locked (no spin from contacts) otherwise.
 s32 GetPlayerContactMode(Player* self)
 {
     if (self->state == PLAYER_STATE_SWING || self->state == PLAYER_STATE_ROLL) {
-        return 0;
+        return ANCHOR_FREE;
     }
-    return 3;
+    return ANCHOR_LOCKED;
 }
 
 // Fills the pose the camera reads each frame, after the switched collider's. Unless the focus is
@@ -2025,32 +2024,32 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         Vu0::Q(self->poseOffset) = offset;
         Vu0::Q(pose->position) = Vu0::Add(Vu0::Q(pose->position), offset);
     }
-    // Flag 1 (the follow camera stops swinging round behind his motion: its turnScale fades to 0,
-    // UpdateFollowCameraController) in the air with a double jump left, on a
+    // COLLIDER_POSE_FLAG_NO_CAMERA_TURN (the follow camera stops swinging round behind his motion:
+    // its turnScale fades to 0, UpdateFollowCameraController) in the air with a double jump left, on a
     // hook, hurt, walking eight ways, or in most context moves; sneaking turns about another axis.
     switch (self->state) {
     case PLAYER_STATE_AIR:
         if (self->canDoubleJump != 0) {
-            pose->flags |= 1;
+            pose->flags |= COLLIDER_POSE_FLAG_NO_CAMERA_TURN;
         }
         break;
     case PLAYER_STATE_SWING:
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_WALK_EIGHT_WAY:
-        pose->flags |= 1;
+        pose->flags |= COLLIDER_POSE_FLAG_NO_CAMERA_TURN;
         break;
     case PLAYER_STATE_CONTEXT:
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
         case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-            pose->turnAxis = 1;
+            pose->turnAxis = CAMERA_TURN_AXIS_ALONG;
             break;
         case PLAYER_CONTEXT_MODE_BARREL:
         case PLAYER_CONTEXT_MODE_RAIL:
         case PLAYER_CONTEXT_MODE_SPIRE:
             break;
         default:
-            pose->flags |= 1;
+            pose->flags |= COLLIDER_POSE_FLAG_NO_CAMERA_TURN;
             break;
         }
         break;
@@ -2144,7 +2143,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                 lookLength = self->targetCurvePos + self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE);
                 if (path->wrap == 0) {
                     f32 curveEnd = path->lengths[path->count - 1];
-                    if (track->openEnds & 2) {
+                    if (track->openEnds & TARGET_CURVE_OPEN_END) {
                         curveEnd = curveEnd + SNEAK_OPEN_END_MARGIN;
                     }
                     lookLength = curveEnd <? lookLength;
@@ -2154,7 +2153,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                 lookLength = self->targetCurvePos - self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE);
                 if (path->wrap == 0) {
                     f32 curveStart = path->lengths[0];
-                    if (track->openEnds & 1) {
+                    if (track->openEnds & TARGET_CURVE_OPEN_START) {
                         curveStart = curveStart - SNEAK_OPEN_END_MARGIN;
                     }
                     lookLength = curveStart >? lookLength;
@@ -2182,11 +2181,11 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
         }
         break;
     }
-    case 0:
+    case SNEAK_PHASE_FAST:
         self->cameraLookPoint = self->worldPos;
         self->cameraLookPoint.z = self->cameraLookPoint.z + SNEAK_LOOK_HEIGHT;
         break;
-    case 3:
+    case SNEAK_PHASE_STILL:
         break;
     }
     // Push the camera back as Sly nears either end of a curve that does not wrap.
@@ -2328,7 +2327,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                 if (start >= 0) {
                     for (s32 i = start; i < queue->entryCount; i++) {
                         QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
-                        if (entry->kind == 1) {
+                        if (entry->kind == QUEUE_ENTRY_PLACE_PLAYER) {
                             BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
                             if (object != NULL && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
                                 StartLevelFade(&g_worldLoadRequest.current, object->id, SCREEN_FADE_STYLE_SLOW);
@@ -2707,7 +2706,7 @@ held:
                 }
             } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
                 BinocucomScreen* box = &g_binocucomScreen;
-                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != NULL && box->sequence->state == 4)) {
+                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != NULL && box->sequence->state == SEQUENCE_STATE_CLOSING)) {
                     sub = PLAYER_SUBSTATE_BINOCUCOM_LOWER;
                     break;
                 }
@@ -2929,14 +2928,14 @@ void UpdatePlayer(Player* self, f32 dt)
             }
         }
     }
-    // Contacts queued against hitting parts (part mode 1 or 4) knock Sly back.
+    // Contacts queued against hitting parts (PART_MODE_COPY or PART_MODE_MOVE) knock Sly back.
     if (self->contactChainHead != NULL) {
         for (BodyContact* contact = self->contactChainHead; contact != NULL; contact = contact->next) {
             Collider* part = contact->end[1 - ContactEndOf(contact, self)].part;
-            while (part != NULL && part->partMode == 0) {
+            while (part != NULL && part->partMode == PART_MODE_NONE) {
                 part = (Collider*)part->parent;
             }
-            if (part != NULL && (part->partMode == 1 || part->partMode == 4)) {
+            if (part != NULL && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
                 HitRequest msg;
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, part);
                 for (; part != NULL; part = (Collider*)part->parent) {
@@ -3063,26 +3062,23 @@ void SelectPlayerStateAnimation(Player* self)
     SetTurningColliderTargetShape(self, node, 0);
 }
 
-// The part layers SetPlayerPartLayers takes, and the Attachment::positionMode of a part that is on
-// or off.
+// The part layers SetPlayerPartLayers takes.
 #define PLAYER_PART_LAYER_RIG 1
 #define PLAYER_PART_LAYER_FEET 2
-#define PART_POSITION_MODE_ON 9
-#define PART_POSITION_MODE_OFF -1
 
 // Sets which of the player's parts are drawn: PLAYER_PART_LAYER_RIG selects the three rig parts and
-// PLAYER_PART_LAYER_FEET the two foot parts, then tells the five objects to choose their active
-// attachments again.
+// PLAYER_PART_LAYER_FEET the two foot parts (their attachments' positionMode ramped and held when
+// on, unset when off), then tells the five objects to choose their active attachments again.
 void SetPlayerPartLayers(Player* self, s32 flags)
 {
     if (self->rigAttachment != NULL) {
         s32 rigOn = flags & PLAYER_PART_LAYER_RIG;
-        self->rigAttachment->positionMode = rigOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
-        self->armAttachmentA->positionMode = rigOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
-        self->armAttachmentB->positionMode = rigOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
+        self->rigAttachment->positionMode = rigOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
+        self->armAttachmentA->positionMode = rigOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
+        self->armAttachmentB->positionMode = rigOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
         s32 footOn = flags & PLAYER_PART_LAYER_FEET;
-        self->footAttachmentA->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
-        self->footAttachmentB->positionMode = footOn ? PART_POSITION_MODE_ON : PART_POSITION_MODE_OFF;
+        self->footAttachmentA->positionMode = footOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
+        self->footAttachmentB->positionMode = footOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
         PlacedObject* part = self->rigObject;
         part->descriptor()->chooseActiveAttachments(part);
         part = (PlacedObject*)self->armPartA;
@@ -3159,30 +3155,31 @@ static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
     return len;
 }
 
-// Sets how the player's own pose source places him (4 while a leap carries him to its target,
-// -1 to let go) and has him choose his attachments again.
+// Sets how the player's own pose source places him (POSE_SOURCE_MODE_TIMED_BLEND while a leap
+// carries him to its target, POSE_SOURCE_MODE_UNSET to let go) and has him choose his attachments
+// again.
 static inline void SetSelfPoseMode(Player* self, s32 mode)
 {
     self->selfPoseSource->positionMode = mode;
     self->descriptor()->chooseActiveAttachments(self);
 }
 
-// Lets the arm and the cane go from their hook snapshot poses (-1).
+// Lets the arm and the cane go from their hook snapshot poses.
 static inline void ReleaseHookPoses(Player* self)
 {
-    self->snapshotPoseFirst->positionMode = -1;
-    self->snapshotPoseFirst->rotationMode = -1;
+    self->snapshotPoseFirst->positionMode = POSE_SOURCE_MODE_UNSET;
+    self->snapshotPoseFirst->rotationMode = POSE_SOURCE_MODE_UNSET;
     self->armPartB->descriptor()->chooseActiveAttachments(self->armPartB);
-    self->snapshotPoseSecond->rotationMode = -1;
+    self->snapshotPoseSecond->rotationMode = POSE_SOURCE_MODE_UNSET;
     self->cane->descriptor()->chooseActiveAttachments(self->cane);
 }
-// Holds the arm and the cane on their hook snapshot poses (2).
+// Holds the arm and the cane on their hook snapshot poses.
 static inline void HoldHookPoses(Player* self)
 {
-    self->snapshotPoseFirst->positionMode = 2;
-    self->snapshotPoseFirst->rotationMode = 2;
+    self->snapshotPoseFirst->positionMode = POSE_SOURCE_MODE_SNAP;
+    self->snapshotPoseFirst->rotationMode = POSE_SOURCE_MODE_SNAP;
     self->armPartB->descriptor()->chooseActiveAttachments(self->armPartB);
-    self->snapshotPoseSecond->rotationMode = 2;
+    self->snapshotPoseSecond->rotationMode = POSE_SOURCE_MODE_SNAP;
     self->cane->descriptor()->chooseActiveAttachments(self->cane);
 }
 
@@ -3318,7 +3315,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         // Out of the eight-way walk: the blend's half is chosen afresh next time.
         case PLAYER_STATE_WALK_EIGHT_WAY:
-            self->eightWayHalf = -1;
+            self->eightWayHalf = EIGHT_WAY_HALF_UNCHOSEN;
             break;
         // Off a hook: remember it (so a leap does not pick it again at once), stop listening
         // to it and release the arm and cane poses.
@@ -3424,7 +3421,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->penalizedTarget = NULL;
                 }
             }
-            self->eightWayHalf = -1;
+            self->eightWayHalf = EIGHT_WAY_HALF_UNCHOSEN;
             self->contextMode = PLAYER_CONTEXT_MODE_NONE;
             self->targetCurve = NULL;
             self->targetPoint = NULL;
@@ -3445,7 +3442,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         // Out of a script's hold: anchors and contacts back to normal.
         case PLAYER_STATE_SCRIPTED:
-            SetColliderAnchors(self, 0, NULL, 3, NULL);
+            SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
             SetColliderTreeContactsDropped(self, 0);
             break;
         // Out of a dive: forget its target and take the dive's attack volume out.
@@ -3466,7 +3463,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Out of a key scene: forget the key lock and let the player's mode go.
         case PLAYER_STATE_KEY_SCENE:
             self->keyLock = NULL;
-            self->descriptor()->setMode(self, 0);
+            self->descriptor()->setMode(self, KEY_SCENE_MODE_NONE);
             break;
         // Standing attacks end in their running forms; a recoil just ends.
         case PLAYER_STATE_STAND:
@@ -3541,7 +3538,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Onto a hook: the swing blend at its middle, the arm and cane held on the hook, facing
         // the way the hook allows (or the stick picks), and a link to whatever moves the hook.
         case PLAYER_STATE_SWING: {
-            self->linkReturnState = -1;
+            self->linkReturnState = PLAYER_SUBSTATE_NONE;
             self->linkTowardRamp = self->linkMoveRamp = 1.0f;
             stateAnim = self->linkBlend;
             self->linkPushTime = g_gameClock.time;
@@ -3587,8 +3584,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* collider = (Collider*)self->swingHook->parent; collider != NULL; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
-                    if ((collider->linearAnchorMode != 3 && collider->positionAttachment != NULL && collider->positionAttachment->positionMode == 1) ||
-                        (collider->angularAnchorMode != 3 && collider->orientationAttachment != NULL && collider->orientationAttachment->rotationMode == 1)) {
+                    if ((collider->linearAnchorMode != ANCHOR_LOCKED && collider->positionAttachment != NULL && collider->positionAttachment->positionMode == POSE_SOURCE_MODE_SPRING) ||
+                        (collider->angularAnchorMode != ANCHOR_LOCKED && collider->orientationAttachment != NULL && collider->orientationAttachment->rotationMode == POSE_SOURCE_MODE_SPRING)) {
                         ColliderAttachment* attachment = TakeAttachRecord(self->world);
                         attachment->owner = self;
                         attachment->target = collider;
@@ -3614,10 +3611,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 pathPoint;
             Vec4 refPoint;
             switch (turn) {
-            case 0:
+            case CLIMB_FLIP_NONE:
                 self->pathFlipped = 0;
                 break;
-            case 1:
+            case CLIMB_FLIP_FLIPPED:
                 self->pathFlipped = 1;
                 break;
             default: {
@@ -3770,7 +3767,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Held by a script: anchored, contacts dropped, motion stopped.
         case PLAYER_STATE_SCRIPTED:
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-            SetColliderAnchors(self, 3, NULL, 3, NULL);
+            SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
             SetColliderTreeContactsDropped(self, 1);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;
@@ -3828,7 +3825,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         switch (self->subState) {
         // Sneak movement over: the blend's half is chosen afresh next time.
         case PLAYER_SUBSTATE_CONTEXT_SNEAK:
-            self->eightWayHalf = -1;
+            self->eightWayHalf = EIGHT_WAY_HALF_UNCHOSEN;
             break;
         // Out of the barrel: let go of it.
         case PLAYER_SUBSTATE_BARREL_EXIT: {
@@ -3840,7 +3837,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_BARREL) {
                 DropHeldPart(self);
             }
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             self->headingVelocity = g_zeroVector;
             break;
         // The leap to a target over: release the target and the leap's pose.
@@ -3848,11 +3845,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->leapTarget != NULL) {
                 Collider* collider = (Collider*)self->leapTarget->target;
                 if (collider != NULL) {
-                    collider->partMode = 0;
+                    collider->partMode = PART_MODE_NONE;
                 }
                 self->leapTarget = NULL;
             }
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             self->headingVelocity = g_zeroVector;
             break;
         // The leaps to spires, rails, curves and points over: keep the target only if he now uses it as such.
@@ -3860,25 +3857,25 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                 self->spire = NULL;
             }
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_RAIL:
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_RAIL) {
                 self->rail = NULL;
             }
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != self->targetPoint->sneakMode) {
                 self->targetPoint = NULL;
             }
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
             if (state != PLAYER_STATE_CONTEXT || self->contextMode != self->targetCurve->sneakMode) {
                 self->targetCurve = NULL;
             }
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             break;
         // An air attack over: forget its target unless the cane still holds it, take its volumes out.
         case PLAYER_SUBSTATE_JUMP_ATTACK:
@@ -3899,7 +3896,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             FillMemory(&self->touchedObject, 0, 0x20);
         case PLAYER_SUBSTATE_LEAP_TO_HOOK:
         case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
-            SetSelfPoseMode(self, -1);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);
             break;
         // Path grab over: the cane goes to its climb mode.
         case PLAYER_SUBSTATE_CLIMB_GRAB:
@@ -3942,7 +3939,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 velocity;
             self->airMomentumReleased = 0;
             self->canDoubleJump = 1;
-            self->jumpStickPhase = 0;
+            self->jumpStickPhase = JUMP_STICK_WAITING;
             f32 now = g_gameClock.time;
             self->stickReleaseTime = now;
             self->stickFullTime = now;
@@ -3960,7 +3957,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 stateAnim = self->jumpAnimFromHold;
                 break;
             case PLAYER_JUMP_KIND_HIGH:
-                self->airSteerSpeed *= g_jumpKind3AirSteerScale;
+                self->airSteerSpeed *= g_highJumpAirSteerScale;
                 stateAnim = self->jumpAnimFromHold;
                 break;
             case PLAYER_JUMP_KIND_STANDING:
@@ -3977,7 +3974,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             if (self->jumpKind == PLAYER_JUMP_KIND_FROM_LEDGE && self->stickLevel == 0.0f) {
                 ComputePolarOffset((Vec3*)&velocity, self->heading, 100.0f, velocity.z);
-                self->jumpStickPhase = 3;
+                self->jumpStickPhase = JUMP_STICK_NONE;
             } else {
                 ComputePolarOffset((Vec3*)&velocity, self->stickHeading, self->airSteerSpeed * self->stickLevel, velocity.z);
             }
@@ -4009,9 +4006,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 keepPlaying = 1;
             }
             break;
-        // Leaping into a barrel: the leap carries him (pose mode 4), the barrel stops colliding.
+        // Leaping into a barrel: the leap carries him (his pose blended to arrive at its end), the
+        // barrel stops colliding.
         case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
-            SetSelfPoseMode(self, 4);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             if (self->state == PLAYER_STATE_AIR) {
                 keepPlaying = 1;
             } else {
@@ -4022,7 +4020,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Leaping to a target: carried by the leap, the target's part told he is coming.
         case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
-            SetSelfPoseMode(self, 4);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             // As in the barrel leap: a leap from the air keeps the clip playing.
             if (self->state == PLAYER_STATE_AIR) {
                 keepPlaying = 1;
@@ -4033,7 +4031,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Collider* collider = (Collider*)self->leapTarget->target;
             stateAnim = self->leapAnim;
             if (collider != NULL) {
-                collider->partMode = 3;
+                collider->partMode = PART_MODE_DROP;
             }
             break;
         }
@@ -4043,7 +4041,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 velocity;
             ComputeLeapLaunchVelocity(self, &velocity);
             self->descriptor()->setVelocity(self, &velocity);
-            SetSelfPoseMode(self, 4);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
             AsStoredVec(self->headingVelocity) = Vu0::Vec::Zero();
@@ -4056,7 +4054,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_LEAP_TO_HOOK:
         case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
             keepPlaying = 1;
-            SetSelfPoseMode(self, 4);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->canDoubleJump = 0;
             if (sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_POINT) {
@@ -4076,7 +4074,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_LAUNCHED:
             self->canDoubleJump = 1;
             self->airMomentumReleased = 1;
-            self->jumpStickPhase = 2;
+            self->jumpStickPhase = JUMP_STICK_RELEASED;
             self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
             self->steerDirection = self->velocity;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
@@ -4098,7 +4096,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->heading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
                 TurnColliderTowardHeading(self);
             }
-            SetSelfPoseMode(self, 4);
+            SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             SetColliderTreeContactsDropped(self, 1);
             self->groundContact = 0;
             break;
@@ -4287,7 +4285,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetCameraZoneForcedState(self->keyCollectedCameraZone, 1);
             }
             if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
-                self->descriptor()->setMode(self, 3);
+                self->descriptor()->setMode(self, KEY_SCENE_MODE_UNLOCKING);
             }
             PopActiveSequenceElement(self->world);
             break;
@@ -4296,8 +4294,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->diveAnim;
             entrySound = SOUND_EFFECT_DIVE;
             break;
-        case PLAYER_SUBSTATE_DIVE_32:
-            stateAnim = self->diveAnim32;
+        case PLAYER_SUBSTATE_UNUSED_DIVE:
+            stateAnim = self->unusedDiveAnim;
             break;
         // Binocucom up: raise clip and the Binocucom camera.
         case PLAYER_SUBSTATE_BINOCUCOM_RAISE:
@@ -4694,16 +4692,17 @@ s32 IsPlayerCameraFree(Player* self)
     return IsTopCameraController(&g_camera->baseController) == 0;
 }
 
-// The player's slot for starting a switched-collider effect: starts it, and for modes 0 (a treasure
-// key flying to Sly) and 1 enters the key scene, with PLAYER_SUBSTATE_KEY_EFFECT for mode 1.
+// The player's slot for starting a switched-collider effect: starts it, and for
+// KEY_EFFECT_MODE_COLLECTED (a treasure key flying to Sly) and KEY_EFFECT_MODE_KEY_EFFECT enters
+// the key scene, with PLAYER_SUBSTATE_KEY_EFFECT for the second.
 void StartPlayerEffect(Player* self, s32 mode, PlacedObject* other)
 {
     StartSwitchedColliderEffect(self, mode, other);
     switch (mode) {
-    case 0:
+    case KEY_EFFECT_MODE_COLLECTED:
         SetPlayerState(self, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_COLLECTED);
         break;
-    case 1:
+    case KEY_EFFECT_MODE_KEY_EFFECT:
         SetPlayerState(self, PLAYER_STATE_KEY_SCENE, PLAYER_SUBSTATE_KEY_EFFECT);
         break;
     }
@@ -4774,7 +4773,7 @@ void ReceivePlayerNode(Player* self, StepSequence* node)
         self->pendingSubState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
         self->pendingCaption = node;
         self->pendingState = PLAYER_STATE_BINOCUCOM;
-        self->pendingFlags |= 1;
+        self->pendingFlags |= PLAYER_PENDING_STATE;
     }
 }
 

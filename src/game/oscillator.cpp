@@ -1051,10 +1051,10 @@ void StartLevelExitFade(LevelExit* self)
     s32 keyFound = 0;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     switch (self->flagSource) {
-    case 0:
+    case LEVEL_EXIT_KEY_OF_DESTINATION:
         keyFound = (GetLevelRecordFlags(GetLevelIdByKey(self->levelEntry)) & LEVEL_FLAG_KEY) != 0;
         break;
-    case 1:
+    case LEVEL_EXIT_KEY_OF_CURRENT_LEVEL:
         keyFound = (g_currentLevel->flags & LEVEL_FLAG_KEY) != 0;
         break;
     }
@@ -1075,8 +1075,6 @@ void StartLevelExitFade(LevelExit* self)
 #define EXIT_NEAR_DISTANCE 1000.0f
 #define EXIT_NEAR_HEIGHT 300.0f
 #define EXIT_VIEW_RADIUS 100.0f
-// PlaneSigns' result when the sphere is inside all four planes of the view (camera.cpp's).
-#define CAMERA_ALL_PLANES_INSIDE 0xF0
 
 // Per-frame update of an exit: a leaving exit starts its fade when its time comes; an
 // announcing one shows its destination's caption unless a text box is in the way. Then, from where
@@ -1212,11 +1210,6 @@ void PushObjectCameraController(CameraShot* self) { if (!self->cameraPushed) { P
 // Gives the camera back: removes the controller PushObjectCameraController pushed, if it did.
 void RemoveObjectCameraController(CameraShot* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_SHOT, &g_camera->valueController, NULL, self); self->cameraPushed = 0; } }
 
-// Collider::partMode values (collider.cpp's ExtractContactsByPartMode): a copy of each contact
-// is handed out, or the contact itself.
-#define PART_MODE_COPY 1
-#define PART_MODE_MOVE 4
-
 // Initializer of the contact hazard (class 0x36): a hitting part (UpdatePlayer knocks Sly back on
 // touching it) whose return-point record points back to it.
 void InitContactHazard(ContactHazard* self)
@@ -1239,7 +1232,7 @@ void CollectTouchingObjects(ContactHazard* self, f32 dt)
     Rat* rat;
     UpdateCollider(self, dt);
     self->count = 0;
-    Collider* body = self->root03();
+    Collider* body = self->body();
     for (ContactRow* row = body->contacts->head; row; row = row->next) {
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
             s32 side = (body != contact->end[0].body);
@@ -1282,16 +1275,13 @@ void* GetHazardReturnPoints(void* self) { return &((ContactHazard*)self)->rec; }
 // Forgets all the contact hazard's return points.
 void ClearTrackedNodes(ContactHazard* self) { self->rec.found = 0; }
 
-// The anchor mode both of a hazard zone's anchors take (SetColliderAnchors).
-#define HAZARD_ZONE_ANCHOR_MODE 3
-
 // Initializer of the hazard zone (class 0x37): the contact hazard's, left out of the
-// world's unfiltered queries, with both anchors in mode 3.
+// world's unfiltered queries, with both anchors locked.
 void InitHazardZone(HazardZone* self)
 {
     InitContactHazard(self);
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
-    SetColliderAnchors(self, HAZARD_ZONE_ANCHOR_MODE, NULL, HAZARD_ZONE_ANCHOR_MODE, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
 // UpdateHazardZone's frame, a hit request and, over it, the scratch of the pit's tests.

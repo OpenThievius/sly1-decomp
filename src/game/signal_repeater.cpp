@@ -34,6 +34,7 @@
 #include "functions/object_list.h"
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
+#include "object_link.h"
 
 // "No checkpoint position yet": the flag table's point when cleared (FLT_MAX in every coordinate).
 #define FLAG_TABLE_NO_POINT F32_MAX
@@ -53,7 +54,7 @@ enum SignalRepeaterStateKey {
 
 // The loader's link table of class 0x38, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).
-u32 g_signalRepeaterLinks[4] = { 2, 0x545, 0x5A8, 0 };
+u32 g_signalRepeaterLinks[4] = { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph), 0 };
 FlagTable g_flagTable = { { 0 } };
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a
@@ -185,7 +186,7 @@ void InitSignalRepeater(SignalRepeater* self)
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
     self->arrivalId = -1;
     self->ordinal = self->world->signalRepeaterCount++;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
 // Loads the signal repeater (as a collider), resolves its link (the state graph), and sorts its

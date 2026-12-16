@@ -51,7 +51,6 @@ enum ActiveSetStepStop {
 #define ACTIVE_SET_ENTER_RESIDUAL (-0.01f)  // a pending item's residual must be below this to enter
 #define FRICTION_MIN_SLIDE_SQ 0.01f         // squared sliding speed a contact needs to get friction
 #define FRICTION_HANDLER_SLOT 0x108         // ColliderDescriptor::clampContactLimit (slot 62), whose handler can clamp a friction item
-#define FRICTION_HANDLER_FLAG 0x10          // added to the flags the handler gets for a friction item
 
 // The solver's item number index.
 static inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)
@@ -470,7 +469,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
             if (handler != NULL) {
                 ColliderContactItemFn clamp = handler->descriptor()->clampContactLimit;
                 if (clamp != NULL) {
-                    clamp(handler, flags | FRICTION_HANDLER_FLAG, frictionItem, endIndex, dt);
+                    clamp(handler, flags | SOLVE_ITEM_FRICTION, frictionItem, endIndex, dt);
                 }
             }
         }

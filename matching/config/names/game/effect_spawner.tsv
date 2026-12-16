@@ -77,7 +77,7 @@ func_001596E0	BindCrossfadeAnimator	slot 1 of g_crossfadeAnimatorMethods: binds 
 func_00159770	SetCrossfadeMode	switches the animator's mode (0 to 3), initializing pos, step and level for the new mode and stamping the time
 func_00159890	StepCrossfadeAnimator	slot 2 of g_crossfadeAnimatorMethods: advances pos by mode and sets the frames of both cursors
 func_00159A00	SetCrossfadeRatio	stores the ratio, selects mode 2 when it is at least 1 else mode 0, and sets both cursors' frames from pos
-func_00159A80	FindCrossfadeCursor	slot 5 of g_crossfadeAnimatorMethods: the first cursor by FindAnimatorCursor, else the second cursor when the key matches recordKey2
+func_00159A80	FindCrossfadeCursor	slot 5 of g_crossfadeAnimatorMethods: the first cursor by FindAnimatorCursor, else the second cursor when the key matches secondRecordKey
 func_00159AD0	StepObjectLevelRamp	moves a level (0x4) by its rate (0x8) times dt; reaching 0 calls the object's slot 7, and reaching 0 or 1 (or the object not being live) removes the node with RemoveObjectNodeFromWorld
 func_00159BB0	AddObjectNodeToWorld	takes a node from the world pool at 0x1C18, stores the object in it and appends it to the list at 0x1C30 or 0x1C24 by the flag at 0x294
 func_00159C28	RemoveObjectNodeFromWorld	removes the node from the list at 0x1C30 or 0x1C24 by the owner's flag at 0x294, clears the flag at 0x298 and returns it to the pool at 0x1C18

@@ -300,7 +300,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     default:
         ComputePolarOffset((Vec3*)&aim, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
         Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(aim)), Vu0::Scalar(-1.0f));
-        if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == 3) && self->airMomentumReleased == 0) {
+        if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == JUMP_STICK_NONE) && self->airMomentumReleased == 0) {
             Vec4 dir;
             Vec4 side;
             dir = self->velocity;
@@ -926,11 +926,6 @@ s32 IsPlayerStuckInAir(Player* self)
     return STUCK_MIN_PUSH_Z < push.z;
 }
 
-// Player::jumpStickPhase: where the jump's stick hold is.
-#define JUMP_STICK_WAITING 0     // not yet pushed full
-#define JUMP_STICK_HELD_FULL 1
-#define JUMP_STICK_RELEASED 2
-#define JUMP_STICK_NONE 3        // no hold tracked
 #define AIR_LAND_DELAY 0.15f     // a landing this soon after entering the state does not count
 
 // Moves the end of the leap in flight (the self pose source) to the target's new place, raised as
@@ -1042,7 +1037,7 @@ void UpdatePlayerInAir(Player* self)
     case PLAYER_SUBSTATE_JUMP_RISE:
     case PLAYER_SUBSTATE_BARREL_EXIT:
         if (self->groundContact != 0 && AIR_LAND_DELAY < g_gameTime - self->stateStartTime) {
-            SetPlayerState(self, ChoosePlayerNextState(self), -1);
+            SetPlayerState(self, ChoosePlayerNextState(self), PLAYER_SUBSTATE_NONE);
         } else if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         }
@@ -1052,13 +1047,13 @@ void UpdatePlayerInAir(Player* self)
             f32 delay = AIR_LAND_DELAY;
             f32 startTime = self->stateStartTime;
             if (delay < g_gameTime - startTime) {
-                SetPlayerState(self, ChoosePlayerNextState(self), -1);
+                SetPlayerState(self, ChoosePlayerNextState(self), PLAYER_SUBSTATE_NONE);
             }
         }
         break;
     case PLAYER_SUBSTATE_FALL:
         if (self->groundContact != 0) {
-            SetPlayerState(self, ChoosePlayerNextState(self), -1);
+            SetPlayerState(self, ChoosePlayerNextState(self), PLAYER_SUBSTATE_NONE);
         }
         break;
     // Leap into a barrel.
@@ -1076,7 +1071,7 @@ void UpdatePlayerInAir(Player* self)
     }
     case PLAYER_SUBSTATE_JUMP_ATTACK:
         if (self->groundContact != 0 && g_jumpAttackLandDelay < g_gameTime - self->subStateStartTime) {
-            SetPlayerState(self, ChoosePlayerNextState(self), -1);
+            SetPlayerState(self, ChoosePlayerNextState(self), PLAYER_SUBSTATE_NONE);
         }
         break;
     // Dive collection: on landing, the shock wave, then skip the clip to its landing marker.
@@ -1186,7 +1181,7 @@ void UpdatePlayerInAir(Player* self)
         break;
     case PLAYER_SUBSTATE_DOUBLE_JUMP:
         if (self->groundContact != 0) {
-            SetPlayerState(self, ChoosePlayerNextState(self), -1);
+            SetPlayerState(self, ChoosePlayerNextState(self), PLAYER_SUBSTATE_NONE);
         }
         break;
     }

@@ -60,6 +60,7 @@ typedef char check_VifWriter[sizeof(VifWriter) == 0x24 ? 1 : -1];
 // An UNPACK's format (its vn/vl bits; ReserveVifUnpack's format), and its flags.
 enum VifUnpackFormat {
     VIF_UNPACK_S_32 = 0x0,          // one word
+    VIF_UNPACK_V2_32 = 0x4,         // two words
     VIF_UNPACK_V3_32 = 0x8,         // three words
     VIF_UNPACK_V3_16 = 0x9,         // three halfwords
     VIF_UNPACK_V4_32 = 0xC,         // four words

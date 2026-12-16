@@ -139,17 +139,6 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_COUNT = 27,
 };
 
-// Levels the pause menu tells apart (LEVEL_KEY, game_progress.h), named by their titles in
-// g_levelInfos.
-#define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // "At the Dog Track": the two race levels (FindRaceStateWalker)
-#define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)        // "A Desperate Race"
-#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // "A Deadly Dance": its level music pauses with the menu
-#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // "Treasure in the Depths": leaving it goes through its chest hunt manager
-#define LEVEL_KEY_PIRANHA_LAKE LEVEL_KEY(3, 4)  // "Piranha Lake", "Down Home Cooking" and "Burning Rubber": they offer
-#define LEVEL_KEY_DOWN_HOME_COOKING LEVEL_KEY(3, 7) // Restart Level and show no counters with the menu
-#define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
-#define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the menu
-
 // The pause menu's font and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
 // is left through (its id and the state it is put in).
 #define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
