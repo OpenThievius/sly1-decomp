@@ -320,7 +320,7 @@ ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args
     return result;
 }
 
-// Script function: calls the object's class method 0x15 to move it under the given parent.
+// Script function: calls the object's class reparent method to move it under the given parent.
 ScriptValue ReparentScriptObject(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -622,8 +622,8 @@ ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* arg
     return result;
 }
 
-// Script function: calls the placed object's class method 0x1F to copy the frame of the other
-// placed object.
+// Script function: calls the placed object's class copyFrameFrom method to copy the frame of the
+// other placed object.
 ScriptValue CopyScriptPlacedObjectFrame(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -825,7 +825,7 @@ ScriptValue ClearScriptLiquidVolumeTrackedNodes(LiquidVolume* obj, s32 count, Sc
     return result;
 }
 
-// Script function: calls the masked collider's class method 0x48 (its activation).
+// Script function: calls the masked collider's class handleActivation method.
 ScriptValue HandleScriptMaskedColliderActivation(MaskedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -879,8 +879,8 @@ ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s3
     return result;
 }
 
-// Script function: asks the switched collider's class (method 0x4B) whether the given request is
-// blocked, and gives the answer as a bool.
+// Script function: asks the switched collider's class (its isImmuneToHit method) whether the
+// given request is blocked, and gives the answer as a bool.
 ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1744,7 +1744,8 @@ ScriptValue SetScriptAgentSecondaryClipId(Agent* obj, s32 count, ScriptValue* ar
     return result;
 }
 
-// Script function: calls the agent's class method 0x61, which launches a leap at its next path point.
+// Script function: calls the agent's class leapToPathPoint method, which launches a leap at its
+// next path point.
 ScriptValue LeapScriptAgentToPathPoint(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2626,8 +2627,8 @@ ScriptValue AddScriptQueueWaitLeapEndEntry(EntryQueue* obj, s32 count, ScriptVal
     return result;
 }
 
-// Script function: starts the screen flash, noting the time and adding it to the world's list at
-// 0x1CD8; nothing if it is already running.
+// Script function: starts the screen flash, noting the time and adding it to the world's
+// runningScreenFlashes; nothing if it is already running.
 ScriptValue StartScriptScreenFlash(ScreenFlash* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2662,7 +2663,7 @@ ScriptValue SetScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, Sc
 }
 
 // Script function: places the collider at its anchor point and gives it the anchor's velocity
-// vector (through its class methods 0x1D and 0x20).
+// vector (through its class's setPosition and setVelocity methods).
 ScriptValue PlaceScriptJetpackAtAnchor(Jetpack* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2837,7 +2838,7 @@ ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptVa
     return result;
 }
 
-// Script function: sends the hacking avatar (through its class's method 0x4C) a request from
+// Script function: sends the hacking avatar (through its class's applyHit method) a request from
 // the given object, which pushes the requester away from the sender.
 ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
@@ -3068,14 +3069,14 @@ void FillObjectPropertyTable()
     // World position and rotation, keyed values, arrival points, exits.
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectWorldPosition; p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectWorldRotation; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 128; p->putter = 128; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 128; p->putter = 128; p->offset = 128; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 132; p->putter = 132; p->offset = 132; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 136; p->putter = 136; p->offset = 136; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 144; p->offset = 144; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = 148; p->offset = 148; p++;
-    p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 176; p->putter = 176; p->offset = 176; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = 156; p->putter = (sptr)StoreValueAndMarkSet; p->offset = (sptr)StoreValueAndMarkSet; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(TransformSet, arrivalVelocity); p->putter = offsetof(TransformSet, arrivalVelocity); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TransformSet, arrivalVelocity.x); p->putter = offsetof(TransformSet, arrivalVelocity.x); p->offset = offsetof(TransformSet, arrivalVelocity.x); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TransformSet, arrivalVelocity.y); p->putter = offsetof(TransformSet, arrivalVelocity.y); p->offset = offsetof(TransformSet, arrivalVelocity.y); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TransformSet, arrivalVelocity.z); p->putter = offsetof(TransformSet, arrivalVelocity.z); p->offset = offsetof(TransformSet, arrivalVelocity.z); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TransformSet, isFallback); p->offset = offsetof(TransformSet, isFallback); p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TransformSet, isMapArrival); p->offset = offsetof(TransformSet, isMapArrival); p++;
+    p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(TransformSet, arrivalId); p->putter = offsetof(TransformSet, arrivalId); p->offset = offsetof(TransformSet, arrivalId); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(TransformSet, headingOffset); p->putter = (sptr)StoreValueAndMarkSet; p->offset = (sptr)StoreValueAndMarkSet; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)SetScriptTransformObjectKeyedValue; p->putter = 4; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)PlaceScriptAtArrivalPoint; p->putter = 0; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LevelExit, defaultFadeValue); p->putter = offsetof(LevelExit, defaultFadeValue); p->offset = offsetof(LevelExit, defaultFadeValue); p->intValue = -1; p++;
@@ -3148,7 +3149,7 @@ void FillObjectPropertyTable()
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, hitLimit); p->putter = offsetof(MaskedCollider, hitLimit); p->offset = offsetof(MaskedCollider, hitLimit); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)HandleScriptMaskedColliderActivation; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = offsetof(MaskedCollider, hold); p->putter = (sptr)SetObjectHold; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1684; p->putter = 1684; p->offset = 1684; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, allowsDebrisContacts); p->putter = offsetof(MaskedCollider, allowsDebrisContacts); p->offset = offsetof(MaskedCollider, allowsDebrisContacts); p++;
     p->type = ARG_WORD | WORD_SET_MASKED_RADIUS_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(MaskedCollider, radiusKind); p->putter = offsetof(MaskedCollider, radiusKind); p->offset = offsetof(MaskedCollider, radiusKind); p->intValue = MASKED_RADIUS_OUTER; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, releaseScale); p->putter = offsetof(MaskedCollider, releaseScale); p->offset = offsetof(MaskedCollider, releaseScale); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(MaskedCollider, coinDropCount); p->putter = offsetof(MaskedCollider, coinDropCount); p->offset = offsetof(MaskedCollider, coinDropCount); p++;
@@ -3290,9 +3291,9 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResumeScriptEffectSpawner; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetEffectSpawnerHeld; p++;
     p->type = ARG_WORD | WORD_SET_SPAWN_SHAPE_KIND; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, kind); p->offset = offsetof(EffectSpawnerRecord, kind); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->offset = 32; p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->offset = 32; p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, mesh.normals); p->offset = offsetof(EffectSpawnerRecord, mesh.normals); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, sourcePoint); p->offset = offsetof(EffectSpawnerRecord, sourcePoint); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, box[0]); p->offset = offsetof(EffectSpawnerRecord, box[0]); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, box[1]); p->offset = offsetof(EffectSpawnerRecord, box[1]); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(EffectSpawner, linkSourceId); p->offset = offsetof(EffectSpawner, linkSourceId); p++;
     p->type = ARG_WORD | WORD_SET_SPAWN_DIRECTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, directionMode); p->putter = offsetof(EffectSpawnerRecord, directionMode); p->offset = offsetof(EffectSpawnerRecord, directionMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, direction); p->putter = offsetof(EffectSpawnerRecord, direction); p->offset = offsetof(EffectSpawnerRecord, direction); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
@@ -3347,9 +3348,9 @@ void FillObjectPropertyTable()
     // Record members, holding members and member groups: their own spawn records, sound
     // parameters and messages.
     p->type = ARG_WORD | WORD_SET_SPAWN_SHAPE_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, kind); p->putter = offsetof(EffectSpawnerRecord, kind); p->offset = offsetof(EffectSpawnerRecord, kind); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, mesh.normals); p->putter = offsetof(EffectSpawnerRecord, mesh.normals); p->offset = offsetof(EffectSpawnerRecord, mesh.normals); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, sourcePoint); p->putter = offsetof(EffectSpawnerRecord, sourcePoint); p->offset = offsetof(EffectSpawnerRecord, sourcePoint); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, box[0]); p->putter = offsetof(EffectSpawnerRecord, box[0]); p->offset = offsetof(EffectSpawnerRecord, box[0]); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, box[1]); p->putter = offsetof(EffectSpawnerRecord, box[1]); p->offset = offsetof(EffectSpawnerRecord, box[1]); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RecordMember, targetId); p->offset = offsetof(RecordMember, targetId); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(RecordMember, memberTargetId); p->offset = offsetof(RecordMember, memberTargetId); p++;
     p->type = ARG_WORD | WORD_SET_SPAWN_DIRECTION_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, directionMode); p->putter = offsetof(EffectSpawnerRecord, directionMode); p->offset = offsetof(EffectSpawnerRecord, directionMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
@@ -3714,24 +3715,24 @@ void FillObjectPropertyTable()
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetChestHuntSubmarineId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)SetChestHuntTargetId; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendChestHuntTubeId; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 0; p->putter = 0; p->offset = 0; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 4; p->offset = 4; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 36; p->offset = 36; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 64; p->putter = 64; p->offset = 64; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 72; p->putter = 72; p->offset = 72; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 80; p->putter = 80; p->offset = 80; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 96; p->putter = 96; p->offset = 96; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 104; p->putter = 104; p->offset = 104; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 112; p->putter = 112; p->offset = 112; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 128; p->putter = 128; p->offset = 128; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 132; p->putter = 132; p->offset = 132; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 144; p->putter = 144; p->offset = 144; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 160; p->putter = 160; p->offset = 160; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 164; p->putter = 164; p->offset = 164; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 176; p->putter = 176; p->offset = 176; p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, chestLimit.value[0]); p->putter = offsetof(TuningBlends, chestLimit.value[0]); p->offset = offsetof(TuningBlends, chestLimit.value[0]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, chestLimit.value[1]); p->offset = offsetof(TuningBlends, chestLimit.value[1]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, chestLimit.q); p->putter = offsetof(TuningBlends, chestLimit.q); p->offset = offsetof(TuningBlends, chestLimit.q); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabLimit.value[0]); p->putter = offsetof(TuningBlends, crabLimit.value[0]); p->offset = offsetof(TuningBlends, crabLimit.value[0]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabLimit.value[1]); p->offset = offsetof(TuningBlends, crabLimit.value[1]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabLimit.q); p->putter = offsetof(TuningBlends, crabLimit.q); p->offset = offsetof(TuningBlends, crabLimit.q); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, chestDelay.value[0]); p->putter = offsetof(TuningBlends, chestDelay.value[0]); p->offset = offsetof(TuningBlends, chestDelay.value[0]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, chestDelay.value[2]); p->putter = offsetof(TuningBlends, chestDelay.value[2]); p->offset = offsetof(TuningBlends, chestDelay.value[2]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, chestDelay.q); p->putter = offsetof(TuningBlends, chestDelay.q); p->offset = offsetof(TuningBlends, chestDelay.q); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabDelay.value[0]); p->putter = offsetof(TuningBlends, crabDelay.value[0]); p->offset = offsetof(TuningBlends, crabDelay.value[0]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabDelay.value[2]); p->putter = offsetof(TuningBlends, crabDelay.value[2]); p->offset = offsetof(TuningBlends, crabDelay.value[2]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabDelay.q); p->putter = offsetof(TuningBlends, crabDelay.q); p->offset = offsetof(TuningBlends, crabDelay.q); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabSpeed.value[0]); p->putter = offsetof(TuningBlends, crabSpeed.value[0]); p->offset = offsetof(TuningBlends, crabSpeed.value[0]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabSpeed.value[1]); p->putter = offsetof(TuningBlends, crabSpeed.value[1]); p->offset = offsetof(TuningBlends, crabSpeed.value[1]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabSpeed.q); p->putter = offsetof(TuningBlends, crabSpeed.q); p->offset = offsetof(TuningBlends, crabSpeed.q); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabTurn.value[0]); p->putter = offsetof(TuningBlends, crabTurn.value[0]); p->offset = offsetof(TuningBlends, crabTurn.value[0]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabTurn.value[1]); p->putter = offsetof(TuningBlends, crabTurn.value[1]); p->offset = offsetof(TuningBlends, crabTurn.value[1]); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(TuningBlends, crabTurn.q); p->putter = offsetof(TuningBlends, crabTurn.q); p->offset = offsetof(TuningBlends, crabTurn.q); p->target = (PropertyTarget)GetChestHuntManagerPose; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, spawnCenter); p->putter = offsetof(ChestHuntManager, spawnCenter); p->offset = offsetof(ChestHuntManager, spawnCenter); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, innerRadius); p->putter = offsetof(ChestHuntManager, innerRadius); p->offset = offsetof(ChestHuntManager, innerRadius); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChestHuntManager, spawnRadius); p->putter = offsetof(ChestHuntManager, spawnRadius); p->offset = offsetof(ChestHuntManager, spawnRadius); p++;
@@ -3771,10 +3772,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SteeredShot, glideSpeed); p->putter = offsetof(SteeredShot, glideSpeed); p->offset = offsetof(SteeredShot, glideSpeed); p->floatValue = 2000.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SteeredShot, turnRate); p->putter = offsetof(SteeredShot, turnRate); p->offset = offsetof(SteeredShot, turnRate); p->floatValue = 5000.0f; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(SteeredShot, goalVelocity); p->putter = offsetof(SteeredShot, goalVelocity); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1776; p->putter = 1776; p->offset = 1776; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1780; p->putter = 1780; p->offset = 1780; p->floatValue = 1500.0f; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = 1784; p->putter = 1784; p->offset = 1784; p->floatValue = 1.0f; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1792; p->putter = 1792; p->offset = 1792; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(SteeredShot, glideSpeed); p->putter = offsetof(SteeredShot, glideSpeed); p->offset = offsetof(SteeredShot, glideSpeed); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SteeredShot, turnRate); p->putter = offsetof(SteeredShot, turnRate); p->offset = offsetof(SteeredShot, turnRate); p->floatValue = 1500.0f; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(SteeredShot, bankScale); p->putter = offsetof(SteeredShot, bankScale); p->offset = offsetof(SteeredShot, bankScale); p->floatValue = 1.0f; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(SteeredShot, goalVelocity); p->putter = offsetof(SteeredShot, goalVelocity); p->offset = offsetof(SteeredShot, goalVelocity); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(LeapTargetPoint, radius); p->putter = offsetof(LeapTargetPoint, radius); p->offset = offsetof(LeapTargetPoint, radius); p->floatValue = 100.0f; p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->offset = offsetof(LeapTargetPoint, targetId); p->intValue = -1; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PatrolStop, stateDuration); p->putter = offsetof(PatrolStop, stateDuration); p->offset = offsetof(PatrolStop, stateDuration); p++;
@@ -3793,10 +3794,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings); p->putter = offsetof(CameraZone, cameraSettings); p->offset = offsetof(CameraZone, cameraSettings); p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.orbitPoly); p->putter = offsetof(CameraZone, cameraSettings.orbitPoly); p->offset = offsetof(CameraZone, cameraSettings.orbitPoly); p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.orbitRange); p->putter = offsetof(CameraZone, cameraSettings.orbitRange); p->offset = offsetof(CameraZone, cameraSettings.orbitRange); p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 784; p->putter = 784; p->offset = 784; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 824; p->putter = 824; p->offset = 824; p++;
-    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 800; p->putter = 800; p->offset = 800; p++;
-    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 832; p->putter = 832; p->offset = 832; p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.orbitPoly[4]); p->putter = offsetof(CameraZone, cameraSettings.orbitPoly[4]); p->offset = offsetof(CameraZone, cameraSettings.orbitPoly[4]); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.orbitRange[2]); p->putter = offsetof(CameraZone, cameraSettings.orbitRange[2]); p->offset = offsetof(CameraZone, cameraSettings.orbitRange[2]); p++;
+    p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.orbitPoly[8]); p->putter = offsetof(CameraZone, cameraSettings.orbitPoly[8]); p->offset = offsetof(CameraZone, cameraSettings.orbitPoly[8]); p++;
+    p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.orbitRange[4]); p->putter = offsetof(CameraZone, cameraSettings.orbitRange[4]); p->offset = offsetof(CameraZone, cameraSettings.orbitRange[4]); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, frameAngleStepLimit); p->putter = offsetof(CameraZone, frameAngleStepLimit); p->offset = offsetof(CameraZone, frameAngleStepLimit); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.screenOffsetX); p->putter = offsetof(CameraZone, cameraSettings.screenOffsetX); p->offset = offsetof(CameraZone, cameraSettings.screenOffsetX); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CameraZone, cameraSettings.screenOffsetY); p->putter = offsetof(CameraZone, cameraSettings.screenOffsetY); p->offset = offsetof(CameraZone, cameraSettings.screenOffsetY); p++;
@@ -3849,7 +3850,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(CarmelitaAttackPattern, dropSpeed); p->putter = offsetof(CarmelitaAttackPattern, dropSpeed); p->offset = offsetof(CarmelitaAttackPattern, dropSpeed); p++;
     // Object pools.
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptObjectPoolEntry; p->method = 0; p->putter = 4; p++;
-    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 4; p->offset = 4; p->target = (PropertyTarget)GetObjectPoolShare; p++;
+    p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(ObjectPoolShare, shared); p->offset = offsetof(ObjectPoolShare, shared); p->target = (PropertyTarget)GetObjectPoolShare; p++;
     p->type = ARG_WORD | WORD_SET_POOL_ENTRY_HOLD; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ObjectPool, holdsEntry); p->putter = offsetof(ObjectPool, holdsEntry); p->offset = offsetof(ObjectPool, holdsEntry); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(ObjectPool, entryIndex); p->putter = offsetof(ObjectPool, entryIndex); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)EnableScriptObjectPoolEntry; p->putter = 1; p++;
@@ -3958,11 +3959,11 @@ void FillObjectPropertyTable()
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, sineB); p->putter = offsetof(OscillatorEntry, sineB); p->offset = offsetof(OscillatorEntry, sineB); p->target = (PropertyTarget)GetCurrentOscillatorWave; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, turnAxis); p->putter = offsetof(OscillatorEntry, turnAxis); p->offset = offsetof(OscillatorEntry, turnAxis); p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, angleNoise); p->putter = offsetof(OscillatorEntry, angleNoise); p->offset = offsetof(OscillatorEntry, angleNoise); p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 56; p->putter = 56; p->offset = 56; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, angleNoise.bias); p->putter = offsetof(OscillatorEntry, angleNoise.bias); p->offset = offsetof(OscillatorEntry, angleNoise.bias); p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptWobbleTurnOctave; p->method = 0; p->putter = 4; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, tiltAxis); p->putter = offsetof(OscillatorEntry, tiltAxis); p->offset = offsetof(OscillatorEntry, tiltAxis); p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, tiltNoise); p->putter = offsetof(OscillatorEntry, tiltNoise); p->offset = offsetof(OscillatorEntry, tiltNoise); p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = 136; p->putter = 136; p->offset = 136; p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(OscillatorEntry, tiltNoise.bias); p->putter = offsetof(OscillatorEntry, tiltNoise.bias); p->offset = offsetof(OscillatorEntry, tiltNoise.bias); p->target = (PropertyTarget)GetCurrentOscillatorWobble; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)AddScriptWobbleTiltOctave; p->method = 0; p->putter = 4; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD; p->getter = offsetof(Oscillator, entryCount); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(Oscillator, currentEntry); p->putter = offsetof(Oscillator, currentEntry); p++;
