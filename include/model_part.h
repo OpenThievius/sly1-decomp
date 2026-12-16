@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A part of a placed object's model (drawParts, 0x70 bytes each), what it holds (its strips, its
+// A part of a placed object's model (PlacedObjectModel::parts, 0x70 bytes each), what it holds (its strips, its
 // outlines and its link record) and its state (partStates, 0x28 bytes each).
 // ReadPlacedObjectModel reads them, the strip and outline builders fill their packets, the object's
 // draw (placed_object.cpp) and the model part collider's (model_part_collider.cpp) queue each part,
@@ -17,8 +17,6 @@ struct StripExtra;          // model_build.h
 struct Oscillator;          // oscillator.h
 struct PortraitArc;         // screen_element.h
 struct ModelPart;
-struct Oscillator;          // oscillator.h
-struct OscPart;             // oscillator.h
 
 struct FadeCubic {
     f32 c[4];
@@ -29,37 +27,40 @@ struct ModelPartFade {
     FadeCubic cubic;        // its weight by how squarely the camera sees it
 };
 
-// The 0x90-byte record a part with flag 0x100 links to its model (ReadPlacedObjectModel), kept on
-// the model's list; a copied model's records point at the copy's parts (CopyAttachmentBlock). The
-// oscillator it is attached to uses the same record as its OscPart (oscillator.h), with its own
-// words OscPart::owner (ModelLink::oscillator) and OscPart::next (ModelLink::oscillatorNext, the
-// oscillator's part list): the record is on two lists at once, the model's through `next` and the
-// oscillator's through oscillatorNext.
+// The 0x90-byte record a part with flag 0x100 (MODEL_PART_HAS_LINK) links to its model
+// (ReadPlacedObjectModel), kept on the model's list; a copied model's records point at the copy's
+// parts (CopyAttachmentBlock). Once attached to the oscillator its id names (StartAttachments,
+// AttachPartToOscillator) the record is also on that oscillator's list, through oscillatorNext:
+// the oscillator moves the part's vertices, each weighed by weightMode (RefreshOscillatorFrames).
+// A placed object an oscillator moves holds its record first in PlacedObjectModel::links, and its
+// readers take the oscillator from the record's owner.
 struct ModelLink {
-    PlacedObject* owner;
-    ModelPart* part;
-    s32 id;                 // the id of the oscillator StartAttachments attaches to the object
-    Oscillator* oscillator; // OscPart::owner, the oscillator once attached
+    PlacedObject* object;   // the object whose model holds the part
+    ModelPart* part;        // the part (ModelPart::link is this record)
+    s32 id;                 // the id of the oscillator StartAttachments attaches the part to
+    Oscillator* owner;      // that oscillator once attached (AttachPartToOscillator)
     s32 extraCount;         // the entries of each strip's StripExtra tables the builders fill
     s32 secondStream;       // nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
     s32 firstStream;        // nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
     u8 reserved[4];
-    s32 weightMode;         // how the oscillator weighs the part's vertices (OscPart::mode, an
-                            // OscillatorPartMode): -1 none, every vertex weight 1; 0 to 6 by a distance
-                            // or along an axis
-    // The vertex weight ramp of the oscillator the record is attached to (StartAttachments): the
-    // oscillator reads the record as its OscPart (oscillator.h, RefreshOscillatorFrames). Read
-    // from the stream when weightMode is not -1.
+    s32 weightMode;         // how the oscillator weighs the part's vertices, an OscillatorPartMode:
+                            // -1 none, every vertex weight 1; 0 to 3 the distance from the part's
+                            // frame with an axis left out, 4 to 6 the coordinate along one axis
+    // The vertex weight ramp, read from the stream when weightMode is not -1: the weight goes
+    // from startWeight to endWeight between the two distances.
     f32 endDistance;        // the distance at which a vertex's weight is endWeight
     f32 endWeight;
     f32 startDistance;      // the distance at which it is startWeight
     f32 startWeight;
-    u8 frameAlignment[0xC];
-    u8 matrix[0x40];        // the part's frame the oscillator weighs by (OscPart::frame)
-    ModelLink* next;
-    OscPart* oscillatorNext; // OscPart::next, the oscillator's part list
+    Mat4A frame;            // the part's frame, a 4x4 matrix: the weight axis is taken back through
+                            // its inverse, and with the part's matrix it gives the vertices' frame
+                            // (RefreshOscillatorFrames)
+    ModelLink* next;        // the model's list
+    ModelLink* oscillatorNext; // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
     u8 unusedTail[8];
 };
+
+typedef char check_ModelLink[sizeof(ModelLink) == 0x90 ? 1 : -1];
 
 // One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the
 // three packets the strip builders made for it, and the bones that move it.

@@ -8,28 +8,28 @@
 
 #include "common.h"
 
-struct RampProfile {
+// The ramp itself, all ApproachValueWithRamp reads: kept in 12 bytes and copied whole where a
+// caller keeps a ramp of its own (TurningCollider's sink, rest and turn ramps and their defaults,
+// the Binocucom's aim ramps, the submarine's turn).
+struct RampProfileHead {
     f32 maxSpeed;
     f32 endSpeed;           // the speed at the target
     f32 rampTime;           // the seconds it takes to slow from maxSpeed to endSpeed
+};
+
+struct RampProfile {
+    RampProfileHead ramp;
     f32 maxAccel;           // 0 for none (ApproachValueClampingVelocity)
 
-    // The first three fields, as a caller fills a profile of its own on the stack
-    // (UpdateChestHuntKeyHolder).
+    // The ramp, as a caller fills a profile of its own on the stack (UpdateChestHuntKeyHolder).
     void Set(f32 max, f32 end, f32 time)
     {
-        maxSpeed = max;
-        endSpeed = end;
-        rampTime = time;
+        ramp.maxSpeed = max;
+        ramp.endSpeed = end;
+        ramp.rampTime = time;
     }
 };
 
-// The first three fields of a RampProfile, all ApproachValueWithRamp reads: a ramp kept in 12
-// bytes and copied whole (TurningCollider's sink, rest and turn ramps, and their defaults).
-struct RampProfileHead {
-    f32 maxSpeed;
-    f32 endSpeed;
-    f32 rampTime;
-};
+typedef char check_RampProfile[sizeof(RampProfile) == 0x10 ? 1 : -1];
 
 #endif

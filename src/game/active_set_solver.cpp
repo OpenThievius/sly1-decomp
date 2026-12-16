@@ -70,15 +70,15 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     request.fn = DrawModelPart;
     request.block = self->block;
     request.obj = object;
-    request.model = (AttachmentCopy*)object->model;
+    request.model = &object->model;
     Mat4A product = MultiplyMatrices(g_unitSquareToClipMatrix, object->drawRange->viewProjection);
     matrix = product;
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
     CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&matrix, 4);
     CloseDmaTag(&g_vifPacketWriter);
-    for (s32 partIndex = 0; partIndex < object->drawPartCount; partIndex++) {
-        request.part = &object->drawParts[partIndex];
+    for (s32 partIndex = 0; partIndex < object->model.count; partIndex++) {
+        request.part = &object->model.parts[partIndex];
         DrawModelPart(&request);
     }
     AddDmaRefTag(&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);

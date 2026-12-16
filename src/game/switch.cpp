@@ -138,19 +138,6 @@ void StartMaskedCollider(MaskedCollider* self)
     AppendQueuedCall(self->world, (void*)AttachMaskedColliderChildren, self, 0, 0);
 }
 
-// A list walk's frame (ListFrame's words) with one more word after it, the flag
-// GetClueBottleFound reads for each child.
-// Its list word is set (as the walk starts) and never read: RemoveFromList reads only link and prev.
-struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 found; };
-
-// The walk's next child, the cursor moved past it.
-static inline MaskedCollider* NextMaskedChild(ListFrameWithFlag* frame)
-{
-    s32 nextChild = *(s32*)frame->cursor;
-    frame->cursor = nextChild + frame->link;
-    return (MaskedCollider*)nextChild;
-}
-
 // Queued by StartMaskedCollider: takes the things the collider holds (a crate's contents) out of
 // the world until it breaks. A collider already broken (its flag-table bit set, as on a reload)
 // is marked busy and keeps only the clue bottles not yet found. Aim spots, holding members and
@@ -159,26 +146,18 @@ static inline MaskedCollider* NextMaskedChild(ListFrameWithFlag* frame)
 // keeps it in the world.
 void AttachMaskedColliderChildren(MaskedCollider* self)
 {
-    ListFrameWithFlag frame;
+    ListFrame frame;
+    s32 found;
     MaskedCollider* child;
     s32 i;
     MaskedQueueEntry* slot;
     if (TestFlagTableBit(&g_flagTable, self->flagIndex)) self->busy = 1;
-    s32 list = (s32)&self->children;
-    frame.cursor = list;
-    frame.list = list;
-    s32 old = (s32)g_activeListFrames;
-    s32 link = ((ObjectList*)list)->offset;
-    *(s32*)&g_activeListFrames = (s32)&frame;
-    frame.prev = old;
-    s32 head = (s32)self->children.head;
-    frame.link = link;
-    frame.cursor = head + link;
-    for (child = (MaskedCollider*)head; child != NULL; child = NextMaskedChild(&frame)) {
+    BeginListWalk(&frame, &self->children);
+    for (child = NextInList<MaskedCollider>(&frame); child != NULL; child = NextInList<MaskedCollider>(&frame)) {
         if (self->busy) {
             if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) continue;
-            GetClueBottleFound((ClueBottle*)child, &frame.found);
-            if (frame.found) continue;
+            GetClueBottleFound((ClueBottle*)child, &found);
+            if (found) continue;
         }
         if (IsObjectOfKind(child, CLASS_AIM_SPOT)) continue;
         if (IsObjectOfKind(child, CLASS_HOLDING_MEMBER)) continue;
@@ -212,7 +191,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         child->desc->removeFromParent(child);
     nextChild:;
     }
-    g_activeListFrames = (ListFrame*)frame.prev;
+    EndListWalk(&frame);
 }
 
 // The update method: updates the collider; a collider marked busy (already broken when its children

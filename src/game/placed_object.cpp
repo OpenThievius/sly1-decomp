@@ -129,7 +129,7 @@
 #define FADE_DISTANCE_UNSET F32_MAX  // the largest float: no fade
 #define ALL_VISIBILITY_BITS 0x0FFFFFFF
 
-// A source of an object's pose (BlendSourceEntry's mover and sub): its first method gives the pose at a
+// A source of an object's pose (a track's position or rotation curve): its first method gives the pose at a
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
@@ -218,14 +218,9 @@ union EventScratch {
     void* p[3];
 };
 
-// A TrackFollowAttachment with the inline setter of its second mode byte, which
-// RunAnimationEvent's freeze stores through.
-struct TrackAttachment : TrackFollowAttachment {
-    void SetMode(s32 mode) { rotationMode = mode; }
-};
-
-// A TrackFollowAttachment (attachment.h) with its four mode bytes as bitfields, with its key,
-// player and index, the view CreateAnimationPlayer stores the modes through.
+// A new track attachment as CreateAnimationPlayer fills it: TrackFollowAttachment's fields, with
+// the four mode bytes written as bitfields (Attachment keeps them as bytes, which pose_source.cpp
+// takes member pointers to).
 struct TrackAttachmentBits {
     const AttachmentMethods* vt; PlacedObject* owner; AttachmentListLink link;
     s32 positionMode : 8; s32 rotationMode : 8; s32 matrixMode : 8; s32 valueMode : 8; s32 key;
@@ -840,7 +835,7 @@ void PostLoadPlacedObject(PlacedObject* self)
             SetAimTarget(self, target);
         }
     }
-    BindAttachmentTargets((AttachmentCopy*)self->model, self);
+    BindAttachmentTargets(&self->model, self);
     for (BaseObject* child = (BaseObject*)self->children.head; child != NULL; child = child->next) {
         void (*postLoad)(BaseObject* self) = child->desc->postLoad;
         if (postLoad != NULL) {
@@ -866,7 +861,7 @@ void StartPlacedObject(PlacedObject* self)
             AppendQueuedCall(self->world, (void*)StartAnimationFromContext, self, 0, 0);
         }
     }
-    StartAttachments((AttachmentCopy*)self->model, self);
+    StartAttachments(&self->model, self);
     if (self->rangeRecord != NULL) {
         if (HasRangeRecordRanges(self->rangeRecord) == 0) {
             StoreRangeRecordNear(self->rangeRecord, self->boundRadius);
@@ -890,8 +885,8 @@ void StartPlacedObject(PlacedObject* self)
             StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
         }
     }
-    if (self->valueCount != 0) {
-        self->indexedAttachments = (Attachment**)AllocateZeroedFrontMemory(self->valueCount * sizeof(void*));
+    if (self->model.valueCount != 0) {
+        self->indexedAttachments = (Attachment**)AllocateZeroedFrontMemory(self->model.valueCount * sizeof(void*));
     }
     // The objects its start-removal list names (itself included): started when attached, then out
     // of their parents
@@ -1008,7 +1003,7 @@ void UpdateObjectTree(void* object, f32 dt)
 // time (script event 1).
 void UpdatePlacedObject(PlacedObject* self, f32 dt)
 {
-    UpdateAttachments((AttachmentCopy*)self->model, self, dt);
+    UpdateAttachments(&self->model, self, dt);
     if (self->rangeRecord != NULL) {
         UpdateRangeRecord(self->rangeRecord, dt);
     }
@@ -1033,8 +1028,8 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
 // each part collects its lights again when next drawn.
 void ClearObjectRecordValues(PlacedObject* self)
 {
-    for (s32 i = 0; i < self->drawPartCount; i++) {
-        ModelPartState* state = &self->partStates[i];
+    for (s32 i = 0; i < self->model.count; i++) {
+        ModelPartState* state = &self->model.partStates[i];
         state->lightFrame = -1;
     }
 }
@@ -1130,8 +1125,8 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     }
     LinkRecord* chain = self->linkRecord;
     if (chain != NULL && (chain->flags & (LINK_RESOLVED | LINK_TWO_SEGMENT_CHAIN)) == (LINK_RESOLVED | LINK_TWO_SEGMENT_CHAIN)) {
-        ((PlacedObject*)chain->linkParent)->linkRecord->second = (BaseObject*)1;
-        ((PlacedObject*)chain->chainEnd)->linkRecord->second = (BaseObject*)1;
+        chain->linkParent->linkRecord->second = (BaseObject*)1;
+        chain->chainEnd->linkRecord->second = (BaseObject*)1;
     }
 }
 
@@ -1507,15 +1502,15 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     BuildPlacedObjectTransform(self, src, &request.block);
     request.fn = DrawModelPart;
     request.obj = self;
-    request.model = (AttachmentCopy*)self->model;
+    request.model = &self->model;
     f32 baseOuterFade = request.block.outerFade;
     f32 baseInnerFade = request.block.innerFade;
     // Each part: its area state, its position, its culling and fades, then its request
-    for (s32 i = 0; i < self->drawPartCount; i++) {
-        ModelPart* part = &((ModelPart*)self->drawParts)[i];
+    for (s32 i = 0; i < self->model.count; i++) {
+        ModelPart* part = &((ModelPart*)self->model.parts)[i];
         request.part = part;
-        if (self->partStates != NULL) {
-            state = request.state = &((ModelPartState*)self->partStates)[i];
+        if (self->model.partStates != NULL) {
+            state = request.state = &((ModelPartState*)self->model.partStates)[i];
             if (self->areaCullMode == PLACED_AREA_CULL_PER_PART && (state->mask & cam->areaMask) != (u32)cam->areaMask) {
                 continue;
             }
@@ -1641,11 +1636,11 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     if (drawn != 0) {
         self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)src);
         if (self->indexedAttachments != NULL) {
-            for (s32 index = 0; index < self->valueCount; index++) {
+            for (s32 index = 0; index < self->model.valueCount; index++) {
                 if (self->indexedAttachments[index] != NULL) {
                     ApplyPoseSourceIndexedValue(self->indexedAttachments[index], index);
                 } else {
-                    self->currentValues[index] = (self->defaultValues)[index];
+                    self->model.currentValues[index] = (self->model.defaultValues)[index];
                 }
             }
         }
@@ -1687,27 +1682,27 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
     }
 }
 
-// Tints the object and its placed-object descendants: stores the RGBA color value in each one's
-// recordValue and sets PLACED_RECORD_VALUE_SET in recordFlags. The tinting colliders call it every frame
-// (ApplyPulsingColorToObjectTree, clockwerk_boss.cpp, hover_blaster.cpp ...).
-void SetObjectTreeRecordValue(PlacedObject* object, u32 value)
+// Gives the object and its placed-object descendants an outline color of their own: stores the
+// RGBA color in each one's model and sets MODEL_OUTLINE_OWN_COLOR. The tinting colliders call it
+// every frame (ApplyPulsingColorToObjectTree, clockwerk_boss.cpp, hover_blaster.cpp ...).
+void SetObjectTreeOutlineColor(PlacedObject* object, u32 value)
 {
     ListFrame frame;
     PlacedObject* child = (PlacedObject*)object->children.head;
-    object->recordValue = value;
-    object->recordFlags |= PLACED_RECORD_VALUE_SET;
+    object->model.outlineColorWord = value;
+    object->model.outlineFlags |= MODEL_OUTLINE_OWN_COLOR;
     while (child != NULL) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0)
-            SetObjectTreeRecordValue(child, value);
+            SetObjectTreeOutlineColor(child, value);
         child = (PlacedObject*)child->next;
     }
 }
 
-// The same tint for the object alone (a script property's putter, object_host_functions.cpp).
-void SetObjectRecordValue(PlacedObject* object, u32 value)
+// The same outline color for the object alone (a script property's putter, object_host_functions.cpp).
+void SetObjectOutlineColor(PlacedObject* object, u32 value)
 {
-    object->recordValue = value;
-    object->recordFlags |= PLACED_RECORD_VALUE_SET;
+    object->model.outlineColorWord = value;
+    object->model.outlineFlags |= MODEL_OUTLINE_OWN_COLOR;
 }
 
 // Pulses the object's tint: blends the color record's two colors by a sine of the game time
@@ -1727,7 +1722,7 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
     color[1] = (s32)rgb[1];
     color[2] = (s32)rgb[2];
     color[3] = 0x80;
-    SetObjectTreeRecordValue(self, *(u32*)color);
+    SetObjectTreeOutlineColor(self, *(u32*)color);
 }
 
 // Gives every model part of the object and of its placed-object children to the portrait arc that
@@ -1735,8 +1730,8 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
 void SetObjectTreeRecordsValue(PlacedObject* object, void* arc)
 {
     ListFrame frame;
-    for (s32 i = 0; i < object->drawPartCount; i++) {
-        ModelPart* record = &((ModelPart*)object->drawParts)[i];
+    for (s32 i = 0; i < object->model.count; i++) {
+        ModelPart* record = &((ModelPart*)object->model.parts)[i];
         record->kind = DRAW_GROUP_PORTRAIT;
         record->portraitArc = (PortraitArc*)arc;
     }
@@ -1861,7 +1856,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     ObjectList savedLinkList = self->linkList;
     ObjectList savedAttachments = self->attachments;
     CopyObjectData(self, src);
-    CopyAttachmentBlock((AttachmentCopy*)self->model, self, src->model);
+    CopyAttachmentBlock(&self->model, self, &src->model);
     if (self->linkRecord) {
         self->linkRecord = (LinkRecord*)CopyToFrontMemory(0xC0, self->linkRecord);
     }
@@ -2577,7 +2572,7 @@ void LoadPlacedObject(PlacedObject* self, void* r)
         self->fadeDistanceNear = near <? far;
     }
     ReadPropertyRecords((Animation*)self, stream);
-    ReadPlacedObjectModel((AttachmentCopy*)self->model, r, self);
+    ReadPlacedObjectModel(&self->model, r, self);
     LoadFollowRecord(self, r);
     if (self->desc->recomputeFrame != NULL) {
         self->desc->recomputeFrame(self);
@@ -2589,8 +2584,8 @@ void LoadPlacedObject(PlacedObject* self, void* r)
     for (s32 i = 0; i < self->keyedValueCount; i++) {
         KeyedValues* row = &self->keyedValues[i];
         row->key = ReadBufferedS16(stream);
-        row->values = (f32*)AllocateFrontMemory(self->valueCount * sizeof(f32));
-        for (s32 j = 0; j < self->valueCount; j++) {
+        row->values = (f32*)AllocateFrontMemory(self->model.valueCount * sizeof(f32));
+        for (s32 j = 0; j < self->model.valueCount; j++) {
             row->values[j] = ReadBufferedFloat(stream);
         }
     }
@@ -2628,7 +2623,7 @@ void LoadFollowRecord(PlacedObject* self, void* r)
             record->followed = (BaseObject*)ReadBufferedS16(stream);
         }
         if (flags & LINK_TWO_SEGMENT_CHAIN) {
-            record->chainEnd = (BaseObject*)ReadBufferedS16(stream);
+            record->chainEnd = (PlacedObject*)ReadBufferedS16(stream);
             ReadBufferedVector3(stream, &record->chainTarget);
             ReadBufferedVector3(stream, &record->chainEndOffset);
             f32 angle = WrapAngle(ReadBufferedFloat(stream));
@@ -2660,11 +2655,11 @@ void ResolveFollowRecordObjects(PlacedObject* self)
         link->second = (BaseObject*)1; // the link constraint is due
     }
     if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-        BaseObject* chainEnd = (BaseObject*)FindNearestObjectById(self->world, (s32)link->chainEnd, self);
+        PlacedObject* chainEnd = (PlacedObject*)FindNearestObjectById(self->world, (s32)link->chainEnd, self);
         link->chainEnd = chainEnd;
-        s32 chainParent = (s32)chainEnd->parent;
+        PlacedObject* chainParent = (PlacedObject*)chainEnd->parent;
         link->linkParent = chainParent;
-        link->chainTop = (PlacedObject*)FindCommonAncestor(self, (BaseObject*)chainParent);
+        link->chainTop = (PlacedObject*)FindCommonAncestor(self, chainParent);
     }
     if (link->flags & LINK_PAIR) {
         link->followed = (BaseObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
@@ -2987,7 +2982,7 @@ void ChooseActiveAttachments(PlacedObject* self)
     s32 i;
     // The first attachment that sets each mode, and for each value slot the first that sets it
     // (a track only for the slots its morph curves fill)
-    if (self->indexedAttachments) FillMemory(self->indexedAttachments, 0, self->valueCount * sizeof(void*));
+    if (self->indexedAttachments) FillMemory(self->indexedAttachments, 0, self->model.valueCount * sizeof(void*));
     for (Attachment* attachment = (Attachment*)self->attachments.head; attachment != NULL; attachment = attachment->link.next) {
         if (positionSource == NULL) if (attachment->positionMode != POSE_SOURCE_MODE_UNSET) positionSource = attachment;
         if (rotationSource == NULL) if (attachment->rotationMode != POSE_SOURCE_MODE_UNSET) rotationSource = attachment;
@@ -3001,7 +2996,7 @@ void ChooseActiveAttachments(PlacedObject* self)
                 }
             }
         } else {
-            for (i = 0; i < self->valueCount; i++) {
+            for (i = 0; i < self->model.valueCount; i++) {
                 if (self->indexedAttachments[i] == NULL) self->indexedAttachments[i] = attachment;
             }
         }
@@ -3011,7 +3006,7 @@ void ChooseActiveAttachments(PlacedObject* self)
     if (rotationSource && rotationSource->rotationMode == POSE_SOURCE_MODE_END_OF_CHAIN) rotationSource = NULL;
     if (matrixSource && matrixSource->matrixMode == POSE_SOURCE_MODE_END_OF_CHAIN) matrixSource = NULL;
     if (self->indexedAttachments) {
-        for (i = 0; i < self->valueCount; i++) {
+        for (i = 0; i < self->model.valueCount; i++) {
             if (self->indexedAttachments[i] != NULL) {
                 if (self->indexedAttachments[i]->valueMode == POSE_SOURCE_MODE_END_OF_CHAIN) self->indexedAttachments[i] = NULL;
             }
@@ -3143,13 +3138,13 @@ void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out)
 
 // True when the object's velocity and spin are negligible and so are those of all its placed-object
 // children, recursively.
-s32 IsObjectTreeAtRest(UpdatedObject* self)
+s32 IsObjectTreeAtRest(PlacedObject* self)
 {
-    UpdatedObject* child;
-    if (IsVelocityNegligible(&((PlacedObject*)self)->velocity) == 0) return 0;
-    if (IsSpinNegligible(&((PlacedObject*)self)->angularVelocity) == 0) return 0;
-    for (child = self->firstChild; child != NULL; child = child->nextSibling) {
-        if ((child->vtable->classFlags & CLASS_FLAG_PLACED_OBJECT) != 0) {
+    PlacedObject* child;
+    if (IsVelocityNegligible(&self->velocity) == 0) return 0;
+    if (IsSpinNegligible(&self->angularVelocity) == 0) return 0;
+    for (child = (PlacedObject*)self->children.head; child != NULL; child = (PlacedObject*)child->next) {
+        if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             if (IsObjectTreeAtRest(child) == 0) return 0;
         }
     }
@@ -3241,21 +3236,21 @@ void SetSpinSpring(PlacedObject* self, SpringGains* src)
 // multiplied by scale.
 void SetScaledPositionRamp(PlacedObject* self, f32 scale)
 {
-    RampProfile ramp;
-    ramp.maxSpeed = g_defaultPositionRamp.maxSpeed * scale;
-    ramp.endSpeed = g_defaultPositionRamp.endSpeed * scale;
-    ramp.rampTime = g_defaultPositionRamp.rampTime;
-    ramp.maxAccel = g_defaultPositionRamp.maxAccel * scale;
-    SetPositionRamp(self, &ramp);
+    RampProfile profile;
+    profile.ramp.maxSpeed = g_defaultPositionRamp.ramp.maxSpeed * scale;
+    profile.ramp.endSpeed = g_defaultPositionRamp.ramp.endSpeed * scale;
+    profile.ramp.rampTime = g_defaultPositionRamp.ramp.rampTime;
+    profile.maxAccel = g_defaultPositionRamp.maxAccel * scale;
+    SetPositionRamp(self, &profile);
 }
 
 // Recomputes the position ramp's maxAccel as scale * (maxSpeed - endSpeed) / rampTime of the ramp and
 // stores it.
 void SetPositionRampAccelScale(PlacedObject* self, f32 scale)
 {
-    RampProfile ramp = *self->positionRamp;
-    ramp.maxAccel = scale * (ramp.maxSpeed - ramp.endSpeed) / ramp.rampTime;
-    SetPositionRamp(self, &ramp);
+    RampProfile profile = *self->positionRamp;
+    profile.maxAccel = scale * (profile.ramp.maxSpeed - profile.ramp.endSpeed) / profile.ramp.rampTime;
+    SetPositionRamp(self, &profile);
 }
 
 // Stores the ramp profile used for the object's position; the object gets its own 16-byte copy the
@@ -3272,21 +3267,21 @@ void SetPositionRamp(PlacedObject* self, RampProfile* src)
 // fourth values multiplied by scale.
 void SetScaledRotationRamp(PlacedObject* self, f32 scale)
 {
-    RampProfile ramp;
-    ramp.maxSpeed = g_defaultRotationRamp.maxSpeed * scale;
-    ramp.endSpeed = g_defaultRotationRamp.endSpeed * scale;
-    ramp.rampTime = g_defaultRotationRamp.rampTime;
-    ramp.maxAccel = g_defaultRotationRamp.maxAccel * scale;
-    SetRotationRamp(self, &ramp);
+    RampProfile profile;
+    profile.ramp.maxSpeed = g_defaultRotationRamp.ramp.maxSpeed * scale;
+    profile.ramp.endSpeed = g_defaultRotationRamp.ramp.endSpeed * scale;
+    profile.ramp.rampTime = g_defaultRotationRamp.ramp.rampTime;
+    profile.maxAccel = g_defaultRotationRamp.maxAccel * scale;
+    SetRotationRamp(self, &profile);
 }
 
 // Recomputes the rotation ramp's maxAccel as scale * (maxSpeed - endSpeed) / rampTime of the ramp and
 // stores it.
 void SetRotationRampAccelScale(PlacedObject* self, f32 scale)
 {
-    RampProfile ramp = *self->rotationRamp;
-    ramp.maxAccel = scale * (ramp.maxSpeed - ramp.endSpeed) / ramp.rampTime;
-    SetRotationRamp(self, &ramp);
+    RampProfile profile = *self->rotationRamp;
+    profile.maxAccel = scale * (profile.ramp.maxSpeed - profile.ramp.endSpeed) / profile.ramp.rampTime;
+    SetRotationRamp(self, &profile);
 }
 
 // Stores the ramp profile used for the object's rotation; own 16-byte copy on first use, as
@@ -3559,8 +3554,8 @@ void SetAimSpotEnabled(PlacedObject* self, s32 enabled)
 // Sets the scroll scale of every scroll animator element of the object.
 void SetElementsScrollScale(PlacedObject* self, f32 scaleU, f32 scaleV)
 {
-    for (s32 i = 0; i < self->elemCount; i++) {
-        CursorAnimator* element = self->elems[i];
+    for (s32 i = 0; i < self->model.animatorCount; i++) {
+        CursorAnimator* element = self->model.animators[i];
         if (element->type == ELEMENT_KIND_SCROLL) SetScrollScale((ScrollAnimator*)element, scaleU, scaleV);
     }
 }
@@ -3570,8 +3565,8 @@ void SetElementsScrollScale(PlacedObject* self, f32 scaleU, f32 scaleV)
 void SetCrossfadeRatioDeep(PlacedObject* self, f32 ratio)
 {
     ListFrame frame;
-    for (s32 i = 0; i < self->elemCount; i++) {
-        CursorAnimator* element = self->elems[i];
+    for (s32 i = 0; i < self->model.animatorCount; i++) {
+        CursorAnimator* element = self->model.animators[i];
         if (element->type == ELEMENT_KIND_CROSSFADE) SetCrossfadeRatio((CrossfadeAnimator*)element, ratio);
     }
     for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
@@ -3899,7 +3894,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
                 InsertAttachment(self, self->keyedValueAttachment);
             }
             changed = SetValueMode(self->keyedValueAttachment, POSE_SOURCE_MODE_RAMP);
-            self->keyedValueAttachment->count = &self->valueCount;
+            self->keyedValueAttachment->count = &self->model.valueCount;
             self->keyedValueAttachment->values = self->keyedValues[i].values;
         }
     }
@@ -4615,7 +4610,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     f32 limit = self->length;
     f32 tenth = limit * 0.1f;
     f32 step = tenth >? 0.5f;
-    AnimationTrack* track = (AnimationTrack*)FindEntryByObjectId((Animation*)self, owner);
+    AnimationTrack* track = FindEntryByObjectId((Animation*)self, owner);
     if (track->pos == NULL) {
         if (outT != NULL) {
             *outT = 0.0f;
@@ -4684,11 +4679,11 @@ f32 GetAnimationMarkerTime(Animation* self, s32 key)
 }
 
 // The track of the animation whose target matches the object id, or 0.
-BlendSourceEntry* FindEntryByObjectId(Animation* self, BaseObject* key)
+AnimationTrack* FindEntryByObjectId(Animation* self, BaseObject* key)
 {
     for (s32 i = 0; i < self->trackCount; i++) {
-        BlendSourceEntry* track = (BlendSourceEntry*)&self->tracks[i];
-        if (MatchesObjectId(key, track->key) != 0) {
+        AnimationTrack* track = &self->tracks[i];
+        if (MatchesObjectId(key, track->target) != 0) {
             return track;
         }
     }
@@ -4745,12 +4740,12 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
     // into the frame of the ones above
     for (depth--; depth >= 0; depth--) {
         object = chain[depth];
-        BlendSourceEntry* track = (BlendSourceEntry*)FindEntryByObjectId(self, object);
+        AnimationTrack* track = FindEntryByObjectId(self, object);
         void* positionSource;
         void* rotationSource;
         if (track != NULL) {
-            positionSource = track->mover;
-            rotationSource = track->sub;
+            positionSource = track->pos;
+            rotationSource = track->rot;
         } else {
             positionSource = NULL;
             rotationSource = NULL;
@@ -4877,7 +4872,7 @@ void MoveAnimationTrackToEnd(Animation* self, AnimationTrack* track)
 void MoveObjectAnimationTrackToEnd(Animation* self, BaseObject* owner)
 {
     if (self->movedTrack == NULL) {
-        AnimationTrack* track = (AnimationTrack*)FindEntryByObjectId(self, owner);
+        AnimationTrack* track = FindEntryByObjectId(self, owner);
         if (track) MoveAnimationTrackToEnd(self, track);
     }
 }
@@ -5170,10 +5165,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_FREEZE_ATTACHMENT:
     case ANIM_EVENT_RELEASE_ATTACHMENT: {
-        TrackAttachment* attachment = (TrackAttachment*)FindPlayerAttachmentByOwner(self, event->firstArg.i);
+        TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, event->firstArg.i);
         if (attachment != NULL) {
             if ((event->kind != ANIM_EVENT_FREEZE_ATTACHMENT) != !reversed) {
-                attachment->SetMode(POSE_SOURCE_MODE_SELF_DRIVEN);
+                attachment->SetRotationMode(POSE_SOURCE_MODE_SELF_DRIVEN);
                 attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             } else {
                 ChoosePoseSourceModes(attachment);
@@ -5185,14 +5180,14 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_UNDRIVE_POSITION:
     case ANIM_EVENT_DRIVE_ROTATION:
     case ANIM_EVENT_UNDRIVE_ROTATION: {
-        TrackAttachment* attachment;
+        TrackFollowAttachment* attachment;
         s32 key;
         if (event->kind == ANIM_EVENT_DRIVE_POSITION || event->kind == ANIM_EVENT_DRIVE_ROTATION) {
             key = event->firstArg.drive->owner;
         } else {
             key = event->firstArg.i;
         }
-        attachment = (TrackAttachment*)FindPlayerAttachmentByOwner(self, key);
+        attachment = FindPlayerAttachmentByOwner(self, key);
         if (attachment == NULL) {
             break;
         }
@@ -5258,7 +5253,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_SCALE_OFF:
     case ANIM_EVENT_MORPHS_ON:
     case ANIM_EVENT_MORPHS_OFF: {
-        TrackAttachment* attachment = (TrackAttachment*)FindPlayerAttachmentByOwner(self, event->firstArg.i);
+        TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, event->firstArg.i);
         u8 changed = 0;
         if (attachment != NULL) {
             AnimationTrack* track = &anim->tracks[attachment->index];
@@ -5300,7 +5295,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_APPLY_TRACK_POSITION:
     case ANIM_EVENT_APPLY_TRACK_ROTATION: {
-        TrackAttachment* attachment = (TrackAttachment*)FindPlayerAttachmentByOwner(self, event->firstArg.i);
+        TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, event->firstArg.i);
         if (attachment == NULL) {
             break;
         }

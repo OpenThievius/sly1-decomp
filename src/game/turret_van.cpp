@@ -327,7 +327,7 @@ void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transf
     } else {
         color = g_defaultOutlineColor;
     }
-    SetObjectTreeRecordValue(self, color.word);
+    SetObjectTreeOutlineColor(self, color.word);
     ApplyPlacedObjectTransform(self, camera, transform);
 }
 

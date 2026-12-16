@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct AnimRecord;
-struct AttachmentCopy;
 struct MeshRangeCache;
 struct MeshUv;
 struct ModelOutline;
@@ -16,23 +15,24 @@ struct ModelPartRequest;
 struct ModelStrip;
 struct ParentFrame;
 struct PlacedObject;
+struct PlacedObjectModel;
 struct Vec3;
 struct VertexRefs;
 struct VifWriter;
 struct WeightIndices;
 
-void ReadPlacedObjectModel(AttachmentCopy* self, void* streamArg, PlacedObject* owner);
+void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObject* owner);
 void WriteStripMeshMscal(s32 batchIndex, VifWriter* writer);
 void WriteOutlineMscal(s32 batchIndex, VifWriter* writer);
-void BuildOutlinePacket(AttachmentCopy* self, s32 batchIndex, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
-void BuildStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
-void BuildLitStripMeshPacket(AttachmentCopy* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
+void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
+void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
+void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt, s32** outs);
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* packets);
-void StartAttachments(AttachmentCopy* self, PlacedObject* ctx);
-void BindAttachmentTargets(AttachmentCopy* self, PlacedObject* ctx);
-void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src);
-void CopyAttachmentPart(AttachmentCopy* owner, void* partArg, void* recordArg);
-void UpdateAttachments(AttachmentCopy* self, PlacedObject* sub, f32 frameTime);
+void StartAttachments(PlacedObjectModel* self, PlacedObject* ctx);
+void BindAttachmentTargets(PlacedObjectModel* self, PlacedObject* ctx);
+void CopyAttachmentBlock(PlacedObjectModel* self, PlacedObject* owner, void* src);
+void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg);
+void UpdateAttachments(PlacedObjectModel* self, PlacedObject* sub, f32 frameTime);
 void UpdateLinkConstraint(PlacedObject* self);
 void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent);
 void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx);

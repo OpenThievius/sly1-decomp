@@ -57,7 +57,7 @@ f32 ClampToMagnitude(f32 value, f32 limit)
 // With s the time still to go inside the ramp, the speed is endSpeed + (maxSpeed - endSpeed) s /
 // rampTime and the distance still to go endSpeed s + (maxSpeed - endSpeed) s^2 / (2 rampTime); the
 // ramp itself is (endSpeed + maxSpeed) rampTime / 2 long.
-f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
+f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* profile, f32* outVelocity)
 {
     f32 roots[4];
     s32 below = 0;
@@ -71,12 +71,12 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* ramp, f32*
         distance = -distance;
     }
     // Beyond the ramp: cruise at maxSpeed, stopping short if the time runs out first.
-    rampDistance = (ramp->endSpeed + ramp->maxSpeed) * ramp->rampTime * 0.5f;
+    rampDistance = (profile->ramp.endSpeed + profile->ramp.maxSpeed) * profile->ramp.rampTime * 0.5f;
     if (rampDistance <= distance) {
-        f32 cruiseTime = (distance - rampDistance) / ramp->maxSpeed;
+        f32 cruiseTime = (distance - rampDistance) / profile->ramp.maxSpeed;
         if (dt <= cruiseTime) {
-            remaining = distance - ramp->maxSpeed * dt;
-            velocity = -ramp->maxSpeed;
+            remaining = distance - profile->ramp.maxSpeed * dt;
+            velocity = -profile->ramp.maxSpeed;
             goto done;
         }
         dt = dt - cruiseTime;
@@ -84,13 +84,13 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* ramp, f32*
     }
     // Inside the ramp: solve for the time to go from here, step dt along it, and read the
     // distance and speed left at that point (none, at endSpeed, once it arrives).
-    SolveQuadratic((ramp->maxSpeed - ramp->endSpeed) / (ramp->rampTime + ramp->rampTime), ramp->endSpeed, -distance, roots);
+    SolveQuadratic((profile->ramp.maxSpeed - profile->ramp.endSpeed) / (profile->ramp.rampTime + profile->ramp.rampTime), profile->ramp.endSpeed, -distance, roots);
     timeToGo = roots[0] - dt;
     if (0.0f < timeToGo) {
-        remaining = (ramp->maxSpeed - ramp->endSpeed) * timeToGo * timeToGo / (ramp->rampTime + ramp->rampTime) + ramp->endSpeed * timeToGo;
-        velocity = -(ramp->endSpeed + (ramp->maxSpeed - ramp->endSpeed) * timeToGo / ramp->rampTime);
+        remaining = (profile->ramp.maxSpeed - profile->ramp.endSpeed) * timeToGo * timeToGo / (profile->ramp.rampTime + profile->ramp.rampTime) + profile->ramp.endSpeed * timeToGo;
+        velocity = -(profile->ramp.endSpeed + (profile->ramp.maxSpeed - profile->ramp.endSpeed) * timeToGo / profile->ramp.rampTime);
     } else {
-        velocity = -ramp->endSpeed;
+        velocity = -profile->ramp.endSpeed;
         remaining = 0.0f;
     }
 done:

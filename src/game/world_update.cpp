@@ -233,12 +233,12 @@ void UpdateWorld(World* self, f32 dt)
         ProcessColliderGroups(self, SOLVE_VELOCITY | SOLVE_DEPTH, g_gameClock.dt);
         // Count up to two frames that each awake root spends at rest; motion resets it.
         BeginListWalk(&walk, &self->activeRoots);
-        for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>(&walk)) != NULL;) {
+        for (PlacedObject* obj; (obj = NextInList<PlacedObject>(&walk)) != NULL;) {
             if (obj->restFrames < 2) {
                 if (IsObjectTreeAtRest(obj) != 0) {
                     obj->restFrames++;
                 } else {
-                    ResetRootRestFrames((PlacedObject*)obj);
+                    ResetRootRestFrames(obj);
                 }
             }
         }
@@ -259,8 +259,8 @@ void UpdateWorld(World* self, f32 dt)
     NotifyWorldActiveFollower(self);
     // Release the animation players that ended this frame.
     BeginListWalk(&walk, &self->endedAnimationPlayers);
-    for (UpdatedObject* obj; (obj = NextInList<UpdatedObject>(&walk)) != NULL;) {
-        ReleaseWorldListEntry(obj);
+    for (AnimationPlayer* player; (player = NextInList<AnimationPlayer>(&walk)) != NULL;) {
+        ReleaseWorldListEntry(player);
     }
     g_activeListFrames = walk.prev;
     UpdateCamera(g_camera, 1, g_gameClock.dt);

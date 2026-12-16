@@ -1802,7 +1802,7 @@ void AddVertex(VertexBatch* batch, s32 flag)
 
 // Allocates an array of capacity pointers and fills it with the animators of the owner's parts
 // that have one, in order.
-void CollectNonNullRefs(AttachmentCopy* owner)
+void CollectNonNullRefs(PlacedObjectModel* owner)
 {
     owner->animators = (CursorAnimator**)AllocateFrontMemory(owner->animatorCount * sizeof(void*));
     s32 found = 0;

@@ -37,10 +37,6 @@
 #include "functions/element_stack.h"
 #include "functions/world.h"
 
-// The Binocucom screen seen as its sequence word alone (BinocucomScreen::sequence), stored
-// unaligned.
-struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[offsetof(BinocucomScreen, sequence)]; void* sequence; };
-
 #define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting sequence or an offered replay lasts before going idle
 // How far a cutscene with dimsVolume dips the effects and the music (VOLUME_ROW_SEQUENCE_DIM) while it runs.
 #define SEQUENCE_DIMMED_VOLUME 0.6f
@@ -195,11 +191,13 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_MUSIC, 1.0f);
         }
         break;
-    case SEQUENCE_STATE_CLOSING:
+    case SEQUENCE_STATE_CLOSING: {
         // The portraits are gone: the Binocucom screen forgets the sequence and turns off.
-        ((BinocucomScreenPacked*)&g_binocucomScreen)->sequence = NULL;
-        SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_OFF);
+        BinocucomScreen* screen = &g_binocucomScreen;
+        ((PtrP*)&screen->sequence)->v = NULL;
+        SetBinocucomState(screen, BINOCUCOM_STATE_OFF);
         break;
+    }
     }
     switch (next) {
     case SEQUENCE_STATE_REPLAY_OFFERED:

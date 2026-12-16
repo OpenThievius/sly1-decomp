@@ -71,10 +71,10 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
             mover->vt->eval(mover, self, slotObject->length, 1.0f, 0, &endPos, NULL);
             Vu0::Q(item->velocity) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->length)).q;
             Vec4 firstKeyPos;
-            mover = (PositionCurve*)FindEntryByObjectId(item->anim, self->footA)->mover;
+            mover = FindEntryByObjectId(item->anim, self->footA)->pos;
             mover->vt->eval(mover, self->footA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, NULL);
             Vec4 secondKeyPos;
-            mover = (PositionCurve*)FindEntryByObjectId(item->anim, self->footB)->mover;
+            mover = FindEntryByObjectId(item->anim, self->footB)->pos;
             mover->vt->eval(mover, self->footB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, NULL);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             Vu0::Q(item->keyMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half).q;
@@ -84,27 +84,27 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     // blend's second sequence, all others none
     BuildCombinedBlendAnimation((TurningCollider*)self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, 2, g_sixBlendKeyOffsets, g_sixBlendKeyCounts, &blend);
     for (s32 j = 0; j < blend->trackCount; j++) {
-        BlendSourceEntry* entry = &((BlendSourceEntry*)blend->tracks)[j];
-        s32 key = entry->key;
+        AnimationTrack* entry = &blend->tracks[j];
+        s32 key = entry->target;
         if (key >= SIX_BLEND_KEY_OWN_CURVE_FIRST) {
             if (key < SIX_BLEND_KEY_SECOND_SEQUENCE_FIRST) {
                 continue;
             }
             if (key < SIX_BLEND_KEY_SECOND_SEQUENCE_END) {
-                if (entry->mover != NULL) {
-                    ((BlendedPositionCurve*)entry->mover)->sequence = blend->sequences + 1;
+                if (entry->pos != NULL) {
+                    ((BlendedPositionCurve*)entry->pos)->sequence = blend->sequences + 1;
                 }
-                if (entry->sub != NULL) {
-                    ((BlendedRotationCurve*)entry->sub)->sequence = blend->sequences + 1;
+                if (entry->rot != NULL) {
+                    ((BlendedRotationCurve*)entry->rot)->sequence = blend->sequences + 1;
                 }
                 continue;
             }
         }
-        if (entry->mover != NULL) {
-            ((BlendedPositionCurve*)entry->mover)->sequence = NULL;
+        if (entry->pos != NULL) {
+            ((BlendedPositionCurve*)entry->pos)->sequence = NULL;
         }
-        if (entry->sub != NULL) {
-            ((BlendedRotationCurve*)entry->sub)->sequence = NULL;
+        if (entry->rot != NULL) {
+            ((BlendedRotationCurve*)entry->rot)->sequence = NULL;
         }
     }
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
@@ -354,7 +354,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 2:
             case 4:
             case 6: {
-                PositionCurve* mover = (PositionCurve*)FindEntryByObjectId(slot->anim, self->footA)->mover;
+                PositionCurve* mover = FindEntryByObjectId(slot->anim, self->footA)->pos;
                 mover->vt->eval(mover, self->footA, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }
@@ -362,7 +362,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             case 3:
             case 5:
             case 7: {
-                PositionCurve* mover = (PositionCurve*)FindEntryByObjectId(slot->anim, self->footB)->mover;
+                PositionCurve* mover = FindEntryByObjectId(slot->anim, self->footB)->pos;
                 mover->vt->eval(mover, self->footB, 0.0f, 1.0f, 0, NULL, &slot->velocity);
                 break;
             }

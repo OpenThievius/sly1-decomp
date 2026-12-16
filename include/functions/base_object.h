@@ -9,7 +9,7 @@
 struct BaseObject;
 struct ColorQuad;
 struct Light;
-struct LinePoints;
+struct LightFalloff;
 struct ObjectCallback;
 struct ScriptValueNode;
 struct U64P;
@@ -66,7 +66,7 @@ void UnregisterLight(Light* self);
 void CopyLight(Light* self, Light* other);
 void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* slope);
 void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1);
-void FitUnitRampBetweenPair(LinePoints* self, f32* intercept, f32* slope);
+void FitUnitRampBetweenPair(LightFalloff* self, f32* intercept, f32* slope);
 void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope);
 void NoteLightLightingChange(Light* self);
 void RefreshLightShape(Light* self);

@@ -401,9 +401,9 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t)
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stick), Vu0::Q(worldDir)));
     f32 distance = node->curve->vt->lengthAtTime(node->curve, t);
     // Slowing to the rail's end speed over g_railLandingRampTime as the walk nears an end.
-    edgeRamp.endSpeed = -self->railItems[0].velocity.x;
-    edgeRamp.maxSpeed = -self->railItems[1].velocity.x;
-    edgeRamp.rampTime = g_railLandingRampTime;
+    edgeRamp.ramp.endSpeed = -self->railItems[0].velocity.x;
+    edgeRamp.ramp.maxSpeed = -self->railItems[1].velocity.x;
+    edgeRamp.ramp.rampTime = g_railLandingRampTime;
     ApproachValueWithRamp(distance, g_railEdgeInset, g_gameClock.dt, &edgeRamp, &lo);
     ApproachValueWithRamp(distance, node->curve->vt->endLength(node->curve) - g_railEdgeInset, g_gameClock.dt, &edgeRamp, &hi);
     *outPoint = worldPoint;

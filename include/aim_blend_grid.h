@@ -30,31 +30,6 @@ struct AimPlaneEdge { u8* behindCell; u8* frontCell; };
 // stream byte per point LoadAimBlendGrid stores; never read.
 struct GridRecord { s32 id; f32 weights[24]; };
 
-// A track of an animation (Animation::tracks, 0x1C bytes each, trackCount of them) as
-// FindEntryByObjectId gives it: the target's id, the position curve, whose first method moves a
-// body (UpdateAgentGoal), and the rotation curve, whose FlaggedSource::flag SetBlendRotationsComposed sets.
-struct PoseSource;
-typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, void* out, s32 w);
-// The sequence a mover holds at PoseSource::ranges (UpdateMuggshotBossState): a BlendSequence, the key ranges
-// FindCyclicRangeIndex searches.
-struct CyclicRanges {
-    u8 reserved[0x04];
-    s32 rangeCount;
-    BlendKeyRange* ranges;
-};
-struct PoseSource {
-    PoseSourceFn* vtbl;
-    u8 reserved[12];
-    CyclicRanges* ranges;   // of a clip's mover (UpdateMuggshotBossState)
-};
-struct FlaggedSource { u8 pad[0x18]; s32 flag; }; // flag: BlendedRotationCurve::multiplyRotations (EvaluateBlendedRotationCurve reads it)
-struct BlendSourceEntry {
-    s32 key;                // the object id FindEntryByObjectId matches
-    PoseSource* mover;
-    FlaggedSource* sub;
-    u8 reserved[16];
-};
-
 // Samples the chain of objects from o up to top (not included) at time t and scale: the n
 // positions, rotations, velocities and spins, each output optional (placed_object.cpp).
 struct PlacedObject;

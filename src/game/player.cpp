@@ -596,7 +596,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     Vec4 torque;
     Mat3 turn;
     Mat3 rot;
-    RampProfile ramp;
+    RampProfile profile;
     f32 tiltSpeed;
     f32 headingSpeed;
 
@@ -604,15 +604,15 @@ void ApplyPlayerDefaultSteering(Player* self)
     if (self->state == PLAYER_STATE_RUN) {
         f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 blend = g_unitRange.Limit(EvaluateQuadratic(g_steeringBlendBySpeedCurve, groundSpeed));
-        ramp.maxSpeed = Lerp(blend, g_steeringRampProfileSlow.maxSpeed, g_steeringRampProfileFast.maxSpeed);
-        ramp.endSpeed = Lerp(blend, g_steeringRampProfileSlow.endSpeed, g_steeringRampProfileFast.endSpeed);
-        ramp.rampTime = Lerp(blend, g_steeringRampProfileSlow.rampTime, g_steeringRampProfileFast.rampTime);
-        ramp.maxAccel = Lerp(blend, g_steeringRampProfileSlow.maxAccel, g_steeringRampProfileFast.maxAccel);
+        profile.ramp.maxSpeed = Lerp(blend, g_steeringRampProfileSlow.ramp.maxSpeed, g_steeringRampProfileFast.ramp.maxSpeed);
+        profile.ramp.endSpeed = Lerp(blend, g_steeringRampProfileSlow.ramp.endSpeed, g_steeringRampProfileFast.ramp.endSpeed);
+        profile.ramp.rampTime = Lerp(blend, g_steeringRampProfileSlow.ramp.rampTime, g_steeringRampProfileFast.ramp.rampTime);
+        profile.maxAccel = Lerp(blend, g_steeringRampProfileSlow.maxAccel, g_steeringRampProfileFast.maxAccel);
         blend = g_unitRange.Limit(EvaluateQuadratic(g_steeringBlendByLeanCurve, self->stickLevel));
-        ramp.maxSpeed *= blend;
-        ramp.endSpeed *= blend;
+        profile.ramp.maxSpeed *= blend;
+        profile.ramp.endSpeed *= blend;
     } else {
-        ramp = g_steeringRampProfileSlow;
+        profile = g_steeringRampProfileSlow;
     }
     // Angles to the goal: the tilt off upright and the heading about the goal's up axis.
     Mat3* goal = &self->headingMatrix;
@@ -627,7 +627,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     f32 tiltRate = SplitVectorAlongAxis(&self->angularVelocity, &tiltAxis, &along, &rest);
     f32 headingRate = Vu0::ToFloat(Vu0::Dot(Vu0::Q(rest), Vu0::Q(headingAxis)));
     ApproachValueClampingVelocity(0.0f, tiltRate, tilt, g_gameClock.dt, &g_playerTiltRampProfile, &tiltSpeed);
-    ApproachValueClampingVelocity(0.0f, headingRate, heading, g_gameClock.dt, &ramp, &headingSpeed);
+    ApproachValueClampingVelocity(0.0f, headingRate, heading, g_gameClock.dt, &profile, &headingSpeed);
     f32 dt = g_gameClock.dt;
     Vu0::Q(spin) = Vu0::MulXSum(Vu0::Q(tiltAxis), Vu0::ScalarAt(tiltSpeed), Vu0::Q(headingAxis), Vu0::ScalarAt(headingSpeed));
     Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->angularVelocity), Vu0::Scalar(-1.0f / dt));
@@ -1365,13 +1365,6 @@ motion:
     }
 }
 
-// The leg part's link record (PlacedObject::linkRecord, a two-segment chain) as MeasurePlayerFootProbe
-// reads it: the part's offset and extent in the union LinkRecord gives the followed objects (0x60, 0x70),
-// then the chain's upper joint (LinkRecord::linkParent, read as an object) and its lower segment
-// (LinkRecord::chainEnd), whose position is the second extent. It reads LinkRecord's
-// union as two vectors where attachment.h names the followed objects.
-struct ProbeBody { u8 recordHead[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; PlacedObject* extentSource; };
-
 // The clip marker event whose time is the pose a foot probe is measured at [inference: the foot
 // planted]; time 0 when the clip has none.
 #define FOOT_PROBE_MARKER_EVENT 0x142
@@ -1420,14 +1413,14 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, footTip, (PlacedObject*)self, 1, &footPoint, NULL, NULL, NULL);
-    ProbeBody* legBody = (ProbeBody*)leg->linkRecord;
+    LinkRecord* legChain = leg->linkRecord;
     footPoint.z = footPoint.z - footLift;
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
+    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, legChain->linkParent, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)self, 1, &partPoint, &partRotation, NULL, NULL);
-    Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(((ProbeBody*)leg->linkRecord)->partOffset))).q;
+    Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->linkRecord->chainTarget))).q;
     Vu0::V(rec->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
-    ProbeBody* body = (ProbeBody*)leg->linkRecord;
-    rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
+    LinkRecord* chain = leg->linkRecord;
+    rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(chain->chainEnd->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(chain->chainEndOffset))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;

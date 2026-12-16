@@ -644,7 +644,7 @@ void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf)
         } else {
             out = g_defaultOutlineColor;
         }
-        SetObjectTreeRecordValue(self, *(u32*)&out);
+        SetObjectTreeOutlineColor(self, *(u32*)&out);
         ApplyPlacedObjectTransform(self, cam, xf);
     }
 }

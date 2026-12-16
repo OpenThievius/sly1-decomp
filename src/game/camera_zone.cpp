@@ -74,13 +74,6 @@
 // The screen owner (SetScreenOwner) while a world loads.
 #define WORLD_LOAD_SCREEN_OWNER 2
 
-// A FaceTreeNode as ReadMeshTables fills it: its plane (a FaceTreePlane, where FaceTreeNode's
-// face is a MeshFace) and its two children, set by index (SetLink).
-struct MeshLink {
-    FaceTreePlane* point;
-    MeshLink* next[2];
-};
-
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/float_remainder.h"
@@ -838,9 +831,9 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             // Drift toward the goal angle within a ramped speed (unless the free turn gets nearer),
             // blended with the free turn by weight; reaching a side's angle settles on that side.
             RampProfile driftProfile;
-            driftProfile.maxSpeed = g_followCameraAngleProfileScales[0] * speed;
-            driftProfile.endSpeed = g_followCameraAngleProfileScales[1] * speed;
-            driftProfile.rampTime = g_followCameraAngleProfileScales[2];
+            driftProfile.ramp.maxSpeed = g_followCameraAngleProfileScales[0] * speed;
+            driftProfile.ramp.endSpeed = g_followCameraAngleProfileScales[1] * speed;
+            driftProfile.ramp.rampTime = g_followCameraAngleProfileScales[2];
             f32 driftAngle = ApproachAngleWithRamp(angle, WrapAngle(angle + WrapAngle(goal - angle)), dt, &driftProfile, NULL);
             f32 driftMiss = __builtin_fabsf(WrapAngle(goal - driftAngle));
             if (__builtin_fabsf(WrapAngle(goal - freeAngle)) < driftMiss) {
@@ -1105,19 +1098,18 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
 }
 
 // Sets one of a node's two children from its index in the table, -1 for none.
-static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 index)
+static inline void SetChild(FaceTreeNode* node, s32 side, FaceTreeNode* nodes, s32 index)
 {
     if (index == -1) {
-        link->next[which] = NULL;
+        node->children[side] = NULL;
     } else {
-        link->next[which] = &links[index];
+        node->children[side] = &nodes[index];
     }
 }
 
 // Reads a face tree from a stream (an object's load method calls it): a table of points (a float
-// and a vector each) and a table of links between them (a point and two child link ids, laid out
-// as FaceTreeNode), allocated from front memory; gives the counts and tables through the four out
-// pointers.
+// and a vector each) and a table of links between them (a point and two child link ids),
+// allocated from front memory; gives the counts and tables through the four out pointers.
 void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut)
 {
     s32 pointCount = ReadBufferedU16(stream);
@@ -1127,17 +1119,17 @@ void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** 
         ReadBufferedVector3(stream, &points[i].normal);
     }
     s32 linkCount = ReadBufferedU16(stream);
-    MeshLink* links = (MeshLink*)AllocateFrontMemory(linkCount * sizeof(MeshLink));
+    FaceTreeNode* links = (FaceTreeNode*)AllocateFrontMemory(linkCount * sizeof(FaceTreeNode));
     for (s32 i = 0; i < linkCount; i++) {
-        MeshLink* link = &links[i];
-        link->point = &points[ReadBufferedU16(stream)];
-        SetLink(link, 0, links, ReadBufferedS16(stream));
-        SetLink(link, 1, links, ReadBufferedS16(stream));
+        FaceTreeNode* link = &links[i];
+        link->plane = &points[ReadBufferedU16(stream)];
+        SetChild(link, 0, links, ReadBufferedS16(stream));
+        SetChild(link, 1, links, ReadBufferedS16(stream));
     }
     *pointCountOut = pointCount;
     *pointsOut = points;
     *linkCountOut = linkCount;
-    *linksOut = (FaceTreeNode*)links;
+    *linksOut = links;
 }
 
 // Whether a point lies inside a face tree: it walks to the back of each plane the point is
@@ -1145,7 +1137,7 @@ void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** 
 s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* value)
 {
     while (self != NULL) {
-        FaceTreePlane* plane = (FaceTreePlane*)self->face;
+        FaceTreePlane* plane = self->plane;
         if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*value))) - plane->dist < 0.0f) {
             self = self->back;
             if (self == NULL) {

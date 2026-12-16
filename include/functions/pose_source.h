@@ -18,7 +18,6 @@ struct BlendedPositionCurve;
 struct BlendedRotationCurve;
 struct BufferedStream;
 struct HermiteScalarCurve;
-struct IdentityMatrixAttachment;
 struct KeyedRotationCurve;
 struct KeyedScaleCurve;
 struct LinearScalarCurve;
@@ -132,7 +131,7 @@ void GetLinkedRotation(OwnerPointerAttachment* self, f32 t, Mat3* outRotation, V
 void GetLinkedValue(OwnerPointerAttachment* self, f32* outValue, f32* outSlope);
 void GetLinkedMatrix(OwnerPointerAttachment* self, Mat3* outMatrix);
 f32 GetLinkedIndexedValue(OwnerPointerAttachment* self, s32 index);
-void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner);
+void InitIdentityPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner);
 void GetIdentityPosePosition(OwnerSnapshotAttachment* self, f32 t, Vec4* pos, Vec4* velocity);
 void GetIdentityPoseRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* rot, Vec4* spin);
 void GetNextPoseSourceValue(Attachment* self, f32* outValue, f32* outSlope);

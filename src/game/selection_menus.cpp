@@ -15,6 +15,7 @@
 #include "value_range.h"
 #include "state_walker.h"
 #include "hideout.h"
+#include "step_sequence.h"
 #include "souvenir_display.h"
 #include "screen_element.h"
 #include "element_stack.h"
@@ -59,13 +60,10 @@
 #define CHOICE_NONE -1                  // choice after loading, before the first is set
 #define CHOICE_KEY_BROWSE 0             // keyIndex: walker 0 stands at the choice while the player browses
 #define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
-// The souvenir displays 0x515..0x519 stand for episodes 1 to 5. A souvenir's first word is its
-// class descriptor, and that descriptor's word 6 is its addToParent method: calling it
-// puts the souvenir into its parent's list, so it shows.
+// The souvenir displays 0x515..0x519 stand for episodes 1 to 5.
 #define SOUVENIR_DISPLAY_FIRST_EPISODE_ID 0x515
 #define SOUVENIR_DISPLAY_EPISODE_COUNT 5
 #define SOUVENIR_DISPLAY_BOSS_SOUVENIR 8
-#define SOUVENIR_DESCRIPTOR_ADD_TO_PARENT 6
 // The camera shot the open hideout caption hands the camera back to [inference: the hideout view].
 #define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
 #define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
@@ -142,9 +140,10 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
                     done = level->bits & LEVEL_FLAG_VISITED;
                 }
             }
+            // A souvenir done goes into its parent's list, so it shows.
             if (done != 0) {
-                Souvenir* souvenir = self->souvenirs[i];
-                souvenir->descriptor[SOUVENIR_DESCRIPTOR_ADD_TO_PARENT](souvenir);
+                BaseObject* souvenir = self->souvenirs[i];
+                souvenir->desc->addToParent(souvenir);
             }
         }
     }
@@ -194,7 +193,7 @@ void SetupHideoutChoices(Hideout* self)
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = NULL;
     for (s32 i = 0; i < 4; i++) {
-        ChoiceSequence* sequence = self->sequences[i];
+        StepSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
             s32 holds = 0;
             switch (i) {
@@ -267,7 +266,7 @@ void SetupHideoutChoices(Hideout* self)
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = NULL;
     for (s32 i = 0; i < 4; i++) {
-        ChoiceSequence* sequence = self->sequences[i];
+        StepSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
             s32 holds = 0;
             switch (i) {
@@ -660,7 +659,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         if (hideout->pendingSequence == hideout->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
-        TriggerStepSequence((StepSequence*)hideout->pendingSequence);
+        TriggerStepSequence(hideout->pendingSequence);
         hideout->pendingSequence = NULL;
     }
     ShowHideoutCaptions(hideout);
