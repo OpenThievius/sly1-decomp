@@ -10,7 +10,7 @@
 struct BaseObject;
 struct Camera;
 struct DeferredRequest;
-struct LookSource;
+struct EffectSpawnerRecord;
 struct Mat4A;
 struct ParticleChunk;
 struct ParticleSystem;
@@ -28,7 +28,7 @@ void RegisterParticleSystem(ParticleSystem* self);
 void UnregisterParticleSystem(ParticleSystem* self);
 void SetParticleTextureRecord(ParticleSystem* self, s32 key);
 void BuildParticleTextureFrames(ParticleSystem* self);
-void ApplySpawnRecordLook(ParticleSystem* self, LookSource* src);
+void ApplySpawnRecordLook(ParticleSystem* self, EffectSpawnerRecord* src);
 void UpdateParticleSystem(ParticleSystem* self, f32 dt);
 void AddParticleSystemListener(ParticleSystem* self, BaseObject* src);
 s32 FilterParticleVerticesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel, Vec4* looks, s32 count, s32 mode, void* lowBound, void* highBound);

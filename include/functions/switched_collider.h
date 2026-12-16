@@ -44,11 +44,10 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self);
 SwitchedCollider* GetSwitchedColliderTarget(SwitchedCollider* self);
 
 #include <effect_spawner.h>
-#include <switched_collider.h>
 
 extern f32 g_followZRamp[3];
 extern s32 g_activeSwitchedCollider;
-extern SpawnTail g_switchedEffectParams;
+extern SpawnEffectParams g_switchedEffectParams;
 extern EffectSpawnData g_switchedEffectBlock;
 extern s32 g_switchedColliderCount;
 extern SwitchedCollider* g_switchedColliders[];

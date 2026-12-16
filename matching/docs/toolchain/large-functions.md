@@ -552,8 +552,9 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   1.047 and 5.0 loads. The registers do not change. Read it backwards: two stores that tie
   on priority and weight but come out in ready order, ahead of constant loads that outrank
   them, have a CLOBBER between them and the next group. Which of the two angles is the union's
-  member cannot be told (both are EXACT; include/switched_collider.h keeps 0x44); a union over
-  the whole group at 0x40 is ruled out (79 lines).
+  member cannot be told (both are EXACT; include/effect_spawner.h keeps 0x44: the ring span
+  EffectSpawnData::ringSpan is a ParticleRange, whose first float is a union's member); a union
+  over the whole group at 0x40 is ruled out (79 lines).
 - **Where the guard puts the data.** The compiler writes a static's guard out with its function,
   so a file's globals that retail has after the guard are defined after the function
   (muggshot_boss.cpp's D_002649B0 on, mz_ruby_boss.cpp's D_00275DB8 on, declared `extern` above for

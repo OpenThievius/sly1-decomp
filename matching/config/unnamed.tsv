@@ -59,10 +59,6 @@ src/sdk/remote_call.cpp:ServiceRecord.f10	no reader	word 0x10 of a service recor
 src/sdk/remote_call.cpp:ServiceRecord.f14	role not shown	AnswerServiceLookup sends it as the lookup reply's third word (IopCallPacket.f2C); QueueServerRequest does not touch it, nothing writes it (no record exists in retail), and the EE's own client stores that word unread (RemoteCallClient.f18)
 src/sdk/remote_call.cpp:ServiceRecord.f18	no reader	the word before the queued call's words (client, 0x1C on): QueueServerRequest does not copy the call's id (the packet's 0x18) or write this word, and no code reads it; no record exists in retail
 src/sdk/remote_call.cpp:ServiceRecord.f4	no reader	the same as f10, for word 0x04
-include/effect_spawner.h:SpawnTail.f08	no reader	0 in both initializers (SpawnSurfaceContactEffects' tail, g_switchedEffectParams), and copied by SpawnEffectsAt into the spawn record's 0x1B8, which EffectSpawnerRecord keeps as padding: no code of US or PAL reads a record's 0x1B8, and no property of the record (GetOwnSpawnRecord, GetOwnedSpawnRecord) names it
-include/effect_spawner.h:SpawnTail.f0C	no reader	0 in both initializers; the spawn record's word at 0x1BC, padding no code of US or PAL reads and no property names
-include/effect_spawner.h:SpawnTail.f1C	no reader	0 in both initializers, and copied into the spawn record's 0x1CC, the fourth word of the effect size curve at 0x1C0 (effectSizeCurve), which only the ARG_QUADRATIC script properties at 0x1C0 move, as one 16-byte block; no code of US or PAL reads the word
-include/effect_spawner.h:SpawnTail.f3C	no reader	0 in both initializers; the spawn record's word at 0x1EC, padding no code of US or PAL reads and no property names
 src/game/font.cpp:FontHeader.b4	no reader	copied by LoadFont into FontBase.f00, which only CopyFontMetrics reads, to copy it to another font
 src/game/player.cpp:SpinRamp.f10	no reader	0x16F, the link id of Player::cane, after g_spinRampParams' ramp profile; the label's one reference (UpdatePlayerSpin) hands the profile to ApproachValueWithRamp, which reads only its four floats
 src/game/player.cpp:SpinRamp.f14	no reader	0x170, the link id of Player::caneTip, as f10

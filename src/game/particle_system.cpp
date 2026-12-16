@@ -43,7 +43,6 @@
 #include "gs_registers.h"
 #include "class_id.h"
 #include "math_constants.h"
-#include "look_source.h"
 
 // The velocities and looks of a bank of a particle chunk (ParticleBank, particle_chunk.h) as
 // indexes into ParticleChunk::points.
@@ -288,50 +287,50 @@ void BuildParticleTextureFrames(ParticleSystem* self)
 // fraction of life remapped to a particle's age (t = age / life). The system is moving
 // (PARTICLE_MOTION_MOVING, taking the record's velocity step) unless the record says still or
 // curved, or has no acceleration, drag or swirl, when it is still.
-void ApplySpawnRecordLook(ParticleSystem* self, LookSource* src)
+void ApplySpawnRecordLook(ParticleSystem* self, EffectSpawnerRecord* src)
 {
-    LookSourceTail* tail = &src->tail;
-    self->spriteKind = src->tail.spriteKind;
-    self->stretchScale = src->tail.stretchScale;
-    self->colorCount = src->tail.colorCount;
+    SpawnOutput* output = &src->output;
+    self->spriteKind = src->output.particles.spriteKind;
+    self->stretchScale = src->output.particles.stretchScale;
+    self->colorCount = src->output.particles.colorCount;
     // The colors, halved, last first.
     for (s32 i = 0; i < self->colorCount; i++) {
         s32 colorIndex = self->colorCount - i - 1;
         for (s32 j = 0; j < 4; j++) {
-            self->colors[colorIndex][j] = ((src->tail.colors + i * 4)[j] + 1) >> 1;
+            self->colors[colorIndex][j] = (src->output.particles.colors[i].channel[j] + 1) >> 1;
         }
     }
-    self->pairedColors = src->tail.pairedColors;
-    SetParticleTextureRecord(self, tail->textureKey);
+    self->pairedColors = src->output.particles.pairedColors;
+    SetParticleTextureRecord(self, output->particles.textureKey);
     // With several texture frames: a rate to run through them all once in frameCycleTime, or once
     // over the life, or else the record's frame curve as it is.
     FillMemory(&self->frameCurve, 0, sizeof(self->frameCurve));
     s32 registerCount = self->frameCount;
     if (registerCount >= 2) {
-        if (tail->frameCycleTime != 0.0f) {
-            self->frameRate = (f32)registerCount / tail->frameCycleTime;
-        } else if (tail->framesOverLife != 0) {
-            self->frameRate = (f32)registerCount / src->life;
+        if (output->particles.frameCycleTime != 0.0f) {
+            self->frameRate = (f32)registerCount / output->particles.frameCycleTime;
+        } else if (output->particles.framesOverLife != 0) {
+            self->frameRate = (f32)registerCount / src->spawn.life;
         } else {
-            self->frameCurve = tail->frameCurve;
+            self->frameCurve = output->particles.frameCurve;
         }
     }
-    RemapQuadraticParameter(&src->opacityCurve, 1.0f / src->life, 0.0f, (Vec3*)self->opacityCurve);
-    RemapQuadraticParameter(&src->tail.sizeCurve, 1.0f / src->life, 0.0f, (Vec3*)self->sizeCurve);
-    RemapQuadraticParameter(&src->tail.colorWeightCurve, 1.0f / src->life, 0.0f, (Vec3*)self->colorWeightCurve);
+    RemapQuadraticParameter((Vec3*)&src->spawn.opacityCurve, 1.0f / src->spawn.life, 0.0f, (Vec3*)self->opacityCurve);
+    RemapQuadraticParameter(&src->output.particles.sizeCurve, 1.0f / src->spawn.life, 0.0f, (Vec3*)self->sizeCurve);
+    RemapQuadraticParameter(&src->output.particles.colorWeightCurve, 1.0f / src->spawn.life, 0.0f, (Vec3*)self->colorWeightCurve);
     // A record that neither accelerates, drags nor swirls gives still particles; a moving system
     // takes the record's velocity step.
-    s32 sourceMode = src->tail.motionMode;
+    s32 sourceMode = src->output.particles.motionMode;
     self->motionMode = sourceMode;
     s32 still = 0;
     if (sourceMode == PARTICLE_MOTION_MOVING) {
         s32 unaccelerated = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(src->acceleration))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(src->acceleration))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->acceleration))) < 0.0001f) {
+        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(src->spawn.acceleration))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(src->spawn.acceleration))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->spawn.acceleration))) < 0.0001f) {
             unaccelerated = 1;
         }
-        if (unaccelerated && src->drag == 0.0f && src->swirlRate == 0.0f) {
+        if (unaccelerated && src->spawn.drag == 0.0f && src->spawn.swirlRate == 0.0f) {
             still = 1;
         }
     }
@@ -608,9 +607,9 @@ void WriteParticlePacket(DeferredRequest* request)
             if ((part->visibilityMask & g_camera->areaMask) == g_camera->areaMask && IsObjectAttached(part)) {
                 Vec4 pos;
                 Mat3 rot;
-                if (part->rec->target != NULL) {
-                    pos = ((PlacedObject*)part->rec->target)->worldPos;
-                    rot = ((PlacedObject*)part->rec->target)->worldRot;
+                if (part->rec->shape.target != NULL) {
+                    pos = part->rec->shape.target->worldPos;
+                    rot = part->rec->shape.target->worldRot;
                 } else {
                     pos = part->worldPos;
                     if (part->parent != NULL)

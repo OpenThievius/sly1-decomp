@@ -194,7 +194,7 @@ void InitEffectOwner(EffectOwner* self)
 // owner's box by it).
 void CopyEffectOwnerMargin(EffectOwner* self, EffectSpawnerRecord* record)
 {
-    self->boundsMargin = record->boundsMargin;
+    self->boundsMargin = record->output.effects.boundsMargin;
 }
 
 // The effect owner's unregister method: removes every effect it holds, puts it back on the world's
@@ -1762,7 +1762,7 @@ s32 ComputeProjectedHull(const Mat4A* projection, s32 count, HullPoint* pts)
 // its host and the record's kind flag (facesCamera).
 void CopyEffectSourceIds(Effect* self, EffectSpawnerRecord* src)
 {
-    self->host = (PlacedObject*)src->found[1];
+    self->host = (PlacedObject*)src->output.effects.hitMarkObject;
     self->facesCamera = src->kindFlag;
 }
 
@@ -2012,7 +2012,7 @@ s32 IsEffectAimCandidate(EffectSpawnerRecord* self, Collider* other)
     if ((other->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
         return 0;
     }
-    return other != self->target;
+    return other != self->shape.target;
 }
 
 // Spawner-record method of the aimed effect (kind 22), a beam shot along its velocity: its reach
@@ -2023,7 +2023,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 {
     // The highest value the record's size curve a + b t + c t^2 reaches for t in 0..1: at either
     // end, or at the vertex when the curve bends.
-    f32* sizeCurve = src->effectSizeCurve;
+    f32* sizeCurve = &src->output.effects.sizeCurve.x;
     f32 speed = self->scaleCurve[0];
     f32 peak = sizeCurve[0];
     f32 a = peak;
@@ -2059,7 +2059,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 // the record's bounce flag (mode) and whether it strikes what it hits (strikes).
 void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 {
-    TransformPointBetweenFrames((PlacedObject*)src->target, NULL, &src->sourcePoint, &self->pos);
+    TransformPointBetweenFrames(src->shape.target, NULL, &src->shape.point, &self->pos);
     self->drag = 0.0f;
     self->spinDrag = 0.0f;
     self->mode = src->placedMode;
@@ -2347,7 +2347,7 @@ void DrawDelayedEffect(Effect* self, Camera* camera)
 // (host; by the record's id and target) and takes the record's message rate.
 void ResolveEffectTarget(Effect* self, EffectSpawnerRecord* src)
 {
-    self->host = (PlacedObject*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->target);
+    self->host = (PlacedObject*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->shape.target);
     self->messageRate = src->messageRate;
 }
 
