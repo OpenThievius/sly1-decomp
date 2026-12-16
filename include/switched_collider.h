@@ -1419,7 +1419,8 @@ struct PathFollower : SwitchedCollider {
     s32 kind;               // 0, 1 or 2
     s32 mode;               // 0 idle, 1 follows the path itself, 2 the player's pad
     f32 modeTime;           // the clock when the mode was set (SetPathFollowerMode); never read
-    u8 reserved7[8];
+    PointGraphObject* pathGraph; // a point graph scripts set and read (property 0x2C2, Agent::pathGraphId's id); no code reads it
+    u8 reserved7[4];
     StateGraph* walkerGraph; // the graph walker is made on
     StateWalker* walker;
     Collider* contactMesh;  // the mesh object CollidePathFollowerWithObject tests the other against

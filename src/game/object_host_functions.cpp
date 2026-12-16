@@ -9,6 +9,7 @@
 #include "base_object.h"
 #include "placed_object.h"
 #include "collider.h"
+#include "contactless_collider.h"
 #include "switched_collider.h"
 #include "liquid_volume.h"
 #include "masked_collider.h"
@@ -3261,7 +3262,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, armedDuration); p->putter = offsetof(FloorSensor, armedDuration); p->offset = offsetof(FloorSensor, armedDuration); p->floatValue = 2.0f; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(FloorSensor, restartDelay); p->putter = offsetof(FloorSensor, restartDelay); p->offset = offsetof(FloorSensor, restartDelay); p->floatValue = 2.0f; p++;
     p->type = ARG_WORD | WORD_SET_SWING_FACING; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, swingFacing); p->offset = offsetof(HookSpot, swingFacing); p++;
-    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 164; p->putter = 164; p->offset = 164; p++;
+    p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, unusedProperty); p->putter = offsetof(HookSpot, unusedProperty); p->offset = offsetof(HookSpot, unusedProperty); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, grabSound); p->putter = offsetof(HookSpot, grabSound); p->offset = offsetof(HookSpot, grabSound); p++;
     p->type = ARG_SOUND_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, releaseSound); p->putter = offsetof(HookSpot, releaseSound); p->offset = offsetof(HookSpot, releaseSound); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(HookSpot, linkOffset); p->putter = offsetof(HookSpot, linkOffset); p->offset = offsetof(HookSpot, linkOffset); p++;
@@ -3684,10 +3685,10 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerWalkerActivation; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerFirstActivation; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerSecondActivation; p->argCount = 1; p++;
-    p->type = ARG_WORD | 0x30; p->flags = PROP_LOAD_FIELD; p->offset = 68; p++;
+    p->type = ARG_WORD | 0x30; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, unusedWordProperty); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, rootObjectId); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, sampledObjectId); p++;
-    p->type = ARG_WORD | WORD_SET_ATTACK_KIND; p->flags = PROP_LOAD_FIELD; p->offset = 76; p++;
+    p->type = ARG_WORD | WORD_SET_ATTACK_KIND; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, attackMask); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptAimBlendGridVector; p->method = 0; p->argCount = 3; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)SetScriptAimBlendGridVectorFlagged; p->method = 0; p->argCount = 3; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_CLASS_DEFAULT; p->getter = offsetof(Rat, wanderRadius); p->putter = offsetof(Rat, wanderRadius); p->offset = offsetof(Rat, wanderRadius); p->floatValue = 500.0f; p++;
@@ -4000,9 +4001,9 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(SwampSkiff, timeLimit); p++;
     p->type = ARG_OBJECT | CLASS_STATE_WALKER_METHODS; p->flags = PROP_GET_FIELD; p->getter = offsetof(SwampSkiff, carryWalker); p++;
     p->type = ARG_OBJECT | CLASS_STATE_WALKER_METHODS; p->flags = PROP_GET_FIELD; p->getter = offsetof(SwampSkiff, stageWalker); p++;
-    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = 1360; p++;
-    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD; p->offset = 1384; p++;
-    p->type = ARG_PAIR; p->flags = PROP_LOAD_FIELD; p->offset = 1376; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ContactlessCollider, unusedVector); p++;
+    p->type = ARG_FLOAT; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ContactlessCollider, unusedFloat); p++;
+    p->type = ARG_PAIR; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(ContactlessCollider, unusedPair); p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChickenHuntManager, chickenGoal); p->putter = offsetof(ChickenHuntManager, chickenGoal); p->offset = offsetof(ChickenHuntManager, chickenGoal); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(ChickenHuntManager, timeLimit); p->putter = offsetof(ChickenHuntManager, timeLimit); p->offset = offsetof(ChickenHuntManager, timeLimit); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FUNCTION; p->offset = (sptr)AppendChickenHuntSpawn; p++;
@@ -4037,7 +4038,7 @@ void FillObjectPropertyTable()
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PathFollower, lapCount); p->putter = offsetof(PathFollower, lapCount); p->offset = offsetof(PathFollower, lapCount); p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptPathFollowerEntry; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)AddScriptPathFollowerActiveEntry; p->argCount = 5; p++;
-    p->type = ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = 2876; p->putter = 2876; p++;
+    p->type = ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PathFollower, pathGraph); p->putter = offsetof(PathFollower, pathGraph); p++;
     p->type = ARG_WORD | WORD_SET_PATH_FOLLOWER_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = offsetof(PathFollower, mode); p->putter = (sptr)SetPathFollowerMode; p->offset = (sptr)SetPathFollowerMode; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ResetScriptPathFollower; p->argCount = 0; p++;
     p->type = ARG_WORD | WORD_SET_PATH_FOLLOWER_KIND; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(PathFollower, kind); p->putter = offsetof(PathFollower, kind); p->offset = offsetof(PathFollower, kind); p++;

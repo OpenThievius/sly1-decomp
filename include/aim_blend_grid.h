@@ -54,9 +54,9 @@ struct AimBlendGrid : BaseObject {
     s32 sampledObjectId;    // -1 at construction
     Collider* rootObject;
     PlacedObject* sampledObject;
-    u8 reserved1[4];
+    s32 unusedWordProperty; // a level property (0x31A, of a word set no other property uses); no code reads it
     s32 resolution;         // grid size, read from the stream
-    u8 reserved2[4];
+    s32 attackMask;         // AttackKind bits, a level property under AimSpot::attackMask's id (0xAB) [inference]; no code reads it
     s32 started;            // 1 once StartAimBlendGrid has run; never read
     f32 blendX;
     f32 blendY;
