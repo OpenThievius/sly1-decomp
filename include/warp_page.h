@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x67 (descriptor g_warpPageClass, 0x570 bytes), a placed object: a warp page, a screen of
-// eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens,
-// shows and closes it (SetWarpPageMode). Written for this project from what the game's code does.
+// WarpPage (descriptor g_warpPageClass, 0x570 bytes), a placed object: a warp page, a screen of
+// eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens, shows and
+// closes it (SetWarpPageMode).
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset.
 #ifndef WARP_PAGE_H
 #define WARP_PAGE_H

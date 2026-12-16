@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C++ runtime's exception support:
- * the terminate hook, the per-thread exception context, the handler chain's throw and unwind, the
- * unwind tables' range lookup and the throw and rethrow entry points.
- * C, built with -fexceptions (config/cflags.tsv): the throw and rethrow entries save every register
- * and return into the handler through __builtin_unwind_init and __builtin_eh_return, which only
- * GCC's C front end has. Written for this project. */
+/* The C++ runtime's exception support: the terminate hook, the per-thread exception context, the
+ * handler chain's throw and unwind, the unwind tables' range lookup and the throw and rethrow entry
+ * points. C, built with -fexceptions (config/cflags.tsv): the throw and rethrow entries save every
+ * register and return into the handler through __builtin_unwind_init and __builtin_eh_return, which
+ * only GCC's C front end has. */
 #include "common.h"
 #include "exception_record.h"
 #include "handler_span_table.h"

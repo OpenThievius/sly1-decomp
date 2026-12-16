@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL's line record: the line breaks of a laid-out text, which PAL's text layout fills and every
 // PAL screen element keeps after its 16-bit text (screen_element.h). A header of its own, so that
-// screen_element.h can hold it in PAL's units without the text reader's headers. Written for this
-// project from what PAL's code does.
+// screen_element.h can hold it in PAL's units without the text reader's headers.
 #ifndef PAL_TEXT_LINES_H
 #define PAL_TEXT_LINES_H
 

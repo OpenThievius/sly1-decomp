@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guards' states (agent.cpp) and their squads' (guard_squad.cpp). Written for this project
-// from what the game's code does: each guard (Agent::state) changes state by ChooseAgentState, from
-// its own state, its squad's state (GuardSquad::state) and the clock; the squad changes by
-// ChooseGuardSquadState, from whether any of its guards sees the target.
+// The guards' states (agent.cpp) and their squads' (guard_squad.cpp). Each guard (Agent::state)
+// changes state by ChooseAgentState, from its own state, its squad's state (GuardSquad::state) and
+// the clock; the squad changes by ChooseGuardSquadState, from whether any of its guards sees the
+// target.
 #ifndef AGENT_STATE_H
 #define AGENT_STATE_H
 

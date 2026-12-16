@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rail (class 0x71, path_curve_object.h), a path curve the world
-// keeps in its list of rails, with an optional steering guide and height limit.
-// Its name is ours, after the class.
+// The rail (path_curve_object.h), a path curve the world keeps in
+// its list of rails, with an optional steering guide and height limit.
 #include "common.h"
 #include "path_curve_object.h"
 #include "base_object.h"

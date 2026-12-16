@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's evaluator, scopes and collector: the special forms EvalScriptVariable
-// to EvalScriptImportScope and EvalScriptExpression, which dispatches to them by the expression's
+// The script machine's evaluator, scopes and collector: the special forms EvalScriptVariable to
+// EvalScriptImportScope and EvalScriptExpression, which dispatches to them by the expression's
 // kind; the scope chain (SetScriptScopeParent to ReleaseScriptScope); the collector's roots and
 // mark stacks (g_markStacks) with CollectScriptPools; and the static initializer, which constructs
 // g_markStacks. The evaluator and its handlers take an expression (a chain of ScriptValueNode) and
 // the scope, and return the value; the built-ins EvalScriptCall calls are in script_builtins.cpp.
-// The name is ours, after its role.
 #include "common.h"
 #include "mark_stacks.h"
 #include "world.h"

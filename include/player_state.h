@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player's states (Player::state) and sub-states (Player::subState), which SetPlayerState
-// changes (player.cpp). Written for this project from what the game's code does. Sub-state numbers
-// are shared by all the states, each belonging to one (Player::subStateAnims is indexed by them);
-// the ones whose role is not shown keep their numbers.
+// changes (player.cpp). Sub-state numbers are shared by all the states, each belonging to one
+// (Player::subStateAnims is indexed by them); the ones whose role is not shown keep their numbers.
 #ifndef PLAYER_STATE_H
 #define PLAYER_STATE_H
 
@@ -121,7 +120,7 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_INVISIBLE = 3,      // nothing near, with the Invisibility page (or Invisible Move)
     PLAYER_CONTEXT_MODE_RAIL = 4,           // on a rail, wire or vine (Player::rail; slides where the track is a rail)
     PLAYER_CONTEXT_MODE_SPIRE = 5,          // on a spire point (PLAYER_SUBSTATE_LEAP_TO_SPIRE)
-    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (class 0x76) or a climbable (class 0x70) [inference: reaching for a hook or a pipe]
+    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (HookSpot) or a climbable [inference: reaching for a hook or a pipe]
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
 };
 

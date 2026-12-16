@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6C (descriptor g_worldClass, 0x2360 bytes): the world, the object every level object
-// has as its level (BaseObject::world). Written for this project from what the game's code does.
+// World (descriptor g_worldClass, 0x2360 bytes): the world, the object every level object has
+// as its level (BaseObject::world).
 //
 // The fields follow the parent's and end at the size the descriptor gives; the pads keep
 // every field at its offset. Only the fields the methods read are named, and
@@ -113,8 +113,8 @@ enum WorldKeyedSlot {
 };
 
 struct World : BaseObject {
-    s32 colliderCount;      // the 0x03 objects in the world (RegisterCollider, UnregisterCollider)
-    s32 bodyCount;          // the bodies among them (0x03 objects without a parent)
+    s32 colliderCount;      // the colliders in the world (RegisterCollider, UnregisterCollider)
+    s32 bodyCount;          // the bodies among them (colliders without a parent)
     ObjectList bodies;      // the bodies, linked at Collider::bodyLink (offset 0x2D0)
     ObjectList rootObjects; // the objects without a parent (AddObjectToParentList)
     ObjectList rootPlacedObjects; // the placed objects without a parent (RegisterPlacedObject)
@@ -151,30 +151,30 @@ struct World : BaseObject {
     ObjectList soundLevelEntries; // the sound level entries in use (ClearSoundLevels walks them)
     FreeListPool delayedMessagePool; // the 0x70-byte delayed messages SendMessageAfterDelay queues in delayedMessages
     ObjectList delayedMessages; // the queued delayed messages (link offset 0x64)
-    ObjectList lights; // the lights (class 0x51, linked by Light::next; AddLightToWorldList), which UploadLightVolumes sorts each frame
+    ObjectList lights; // the lights (Light, linked by Light::next; AddLightToWorldList), which UploadLightVolumes sorts each frame
     FreeListPool rangeRecordPool; // the 0x2E0-byte records of PlacedObject::rangeRecord
     ObjectList rangeRecords; // the PlacedObject::rangeRecord records in use
     FreeListPool touchNodePool; // the 8-byte touch nodes (AllocateTouchNode, FreeTouchNodes)
     FreeListPool clockNodePool; // the nodes of the two lists below (UpdateEffectSpawner's AddObjectNodeToWorld)
     ObjectList worldClockNodes; // the nodes of objects on the world clock
     ObjectList stepClockNodes; // the nodes of objects on the frame step clock
-    ObjectList objectGroups; // class 0x53's objects
-    ObjectList bees; // the bees (class 0x40) in mode 0 (linked at 0x5DC); only appended to and removed from, never read
+    ObjectList objectGroups; // ObjectGroup's objects
+    ObjectList bees; // the bees (Bee) in mode 0 (linked at 0x5DC); only appended to and removed from, never read
     ObjectList pickupList;  // the pickups (include/pickup.h)
-    ObjectList rats; // class 0x41's objects (offset 0x600)
-    ObjectList ratHoles; // class 0x7C's objects (RegisterRatHole, UnregisterRatHole)
-    ObjectList darts; // class 0x46's objects (offset 0x56C)
-    ObjectList spirePoints; // class 0x81's objects
-    ObjectList rails;       // the rails (class 0x71)
-    ObjectList perchCurves; // class 0x72's objects, the curves bees land on (FindBeeLandingPoint)
-    ObjectList lasers; // class 0x31's objects (offset 0xAF0)
-    ObjectList activeParticleSystems; // the particle systems in use (class 0x4D), from their register method (RegisterParticleSystem)
+    ObjectList rats; // Rat's objects (offset 0x600)
+    ObjectList ratHoles; // RatHole's objects (RegisterRatHole, UnregisterRatHole)
+    ObjectList darts; // Dart's objects (offset 0x56C)
+    ObjectList spirePoints; // SpirePoint's objects
+    ObjectList rails;       // the rails (Rail)
+    ObjectList perchCurves; // PerchCurve's objects, the curves bees land on (FindBeeLandingPoint)
+    ObjectList lasers; // Laser's objects (offset 0xAF0)
+    ObjectList activeParticleSystems; // the particle systems in use (ParticleSystem), from their register method (RegisterParticleSystem)
     ObjectList freeParticleSystems; // the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
     ObjectList chickenHuntAgents; // the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink (0xC10)
     ObjectList runningScreenFlashes; // the screen flashes that are running (StartScreenFlash), linked at +0x34
     Vault* vault;           // the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
-                                   //         [11] is class 0x32's default for its +0x5D4 (StartSearchlight),
+                                   //         [11] is Searchlight's default for its +0x5D4 (StartSearchlight),
                                    //         [30] is told (its message receiver) when a 0x55-family object ends
     union {
         struct {
@@ -193,13 +193,13 @@ struct World : BaseObject {
     f32 musicVolume;        // a level property (1.0 by default): the music's factor (VOLUME_ROW_LEVEL_MUSIC) after a world load
     s32 soundCount;         // the number of soundEntries (AddWorldSoundEntry)
     WorldSoundEntry soundEntries[16]; // the level's sounds, started by StartWorldSoundEntries
-    VisibilityAreaTree* visibilityAreaTree; // the level's visibility area tree (class 0x86, InitVisibilityAreaTree); the areas QueryVisibilityAreaMask and LookupVisibilityTreeLeaf look up
+    VisibilityAreaTree* visibilityAreaTree; // the level's visibility area tree (InitVisibilityAreaTree); the areas QueryVisibilityAreaMask and LookupVisibilityTreeLeaf look up
     QueuedCall* queuedCallHead; // the callback list's first entry (AppendQueuedCall appends, RunQueuedCalls runs them)
     QueuedCall* queuedCallTail; // its last
     s32 regroupCount;       // objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
     PlacedObject** regroupObjects; // 0x1000 bytes, the queue QueueObjectForRegroup appends to
     u8 reservedAfterRegroup[8];
-    Vec4 gravity;           // (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each 0x03 object's at set-up (InitCollider), which the player replaces (InitPlayer), class 0x3D zeroes and the level's gravity property can override; and some effects' acceleration
+    Vec4 gravity;           // (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each collider's at set-up (InitCollider), which the player replaces (InitPlayer), CLASS_STRAIGHT_SHOT zeroes and the level's gravity property can override; and some effects' acceleration
     s32 scriptEntryCount;   // the number of scriptEntries (LoadScriptEntryTable)
     WorldScriptEntry* scriptEntries; // 8-byte entries, an expression and the scope it was evaluated in (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
     s32 scheduledCallsKey;  // the stream's name count (LoadScriptEntryTable), the key of the world scope's list of delayed calls (ScheduleScriptCall adds, RunDueDelayedScriptCalls runs); one past the level's names [inference]
@@ -207,7 +207,7 @@ struct World : BaseObject {
     CloneBatch cloneBatches[8]; // the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
     u8 reservedAfterCloneBatches[0x3C0];
     s32 clueBottleCount;    // the level's clue bottles (InitClueBottle numbers them)
-    s32 signalRepeaterCount; // numbers class 0x38's objects (InitSignalRepeater)
+    s32 signalRepeaterCount; // numbers SignalRepeater's objects (InitSignalRepeater)
     f32 deadlineTime;       // the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up
     f32 timerDuration;      // the Master Thief Sprint's time in seconds (SetSprintCaptionState starts the timer at it plus 0.99); a level property, 180 at set-up, replaced by the level entry's when that is not 0 (InitSprintCaption)
     KeyRecord* commentaryRecord; // the level's commentary stream (LoadWorld's optional key record, else its LevelEntry's: InitSprintCaption); StartLockedStreamVoice plays it
@@ -221,7 +221,7 @@ struct World : BaseObject {
     f32 value;              // the value that approaches valueTarget
     f32 valueTarget;
     s32 coinsEnabled;       // set while guards and breakables drop coins (DropRewardPickups) and the coin counter shows; a level property, 1 at set-up
-    s32 beatBossLoaded;     // 1 after InitMzRubyBoss, the beat-keeping class 0x13's set-up
+    s32 beatBossLoaded;     // 1 after InitMzRubyBoss, the beat-keeping MzRubyBoss's set-up
     s32 allowedVaultRewards; // the VaultReward bits usable in this world (GetUsableVaultRewards masks GameProgress::vaultRewards with it): all at set-up (0xF03FFFFF), a level's script takes some out (DisallowScriptVaultRewardBit)
 };
 

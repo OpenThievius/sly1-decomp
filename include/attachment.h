@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The attachments of a placed object (class 0x02, placed_object.h): a record that gives the
-// object a position, an orientation and values of its own, or takes them from somewhere else
-// (another object, a track of an animation, an aim). Written for this project from what
-// the game's code does (docs/DISC.md "Objects").
+// The attachments of a placed object (placed_object.h): a record that gives the object
+// a position, an orientation and values of its own, or takes them from somewhere else (another
+// object, a track of an animation, an aim).
 //
 // The records come from the world's pool at World::attachmentPool (CreatePoseSource takes one, stores the
 // table at +0 and calls its init method; ReleasePoseSource, its release method, gives it back). An object keeps its
@@ -36,7 +35,7 @@ struct AttachmentMethods {
     void (*getValue)(Attachment* self, f32* value, f32* slope);
     void (*getMatrix)(Attachment* self, Mat3* out);
     f32 (*getIndexed)(Attachment* self, s32 index);
-    void* m9;                                                                // slot 9, 0 in all eight tables (the seven AttachmentMethods of class_descriptors.cpp and g_aimPoseSourceBases.attachment) and never called
+    void* reserved;                                                          // 0 in all eight tables (the seven AttachmentMethods of class_descriptors.cpp and g_aimPoseSourceBases.attachment) and never called
 };
 
 // The types of the table's slots, to define a table with.

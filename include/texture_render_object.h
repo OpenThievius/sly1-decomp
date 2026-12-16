@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Role: renders its model parts into a texture: BuildTexturePackets makes the DMA packets that set the texture as the render target and the ones that draw its edge quads, and QueuePlacedObjectDraw sends the parts between them.
-// Class 0x61 (descriptor g_textureRenderObjectClass, 0x2F0 bytes), a placed object (under 0x02) that keeps one
-// pointer after the common block; its init method (InitTextureRenderObject) only runs the common
-// constructor, its draw method (QueuePlacedObjectDraw) draws it when the pointer is set. Written for this
-// project from what the game's code does.
+// Role: renders its model parts into a texture: BuildTexturePackets makes the DMA packets that set
+// the texture as the render target and the ones that draw its edge quads, and QueuePlacedObjectDraw
+// sends the parts between them. CLASS_TEXTURE_RENDER_OBJECT (descriptor g_textureRenderObjectClass,
+// 0x2F0 bytes), a placed object (under PlacedObject) that keeps one pointer after the common block;
+// its init method (InitTextureRenderObject) only runs the common constructor, its draw method
+// (QueuePlacedObjectDraw) draws it when the pointer is set.
 #ifndef TEXTURE_RENDER_OBJECT_H
 #define TEXTURE_RENDER_OBJECT_H
 

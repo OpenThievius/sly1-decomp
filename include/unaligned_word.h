@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// A halfword, a word or a doubleword at any address, read and written as a packed struct's
-// member. The build's string and memory routines (src/asm/), the unwinder's reader of the
-// frame tables (src/sdk/unwind.c) and the IOP clients' readers of a reply
-// (src/sdk/iop_file_client.cpp, iop_module_loader.cpp) use them. C and C++. Written for this
-// project.
+// A halfword, a word or a doubleword at any address, read and written as a packed struct's member.
+// The build's string and memory routines (src/asm/), the unwinder's reader of the frame tables
+// (src/sdk/unwind.c) and the IOP clients' readers of a reply (src/sdk/iop_file_client.cpp,
+// iop_module_loader.cpp) use them. C and C++.
 #ifndef UNALIGNED_WORD_H
 #define UNALIGNED_WORD_H
 

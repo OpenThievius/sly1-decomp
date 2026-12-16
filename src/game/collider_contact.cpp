@@ -23,7 +23,7 @@
 #include "mesh_hit_entry.h"
 
 // Contacts between colliders: the friction and bounce of a pair of surface kinds, the pooled
-// contact chains, the searches over a collider's edges, and class 0x03's contact method
+// contact chains, the searches over a collider's edges, and Collider's contact method
 // (CollideColliderParts) with the routines it runs, most of them VU0 assembly.
 
 // MeshFace::flags marks the contact searches set on the faces they visit and clear on the way out.
@@ -37,8 +37,8 @@
 #define MESH_FACE_FACE_HIT 0x80     // CollectMeshHits: the sphere hits it whole
 
 // The descriptor slots FindHandlerForSlot looks up, as byte offsets (ColliderDescriptor).
-#define SLOT_COMPUTE_CONTACT_VALUE 0x100 // computeContactValue, slot 60
-#define SLOT_RESOLVE_CONTACT 0x104       // resolveContact, slot 61
+#define SLOT_COMPUTE_CONTACT_VALUE offsetof(ColliderDescriptor, computeContactValue)
+#define SLOT_RESOLVE_CONTACT offsetof(ColliderDescriptor, resolveContact)
 
 // The most hits each contact search keeps.
 #define MAX_MESH_EDGE_HITS 0x80
@@ -1103,7 +1103,7 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
     return 1;
 }
 
-// Class 0x03's contact method (collideParts): each part of this collider against a part of another
+// Collider's contact method (collideParts): each part of this collider against a part of another
 // body. sweep is UpdateWorldContacts's pass: 0 for the pass before the objects' updates, 1 for
 // the one after, which also sweeps fast parts (kinds 8 and 9). faceList holds the faceCount nodes
 // of the cut BuildObjectPairContacts made of other's face tree at this body's bounding sphere,

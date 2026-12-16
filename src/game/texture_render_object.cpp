@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The texture render object (class 0x61, texture_render_object.h), which renders its model parts
-// into a texture. Its name is ours, after the class.
+// The texture render object (texture_render_object.h), which renders its model parts
+// into a texture.
 #include "common.h"
 #include "packet_writer.h"
 #include "texture_render_object.h"
@@ -133,9 +133,10 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     PopBackMemoryMark();
 }
 
-// Class 0x61's draw method, when the world is drawn: once BuildTexturePackets has a range to draw
-// into, updates the object's attachment frames and queues a deferred request that draws its parts
-// (DrawPlacedObjectParts, which sends the two packets) with a transform built from the given matrix.
+// CLASS_TEXTURE_RENDER_OBJECT's draw method, when the world is drawn: once BuildTexturePackets has
+// a range to draw into, updates the object's attachment frames and queues a deferred request that
+// draws its parts (DrawPlacedObjectParts, which sends the two packets) with a transform built from
+// the given matrix.
 void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix)
 {
     if (self->drawRange != NULL) {

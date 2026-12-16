@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The Panda King (class 0x0D, an agent; the boss of episode 4): his start,
-// sight test, goal and state updates, his health gauge (g_gaugeBarElement, as muggshot_boss.cpp
-// and clockwerk_boss.cpp show their bosses'), his hits and his defeat.
-// Its name is ours, after the boss.
+// The Panda King (PandaKingBoss, an agent; the boss of episode 4): his start, sight test, goal and
+// state updates, his health gauge (g_gaugeBarElement, as muggshot_boss.cpp and clockwerk_boss.cpp
+// show their bosses'), his hits and his defeat.
 #include "common.h"
 #include "player_state.h"
 #include "agent_state.h"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A callback of an IOP command (src/game/iop_commands.cpp): the reply, and the argument it was
-// queued with. Written for this project from what the game's code does.
+// queued with.
 #ifndef IOP_CALLBACK_H
 #define IOP_CALLBACK_H
 

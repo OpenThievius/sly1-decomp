@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The five pools of fixed-size entries at g_valueNodePool .. g_hostCallPool (value.cpp defines them;
-// the values of the script machine are taken from them, TakePoolEntry). Written for this
-// project from what the game's code does.
+// The five pools of fixed-size entries at g_valueNodePool .. g_hostCallPool (value.cpp defines
+// them; the values of the script machine are taken from them, TakePoolEntry).
 //
 // InitEntryPool(pool, size, count) sets one up: the stride is the entry's size plus 8, the
 // memory comes from AllocateFrontMemory, and the entries are chained into the free list through

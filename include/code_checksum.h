@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6B (descriptor g_codeChecksumClass, 0x6E0 bytes), an object that checks the game's own code
-// with a CRC-32: InitCodeChecksum builds the table and sets the range to check, UpdateCodeChecksum
-// folds up to 64 words of the range into the sum each time it runs. Written for this project
-// from what the game's code does.
+// CodeChecksum (descriptor g_codeChecksumClass, 0x6E0 bytes), an object that checks the game's own
+// code with a CRC-32: InitCodeChecksum builds the table and sets the range to check,
+// UpdateCodeChecksum folds up to 64 words of the range into the sum each time it runs.
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset.
 #ifndef CODE_CHECKSUM_H
 #define CODE_CHECKSUM_H

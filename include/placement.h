@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Placement allocation: the memory is given. Written for this project.
+// Placement allocation: the memory is given.
 #ifndef PLACEMENT_H
 #define PLACEMENT_H
 

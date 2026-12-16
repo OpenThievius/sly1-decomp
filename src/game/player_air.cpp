@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's mode 2 (StepPlayerInAir, ControlPlayerInAir,
-// UpdatePlayerInAir) with its ledge contacts and jump velocities, then the leap target points' list.
-// Its name is ours, after the player in the air (mode 2), which holds nearly all of its code.
+// The player's mode 2 (StepPlayerInAir, ControlPlayerInAir, UpdatePlayerInAir) with its ledge
+// contacts and jump velocities, then the leap target points' list.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -60,7 +59,7 @@
 #include "math_constants.h"
 
 // Player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
-// list of the leap target points (class 0x80). Its globals: tuning floats the
+// list of the leap target points (LeapTargetPoint). Its globals: tuning floats the
 // VU0 functions read, vectors, the probe segments and the list head g_pointObjects.
 
 f32 g_jumpSubStateDuration = 0.150000006f;
@@ -121,7 +120,8 @@ f32 g_leapLaunchRiseCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
 f32 g_leapLaunchRiseRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
 f32 g_doubleJumpRiseCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
 f32 g_doubleJumpRiseRange[2] = { -F32_MAX, 682.0f };
-// The leap target points (class 0x80) ControlPlayerInAir searches, linked through LeapTargetPoint::link.
+// The leap target points (LeapTargetPoint) ControlPlayerInAir searches, linked through
+// LeapTargetPoint::link.
 ObjectList g_pointObjects = {NULL};
 
 // The markers of the Dive Collection animation (Player::markerAnim) that StepPlayerInAir and

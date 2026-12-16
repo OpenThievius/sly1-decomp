@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sir Raleigh's fight (class 0x0B), a cone guard that leaps around his ring of platforms. Its
-// name is ours, after Sir Raleigh.
+// Sir Raleigh's fight (RaleighBoss), a cone guard that leaps around his ring of platforms.
 #include "common.h"
 #include "assist_controller.h"
 #include "agent_state.h"

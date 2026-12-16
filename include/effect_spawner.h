@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x50 (descriptor 0x350 bytes, parent 0x02), the effect spawner: a placed object that
-// makes effects (include/effect.h) or particles (the particle system, class 0x4D) from a 0x200-byte
-// spawn record (+0x2D0) shared with its copies, at a rate it paces by its mode
-// (UpdateEffectSpawner), and resolves the objects its ids name after loading. Written for this
-// project from what the game's code does.
+// EffectSpawner (descriptor 0x350 bytes, parent PlacedObject), the effect spawner: a placed object
+// that makes effects (include/effect.h) or particles (the particle system) from a 0x200-byte spawn
+// record (+0x2D0) shared with its copies, at a rate it paces by its mode (UpdateEffectSpawner), and
+// resolves the objects its ids name after loading.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every field at
-// its offset. Class 0x4D's add-listener method also copies class 0x02's float at 0x80
+// its offset. ParticleSystem's add-listener method also copies PlacedObject's float at 0x80
 // (include/placed_object.h) from it.
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H
@@ -283,7 +282,7 @@ struct EffectSpawner : PlacedObject {
             s32 objectId;   // the object each effect shows (EffectSpawnerRecord::found[0])
         };
     };
-    s32 colliderId;         // the collider each effect is tested against (found[2], kept only when of class 0x03)
+    s32 colliderId;         // the collider each effect is tested against (found[2], kept only when of Collider)
     s32 hitMarkId;          // the object a projectile effect's hit mark shows (found[1])
     s32 triggered;          // set, a burst spawner starts stopped and stops again after each burst, so it bursts once per ResumeEffectSpawner
     s32 linkSourceId;       // an object whose word at 0x34 becomes the record's linkCount and whose object at 0x18 its target
@@ -298,8 +297,8 @@ struct EffectSpawner : PlacedObject {
     f32 margin;             // half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 heldUntil;          // the game time it spawns nothing until (IsEffectSpawnerHeld); -1.0 at setup
-    BaseObject* effectOwner; // the effect owner (class 0x1E) its effects go to, which it listens to; let go when it ends (the notification handler)
-    BaseObject* particleOwner; // the particle system (class 0x4D) its particles go to, likewise
+    BaseObject* effectOwner; // the effect owner its effects go to, which it listens to; let go when it ends (the notification handler)
+    BaseObject* particleOwner; // the particle system its particles go to, likewise
     s32 changed;            // set when its record or settings change; the next update hands the record's look to its owners and redraws the rate (RandomizeEffectSpawnerRate)
 };
 

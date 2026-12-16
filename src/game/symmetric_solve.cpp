@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The symmetric solve: FactorMatrixLU and SolveTransposedLU, the factor and the forward and back
-// substitution the active-set solver (active_set_solver.cpp) runs each round. The name is ours,
-// after its role.
+// substitution the active-set solver (active_set_solver.cpp) runs each round.
 #include "common.h"
 #include "vu0.h"
 

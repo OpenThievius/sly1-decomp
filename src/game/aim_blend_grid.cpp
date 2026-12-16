@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The aim blend grid (class 0x8B, aim_blend_grid.h), a grid of poses the player's aim blends
+// The aim blend grid (aim_blend_grid.h), a grid of poses the player's aim blends
 // between, with the VU0 helpers only it and TrackAimTargetObject and TrackAimTargetPoint call.
-// Its name is ours, after the class.
 #include "common.h"
 #include "game_clock.h"
 #include "switched_collider.h"
@@ -40,7 +39,7 @@ void InitAimBlendGrid(AimBlendGrid* obj)
     obj->rootObjectId = -1;
 }
 
-// The aim blend grid's load method (class 0x8B).
+// The aim blend grid's load method (CLASS_AIM_BLEND_GRID).
 // Loads an aim blend grid from the stream: the 24 slot ids, the resolution, the mesh, the per-point
 // records (computing each one's 24 blend weights from its grid coordinates), the cells (four
 // corner indices each), and the plane tree of nodes with its child links (a positive number n is

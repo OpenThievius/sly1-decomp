@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The movie player's data sink: a C++ class with two virtuals (GCC vtables g_dmaStreamSinkMethods, for the
-// IPU's input DMA channel, and g_ringStreamSinkMethods, for the ring buffer in the IOP's memory read through
-// the SIF; vptr at +0). Written for this project from what the game's code does.
+// The movie player's data sink: a C++ class with two virtual methods, one sink for the IPU's input
+// DMA channel (IpuDmaSink, virtual table g_dmaStreamSinkMethods) and one for the ring buffer in the
+// IOP's memory read through the SIF (IopRingSink, g_ringStreamSinkMethods).
 //
 // DrainRingBuffer (src/game/ring_buffer.cpp) calls the sink through its virtual methods, and
-// src/game/movie_player.cpp defines the two classes derived from it (IopRingSink and IpuDmaSink,
-// include/movie_player.h; their vtables and the Put/ReadsInPlace methods are compiler-generated).
+// src/game/movie_player.cpp defines the two classes derived from it (include/movie_player.h).
 // Both files share this one declaration, so a call through it reaches either class's method.
 #ifndef STREAM_SINK_H
 #define STREAM_SINK_H

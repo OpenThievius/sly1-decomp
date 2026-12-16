@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The liquid volume (class 0x1F), a collider that floats what sinks into it. Its name is ours,
-// after the class.
+// The liquid volume, a collider that floats what sinks into it.
 #include "common.h"
 #include "hit_kind.h"
 #include "list_iter.h"

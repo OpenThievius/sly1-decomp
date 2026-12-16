@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's built-in functions (src/game/script_builtins.cpp): their shared signature, the
-// record of their table, the host function a tag 0x21 value points to, and the scope every
-// evaluation runs in. Written for this project from what the game's code does; the value itself is
-// ScriptValue (script_value.h).
+// The script machine's built-in functions (src/game/script_builtins.cpp): their shared signature,
+// the record of their table, the host function a tag 0x21 value points to, and the scope every
+// evaluation runs in. The value itself is ScriptValue (script_value.h).
 #ifndef SCRIPT_BUILTIN_H
 #define SCRIPT_BUILTIN_H
 

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A lock one thread may take again (InitRecursiveLock, EnterRecursiveLock, LeaveRecursiveLock,
 // text_format.cpp): how many times its holder took it, the holder's thread id and the semaphore.
-// The heap's lock (g_heapLock, heap.cpp) is one. Written for this project from what the game's code
-// does.
+// The heap's lock (g_heapLock, heap.cpp) is one.
 #ifndef RECURSIVE_LOCK_H
 #define RECURSIVE_LOCK_H
 

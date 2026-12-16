@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The robo-falcon (class 0x24, under 0x21; masked_collider.h names the levels that hold it): its
-// set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the travel-time table its
-// motion steps through.
+// The robo-falcon (RoboFalcon, under PlayerFlaggedCollider; masked_collider.h names the levels that
+// hold it): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
+// travel-time table its motion steps through.
 #include "common.h"
 #include "hit_kind.h"
 #include "vu0.h"

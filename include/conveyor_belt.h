@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x39 (descriptor g_conveyorBeltClass, 0x560 bytes), the conveyor belt: a collider that
+// ConveyorBelt (descriptor g_conveyorBeltClass, 0x560 bytes), the conveyor belt: a collider that
 // carries what touches it. Its resolve-contact method (ResolveConveyorBeltContact) gives its own
 // touching point of each contact a surface velocity along the cross product of the belt's Y axis
 // and the contact normal, at its speed, which enters the contact's relative velocity and so moves
 // the other body; ApplyConveyorBeltScroll sets its first scroll animator (texture animator type 6)
 // moving at -speed times its two factors, so the surface's texture moves with it.
 // SetConveyorBeltSpeed (a level and script property) changes the speed and clears its root's
-// settled state, so what rests on it is carried at the new speed. Written for this project from
-// what the game's code does (src/game/pickup.cpp).
+// settled state, so what rests on it is carried at the new speed.
 #ifndef CONVEYOR_BELT_H
 #define CONVEYOR_BELT_H
 

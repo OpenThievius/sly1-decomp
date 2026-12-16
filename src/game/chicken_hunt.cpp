@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rest of the chickens (class 0x11, from UpdateChickenFleeGoal), the bomb roosters (class
-// 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Classes 0x11, 0x12 and
-// 0x68 share it, since all three read the static g_chickenHuntManager. Its name is ours, after its
-// largest family, the chicken hunt manager (class 0x68), which holds most of its code.
+// The rest of the chickens (Chicken, from UpdateChickenFleeGoal), the bomb roosters (BombRooster)
+// and the chicken hunt's manager (ChickenHuntManager) of Down Home Cooking. Chicken, BombRooster
+// and ChickenHuntManager share it, since all three read the static g_chickenHuntManager.
 #include "point_graph_object.h"
 #include "common.h"
 #include "clamp_helper.h"
@@ -87,7 +86,7 @@ f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
 ObjectLink g_chickenHuntManagerLinks[3] = { { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x3F8, offsetof(ChickenHuntManager, bombRoosterPool) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x3F9, offsetof(ChickenHuntManager, chickenPool) }, { OBJECT_LINK_SEARCH_WORLD, 0x3FA, offsetof(ChickenHuntManager, stageGraph) } };
 
-// Goal update of a chicken (class 0x11), each frame. While it runs from Sly (chase and face
+// Goal update of a chicken, each frame. While it runs from Sly (chase and face
 // states), every few frames (staggered by its number so the flock spreads the work) it tries 16
 // headings around the circle and scores a probe point far along each: a wall close ahead, Sly's
 // path over the next seconds, another agent's path and the turn needed all cost; the cheapest
@@ -374,7 +373,7 @@ extern const ChickenHuntParams g_defaultChickenHuntParams = {
     0.8f, 1.0f, {}, { 0.0f, 1.0f, 0.0f }, {}
 };
 
-// Set-up of the chicken hunt manager (class 0x68): a goal of 50 chickens in 90 seconds, the
+// Set-up of the chicken hunt manager: a goal of 50 chickens in 90 seconds, the
 // default parameters in both sets (the assisted set's rooster waits lengthened to 12 seconds), the
 // identity as the assist curve, no rooster scheduled, at most two out; and it becomes the one
 // manager chickens report to.

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script collector's mark stacks (g_markStacks, script_machine.cpp defines it and its static
 // initializer constructs it): the roots and the stacks DrainMarkStacks walks; value.cpp's and
-// value_pools.cpp's functions run the collector through CollectScriptPools, and the objects add their
-// scopes and keyed value lists as roots. Written for this project from what the game's code does.
+// value_pools.cpp's functions run the collector through CollectScriptPools, and the objects add
+// their scopes and keyed value lists as roots.
 #ifndef MARK_STACKS_H
 #define MARK_STACKS_H
 

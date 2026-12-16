@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Its name is ours, after the link record's two-segment chain that SolveTwoBoneChain poses,
-// nearly all of its code; the small overrides before it are described below.
+// The two-segment chain of a link record that SolveTwoBoneChain poses, which is nearly all of this
+// file's code; the small overrides before it are described below.
 #include "common.h"
 #include "attack_kind.h"
 #include "transform_object.h"
@@ -29,7 +29,7 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 // Small overrides of three classes (0x76's set-up and transform read, the draw method of 0x35 and
 // of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0.
 
-// Initializer of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
+// Initializer of HookSpot, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
 void InitHookSpot(HookSpot* self)
 {
@@ -50,13 +50,13 @@ void LoadHookSpot(TransformObject* self, BufferedStream* stream)
     ReadTransformObject(self, stream);
 }
 
-// Class 0x35's draw: the collider's.
+// DrawForwardingCollider's draw: the collider's.
 void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* quads)
 {
     DrawCollider(self, camera, quads);
 }
 
-// Class 0x52's draw: the placed object's.
+// CLASS_DRAW_FORWARDING_OBJECT's draw: the placed object's.
 void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledTransform* quads)
 {
     DrawPlacedObject(self, camera, quads);

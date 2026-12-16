@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x66 (descriptor g_captionSpeakerClass, 0x340 bytes), a placed object (class 0x02) that is
+// CaptionSpeaker (descriptor g_captionSpeakerClass, 0x340 bytes), a placed object that is
 // a speaker of caption scenes, the talking head a portrait arc shows. A step sequence's
 // STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps look it up by id and give it to the left or right
 // portrait arc (SetArcTarget), sending its state walker to its portrait state
 // (SPEAKER_PORTRAIT_STATE); a STEP_LINE whose speaker it is types the line in its color. Its other
-// fields place it in the arc (QueueArcDraw) and in a cutscene's close-up (the target camera's
-// mode 4, UpdateTargetCameraController). Written for this project from what the game's code does.
+// fields place it in the arc (QueueArcDraw) and in a cutscene's close-up (the target camera's mode
+// 4, UpdateTargetCameraController).
 //
 // Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; all but linkTarget and
 // link are script properties (FillObjectPropertyTable).

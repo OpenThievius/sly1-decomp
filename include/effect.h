@@ -2,20 +2,19 @@
 // The effects: short-lived records (0x140 bytes) that each draw a model, one of the world's keyed
 // template objects or an object of their own (Effect::object), moved, scaled and faded by
 // quadratics of the fraction of their life gone (DrawEffectAt), or a beam between two points
-// (DrawBeamBetweenPoints: streaks, trails, shots). An effect owner (class 0x1E, include/effect_owner.h)
-// keeps a list of them, moves, updates and draws them, and for an exclusive owner collides them
-// with what it touches (CollideEffects). Written for this project from what the game's code does
-// (src/game/class_descriptors.cpp, effect.cpp).
+// (DrawBeamBetweenPoints: streaks, trails, shots). An effect owner (EffectOwner,
+// include/effect_owner.h) keeps a list of them, moves, updates and draws them, and for an exclusive
+// owner collides them with what it touches (CollideEffects).
 //
-// CreateEffect(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records
-// of 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is g_basicEffectMethods, kind
-// 2 on g_fallingEffectMethods and the next 26 tables, 0x20 bytes apart; no kind 1) at +0, the kind at +4 and
-// the 1E object at +0xC, links it into the list (link at +0x10) and counts a use (+8).
-// RemoveEffect takes it out again and, when the last use goes, ReleaseEffect runs its end
-// hooks and gives it back to the pool. They are made one at a time by the code that needs them
-// (pickups, the Binocucom, the key scene) or in numbers by an effect spawner's record
-// (SpawnRecordEffects, include/effect_spawner.h); particles are another system (class 0x4D,
-// include/particle_system.h).
+// CreateEffect(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records of
+// 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is
+// g_basicEffectMethods, kind 2 on g_fallingEffectMethods and the next 26 tables, 0x20 bytes apart;
+// no kind 1) at +0, the kind at +4 and the 1E object at +0xC, links it into the list (link at
+// +0x10) and counts a use (+8). RemoveEffect takes it out again and, when the last use goes,
+// ReleaseEffect runs its end hooks and gives it back to the pool. They are made one at a time by
+// the code that needs them (pickups, the Binocucom, the key scene) or in numbers by an effect
+// spawner's record (SpawnRecordEffects, include/effect_spawner.h); particles are another system
+// (ParticleSystem, include/particle_system.h).
 //
 // The kinds, by what their own slots do (config/names/data.tsv names each table g_<kind>EffectMethods),
 // are listed in EffectKind below. The 27 kinds share one layout: the header and the fields the
@@ -33,7 +32,7 @@
 struct EffectOwner;     // the owner (include/effect_owner.h)
 struct Collider;        // the body some records follow (include/collider.h)
 struct Effect;
-struct Oscillator;  // class 0x8D (include/oscillator.h)
+struct Oscillator;  // include/oscillator.h
 struct Camera;          // include/camera.h
 struct EffectSpawnerRecord; // include/effect_spawner.h
 
@@ -127,7 +126,7 @@ struct Effect {
     const EffectKindMethods* vt;
     s32 kind;
     s32 uses;               // CountEffectUse counts one, ReleaseEffect ends at 0
-    EffectOwner* owner;     // the 0x1E object whose list holds it
+    EffectOwner* owner;     // the EffectOwner whose list holds it
     Effect* next;           // the link in EffectOwner::effects
     Effect* prev;
     f32 start;              // the time it began (g_gameTime)

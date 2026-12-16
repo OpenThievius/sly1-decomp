@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Role: the player's aim blend grid: pose records on a grid of points, blended into 24 weights for the aimed point (BlendCellCornerRecords), with a plane tree that limits the aim (FindNearestAcceptedPointOnSegment).
-// Class 0x8B (descriptor g_aimBlendGridClass, 0x3F0 bytes), a child of the root: an object read from a
-// level stream (LoadAimBlendGrid) that is made of a grid of positions, a list of points on it, and
-// triangles linked to their neighbors; after loading (StartAimBlendGrid) it finds its
-// objects, fills a table of 24 slots, and measures it. Written for this project from what
-// the game's code does.
+// Role: the player's aim blend grid: pose records on a grid of points, blended into 24 weights for
+// the aimed point (BlendCellCornerRecords), with a plane tree that limits the aim
+// (FindNearestAcceptedPointOnSegment). CLASS_AIM_BLEND_GRID (descriptor g_aimBlendGridClass, 0x3F0
+// bytes), a child of the root: an object read from a level stream (LoadAimBlendGrid) that is made
+// of a grid of positions, a list of points on it, and triangles linked to their neighbors; after
+// loading (StartAimBlendGrid) it finds its objects, fills a table of 24 slots, and measures it.
 //
 // The slots are 0x20 bytes each from 0xE4; the stream's 24 ids land in their last word
 // (0xF0, stride 0x20), so the loader's own fields (0xA0..0xE0) end where the first slot starts.

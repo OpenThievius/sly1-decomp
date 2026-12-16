@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's built-in functions: AddScriptValues to SampleScriptAnimation, the
-// functions the table g_scriptBuiltins lists (EvalScriptCall, in script_machine.cpp, calls
-// through it), their helpers, and four small quadword helpers (StoreFloatAsQuadword to
-// ScaleQuadword). A built-in has ScriptBuiltinFn's signature (script_builtin.h). The tables
-// g_scriptMathFunctions and g_scriptBuiltins stay here with the built-ins they list. The name is
-// ours, after its role.
+// The script machine's built-in functions: AddScriptValues to SampleScriptAnimation, the functions
+// the table g_scriptBuiltins lists (EvalScriptCall, in script_machine.cpp, calls through it), their
+// helpers, and four small quadword helpers (StoreFloatAsQuadword to ScaleQuadword). A built-in has
+// ScriptBuiltinFn's signature (script_builtin.h). The tables g_scriptMathFunctions and
+// g_scriptBuiltins stay here with the built-ins they list.
 #include "common.h"
 #include "game_clock.h"
 #include "vu0.h"

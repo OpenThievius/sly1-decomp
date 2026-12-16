@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The reflected CRC-32 (zlib's) the game checks its own code with: the code checksum object
-// (placed_object.cpp), the background memory checksum (world_update.cpp), the movie
-// player's (movie_player.cpp) and the render frames' (render_frame.cpp). Each builds its own
-// 256-entry table and runs over the executable's code from a start of its own; a whole code
-// range ends with the word that brings the CRC to 0. Written for this project.
+// (placed_object.cpp), the background memory checksum (world_update.cpp), the movie player's
+// (movie_player.cpp) and the render frames' (render_frame.cpp). Each builds its own 256-entry table
+// and runs over the executable's code from a start of its own; a whole code range ends with the
+// word that brings the CRC to 0.
 #ifndef CRC32_H
 #define CRC32_H
 

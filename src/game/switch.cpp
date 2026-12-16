@@ -642,7 +642,7 @@ void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
     self->coinDropCount = -1;
 }
 
-// The init method of the contact breakable (class 0x25): a breakable only Sly sets off (mask 1),
+// The init method of the contact breakable: a breakable only Sly sets off (mask 1),
 // with its mass unscaled and no anchor presets.
 void InitContactBreakable(ContactBreakable* self)
 {

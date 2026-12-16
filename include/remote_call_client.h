@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A client of a service on the IOP, reached through the remote calls of src/sdk/remote_call.cpp:
-// BindRemoteService binds it to a service id and CallRemoteService sends its requests. Each
-// library keeps one for every service it uses (the disc, pad, memory card, file and module
-// loader clients). Written for this project from the game's code.
+// BindRemoteService binds it to a service id and CallRemoteService sends its requests. Each library
+// keeps one for every service it uses (the disc, pad, memory card, file and module loader clients).
 #ifndef REMOTE_CALL_CLIENT_H
 #define REMOTE_CALL_CLIENT_H
 

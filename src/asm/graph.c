@@ -2,8 +2,7 @@
 /* The graphics-library routines of src/sdk/graph.c that need inline assembly:
  * the reset of the paths to the GS (ResetGsPaths) and the wait for them to go idle
  * (WaitGsPaths), which need the VU control registers, and the clear packet (FillClearSpritePacket).
- * Written for this project from what the game's routines do; the registers and their bits are
- * those of the public EE and GS documentation. */
+ * The registers and their bits are those of the public EE and GS documentation. */
 #include "common.h"
 #include "ee_registers.h"
 #include "gs_registers.h"

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The button codes: the nine static records in .data
-// (g_reloadButtonCode .. g_passwordMessageButtonCode). Written for this project from what the game's code does
-// (src/game/pad_input.cpp); the names are ours (docs/NAMING.md).
+// The button codes: the nine static records in .data (g_reloadButtonCode ..
+// g_passwordMessageButtonCode), which src/game/pad_input.cpp matches the pad against.
 //
 // Each record holds a sequence of pad button masks (its data block precedes it in .data), the
 // callback to run when the player has pressed them in order, and the record's place in the list
@@ -22,7 +21,7 @@
 enum ButtonCodeFlag {
     BUTTON_CODE_FLAG_BLOCK_REQUESTS = 0x1,      // the request-blocked tests refuse every request; no code sets it
     BUTTON_CODE_FLAG_INFINITE_CHARMS = 0x2,     // ends in Circle, "Infinite Lucky Charms": hits never cost a life
-    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (InitWorldPools), which InitCollider gives each collider; InitPlayer replaces Sly's and class 0x3D zeroes its own, and the level's gravity property can override any; players call it slippery movement [inference: friction is bounded by the normal force, so lighter bodies slide more]
+    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (InitWorldPools), which InitCollider gives each collider; InitPlayer replaces Sly's and CLASS_STRAIGHT_SHOT zeroes its own, and the level's gravity property can override any; players call it slippery movement [inference: friction is bounded by the normal force, so lighter bodies slide more]
     BUTTON_CODE_FLAG_SLIPPERY_OBJECTS = 0x8,    // ends in Right, "Slippery Objects": surface friction a fifth
     BUTTON_CODE_FLAG_RELOAD = 0x4000,           // not kept: SetButtonCodeFlags reloads the level instead
 };

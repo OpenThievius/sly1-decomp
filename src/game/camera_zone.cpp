@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera zone and its camera controller, the mesh tables and face tree test, and the world
-// load request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup). It holds
-// several families; its name is ours, after the largest, the camera zone and its camera
-// controller.
+// load request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup).
 #include "common.h"
 #include "mesh_hit_entry.h"
 #include "sound_volume_channel.h"

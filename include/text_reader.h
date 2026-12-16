@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The text reader (font.cpp): the text, the cursor in it, the current font and the default one,
-// an inline font (Font, font.h) the text's font codes change, and four colors (0xFF808080 at
-// set-up). It is built on a text and a default font (its constructor); ReadTextChar reads
-// the next character, acting on the codes in the text (~ color, & font, ^ scale);
-// RewindTextReader, SetTextDefaultColor, SumTextWidth, MeasureTextHeight, MeasureText and DrawAlignedText
-// take it as the first parameter; SetScreenElementText, UpdateCounterCaption and DrawPauseMenu keep one on
-// their stacks. Written for this project from what the game's code does.
+// The text reader (font.cpp): the text, the cursor in it, the current font and the default one, an
+// inline font (Font, font.h) the text's font codes change, and four colors (0xFF808080 at set-up).
+// It is built on a text and a default font (its constructor); ReadTextChar reads the next
+// character, acting on the codes in the text (~ color, & font, ^ scale); RewindTextReader,
+// SetTextDefaultColor, SumTextWidth, MeasureTextHeight, MeasureText and DrawAlignedText take it as
+// the first parameter; SetScreenElementText, UpdateCounterCaption and DrawPauseMenu keep one on
+// their stacks.
 //
 // No code shows its size: the callers' frames give it 0xB0 bytes, which is what its fields
 // come to (Font is 0x88 bytes).

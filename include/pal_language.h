@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The languages PAL plays in: the ones its menus offer and the one being played. Only PAL's own
-// definitions use it. Written for this project from what PAL's code does and from the strings of
-// PAL's text tables (pal_text.h), read on PAL's own disc.
+// definitions use it.
 #ifndef PAL_LANGUAGE_H
 #define PAL_LANGUAGE_H
 

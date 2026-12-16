@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The stack of screen elements the menus push and pop (g_elementStack), its handling of the pad
-// by state, and the tests of whether the menus and the fade are closed. Its data ends with an
-// unread word and table. It reads g_screenFade (include/screen_fade.h), defined after it. Its name
-// is ours, after the element stack.
+// The stack of screen elements the menus push and pop (g_elementStack), its handling of the pad by
+// state, and the tests of whether the menus and the fade are closed. Its data ends with an unread
+// word and table. It reads g_screenFade (include/screen_fade.h), defined after it.
 #include "common.h"
 #include "sound_volume_channel.h"
 #include "pause_menu_page.h"

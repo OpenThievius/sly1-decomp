@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x2E0-byte record a placed object keeps at PlacedObject::rangeRecord (placed_object.h): EnsureRangeRecord takes it from
-// the world's pool World::rangeRecordPool (PopZeroedFreeSlot), sets it up with InitRangeRecord and puts it in
-// World::rangeRecords. Written for this project from what the game's code does.
+// The 0x2E0-byte record a placed object keeps at PlacedObject::rangeRecord (placed_object.h):
+// EnsureRangeRecord takes it from the world's pool World::rangeRecordPool (PopZeroedFreeSlot), sets
+// it up with InitRangeRecord and puts it in World::rangeRecords.
 //
 // The size is the pool's: InitWorldPools sets rangeRecordPool up with InitSlotPool(pool, 0x2E0, 0x20).
 // Its readers are StartPlacedObject (PlacedObject's start method), SetRangeRecordCode,

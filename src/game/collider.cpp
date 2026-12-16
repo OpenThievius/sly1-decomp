@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The collider (class 0x03): its registration, bounds, motion, anchors, attachments, contacts and
-// the solving of collider groups, then the heap sort of records (SwapSortRecords,
-// HeapSortRecords) that other files call. Its name is ours, after its class.
+// The collider: its registration, bounds, motion, anchors, attachments, contacts and
+// the solving of collider groups, then the heap sort of records (SwapSortRecords, HeapSortRecords)
+// that other files call.
 #include "common.h"
 #include "sort_compare_fn.h"
 #include "class_id.h"
@@ -459,7 +459,7 @@ void RecomputeColliderFrame(Collider* self)
     MarkSweepAxesUnsorted(self->world);
 }
 
-// Class 0x03's contact-ignore test: whether a ignores b (no contacts, left out of gathers): only
+// Collider's contact-ignore test: whether a ignores b (no contacts, left out of gathers): only
 // when b is tree-locked and a is too, or has COLLIDER_FLAG_IGNORES_LOCKED. Two fixed bodies
 // never touch.
 s32 TestCollidersIgnoreContact(Collider* a, Collider* b)
@@ -727,13 +727,13 @@ void StepCollider(Collider* self, f32 dt)
     }
 }
 
-// Class 0x03's draw method: draws the collider as a placed object.
+// Collider's draw method: draws the collider as a placed object.
 void DrawCollider(Collider* self, Camera* camera, ScaledTransform* transform)
 {
     DrawPlacedObject(self, camera, transform);
 }
 
-// Class 0x03's update method, every frame: updates the collider as a placed object.
+// Collider's update method, every frame: updates the collider as a placed object.
 void UpdateCollider(Collider* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -1654,8 +1654,8 @@ void ResolveContactHandler(Collider* self)
 }
 
 // Walks from part up through each contact handler and its parent until one whose class fills the
-// method at slotOffset bytes into its descriptor (0x100 slot 60 ... 0x114 slot 65), and gives
-// that handler; 0 if none does.
+// method at slotOffset bytes into its descriptor (one of the contact methods, computeContactValue
+// to handleContact), and gives that handler; 0 if none does.
 Collider* FindHandlerForSlot(Collider* part, s32 slotOffset)
 {
     Collider* handler;

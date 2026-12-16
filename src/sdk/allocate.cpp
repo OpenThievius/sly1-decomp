@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's allocation: it takes the memory from the game's allocator
 // (AllocateObjectMemory) and may throw only bad_alloc, an exception specification that gives the
-// object its exception and frame tables. Its one constant is the "bad_alloc" literal
-// of include/new.h. C++ (config/cflags.tsv). Written for this project.
+// object its exception and frame tables. Its one constant is the "bad_alloc" literal of
+// include/new.h. C++ (config/cflags.tsv).
 #include "common.h"
 #include "new.h"
 #include "functions/heap.h"

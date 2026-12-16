@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The switched collider (class 0x05), the list of up to 16 of them and the active one, showing a
+// The switched collider, the list of up to 16 of them and the active one, showing a
 // step sequence on the Binocucom screen, the step skipping it drives, and the static initializer
-// (ConstructSwitchedColliderDefaults). Its name is ours, after the class.
+// (ConstructSwitchedColliderDefaults).
 #include "common.h"
 #include "game_clock.h"
 #include "button_code.h"

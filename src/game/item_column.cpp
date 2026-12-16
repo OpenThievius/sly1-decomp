@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The item column: a screen element (its method table g_itemColumnMethods) that stacks four items,
-// their set-up, update, slide, draw, resize and clear, and PostItemColumnEntry. The name is ours,
-// after its role.
+// their set-up, update, slide, draw, resize and clear, and PostItemColumnEntry.
 #include "common.h"
 #include "screen_element.h"
 #include "element_stack.h"

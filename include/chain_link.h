@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5E (ChainLink) (descriptor g_chainLinkClass, 0x340 bytes), a placed object that is one link of
-// a chain: each link's first child of the same class is the next link down. The head (a link whose
-// parent is not one) counts the chain when it starts, keeps one step per link (StartChainLink) and
-// moves the links each frame with gravity, drag and a bend limit (SimulateChain): the player's two
-// chains (Player::tailChain, secondChain) are of this class. The levels hang chains under Sly (his
-// tail), under the van (its raccoon tail) and under the fire slugs (their bodies), the three things
-// the developers say run the code of Sly's tail.
-// Written for this project
-// from what the game's code does.
+// ChainLink (descriptor g_chainLinkClass, 0x340 bytes), a placed object that is one
+// link of a chain: each link's first child of the same class is the next link down. The head (a
+// link whose parent is not one) counts the chain when it starts, keeps one step per link
+// (StartChainLink) and moves the links each frame with gravity, drag and a bend limit
+// (SimulateChain): the player's two chains (Player::tailChain, secondChain) are of this class. The
+// levels hang chains under Sly (his tail), under the van (its raccoon tail) and under the fire
+// slugs (their bodies), the three things the developers say run the code of Sly's tail.
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset.
 #ifndef CHAIN_LINK_H
 #define CHAIN_LINK_H

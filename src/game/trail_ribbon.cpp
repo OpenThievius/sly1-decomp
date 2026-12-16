@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The trail ring (TrailRing, trail_ring.h), which keeps the last placements of
-// two edge points of a target (the cane's swing, BlendPlayerPose), and the ribbon drawn through
-// them: a vertex batch of two vertices a point, fading with the point's age, queued in the
-// translucent draw group. Its name is ours, after its role.
+// The trail ring (TrailRing, trail_ring.h), which keeps the last placements of two edge points of a
+// target (the cane's swing, BlendPlayerPose), and the ribbon drawn through them: a vertex batch of
+// two vertices a point, fading with the point's age, queued in the translucent draw group.
 #include "common.h"
 #include "globals.h"
 #include "packet_writer.h"

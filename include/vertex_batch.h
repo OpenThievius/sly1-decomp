@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x1850-byte builder DrawTrailRibbon (trail_ribbon.cpp) keeps on its stack and hands to
-// InitVertexBatch, DestroyVertexBatch, SetVertexBatchTransform, SelectVertexBatchLights, SetVertexBatchMode, FlushVertexBatch,
-// SetVertexPosition, SetVertexColor, SetVertexTexCoord and AddVertex (game_progress.cpp). Written for this
-// project from what the game's code does. Only a few of its
-// words are known; the frame gives the size, no code checks it.
+// InitVertexBatch, DestroyVertexBatch, SetVertexBatchTransform, SelectVertexBatchLights,
+// SetVertexBatchMode, FlushVertexBatch, SetVertexPosition, SetVertexColor, SetVertexTexCoord and
+// AddVertex (game_progress.cpp). Only a few of its words are known; the frame gives the size, no
+// code checks it.
 #ifndef VERTEX_BATCH_H
 #define VERTEX_BATCH_H
 

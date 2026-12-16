@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The small shapes many files declare for themselves: blocks of four words, vectors and
-// matrices of floats, an unaligned word and a color. Written for this project from what
-// the game's code does with them.
+// The small shapes many files declare for themselves: blocks of four words, vectors and matrices of
+// floats, an unaligned word and a color.
 //
 // The alignment is part of each shape: a 16-aligned block is copied as a quadword, a 4-aligned
 // one as four words, a packed one as unaligned words, and a 16-aligned local gets a 16-aligned

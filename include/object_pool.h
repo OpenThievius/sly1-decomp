@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8C, the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root class 0x01, and
-// no class under it. Written for this project from what the game's code does. Its own methods are InitObjectPool (init), UnregisterObjectPool (unregister),
-// CopyObjectPool (copy), StartObjectPool (start) and ClearObjectPoolChoiceIfFlag (freeze); the functions
-// LoadAnimatorBase..FindAnimatorCursor that the table lists after slot 27 take other objects (records
-// and nodes of other classes) and are not this class's.
+// the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root
+// BaseObject, and no class under it. Its own methods are InitObjectPool (init),
+// UnregisterObjectPool (unregister), CopyObjectPool (copy), StartObjectPool (start) and
+// ClearObjectPoolChoiceIfFlag (freeze); the functions LoadAnimatorBase..FindAnimatorCursor that the
+// table lists after receiveMessage take other objects (records and nodes of other classes) and are
+// not this class's.
 //
 // Fields follow the root's and end at the descriptor's size; pads keep each at its offset.
 #ifndef OBJECT_POOL_H
@@ -15,9 +16,9 @@
 #include "value_range.h"
 
 struct Quad16;
-struct PointObject;       // class 0x7E (point_object.h)
-struct TransformObject;   // class 0x73 (transform_object.h)
-struct AimSpot;           // class 0x75 (transform_object.h)
+struct PointObject;       // point_object.h
+struct TransformObject;   // transform_object.h
+struct AimSpot;           // transform_object.h
 struct ObjectPool;
 
 // How an object pool aims its shot at the target (ObjectPoolTarget::aimMode, the mode
@@ -25,7 +26,7 @@ struct ObjectPool;
 enum ObjectPoolAimMode {
     OBJECT_POOL_AIM_MODE_CURRENT = 0,   // at the target point as it is now
     OBJECT_POOL_AIM_MODE_LEAD = 1,      // where the target's frame will be after a lead time
-    OBJECT_POOL_AIM_MODE_HOMING = 2,    // as LEAD, and the shot (class 0x3E) is handed the target's frame to follow
+    OBJECT_POOL_AIM_MODE_HOMING = 2,    // as LEAD, and the shot (CLASS_HOMING_SHOT) is handed the target's frame to follow
 };
 
 // ObjectPoolHeading::flags: which parts of the launch heading the record gives.
@@ -98,8 +99,8 @@ typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];
 // point object's world position, an object's world frame, a placed object's worldRot and worldPos, or its
 // own copy of both (GetObjectPoolLaunchTransform); and what a shot is given.
 struct ObjectPoolLaunch {
-    PointObject* pointObject;       // class 0x7E (StartObjectPool),
-    TransformObject* frameObject;   // class 0x73, whose frame it takes,
+    PointObject* pointObject;       // PointObject (StartObjectPool),
+    TransformObject* frameObject;   // TransformObject, whose frame it takes,
     PlacedObject* placedObject;     // or a placed object, whose frame and motion it takes
     u8 placedObjectPadding[4];
     Vec4 pos;                       // its own position and rotation (identity by default)
@@ -107,7 +108,7 @@ struct ObjectPoolLaunch {
     Vec4 velocity;                  // the shot's velocity, preset or aimed (LaunchChosenPoolObject)
     Vec4 spin;                      // the shot's spin when spinRange gives none
     ValueRange spinRange;           // the size of a random spin, when its upper end is above 0
-    f32 lifetime;                   // the time after which a shot of class 0x3B blows at the latest (its blastTime; 5 s by default)
+    f32 lifetime;                   // the time after which a shot of CLASS_EXPLOSIVE blows at the latest (its blastTime; 5 s by default)
     u8 lifetimePadding[4];
 };
 
@@ -117,8 +118,8 @@ typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
 // frame, or an aim spot's, and how to aim at it; the reach is a clamped quadratic of the distance
 // to the target, and in the lead modes the lead time is one too (ComputeObjectPoolTargetPoint).
 struct ObjectPoolTarget {
-    PlacedObject* frameObject;      // the target's frame (class 0x02),
-    AimSpot* aimSpot;               // or an aim spot (class 0x75): its parent's frame and its local point
+    PlacedObject* frameObject;      // the target's frame (PlacedObject),
+    AimSpot* aimSpot;               // or an aim spot: its parent's frame and its local point
     u8 aimSpotPadding[8];
     Vec4 point;                     // the target point, in the frame
     s32 aimMode;                    // ObjectPoolAimMode
@@ -142,13 +143,13 @@ struct ObjectPoolHeading {
     f32 pitch;
     f32 yaw;
     f32 speed;
-    TransformObject* object;        // class 0x73, whose yaw and pitch it takes,
+    TransformObject* object;        // TransformObject, whose yaw and pitch it takes,
     PlacedObject* collider;         // or a placed object's
 };
 
 typedef char check_ObjectPoolHeading[sizeof(ObjectPoolHeading) == 0x18 ? 1 : -1];
 
-// Class 0x8C: a pool of objects placed in a level that its owner launches (a guard's projectiles,
+// ObjectPool: a pool of objects placed in a level that its owner launches (a guard's projectiles,
 // Muggshot's guns, Mz. Ruby's notes, the turret's shots) or spawns (the chicken hunt's birds):
 // the entries it chooses from, where a shot starts (the launch record), what it aims at (the
 // target record) and in which heading (the heading record). Ids from level data name the

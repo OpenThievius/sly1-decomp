@@ -2,9 +2,8 @@
 // The sound system (the level music's bank and the stream voices, the sound levels, the sound
 // records and their listener, attenuation and Doppler, the volume channels, the world's sound
 // entries and the music's parameters, whose statics g_levelMusicPlayState to g_soundLevelBelowZero
-// only these functions read, apart from g_previousSoundLevel), then class 0x66 (a caption
-// speaker) and class 0x81 (a spire point). Its name is ours, after the sound system, which holds
-// most of its code.
+// only these functions read, apart from g_previousSoundLevel), then CaptionSpeaker (a caption
+// speaker) and SpirePoint (a spire point).
 //
 // How the game's sound works, from the EE's side (the IOP's sound server, reached through
 // iop_commands.cpp, does the mixing):
@@ -1463,7 +1462,7 @@ void PlaySoundWithWanderingPitch(void)
     }
 }
 
-// Initializer of class 0x66, a caption speaker: sets the placed-object defaults, a gray caption
+// Initializer of CaptionSpeaker, a caption speaker: sets the placed-object defaults, a gray caption
 // color (0x80808080), its arc and close-up defaults, and no state graph yet (id -1).
 void InitCaptionSpeaker(CaptionSpeaker* self)
 {
@@ -1480,7 +1479,7 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
     self->linkId = -1;
 }
 
-// Start of class 0x66: the placed object's start, then the state walker for linkId, then the
+// Start of CaptionSpeaker: the placed object's start, then the state walker for linkId, then the
 // descriptor's removeFromParent method.
 void StartCaptionSpeaker(CaptionSpeaker* self)
 {
@@ -1505,14 +1504,14 @@ void SetObjectLinkId(CaptionSpeaker* self, s32 id)
     self->linkId = id;
 }
 
-// Initializer of class 0x81: the object's defaults, with no height limit (the largest float).
+// Initializer of SpirePoint: the object's defaults, with no height limit (the largest float).
 void InitSpirePoint(SpirePoint* self)
 {
     InitObject(self);
     self->maxHeightAbove = F32_MAX;
 }
 
-// Registers a class 0x81 object and also adds it to the world's list of spire points.
+// Registers a SpirePoint object and also adds it to the world's list of spire points.
 void RegisterSpirePoint(SpirePoint* self)
 {
     RegisterObject(self);
@@ -1526,7 +1525,7 @@ void UnregisterSpirePoint(SpirePoint* self)
     RemoveFromList(&self->world->spirePoints, self);
 }
 
-// Copy for class 0x81: copies the object's data but keeps the object's own list link.
+// Copy for SpirePoint: copies the object's data but keeps the object's own list link.
 void CopySpirePoint(SpirePoint* self, SpirePoint* src)
 {
     PointObjectLink saved = self->link;

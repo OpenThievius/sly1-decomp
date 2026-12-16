@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The entry queue, class 0x8F (include/entry_queue.h), and
-// the adders of each kind of entry. Its name is ours, after the class.
+// The entry queue (include/entry_queue.h), and the adders
+// of each kind of entry.
 #include "common.h"
 #include "game_clock.h"
 #include "player_state.h"
@@ -46,9 +46,9 @@
 #define QUEUE_PLAYER_ANCHOR_DROP 75.0f  // a player's anchor is this far below his position (his feet [inference])
 #define QUEUE_FOCUS_HEIGHT 125.0f       // the player looks at this height above a node's anchor
 
-// The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
-// and the script commands that add entries. Its globals are the five floats its VU0 functions read and
-// the spare entry g_queueOverflowEntry.
+// The entry queue: its set-up, the functions that start, advance, bind and fill it, and the script
+// commands that add entries. Its globals are the five floats its VU0 functions read and the spare
+// entry g_queueOverflowEntry.
 f32 g_queueHookGoalDrop = -200.0f;
 f32 g_queueGoalReachDistance = 25.0f;
 f32 g_queuePathReachTolerance = 15.0f;

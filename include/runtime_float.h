@@ -2,7 +2,7 @@
 /* The compiler runtime's software floating point routines (src/sdk/soft_float.c and
  * soft_float_single.c), as their callers use them: doubles and floats by value. The routines
  * themselves take and return a double's bits (include/functions/soft_float.h). C and C++ both
- * include this header. Written for this project from the game's code. */
+ * include this header. */
 #ifndef RUNTIME_FLOAT_H
 #define RUNTIME_FLOAT_H
 

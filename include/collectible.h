@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x2C (descriptor g_collectibleClass, 0x5A0 bytes), a collectible: a collider that the
+// Collectible (descriptor g_collectibleClass, 0x5A0 bytes), a collectible: a collider that the
 // active collider picks up by reaching it. When it comes within the active collider's pickup reach
-// (the reach radius plus its reachBonus, 100 by default), or the reach object touched it last frame,
-// it is knocked loose and flies off (g_collectiblePushSpeed) and its collect slot runs: it leaves
-// its parent, starts its member animations, notifies its member group and raises
+// (the reach radius plus its reachBonus, 100 by default), or the reach object touched it last
+// frame, it is knocked loose and flies off (g_collectiblePushSpeed) and its collect slot runs: it
+// leaves its parent, starts its member animations, notifies its member group and raises
 // SCRIPT_EVENT_ACTIVATED (UpdateCollectible, CollectCollectible). Its subclasses are 0x2D (0x5B0),
 // the persistent collectible, collected only once (a bit of the flag table g_flagTable), and 0x2E
-// (0x5C0), the clue bottle. Written for this project from what the game's code does
-// (src/game/collectible.cpp).
+// (0x5C0), the clue bottle.
 //
 // Each class derives from its parent's, with every field at its offset and the pads
 // that keep it there, up to the size the descriptor gives.
@@ -29,7 +28,7 @@ enum CollectibleActivationState {
 typedef s32 (*CollectibleStateFn)(Collectible* self);
 typedef void (*CollectibleFn)(Collectible* self);
 
-// The descriptor of class 0x2C and its subclasses: the collider's slots, then four of its own.
+// The descriptor of Collectible and its subclasses: the collider's slots, then four of its own.
 struct CollectibleDescriptor {
     ClassHead head;
     u32 flags;
@@ -37,15 +36,15 @@ struct CollectibleDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    CollectibleStateFn getActivationState; // slot 72, a CollectibleActivationState (GetCollectibleActivationState, GetPersistentCollectibleActivationState)
-    CollectibleFn collect;          // slot 73, play the member animations and notify the member group (CollectCollectible, CollectPersistentCollectible, CollectClueBottle)
-    CollectibleFn notifyTarget;     // slot 74, send the member group its message (NotifyCollectibleTarget)
-    void* reservedSlot;             // slot 75, 0 in all three classes; nothing calls it
+    CollectibleStateFn getActivationState; // a CollectibleActivationState (GetCollectibleActivationState, GetPersistentCollectibleActivationState)
+    CollectibleFn collect;          // play the member animations and notify the member group (CollectCollectible, CollectPersistentCollectible, CollectClueBottle)
+    CollectibleFn notifyTarget;     // send the member group its message (NotifyCollectibleTarget)
+    void* reservedSlot;             // 0 in all three classes; nothing calls it
 };
 
 struct Collectible : Collider {
     f32 reachBonus;         // added to the active collider's pickup reach radius (UpdateCollectible); 100 by default
-    s32 activated;          // the init method (InitCollectible) sets 1: the collectible starts active; GetCollectibleActivationState (slot 72) tests it
+    s32 activated;          // the init method (InitCollectible) sets 1: the collectible starts active; GetCollectibleActivationState (getActivationState) tests it
     s32 hasScreenFadeMember; // StartCollectible (the start method) sets 1 when a member's animation has a screen fade
     s32 keyCount;           // how many ids follow; AddCollectibleKey appends at keys[keyCount++]
     s32 keys[4];            // the ids of further member animations, which PostLoadCollectible (the post-load method) looks up in the world
@@ -54,7 +53,7 @@ struct Collectible : Collider {
                             //        keys names; started and detached at load and start, played when it is collected
                             //        (CollectCollectible); HandleCollectibleNotification compares each with the anim of an
                             //        animation player that ended
-    MemberObject* memberGroup; // the member (class 0x77) or member group (0x78) among its
+    MemberObject* memberGroup; // the member (MemberObject) or member group (0x78) among its
                             //        children that LoadCollectible finds (FindOrBuildMemberGroup);
                             //        NotifyCollectibleTarget sends it a message
     s32 memberAnimationEnded[4]; // HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x3B, the explosive (descriptor g_explosiveClass, 0x690 bytes), and its children: the explosive
-// shots 0x3C (g_explosiveShotClass, 0x6F0 bytes), 0x3D and 0x3E (g_straightShotClass and
-// g_homingShotClass, 0x710 bytes), whose methods are in movie_player.cpp, and 0x3F (ExplosiveHat, 0x6A0
-// bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive waits for its blast time
-// (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the other
-// explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its start
-// method). Written for this project from what the game's code does.
+// the explosive (descriptor g_explosiveClass, 0x690 bytes), and its children: the
+// explosive shots 0x3C (g_explosiveShotClass, 0x6F0 bytes), 0x3D and 0x3E (g_straightShotClass and
+// g_homingShotClass, 0x710 bytes), whose methods are in movie_player.cpp, and 0x3F (ExplosiveHat,
+// 0x6A0 bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive waits for its blast
+// time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the
+// other explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its
+// start method).
 #ifndef EXPLOSIVE_H
 #define EXPLOSIVE_H
 
@@ -15,7 +15,7 @@
 struct Camera;          // camera.h
 
 struct AnimationPlayer; // attachment.h
-struct MemberObject;    // class 0x77 (transform_object.h)
+struct MemberObject;    // transform_object.h
 struct BufferedStream;
 
 // A quadratic of the blast radius the scatter of an explosive's debris follows, on 16 bytes.
@@ -63,8 +63,8 @@ struct Explosive : Collider {
     ValueRange massRange;   // 50.0, 5000.0
     f32 maxMass;            // 5000.0
     s32 debrisCount;        // the objects of debris (at most 16)
-    Collider* debris[16];   // its children of class 0x27 (Debris) that the start method found: the debris the blast scatters
-    MemberObject* memberGroup; // the member object (class 0x77) or member group (class 0x78) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
+    Collider* debris[16];   // its children of CLASS_DEBRIS (Debris) that the start method found: the debris the blast scatters
+    MemberObject* memberGroup; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // sent with the blast message to memberGroup
     u8 reserved0[12];
     ExplosiveCurve speedCurve;
@@ -93,7 +93,7 @@ struct ExplosiveShot;
 
 typedef void (*ExplosiveShotLaunchFn)(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset);
 
-// Class 0x3C's descriptor: 0x03's slots, then two of its own.
+// CLASS_EXPLOSIVE_SHOT's descriptor: Collider's slots, then two of its own.
 struct ExplosiveShotDescriptor {
     ClassHead head;
     u32 flags;
@@ -101,16 +101,16 @@ struct ExplosiveShotDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    ExplosiveShotLaunchFn launch;   // slot 72, head for a point in an object's frame (LaunchExplosiveShot, LaunchStraightShot, LaunchHomingShot)
-    void* reservedSlot;             // slot 73, 0 in this class and its two subclasses; nothing calls it
+    ExplosiveShotLaunchFn launch;   // head for a point in an object's frame (LaunchExplosiveShot, LaunchStraightShot, LaunchHomingShot)
+    void* reservedSlot;             // 0 in this class and its two subclasses; nothing calls it
 };
 
-// Class 0x3C, the explosive shot: an explosive an object pool fires (LaunchChosenPoolObject). The
-// launch hands it a target object and point (anchorObject, anchorOffset) and starts its linked
-// animation; while ready it faces its velocity. It ignores contacts with the launcher's root
-// (allowedContact) and with up to four object ids and four object kinds (TestExplosiveShotIgnoresContact).
+// the explosive shot: an explosive an object pool fires (LaunchChosenPoolObject). The launch hands
+// it a target object and point (anchorObject, anchorOffset) and starts its linked animation; while
+// ready it faces its velocity. It ignores contacts with the launcher's root (allowedContact) and
+// with up to four object ids and four object kinds (TestExplosiveShotIgnoresContact).
 struct ExplosiveShot : Explosive {
-    f32 initialSpeed;       // a launch speed: Carmelita launches a straight shot (class 0x3D) at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
+    f32 initialSpeed;       // a launch speed: Carmelita launches a straight shot at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
     PlacedObject* anchorObject; // the target object the launch gives (none for a point in the world); a homing shot (0x3E) flies to its frame
     u8 reserved2[8];
     Vec4 anchorOffset;      // the target point the launch gives, in anchorObject's frame (in the world without one)
@@ -127,10 +127,10 @@ struct ExplosiveShot : Explosive {
     const ExplosiveShotDescriptor* descriptor() const { return (const ExplosiveShotDescriptor*)desc; }
 };
 
-// Classes 0x3D and 0x3E share this layout. The straight shot (0x3D) flies without gravity and
-// steers its velocity toward goalVelocity, its acceleration at most turnRate (StepStraightShot). The
-// homing shot (0x3E) flies a Hermite curve to its target's frame and arrives at arrivalTime with
-// goalVelocity (MoveHomingShot).
+// CLASS_STRAIGHT_SHOT and CLASS_HOMING_SHOT share this layout. The straight shot (0x3D) flies
+// without gravity and steers its velocity toward goalVelocity, its acceleration at most turnRate
+// (StepStraightShot). The homing shot (0x3E) flies a Hermite curve to its target's frame and
+// arrives at arrivalTime with goalVelocity (MoveHomingShot).
 struct SteeredShot : ExplosiveShot {
     f32 glideSpeed;         // 0x3D: the speed of the velocity it keeps (LaunchStraightShot); 0x3E: the seconds from launch to arrival, unused when not positive (LaunchHomingShot)
     f32 turnRate;           // a maximum acceleration: a straight shot's toward goalVelocity (StepStraightShot); a homing shot launched without an
@@ -141,10 +141,10 @@ struct SteeredShot : ExplosiveShot {
     Vec4 goalVelocity;     // the velocity a straight shot keeps; the velocity a homing shot arrives with (the end velocity of its Hermite move)
 };
 
-// Class 0x3F (g_explosiveHatClass), the Mine power-up's explosive hat (Player::mine, link 0x192): a
-// 0x3B blast that DropPlayerExplosiveHat drops from the place of the cap Sly wears [inference: the
-// Explosive Hat page]; it spins and drifts forward until it touches something (StepExplosiveHat),
-// and blows as a 0x3B object does when set off.
+// CLASS_EXPLOSIVE_HAT (g_explosiveHatClass), the Mine power-up's explosive hat (Player::mine, link
+// 0x192): a 0x3B blast that DropPlayerExplosiveHat drops from the place of the cap Sly wears
+// [inference: the Explosive Hat page]; it spins and drifts forward until it touches something
+// (StepExplosiveHat), and blows as an explosive does when set off.
 struct ExplosiveHat : Explosive {
     f32 startTime;          // the clock when DropPlayerExplosiveHat dropped it; its steering gains grow over the first quarter second
     s32 running;            // 1 from the drop until it touches something (StopExplosiveHat, HandleExplosiveHatNotification)

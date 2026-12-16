@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5D (descriptor g_keyLockClass, 0x330 bytes), a key lock: the lock Sly opens with the
-// episode's treasure keys (EpisodeRecord::keysFound), a placed object (under 0x02) with up to eight
-// padlocks (class 0x5C, padlock.h). StartKeyLock gathers the padlocks under it and those its ids
-// name, and gives each and itself a state walker, all open (KEY_LOCK_OPEN_ALL) when the episode
-// already has its flag, else locked (KEY_LOCK_LOCKED). Queued on the player
-// (QueuePlayerWalkerActivation) while locked, it starts the key scene when keys are found
-// (RunPlayerQueuedActivations): a key flies to one padlock per key found, and the lock opens and
-// sets its flag in the episode's flags only when every key is found (HandlePlayerNotification).
-// LoadKeyLock resolves its state graph (g_keyLockLoadLinks). Written for this project from what
-// the game's code does.
+// KeyLock (descriptor g_keyLockClass, 0x330 bytes), a key lock: the lock Sly opens with the
+// episode's treasure keys (EpisodeRecord::keysFound), a placed object (under PlacedObject) with up
+// to eight padlocks (Padlock.h). StartKeyLock gathers the padlocks under it and those its ids name,
+// and gives each and itself a state walker, all open (KEY_LOCK_OPEN_ALL) when the episode already
+// has its flag, else locked (KEY_LOCK_LOCKED). Queued on the player (QueuePlayerWalkerActivation)
+// while locked, it starts the key scene when keys are found (RunPlayerQueuedActivations): a key
+// flies to one padlock per key found, and the lock opens and sets its flag in the episode's flags
+// only when every key is found (HandlePlayerNotification). LoadKeyLock resolves its state graph
+// (g_keyLockLoadLinks).
 #ifndef KEY_LOCK_H
 #define KEY_LOCK_H
 

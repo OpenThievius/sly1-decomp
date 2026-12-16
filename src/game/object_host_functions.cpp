@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script host functions on objects (each a tag 0x21 function taking its object, the argument
 // count and the arguments) and FillObjectPropertyTable, which fills the property records of
-// g_objectPropertyDescriptors with them and the property setters. Named after what it holds.
+// g_objectPropertyDescriptors with them and the property setters.
 #include "common.h"
 #include "property_descriptor.h"
 #include "script_value.h"
@@ -1044,7 +1044,7 @@ ScriptValue AddScriptRecordMemberRangeEntry(RecordMember* obj, s32 count, Script
 }
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class's
-// receiveMessage method; used for a class 0x7A object.
+// receiveMessage method; used for a HoldingMember object.
 ScriptValue SendScriptHoldingMemberEmptyMessage(HoldingMember* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1075,7 +1075,7 @@ ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 coun
 }
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class's
-// receiveMessage method; used for a class 0x78 object.
+// receiveMessage method; used for a CLASS_GROUP_MEMBERS object.
 ScriptValue SendScriptMemberGroupEmptyMessage(MemberGroup* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -1980,8 +1980,8 @@ ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* 
     return result;
 }
 
-// Script function: records that the player collected the given item (RecordCollectedItem): a kind
-// 7 collectibles a flag, a kind 0x41 object goes on a list of collected items.
+// Script function: hands the given object to the holder's RecordCollectedItem: the player sets
+// its playerTouched flag, and a rat (CLASS_RAT) goes on its list of items.
 ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
@@ -2937,15 +2937,15 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | WORD_SET_ANIMATION_START_MODE; p->flags = PROP_LOAD_FIELD | PROP_IN_TARGET; p->offset = offsetof(AnimationStart, mode); p->target = (PropertyTarget)EnsureTimerRecord; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)ClearScriptObjectRecordValues; p->putter = 0; p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetPlacedObjectFrozen; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, pos); p->putter = 132; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, pos); p->putter = offsetof(PlacedObjectDescriptor, setPosition); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PlacedObject, initialPos); p->putter = offsetof(PlacedObject, initialPos); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD; p->getter = offsetof(PlacedObject, worldPos); p++;
-    p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, rot); p->putter = 136; p++;
+    p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, rot); p->putter = offsetof(PlacedObjectDescriptor, setRotation); p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD | PROP_SET_FIELD; p->getter = offsetof(PlacedObject, initialRot); p->putter = offsetof(PlacedObject, initialRot); p++;
     p->type = ARG_MATRIX; p->flags = PROP_GET_FIELD; p->getter = offsetof(PlacedObject, worldRot); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->getter = (sptr)GetRotationDegrees; p->putter = (sptr)SetRotationDegrees; p->offset = (sptr)SetRotationDegrees; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FUNCTION | PROP_SET_FUNCTION; p->getter = (sptr)GetPlacedObjectLocalVelocity; p->putter = (sptr)SetPlacedObjectLocalVelocity; p++;
-    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, angularVelocity); p->putter = 148; p++;
+    p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(PlacedObject, angularVelocity); p->putter = offsetof(PlacedObjectDescriptor, setSpin); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD; p->getter = offsetof(PlacedObject, acceleration); p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD; p->getter = offsetof(PlacedObject, angularAcceleration); p++;
     p->type = ARG_OBJECT | CLASS_PLACED_OBJECT; p->flags = PROP_GET_FIELD; p->getter = offsetof(PlacedObject, root); p++;
@@ -3923,7 +3923,7 @@ void FillObjectPropertyTable()
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(StepSequence, dimsVolume); p->offset = offsetof(StepSequence, dimsVolume); p++;
     p->type = ARG_ID; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, idleKey); p->putter = offsetof(Pickup, idleKey); p->offset = offsetof(Pickup, idleKey); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, walkerTimeOffset); p->putter = offsetof(Pickup, walkerTimeOffset); p->offset = offsetof(Pickup, walkerTimeOffset); p++;
-    p->type = ARG_WORD | WORD_SET_PICKUP_STATE; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(Pickup, state); p->putter = 204; p++;
+    p->type = ARG_WORD | WORD_SET_PICKUP_STATE; p->flags = PROP_GET_FIELD | PROP_SET_METHOD; p->getter = offsetof(Pickup, state); p->putter = offsetof(PickupDescriptor, setState); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, notPooled); p->putter = offsetof(Pickup, notPooled); p->offset = offsetof(Pickup, notPooled); p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, countRate); p->putter = offsetof(Pickup, countRate); p->offset = offsetof(Pickup, countRate); p++;
     p->type = ARG_BOOL; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = offsetof(Pickup, collectible); p->putter = offsetof(Pickup, collectible); p->offset = offsetof(Pickup, collectible); p++;

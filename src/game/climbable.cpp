@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The climbables (class 0x70), the curves the player climbs after taking hold with the cane, and
-// their global list; then the point objects (class 0x7E) and the Binocucom labels (class
-// 0x82). Its name is ours, after its first class.
+// The climbables (Climbable), the curves the player climbs after taking hold with the cane, and
+// their global list; then the point objects (PointObject) and the Binocucom labels
+// (BinocucomLabel).
 #include "common.h"
 #include "transform_object.h"
 #include "path_curve_object.h"

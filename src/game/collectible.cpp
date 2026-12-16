@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The collectibles (class 0x2C) and the persistent collectibles built on them (class 0x2D), the
-// key locks and their padlocks (classes 0x5D and 0x5C), the clue bottles (class 0x2E, collectibles
-// too), and three of the button codes (pad_input.cpp) with the game-progress queries beside them:
-// every clue bottle found (CollectAllClueBottles), every vault reward (SetVaultRewards), whether
-// the last vault stays locked (IsLastVaultLocked) and every episode visited (MarkEpisodeVisited,
-// UnlockAllLevels). Its data is the globals below, all initialized. Its name is ours, after its
-// first family, the collectibles and the classes built on them (the clue bottles among them).
+// The collectibles (Collectible) and the persistent collectibles built on them
+// (PersistentCollectible), the key locks and their padlocks (KeyLock and Padlock), the clue bottles
+// (ClueBottle, collectibles too), and three of the button codes (pad_input.cpp) with the
+// game-progress queries beside them: every clue bottle found (CollectAllClueBottles), every vault
+// reward (SetVaultRewards), whether the last vault stays locked (IsLastVaultLocked) and every
+// episode visited (MarkEpisodeVisited, UnlockAllLevels). Its data is the globals below, all
+// initialized.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The step sequence (class 0x65), which plays the Binocucom conversations, the framed captions
-// and the in-engine cutscenes step by step (step_sequence.h), with the button masks and glyphs of
-// a step's wait for a key, and g_waitingSequenceCount. Its name is ours, after the class.
+// The step sequence, which plays the Binocucom conversations, the framed captions and
+// the in-engine cutscenes step by step (step_sequence.h), with the button masks and glyphs of a
+// step's wait for a key, and g_waitingSequenceCount.
 #include "common.h"
 #include "sound_volume_channel.h"
 #include "caption_speaker.h"
@@ -55,9 +55,9 @@ struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[offsetof(Binocuco
 #include "functions/screen_fade.h"
 #include "functions/step_sequence.h"
 
-// Class 0x65's init method: sets up the placed object, sets its flag bit 32 (as SetArcSpecialObject
-// does for an arc's object [inference: what it means is not known]) and has neither a camera anchor
-// nor a played-slot index yet.
+// CLASS_STEP_SEQUENCE's init method: sets up the placed object, sets its flag bit 32 (as
+// SetArcSpecialObject does for an arc's object [inference: what it means is not known]) and has
+// neither a camera anchor nor a played-slot index yet.
 void InitStepSequence(StepSequence* self)
 {
     InitPlacedObject(self);
@@ -66,7 +66,7 @@ void InitStepSequence(StepSequence* self)
     self->playedSlotIndex = -1;
 }
 
-// Class 0x65's load method: loads the placed object, then its steps.
+// CLASS_STEP_SEQUENCE's load method: loads the placed object, then its steps.
 void LoadStepSequence(StepSequence* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
@@ -116,8 +116,8 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
     }
 }
 
-// Class 0x65's start method: finds the word that records the sequence as played: the level's slot
-// for playedSlotIndex (by default the sequence's id), else the sequence's own word.
+// CLASS_STEP_SEQUENCE's start method: finds the word that records the sequence as played: the
+// level's slot for playedSlotIndex (by default the sequence's id), else the sequence's own word.
 void StartStepSequence(StepSequence* self)
 {
     StartPlacedObject(self);
@@ -260,10 +260,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     self->stateTime = g_gameClock.time;
 }
 
-// Class 0x65's update method, every frame: moves the sequence through its states by what Sly (the
-// active switched collider) allows, then runs its steps while it is running. A Master Thief Sprint
-// under way (the sprint caption at SPRINT_CAPTION_STATE_RUNNING or beyond, or its press), a locked voice or a fade-out
-// sends a waiting sequence or an offered replay back to idle.
+// CLASS_STEP_SEQUENCE's update method, every frame: moves the sequence through its states by what
+// Sly (the active switched collider) allows, then runs its steps while it is running. A Master
+// Thief Sprint under way (the sprint caption at SPRINT_CAPTION_STATE_RUNNING or beyond, or its
+// press), a locked voice or a fade-out sends a waiting sequence or an offered replay back to idle.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
     s32 interact[2]; // what Sly allows (getInteractFlags): [0] offering the replay, [1] starting it
@@ -563,8 +563,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
     }
 }
 
-// Class 0x65's notification handler: passes the notification on and forgets the line's animation
-// player when that player reports it has stopped.
+// CLASS_STEP_SEQUENCE's notification handler: passes the notification on and forgets the line's
+// animation player when that player reports it has stopped.
 void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value)
 {
     HandlePlacedObjectNotification(self, kind, value);

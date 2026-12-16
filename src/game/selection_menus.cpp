@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The hideout's choices, the hideout caption and Bentley's movie
-// selector (three pick-one screens, each with its input, opening and drawing), and the box styles
-// its static initializer builds. Its name is ours, after that role.
+// The hideout's choices, the hideout caption and Bentley's movie selector (three pick-one screens,
+// each with its input, opening and drawing), and the box styles its static initializer builds.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "frame_style_box.h"
@@ -109,11 +108,11 @@ inline void FadeColorAlpha(Rgba* color, f32 blend)
     color->a = (u8)((f32)color->a * blend);
 }
 
-// The souvenir display's start method (class 0x6A), after loading: starts the placed object and
-// resolves its nine souvenir links. The displays 0x515 to 0x519 stand for episodes 1 to 5 in the
-// hideout: souvenir i of one is shown (added to its parent) when level i of the episode is done
-// (its key found, or for a level without a key, visited), and the ninth when the episode's boss
-// is beaten.
+// The souvenir display's start method (SouvenirDisplay), after loading: starts the placed object
+// and resolves its nine souvenir links. The displays 0x515 to 0x519 stand for episodes 1 to 5 in
+// the hideout: souvenir i of one is shown (added to its parent) when level i of the episode is done
+// (its key found, or for a level without a key, visited), and the ninth when the episode's boss is
+// beaten.
 void StartSouvenirDisplay(SouvenirDisplay* self)
 {
     StartPlacedObject(self);
@@ -325,12 +324,12 @@ void SetupHideoutChoices(Hideout* self)
 }
 #endif
 
-// The hideout's start method (class 0x69), after loading: starts the placed object, sets the
-// two-bit field at bits 40-41 of its flags to 1 (as InitLight clears it; its meaning is not
-// known), records it in the hideout caption (g_hideoutCaptionText.hideout, HideoutCaption::hideout),
-// puts the element stack in its hideout state (also the state play resumes as, so warps count from
-// the hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of
-// its choices for after the level has started.
+// The hideout's start method (Hideout), after loading: starts the placed object, sets the two-bit
+// field at bits 40-41 of its flags to 1 (as InitLight clears it; its meaning is not known), records
+// it in the hideout caption (g_hideoutCaptionText.hideout, HideoutCaption::hideout), puts the
+// element stack in its hideout state (also the state play resumes as, so warps count from the
+// hideout, GetCurrentWarpEntry), resolves its links (g_hideoutLinks) and queues the setup of its
+// choices for after the level has started.
 void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);

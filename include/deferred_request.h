@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x80-byte requests QueueDeferredRequest (group_marker.cpp) queues in the table of the game's
-// shared buffers (SharedBuffers::render.deferredRequests, shared_buffers.h),
-// 16-aligned; UpdateScreenFlash fills one. Written for this project from what the game's code does.
+// shared buffers (SharedBuffers::render.deferredRequests, shared_buffers.h), 16-aligned;
+// UpdateScreenFlash fills one.
 #ifndef DEFERRED_REQUEST_H
 #define DEFERRED_REQUEST_H
 

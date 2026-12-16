@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The object group's methods, Piranha Lake's swamp skiff, its piranhas
-// and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
-// most of its code.
+// The object group's methods, Piranha Lake's swamp skiff, its piranhas and the tiki torch's start.
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -92,7 +90,7 @@ Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 // piranha never takes as AGENT_STATE_HURT).
 #define PIRANHA_STATE_AT_SPAWN_NODE AGENT_STATE_HURT
 
-// The link of a spawn node (a spawn point, class 0x44) in the skiff's free and used node lists.
+// The link of a spawn node (a spawn point) in the skiff's free and used node lists.
 #define SPAWN_NODE_LINK_OFFSET offsetof(SpawnPoint, listNext)
 
 // The file's globals.

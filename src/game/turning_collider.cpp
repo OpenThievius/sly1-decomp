@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The turning collider (TurningCollider, a switched collider): a body that turns toward its
+// The turning collider (a switched collider): a body that turns toward its
 // heading with a ramp, takes its collision mesh from a target shape (another collider's mesh) with
 // a probe vertex below its lowest vertex, takes ground contacts at that probe, places its feet on
 // the ground and plays the step sounds of a walking player.
@@ -219,7 +219,7 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
     }
 }
 
-// Class 0x06's draw method: draws it as a plain collider.
+// TurningCollider's draw method: draws it as a plain collider.
 void DrawTurningCollider(TurningCollider* self, Camera* camera, ScaledTransform* transform)
 {
     DrawCollider(self, camera, transform);
@@ -345,12 +345,12 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
     TrackTargetShapeVertexVelocities(self);
 }
 
-// Class 0x06's contact-mode method: the angular anchor mode its contacts' impulse response uses, 3
-// (ANCHOR_LOCKED: no spin from contacts).
+// TurningCollider's contact-mode method: the angular anchor mode its contacts' impulse response
+// uses, 3 (ANCHOR_LOCKED: no spin from contacts).
 s32 GetTurningColliderContactMode(TurningCollider* self) { return 3; }
 
 // Computes the collider's impulse response with its angular anchor's mode temporarily set to the
-// one the class's getContactMode method gives: ANCHOR_LOCKED (3) for class 0x06, so that its
+// one the class's getContactMode method gives: ANCHOR_LOCKED (3) for TurningCollider, so that its
 // contacts push it but never spin it; the player overrides it (GetPlayerContactMode).
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
@@ -492,8 +492,8 @@ void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out,
     }
 }
 
-// Class 0x06's clampContactLimit method: the base collider's limit, which is none; the player and
-// the agents override it.
+// TurningCollider's clampContactLimit method: the base collider's limit, which is none; the player
+// and the agents override it.
 void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ActiveSetItem* item)
 {
     ClampColliderContactLimit(self, flags, item);

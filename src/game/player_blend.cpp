@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's locomotion blends: the six-entry
-// run blend, whose two first items the stick's level weighs (CreateSixEntryBlend,
-// UpdateSixEntryBlendWeights, SetPlayerBlendWeights, with its helpers), the eight-entry walk
-// blend (CreateEightEntryBlend, UpdateEightEntryBlendWeights), and the planar velocity the
-// heading gives through the eight-entry blend's slots (SetPlayerVelocityFromHeading).
-// Its name is ours, after the blends.
+// The player's locomotion blends: the six-entry run blend, whose two first items the stick's level
+// weighs (CreateSixEntryBlend, UpdateSixEntryBlendWeights, SetPlayerBlendWeights, with its
+// helpers), the eight-entry walk blend (CreateEightEntryBlend, UpdateEightEntryBlendWeights), and
+// the planar velocity the heading gives through the eight-entry blend's slots
+// (SetPlayerVelocityFromHeading).
 #include "common.h"
 #include "switched_collider.h"
 #include "attachment.h"

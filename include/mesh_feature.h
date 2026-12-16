@@ -3,7 +3,7 @@
 // CollisionMesh::verts), an edge or a face. Which one it is follows from the contact's or hit's
 // kind (ContactKind, collider.h): CollectMeshHits stores a face for kind 6, an edge for 5 and a
 // vertex for 4, and the readers pick the arm by the kind (AddContactVertexBlendVelocity,
-// ComputeLedgeOffsetForContact). Written for this project from what the game's code does.
+// ComputeLedgeOffsetForContact).
 #ifndef MESH_FEATURE_H
 #define MESH_FEATURE_H
 

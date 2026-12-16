@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x91, the screen flash: a timed full-screen color that fades in, holds and fades out, which
-// only a script starts (StartScriptScreenFlash, property 0x10B). The 0x60-byte record DrawScreenFill
-// and UpdateScreenFlash (effect_spawner.cpp) take as the first parameter (RemoveFromList takes it
-// out of its list): a method table at +0, three colors and the times to go from the first to the
+// the screen flash: a timed full-screen color that fades in, holds and fades out, which only a
+// script starts (StartScriptScreenFlash, property 0x10B). The 0x60-byte record DrawScreenFill and
+// UpdateScreenFlash (effect_spawner.cpp) take as the first parameter (RemoveFromList takes it out
+// of its list): a method table at +0, three colors and the times to go from the first to the
 // second, hold the second and go to the third, then the start time. The levels use it for:
 // - the checkpoint's photo flash: 43 of the 51 signal repeaters hold one (pale blue to a near-white
 //   flash at about 70%, 0.14 s in all); the repeater's activation animation shows a model of its
@@ -14,9 +14,8 @@
 // - short pale-yellow flashes started by a state graph's animations in A Stealthy Approach,
 //   Prowling the Grounds, Into the Machine, Sinking Peril and A Strange Reunion [inference:
 //   lightning, four of them on the Isle of Wrath];
-// - a one-frame black in Last Call and a white flash under Mz. Ruby in A Deadly Dance.
-// Written for this project from what the game's code does. The views end at 0x60; no code shows
-// the size.
+// - a one-frame black in Last Call and a white flash under Mz. Ruby in A Deadly Dance. The views
+//   end at 0x60; no code shows the size.
 #ifndef SCREEN_FLASH_H
 #define SCREEN_FLASH_H
 

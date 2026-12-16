@@ -1,13 +1,12 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* Only in PAL: a library object US does not link, which reads the console's configuration: the
- * ROM version string (ReadRomVersion, from the file "rom0:ROMVER"), whether that ROM is a tool's
- * (IsRomVersionRegionT) and the console's language setting (GetSystemLanguage, which PAL's
- * reset of the game session passes to SelectLanguageFromSystem). It also holds the
- * library's identification string, a word and a table of the days of each month that no code
- * of PAL reads, the byte GetSystemLanguage returns for a tool's ROM and the ROM version buffer.
- * C, built by the cc1 of 2.9-ee-991111 like Sony's other C libraries (config/cflags.tsv,
- * docs/TOOLCHAIN.md): its identification string fills its 16 bytes with no terminator, which
- * only C accepts. Written for this project from PAL's code. */
+/* Only in PAL: a library object US does not link, which reads the console's configuration: the ROM
+ * version string (ReadRomVersion, from the file "rom0:ROMVER"), whether that ROM is a tool's
+ * (IsRomVersionRegionT) and the console's language setting (GetSystemLanguage, which PAL's reset of
+ * the game session passes to SelectLanguageFromSystem). It also holds the library's identification
+ * string, a word and a table of the days of each month that no code of PAL reads, the byte
+ * GetSystemLanguage returns for a tool's ROM and the ROM version buffer. C, built by the cc1 of
+ * 2.9-ee-991111 like Sony's other C libraries (config/cflags.tsv, docs/TOOLCHAIN.md): its
+ * identification string fills its 16 bytes with no terminator, which only C accepts. */
 #include "common.h"
 
 /* The bytes of the ROM version file read. */

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6E (descriptor g_pathCurveObjectClass, 0x38 bytes), a path curve object: an object that keeps a
-// key-frame curve (include/path_curve.h) read from the level stream and moves it with its frame,
-// and the four classes under it: 0x6F (0x60), 0x70, 0x71 (0x5C) and 0x72 (0x40).
-// Written for this project from what the game's code does.
+// PathCurveObject (descriptor g_pathCurveObjectClass, 0x38 bytes), a path curve object: an object
+// that keeps a key-frame curve (include/path_curve.h) read from the level stream and moves it with
+// its frame, and the four classes under it: 0x6F (0x60), 0x70, 0x71 (0x5C) and 0x72 (0x40).
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its offset. Fields are named for what the code does with
@@ -13,7 +12,7 @@
 #include "base_object.h"
 #include "path_curve.h"
 #include "placed_object.h"
-struct CameraZone;    // class 0x63 (camera_zone.h)
+struct CameraZone;    // CLASS_CAMERA_ZONE (camera_zone.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
 // g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
@@ -97,7 +96,7 @@ struct Rail : PathCurveObject {
     PathCurveObject* steerGuide; // the curve whose direction the stick is compared with to choose the way along the rail in place of the rail's own, when set (ControlPlayerInContext)
 };
 
-// 0x72: a perch curve, a curve a bee (class 0x40) in perch mode lands on: it registers
+// 0x72: a perch curve, a curve a bee in perch mode lands on: it registers
 // itself in World::perchCurves (register and unregister methods, RegisterPerchCurve), which
 // FindBeeLandingPoint walks for the nearest point, and has only its link.
 struct PerchCurve : PathCurveObject {

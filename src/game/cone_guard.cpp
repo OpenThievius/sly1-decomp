@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The cone guard (class 0x0A): its set-up, start, draw and sight test. The name is ours, after
-// its role.
+// The cone guard: its set-up, start, draw and sight test.
 #include "common.h"
 #include "class_id.h"
 #include "shapes.h"
@@ -84,7 +83,7 @@ void StartConeGuard(ConeGuard* self)
     }
 }
 
-// The cone guard's draw method (class 0x0A): draws it as any agent.
+// The cone guard's draw method (ConeGuard): draws it as any agent.
 void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* matrix)
 {
     DrawAgent(self, camera, matrix);

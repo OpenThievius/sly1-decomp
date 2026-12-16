@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The background memory checksum (StepMemoryChecksum) and the world's update each frame
-// (UpdateWorld and its lists of objects). Its name is ours, after the world's update.
+// (UpdateWorld and its lists of objects).
 #include "common.h"
 #include "crc32.h"
 #include "list_iter.h"

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x87 (descriptor g_activationGroupClass, 0x68 bytes), an activation group: a direct child
-// of 0x01 that names up to eight objects by id and makes them one group, which is started or frozen
-// as a whole. Its start method (ResolveLookupIds) looks the ids up under its parent and registers
-// the hits (RegisterObjectGroup), merging the members' link lists into one; each frame
-// UpdateGroupsNearCamera then makes the whole group active (unfrozen) when any member is near the
-// camera, else freezes it. Written for this project from what the game's code does. Fields follow
-// the parent's 0x34 bytes; pads keep each at its offset.
+// ActivationGroup (descriptor g_activationGroupClass, 0x68 bytes), an activation group: a direct
+// child of BaseObject that names up to eight objects by id and makes them one group, which is
+// started or frozen as a whole. Its start method (ResolveLookupIds) looks the ids up under its
+// parent and registers the hits (RegisterObjectGroup), merging the members' link lists into one;
+// each frame UpdateGroupsNearCamera then makes the whole group active (unfrozen) when any member is
+// near the camera, else freezes it. Fields follow the parent's 0x34 bytes; pads keep each at its
+// offset.
 #ifndef ACTIVATION_GROUP_H
 #define ACTIVATION_GROUP_H
 

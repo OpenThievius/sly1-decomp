@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The power-ups: the active Thievius Raccoonus moves Sly selects with L2 and R2 and uses with
-// Triangle (power_up.cpp). Written for this project from what the game's code does; the names
-// are the labels the game shows for them (g_powerUpLabels).
+// Triangle (power_up.cpp). The names are the labels the game shows for them (g_powerUpLabels).
 #ifndef POWER_UP_H
 #define POWER_UP_H
 

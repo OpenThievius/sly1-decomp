@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's leaps to a target: the arc that carries the player to a target
-// (ComputeTargetArc), the toss along it (TossPlayerAtTarget), the choice of its flight time, the
-// scoring and choice of a landing target, and the memo of places Sly stood that the choice falls
-// back on. Its name is ours, after ComputeTargetArc, which every other function here reaches and
-// which player_hurt.cpp also uses for the player's ordinary leaps to a target, so the file is more
-// than the toss to safety.
+// The player's leaps to a target: the arc that carries the player to a target (ComputeTargetArc),
+// the toss along it (TossPlayerAtTarget), the choice of its flight time, the scoring and choice of
+// a landing target, and the memo of places Sly stood that the choice falls back on. Every other
+// function here reaches ComputeTargetArc, and player_hurt.cpp also uses it for the player's
+// ordinary leaps to a target.
 #include "common.h"
 #include "target_hit.h"
 #include "class_id.h"

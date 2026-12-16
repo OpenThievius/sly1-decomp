@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x80-byte deferred request queued for each model part drawn (QueuePlacedObjectModelParts, the
 // model part collider's draws, the active set solver's), whose function DrawModelPart draws it.
-// Written for this project from what the game's code does.
 #ifndef MODEL_PART_REQUEST_H
 #define MODEL_PART_REQUEST_H
 

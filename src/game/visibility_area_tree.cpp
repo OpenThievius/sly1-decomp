@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The visibility area tree (class 0x86): the level's plane tree of visibility areas and its table
-// of area masks, read from the stream, and the queries that give the mask of the areas a point or
-// a sphere is in. Its name is ours, after the class.
+// The visibility area tree: the level's plane tree of visibility areas and its table
+// of area masks, read from the stream, and the queries that give the mask of the areas a point or a
+// sphere is in.
 #include "common.h"
 #include "base_object.h"
 #include "placed_object.h"

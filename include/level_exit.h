@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x7D (descriptor g_levelExitClass, 0x330 bytes), a level exit: a placed zone that, once the
+// LevelExit (descriptor g_levelExitClass, 0x330 bytes), a level exit: a placed zone that, once the
 // player enters it, shows its destination, plays its animations and fades out of the level
 // (LevelExitState, UpdateLevelExit, StartLevelExitFinish, BeginLevelExit). It holds the objects it
 // creates from the level stream (LoadLevelExit loads them; StartLevelExit starts each one).
-// Written for this project from what the game's code does.
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset.
 #ifndef LEVEL_EXIT_H
 #define LEVEL_EXIT_H

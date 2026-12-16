@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The system instructions the libraries' C (and a few game functions) use, as inline-assembly
-// helpers. Written for this project from the game's code.
+// helpers.
 //
 // Each helper is one __asm__ statement for a system instruction or a short sequence of them.
 // Each reads or changes the processor's state (the COP0 registers, the interrupt enable, the

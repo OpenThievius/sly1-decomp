@@ -1225,7 +1225,7 @@ static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifW
     }
 }
 
-// Draws the Binocucom labels (class 0x82) in view, the Computer Hacking reward's read-outs
+// Draws the Binocucom labels (BinocucomLabel) in view, the Computer Hacking reward's read-outs
 // [inference: the guards' data cards]: each label the camera sees within 4000 is drawn at its
 // point's place on the screen, its text (spaces for underscores) in a frame with a pointer line to
 // the point, the one nearest the focus point larger and opaque; the labels out of view are reset

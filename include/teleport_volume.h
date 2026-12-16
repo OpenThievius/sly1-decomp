@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x34 (descriptor g_teleportVolumeClass, 0x5B0 bytes), the teleport volume: whatever
+// TeleportVolume (descriptor g_teleportVolumeClass, 0x5B0 bytes), the teleport volume: whatever
 // touches it is moved, stopped, to a set place. Two lists of ids (object ids, then class ids) say
 // which objects it ignores, or which are all it does not (its ignores-contact test,
 // TestTeleportVolumeIgnoresContact). At set-up it takes the place from its one point child
@@ -9,10 +9,9 @@
 // (UpdateTeleportVolume) then zeroes that object's velocity and spin and sets its position to the
 // place. [inference: Fire Down Below's hot coals, which the developer commentary says are
 // teleported back to the top]
-// Written for this project from what the game's code does (src/game/placed_object.cpp).
 //
-// Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
-// field at its offset. The class adds no slot to 0x03's descriptor.
+// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
+// field at its offset. The class adds no slot to Collider's descriptor.
 #ifndef TELEPORT_VOLUME_H
 #define TELEPORT_VOLUME_H
 

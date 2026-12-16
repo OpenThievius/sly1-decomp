@@ -3,8 +3,7 @@
  * each of the 256 characters, read from +1 (g_charClassTable + 1, indexed by the character) by
  * the game's text code (UppercaseString, the text formatter, number parsing). A file with no
  * code: one object of 257 bytes, whose first byte nothing reads by itself. Built
- * like the C library's other files (config/cflags.tsv). The bits' names are ours, from the
- * characters that have them. */
+ * like the C library's other files (config/cflags.tsv). */
 #include "common.h"
 
 #define CC_UPPER 0x01   /* A to Z */

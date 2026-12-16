@@ -4,8 +4,7 @@
 // the map list, the hideout's choice and movie selector, the Binocucom, the letterbox, the saving
 // icon): 37 objects in .data (g_livesCaption ... g_completionPercentCaption, listed by
 // g_screenElements in ScreenElementIndex order), each with a 20-slot table of functions
-// (ScreenElementMethods; g_livesCaptionMethods ... g_sprintCaptionMethods). Written for this
-// project from what the game's code does.
+// (ScreenElementMethods; g_livesCaptionMethods ... g_sprintCaptionMethods).
 //
 // How they run (screen_element_set.cpp, element_stack.cpp):
 // - InstallScreenElements, once at start-up, installs the tables and calls init on each;
@@ -45,7 +44,7 @@ struct SprintHourglass; // pickup.h
 
 struct Font;        // the font (include/font.h): a game object with a vtable at +0x4C
 struct FrameStyle;  // a text frame's style (include/font_frame.h)
-struct WarpPage;    // a warp page, class 0x67 (include/warp_page.h)
+struct WarpPage;    // a warp page (include/warp_page.h)
 struct PadRecord;   // the pad's state (include/pad_record.h)
 
 // A four-byte word that may sit at any address.
@@ -445,7 +444,7 @@ struct PortraitArc : ScreenElement {
 // A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
 // and the effect (kind 0x12) drawn at it.
 struct BinocucomMarker {
-    Collider* target;           // the clue bottle (ClueBottle : Collectible : Collider) or the class 0x21
+    Collider* target;           // the clue bottle (ClueBottle : Collectible : Collider) or the PlayerFlaggedCollider
                                 //       breakable (PlayerFlaggedCollider : MaskedCollider : Collider) the marker
                                 //       shows (UpdateBinocucomMarkersOfKind)
     Effect* effect;             // its Effect
@@ -460,7 +459,7 @@ enum BinocucomState {
     BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueueArcDraw)
     BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ReceivePlayerNode): no view, the text box in its frame, the portraits beside it
     BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
-    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret (class 0x16) is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
+    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
 };
 
 // BinocucomScreen::reticlePalette: the reticle's colors by what the turret's sight aims at
@@ -469,7 +468,7 @@ enum BinocucomState {
 enum ReticlePalette {
     RETICLE_PALETTE_BLUE = 0,       // nothing of note (gray and white on the turret sight)
     RETICLE_PALETTE_YELLOW = 1,     // a guard or one of the linked objects
-    RETICLE_PALETTE_RED = 2,        // the player or an agent of class 0x0E
+    RETICLE_PALETTE_RED = 2,        // the player or an agent of Murray
 };
 
 // The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
@@ -604,7 +603,7 @@ struct AimReticle : ScreenElement {
     f32 rate[4];                // the aim's x and y speeds, eased to the stick (SteerTurretVanReticle);
                                 //       cleared as one quadword with the two unused words after them (SetJetpackMode)
     f32 aim[4];                 // the aim, x and y in -1..1, and the zoom (SteerTurretVanReticle); the sprite's place as a fraction of the screen (DrawSpinningSpriteElement)
-    AimSpot* target;            // the class 0x75 object the aim chose last (SteerTurretVanReticle)
+    AimSpot* target;            // the AimSpot object the aim chose last (SteerTurretVanReticle)
     AnimRecord* icon;           // FindAnimRecord(0x36A) (StartTurretVan)
     f32 alphaScale;             // 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
 };

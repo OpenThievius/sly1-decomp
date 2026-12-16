@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 18 group markers at g_groupMarkers (group_marker.cpp defines them), one per draw group:
-// each is a DeferredRequest whose callback prepares its group (InitGroupMarkers).
-// BucketDeferredRequests puts a group's marker in front of the group's requests in the sorted list
-// when the marker has a callback, and SubmitDeferredRequests calls it as it calls a request.
-// Written for this project from what the game's code does.
+// The 18 group markers at g_groupMarkers (group_marker.cpp defines them), one per draw group: each
+// is a DeferredRequest whose callback prepares its group (InitGroupMarkers). BucketDeferredRequests
+// puts a group's marker in front of the group's requests in the sorted list when the marker has a
+// callback, and SubmitDeferredRequests calls it as it calls a request.
 #ifndef GROUP_MARKER_H
 #define GROUP_MARKER_H
 

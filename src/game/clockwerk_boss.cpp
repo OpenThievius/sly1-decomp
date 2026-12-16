@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Clockwerk's fight, the last of the game: Sly's jetpack (class 0x1B),
-// the flying Clockwerk (0x4A) and his head (0x4B). Its name is ours, after the boss.
+// Clockwerk's fight, the last of the game: Sly's jetpack, the flying Clockwerk (0x4A)
+// and his head (0x4B).
 //
 // The level's script runs the fight; this code gives it its pieces. In the air, Sly flies the
 // jetpack about an anchor the level moves, steering with the stick, Square working its state walker
@@ -67,7 +67,7 @@
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 
-// Classes 0x1B, 0x4A and 0x4B (Clockwerk's head).
+// Jetpack, CLASS_CLOCKWERK_BOSS and ClockwerkHead (Clockwerk's head).
 
 // The float UpdateClockwerkBoss reads as zero.
 f32 g_clockwerkFourthBlendWeight = 0.0f;

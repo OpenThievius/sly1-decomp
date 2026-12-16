@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Murray (class 0x0E), the friendly agent a turret covers (Murray,
-// switched_collider.h), with its states, goals, hits, objects and notifications. Its name is
-// ours, after the class.
+// Murray, the friendly agent a turret covers (Murray, switched_collider.h), with its
+// states, goals, hits, objects and notifications.
 #include "common.h"
 #include "object_message.h"
 #include "class_id.h"
@@ -369,7 +368,7 @@ void StartMurrayEffect(Murray* self, s32 flag, PlacedObject* extra)
     }
 }
 
-// Murray's hit phase (class 0x0E): hurt while hurt, down once defeated, else none.
+// Murray's hit phase (Murray): hurt while hurt, down once defeated, else none.
 s32 GetMurrayStateKind(Murray* self)
 {
     switch (self->state) {

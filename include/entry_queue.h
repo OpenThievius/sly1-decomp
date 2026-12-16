@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8F (descriptor g_entryQueueClass, 0x6C bytes), a direct child of 0x01. Written for this
-// project from what the game's code does. Fields follow the parent's
-// 0x34 bytes; pads keep each at its offset.
+// EntryQueue (descriptor g_entryQueueClass, 0x6C bytes), a direct child of BaseObject. Fields
+// follow the parent's 0x34 bytes; pads keep each at its offset.
 #ifndef ENTRY_QUEUE_H
 #define ENTRY_QUEUE_H
 
 #include "base_object.h"
 
-struct CameraZone;     // class 0x63 (camera_zone.h)
+struct CameraZone;     // CLASS_CAMERA_ZONE (camera_zone.h)
 struct Player;
 struct AnimationPlayer;
 

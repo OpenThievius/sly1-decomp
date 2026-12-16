@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// A block of the macroblock the MPEG decoder is predicting, which the prediction and the
-// residual's addition work on (PredictMacroblock fills it in, src/sdk/mpeg_macroblock.cpp): where
-// it goes, its sub-position, the rows before and after the source block's edge, the source's row
-// stride and its two source rows. The motion compensation routines take it
-// (src/sdk/mpeg_motion_compensation.cpp, and the build's own src/asm/mpeg_motion_compensation.c,
-// which is C). C and C++. Written for this project from what the game's code does.
+// A block of the macroblock the MPEG decoder is predicting, which the prediction and the residual's
+// addition work on (PredictMacroblock fills it in, src/sdk/mpeg_macroblock.cpp): where it goes, its
+// sub-position, the rows before and after the source block's edge, the source's row stride and its
+// two source rows. The motion compensation routines take it (src/sdk/mpeg_motion_compensation.cpp,
+// and the build's own src/asm/mpeg_motion_compensation.c, which is C). C and C++.
 #ifndef MPEG_BLOCK_PART_H
 #define MPEG_BLOCK_PART_H
 

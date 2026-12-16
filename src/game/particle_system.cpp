@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The particle systems: the two alpha state packets the particle packets start with
 // (BuildAlphaStatePacket, InitAlphaStatePackets), the particle chunks and the particle systems
-// (class 0x4D): their look, their particles' motion and their draw packets. The name is ours,
-// after its role.
+// (ParticleSystem): their look, their particles' motion and their draw packets.
 #include "common.h"
 #include "game_clock.h"
 #include "list_iter.h"
@@ -481,7 +480,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     }
 }
 
-// Class 0x4D's move slot. A moving system steps its particles (StepMovingParticles).
+// ParticleSystem's move slot. A moving system steps its particles (StepMovingParticles).
 // Otherwise each chunk's live particles are copied from the bank in use to the other, closing
 // the gaps of the particles whose end time has come: a still system's particle moves by its
 // velocity, a curved one's along its Hermite segment (its extra pair moves down with it); the

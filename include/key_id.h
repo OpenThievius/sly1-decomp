@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Two words ClearKeyId clears (FillMemory, 8 bytes), and which OpenSectorStreamRange and
-// OpenBufferedSectorStreamRange take as their second parameter: the identity of an IdentityKey (identity_key.h),
-// words 0 ^ 5 and 1 ^ 7 of it (WriteMemoryCardKeyedFile and PlayMovie inline the filling).
-// WriteMemoryCardKeyedFile, PlayMovie, EnsureSoundBankLoaded and RunPendingWorldLoad keep one on their stacks.
-// Written for this project from what the game's code does.
+// OpenBufferedSectorStreamRange take as their second parameter: the identity of an IdentityKey
+// (identity_key.h), words 0 ^ 5 and 1 ^ 7 of it (WriteMemoryCardKeyedFile and PlayMovie inline the
+// filling). WriteMemoryCardKeyedFile, PlayMovie, EnsureSoundBankLoaded and RunPendingWorldLoad keep
+// one on their stacks.
 #ifndef KEY_ID_H
 #define KEY_ID_H
 

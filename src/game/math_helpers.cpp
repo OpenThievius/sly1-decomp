@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The scalar helpers (angles, approaches with ramp profiles, random numbers, quadratics, sine and
 // cosine, truncation, ranges, a local minimum search) and the constant vectors and ranges other
-// files read (g_zeroQuad, g_unitXQuad, g_unitRange, g_signedUnitRange). Its name is ours, after
-// its role.
+// files read (g_zeroQuad, g_unitXQuad, g_unitRange, g_signedUnitRange).
 #include "common.h"
 #include "minimum_fn.h"
 #include "fpu.h"

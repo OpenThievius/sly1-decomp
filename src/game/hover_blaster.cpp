@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5E (ChainLink), a chain of links that swing under gravity, and class 0x14
-// (HoverBlaster), the hover blaster Sly steers with both sticks, which blends red when hit
-// [inference: A Ghastly Voyage and Rapid Fire Assault; HoverBlaster in switched_collider.h gives
-// the evidence]. Its name is ours, after the hover blaster, about two thirds of its code.
+// ChainLink, a chain of links that swing under gravity, and HoverBlaster,
+// the hover blaster Sly steers with both sticks, which blends red when hit [inference: A Ghastly
+// Voyage and Rapid Fire Assault; HoverBlaster in switched_collider.h gives the evidence].
 #include "common.h"
 #include "animation_marker.h"
 #include "class_id.h"

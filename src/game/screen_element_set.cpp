@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 37 screen elements as a set (g_screenElements): their installation
-// (InstallScreenElements, once at start-up), their set-up, update, hiding, reset and drawing in
-// turn, and the set-up of one from its placement record (InitScreenElement), with the objects
-// themselves: the placement table g_elementPlaces, then the 37 screen objects.
-// Its name is ours, after the set (g_screenElements).
+// The 37 screen elements as a set (g_screenElements): their installation (InstallScreenElements,
+// once at start-up), their set-up, update, hiding, reset and drawing in turn, and the set-up of one
+// from its placement record (InitScreenElement), with the objects themselves: the placement table
+// g_elementPlaces, then the 37 screen objects.
 #include "common.h"
 #include "screen_element.h"
 #include "game_clock.h"

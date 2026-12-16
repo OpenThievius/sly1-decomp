@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The text formatter (ParseFormatSpec to FormatToStringBounded, its digits g_hexDigits, its jump
-// tables and strings), the string functions, the recursive lock and the render thread. Its name
-// is ours, after the text formatter, which holds most of its code.
+// tables and strings), the string functions, the recursive lock and the render thread.
 #include "common.h"
 #include "output_buffer.h"
 #include "semaphore_params.h"

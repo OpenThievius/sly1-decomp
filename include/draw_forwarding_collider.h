@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x35 (descriptor g_drawForwardingColliderClass, 0x550 bytes): a plain 0x03 object that adds no field of its
-// own; its only own method is its draw method (ForwardColliderDraw), which forwards to the
-// collider's (DrawCollider). Named for that, the only thing the code shows of it. Written for this
-// project from what the game's code does.
+// DrawForwardingCollider (descriptor g_drawForwardingColliderClass, 0x550 bytes): a plain 0x03
+// object that adds no field of its own; its only own method is its draw method
+// (ForwardColliderDraw), which forwards to the collider's (DrawCollider). Named for that, the only
+// thing the code shows of it.
 #ifndef DRAW_FORWARDING_COLLIDER_H
 #define DRAW_FORWARDING_COLLIDER_H
 

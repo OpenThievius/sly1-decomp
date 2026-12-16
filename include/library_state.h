@@ -2,8 +2,7 @@
 // The C library's state record, which g_libraryState points to (src/sdk/library_state.c defines
 // both): the error number GetErrorNumberAddress gives the address of (errno.c) and the signals set
 // (signal.c, signal_calls.c), the random seed (random.cpp) and the signal handlers' table
-// (signal.c), with the three stream records at its end. C and C++. Written for this project from
-// the game's code and data.
+// (signal.c), with the three stream records at its end. C and C++.
 #ifndef LIBRARY_STATE_H
 #define LIBRARY_STATE_H
 

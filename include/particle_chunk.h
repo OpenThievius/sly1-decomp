@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // A particle chunk: up to 0x2C particles of a particle system (ParticleSystem::chunks), the
-// 0x10C0-byte record AcquireParticleChunk takes from the world's pool at World+0x1B40 (0x80 of them,
-// InitWorldPools) and clears, with a 0x580-byte record of second ends from the pool at +0x1B4C (0x20
-// of them) for a curved system. Each frame moves the particles from one bank into the other
-// (MoveParticleSystem, StepMovingParticles), which also drops the expired ones. Written
-// for this project from what the game's code does.
+// 0x10C0-byte record AcquireParticleChunk takes from the world's pool at World+0x1B40 (0x80 of
+// them, InitWorldPools) and clears, with a 0x580-byte record of second ends from the pool at
+// +0x1B4C (0x20 of them) for a curved system. Each frame moves the particles from one bank into the
+// other (MoveParticleSystem, StepMovingParticles), which also drops the expired ones.
 #ifndef PARTICLE_CHUNK_H
 #define PARTICLE_CHUNK_H
 

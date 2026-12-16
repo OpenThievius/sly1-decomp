@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The loading progress record: InitLoadProgress(rec, barColor, color0, color1, color2) fills it, and
-// RunPendingWorldLoad keeps one in a 0x28-byte local and gives it to the
-// buffered stream it loads the world from as the stream's owner. The record InitLoadProgress fills
-// and returns (pause_menu.cpp): five words, then the four colors it copies from its arguments. Written for this project from what the game's code
-// does.
+// The loading progress record: InitLoadProgress(rec, barColor, color0, color1, color2) fills it,
+// and RunPendingWorldLoad keeps one in a 0x28-byte local and gives it to the buffered stream it
+// loads the world from as the stream's owner. The record InitLoadProgress fills and returns
+// (pause_menu.cpp): five words, then the four colors it copies from its arguments.
 #ifndef LOAD_PROGRESS_H
 #define LOAD_PROGRESS_H
 

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The portrait arc (PortraitArc: a speaker's portrait window, a screen
-// element of 57 points on a half circle, with its outline and ticks) and the gray color its
-// static initializer builds (g_arcGrayColor), with g_arcLightRange.
-// Its name is ours, after the class.
+// The portrait arc (PortraitArc: a speaker's portrait window, a screen element of 57 points on a
+// half circle, with its outline and ticks) and the gray color its static initializer builds
+// (g_arcGrayColor), with g_arcLightRange.
 #include "common.h"
 #include "clamp_helper.h"
 #include "class_id.h"
@@ -142,10 +141,10 @@ void InitArcPoints(PortraitArc* self, s32 kind)
     }
 }
 
-// Method slot setUp of the arcs: makes the arc's light, a dynamic light (class 0x51) of kind
-// LIGHT_KIND_POINT (a point light [inference]) with the default lights' color, angles and levels and the arcs'
-// range, and takes it out of its parent (removeFromParent). DrawModelPart gives it as the one
-// light of the shown speaker's parts (ModelPart::portraitArc); QueueArcDraw places it.
+// Method slot setUp of the arcs: makes the arc's light, a dynamic light of kind LIGHT_KIND_POINT (a
+// point light [inference]) with the default lights' color, angles and levels and the arcs' range,
+// and takes it out of its parent (removeFromParent). DrawModelPart gives it as the one light of the
+// shown speaker's parts (ModelPart::portraitArc); QueueArcDraw places it.
 void CreateArcLight(PortraitArc* self)
 {
     SetupScreenElementText(self);

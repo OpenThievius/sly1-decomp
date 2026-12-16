@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The packet writers: the display-list writer (PacketWriter), which fills a buffer with a DMA
 // chain, and its two kinds, the GIF writer (GifWriter), which writes GS data under GIF tags, and
-// the VIF writer (VifWriter), which writes VIF codes. Written for this project from what the
-// game's code does.
+// the VIF writer (VifWriter), which writes VIF codes.
 //
 // The writer appends 64-bit words at `cur`; a packet starts with a header word whose count
 // CloseDmaTag patches when the packet is closed. Closing a DMA tag first ends the writer's own

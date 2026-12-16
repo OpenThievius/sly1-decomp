@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x40-byte record at g_screenFade (.data) and the 0x14-byte request it holds twice.
-// Written for this project from what the game's code does.
 //
-// g_screenFade is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
-// (g_screenFade.mode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside those 0x40
-// bytes. screen_fade.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
-// UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
-// SetScreenFadeMode.
+// g_screenFade is not an object of WarpPage (0x570 bytes): its label is a word, the next one
+// (g_screenFade.mode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside
+// those 0x40 bytes. screen_fade.cpp defines it whole, as zeros, with its functions:
+// ResetScreenFade, UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest,
+// StartFadeSkip and SetScreenFadeMode.
 //
 // The fade between levels: the screen fades out (opacity 0 to 1 over the time since
 // modeStartTime), the level of the request is loaded, and it fades back in. The skip request is

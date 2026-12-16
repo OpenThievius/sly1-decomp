@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x1D, the hacking avatar Bentley drives in Bentley Comes Through [inference: 13 codes to
-// collect, five hits, twin sticks; HackingAvatar in switched_collider.h gives the evidence]. Its
-// name is ours, after the class (formerly hit_count_collider.cpp, after the class's former name).
+// the hacking avatar Bentley drives in Bentley Comes Through [inference: 13 codes to
+// collect, five hits, twin sticks; HackingAvatar in switched_collider.h gives the evidence].
 #include "common.h"
 #include "assist_controller.h"
 #include "game_clock.h"

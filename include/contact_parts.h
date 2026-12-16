@@ -15,8 +15,8 @@ struct ContactPart;
 struct ContactPartVt
 {
     u8 earlierSlots[0x10C];
-    void (*collectContacts)(ContactPart* c);   // ColliderDescriptor::collectContacts (slot 63)
-    void (*releaseContacts)(ContactPart* c);   // ColliderDescriptor::releaseContacts (slot 64)
+    void (*collectContacts)(ContactPart* c);   // ColliderDescriptor::collectContacts (collectContacts)
+    void (*releaseContacts)(ContactPart* c);   // ColliderDescriptor::releaseContacts (releaseContacts)
 };
 
 // A part of a body (Collider): its descriptor and its link in the body's parts.

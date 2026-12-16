@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x68 (descriptor 0x6A0 bytes, parent 0x02), the chicken hunt's manager (Down Home
-// Cooking: whack 50 chickens in 1:30, with bomb roosters released in pairs): the count and its
-// goal, a table of spawns (+0x2E0), the pools of chickens and roosters, its stage walker
+// ChickenHuntManager (descriptor 0x6A0 bytes, parent PlacedObject), the chicken hunt's manager
+// (Down Home Cooking: whack 50 chickens in 1:30, with bomb roosters released in pairs): the count
+// and its goal, a table of spawns (+0x2E0), the pools of chickens and roosters, its stage walker
 // (ChickenHuntStage, minigame_stage.h), and two sets of parameters, blended by the level's assist
-// level into the set whose curves of the count set the hunt's rates. Written for this project
-// from what the game's code does.
+// level into the set whose curves of the count set the hunt's rates.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its offset.

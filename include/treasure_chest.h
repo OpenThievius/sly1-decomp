@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x43 (descriptor g_treasureChestClass, 0x5B0 bytes), a treasure chest of Treasure in the
+// TreasureChest (descriptor g_treasureChestClass, 0x5B0 bytes), a treasure chest of Treasure in the
 // Depths, its only level (formerly named HitTarget): dropped in by the chest hunt manager, it sinks
 // (its effect spawner runs by its fall speed), and breaks open after hitLimit hits (8 by default;
-// the level may load another), which counts it as opened; a crab may grab it and carry it off. A direct child of class 0x03: a state (0x550) that
-// counts up through eight steps (0x568) as it is hit, then is done at 9. Written
-// for this project from what the game's code does; one struct.
-// Its descriptor has class 0x03's slots (ColliderDescriptor).
+// the level may load another), which counts it as opened; a crab may grab it and carry it off. A
+// direct child of Collider: a state (0x550) that counts up through eight steps (0x568) as it is
+// hit, then is done at 9. Its descriptor has class Collider's slots (ColliderDescriptor).
 #ifndef TREASURE_CHEST_H
 #define TREASURE_CHEST_H
 
@@ -15,7 +14,7 @@
 #include "time_polynomial.h"
 
 struct ChestHuntManager;  // chest_hunt_manager.h
-struct MemberObject;      // class 0x77 (transform_object.h)
+struct MemberObject;      // transform_object.h
 
 struct TreasureChest : Collider {
     s32 state;      // -1 at set-up (InitTreasureChest); SetTreasureChestState sets it
@@ -27,7 +26,7 @@ struct TreasureChest : Collider {
     s32 hitLimit;   // 8 at set-up, a script property the level may load: the hits the chest takes before it breaks (ApplyTreasureChestHit)
     f32 recoverDelay; // 1.0 at set-up (ChooseTreasureChestState)
     f32 hitInterval; // 0.2 at set-up (the time between two hits)
-    MemberObject* notifyRecord; // the member object (class 0x77) or member group (class 0x78) under it, or 0
+    MemberObject* notifyRecord; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0
                             //        (FindOrBuildMemberGroup, the load method); ApplyTreasureChestHit sends it a message
     EffectSpawner* scaledObject; // the object UpdateTreasureChest scales (its 0x2DC and 0x2E0)
     union {

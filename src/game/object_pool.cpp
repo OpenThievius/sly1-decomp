@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The object pool (class 0x8C, from its init method InitObjectPool): the objects it holds, the one
-// it chooses and launches, its target point and its heading. Its name is ours, after the class.
+// The object pool (from its init method InitObjectPool): the objects it holds, the one
+// it chooses and launches, its target point and its heading.
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"

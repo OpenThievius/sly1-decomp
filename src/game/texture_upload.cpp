@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The texture upload: the mesh queue and its bump allocator, the image and palette records' GS
 // registers and transfers, the masked image packets, the mesh queue's entries and the texture
-// render target. The name is ours, after its role.
+// render target.
 #include "common.h"
 #include "globals.h"
 #include "packet_writer.h"

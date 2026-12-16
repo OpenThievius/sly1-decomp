@@ -2,8 +2,7 @@
 // The vector copies, the triangle animator's cursor over a strip's triangles, the mapping of
 // Shift-JIS text to the font's character codes, the object kept at the camera, the free-list slot
 // pools, and the state graph with its walkers, which move an object along the graph's edges by
-// their animations toward a target state and tell the script of each change. Its name is ours,
-// after its largest family, the state walker.
+// their animations toward a target state and tell the script of each change.
 #include "common.h"
 #include "asm_functions.h"
 #include "transform_object.h"

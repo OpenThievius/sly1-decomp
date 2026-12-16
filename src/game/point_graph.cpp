@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The point graph (class 0x8A), a plane tree over a walkable mesh's triangles with its point
-// searches, paths, snapping and random points, and the screen owner with its two setters. Its
-// name is ours, after the point graph.
+// The point graph (PointGraphObject), a plane tree over a walkable mesh's triangles with its point
+// searches, paths, snapping and random points, and the screen owner with its two setters.
 #include "common.h"
 #include "hit_request.h"
 #include "point_graph_object.h"

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The warp page (class 0x67), its entries and cursor, and the warp menu that opens it, with the
+// The warp page, its entries and cursor, and the warp menu that opens it, with the
 // static initializer that builds the menu's text style and circle scales
-// (ConstructWarpTextStyleGlobalsAtStartup). Its data ends with a build stamp no code reads. Its
-// name is ours, after the warp menu.
+// (ConstructWarpTextStyleGlobalsAtStartup). Its data ends with a build stamp no code reads.
 #include "common.h"
 #include "sound_effect_id.h"
 #include "list_iter.h"

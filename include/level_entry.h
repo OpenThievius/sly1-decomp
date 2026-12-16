@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 33 LevelEntry records of 0x2C bytes at g_levelEntries (.rodata; global_tables.cpp defines them):
-// per level, what InitSprintCaption gives the world when the level starts: its Master Thief
-// Sprint's time (replacing the world's when nonzero), and its commentary stream and credits text (only
-// where the world has none of its own; PAL's entries have no commentary).
-// FindLevelEntry (commentary_best_time.cpp) looks one up by the level's id. Written for this project
-// from what the game's code does. The table holds 33 entries.
+// The 33 LevelEntry records of 0x2C bytes at g_levelEntries (.rodata; global_tables.cpp defines
+// them): per level, what InitSprintCaption gives the world when the level starts: its Master Thief
+// Sprint's time (replacing the world's when nonzero), and its commentary stream and credits text
+// (only where the world has none of its own; PAL's entries have no commentary). FindLevelEntry
+// (commentary_best_time.cpp) looks one up by the level's id. The table holds 33 entries.
 #ifndef LEVEL_ENTRY_H
 #define LEVEL_ENTRY_H
 

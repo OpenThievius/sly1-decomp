@@ -2,9 +2,8 @@
 // Three words InitBumpAllocator(allocator, start, limit) sets to { start, start, limit }
 // (texture_upload.cpp): AllocateBump hands out the next size units and moves the cursor past them
 // (returning the old one), ResetBumpAllocator puts the cursor back at the start, PlaceMaskedImages
-// reads the cursor. g_bumpAllocator is one (texture_upload.cpp defines it),
-// UploadImagesByMask and LoadScreenResources keep one on their stacks. Written for this project from what
-// the game's code does.
+// reads the cursor. g_bumpAllocator is one (texture_upload.cpp defines it), UploadImagesByMask and
+// LoadScreenResources keep one on their stacks.
 #ifndef BUMP_ALLOCATOR_H
 #define BUMP_ALLOCATOR_H
 
