@@ -108,8 +108,6 @@ void AddGifRegListFloat(GifWriter* self, s32 low, f32 value);
 void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v);
 void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog);
 void AddGifImageTag(GifWriter* self, s32 count);
-u8* InitVertexBatch(VertexBatch* batch);
-void DestroyVertexBatch(VertexBatch* self, s32 flag);
 void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* rot);
 void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius);
 void ResetVertexBatch(VertexBatch* batch);

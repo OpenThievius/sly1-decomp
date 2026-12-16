@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The output buffer (output_buffer.h), a buffered writer into memory, a file or the debug print,
-// from InitOutputBuffer to FlushOutputBuffer.
+// from its constructors to FlushOutputBuffer.
 #include "common.h"
 #include "output_buffer.h"
 #include "functions/formatted_output.h"
@@ -13,29 +13,31 @@
 #define OUTPUT_BUFFER_STAGING_SIZE 0x400
 #define OUTPUT_BUFFER_PRINT_PIECE 0x80
 
-// Sets the buffer up to write through the given handle, with no target memory; gives the buffer
-// back.
-OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle)
+// A buffer that writes through the given handle, with no target memory.
+OutputBuffer::OutputBuffer(s32 handle)
 {
-    self->handle = handle;
-    self->target = NULL;
-    self->capacity = 0;
-    self->used = 0;
-    self->count = 0;
-    self->pending = 0;
-    return self;
+    this->handle = handle;
+    target = NULL;
+    capacity = 0;
+    used = 0;
+    count = 0;
+    pending = 0;
 }
 
-// Sets the buffer up to write into a memory target of the given capacity (no file handle, handle
-// -1); gives the buffer back.
-OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacity) { self->target = target; self->capacity = capacity; self->used = 0; self->handle = -1; self->count = 0; self->pending = 0; return self; }
-
-// Flushes the buffer, and frees its memory when bit 0 of the flags is set (the delete form of the
-// destructor).
-void DestroyOutputBuffer(OutputBuffer* self, s32 flags)
+// A buffer that writes into a memory target of the given capacity (no file handle, handle -1).
+OutputBuffer::OutputBuffer(u8* target, s32 capacity)
 {
-    FlushOutputBuffer(self);
-    if (flags & 1) FreeObjectMemory(self);
+    this->target = target;
+    this->capacity = capacity;
+    used = 0;
+    handle = -1;
+    count = 0;
+    pending = 0;
+}
+
+OutputBuffer::~OutputBuffer()
+{
+    FlushOutputBuffer(this);
 }
 
 // Appends size bytes to an output buffer: straight into its target memory when it has one (up to

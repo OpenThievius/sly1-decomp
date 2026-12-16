@@ -8,9 +8,6 @@
 
 struct OutputBuffer;
 
-OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle);
-OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacity);
-void DestroyOutputBuffer(OutputBuffer* self, s32 flags);
 s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size);
 void FlushOutputBuffer(OutputBuffer* self);
 

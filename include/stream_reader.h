@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// A double-buffered stream reader, set up by InitStreamReader(rec, buffer): it aligns the buffer
-// address to 64 at 0x14, sets 0x04 to -1, clears the rest and returns rec: DestroyStreamReader,
-// OpenSectorStreamRange, CloseStreamReader, StartChunkRead, IsReadPending, PollChunkRead and
-// CommitChunk (placed_object.cpp) work on it, PlayMovie keeps one on its stack. No code shows its
-// size: the set-up and the views end at 0x2C.
+// A double-buffered stream reader, whose constructor takes its buffer (aligned to 64) and whose
+// destructor closes it: OpenSectorStreamRange, CloseStreamReader, StartChunkRead, IsReadPending,
+// PollChunkRead and CommitChunk (placed_object.cpp) work on it, PlayMovie keeps one on its stack.
+// No code shows its size: the constructor and the views end at 0x2C.
 #ifndef STREAM_READER_H
 #define STREAM_READER_H
 
@@ -28,7 +27,10 @@ struct StreamReader {
     sptr readyStart;        // where they are (the buffer's first half, or the second)
     s32 usedLength;         // how many of them have been consumed
     s32 remaining;          // bytes still to read
-    s32 total;              // bytes to read in all (InitStreamReader, OpenSectorStream); never read
+    s32 total;              // bytes to read in all (the constructor, OpenSectorStream); never read
+
+    StreamReader(u8* memory);
+    ~StreamReader();
 };
 
 #endif

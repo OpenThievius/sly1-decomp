@@ -12,8 +12,6 @@ struct KeyId;
 struct MeshTree;
 struct PlaneNode;
 
-BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags);
-void DestroyBufferedStream(BufferedStream* self, s32 flags);
 s32 OpenBufferedSectorStream(BufferedStream* stream, s32 sector, s32 size);
 void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data);
 s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair);

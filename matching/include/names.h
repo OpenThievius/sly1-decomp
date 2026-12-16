@@ -3101,8 +3101,8 @@
 #define HandleTeleportVolumeContact                       func_0012FB68
 #define AddTeleportVolumeId                               func_0012FCB0
 #define AddTeleportVolumeClassId                          func_0012FCD0
-#define InitStreamReader                                  func_0012FCF0
-#define DestroyStreamReader                               func_0012FD30
+#define ConstructStreamReader                             func_0012FCF0
+#define DestructStreamReader                              func_0012FD30
 #define OpenSectorStreamRange                             func_0012FD78
 #define OpenSectorStream                                  func_0012FDA0
 #define CloseStreamReader                                 func_0012FDE8
@@ -3163,8 +3163,8 @@
 #define SetTextLayoutHorizontalAlign                      func_00137260
 #define SetTextLayoutVerticalAlign                        func_00137268
 #define ConstructBinocucomStaticsAtStartup                func_00137270
-#define InitBufferedStream                                func_00137290
-#define DestroyBufferedStream                             func_001372E0
+#define ConstructBufferedStream                           func_00137290
+#define DestructBufferedStream                            func_001372E0
 #define OpenBufferedSectorStream                          func_00137328
 #define OpenBufferedMemoryStream                          func_00137398
 #define OpenBufferedSectorStreamRange                     func_001373B0
@@ -3955,8 +3955,8 @@
 #define AddGifUvRegListEntry                              func_00161860
 #define AddGifXyzfRegListEntry                            func_001618C0
 #define AddGifImageTag                                    func_00161958
-#define InitVertexBatch                                   func_001619C0
-#define DestroyVertexBatch                                func_00161A88
+#define ConstructVertexBatch                              func_001619C0
+#define DestructVertexBatch                               func_00161A88
 #define SetVertexBatchTransform                           func_00161AB0
 #define SelectVertexBatchLights                           func_00161B10
 #define ResetVertexBatch                                  func_00161B80
@@ -5746,9 +5746,9 @@
 #define StopExplosiveHat                                  func_001D7018
 #define HandleExplosiveHatNotification                    func_001D7040
 #define InitHitRequest                                    func_001D7098
-#define InitOutputBuffer                                  func_001D7100
-#define InitStringOutputBuffer                            func_001D7120
-#define DestroyOutputBuffer                               func_001D7148
+#define ConstructOutputBuffer                             func_001D7100
+#define ConstructStringOutputBuffer                       func_001D7120
+#define DestructOutputBuffer                              func_001D7148
 #define AppendToOutputBuffer                              func_001D7190
 #define FlushOutputBuffer                                 func_001D72C8
 #define InitPathFollower                                  func_001D73A8

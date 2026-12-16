@@ -638,7 +638,6 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     entries[count] = entries[0];
     // Draw: each row's shape scaled by the depth
     VertexBatch batch;
-    InitVertexBatch(&batch);
     BeginDmaTag(&g_vifPacketWriter);
     SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
     Quadratic16 rows[3];
@@ -695,7 +694,6 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         FlushVertexBatch(&batch);
     }
     CloseDmaTag(&g_vifPacketWriter);
-    DestroyVertexBatch(&batch, 2);
 }
 
 // The three rings each keep their parameter block as a function-local static with a brace
