@@ -312,7 +312,7 @@ void ReleaseFrameNodes(RenderFrame* self)
     ListFrame it;
     BaseObject* node;
     // Released objects go back to their owner's unregistered list.
-    if (IsListEmpty(&self->releasedObjects) == 0) {
+    if (!IsListEmpty(&self->releasedObjects)) {
         BeginListWalk(&it, &self->releasedObjects);
         while ((node = NextInList<BaseObject>(&it)) != NULL) {
             RemoveFromList(&self->releasedObjects, node);
@@ -322,7 +322,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         g_activeListFrames = it.prev;
     }
     // Detached records and their render slots go back to the world's pools.
-    if (IsListEmpty(&self->detachedRecords) == 0) {
+    if (!IsListEmpty(&self->detachedRecords)) {
         BeginListWalk(&it, &self->detachedRecords);
         ParticleChunk* chunk;
         while ((chunk = NextInList<ParticleChunk>(&it)) != NULL) {
@@ -336,7 +336,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         g_activeListFrames = it.prev;
     }
     // Deferred range records go back to their pool.
-    if (IsListEmpty(&self->deferredReleases) == 0) {
+    if (!IsListEmpty(&self->deferredReleases)) {
         BeginListWalk(&it, &self->deferredReleases);
         RangeRecord* record;
         while ((record = NextInList<RangeRecord>(&it)) != NULL) {

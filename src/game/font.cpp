@@ -1306,7 +1306,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
     while ((c = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
         f32 charWidth = self->font->Width(c);
-        if (IsWideCharSpace(c) != 0) {
+        if (IsWideCharSpace(c)) {
             if (c == '\n') {
             newline:
                 // End the line: its width, the widest so far, and the next line's start
@@ -1353,9 +1353,9 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
                 if (ch == '\n') {
                     break;
                 }
-                if (IsWideCharSpace(ch) != 0 || ch == '-') {
+                if (IsWideCharSpace(ch) || ch == '-') {
                     width = charWidth;
-                    if (IsWideCharSpace(ch) != 0) {
+                    if (IsWideCharSpace(ch)) {
                         Font* spaceFont = self->font;
                         trail = (f32)spaceFont->advance * spaceFont->sx;
                     } else {
@@ -1468,7 +1468,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             self->fontChanged = 0;
         }
         if (pending != 0) {
-            if (IsWideCharSpace(ch) != 0) {
+            if (IsWideCharSpace(ch)) {
                 continue;
             }
         }

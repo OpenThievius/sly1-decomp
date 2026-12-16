@@ -346,7 +346,7 @@ s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other)
         }
     }
     for (s32 j = 0; j < self->ignoredKindCount; j++) {
-        if (IsObjectOfKind((BaseObject*)other, self->ignoredKinds[j]) != 0) {
+        if (IsObjectOfKind((BaseObject*)other, self->ignoredKinds[j])) {
             return 1;
         }
     }

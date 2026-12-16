@@ -101,7 +101,7 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
     if (BindModuleLoader() < 0) {
         return MODULE_LOADER_ERROR_BIND;
     }
-    if (IsModuleLoaderMismatched() != 0) {
+    if (IsModuleLoaderMismatched()) {
         return MODULE_LOADER_ERROR_VERSION;
     }
     // The name (cut to 0xFB characters) and the arguments (the first 0xFC bytes when larger),

@@ -846,7 +846,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
         Collider* root = (Collider*)self->root;
         Collider* part = (Collider*)root->parts.head;
         while (part != NULL) {
-            if (self == root || self == part || IsObjectDescendantOf(part, self) != 0) {
+            if (self == root || self == part || IsObjectDescendantOf(part, self)) {
                 part->descriptor()->savePreviousPosition(part);
             }
             part = (Collider*)part->partLink.next;
@@ -1068,8 +1068,8 @@ s32 IsContactBetweenParts(Collider* self, void* other)
     for (; contact != NULL; contact = contact->next) {
         // The contact's end on this collider's body, and the far end.
         s32 nearEnd = root != contact->end[0].body;
-        if (IsObjectDescendantOf(contact->end[nearEnd].part, self) != 0) {
-            if (IsObjectDescendantOf(contact->end[1 - nearEnd].part, (BaseObject*)other) != 0) {
+        if (IsObjectDescendantOf(contact->end[nearEnd].part, self)) {
+            if (IsObjectDescendantOf(contact->end[1 - nearEnd].part, (BaseObject*)other)) {
                 return 1;
             }
         }
@@ -1087,7 +1087,7 @@ void* FindContactingPart(Collider* self)
         BodyContact* contact = row->head;
         while (contact != NULL) {
             s32 nearEnd = root != contact->end[0].body;
-            if (IsObjectDescendantOf(contact->end[nearEnd].part, self) != 0) {
+            if (IsObjectDescendantOf(contact->end[nearEnd].part, self)) {
                 return contact->end[1 - nearEnd].part;
             }
             contact = contact->next;

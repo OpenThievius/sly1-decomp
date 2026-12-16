@@ -39,7 +39,7 @@ void StartPandaKingBoss(PandaKingBoss* self)
 // set, else whatever his script last set (seesTarget).
 s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0)
+    if (IsPadSelectFlagHeld(self->world))
         return 0;
     return self->seesTarget;
 }

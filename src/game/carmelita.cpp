@@ -264,7 +264,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         // When the launch interval is up and the pool has an item, launch at a target point of the
         // attack pattern.
         if (player != NULL && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
-            if (self->launchPool != NULL && HasObjectPoolChoice(self->launchPool) != 0) {
+            if (self->launchPool != NULL && HasObjectPoolChoice(self->launchPool)) {
                 void* target = ChooseAttackPatternTarget(self->followedObject->tuneObject);
                 if (target != NULL) {
                     self->lookTarget = (BaseObject*)target;
@@ -351,7 +351,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
     CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
     // A straight shot: straight at the target, its speed changing from start to end so that it
     // arrives after the flight time.
-    if (IsObjectOfKind((BaseObject*)item, CLASS_STRAIGHT_SHOT) != 0) {
+    if (IsObjectOfKind((BaseObject*)item, CLASS_STRAIGHT_SHOT)) {
         Vec4 dir;
         const Vec4* fallback = &g_unitXVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
@@ -381,7 +381,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
     // A homing shot: thrown straight up, then curving onto its target to arrive after the
     // flight time, falling at the drop speed.
-    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_SHOT) != 0) {
+    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_SHOT)) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;
@@ -452,7 +452,7 @@ void StartRandomStreamVoice(Carmelita* self)
     if (self->voiceEnabled == 0) {
         return;
     }
-    if (HasStreamVoice() != 0) {
+    if (HasStreamVoice()) {
         return;
     }
     roll = RandomIntInRange(0, 100);
@@ -475,7 +475,7 @@ void StartRandomStreamVoice(Carmelita* self)
 void PlayPendingFollowerSound(Carmelita* self)
 {
     if (self->voicePending != 0) {
-        if (CheckStreamVoicePending() == 0) {
+        if (!CheckStreamVoicePending()) {
             self->voicePending = 0;
             PlaceStreamVoiceAtObject(self, NULL, self->soundFarRange, self->soundNearRange);
         }
@@ -713,7 +713,7 @@ void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, vo
     case OBJECT_NOTIFY_DETACHED:
         if (g_currentCarmelita != NULL)
         {
-            if (IsInList(&g_currentCarmelita->followables, self) != 0)
+            if (IsInList(&g_currentCarmelita->followables, self))
             {
                 RemoveFromList(&g_currentCarmelita->followables, self);
             }

@@ -365,11 +365,11 @@ void UpdateParticleSystem(ParticleSystem* self, f32 dt)
 void AddParticleSystemListener(ParticleSystem* self, BaseObject* src)
 {
     AddObjectListener(self, src);
-    if (IsObjectOfKind(src, CLASS_EFFECT_SPAWNER) != 0) {
+    if (IsObjectOfKind(src, CLASS_EFFECT_SPAWNER)) {
         EffectSpawner* from = (EffectSpawner*)src;
         self->spawner = from;
         self->fadeDistanceFar = from->fadeDistanceFar;
-        if (IsListEmpty(&from->feeders) == 0) {
+        if (!IsListEmpty(&from->feeders)) {
             self->areaCullMode = 0;
             self->fadeCullMode = 0;
         }
@@ -597,7 +597,7 @@ void WriteParticlePacket(DeferredRequest* request)
     ParticleSystem* owner = request->particles;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
-    if (owner->spawner != NULL && IsListEmpty(&owner->spawner->feeders) == 0) {
+    if (owner->spawner != NULL && !IsListEmpty(&owner->spawner->feeders)) {
         count = 0;
         ListWalk walk(&owner->spawner->feeders);
         frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&owner->spawner->feeders) * sizeof(ViewedFrame));

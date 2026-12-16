@@ -411,7 +411,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
 // curve's point, through the aim grid.
 void UpdatePlayerAimTarget(Player* self)
 {
-    if (self->aimTarget != NULL && IsObjectAttached(self->aimTarget) == 0) {
+    if (self->aimTarget != NULL && !IsObjectAttached(self->aimTarget)) {
         s32 caneMode = self->caneMode;
         self->aimTarget = NULL;
         self->swingHook = NULL;

@@ -43,7 +43,7 @@ void DropPlayerExplosiveHat(Player* self)
         u32 i = 0;
         while (i < 4) {
             target = self->wornHats[i];
-            if (target != NULL && IsObjectAttached(target) != 0) {
+            if (target != NULL && IsObjectAttached(target)) {
                 break;
             }
             i++;

@@ -174,7 +174,7 @@ void StepDiscSectorCheck(void)
     switch (g_discSectorCheckState) {
     // Waiting for a disc change; a drive no longer ready shows the disc-removed page
     case DISC_CHECK_STATE_WAIT_CHANGE:
-        if (CheckDiscChanged(2, changed) != 0) {
+        if (CheckDiscChanged(2, changed)) {
             if (changed[0] != 0) {
                 if (RefreshDiscStatus() == 0) {
                     SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_DISC_REMOVED);
@@ -195,7 +195,7 @@ void StepDiscSectorCheck(void)
         break;
     // The sector is read: compare its CRC-32 (table-driven, reflected) with the expected one
     case DISC_CHECK_STATE_VERIFY_SECTOR:
-        if (TestDiscReadDone(0) != 0) {
+        if (TestDiscReadDone(0)) {
             u8* byte = g_discCheckSectorBuffer;
             const u32* table = g_crc32Table;
             u32 crc = 0xFFFFFFFF;

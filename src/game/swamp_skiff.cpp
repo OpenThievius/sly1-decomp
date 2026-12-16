@@ -268,7 +268,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     {
         ObjectList* list = &self->children;
         ReadSlotObjects(self->world, self, rd);
-        if (IsListEmpty(list) == 0)
+        if (!IsListEmpty(list))
         {
             // Walk the children under a list frame (list_iter.h)
             frame.list = list;
@@ -452,7 +452,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
 {
     if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
-        if (IsObjectOfKind(self, CLASS_LIQUID_VOLUME) == 0) return 0;
+        if (!IsObjectOfKind(self, CLASS_LIQUID_VOLUME)) return 0;
     }
     return self->root != root;
 }
@@ -497,7 +497,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != NULL) {
             normal = span.q[2];
-            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) != 0 && ((PlacedObject*)hit)->model.links != NULL) {
+            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && ((PlacedObject*)hit)->model.links != NULL) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
@@ -655,7 +655,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     }
     // Aim the flamethrower at the next unlit torch ahead while the carrier is attached, else at
     // its rest target
-    if (IsObjectAttached(self->carrier) != 0) {
+    if (IsObjectAttached(self->carrier)) {
         if (self->targetTorch == NULL) {
             self->targetTorch = FindUnlitTorchAhead(self);
             if (self->targetTorch != NULL) {
@@ -708,7 +708,7 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     // The first piranha not in play
     s32 i = 0;
     for (; i < self->piranhaCount; i++) {
-        if (IsObjectAttached(self->piranhas[i]) == 0) break;
+        if (!IsObjectAttached(self->piranhas[i])) break;
     }
     if (i >= self->piranhaCount) {
         self->nextPiranhaSpawnTime = F32_MAX;
@@ -1064,9 +1064,9 @@ void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
 
-    if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) != 0 && skiff->runOverZone != NULL
-        && IsObjectAttached(skiff->runOverZone) != 0
-        && TestPointAgainstObjectShape(skiff->runOverZone, &self->worldPos) != 0) {
+    if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) && skiff->runOverZone != NULL
+        && IsObjectAttached(skiff->runOverZone)
+        && TestPointAgainstObjectShape(skiff->runOverZone, &self->worldPos)) {
         ObjectEvent ev;
         ev.source = self;
         ev.attackMask = ATTACK_KIND_CANE;
@@ -1094,7 +1094,7 @@ u32 CanPiranhaAttackTarget(void) { return 0; }
 s32 CanPiranhaSeeTarget(Piranha* self)
 {
     SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (skiff == NULL || IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) == 0) {
+    if (skiff == NULL || !IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF)) {
         return 0;
     }
     u128 offset = Vu0::Sub(Vu0::Q(skiff->worldPos), Vu0::Q(self->worldPos));

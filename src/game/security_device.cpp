@@ -124,7 +124,7 @@ s32 IsObjectInAcceptLists(SecurityDevice* self, BaseObject* object)
     if (self->acceptsAll != 0) {
         return 1;
     }
-    if (IsObjectExcluded(self, object) != 0) {
+    if (IsObjectExcluded(self, object)) {
         return 0;
     }
     for (s32 i = 0; i < self->acceptedObjectIds.count; i++) {
@@ -133,7 +133,7 @@ s32 IsObjectInAcceptLists(SecurityDevice* self, BaseObject* object)
         }
     }
     for (s32 i = 0; i < self->acceptedClassIds.count; i++) {
-        if (IsObjectOfKind(object, self->acceptedClassIds.items[i]) != 0) {
+        if (IsObjectOfKind(object, self->acceptedClassIds.items[i])) {
             return 1;
         }
     }
@@ -149,7 +149,7 @@ s32 IsObjectExcluded(SecurityDevice* self, BaseObject* object)
         }
     }
     for (s32 i = 0; i < self->excludedClassIds.count; i++) {
-        if (IsObjectOfKind(object, self->excludedClassIds.items[i]) != 0) {
+        if (IsObjectOfKind(object, self->excludedClassIds.items[i])) {
             return 1;
         }
     }
@@ -260,7 +260,7 @@ void PostLoadLaser(Laser* self)
     BeginListWalk(&frame, &self->children);
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&frame)) != NULL) {
-        if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT) != 0) {
+        if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT)) {
             if ((u32)self->beamCount < sizeof(self->beams) / sizeof(self->beams[0])) {
                 PathCurve* curve = ((PathCurveObject*)child)->curve;
                 if (curve->kind == 0) {
@@ -283,7 +283,7 @@ void PostLoadLaser(Laser* self)
                     }
                 }
             }
-        } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER) != 0) {
+        } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER)) {
             if ((u32)self->beams[0].cutEffectCount < 4) {
                 LaserCutEffect* entry = &self->beams[0].cutEffects[self->beams[0].cutEffectCount++];
                 entry->spawner = child;
@@ -540,7 +540,7 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
 // hidden (PLACED_FLAG_HIDDEN, read in the flags' high word).
 s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || collider->root == self->root || IsObjectExcluded(self, collider)) {
         return 0;
     }
     if (collider == g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
@@ -623,7 +623,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                     if (*state < SECURITY_DEVICE_STATE_OFF) {
                         holdSpawners = *state >= SECURITY_DEVICE_STATE_ALARM_BEGIN;
                     }
-                    if (IsObjectInAcceptLists(self, hit) != 0) {
+                    if (IsObjectInAcceptLists(self, hit)) {
                         switch (*state) {
                         case SECURITY_DEVICE_STATE_ARMED:
                             *state = SECURITY_DEVICE_STATE_TRIPPED;
@@ -1014,7 +1014,7 @@ s32 TestSearchlightIgnoresContact() { return 1; }
 // or one it ignores; and only while it is not hidden (PLACED_FLAG_HIDDEN).
 s32 CanColliderBlockSearchlight(SecurityDevice* self, Collider* collider)
 {
-    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || (void*)collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
+    if ((collider->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0 || (void*)collider->root == GetActiveSwitchedCollider() || collider->root == self->root || IsObjectExcluded(self, collider)) {
         return 0;
     }
     s64 highFlags = collider->flagsHi;
@@ -1037,7 +1037,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
         return;
     }
     Player* player = g_player;
-    if (IsPointInsideCollider(self, &player->worldPos) == 0) {
+    if (!IsPointInsideCollider(self, &player->worldPos)) {
         return;
     }
     if (player == g_player && player->state == PLAYER_STATE_CONTEXT) {
@@ -1312,7 +1312,7 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
                     ContactEnd* other = &contact->end[lastSide - side];
                     ContactEnd* own = &contact->end[side];
                     Collider* toucher = other->body;
-                    if (own->part == self && IsObjectInAcceptLists(self, toucher) != 0) {
+                    if (own->part == self && IsObjectInAcceptLists(self, toucher)) {
                         if (self->tripped == 0) {
                             *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
                         }

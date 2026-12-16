@@ -126,7 +126,7 @@ void StartChainLink(ChainLink* self)
     ChainStep* step;
 
     StartPlacedObject(self);
-    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK) != 0) {
+    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK)) {
         return;
     }
     // Count the links down the chain, each the first link among its object's children.
@@ -135,7 +135,7 @@ void StartChainLink(ChainLink* self)
         do {
             self->stepCount++;
             next = (BaseObject*)link->children.head;
-            while (next != NULL && IsObjectOfKind(next, CLASS_CHAIN_LINK) == 0) {
+            while (next != NULL && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
                 next = next->next;
             }
             link = (PlacedObject*)next;
@@ -158,7 +158,7 @@ void StartChainLink(ChainLink* self)
             step->pos = link->worldPos;
             Vu0::StoreX(step->length, Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos))));
             next = (BaseObject*)link->children.head;
-            while (next != NULL && IsObjectOfKind(next, CLASS_CHAIN_LINK) == 0) {
+            while (next != NULL && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
                 next = next->next;
             }
             link = (PlacedObject*)next;
@@ -428,7 +428,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     s32 selfEnd;
 
     UpdateTurningCollider(self, dt);
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         ResetHoverBlasterOrientation(self);
     }
     // The contacts held this frame knock it back.
@@ -526,7 +526,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     s32 currentKey;
     s32 targetKey;
     f32 stickHeading;
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         return;
     }
     GetStateWalkerCurrentKey(self->walker, &currentKey);
@@ -549,7 +549,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     }
     HandleStepSequenceSkipButtons(self, pad);
     // Turn with the second stick; move when it points about the way it faces.
-    if (IsTopCameraController(&g_camera->baseController) == 0 && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
+    if (!IsTopCameraController(&g_camera->baseController) && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
         if (__builtin_fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_AIMED);
@@ -670,7 +670,7 @@ void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
 s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind)
 {
     if (kind == HIT_KIND_PIT || self->state == HOVER_BLASTER_STATE_HIT || self->state == HOVER_BLASTER_STATE_PARKED
-        || self->state == HOVER_BLASTER_STATE_THROWN || self->tinted != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
+        || self->state == HOVER_BLASTER_STATE_THROWN || self->tinted != 0 || IsPadSelectFlagHeld(self->world)) return 1;
     return 0;
 }
 

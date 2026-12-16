@@ -214,7 +214,7 @@ void RecordExplosiveAimSpotHits(Explosive* self)
         if (owner == NULL) {
             continue;
         }
-        if (IsObjectAttached(owner) == 0) {
+        if (!IsObjectAttached(owner)) {
             continue;
         }
         GetObjectWorldPosition(spot, &spotPos);
@@ -276,7 +276,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
         return;
     case EXPLOSIVE_CONTACT_PLAYER: {
         Collider* active = (Collider*)GetActiveSwitchedCollider();
-        if (active == NULL || IsObjectDescendantOf(hitter, active) == 0) {
+        if (active == NULL || !IsObjectDescendantOf(hitter, active)) {
             return;
         }
         break;
@@ -383,7 +383,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 {
     Vec4 away;
     Vec4 push;
-    if (IsObjectOfKind(self, CLASS_STRAIGHT_SHOT) != 0) {
+    if (IsObjectOfKind(self, CLASS_STRAIGHT_SHOT)) {
         away = ((SteeredShot*)self)->goalVelocity;
     } else {
         Vu0::Q(away) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
@@ -394,7 +394,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_explosiveKnockbackLift));
     ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &push, &push, NULL);
     other->descriptor()->setVelocity(other, &push);
-    if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
+    if (IsObjectOfKind(other, CLASS_PLAYER)) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
 }

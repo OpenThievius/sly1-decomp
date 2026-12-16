@@ -296,7 +296,7 @@ s32 PollIopCommands(void)
     IopNotifyFn discCallback;
     // Replies in: the callback of a single command's reply, or of each command of the buffer the
     // IOP was given (the one not being filled).
-    if (g_iopReplyBuffer != NULL && IsIopReplyReady() != 0) {
+    if (g_iopReplyBuffer != NULL && IsIopReplyReady()) {
         if (g_iopReplyCallbackPending != 0) {
             if (g_iopReplyCallback.fn != NULL)
                 g_iopReplyCallback.fn(g_iopCommandReply.result, g_iopReplyCallbackArg[0]);
@@ -359,7 +359,7 @@ s32 IsIopReplyReady(void)
     if (g_iopReplyBuffer == NULL) {
         return 1;
     }
-    if (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
+    if (IsRemoteCallPending(&g_iopCommandRpc)) {
         return 0;
     }
     reply = (u32*)g_iopReplyBuffer;
@@ -705,7 +705,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     // Nothing in flight and nothing to carry: send it alone at once.
     if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == NULL && len == 0 && callback == NULL) {
         ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
-        while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
+        while (IsRemoteCallPending(&g_iopCommandRpc)) {
             PRINT_IOP_DEBUG(g_rpcCollisionMessage);
             PollIopCommands();
             SyncDataCache(0);

@@ -333,7 +333,7 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     compassFont->useTestWord = 1;
     compassFont->testWord = BINOCUCOM_TEST_COMPASS_WINDOW;
     self->font = self->font->Clone(0.75f, heightScale);
-    if (IsFontLoaded(FONT_ID_COUNTER) != 0) {
+    if (IsFontLoaded(FONT_ID_COUNTER)) {
         self->frame = &g_binocucomTextFrameStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
@@ -1588,10 +1588,10 @@ typedef s32 (*MarkerPointsReader)(void* target, s32 maxPoints, void* points);
 // first.
 s32 CompareMarkerCandidates(MarkerCandidate* a, MarkerCandidate* b)
 {
-    if (IsObjectAttached(a->target) == 0) {
+    if (!IsObjectAttached(a->target)) {
         return 1;
     }
-    if (IsObjectAttached(b->target) == 0) {
+    if (!IsObjectAttached(b->target)) {
         return -1;
     }
     if (a->distance < b->distance) {

@@ -394,7 +394,7 @@ void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
     count = 1;
     // Keep a point only when the last kept point cannot see past it to the next one.
     while (next < end) {
-        if (IsPointPathShortcutBlocked(tree, *lastKept, *next) != 0) {
+        if (IsPointPathShortcutBlocked(tree, *lastKept, *next)) {
             keptPoint = *candidate;
             lastKept = candidate;
             candidate = next;
@@ -685,7 +685,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Vu0::Q(scaleVector) = k.q;
         CopyMatrix(&scaled, &rows);
         Vu0::Q(end) = Vu0::Add(from, Vu0::Rotate(scaled, Vu0::Q(*step)));
-        if (TestOwnerGraphSpan(self, pos, &end, 1, &span) != 0 && best < span.time[1]) {
+        if (TestOwnerGraphSpan(self, pos, &end, 1, &span) && best < span.time[1]) {
             best = span.time[1];
             Vu0::Q(reached) = Vu0::Q(span.q[1]);
             if (1.0f <= best) break;

@@ -1015,7 +1015,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         self->cursor = 0;
         break;
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
-        if (HasStreamVoice() == 0) {
+        if (!HasStreamVoice()) {
             StartStreamVoice(&g_pauseStreamKey);
             self->sound = HasStreamVoice();
         }
@@ -1128,7 +1128,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 #ifdef VERSION_EU
     // PAL starts the autosave notice's voice line here, from loaded key record 6.
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
-        if (HasStreamVoice() != 0) {
+        if (HasStreamVoice()) {
             return;
         }
         StartStreamVoice(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD));
@@ -1295,7 +1295,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     }
     // Keep the page's voice line streaming.
     if (self->sound != 0) {
-        if (CheckStreamVoicePending() != 0) {
+        if (CheckStreamVoicePending()) {
             PollIopCommands();
         }
         self->sound = HasStreamVoice();
@@ -1501,7 +1501,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     // Formatting, creating the save file, saving and erasing wait for the background job, then
     // show the next step or the error.
     case PAUSE_MENU_PAGE_FORMATTING:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
                 StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
@@ -1511,7 +1511,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         }
         break;
     case PAUSE_MENU_PAGE_CREATING_SAVE_FILE:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
@@ -1520,7 +1520,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         }
         break;
     case PAUSE_MENU_PAGE_SAVING:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
                 // Save and Quit: leave once saved.
@@ -1534,7 +1534,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         }
         break;
     case PAUSE_MENU_PAGE_ERASING:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             g_memoryCard.pickedSlot = NULL;
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
@@ -2073,7 +2073,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             s32 raceKey;
             StateWalker* race = FindRaceStateWalker();
             void* vehicle = GetActiveSwitchedCollider();
-            if (race != NULL && vehicle != NULL && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER) != 0) {
+            if (race != NULL && vehicle != NULL && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER)) {
                 GetStateWalkerCurrentKey(race, &raceKey);
                 // Only while racing or after the rival has finished.
                 if (raceKey < RACE_KEY_LOST) {

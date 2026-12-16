@@ -272,7 +272,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 dt)
         effect->vt->update(effect, dt);
         ReleaseEffect(effect);
     }
-    if ((self->flags & PLACED_FLAG_FROZEN) != 0 || IsListEmpty(&self->effects) != 0) {
+    if ((self->flags & PLACED_FLAG_FROZEN) != 0 || IsListEmpty(&self->effects)) {
         self->desc->removeFromParent(self);
     } else {
         CollideEffects(self);
@@ -336,7 +336,7 @@ void CollideEffects(EffectOwner* self)
         }
         EndListWalk(&partWalk);
     }
-    if (IsListEmpty(&self->effects) != 0) {
+    if (IsListEmpty(&self->effects)) {
         self->desc->removeFromParent(self);
     }
 }
@@ -617,7 +617,7 @@ void MoveEffect(Effect* self, f32 dt)
         Mat4A step;
     } frame;
 
-    if (IsSpinNegligible(&self->spin) == 0) {
+    if (!IsSpinNegligible(&self->spin)) {
         f32 rate;
         Mat3 turned;
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
@@ -630,7 +630,7 @@ void MoveEffect(Effect* self, f32 dt)
         }
     }
     self->prevPos = self->pos;
-    if (IsVelocityNegligible(&self->velocity) == 0 || IsAccelerationNegligible(&self->acceleration) == 0) {
+    if (!IsVelocityNegligible(&self->velocity) || !IsAccelerationNegligible(&self->acceleration)) {
         BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, &frame.step);
         u128 velocity = Vu0::Transform(frame.step, Vu0::Q(self->velocity), 1.0f);
         Vu0::Q(self->velocity) = velocity;
@@ -659,7 +659,7 @@ void UpdateEffect(Effect* self, f32 dt)
         return;
     }
     s32 inside = 0;
-    if (IsObjectAttached(target) != 0) {
+    if (IsObjectAttached(target)) {
         if (FindPlaneTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
             inside = 1;
         }
@@ -901,7 +901,7 @@ void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 void UpdateDroppingEffect(Effect* self, f32 dt)
 {
     Vec4 half;
-    while (self->target != NULL && IsObjectAttached(self->target) == 0) {
+    while (self->target != NULL && !IsObjectAttached(self->target)) {
         self->target = (Collider*)self->target->parent;
     }
     if (g_gameClock.time - self->start > 0.15f) {
@@ -1858,11 +1858,11 @@ s32 HandleEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* nor
 {
     u32 i;
     for (i = 0; i < 4; i++) {
-        if (IsObjectOfKind(other->root, g_effectImpactIgnoredKinds[i]) != 0) {
+        if (IsObjectOfKind(other->root, g_effectImpactIgnoredKinds[i])) {
             return 0;
         }
     }
-    if (IsObjectOfKind(other, CLASS_LIQUID_VOLUME) == 0) {
+    if (!IsObjectOfKind(other, CLASS_LIQUID_VOLUME)) {
         AttachHitMarkEffect(self, self->host, other, point, normal, NULL);
     }
     RemoveEffect(self);
@@ -1876,7 +1876,7 @@ void UpdateEffectUntilDetached(Effect* self, f32 dt)
     UpdateEffect(self, dt);
     BaseObject* host = self->host;
     if (host != NULL) {
-        if (IsObjectAttached(host) == 0) {
+        if (!IsObjectAttached(host)) {
             RemoveEffect(self);
         }
     }
@@ -1991,10 +1991,10 @@ s32 HandleTumblingEffectImpact(Effect* self, PlacedObject* other, Vec4* point, V
 {
     Effect* mark;
 
-    if (IsObjectOfKind(other->root, CLASS_BEE) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_BEE)) {
         return 0;
     }
-    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER)) {
         return 0;
     }
     AttachHitMarkEffect(self, self->object, other, point, normal, &mark);
@@ -2147,7 +2147,7 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 // 0), otherwise bounces off like any effect (HandleEffectContact).
 s32 HandleSpinningEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER)) {
         return 0;
     }
     return HandleEffectContact(self, other, point, normal);

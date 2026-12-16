@@ -226,7 +226,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
     if ((void*)node->root == (void*)self) {
         return 0;
     }
-    if (IsObjectInPool(self->pool, node) != 0) {
+    if (IsObjectInPool(self->pool, node)) {
         return 0;
     }
     nodeRoot = node->body();
@@ -242,7 +242,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
 void AimTurret(Turret* self)
 {
-    if (HasObjectPoolChoice(self->pool) != 0) {
+    if (HasObjectPoolChoice(self->pool)) {
         ObjectPool* pool = self->pool;
         ObjectPoolLaunch* launch = &pool->launch;
         ObjectPoolTarget* target = &pool->target;
@@ -273,9 +273,9 @@ void AimTurret(Turret* self)
             target->frameObject = found;
             TransformPointBetweenFrames(NULL, found, &hit.q[0], &pool->target.point);
             aimPoint = hit.q[0];
-            if (IsObjectOfKind(found->root, CLASS_MURRAY) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
+            if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
-            } else if (IsObjectOfKind(found->root, CLASS_AGENT) != 0) {
+            } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
                 // Climb from the hit part toward the root until one of the linked objects
@@ -326,7 +326,7 @@ void FireTurret(Turret* self)
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
     if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey) {
-        if (HasObjectPoolChoice(self->pool) != 0) {
+        if (HasObjectPoolChoice(self->pool)) {
             SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
         }
     }
@@ -366,7 +366,7 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
         return 1;
     }
     if (self->pool != NULL) {
-        if (IsObjectInPool(self->pool, (BaseObject*)other) != 0) {
+        if (IsObjectInPool(self->pool, (BaseObject*)other)) {
             return 1;
         }
     }

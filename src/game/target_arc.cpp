@@ -300,11 +300,11 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
         BaseObject* node = items[i];
-        if (IsObjectAttached(node) != 0) {
+        if (IsObjectAttached(node)) {
             TargetHit* candidate = candidates + candidateCount;
             candidateCount++;
             candidate->obj = node;
-            if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT) != 0) {
+            if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
                 TransformPointBetweenFrames(NULL, (PlacedObject*)node->parent, &self->worldPos, &playerInFrame);
                 PathCurve* curve = ((PathCurveObject*)node)->curve;
                 if (curve->vt->findNearestPoint != NULL) {
@@ -333,7 +333,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
         goto done;
     for (s32 i = 0; i < self->targetMemoCount; i++) {
         TargetMemo* memo = &self->targetMemo[i];
-        if (memo->key == NULL || IsObjectAttached(memo->key) != 0) {
+        if (memo->key == NULL || IsObjectAttached(memo->key)) {
             score = ScoreTargetCandidate(self, (TargetHit*)memo, nearbyCount, nearby, &hit, &arcTime);
             if (score < best) {
                 best = score;

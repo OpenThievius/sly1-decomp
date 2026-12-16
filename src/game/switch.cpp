@@ -230,12 +230,12 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
         return 0;
     }
     for (i = 0; i < self->eventKindCount; i++) {
-        if (IsObjectOfKind((MaskedCollider*)ev->source, self->eventKinds[i]) != 0) {
+        if (IsObjectOfKind((MaskedCollider*)ev->source, self->eventKinds[i])) {
             break;
         }
     }
     if (i >= self->eventKindCount) {
-        if (IsObjectAccepted(self, (PathFollower*)ev->source) == 0) {
+        if (!IsObjectAccepted(self, (PathFollower*)ev->source)) {
             return 0;
         }
     }
@@ -299,7 +299,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             if (node == NULL) {
                 continue;
             }
-            if (IsWorldBodyLimitReached(self->world, node, MatchesObjectId(node, self->matchKey)) != 0) {
+            if (IsWorldBodyLimitReached(self->world, node, MatchesObjectId(node, self->matchKey))) {
                 continue;
             }
             // Fling it: a random push within the spread, scaled from its position, and a random spin.
@@ -546,7 +546,7 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
         }
     }
     for (s32 i = 0; i < self->acceptedKindCount; i++) {
-        if (IsObjectOfKind(object, self->acceptedKinds[i]) != 0) {
+        if (IsObjectOfKind(object, self->acceptedKinds[i])) {
             return 1;
         }
     }
@@ -592,7 +592,7 @@ s32 TestDebrisIgnoresContact(Debris* self, Collider* src)
     if (self->acceptAll != 0) return 1;
     MaskedCollider* holder = self->holder;
     if (holder == NULL || holder->allowsDebrisContacts == 0) {
-        if (IsObjectOfKind(src, CLASS_DEBRIS) != 0) return 0;
+        if (IsObjectOfKind(src, CLASS_DEBRIS)) return 0;
     }
     return 1;
 }
@@ -641,7 +641,7 @@ void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
     if (self->hold != 0) return;
     other = ((BodyContact*)table)->end[1 - index].body;
     if (self->busy != 0) return;
-    if (IsObjectAccepted(self, other) == 0) return;
+    if (!IsObjectAccepted(self, other)) return;
     if (self->linearAnchorPreset != -1) SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
     if (self->angularAnchorPreset != -1) SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
     self->busy = 1;
@@ -658,8 +658,8 @@ void LatchAcceptedSwitchedCollider(LandMine* self, u8* table, s32 index)
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
     other = ((BodyContact*)table)->end[1 - index].body;
-    if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER) != 0) {
-        if (IsObjectAccepted(self, other) != 0) {
+    if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER)) {
+        if (IsObjectAccepted(self, other)) {
             self->latchedCollider = (SwitchedCollider*)other;
         }
     }
@@ -984,8 +984,8 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     BaseObject* node;
     while ((node = NextInList<BaseObject>(&it)) != NULL) {
         if (node->desc->flags & CLASS_FLAG_ANIMATION) {
-            if (IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node) == 0) {
-                if (IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node) == 0) {
+            if (!IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node)) {
+                if (!IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node)) {
                     AppendToQueuedObjects(&self->pairs[ZONE_SIDE_ACTIVATE], node);
                 }
             }
@@ -1414,7 +1414,7 @@ s32 PassesSwitchFilters(Switch* self, BaseObject* object)
     if (self->countKindsIn > 0) {
         s32 i;
         for (i = 0; i < self->countKindsIn; i++) {
-            if (IsObjectOfKind(object, self->kindsIn[i]) != 0) {
+            if (IsObjectOfKind(object, self->kindsIn[i])) {
                 break;
             }
         }
@@ -1424,7 +1424,7 @@ s32 PassesSwitchFilters(Switch* self, BaseObject* object)
     } else if (self->countKindsOut > 0) {
         s32 i;
         for (i = 0; i < self->countKindsOut; i++) {
-            if (IsObjectOfKind(object, self->kindsOut[i]) != 0) {
+            if (IsObjectOfKind(object, self->kindsOut[i])) {
                 break;
             }
         }
@@ -1802,7 +1802,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
             if (self->reportInside == 0) {
                 break;
             }
-            if (IsObjectAttached((BaseObject*)candidate) != 0) {
+            if (IsObjectAttached((BaseObject*)candidate)) {
                 found[foundCount++] = candidate;
             }
         }

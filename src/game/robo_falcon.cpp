@@ -91,7 +91,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
     if (self->curveTable != NULL) {
         // The active switched collider, or for a turret the object it stands for.
         target = (SwitchedCollider*)GetActiveSwitchedCollider();
-        if (IsObjectOfKind(target, CLASS_TURRET) != 0) {
+        if (IsObjectOfKind(target, CLASS_TURRET)) {
             target = ((Turret*)target)->target;
         }
         // Advance the travel time, kept between 0 and the duration.

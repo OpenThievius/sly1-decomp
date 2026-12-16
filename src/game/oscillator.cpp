@@ -1009,7 +1009,7 @@ void StartLevelExitFinish(LevelExit* self)
         // Otherwise play the exit's animations, first removing the camera's own target-controller
         // entries unless the active switched collider is a turret; without an animation that starts
         // the fade with an event, it starts after the delay, or after the first animation.
-        if (player == NULL || IsObjectOfKind(player, CLASS_TURRET) == 0) {
+        if (player == NULL || !IsObjectOfKind(player, CLASS_TURRET)) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, NULL, NULL);
         }
         SetLevelExitState(self, LEVEL_EXIT_STATE_LEAVING);
@@ -1017,7 +1017,7 @@ void StartLevelExitFinish(LevelExit* self)
             Animation* animation = (Animation*)self->items[i];
             CreateAnimationPlayerWithoutPresetTargets(animation, NULL, 0.0f, 1.0f, 0, NULL);
             s32 next = 0;
-            if (fadeByEvent != 0 || HasAnimationScreenFade(animation) != 0) {
+            if (fadeByEvent != 0 || HasAnimationScreenFade(animation)) {
                 next = 1;
             }
             fadeByEvent = next;

@@ -133,7 +133,7 @@ void UpdateMurrayGoal(Murray* self, s32 flag)
             Agent** slot;
             for (i = 0, slot = self->objects; i < self->objectCount; slot++, i++) {
                 Agent* object = *slot;
-                if (IsObjectAttached(object) != 0) {
+                if (IsObjectAttached(object)) {
                     SetAgentGoalPoint(self, &object->worldPos);
                     break;
                 }
@@ -248,7 +248,7 @@ s32 IsMurrayImmuneToHit(Murray* self, s32 kind)
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
         return 1;
     }
-    if (IsPadSelectFlagHeld(self->world) == 0) {
+    if (!IsPadSelectFlagHeld(self->world)) {
         return IsAgentImmuneToHit(self, kind);
     }
     return 1;
@@ -278,7 +278,7 @@ s32 ApplyHitToMurray(Murray* self, HitRequest* request)
 s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* ev)
 {
     HitNotice args;
-    if (HasLuckyCharm() != 0 && self->hitByTurretShot == 0) {
+    if (HasLuckyCharm() && self->hitByTurretShot == 0) {
         self->hitsLeft = 1;
     } else {
         self->hitsLeft = 0;
@@ -302,16 +302,16 @@ s32 HasAttachedSeekingTarget(Murray* self)
     if (self->stateTarget != NULL) {
         for (i = 0; i < self->objectCount; i++) {
             Agent* object = self->objects[i];
-            if (IsObjectOfKind(object, CLASS_AGENT) != 0) {
+            if (IsObjectOfKind(object, CLASS_AGENT)) {
                 s32 objectState = object->state;
                 if (objectState == AGENT_STATE_DEFEATED) {
                     continue;
                 }
-                if (IsObjectOfKind(object, CLASS_FLASHLIGHT_AGENT) == 0 && objectState == AGENT_STATE_TAUNT) {
+                if (!IsObjectOfKind(object, CLASS_FLASHLIGHT_AGENT) && objectState == AGENT_STATE_TAUNT) {
                     continue;
                 }
             }
-            if (IsObjectAttached(object) != 0) {
+            if (IsObjectAttached(object)) {
                 break;
             }
         }
@@ -333,8 +333,8 @@ s32 CanMurrayAttackTarget(void)
 // defeated agent; gives 1 when added.
 s32 AddMurrayObject(Murray* self, Agent* item)
 {
-    if (item != NULL && IsObjectAttached(item) != 0) {
-        if (IsObjectOfKind(item, CLASS_AGENT) == 0 || item->state != AGENT_STATE_DEFEATED) {
+    if (item != NULL && IsObjectAttached(item)) {
+        if (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED) {
             s32 count = self->objectCount;
             if ((u32)count < 4) {
                 self->objects[count] = item;

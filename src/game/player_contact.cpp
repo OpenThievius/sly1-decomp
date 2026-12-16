@@ -196,7 +196,7 @@ void UpdatePlayerWaterContact(Player* self)
         // A member group stands for its members, a lone member for itself
         MemberObject* members[8];
         s32 count;
-        if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS) != 0) {
+        if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS)) {
             CopyMemory(members, ((MemberGroup*)struck)->members, sizeof(members));
             count = ((MemberGroup*)struck)->count;
         } else {

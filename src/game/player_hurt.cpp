@@ -255,7 +255,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     // RecoverPlayerFromHit has cleared it, they cost nothing
     self->lastHit = *msg;
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
-        IsPadSelectFlagHeld(self->world) == 0) {
+        !IsPadSelectFlagHeld(self->world)) {
         switch (self->lastHit.kind) {
         case HIT_KIND_WATER:
             if ((GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY) == 0) {
@@ -272,7 +272,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             break;
         }
         if (self->hitCounted != 0) {
-            if (HasLuckyCharm() != 0) {
+            if (HasLuckyCharm()) {
                 self->pulseActive = 1;
                 self->pulseStartTime = g_gameClock.time;
             }
@@ -338,7 +338,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     // Water, sinking and pits: survived when the hit does not count or a Lucky Charm takes it,
     // else a death
     case HIT_KIND_WATER:
-        if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
+        if (self->hitCounted == 0 || HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_WATER_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
@@ -347,7 +347,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         break;
     case HIT_KIND_SINK:
         self->descriptor()->setVelocity(self, &g_sinkVelocity);
-        if (HasLuckyCharm() != 0) {
+        if (HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
@@ -355,7 +355,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_PIT:
-        if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
+        if (self->hitCounted == 0 || HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_PIT_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
@@ -504,7 +504,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
     // or while the pad select is held
     state = self->state;
     if (state == PLAYER_STATE_HURT || state == PLAYER_STATE_SCRIPTED || self->pulseActive != 0 ||
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld(self->world) != 0) {
+        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;

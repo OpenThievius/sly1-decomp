@@ -2873,7 +2873,7 @@ void DrawSavingIconElement(SavingIconElement* self)
         dropY = 0.0f;
         if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
             if (1.0f < age) {
-                if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+                if (!IsBackgroundJobRunning(&g_backgroundJob)) {
                     self->vt->hide(self);
                 }
             }

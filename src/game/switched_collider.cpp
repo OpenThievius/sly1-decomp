@@ -408,7 +408,7 @@ void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
 // (g_replayPromptElement.owner, SEQUENCE_STATE_WAITING). The pressed bits are then cleared.
 void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
 {
-    if (IsTopCameraController(&g_camera->baseController) != 0)
+    if (IsTopCameraController(&g_camera->baseController))
         return;
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_binocucomScreen.sequence;
@@ -503,7 +503,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
         PlacedObject* target = NULL;
         PlacedObject** sources = self->data.trailSources;
         for (u32 k = 0; k < 4; k++) {
-            if (sources[k] != NULL && IsObjectAttached(sources[k]) != 0) {
+            if (sources[k] != NULL && IsObjectAttached(sources[k])) {
                 target = sources[k];
                 break;
             }

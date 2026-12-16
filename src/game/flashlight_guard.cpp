@@ -149,14 +149,14 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     if (ent->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, CLASS_SWITCHED_COLLIDER) != 0) {
+    if (IsObjectOfKind(ent->root, CLASS_SWITCHED_COLLIDER)) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, CLASS_DECOY) != 0) {
+    if (IsObjectOfKind(ent->root, CLASS_DECOY)) {
         return 0;
     }
     for (s32 i = 0; i < self->excludedCount; i++) {
-        if (IsObjectDescendantOf(ent, self->excludedObjects[i].obj) != 0) {
+        if (IsObjectDescendantOf(ent, self->excludedObjects[i].obj)) {
             return 0;
         }
     }
@@ -172,7 +172,7 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 // the target for the squad state must be clear of blockers (IsFlashlightSightBlocker).
 s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
+    if (IsPadSelectFlagHeld(self->world) || self->blinded != 0) return 0;
     if (self->alwaysSees != 0) return 1;
     PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
     if (target != NULL) {
@@ -180,7 +180,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         // The point looked at: a player's ground contact (or 70 below its center), else the
         // target's position.
         Vec4 lookPoint;
-        if (IsObjectOfKind(target, CLASS_TURNING_COLLIDER) != 0) {
+        if (IsObjectOfKind(target, CLASS_TURNING_COLLIDER)) {
             if (((TurningCollider*)target)->groundContact != 0) {
                 lookPoint = ((TurningCollider*)target)->groundContactPoint;
             } else {
@@ -211,14 +211,14 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             self->soundLevel = NULL;
         }
         // Outside the beam, the target must be within the guard's reach.
-        if (IsPointInsideObjectFaces(self->beam, &lookPoint) == 0) {
+        if (!IsPointInsideObjectFaces(self->beam, &lookPoint)) {
             if (self->reachRadius < horizontalDistance) return 0;
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
         }
         s32 squadState = GetGuardSquadState(self);
         if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0) {
             if (squadState != AGENT_SQUAD_STATE_ALERTED) {
-                if (IsPlayerHiddenFromAgent(self) != 0) return 0;
+                if (IsPlayerHiddenFromAgent(self)) return 0;
             }
         }
         if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) return 1;
@@ -300,7 +300,7 @@ void AimFlashlightBeam(FlashlightGuard *self)
         if (self->lookTarget != NULL) {
             aim->target = self->lookTarget;
             aim->point = g_zeroVector;
-        } else if (IsAgentFacingBlocked(self) != 0) {
+        } else if (IsAgentFacingBlocked(self)) {
             aim->target = self;
             aim->point = g_defaultLookPoint[0];
         } else {
@@ -352,7 +352,7 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
 // (canSeeTarget, CanFlashlightGuardSeeTarget): it does not fire at Sly behind cover.
 s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 {
-    if (CanAgentAttackTarget(self) == 0) {
+    if (!CanAgentAttackTarget(self)) {
         return 0;
     }
     return self->descriptor()->canSeeTarget(self);

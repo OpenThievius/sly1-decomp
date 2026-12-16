@@ -334,7 +334,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         }
         if (self->colliderId != -1) {
             BaseObject* kind3 = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->colliderId, self);
-            if (IsObjectOfKind(kind3, CLASS_COLLIDER) != 0) own->output.effects.collider = (Collider*)kind3;
+            if (IsObjectOfKind(kind3, CLASS_COLLIDER)) own->output.effects.collider = (Collider*)kind3;
         }
         if (self->linkSourceId != -1) {
             LinkSourceObject* source = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkSourceId, self);
@@ -1741,7 +1741,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
             s32 left;
             for (left = createdCount; left != 0; left--, next++) {
                 MemberObject* member = (MemberObject*)*next;
-                if (IsObjectOfKind(member, CLASS_GROUP_MEMBERS) != 0 || IsObjectOfKind(member, CLASS_HOLDING_MEMBER) != 0) {
+                if (IsObjectOfKind(member, CLASS_GROUP_MEMBERS) || IsObjectOfKind(member, CLASS_HOLDING_MEMBER)) {
                     member->desc->removeFromParent(member);
                     u32 slot = self->count;
                     if (slot < MEMBER_GROUP_CAPACITY) {
@@ -1918,7 +1918,7 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     }
     if (self->thirdFoundId != -1) {
         third = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->thirdFoundId, self);
-        if (IsObjectOfKind((BaseObject*)third, CLASS_COLLIDER) != 0) {
+        if (IsObjectOfKind((BaseObject*)third, CLASS_COLLIDER)) {
             owned->output.effects.collider = (Collider*)third;
         }
     }
@@ -2323,7 +2323,7 @@ AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
 {
     if (self->rate != 0.0f) {
-        if (IsObjectAttached(self->owner) == 0) {
+        if (!IsObjectAttached(self->owner)) {
             RemoveObjectNodeFromWorld(self);
             return;
         }
@@ -2528,7 +2528,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     // Any object (and where the tests above pass): attached unless unattached ones are wanted.
     case OBJECT_SEARCH_WORLD:
     add:
-        if (takeUnattached == 0 && IsObjectAttached(self) == 0) return;
+        if (takeUnattached == 0 && !IsObjectAttached(self)) return;
         if (*count < cap) found[*count] = self;
         (*count)++;
         return;
@@ -2686,7 +2686,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
             obj = (PlacedObject*)obj->parent;
         }
         for (; obj != NULL; obj = (PlacedObject*)obj->parent) {
-            if (IsObjectOfKind(obj, id) != 0 && ((flags & OBJECT_SEARCH_UNATTACHED) || IsObjectAttached(obj) != 0)) {
+            if (IsObjectOfKind(obj, id) && ((flags & OBJECT_SEARCH_UNATTACHED) || IsObjectAttached(obj))) {
                 if (count < max) {
                     found[count] = obj;
                 }
@@ -2699,7 +2699,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
             return 0;
         }
         for (obj = (PlacedObject*)root->children.head; obj != NULL; obj = (PlacedObject*)obj->next) {
-            if (IsObjectOfKind(obj, id) == 0) {
+            if (!IsObjectOfKind(obj, id)) {
                 continue;
             }
             if (count < max) {

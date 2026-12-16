@@ -612,14 +612,14 @@ void InitMemoryCard(MemoryCard* self, s32 port, s32 slot)
 // dialog layer.)
 void UpdateMemoryCard(MemoryCard* self)
 {
-    if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
+    if (IsBackgroundJobRunning(&g_backgroundJob)) return;
     if (self->state == self->targetState) {
         if (self->nextPollTime <= g_gameClock.elapsed)
             StartBackgroundJob(&g_backgroundJob, (void*)PollMemoryCard, self);
     } else {
         SetMemoryCardState(self, self->targetState);
     }
-    if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
+    if (IsBackgroundJobRunning(&g_backgroundJob)) return;
     if (self->displayMode == MEMORY_CARD_DISPLAY_REPORT && g_gameClock.elapsed - self->stateTime >= MEMORY_CARD_PAGE_DELAY) {
         if (self->saveSlot != NULL) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_REMOVED);

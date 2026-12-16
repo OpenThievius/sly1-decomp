@@ -104,7 +104,7 @@ void SelectPowerUp(s32 powerUp)
         break;
     case POWER_UP_MINE:
         if (g_player != NULL && g_player->mine != NULL) {
-            if (IsObjectAttached(g_player->mine) != 0)
+            if (IsObjectAttached(g_player->mine))
                 FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
@@ -113,7 +113,7 @@ void SelectPowerUp(s32 powerUp)
     if (g_player != NULL) {
         g_stepScale = 1.0f;
         if (g_player->decoy != NULL) {
-            if (IsObjectAttached(g_player->decoy) != 0)
+            if (IsObjectAttached(g_player->decoy))
                 TakeDecoyHit(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);

@@ -218,7 +218,7 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
     s32* kind = g_muggshotBossBlockerKinds;
     u32 i;
     for (i = 0; i < MUGGSHOT_BLOCKER_KINDS; kind++, i++) {
-        if (IsObjectOfKind(node->body(), *kind) != 0) {
+        if (IsObjectOfKind(node->body(), *kind)) {
             break;
         }
     }
@@ -228,7 +228,7 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
     if (node->body()->desc->head.id == CLASS_COLLIDER) {
         return 0;
     }
-    if (IsObjectOfKind(node->body(), CLASS_TELEPORT_VOLUME) != 0) {
+    if (IsObjectOfKind(node->body(), CLASS_TELEPORT_VOLUME)) {
         if (node->body()->descriptor()->ignoresContact(node->body(), (Collider*)boss) == 0) {
             return 0;
         }
@@ -280,11 +280,11 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     case MUGGSHOT_STAGE_FIGHT_1:
     case MUGGSHOT_STAGE_FIGHT_2:
         // A clear line to the target now, or else to where it will be a moment ahead
-        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos) == 0) {
+        if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
             return 1;
         }
         ComputeObjectFrameAtTime((PlacedObject*)target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
-        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos) != 0) {
+        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos)) {
             break;
         }
         return 1;
@@ -299,7 +299,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
     s32 stage;
-    if (IsPadSelectFlagHeld(self->world) != 0 || self->disabled != 0 || self->state == AGENT_STATE_HURT
+    if (IsPadSelectFlagHeld(self->world) || self->disabled != 0 || self->state == AGENT_STATE_HURT
         || self->state == AGENT_STATE_DEFEATED || self->descriptor()->selectTarget(self) == NULL) {
         return 0;
     }

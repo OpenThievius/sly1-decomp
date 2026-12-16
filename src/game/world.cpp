@@ -354,7 +354,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 16, vehicles);
                     s32 place = 1;
                     for (s32 i = 0; i < vehicleCount; i++) {
-                        if (self != vehicles[i] && IsPathFollowerAhead(vehicles[i], self) != 0) {
+                        if (self != vehicles[i] && IsPathFollowerAhead(vehicles[i], self)) {
                             place++;
                         }
                     }
@@ -494,7 +494,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                         if (((Explosive*)other)->contactMode == EXPLOSIVE_CONTACT_ANY) {
                             StartExplosiveCountdown((Explosive*)other, 0.0f);
                         }
-                    } else if (IsObjectOfKind(other, CLASS_CONTACT_BREAKABLE) != 0 && ((ContactBreakable*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self) != 0) {
+                    } else if (IsObjectOfKind(other, CLASS_CONTACT_BREAKABLE) && ((ContactBreakable*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self)) {
                         ContactBreakable* scaler = (ContactBreakable*)other;
                         if (scaler->linearAnchorPreset != -1) {
                             SetColliderLinearAnchorPreset(other, scaler->linearAnchorPreset);
@@ -511,7 +511,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             }
         }
     // Anything else meets the follower's contact mesh: a sphere against it, or mesh against mesh
-    } else if (self->contactMesh != NULL && IsObjectAttached(self->contactMesh) != 0) {
+    } else if (self->contactMesh != NULL && IsObjectAttached(self->contactMesh)) {
         if ((other->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             Collider* mesh = self->contactMesh;
             AddMeshContacts(other, other->sphereRadius, &other->worldPos, mesh, mesh->tree.count, mesh->tree.nodes, NULL, &self->contacts);
@@ -1724,7 +1724,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     LoadLevelMusic(self->levelMusic);
     SendResidentImages();
     // 5. Lights and lighting defaults
-    if (IsListEmpty(&self->lights) != 0) {
+    if (IsListEmpty(&self->lights)) {
         CreateLights(self);
     }
     self->fillAlpha = 0x80;

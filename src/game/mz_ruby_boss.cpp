@@ -285,7 +285,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             }
             StartSoundEffect(MZ_RUBY_SOUND_NOTE_HIT, NULL, NULL, NULL, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, NULL, NULL);
             // No charm: Sly is knocked back, Mz. Ruby stops the song and taunts.
-            if (HasLuckyCharm() == 0 && self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
+            if (!HasLuckyCharm() && self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest hit;
                 MzRubyBoss* ruby;
                 ActivateSwitchedCollider(g_player);
@@ -346,7 +346,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
 s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) return 1;
-    if (IsPadSelectFlagHeld(self->world) == 0) return self->charmSpent != 0;
+    if (!IsPadSelectFlagHeld(self->world)) return self->charmSpent != 0;
     return 1;
 }
 

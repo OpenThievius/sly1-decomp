@@ -72,7 +72,7 @@ void RemoveFromWorldQueue(Dart* self)
 {
     RegisterCollider(self);
     if (IsInList(&self->world->darts, self)) RemoveFromList(&self->world->darts, self);
-    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_BARREL) != 0) {
+    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_BARREL)) {
         self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     } else {
         self->colliderFlags &= ~COLLIDER_FLAG_PART_UNTOUCHABLE;
@@ -180,7 +180,7 @@ void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other)
     const PlacedObjectDescriptor* desc = other->descriptor();
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_launchHorizontalSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_launchLiftSpeed));
     desc->setVelocity(other, &push);
-    if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
+    if (IsObjectOfKind(other, CLASS_PLAYER)) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
 }
@@ -336,7 +336,7 @@ void PostLoadDartShooter(DartShooter* self)
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
         BaseObject* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item != NULL && IsObjectOfKind(item, CLASS_RAT) != 0) {
+        if (item != NULL && IsObjectOfKind(item, CLASS_RAT)) {
             self->items[self->itemCount++] = (Rat*)item;
         }
     }
@@ -426,7 +426,7 @@ void UpdateDartShooter(DartShooter* self, f32 dt)
 // it took; anything else the colliders' test decides.
 s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
 {
-    if (IsObjectOfKind(other, CLASS_DART) != 0) {
+    if (IsObjectOfKind(other, CLASS_DART)) {
         if (((Dart*)other)->taker == self) {
             return 1;
         }
@@ -501,7 +501,7 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
         }
         return;
     }
-    if (self->targetObject == NULL || IsObjectAttached(self->targetObject) == 0
+    if (self->targetObject == NULL || !IsObjectAttached(self->targetObject)
         || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
         self->targetObject = FindFirstAttachedRat(self);
     }
@@ -532,7 +532,7 @@ s32 AcquireDart(DartShooter* self)
             self->reservedObject = NULL;
         }
     }
-    if (IsListEmpty(&self->world->darts) != 0 || self->reservedObject != NULL) {
+    if (IsListEmpty(&self->world->darts) || self->reservedObject != NULL) {
         SelectEarliestDart(self);
         return 0;
     }
@@ -568,7 +568,7 @@ void ThrowHeldDart(DartShooter* self)
     PlacedObject* target;
     f32 height;
     if (self->targetObject != NULL && self->aimPart->aimAttachment->hasTarget != 0) {
-        if (IsObjectAttached(self->targetObject) == 0 || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
+        if (!IsObjectAttached(self->targetObject) || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
             self->targetObject = NULL;
             return;
         }
@@ -635,7 +635,7 @@ Rat* FindFirstAttachedRat(DartShooter* self)
 {
     for (s32 i = 0; i < self->collectedCount; ++i) {
         Rat* candidate = self->collected[i];
-        if (IsObjectAttached(candidate) == 0) continue;
+        if (!IsObjectAttached(candidate)) continue;
         if (candidate->state == RAT_STATE_CAUGHT) continue;
         if (candidate->state == RAT_STATE_HIDDEN) continue;
         return candidate;

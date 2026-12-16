@@ -264,7 +264,7 @@ void StartAlarm(Alarm* self)
     BeginListWalk(&it, &self->children);
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&it)) != NULL) {
-        if (IsObjectOfKind(child, CLASS_STATE_GRAPH) != 0) {
+        if (IsObjectOfKind(child, CLASS_STATE_GRAPH)) {
             if (self->stateGraph == NULL) {
                 self->stateGraph = (StateGraph*)child;
             }
@@ -312,7 +312,7 @@ void UpdateAlarm(Alarm* self, f32 dt)
     }
     for (s32 i = 0; i < self->alarmBoxIdCount; i++) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->alarmBoxIds[i], self);
-        if (found != NULL && IsObjectOfKind(found, CLASS_ALARM_BOX) != 0) {
+        if (found != NULL && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
             AlarmBox* alarmBox = (AlarmBox*)found;
             alarmBox->descriptor()->handleActivation(alarmBox);
         }
@@ -399,7 +399,7 @@ void SetAlarmState(Alarm* self, s32 state)
             TeleportStateWalker(self->walker, ALARM_GRAPH_DISABLED);
         }
         ShutDownAlarmDevices(self);
-        if (TestFlagTableBit(&g_flagTable, self->flagIndex) != 0) {
+        if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
             TriggerScriptEvent(self, SCRIPT_EVENT_RESTORED, 0, NULL);
         } else {
             TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
@@ -863,7 +863,7 @@ void StartPlacedObject(PlacedObject* self)
     }
     StartAttachments(&self->model, self);
     if (self->rangeRecord != NULL) {
-        if (HasRangeRecordRanges(self->rangeRecord) == 0) {
+        if (!HasRangeRecordRanges(self->rangeRecord)) {
             StoreRangeRecordNear(self->rangeRecord, self->boundRadius);
             StoreRangeRecordFar(self->rangeRecord, self->boundRadius * 0.5f);
         }
@@ -899,7 +899,7 @@ void StartPlacedObject(PlacedObject* self)
                 continue;
             }
         }
-        if (IsObjectAttached(removed) != 0 && removed != self) {
+        if (IsObjectAttached(removed) && removed != self) {
             removed->desc->start(removed);
         }
         removed->desc->removeFromParent(removed);
@@ -985,7 +985,7 @@ void UpdateObjectTree(void* object, f32 dt)
     if (update != NULL) {
         update(self, dt);
     }
-    if (IsObjectAttached(self) == 0) {
+    if (!IsObjectAttached(self)) {
         return;
     }
     BeginListWalk(&it, &self->children);
@@ -1157,7 +1157,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     if (POSE_FROM_ATTACHMENT(positionSource, positionMode)) {
         ApplyPoseSourcePosition((TrackFollowAttachment*)positionSource);
         moved = 1;
-    } else if (IsVelocityNegligible(&self->velocity) == 0 || IsAccelerationNegligible(&self->acceleration) == 0) {
+    } else if (!IsVelocityNegligible(&self->velocity) || !IsAccelerationNegligible(&self->acceleration)) {
         moved = 1;
         GameClock* clock = &g_gameClock;
         Vu0::Q(self->pos) = Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(clock->dt), Vu0::Q(self->acceleration), Vu0::Scalar(clock->dt * (clock->dt * 0.5f)));
@@ -1167,7 +1167,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     if (POSE_FROM_ATTACHMENT(rotationSource, rotationMode)) {
         ApplyPoseSourceRotation(rotationSource);
         moved = 1;
-    } else if (IsSpinNegligible(&self->angularVelocity) == 0 || IsSpinAccelerationNegligible(&self->angularAcceleration) == 0) {
+    } else if (!IsSpinNegligible(&self->angularVelocity) || !IsSpinAccelerationNegligible(&self->angularAcceleration)) {
         GameClock* clock = &g_gameClock;
         Vec4 oldSpin;
         Vec4 turn;
@@ -1749,7 +1749,7 @@ void EnsureObjectWorldNode(PlacedObject* self)
 {
     if (self->rampNode == NULL) {
         self->rampNode = AddObjectNodeToWorld(self);
-        if (IsObjectAttached(self) != 0) {
+        if (IsObjectAttached(self)) {
             self->rampNode->level = 1.0f;
         } else {
             self->rampNode->level = 0.0f;
@@ -1962,7 +1962,7 @@ void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
     if (self->positionAttachment != NULL) {
         SettlePoseSourceModes(self->positionAttachment);
     }
-    if (IsVelocityNegligible(src) == 0) {
+    if (!IsVelocityNegligible(src)) {
         ResetRootRestFrames(self);
     }
 }
@@ -1985,7 +1985,7 @@ void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src)
     if (self->orientationAttachment != NULL) {
         SettlePoseSourceModes(self->orientationAttachment);
     }
-    if (IsSpinNegligible(src) == 0) {
+    if (!IsSpinNegligible(src)) {
         ResetRootRestFrames(self);
     }
 }
@@ -3141,11 +3141,11 @@ void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out)
 s32 IsObjectTreeAtRest(PlacedObject* self)
 {
     PlacedObject* child;
-    if (IsVelocityNegligible(&self->velocity) == 0) return 0;
-    if (IsSpinNegligible(&self->angularVelocity) == 0) return 0;
+    if (!IsVelocityNegligible(&self->velocity)) return 0;
+    if (!IsSpinNegligible(&self->angularVelocity)) return 0;
     for (child = (PlacedObject*)self->children.head; child != NULL; child = (PlacedObject*)child->next) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
-            if (IsObjectTreeAtRest(child) == 0) return 0;
+            if (!IsObjectTreeAtRest(child)) return 0;
         }
     }
     return 1;
@@ -3915,7 +3915,7 @@ void SetObjectCameraTracked(PlacedObject* self, s32 flag)
     }
     u64 trackedBit = (u64)(flag & 1) << PLACED_FLAG_CAMERA_TRACKED_BIT;
     self->flags = (self->flags & ~PLACED_FLAG_CAMERA_TRACKED) | trackedBit;
-    if (IsObjectAttached(self) == 0) {
+    if (!IsObjectAttached(self)) {
         return;
     }
     if (flag != 0) {
@@ -3933,7 +3933,7 @@ void SetPlacedObjectFrameStepClock(PlacedObject* self, s32 flag)
     if ((0 < (u32)flag) != (self->frameStepClock == 0)) {
         return;
     }
-    if (IsObjectAttached(self) != 0 && self->parent == NULL) {
+    if (IsObjectAttached(self) && self->parent == NULL) {
         self->desc->removeFromParent(self);
         self->frameStepClock = flag;
         self->desc->addToParent(self);
@@ -5004,7 +5004,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     switch (event->kind) {
     case ANIM_EVENT_WAIT_FOR_VOICE:
-        if (CheckStreamVoicePending() != 0) {
+        if (CheckStreamVoicePending()) {
             self->time = ClampBetween(event->time.f, 0.0f, anim->length);
             self->nextEventIndex--;
             *out = 1;
@@ -5407,20 +5407,20 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (pair->targetId != -1) {
             Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, pair->targetId, scope);
             if (source != NULL) {
-                if (IsObjectOfKind(source, CLASS_PLACED_OBJECT) != 0) {
+                if (IsObjectOfKind(source, CLASS_PLACED_OBJECT)) {
                     scratch.req.owner = source;
                     scratch.req.flags |= SPAWN_MESSAGE_TARGET;
-                } else if (IsObjectOfKind(source, CLASS_POINT_OBJECT) != 0) {
+                } else if (IsObjectOfKind(source, CLASS_POINT_OBJECT)) {
                     scratch.req.flags |= SPAWN_MESSAGE_POINT;
                     ConvertPositionToWorld(source, &scratch.req.vb);
-                } else if (IsObjectOfKind(source, CLASS_TRANSFORM_OBJECT) != 0) {
+                } else if (IsObjectOfKind(source, CLASS_TRANSFORM_OBJECT)) {
                     scratch.req.flags |= SPAWN_MESSAGE_POINT;
                     GetObjectWorldPosition(source, &scratch.req.vb);
                 }
             }
         }
         if (scratch.req.flags == 0) {
-            if (target->parent != NULL && IsObjectAttached(target->parent) != 0) {
+            if (target->parent != NULL && IsObjectAttached(target->parent)) {
                 scratch.req.flags |= SPAWN_MESSAGE_TARGET;
                 scratch.req.owner = target->parent;
             } else {
@@ -6110,7 +6110,7 @@ void StartTeleportVolume(TeleportVolume* self)
     ListFrame walk;
     BeginListWalk(&walk, &self->children);
     PlacedObject* child = NextInList<PlacedObject>(&walk);
-    if (child == NULL || IsObjectOfKind(child, CLASS_POINT_OBJECT) == 0) {
+    if (child == NULL || !IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
         g_activeListFrames = walk.prev;
         return;
     }
@@ -6160,7 +6160,7 @@ s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key)
     s32 i;
     s32 j;
 
-    if (TestCollidersIgnoreContact(self, key) != 0) {
+    if (TestCollidersIgnoreContact(self, key)) {
         return 1;
     }
     for (i = 0; i < self->objectIds.count; i++) {
@@ -6172,7 +6172,7 @@ s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key)
         listed = 1;
     } else {
         for (j = 0; j < self->classIds.count; j++) {
-            if (IsObjectOfKind(key, self->classIds.items[j]) != 0) {
+            if (IsObjectOfKind(key, self->classIds.items[j])) {
                 break;
             }
         }
@@ -6302,7 +6302,7 @@ void CloseStreamReader(StreamReader* self)
 // is pending or nothing remains.
 void StartChunkRead(StreamReader* self)
 {
-    if (IsReadPending(self) != 0) {
+    if (IsReadPending(self)) {
         return;
     }
     s32 size = self->remaining;

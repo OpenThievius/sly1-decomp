@@ -409,7 +409,7 @@ s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
     // The variable holds "pending" until the comparison turns it into "done".
     done = IsRemoteCallPending(&g_cardClient);
     if (noWait == 0 && done != 0) {
-        while (IsRemoteCallPending(&g_cardClient) != 0) {
+        while (IsRemoteCallPending(&g_cardClient)) {
             WaitCardTicks(CARD_SYNC_POLL_TICKS);
         }
         done = 0;

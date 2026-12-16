@@ -257,7 +257,7 @@ void StartSignalRepeater(SignalRepeater* self)
         u8* obj;
         BeginListWalk(&it, &self->children);
         while ((obj = NextInList<u8>(&it)) != NULL) {
-            if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT) != 0) {
+            if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT)) {
                 self->arrivalId = GetAliasId((BaseObject*)obj);
                 if (self->arrivalId == -1)
                     self->arrivalId = ((BaseObject*)obj)->id;
@@ -272,7 +272,7 @@ void StartSignalRepeater(SignalRepeater* self)
     if (self->stateGraph != NULL) {
         self->walker = CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
 
-        if (TestFlagTableBit(&g_flagTable, self->flagIndex) != 0)
+        if (TestFlagTableBit(&g_flagTable, self->flagIndex))
             SetStateWalkerTarget(self->walker, SIGNAL_REPEATER_STATE_ACTIVE_BEFORE);
     }
 }

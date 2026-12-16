@@ -490,7 +490,7 @@ void LoadIopModules()
     ForgetFileClient();
     while (ResetIop((char*)path) == 0) {
     }
-    while (IsIopResetDone() == 0) {
+    while (!IsIopResetDone()) {
     }
     InitRemoteCalls(0);
     ForgetModuleLoader();
