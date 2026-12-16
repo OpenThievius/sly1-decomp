@@ -432,7 +432,7 @@ void UpdateGroupsNearCamera(World* world)
                 u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(cam->position));
                 f32 distanceSquared = Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
                 if (!(reach * reach < distanceSquared)) {
-                    goto decided;
+                    break;
                 }
             }
         }
