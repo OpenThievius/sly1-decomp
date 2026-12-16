@@ -271,11 +271,9 @@ void SetupHideoutChoices(Hideout* self)
             s32 holds = 0;
             switch (i) {
             case 0: holds = 1; break;
-            case 1: holds = ComputeCompletedGoals() >> 1; goto mask;
-            case 2: holds = ComputeCompletedGoals() >> 2; goto mask;
-            case 3: holds = ComputeCompletedGoals() >> 3;
-            mask: holds &= 1; break;
-            default: break;
+            case 1: holds = ComputeCompletedGoals() >> 1; holds &= 1; break;
+            case 2: holds = ComputeCompletedGoals() >> 2; holds &= 1; break;
+            case 3: holds = ComputeCompletedGoals() >> 3; holds &= 1; break;
             }
             if (holds) {
                 self->pendingSequence = sequence;
@@ -286,35 +284,33 @@ void SetupHideoutChoices(Hideout* self)
     // The starting choice: Bentley when a sequence is pending, else the episode just left when it
     // was entered, else the newest episode entered: two before the last choice when the one before
     // it is not entered yet, else the one before it when the last is not entered, else the last.
-    s32 startChoice;
+    s32 choice;
     if (self->pendingSequence) {
-        startChoice = CHOICE_MOVIES;
+        choice = CHOICE_MOVIES;
     } else {
         s32 previousEpisode = g_previousEpisodeIndex;
         if (previousEpisode != -1 && (g_saveData->episodes[previousEpisode].flags & EPISODE_FLAG_VISITED)) {
-            startChoice = previousEpisode;
+            choice = previousEpisode;
         } else {
             s32 last = self->lastChoice;
             if ((g_saveData->episodes[last - 1].flags & EPISODE_FLAG_VISITED) == 0) {
-                startChoice = last - 2;
+                choice = last - 2;
             } else if ((g_saveData->episodes[last].flags & EPISODE_FLAG_VISITED) == 0) {
-                startChoice = last - 1;
+                choice = last - 1;
             } else {
-                startChoice = last;
+                choice = last;
             }
         }
     }
-    SetHideoutChoice(self, startChoice, CHOICE_KEY_BROWSE);
+    SetHideoutChoice(self, choice, CHOICE_KEY_BROWSE);
     // Walkers 2 and 3 (Murray) stand at the last choice (the next locked episode), or at Bentley's
     // once episode 5 is open (episode 4's boss beaten, or episode 5 entered).
     if (self->walkers[2].walker || self->walkers[3].walker) {
-        startChoice = self->lastChoice;
-        if (startChoice != CHOICE_LAST_EPISODE) {
-            self->murrayChoice = startChoice;
+        choice = self->lastChoice;
+        if (choice == CHOICE_LAST_EPISODE && ((g_saveData->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) || (g_saveData->episodes[5].flags & EPISODE_FLAG_VISITED))) {
+            self->murrayChoice = CHOICE_MOVIES;
         } else {
-            if (g_saveData->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) self->murrayChoice = CHOICE_MOVIES;
-            else if (g_saveData->episodes[5].flags & EPISODE_FLAG_VISITED) self->murrayChoice = CHOICE_MOVIES;
-            else self->murrayChoice = startChoice;
+            self->murrayChoice = choice;
         }
         if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_hideoutChoiceKeys[self->murrayChoice].browseKey);
         if (self->walkers[3].walker) TeleportStateWalker(self->walkers[3].walker, g_hideoutChoiceKeys[self->murrayChoice].browseKey);
