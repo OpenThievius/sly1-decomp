@@ -807,7 +807,7 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
         f32 scale = self->dopplerScale * 3600.0f;
         Vu0::Q(toListener) = Vu0::Sub(Vu0::Q(listener->worldPos), Vu0::Q(source->worldPos));
         u128 unit = Vu0::DivX(Vu0::Q(toListener), Vu0::Length(Vu0::Q(toListener)));
-        self->pitchOffset = ConvertSpeedToPitchOffset((s32)(Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(relativeVel))) * scale * 6.24999984e-06f));
+        self->pitchOffset = ConvertSpeedToPitchOffset((s32)(Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(relativeVel))) * scale * 6.25e-6f));
     } else {
         self->pitchOffset = 0;
     }

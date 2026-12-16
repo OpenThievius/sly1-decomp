@@ -105,7 +105,7 @@ float g_grabTargetMaxDistance = 1000.0f;
 float g_sneakTargetCostWeight = 1.25f;
 float g_leapGapCostWeight = 2.0f;
 float g_vaultUseDistance = 250.0f;
-float g_railLandingRampTime = 0.200000003f;
+float g_railLandingRampTime = 0.2f;
 float g_targetMaxCost = 2500.0f;
 float g_spireTargetBias = -250.0f;
 f32 g_railTargetBias = 0;
@@ -116,12 +116,12 @@ float g_pointTargetBias = 500.0f;
 f32 g_repeatTargetPenalty = 1e+03f;
 float g_pointSearchStep = 100.0f;
 float g_curveSearchStep = 100.0f;
-float g_sneakApproachRampTime = 0.300000012f;
+float g_sneakApproachRampTime = 0.3f;
 float g_sneakMoveSpeed = 25.0f;
 float g_sneakStickGain = 1.5f;
 float g_contextEnterTurnLimit = 0.25f;
 float g_invisibleMoveStickScale = 0.5f;
-float g_railEdgeRampTime = 0.200000003f;
+float g_railEdgeRampTime = 0.2f;
 FollowCameraSettings g_playerCameraZoneSettings = {
     0.0f, {},
     { 0.0f, 1.0f, 0.0f, 0.0f, -225.0f, 1.0f, 0.0f, 0.0f, 20.0f, 1.0f, 0.0f, 0.0f },

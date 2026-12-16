@@ -121,9 +121,9 @@ ObjectLink g_warpPageLinks[52] = {
 };
 s32 g_pendingWarpEntry = -1;
 f32 g_warpPointRamp[4] = { 600.0f, 0.0f, 0.25f, 0.0f };
-f32 g_warpRingScaleRamp[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
-f32 g_warpMarkRampFromMenu[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
-f32 g_warpMarkRamp[4] = { 1.0f, 0.0f, 0.200000003f, 0.0f };
+f32 g_warpRingScaleRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
+f32 g_warpMarkRampFromMenu[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
+f32 g_warpMarkRamp[4] = { 1.0f, 0.0f, 0.2f, 0.0f };
 s32 g_tideOfTerrorWarpCursors[11][4] = {
     { 1, 10, 10, 5 },
     { 2, 0, 3, 5 },

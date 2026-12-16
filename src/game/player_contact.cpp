@@ -40,7 +40,7 @@
 #include "scalar_math.h"
 
 float g_charmPulseFadeCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
-float g_charmPulseWaveCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
+float g_charmPulseWaveCurve[4] = {0.7f, 0.3f, 0.0f, 0.0f};
 float g_hitRecoverHopSpeed = 650.0f;
 float g_waterProbeTop = 100.0f;
 float g_waterProbeBottom = -100.0f;

@@ -46,8 +46,8 @@
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
 f32 g_climbableArcBackOffset[2] = { -75.0f, 0.0f };
-f32 g_targetArcDurations[10] = { 0.699999988f, 0.800000012f, 0.899999976f, 1.0f, 1.20000005f, 1.39999998f, 1.60000002f, 1.79999995f, 2.0f, 0.0f };
-Vec4 g_hitRingOffsets[8] = { { 40.0f, 0.0f, 0.0f, 0.0f }, { 28.2999992f, 28.2999992f, 0.0f, 0.0f }, { 0.0f, 40.0f, 0.0f, 0.0f }, { -28.2999992f, 28.2999992f, 0.0f, 0.0f }, { -40.0f, 0.0f, 0.0f, 0.0f }, { -28.2999992f, -28.2999992f, 0.0f, 0.0f }, { 0.0f, -40.0f, 0.0f, 0.0f }, { 28.2999992f, -28.2999992f, 0.0f, 0.0f } };
+f32 g_targetArcDurations[10] = { 0.7f, 0.8f, 0.9f, 1.0f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 0.0f };
+Vec4 g_hitRingOffsets[8] = { { 40.0f, 0.0f, 0.0f, 0.0f }, { 28.3f, 28.3f, 0.0f, 0.0f }, { 0.0f, 40.0f, 0.0f, 0.0f }, { -28.3f, 28.3f, 0.0f, 0.0f }, { -40.0f, 0.0f, 0.0f, 0.0f }, { -28.3f, -28.3f, 0.0f, 0.0f }, { 0.0f, -40.0f, 0.0f, 0.0f }, { 28.3f, -28.3f, 0.0f, 0.0f } };
 f32 g_searchBoxMargin[4] = { 200.0f, 200.0f, 200.0f, 0.0f };
 f32 g_landingCrowdCostCurve[4] = { 400.0f, -1.0f, 0.0f, 0.0f };
 f32 g_landingCrowdCostRange[4] = { 0.0f, 1000.0f, 0.0f, 0.0f };

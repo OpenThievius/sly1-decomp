@@ -185,7 +185,7 @@ ObjectLink g_submarineStartLinks[6] = {
     { OBJECT_LINK_UNREAD, 0x29B, offsetof(Submarine, exitAnimation) },
 };
 
-f32 g_submarineTurnRamp[4] = { 20.0f, 0.0f, 0.30000001192092896f, 0.0f };
+f32 g_submarineTurnRamp[4] = { 20.0f, 0.0f, 0.3f, 0.0f };
 
 ObjectLink g_crabLinks[6] = {
     { OBJECT_LINK_UNREAD, 0x29C, offsetof(Crab, roamAnimation) },
@@ -200,7 +200,7 @@ ObjectLink g_treasureChestLoadLinks[1] = { { OBJECT_LINK_UNREAD, 0x2A3, offsetof
 
 ObjectLink g_treasureChestStartLinks[1] = { { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, scaledObject) } };
 
-f32 g_treasureChestTurnRamp[4] = { 2.0f, 0.0f, 0.699999988079071f, 0.0f };
+f32 g_treasureChestTurnRamp[4] = { 2.0f, 0.0f, 0.7f, 0.0f };
 
 s32 g_treasureChestStateIds[10] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
 
@@ -612,9 +612,9 @@ extern const ChestHuntPose g_chestHuntPoseTable = { {
     { 0.0f, 1.0f, 0.0f, 0.0f },
     { 0.0f, 8.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
-    { 1.0f, 2.5f, 0.10000000149011612f, 0.30000001192092896f },
+    { 1.0f, 2.5f, 0.1f, 0.3f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
-    { 1.5f, 3.0f, 0.15000000596046448f, 0.4000000059604645f },
+    { 1.5f, 3.0f, 0.15f, 0.4f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
     { 400.0f, 1500.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f, 0.0f },

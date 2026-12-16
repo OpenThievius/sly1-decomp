@@ -52,7 +52,7 @@
 f32 g_queueHookGoalDrop = -200.0f;
 f32 g_queueGoalReachDistance = 25.0f;
 f32 g_queuePathReachTolerance = 15.0f;
-f32 g_queueFallLeapDelay = 0.200000003f;
+f32 g_queueFallLeapDelay = 0.2f;
 f32 g_queueDoubleJumpLeapDelay = 0.5f;
 
 // The init method: initializes the object, allocates the entry buffer (0xA00 bytes,

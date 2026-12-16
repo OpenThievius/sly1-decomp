@@ -215,11 +215,11 @@ BuiltFrameStyle g_binocucomTextFrameStyle(FRAME_LINE_SINGLE, 2, 0.3f);
 BuiltFrameStyle g_binocucomPointLabelStyle(FRAME_LINE_SINGLE, 32, 16, 0.3f);
 f32 g_pointLabelNearestScale = 1.0f;
 f32 g_pointLabelOtherScale = 0.5f;
-f32 g_pointLabelFocusPoint[4] = { 0.0f, 0.300000012f, 0.0f, 0.0f };
+f32 g_pointLabelFocusPoint[4] = { 0.0f, 0.3f, 0.0f, 0.0f };
 f32 g_pointLabelAlphaParabola[4] = { 1.5f, -1.5f, 0.0f, 0.0f };
-f32 g_pointLabelAlphaRamp[3] = { 5.0f, 0.0f, 0.100000001f };
+f32 g_pointLabelAlphaRamp[3] = { 5.0f, 0.0f, 0.1f };
 f32 g_pointLabelOtherAlpha = 0.5f;
-f32 g_pointLabelScaleRamp[3] = { 5.0f, 0.0f, 0.100000001f };
+f32 g_pointLabelScaleRamp[3] = { 5.0f, 0.0f, 0.1f };
 f32 g_pointLabelWidth = 250.0f;
 f32 g_pointLabelOffsetX = 40.0f;
 f32 g_pointLabelOffsetY = -20.0f;
@@ -238,7 +238,7 @@ f32 g_binocucomArrowCornersY[4][4] = {
     { 4.4f, 15.4f, 35.2f, 15.4f },
 };
 f32 g_binocucomArrowPulseRate[2] = { 8.0f, 0.0f };
-f32 g_binocucomArrowGlowRamp[3] = { 8.0f, 0.0f, 0.150000006f };
+f32 g_binocucomArrowGlowRamp[3] = { 8.0f, 0.0f, 0.15f };
 f32 g_binocucomMarkerInterval = 0.25f;
 NotchedEdge g_binocucomTopEdge;
 NotchedEdge g_binocucomBottomEdge;
@@ -443,7 +443,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     f32 tickTop = 8.0f;
     f32 windowWidth = 94.0f;
     f32 tickSpacing = 0.1f;     // of the window's width
-    f32 tickWidth = 7.52000046f;
+    f32 tickWidth = 7.5200005f;
 
     // The window: the compass's strip, its destination alpha cleared, then set inside a triangle
     // pointing down; what follows is drawn only there.
@@ -541,7 +541,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     f32 tickTop = 8.0f;
     f32 windowWidth = 94.0f;
     f32 tickSpacing = 0.1f;     // of the window's width
-    f32 tickWidth = 7.52000046f;
+    f32 tickWidth = 7.5200005f;
 
     // The window: only the compass's strip is drawn (the scissor: x 273 to 366, the field's lines 3
     // to 18), the strip's destination alpha cleared by a sprite that keeps its color, then set again
@@ -722,7 +722,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
         const GsColor* const lit = &g_binocucomBlueColor;
         const GsColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
-        f32 gaugeBottom = 348.610168f;
+        f32 gaugeBottom = 348.61017f;
         f32 meanWeight = 0.5f;
         f32 bandStart = (f32)i * (1.0f / 9.0f);
         f32 bandEnd = bandStart + bandHeight;
@@ -747,7 +747,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     // text table.
     char glyph[16];
     TextBoxLayout layout;
-    f32 rowY = 366.610168f;
+    f32 rowY = 366.61017f;
     ResetControlLabelsLayout(&layout, 0xFF808080);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(FONT_ID_ICONS);
@@ -808,7 +808,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
         const GsColor* const lit = &g_binocucomBlueColor;
         const GsColor* const dim = &g_binocucomDarkBlue;
         f32 bandHeight = 1.0f / 15.0f;
-        f32 gaugeBottom = 372.800018f;
+        f32 gaugeBottom = 372.80002f;
         f32 meanWeight = 0.5f;
         f32 bandStart = (f32)i * (1.0f / 9.0f);
         f32 bandEnd = bandStart + bandHeight;
@@ -834,7 +834,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     // from the center, in light blue.
     char glyph[16];
     TextBoxLayout layout;
-    f32 rowY = 390.800018f;
+    f32 rowY = 390.80002f;
     ResetScreenLayout(&layout, 0xFF808080);
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(FONT_ID_ICONS);
@@ -1308,7 +1308,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         BreakTextIntoLines(&reader, &self->lines, g_pointLabelWidth * point->labelScale);
         f32 height = self->lines.height;
         f32 x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X + g_pointLabelOffsetX * point->labelScale;
-        f32 y = projected.y * -234.305084f + 234.305084f + g_pointLabelOffsetY * point->labelScale - height;
+        f32 y = projected.y * -234.30508f + 234.30508f + g_pointLabelOffsetY * point->labelScale - height;
         layout.x = x;
         layout.y = y;
         layout.w = g_pointLabelWidth * point->labelScale;
@@ -1326,7 +1326,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRgbaEntry(gs, self->frame->color.word);
         AddGifXyzfEntry(gs, ScreenToGs::X(x + g_pointLabelLeaderOffsetX * point->labelScale), ScreenToGs::Y(y + self->lines.height + g_pointLabelLeaderOffsetY * point->labelScale), 0, 0);
-        y = projected.y * -234.305084f + 234.305084f;
+        y = projected.y * -234.30508f + 234.30508f;
         x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X;
         AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
         PopFontScale(self->font);

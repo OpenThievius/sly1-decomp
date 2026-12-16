@@ -378,7 +378,7 @@ void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
 #define NOISE_HASH_SQUARE_FACTOR 0x3D73
 #define NOISE_HASH_LINEAR_FACTOR 0xC0AE5
 #define NOISE_HASH_OFFSET 0x5208DD0D
-#define NOISE_HASH_TO_UNIT 4.656612873077393e-10f
+#define NOISE_HASH_TO_UNIT 4.656613e-10f
 
 // A pseudo-random float in [0, 1) from an integer, by a fixed integer hash.
 f32 HashToUnitFloat(s32 seed)

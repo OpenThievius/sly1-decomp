@@ -55,7 +55,7 @@
 #define CAMERA_ZOOM_EPSILON 0.0001f
 
 f32 g_cameraStartPitch = 0.0f;
-f32 g_targetCameraScreenOffsetY = 0.300000012f;
+f32 g_targetCameraScreenOffsetY = 0.3f;
 f32 g_cameraTargetHeight = 7e+01f;
 f32 g_cameraPitchMin = -1.0f;
 // The upper bound of the tilt.
@@ -63,10 +63,10 @@ f32 g_cameraPitchMax = 1.0f;
 Vec4 g_cameraEyeOffset = { -150.0f, 0.0f, 0.0f, 0.0f };
 Vec4 g_binocucomEyeOffset = { -25.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraStickSpeedCurve[4] = { 2.0f, 0.0f, -1.0f, 0.0f };
-RampProfile g_cameraZoomRampFar = { 0.200000003f, 0.0f, 0.5f, 1.0f };
+RampProfile g_cameraZoomRampFar = { 0.2f, 0.0f, 0.5f, 1.0f };
 RampProfile g_cameraZoomRampNear = { 0.25f, 0.0f, 0.75f, 2.25f };
-RampProfile g_cameraZoomSpeedDecayRamp = { 10.0f, 0.0f, 0.100000001f, 0.0f };
-RampProfile g_cameraZoomFractionRamp = { 1.0f, 0.400000006f, 1.5f, 0.0f };
+RampProfile g_cameraZoomSpeedDecayRamp = { 10.0f, 0.0f, 0.1f, 0.0f };
+RampProfile g_cameraZoomFractionRamp = { 1.0f, 0.4f, 1.5f, 0.0f };
 f32 g_cameraTurnSpeedDecayRamp[3] = { 5.0f, 0.0f, 0.5f };
 f32 g_cameraAimPushSpeed = 24.0f;
 

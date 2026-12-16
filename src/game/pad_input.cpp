@@ -99,7 +99,7 @@ typedef char PasswordLetter;
 // the code sequences with their slots, the flags, the two records, the list head and the timer.
 
 extern const char g_passwordMessageFormat[24] = "The password is: %s";
-f32 g_stickDirectionAxes[8] = { 1.0f, 0.0f, 0.0f, 1.0f, 0.699999988f, 0.699999988f, 0.699999988f, -0.699999988f };
+f32 g_stickDirectionAxes[8] = { 1.0f, 0.0f, 0.0f, 1.0f, 0.7f, 0.7f, 0.7f, -0.7f };
 
 // The button of each of the pad's pressure bytes, in their order (GetPadButtonAnalog).
 u16 g_padButtonMasks[12] = {

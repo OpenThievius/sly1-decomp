@@ -201,11 +201,11 @@ static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
 #define LOAD_BAR_LEFT 10.0f
 #define LOAD_BAR_FULL_WIDTH 620.0f
 #ifdef VERSION_EU
-#define LOAD_BAR_ROW 471.037048f            // the bar's row before the row scale
-#define LOAD_BAR_ROW_SCALE 0.915254235f     // PAL's row scale (54/59)
-#define LOAD_BAR_HEIGHT 5.49152565f         // 6 rows at that scale
+#define LOAD_BAR_ROW 471.03705f            // the bar's row before the row scale
+#define LOAD_BAR_ROW_SCALE 0.91525424f     // PAL's row scale (54/59)
+#define LOAD_BAR_HEIGHT 5.4915257f         // 6 rows at that scale
 #else
-#define LOAD_BAR_ROW 412.909088f            // the bar's row before the row scale
+#define LOAD_BAR_ROW 412.9091f            // the bar's row before the row scale
 #define LOAD_BAR_ROW_SCALE 1.1f             // NTSC's row scale
 #define LOAD_BAR_HEIGHT 6.6000004f          // 6 rows at that scale
 #endif

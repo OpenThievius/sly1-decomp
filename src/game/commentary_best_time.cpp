@@ -61,9 +61,9 @@ struct BestTimeTextBuffer { char c[0x40]; };
 #define SOUND_SPRINT_START 0x6D                 // the sound as the Master Thief Sprint begins
 // The caption moves up this far times g_letterboxElement.blend (the letterbox's height at full blend).
 #ifdef VERSION_EU
-#define LETTERBOX_CAPTION_LIFT 54.305084228515625f
+#define LETTERBOX_CAPTION_LIFT 54.305084f
 #else
-#define LETTERBOX_CAPTION_LIFT 66.40000915527344f
+#define LETTERBOX_CAPTION_LIFT 66.40001f
 #endif
 
 // The key FindLevelEntry and IsSprintUnlocked take for the level being played: episode and level.

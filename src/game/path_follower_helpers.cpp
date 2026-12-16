@@ -61,20 +61,20 @@ enum FollowerWheel {
 #define RACE_PROGRESS_PER_MARKER 0.1f
 #define RACE_ASSIST_PLACES 3
 
-f32 g_wheelParticleTurnRange[2] = { 0.400000006f, 0.800000012f };
-f32 g_wheelParticleNarrowTurnRange[2] = { 0.0500000007f, 0.300000012f };
-f32 g_wheelParticleTiltRange[2] = { 0.100000001f, 0.400000006f };
-f32 g_followerSpeedRamp[3] = { 10.0f, 0.0f, 0.100000001f };
+f32 g_wheelParticleTurnRange[2] = { 0.4f, 0.8f };
+f32 g_wheelParticleNarrowTurnRange[2] = { 0.05f, 0.3f };
+f32 g_wheelParticleTiltRange[2] = { 0.1f, 0.4f };
+f32 g_followerSpeedRamp[3] = { 10.0f, 0.0f, 0.1f };
 f32 g_followerSoundSpeedScale = 4000.0f;
-Vec4 g_followerEngineAPitchCoefficients = { -0.5f, 0.699999988f, 0.0f, 0.0f };
+Vec4 g_followerEngineAPitchCoefficients = { -0.5f, 0.7f, 0.0f, 0.0f };
 f32 g_followerEngineAVolumeCoefficients[4] = { 1.0f, -0.5f, 0.0f, 0.0f };
 f32 g_followerEngineAVolumeLimits[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_followerEngineBPitchCoefficients[4] = { -0.5f, 2.0f, 0.0f, 0.0f };
 f32 g_followerEngineBVolumeCoefficients[4] = { 0.5f, 4.0f, 0.0f, 0.0f };
 f32 g_followerEngineBVolumeLimits[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
-f32 g_followerSoundMixCoefficients[4] = { 1.0f, -0.600000024f, 0.0f, 0.0f };
+f32 g_followerSoundMixCoefficients[4] = { 1.0f, -0.6f, 0.0f, 0.0f };
 f32 g_followerSoundMixLimits[2] = { 0.25f, 1.0f };
-f32 g_followerSoundBoost = 1.10000002f;
+f32 g_followerSoundBoost = 1.1f;
 f32 g_followerSlideSpeedScale = 1000.0f;
 f32 g_followerSlidePitchCoefficients[4] = { 0.5f, 0.25f, 0.0f, 0.0f };
 f32 g_followerSlideVolumeCoefficients[4] = { 0.0f, 2.0f, -1.0f, 0.0f };

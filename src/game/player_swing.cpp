@@ -38,8 +38,8 @@
 #include "mul_rotation.h"
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
-#define LINK_STICK_TOWARD_ANGLE 1.04719758f // 60 degrees either side of the heading: a push toward
-#define LINK_STICK_AWAY_ANGLE 2.09439516f   // beyond 120 degrees: a push away
+#define LINK_STICK_TOWARD_ANGLE 1.0471976f // 60 degrees either side of the heading: a push toward
+#define LINK_STICK_AWAY_ANGLE 2.0943952f   // beyond 120 degrees: a push away
 
 // The file's globals: the link's tuning constants.
 float g_linkAlongDrag = -0.25f;
@@ -47,26 +47,26 @@ float g_linkSwingAcrossDrag = -2.5f;
 float g_linkRestAcrossDrag = -1.0f;
 float g_linkKickDuration = 0.25f;
 float g_linkKickAcceleration[4] = {5.0f, 0.0f, 0.0f, 0.0f};
-float g_linkKickCurve[4] = {0.5f, -0.00999999978f, 0.0f, 0.0f};
+float g_linkKickCurve[4] = {0.5f, -0.01f, 0.0f, 0.0f};
 float g_linkLengthRamp[4] = {1000.0f, 0.0f, 0.25f, 5000.0f};
 float g_linkLengthMin = 75.0f;
 float g_linkLengthMax = 230.0f;
-float g_linkTurnRamp[3] = {15.0f, 0.0f, 0.100000001f};
-float g_linkTowardHoldTime = 1.39999998f;
-float g_linkAwayHoldTime = 1.39999998f;
+float g_linkTurnRamp[3] = {15.0f, 0.0f, 0.1f};
+float g_linkTowardHoldTime = 1.4f;
+float g_linkAwayHoldTime = 1.4f;
 float g_linkIdleDelay = 0.25f;
-float g_linkAlignedAngle = 0.100000001f;
-float g_linkMisalignedAngle = 0.400000006f;
+float g_linkAlignedAngle = 0.1f;
+float g_linkMisalignedAngle = 0.4f;
 float g_linkSlowSpeed = 80.0f;
 float g_linkFastSpeed = 120.0f;
-float g_linkWeightRamp[4] = {1.0f, 0.0f, 0.100000001f, 0.0f};
-float g_linkBlendRamp[3] = {4.0f, 0.0f, 0.100000001f};
-float g_linkAngleScale = 1.70000005f;
+float g_linkWeightRamp[4] = {1.0f, 0.0f, 0.1f, 0.0f};
+float g_linkBlendRamp[3] = {4.0f, 0.0f, 0.1f};
+float g_linkAngleScale = 1.7f;
 float g_linkAngleRateLimit = 3.0f;
 float g_linkPoseTiltA = 3.5f;
-float g_linkPoseTiltB = -1.70000005f;
-float g_linkPoseOffsetRamp[3] = {3000.0f, 1000.0f, 0.150000006f};
-float g_linkPoseRotationRamp[3] = {30.0f, 10.0f, 0.150000006f};
+float g_linkPoseTiltB = -1.7f;
+float g_linkPoseOffsetRamp[3] = {3000.0f, 1000.0f, 0.15f};
+float g_linkPoseRotationRamp[3] = {30.0f, 10.0f, 0.15f};
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *out if requested.

@@ -156,9 +156,9 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 
 f32 g_pushVelocity[4] = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
-f32 g_pushSpinScale = 0.00200000009f;
+f32 g_pushSpinScale = 0.002f;
 f32 g_pathFollowerGripMinSpeed = 800.0f;
-f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
+f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.15f, 0.0f };
 #ifdef VERSION_EU
 // PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
 u16** g_textTableEntries = NULL;
