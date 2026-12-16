@@ -483,11 +483,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
 extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 {
     RemoteCallPacket* packet = self->packet.ptr;
-    if (packet != NULL && self->id == packet->id) {
-        u32 inUse = packet->flags & REMOTE_PACKET_IN_USE;
-        if (inUse != 0) goto pending;
-    }
-    return 0;
-pending:
+    if (packet == NULL || self->id != packet->id || (packet->flags & REMOTE_PACKET_IN_USE) == 0)
+        return 0;
     return 1;
 }
