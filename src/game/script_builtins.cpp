@@ -275,16 +275,16 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     }
     case SCRIPT_TAG_VECTOR: {
         Vec4* sum = (Vec4*)AcquireVectorPayload();
-        *sum = *(Vec4*)args[0].v;
+        *sum = *args[0].vector;
         for (; operand != NULL; operand = operand->next) {
-            Vu0::Q(*sum) = Vu0::Add(Vu0::Q(*sum), Vu0::Q(*(Vec4*)operand->value.v));
+            Vu0::Q(*sum) = Vu0::Add(Vu0::Q(*sum), Vu0::Q(*operand->value.vector));
         }
         SetScriptValueVector(&result, (f32*)sum);
         break;
     }
     case SCRIPT_TAG_MATRIX: {
         Mat4A* sum = (Mat4A*)AcquireMatrixPayload();
-        *sum = *(Mat4A*)args[0].v;
+        *sum = *args[0].matrix;
         for (; operand != NULL; operand = operand->next) {
             AddMatrixElements((f32*)sum, operand->value.v);
         }
@@ -338,16 +338,16 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     }
     case SCRIPT_TAG_VECTOR: {
         Vec4* difference = (Vec4*)AcquireVectorPayload();
-        *difference = *(Vec4*)args[0].v;
+        *difference = *args[0].vector;
         for (; operand != NULL; operand = operand->next) {
-            Vu0::Q(*difference) = Vu0::Sub(Vu0::Q(*difference), Vu0::Q(*(Vec4*)operand->value.v));
+            Vu0::Q(*difference) = Vu0::Sub(Vu0::Q(*difference), Vu0::Q(*operand->value.vector));
         }
         SetScriptValueVector(&result, (f32*)difference);
         break;
     }
     case SCRIPT_TAG_MATRIX: {
         Mat4A* difference = (Mat4A*)AcquireMatrixPayload();
-        *difference = *(Mat4A*)args[0].v;
+        *difference = *args[0].matrix;
         for (; operand != NULL; operand = operand->next) {
             SubtractMatrixElements((f32*)difference, operand->value.v);
         }
@@ -419,22 +419,22 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     case SCRIPT_TAG_VECTOR:
         vector = (ScriptVectorRow*)AcquireVectorPayload();
         tag = SCRIPT_TAG_VECTOR;
-        *vector = *(ScriptVectorRow*)args[0].v;
+        *vector = *args[0].row;
         break;
     case SCRIPT_TAG_MATRIX:
         matrix = (ScriptMatrixPayload*)AcquireMatrixPayload();
         tag = SCRIPT_TAG_MATRIX;
-        *matrix = *(ScriptMatrixPayload*)args[0].v;
+        *matrix = *args[0].matrixRows;
         break;
     case SCRIPT_TAG_QUADRATIC:
         quadratic = (ScriptVectorRow*)AcquireQuadraticPayload();
         tag = SCRIPT_TAG_QUADRATIC;
-        *quadratic = *(ScriptVectorRow*)args[0].v;
+        *quadratic = *args[0].row;
         break;
     case SCRIPT_TAG_FLOAT_PAIR:
         pair = (ScriptValuePair*)AcquirePairPayload();
         tag = SCRIPT_TAG_FLOAT_PAIR;
-        *pair = *(ScriptValuePair*)args[0].v;
+        *pair = *args[0].pair;
         break;
     }
     // Fold in each further operand; the kind of the running product can change
@@ -458,13 +458,13 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
                 vector = (ScriptVectorRow*)AcquireVectorPayload();
                 tag = SCRIPT_TAG_VECTOR;
                 u128 scale = Vu0::Scalar(number);
-                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*(ScriptVectorRow*)operand->value.v), scale);
+                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*operand->value.row), scale);
                 break;
             }
             case SCRIPT_TAG_MATRIX: {
                 matrix = (ScriptMatrixPayload*)AcquireMatrixPayload();
                 tag = SCRIPT_TAG_MATRIX;
-                *matrix = ScaledMatrix((ScriptMatrixPayload*)operand->value.v, Vu0::ScalarInGpr(number));
+                *matrix = ScaledMatrix(operand->value.matrixRows, Vu0::ScalarInGpr(number));
                 break;
             }
             case SCRIPT_TAG_QUADRATIC: {
@@ -508,11 +508,11 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
             case SCRIPT_TAG_VECTOR:
                 vector = (ScriptVectorRow*)AcquireVectorPayload();
                 tag = SCRIPT_TAG_VECTOR;
-                TransformByMatrixWithW((const Mat4A*)matrix, (const Vec4*)operand->value.v, 1.0f, (Vec4*)vector);
+                TransformByMatrixWithW((const Mat4A*)matrix, operand->value.vector, 1.0f, (Vec4*)vector);
                 break;
             case SCRIPT_TAG_MATRIX: {
                 ScriptMatrixPayload product;
-                *(Mat4A*)&product = MultiplyMatrices(*(Mat4A*)matrix, *(Mat4A*)operand->value.v);
+                *(Mat4A*)&product = MultiplyMatrices(*(Mat4A*)matrix, *operand->value.matrix);
                 *matrix = product;
                 break;
             }
@@ -602,19 +602,19 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
         break;
     case SCRIPT_TAG_VECTOR:
         vector = (ScriptVectorRow*)AcquireVectorPayload();
-        *vector = *(ScriptVectorRow*)args[0].v;
+        *vector = *args[0].row;
         break;
     case SCRIPT_TAG_MATRIX:
         matrix = (ScriptMatrixPayload*)AcquireMatrixPayload();
-        *matrix = *(ScriptMatrixPayload*)args[0].v;
+        *matrix = *args[0].matrixRows;
         break;
     case SCRIPT_TAG_QUADRATIC:
         quadratic = (ScriptVectorRow*)AcquireQuadraticPayload();
-        *quadratic = *(ScriptVectorRow*)args[0].v;
+        *quadratic = *args[0].row;
         break;
     case SCRIPT_TAG_FLOAT_PAIR:
         pair = (ScriptValuePair*)AcquirePairPayload();
-        *pair = *(ScriptValuePair*)args[0].v;
+        *pair = *args[0].pair;
         break;
     }
     // Divide by each further number: a number directly, anything else by the reciprocal
@@ -1458,7 +1458,7 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
     case 4: {
         ResetMatrixHomogeneous((Mat4A*)rows);
         for (s32 row = 0; row < count; row++) {
-            rows[row] = *(ScriptVectorRow*)argument->value.v;
+            rows[row] = *argument->value.row;
             argument = argument->next;
         }
         break;
@@ -1547,24 +1547,24 @@ ScriptValue GetScriptVectorElement(s32 count, ScriptValue* args, ScriptScope* sc
     ScriptValueNode* indexNode = args[1].node;
     switch (args[0].tag) {
     case SCRIPT_TAG_VECTOR:
-        SetScriptValueFloat(&result, ((ScriptVectorRow*)args[0].v)->v[indexNode->value.i]);
+        SetScriptValueFloat(&result, args[0].row->v[indexNode->value.i]);
         break;
     case SCRIPT_TAG_MATRIX: {
         s32 row = indexNode->value.i;
         ScriptVectorRow* vector;
         if (count == 2) {
             vector = (ScriptVectorRow*)AcquireVectorPayload();
-            *vector = ((ScriptVectorRow*)args[0].v)[row];
+            *vector = args[0].row[row];
             SetScriptValueVector(&result, (f32*)vector);
         } else {
             indexNode = indexNode->next;
-            vector = &((ScriptMatrixPayload*)args[0].v)->row[row];
+            vector = &args[0].matrixRows->row[row];
             SetScriptValueFloat(&result, vector->v[indexNode->value.i]);
         }
         break;
     }
     case SCRIPT_TAG_QUADRATIC:
-        SetScriptValueFloat(&result, ((ScriptVectorRow*)args[0].v)->v[indexNode->value.i]);
+        SetScriptValueFloat(&result, args[0].row->v[indexNode->value.i]);
         break;
     case SCRIPT_TAG_FLOAT_PAIR:
         SetScriptValueFloat(&result, indexNode->value.i == 0 ? args[0].v[0] : args[0].v[1]);
@@ -1717,7 +1717,7 @@ ScriptValue GetScriptAtan2(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue GetScriptDotProduct(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Dot(Vu0::Q(*(Vec4*)args[0].v), Vu0::Q(*(Vec4*)args[1].v))));
+    SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Dot(Vu0::Q(*args[0].Vector()), Vu0::Q(*args[1].Vector()))));
     return result;
 }
 
@@ -1746,9 +1746,9 @@ ScriptValue GetScriptDistance(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*(Vec4*)args[0].v), Vu0::Q(g_zeroVector)))));
+        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].Vector()), Vu0::Q(g_zeroVector)))));
     } else {
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*(Vec4*)args[0].v), Vu0::Q(*(Vec4*)args[1].node->value.v)))));
+        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*args[0].Vector()), Vu0::Q(*args[1].node->value.vector)))));
     }
     return result;
 }
@@ -1760,10 +1760,10 @@ ScriptValue GetScriptDistanceSquared(s32 count, ScriptValue* args, ScriptScope* 
 {
     ScriptValue result;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        u128 difference = Vu0::Sub(Vu0::Q(*(Vec4*)args[0].v), Vu0::Q(g_zeroVector));
+        u128 difference = Vu0::Sub(Vu0::Q(*args[0].Vector()), Vu0::Q(g_zeroVector));
         SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Dot(difference, difference)));
     } else {
-        u128 difference = Vu0::Sub(Vu0::Q(*(Vec4*)args[0].v), Vu0::Q(*(Vec4*)args[1].node->value.v));
+        u128 difference = Vu0::Sub(Vu0::Q(*args[0].Vector()), Vu0::Q(*args[1].node->value.vector));
         SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Dot(difference, difference)));
     }
     return result;
@@ -1779,7 +1779,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
 {
     ScriptValue result;
     Vec4* out = (Vec4*)AcquireVectorPayload();
-    u128 vector = Vu0::Q(*(Vec4*)args[0].v);
+    u128 vector = Vu0::Q(*args[0].Vector());
     Vu0::Q(*out) = vector;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         const Vec4* fallback = &g_zeroVector;
@@ -1790,7 +1790,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
             Vu0::Q(*out) = Vu0::DivX(vector, length);
         }
     } else {
-        Vec4* fallback = (Vec4*)args[1].node->value.v;
+        Vec4* fallback = args[1].node->value.vector;
         u128 length = Vu0::Length(vector);
         if (Vu0::ToFloat(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
             *out = *fallback;
@@ -1807,8 +1807,8 @@ ScriptValue ProjectScriptVector(s32 count, ScriptValue* args, ScriptScope* scope
 {
     ScriptValue result;
     f32* projection = AcquireVectorPayload();
-    u128 vector = Vu0::Q(*(Vec4*)args[0].v);
-    u128 onto = Vu0::Q(*(Vec4*)args[1].v);
+    u128 vector = Vu0::Q(*args[0].Vector());
+    u128 onto = Vu0::Q(*args[1].Vector());
     Vu0::Q(*(Vec4*)projection) = Vu0::MulX(onto, Vu0::Dot(vector, onto));
     SetScriptValueVector(&result, projection);
     return result;
@@ -1820,8 +1820,8 @@ ScriptValue RemoveScriptVectorComponent(s32 count, ScriptValue* args, ScriptScop
 {
     ScriptValue result;
     f32* rest = AcquireVectorPayload();
-    u128 vector = Vu0::Q(*(Vec4*)args[0].v);
-    u128 axis = Vu0::Q(*(Vec4*)args[1].v);
+    u128 vector = Vu0::Q(*args[0].Vector());
+    u128 axis = Vu0::Q(*args[1].Vector());
     Vu0::Q(*(Vec4*)rest) = Vu0::Sub(vector, Vu0::MulX(axis, Vu0::Dot(vector, axis)));
     SetScriptValueVector(&result, rest);
     return result;
@@ -1858,7 +1858,7 @@ ScriptValue GetScriptAngleAndAxis(s32 count, ScriptValue* args, ScriptScope* sco
     angleCell->next = axisCell;
     f32* axis = AcquireVectorPayload();
     SetScriptValueVector(&axisCell->value, axis);
-    f32 angle = ComputeAngleBetweenVectors((Vec4*)args[0].p, (Vec4*)args[1].p, (Vec4*)axis);
+    f32 angle = ComputeAngleBetweenVectors(args[0].vector, args[1].vector, (Vec4*)axis);
     SetScriptValueFloat(&angleCell->value, angle);
     SetScriptValueChain(&result, angleCell);
     return result;
@@ -1869,7 +1869,7 @@ ScriptValue TransposeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* sco
 {
     ScriptValue result;
     f32* matrix = AcquireMatrixPayload();
-    CopyTransposedMatrix((const Mat4A*)args[0].p, (Mat4A*)matrix);
+    CopyTransposedMatrix(args[0].matrix, (Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -1889,7 +1889,7 @@ ScriptValue TransformScriptMatrixByObject(s32 count, ScriptValue* args, ScriptSc
 {
     ScriptValue result;
     f32* matrix = AcquireMatrixPayload();
-    MultiplyInverseFrameByMatrix((const Mat4A*)args[0].p, (const Mat4A*)args[1].p, (Mat4A*)matrix);
+    MultiplyInverseFrameByMatrix(args[0].matrix, args[1].matrix, (Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -1906,10 +1906,10 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     Mat3 rotatedCopy; // a second copy of the rotated rows, never read
     f32 angle;
     f32* matrix = AcquireMatrixPayload();
-    MultiplyTransposedByMatrix3x3((Mat3*)args[0].p, (Mat3*)args[1].p, &delta);
+    MultiplyTransposedByMatrix3x3(args[0].rotation, args[1].rotation, &delta);
     MatrixToAxisAngle(&delta, &angle, &axis);
     BuildAxisAngleMatrix(&axis, angle * args[2].f, &delta);
-    const Mat3* from = (const Mat3*)args[0].p;
+    const Mat3* from = args[0].rotation;
     u128 row0 = Vu0::Q(from->r[0]);
     Vu0::Q(rotatedCopy.r[0]) = Vu0::Q(rotated.r[0]) = Vu0::Rotate(delta, row0);
     Vu0::Q(rotatedCopy.r[1]) = Vu0::Q(rotated.r[1]) = Vu0::Rotate(delta, Vu0::Q(from->r[1]));
@@ -1925,7 +1925,7 @@ ScriptValue GetScriptMatrixTranslation(s32 count, ScriptValue* args, ScriptScope
 {
     ScriptValue result;
     f32* translation = AcquireVectorPayload();
-    *(Quad16*)translation = *(Quad16*)((Mat4A*)args[0].p)->m[3];
+    *(Quad16*)translation = *(Quad16*)args[0].matrix->m[3];
     SetScriptValueVector(&result, translation);
     return result;
 }
@@ -1936,7 +1936,7 @@ ScriptValue GetScriptMatrixRotation(s32 count, ScriptValue* args, ScriptScope* s
     ScriptValue result;
     f32* matrix;
     matrix = AcquireMatrixPayload();
-    *(Mat4A*)matrix = *(Mat4A*)args[0].v;
+    *(Mat4A*)matrix = *args[0].matrix;
     ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
@@ -1947,7 +1947,7 @@ ScriptValue GetScriptMatrixEuler(s32 count, ScriptValue* args, ScriptScope* scop
 {
     ScriptValue result;
     f32* angles = AcquireVectorPayload();
-    MatrixToEulerAngles((const Mat3*)args[0].p, (Vec4*)angles);
+    MatrixToEulerAngles(args[0].rotation, (Vec4*)angles);
     SetScriptValueVector(&result, angles);
     return result;
 }
@@ -1963,7 +1963,7 @@ ScriptValue GetScriptMatrixAxisAngle(s32 count, ScriptValue* args, ScriptScope* 
     f32* axis = AcquireVectorPayload();
     SetScriptValueVector(&axisCell->value, axis);
     angleCell->next = axisCell;
-    MatrixToAxisAngle((Mat3*)args[0].p, &angle.x, (Vec4*)axis);
+    MatrixToAxisAngle(args[0].rotation, &angle.x, (Vec4*)axis);
     SetScriptValueFloat(&angleCell->value, angle.x);
     SetScriptValueChain(&result, angleCell);
     return result;
@@ -1979,9 +1979,9 @@ ScriptValue MakeScriptDirectionMatrix(s32 count, ScriptValue* args, ScriptScope*
     if (args[2].tag == SCRIPT_TAG_EMPTY_LIST) {
         up = &g_unitZVector;
     } else {
-        up = (const Vec4*)args[2].node->value.v;
+        up = args[2].node->value.vector;
     }
-    direction = Vu0::Sub(Vu0::Q(*(Vec4*)args[1].v), Vu0::Q(*(Vec4*)args[0].v));
+    direction = Vu0::Sub(Vu0::Q(*args[1].Vector()), Vu0::Q(*args[0].Vector()));
     f32* matrix = AcquireMatrixPayload();
     BuildBasisFromXAndZHint((const Vec4*)&direction, up, (Mat3*)matrix);
     ResetMatrixHomogeneous((Mat4A*)matrix);
@@ -1996,8 +1996,8 @@ ScriptValue MakeScriptUprightObjectMatrix(s32 count, ScriptValue* args, ScriptSc
     ScriptValue result;
     Mat3 upright;
     f32* matrix = AcquireMatrixPayload();
-    RotateMatrixUpright((Mat3*)args[0].p, NULL, &upright);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)((Mat4A*)args[0].p)->m[3], &upright, (Mat4A*)matrix);
+    RotateMatrixUpright(args[0].rotation, NULL, &upright);
+    BuildMatrixFromRotationAndTranslation((const Vec4*)args[0].matrix->m[3], &upright, (Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -2007,11 +2007,11 @@ ScriptValue MakeScriptUprightObjectMatrix(s32 count, ScriptValue* args, ScriptSc
 ScriptValue EvalScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    Vec3* coefficients = (Vec3*)args[0].v;
+    ScriptValueTriple* coefficients = args[0].triple;
     {
         ScriptValue number = ConvertScriptValueToFloat(args + 1);
         f32 x = number.f;
-        SetScriptValueFloat(&result, coefficients->x + x * (coefficients->y + x * coefficients->z));
+        SetScriptValueFloat(&result, coefficients->v[0] + x * (coefficients->v[1] + x * coefficients->v[2]));
     }
     return result;
 }
@@ -2302,7 +2302,7 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue SetScriptObjectEventTimer(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    PlacedObject* object = (PlacedObject*)args[0].p;
+    PlacedObject* object = args[0].placed;
     f32 timer = ConvertScriptValueToFloat(args + 1).f;
     object->eventTimer = timer;
     return result;
@@ -2323,7 +2323,7 @@ enum ScriptObjectPropertyOp {
 ScriptValue DispatchScriptObjectProperty(s32 count, ScriptValue* args, ScriptScope* scope, s32 op)
 {
     ScriptValue result;
-    BaseObject* object = (BaseObject*)args[0].p;
+    BaseObject* object = args[0].object;
     s32 key = args[1].i;
     switch (op) {
     case SCRIPT_PROPERTY_ADD:
@@ -2482,7 +2482,6 @@ ScriptValue GatherScriptObjectsById(s32 count, ScriptValue* args, ScriptScope* s
 
 // Script built-in: the colliders of the current world inside the box between its two corner
 // vectors (taken component by component, so either corner order works), as a list of object values.
-// Both corners are read through ScriptValue::Vector().
 ScriptValue FindScriptObjectsInBox(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -2510,7 +2509,7 @@ ScriptValue FindScriptObjectsInSphere(s32 count, ScriptValue* args, ScriptScope*
     f32 radius;
     if (args[1].tag == SCRIPT_TAG_INT) radius = (f32)args[1].i; else radius = args[1].f;
     PushBackMemoryMark();
-    GatherCollidersInSphere(g_currentWorld, NULL, radius, (Vec4*)args[0].v, NULL, NULL, &n, &found);
+    GatherCollidersInSphere(g_currentWorld, NULL, radius, args[0].vector, NULL, NULL, &n, &found);
     result = MakeScriptObjectList(n, (void**)found);
     PopBackMemoryMark();
     return result;
@@ -2556,7 +2555,7 @@ ScriptValue SearchScriptObjectHits(s32 mode, s32 count, ScriptValue* args, Scrip
             if (object == NULL)
                 continue;
             tested = object;
-            if (FindNearestSpanObject(0, (Vec4*)from->p, (Vec4*)to->p, 1, (Collider**)&tested, &span) == NULL)
+            if (FindNearestSpanObject(0, from->vector, to->vector, 1, (Collider**)&tested, &span) == NULL)
                 continue;
             if (mode == collectAll) {
                 // Append the hit (object entry exit) to the result list
@@ -2618,7 +2617,7 @@ ScriptValue TransformScriptPointBetweenFrames(s32 count, ScriptValue* args, Scri
 {
     ScriptValue result;
     f32* point = AcquireVectorPayload();
-    TransformPointBetweenFrames((PlacedObject*)args[0].p, (PlacedObject*)args[1].p, (Vec4*)args[2].p, (Vec4*)point);
+    TransformPointBetweenFrames(args[0].placed, args[1].placed, args[2].vector, (Vec4*)point);
     SetScriptValueVector(&result, point);
     return result;
 }
@@ -2629,7 +2628,7 @@ ScriptValue TransformScriptDirectionBetweenFrames(s32 count, ScriptValue* args, 
 {
     ScriptValue result;
     f32* direction = AcquireVectorPayload();
-    TransformDirectionBetweenFrames((PlacedObject*)args[0].p, (PlacedObject*)args[1].p, (Vec4*)args[2].p, (Vec4*)direction);
+    TransformDirectionBetweenFrames(args[0].placed, args[1].placed, args[2].vector, (Vec4*)direction);
     SetScriptValueVector(&result, direction);
     return result;
 }
@@ -2641,7 +2640,7 @@ ScriptValue TransformScriptRotationBetweenFrames(s32 count, ScriptValue* args, S
     ScriptValue result;
     f32* matrix;
     matrix = AcquireMatrixPayload();
-    TransformRotationBetweenFrames((PlacedObject*)args[0].p, (PlacedObject*)args[1].p, (Mat3*)args[2].v, (Mat3*)matrix);
+    TransformRotationBetweenFrames(args[0].placed, args[1].placed, args[2].rotation, (Mat3*)matrix);
     ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
@@ -2671,7 +2670,7 @@ ScriptValue StartScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValue result;
     s32 handle;
     handle = 0;
-    StartSoundEffect(args[0].i, (PlayingSound**)(args[1].i ? &handle : NULL), (BaseObject*)args[1].i, NULL,
+    StartSoundEffect(args[0].i, (PlayingSound**)(args[1].i ? &handle : NULL), args[1].object, NULL,
                      3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     SetScriptValueInt(&result, handle);
     if (handle != 0) ClearSoundRecordHandle((PlayingSound**)&handle);
@@ -2682,7 +2681,7 @@ ScriptValue StartScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue StopScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    StopSoundRecord((PlayingSound*)args[0].p, 0);
+    StopSoundRecord(args[0].sound, 0);
     result.tag = SCRIPT_TAG_NOTHING;
     return result;
 }

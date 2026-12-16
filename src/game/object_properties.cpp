@@ -465,17 +465,17 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
             break;
         // The payload types copy their payload
         case ARG_MATRIX:
-            *(Mat3*)dst = *(Mat3*)arg.p;
+            *(Mat3*)dst = *arg.rotation;
             break;
         case ARG_VECTOR:
         case ARG_QUADRATIC:
-            *(Quad16*)dst = *(Quad16*)arg.p;
+            *(Vec4*)dst = *arg.vector;
             break;
         case ARG_PAIR:
-            *(ScriptValuePair*)dst = *(ScriptValuePair*)arg.p;
+            *(ScriptValuePair*)dst = *arg.pair;
             break;
         case ARG_TRIPLE:
-            *(ScriptValueTriple*)dst = *(ScriptValueTriple*)arg.p;
+            *(ScriptValueTriple*)dst = *arg.triple;
             break;
         // Words and object pointers store the value's word, as bool does
         default:

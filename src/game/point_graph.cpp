@@ -268,10 +268,10 @@ s32 IsPointPathShortcutBlocked(PlaneNode* tree, Vec4* from, Vec4* to)
     return 1;
 }
 
-// The index of the 32-byte graph point at address in the graph's point array.
-s32 GetPointGraphItemIndex(PointGraph* graph, s32 address)
+// The index of a point in the graph's point array.
+s32 GetPointGraphItemIndex(PointGraph* graph, GraphPoint* point)
 {
-    return (address - (s32)graph->points) >> 5;
+    return point - graph->points;
 }
 
 // An entry of the search's open list, allocated from the back of memory: the point reached, its
@@ -300,7 +300,7 @@ static inline s32 TestAndMarkSeen(s32* seenFlag)
 static inline s32 WasSearched(PointGraph* graph, s32* seen, GraphPoint* point, GraphPoint* goal)
 {
     if (point == goal) return 0;
-    return TestAndMarkSeen(&seen[GetPointGraphItemIndex(graph, (s32)point)]);
+    return TestAndMarkSeen(&seen[GetPointGraphItemIndex(graph, point)]);
 }
 
 // The shortest path through the point graph from one point to another (A*: the open list kept

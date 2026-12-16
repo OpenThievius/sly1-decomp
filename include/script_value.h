@@ -22,7 +22,15 @@ struct ScriptScope;
 struct ScriptFunctionRecord;
 struct ScriptHostCall;     // script_builtin.h
 struct BufferedStream;
-struct Vec4;
+struct Vec4;                // placed_object.h
+struct Mat3;                // placed_object.h
+struct Mat4A;               // shapes.h
+struct ScriptVectorRow;     // script_builtins.cpp
+struct ScriptMatrixPayload; // script_builtins.cpp
+struct BaseObject;          // base_object.h
+struct PlacedObject;        // placed_object.h
+struct PlayingSound;        // playing_sound.h
+struct MarkEntry;           // mark_stacks.h
 
 // Tags: the setters, AreScriptValuesEqual (the comparison), CloneScriptValue (the deep copy),
 // ReleaseScriptValuePayload / AddRefScriptValuePayload (the payload's release and reference), ReadScriptValueChain (the reader).
@@ -92,14 +100,24 @@ struct ScriptValue {
         void* p;                // the word as an untyped pointer, the tag selecting its kind: 0x1C a symbol's key (SetScriptValueSymbol; the reader stores the stream's word);
                                 //       0x20 an object of any kind (SetScriptValueObject: a class object, an animation player, a state walker, none of a common type);
                                 //       and every pooled payload where one function serves several tags (CloneScriptValue, ReleaseScriptValuePayload, AreScriptValuesEqual)
-                                //       or a built-in views a vector or matrix argument as the type its callee takes (Mat3, Mat4A, Quad16, Vec4)
+        Vec4* vector;           // 0x16, 0x18 as a point or a direction (the vector built-ins, CloneScriptValue, StoreScriptArguments)
+        ScriptVectorRow* row;   // 0x16, 0x18 as four floats by index, 0x17 as its four rows (the arithmetic built-ins, GetScriptVectorElement, MakeScriptMatrix)
+        Mat4A* matrix;          // 0x17 as a transform (the matrix built-ins, CloneScriptValue)
+        Mat3* rotation;         // 0x17's first three rows, its rotation (the rotation built-ins, StoreScriptArguments)
+        ScriptMatrixPayload* matrixRows; // 0x17 copied as a value (MultiplyScriptValues, DivideScriptValues)
+        ScriptValuePair* pair;  // 0x19 (CloneScriptValue, StoreScriptArguments, the arithmetic built-ins)
+        ScriptValueTriple* triple; // 0x1A, and 0x18's three coefficients (CloneScriptValue, StoreScriptArguments, EvalScriptQuadratic)
+        BaseObject* object;     // 0x20 a class object (the object-property built-ins, StartScriptEffect)
+        PlacedObject* placed;   // 0x20 an object with a frame (the frame built-ins, SetScriptObjectEventTimer)
+        PlayingSound* sound;    // a sound's handle, given as an int by StartScriptEffect (StopScriptEffect)
+        MarkEntry* entry;       // 0x1E, 0x1F, 0x21 as the collector marks it (script_machine.cpp)
         ScriptValueNode* node;  // 0x1E (SetScriptValueChain, CloneScriptValue)
         ScriptFunctionRecord* rec; // 0x1F (SetScriptValueFunction, CloneScriptValue)
         ScriptHostCall* host;   // 0x21, set as `i` by SetScriptValueHostFunction (EvalScriptCall, CompareScriptValues)
     };
 
-    // The 16-byte vector a tag 0x16 or 0x18 value points to (FindScriptObjectsInBox).
-    Vec4* Vector() const { return (Vec4*)v; }
+    // The vector of a tag 0x16 or 0x18 value (FindScriptObjectsInBox).
+    Vec4* Vector() const { return vector; }
 
     ScriptValue();
     ScriptValue(const ScriptValue& src);
