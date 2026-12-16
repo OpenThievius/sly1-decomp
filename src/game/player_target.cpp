@@ -1431,18 +1431,14 @@ void PinPlayerToSpireOrRail(Player* self)
             f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             // Past either end the contact moves to that end's limit.
-            if (along < -2.0f || side < 2.0f) {
-                f32 startLimit = shape->lengths[0] + g_railEdgeInset;
-                if (self->railDistance < startLimit) {
-                    if (shape->vt->sampleAtLength != NULL) {
-                        shape->vt->sampleAtLength(shape, startLimit, &localPoint, NULL);
-                    }
-                    TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
-                    contactAxes = PLAYER_CONTACT_RAIL_END;
-                    goto addContacts;
+            f32 startLimit;
+            if ((along < -2.0f || side < 2.0f) && self->railDistance < (startLimit = shape->lengths[0] + g_railEdgeInset)) {
+                if (shape->vt->sampleAtLength != NULL) {
+                    shape->vt->sampleAtLength(shape, startLimit, &localPoint, NULL);
                 }
-            }
-            if (2.0f < along || -2.0f < side) {
+                TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
+                contactAxes = PLAYER_CONTACT_RAIL_END;
+            } else if (2.0f < along || -2.0f < side) {
                 f32 endLimit = shape->lengths[shape->count - 1] - g_railEdgeInset;
                 if (endLimit < self->railDistance) {
                     if (shape->vt->sampleAtLength != NULL) {
@@ -1456,7 +1452,6 @@ void PinPlayerToSpireOrRail(Player* self)
                 }
             }
         }
-    addContacts:
         AddPlayerObjectContacts(self, contactAxes, self->rail, &world, &dir, self->probeVertex);
         break;
     }

@@ -738,8 +738,7 @@ void SendDiveLandingEvents(Player* self)
     band[1] = self->groundContactPoint.z + g_diveLandingHeightBand[1];
     // Aim spots in range (a wider one for coins) within the height band of the landing.
     BeginListWalkFromFrame(&frame, &g_aimSpotList.list);
-    spot = NextInList<AimSpot>(&frame);
-    while (spot != NULL) {
+    for (spot = NextInList<AimSpot>(&frame); spot != NULL; spot = NextInList<AimSpot>(&frame)) {
         ObjectEvent ev;
         Vec4 pos;
         f32 range = g_diveLandingRadius;
@@ -758,10 +757,10 @@ void SendDiveLandingEvents(Player* self)
         far = range < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint)),
                                                          Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))) - spot->radius;
         if (far) {
-            goto next;
+            continue;
         }
         if (pos.z + spot->radius < band[0] || band[1] < pos.z - spot->radius) {
-            goto next;
+            continue;
         }
         ev.Clear();
         ev.source = self;
@@ -774,8 +773,7 @@ void SendDiveLandingEvents(Player* self)
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         }
         DeliverObjectEvent(&ev, 0, NULL);
-    next:
-        spot = NextInList<AimSpot>(&frame);
+    next:;
     }
     // The colliders in range whose sphere, or mesh, reaches the height band.
     for (i = 0; i < count; i++) {

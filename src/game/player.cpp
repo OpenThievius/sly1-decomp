@@ -4534,41 +4534,65 @@ void ApplyPlayerAttackHits(Player* self)
     s32 count;
     s32 i;
 
-    if (self->state == PLAYER_STATE_HURT) {
-        goto done;
-    }
-    // The move's attack volume and the kind of attack it makes.
-    if (self->subState == PLAYER_SUBSTATE_JUMP_ATTACK) {
-        volume = self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK];
-        attackKind = ATTACK_KIND_JUMP_ATTACK;
-    } else if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A || self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_B || self->caneMode == PLAYER_CANE_MODE_ATTACK_B_STANDING) {
-        volume = self->attackVolumes[ATTACK_VOLUME_CANE];
-        attackKind = ATTACK_KIND_CANE;
-    } else if (self->state == PLAYER_STATE_DIVE) {
-        volume = self->attackVolumes[ATTACK_VOLUME_DIVE];
-        attackKind = ATTACK_KIND_DIVE;
-    } else if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
-        volume = self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION];
-        attackKind = ATTACK_KIND_JUMP_ATTACK;
-    } else if (self->subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)) {
-        volume = self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL];
-        attackKind = ATTACK_KIND_DIVE;
-    } else {
-        goto done;
-    }
-    // The aim spots inside the attack volume.
-    count = 0;
-    if (IsObjectAttached(volume)) {
-        AimSpot* spot;
-        for (spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
-            if (spot->enabled == 0) {
-                continue;
+    if (self->state != PLAYER_STATE_HURT) {
+        // The move's attack volume and the kind of attack it makes.
+        if (self->subState == PLAYER_SUBSTATE_JUMP_ATTACK) {
+            volume = self->attackVolumes[ATTACK_VOLUME_JUMP_ATTACK];
+            attackKind = ATTACK_KIND_JUMP_ATTACK;
+        } else if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A || self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_B || self->caneMode == PLAYER_CANE_MODE_ATTACK_B_STANDING) {
+            volume = self->attackVolumes[ATTACK_VOLUME_CANE];
+            attackKind = ATTACK_KIND_CANE;
+        } else if (self->state == PLAYER_STATE_DIVE) {
+            volume = self->attackVolumes[ATTACK_VOLUME_DIVE];
+            attackKind = ATTACK_KIND_DIVE;
+        } else if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
+            volume = self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION];
+            attackKind = ATTACK_KIND_JUMP_ATTACK;
+        } else if (self->subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)) {
+            volume = self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL];
+            attackKind = ATTACK_KIND_DIVE;
+        } else {
+            goto done;
+        }
+        // The aim spots inside the attack volume.
+        count = 0;
+        if (IsObjectAttached(volume)) {
+            AimSpot* spot;
+            for (spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+                if (spot->enabled == 0) {
+                    continue;
+                }
+                if (!(spot->attackMask & attackKind)) {
+                    continue;
+                }
+                GetObjectWorldPosition(spot, &pos);
+                if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, NULL, &volume->meshCopy, 1, &hit) <= 0) {
+                    continue;
+                }
+                if (count >= sizeof(events) / sizeof(events[0])) {
+                    break;
+                }
+                event = &events[count];
+                FillMemory(event, 0, sizeof(ObjectEvent));
+                count++;
+                // The spot's motion is computed twice; the second result is not used.
+                ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &event->velocity, NULL, NULL, NULL);
+                ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &motion, NULL, NULL, NULL);
+                event->source = self;
+                event->target = spot;
+                event->pos = pos;
+                event->attackMask = attackKind;
+                event->strength = self->mass * 1000.0f;
+                Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(volume->worldRot.r[0]), Vu0::Q(pos)));
             }
-            if (!(spot->attackMask & attackKind)) {
-                continue;
-            }
-            GetObjectWorldPosition(spot, &pos);
-            if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, NULL, &volume->meshCopy, 1, &hit) <= 0) {
+        }
+        if (count == 0 && self->queryContacts == NULL) {
+            return;
+        }
+        // The objects the volume touched this frame: the contact's other end is the target.
+        for (BodyContact* contact = self->queryContacts; contact != NULL; contact = contact->next) {
+            s32 side = self != contact->end[0].body;
+            if (contact->end[side].part != volume) {
                 continue;
             }
             if (count >= sizeof(events) / sizeof(events[0])) {
@@ -4577,75 +4601,50 @@ void ApplyPlayerAttackHits(Player* self)
             event = &events[count];
             FillMemory(event, 0, sizeof(ObjectEvent));
             count++;
-            // The spot's motion is computed twice; the second result is not used.
-            ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &event->velocity, NULL, NULL, NULL);
-            ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &motion, NULL, NULL, NULL);
             event->source = self;
-            event->target = spot;
-            event->pos = pos;
+            event->target = contact->end[1 - side].part;
+            event->pos = contact->end[1 - side].point;
             event->attackMask = attackKind;
             event->strength = self->mass * 1000.0f;
-            Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(volume->worldRot.r[0]), Vu0::Q(pos)));
+            ComputeObjectMotionInFrame(contact->end[side].part, NULL, &event->pos, &event->velocity, NULL, NULL, NULL);
+            Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(volume->worldRot.r[0]), Vu0::Q(event->pos)));
         }
-    }
-    if (count == 0 && self->queryContacts == NULL) {
-        return;
-    }
-    // The objects the volume touched this frame: the contact's other end is the target.
-    for (BodyContact* contact = self->queryContacts; contact != NULL; contact = contact->next) {
-        s32 side = self != contact->end[0].body;
-        if (contact->end[side].part != volume) {
-            continue;
-        }
-        if (count >= sizeof(events) / sizeof(events[0])) {
-            break;
-        }
-        event = &events[count];
-        FillMemory(event, 0, sizeof(ObjectEvent));
-        count++;
-        event->source = self;
-        event->target = contact->end[1 - side].part;
-        event->pos = contact->end[1 - side].point;
-        event->attackMask = attackKind;
-        event->strength = self->mass * 1000.0f;
-        ComputeObjectMotionInFrame(contact->end[side].part, NULL, &event->pos, &event->velocity, NULL, NULL, NULL);
-        Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(volume->worldRot.r[0]), Vu0::Q(event->pos)));
-    }
-    // Deliver the events in order along the volume's axis.
-    HeapSortRecords(events, count, sizeof(ObjectEvent), (s32 (*)(void*, void*))CompareKeysAscending);
-    for (i = 0; i < count; i++) {
-        event = &events[i];
-        PlacedObject* node = DeliverObjectEvent(event, self->foundNodeCount, self->foundNodes);
-        if (node == NULL) {
-            continue;
-        }
-        // The object knocks the cane (or the jump attack) back.
-        if (event->eventFlags & OBJECT_EVENT_FLAG_RECOIL) {
-            if (attackKind & ATTACK_KIND_CANE) {
-                if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_A) {
+        // Deliver the events in order along the volume's axis.
+        HeapSortRecords(events, count, sizeof(ObjectEvent), (s32 (*)(void*, void*))CompareKeysAscending);
+        for (i = 0; i < count; i++) {
+            event = &events[i];
+            PlacedObject* node = DeliverObjectEvent(event, self->foundNodeCount, self->foundNodes);
+            if (node == NULL) {
+                continue;
+            }
+            // The object knocks the cane (or the jump attack) back.
+            if (event->eventFlags & OBJECT_EVENT_FLAG_RECOIL) {
+                if (attackKind & ATTACK_KIND_CANE) {
+                    if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_A) {
+                        SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
+                        SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_A);
+                    } else {
+                        SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
+                        SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_B);
+                    }
+                } else if (attackKind & ATTACK_KIND_JUMP_ATTACK) {
                     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_A);
-                } else {
-                    SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
-                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_B);
                 }
-            } else if (attackKind & ATTACK_KIND_JUMP_ATTACK) {
-                SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
-                SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_A);
             }
-        }
-        // The object stops the attack: the roll ends, any other volume is detached.
-        if (event->eventFlags & OBJECT_EVENT_FLAG_STOP) {
-            if (self->subState == PLAYER_SUBSTATE_ROLL) {
-                SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_END);
-            } else {
-                volume->desc->removeFromParent(volume);
+            // The object stops the attack: the roll ends, any other volume is detached.
+            if (event->eventFlags & OBJECT_EVENT_FLAG_STOP) {
+                if (self->subState == PLAYER_SUBSTATE_ROLL) {
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_END);
+                } else {
+                    volume->desc->removeFromParent(volume);
+                }
+                break;
             }
-            break;
-        }
-        // Remember the object so this attack does not hit it again.
-        if ((u32)self->foundNodeCount < sizeof(self->foundNodes) / sizeof(self->foundNodes[0])) {
-            self->foundNodes[self->foundNodeCount++] = node;
+            // Remember the object so this attack does not hit it again.
+            if ((u32)self->foundNodeCount < sizeof(self->foundNodes) / sizeof(self->foundNodes[0])) {
+                self->foundNodes[self->foundNodeCount++] = node;
+            }
         }
     }
 done:
