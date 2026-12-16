@@ -228,7 +228,7 @@ void UpdatePlayerWaterContact(Player* self)
                 message.vb.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
                 EffectSpawnerRecord* spawner = member->rec;
-                if (spawner->effectMode == SPAWN_EFFECT_MODE_EFFECTS && spawner->effectKind == EFFECT_KIND_FALLING) {
+                if (spawner->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS && spawner->output.effects.kind == EFFECT_KIND_FALLING) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
                     message.linkedObject = self->containingCollider;
                 }

@@ -77,18 +77,6 @@ struct MemberGroup : MemberObject {
     u8 reserved[0xC];
 };
 
-// A spawn record's particle colors as ReadSpawnRecordColors fills them (LoadEffectSpawner,
-// LoadRecordMember), a view laid over the record's union (EffectSpawnerRecord::colorList): its
-// three words are the record's colorCount, colors and pairedColors, which
-// ApplySpawnRecordLook reads through LookSourceTail into the particle system (EmitParticleChunk
-// then picks from the system's copy).
-struct SpawnRecordColors {
-    u8 recordFields[0x4C];  // the spawn record's fields before its colors
-    s32 colorCount;         // the stream's count of colors, at most 32 kept
-    Rgba* colors;           // colorCount four-byte colors from the stream
-    s32 pairedColors;       // the stream byte before the colors; set, the colors go in pairs
-};
-
 struct EffectSpawnerRecord;   // effect_spawner.h
 
 // 0x79: a member with a shared spawn record and two object ids (-1 for none).

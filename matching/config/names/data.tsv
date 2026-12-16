@@ -888,7 +888,7 @@ D_00261F1C	g_gifChannel	handle from GetDmaChannel(2) (DMA channel 2, GIF): the r
 D_00261F20	g_fromSprChannel	handle from GetDmaChannel(8) (DMA channel 8, fromSPR), stored once by InitDmaChannels
 D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); object_properties.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawPlacedObjectParts multiplies by to map 0..1 coordinates to -1..1
-D_00261F80	g_spawnRecordDefaults	the SpawnTable InitSpawnRecord copies whole into each new spawn record
+D_00261F80	g_spawnRecordDefaults	the SpawnOutput InitSpawnRecord copies whole into each new spawn record (its output)
 D_00262050	g_surfaceContactSounds	the first four words (82..85) are the sound ids SpawnSurfaceContactEffects picks from at random with RandomIntInRange(0, 3) for StartSoundEffect; the rest of the label is more spawn data
 D_00262178	g_spawnScaleRatioRange	range (0.5, 2.0) HandleSpawnMessage clamps the scale ratio s to before multiplying the record's fA0 and fA4
 D_00262180	g_beeTargetRadiusRange	range (200, 200) Bee picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
@@ -1246,8 +1246,8 @@ D_00269BA4	g_screenOwner	the activity SetScreenOwner records as drawing to the s
 D_00269BA8	g_climbables	the list head RegisterClimbable and UnregisterClimbable append to and unlink from for class 0x70 (set up with element size 0x38)
 D_00269BC0	g_followZRamp	RampProfile ApproachValueWithRamp uses to move the output z toward the collider's z (switched_collider.cpp 196)
 D_00269BCC	g_activeSwitchedCollider	the active index into g_switchedColliders (-1 for none): set by ActivateSwitchedColliderIndex, read by GetActiveSwitchedCollider, no other file uses it
-D_00269BD0	g_switchedEffectParams	the SpawnTail passed as the tail of SpawnEffectsAt (462-464)
-D_00269C10	g_switchedEffectBlock	the EffectSpawnData passed as the block of SpawnEffectsAt (464)
+D_00269BD0	g_switchedEffectParams	the SpawnEffectParams passed as the effect parameters of SpawnEffectsAt (462-464)
+D_00269C10	g_switchedEffectBlock	the EffectSpawnData passed as the spawn block of SpawnEffectsAt (464)
 D_00269C90	g_switchedColliderCount	AddToSwitchedColliderList appends at this index (limit 16) and bumps it, RemoveFromSwitchedColliderList lowers it, FindSwitchedColliderIndex loops to it
 D_00269C98	g_switchedColliders	the 16-entry array of SwitchedColliders: AddToSwitchedColliderList appends, RemoveFromSwitchedColliderList shifts, GetActiveSwitchedCollider indexes it, no other file uses it
 D_00269CD8	g_pauseMenuCandidates	the 8 item ids BuildPauseMenuPage walks for page 0 (the pause menu), keeping those whose condition holds in row->items

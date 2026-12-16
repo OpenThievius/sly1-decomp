@@ -627,7 +627,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         if (carryKey == SWAMP_SKIFF_CARRY_AT_REST && carryTarget == carryKey) {
             if (self->fuelShots > 0) {
                 self->targetTorch = NULL;
-                self->carrier->rec->member = self->freeFlameMember;
+                self->carrier->rec->output.particles.member = self->freeFlameMember;
                 SetStateWalkerTarget(self->carryWalker, SWAMP_SKIFF_CARRY_FIRING);
                 self->fuelShots--;
                 self->fireTime = g_gameClock.time;
@@ -665,7 +665,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
                 self->heading = ArctangentOfRatio(toAim.y, toAim.x);
                 self->poseSource->target = self->targetTorch->aimPoint->parent;
                 self->poseSource->point = self->targetTorch->aimPoint->pos;
-                self->carrier->rec->member = self->targetTorch->flameMember;
+                self->carrier->rec->output.particles.member = self->targetTorch->flameMember;
             }
         }
     } else {

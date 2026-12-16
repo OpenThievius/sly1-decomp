@@ -13,6 +13,7 @@
 #include "value_range.h"
 #include "blend_item_slot.h"
 #include "ramp_profile.h"
+#include "effect_spawner.h"   // EffectSpawnData
 
 struct Effect;          // effect.h
 struct KeyLock; // key_lock.h
@@ -97,59 +98,23 @@ enum NearestSpanFlag {
     NEAREST_SPAN_LEAVING = 0x1,     // a segment that starts inside a collider counts where it leaves
 };
 
-// A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block): the placement and
-// motion block of a spawn record (EffectSpawnerRecord +0xA0..+0x120, effect_spawner.cpp's
-// SpawnPlacement and LookSource read it there), and the type SwitchedCollider::data
-// (SwitchedColliderData) is built and copied whole as: Vault's activation handler copies it as
-// one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when
-// no collider is active, is built through it. speed and opacityCurve are Quadratic16s
-// (include/shapes.h); dragAndSwirl and jitterLifeAndTravel are plain. SpawnSurfaceContactEffects
-// (effect_spawner.cpp) fills ringAngleMin and ringAngleMax with two angles.
-struct EffectSpawnData {
-    Quadratic16 speed;      // x and y the range of each spawn's speed, z the flatten of its velocity's z
-                            // (SpawnPlacement::speed, flatten)
-    Vec4 acceleration;      // added to each spawn's velocity per second (VelocityStep)
-    Vec4 dragAndSwirl;      // x the drag (the velocity's change per second as a share of it), y the
-                            // swirl rate in radians a second (VelocityStep)
-    Quad16 swirlAxis;       // the axis the swirl turns the velocity about, normalized into the
-                            // velocity step (FillVelocityStep, VelocityStep::swirlAxis)
-    s32 swirlMode;          // 1 takes the axis in the target's frame (VelocityStep::swirlMode)
-    union {
-        f32 ringAngleMin;   // the span of angles the rings of directions are spread over, from the spawn axis (InitSpawnRing, the record's +0xE4)
-        u32 ringAngleMinBits;
-    };
-    f32 ringAngleMax;
-    s32 ringSize;           // directions per ring; 0 puts every point in one ring (InitSpawnRing, the record's +0xEC)
-    Vec4 jitterLifeAndTravel; // x the ring jitter, y each spawn's life in seconds, z and w the range of the
-                            // time it is moved along its velocity before it starts (SpawnPlacement)
-    Quad16 age;             // x and y the range of how long before now each spawn started (SpawnPlacement::age)
-    Quadratic16 opacityCurve; // the opacity over the fraction of life (EffectSpawnerRecord::effectAlphaCurve)
-};
-typedef char check_EffectSpawnData[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
-
 // The 0x80-byte block SwitchedCollider::data (each field's offset in the block, then in the
-// collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. It is built and
-// copied whole as an EffectSpawnData (spawn): the default block g_defaultSwitchedColliderData is
-// that type's brace initializer (switched_collider.cpp), and Vault's activation handler copies the
-// player's.
+// collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. The default block
+// g_defaultSwitchedColliderData is a brace initializer (switched_collider.cpp), and Vault's
+// activation handler copies the player's whole.
 struct SwitchedColliderData {
-    union {
-        EffectSpawnData spawn;          // (0x580): the block as one record
-        struct {
-            s32 pickupReachActive; // (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
-            PlacedObject* charmAnchor; // (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
-            PlacedObject* charmDisplays[3]; // (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
-            f32 pickupReachRadius; // (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
-            PlacedObject* pickupReachObject; // (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
-            PlacedObject* trailSources[4]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-            Effect* effects[9]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
-            s32 effectCount; // (0x5D0): how many entries effects holds
-            u8 reserved1[12];
-            Vec4 keyTrailPoint; // (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
-            Animation* keyAnimation; // (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
-            u8 reserved2[12];
-        };
-    };
+    s32 pickupReachActive; // (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
+    PlacedObject* charmAnchor; // (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
+    PlacedObject* charmDisplays[3]; // (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
+    f32 pickupReachRadius; // (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
+    PlacedObject* pickupReachObject; // (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
+    PlacedObject* trailSources[4]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
+    Effect* effects[9]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
+    s32 effectCount; // (0x5D0): how many entries effects holds
+    u8 reserved1[12];
+    Vec4 keyTrailPoint; // (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
+    Animation* keyAnimation; // (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
+    u8 reserved2[12];
 };
 typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
 

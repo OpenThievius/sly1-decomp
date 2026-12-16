@@ -71,21 +71,29 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
-SpawnTail g_switchedEffectParams = { EFFECT_KIND_SPINNING, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, NULL, NULL, NULL, 1, 0, 0 };
+SpawnEffectParams g_switchedEffectParams = { EFFECT_KIND_SPINNING, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
+
+// The default data block GetActiveSwitchedColliderData gives, as the eight quadwords of a
+// SwitchedColliderData: all zero but keyTrailPoint, the zero vector.
+struct SwitchedColliderDefaults {
+    Quad16 q[8];
+};
+
+typedef char check_SwitchedColliderDefaults[sizeof(SwitchedColliderDefaults) == sizeof(SwitchedColliderData) ? 1 : -1];
+
 // Built by the file's static initializer (ConstructSwitchedColliderDefaults, made from these two
-// brace initializers, as each copies a vector from a global). The default one is a
-// SwitchedColliderData built through its first member, an EffectSpawnData.
-static SwitchedColliderData g_defaultSwitchedColliderData = { { {
-    { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { { 0, 0, 0, 0 } }, 0, 0.0f, 0.0f, 0,
-    { 0.0f, 0.0f, 0.0f }, *(Quad16*)&g_zeroVector, { 0.0f, 0.0f, 0.0f }
-} } };
+// brace initializers, as each copies a vector from a global).
+static SwitchedColliderDefaults g_defaultSwitchedColliderData = { {
+    { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } },
+    { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, *(Quad16*)&g_zeroVector, { { 0, 0, 0, 0 } }
+} };
 // The spawn block of the Lucky Charm a hit costs when the collider has no charm-loss object
 // (FinishSwitchedCollider): one spinning effect (g_switchedEffectParams, EFFECT_KIND_SPINNING) at a speed of 1000
 // to 1200 on a ring of one direction at angle 0 about the z axis, with jitter 0.5, accelerated by
 // (0, 0, -1750) a second and dragged by -0.5, living 2 s and fading out (opacity 1 - t).
 EffectSpawnData g_switchedEffectBlock = {
-    { 1000.0f, 1200.0f, 1.0f }, { 0.0f, 0.0f, -1750.0f }, { -0.5f, 0.0f, 0.0f }, *(Quad16*)&g_unitZVector, 0, 0.0f, 0.0f, 1,
-    { 0.5f, 2.0f, 0.0f }, { { 0, 0, 0, 0 } }, { 1.0f, -1.0f, 0.0f }
+    { 1000.0f, 1200.0f }, 1.0f, { 0 }, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
+    { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, -1.0f, 0.0f }
 };
 s32 g_switchedColliderCount;
 SwitchedCollider* g_switchedColliders[SWITCHED_COLLIDER_LIST_MAX];
@@ -375,7 +383,7 @@ SwitchedColliderData* GetActiveSwitchedColliderData()
 {
     SwitchedCollider* active = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (active) return &active->data;
-    return &g_defaultSwitchedColliderData;
+    return (SwitchedColliderData*)&g_defaultSwitchedColliderData;
 }
 
 // Gives back both interact flags set to 1.
