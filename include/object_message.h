@@ -63,7 +63,7 @@ struct SlotMessage {
         s32 kind;
         s32 flags;          // SpawnMessageFlag bits (effect_spawner.h), as RunAnimationEvent fills them
     };
-    BaseObject* owner;
+    PlacedObject* owner;    // the sender (kind 1), or a spawn message's target
     Vec4 va;                // as floats (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT: HandleCrabHit, ApplyTreasureChestHit)
     Vec4 vb;
     f32 scale;              // a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's

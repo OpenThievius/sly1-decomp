@@ -205,13 +205,13 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
             Vu0::Set(vel, distance);
             Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), distance);
             Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos), Vu0::Sub(Vu0::Q(probe->span.q[0]), Vu0::Q(probe->footEnd))), Vu0::Q(dir));
-            TransformPointBetweenFrames(NULL, (PlacedObject*)foot->parent, &pos, &pos);
+            TransformPointBetweenFrames(NULL, foot->parent, &pos, &pos);
             foot->descriptor()->setPosition(foot, &pos);
             // Cancel the motion into the surface (span.q[2] is its normal)
             ComputeObjectMotionInFrame(foot, NULL, &frameObject->worldPos, &vel, NULL, NULL, NULL);
             f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.q[2])));
             if (depth < 0.0f) {
-                TransformDirectionBetweenFrames(NULL, (PlacedObject*)foot->parent, &probe->span.q[2], &dir);
+                TransformDirectionBetweenFrames(NULL, foot->parent, &probe->span.q[2], &dir);
                 const PlacedObjectDescriptor* desc = foot->descriptor();
                 Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(foot->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
                 desc->setVelocity(foot, &vel);

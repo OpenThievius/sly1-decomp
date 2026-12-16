@@ -2670,7 +2670,7 @@ ScriptValue StartScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValue result;
     s32 handle;
     handle = 0;
-    StartSoundEffect(args[0].i, (PlayingSound**)(args[1].i ? &handle : NULL), args[1].object, NULL,
+    StartSoundEffect(args[0].i, (PlayingSound**)(args[1].i ? &handle : NULL), args[1].placed, NULL,
                      3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     SetScriptValueInt(&result, handle);
     if (handle != 0) ClearSoundRecordHandle((PlayingSound**)&handle);

@@ -142,8 +142,8 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
     if (curve->vt->sampleAtLength != NULL) {
         curve->vt->sampleAtLength(curve, length, &pos, &tangent);
     }
-    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &pos, &pos);
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &tangent, &tangent);
+    TransformPointBetweenFrames(self->parent, NULL, &pos, &pos);
+    TransformDirectionBetweenFrames(self->parent, NULL, &tangent, &tangent);
     f32 standOff;
     switch (self->sneakMode) {
     case PLAYER_CONTEXT_MODE_SNEAK:
@@ -181,8 +181,8 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
     PathCurve* curve = self->curve;
     // Ask in the curve's frame, measuring along the ground (up dropped).
     probe.anchor.kind = ANCHOR_OFF_AXIS;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
-    TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, &g_unitZVector, &probe.anchor.axis);
+    TransformPointBetweenFrames(NULL, self->parent, &player->worldPos, &probe.pos);
+    TransformDirectionBetweenFrames(NULL, self->parent, &g_unitZVector, &probe.anchor.axis);
     if (curve->vt->findNearestPoint != NULL) {
         curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, NULL, NULL, NULL, &probe.length);
     }

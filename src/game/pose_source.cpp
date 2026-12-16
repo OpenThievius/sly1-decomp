@@ -149,7 +149,7 @@ void InitObjectBuiltinTable(void)
 // spawners): a zeroed record of the class's size with its descriptor, id, parent, world and script
 // scope set, added to the world's hash list by id and to the list of its class; then the class's
 // init method runs. A world (CLASS_WORLD) is its own world.
-BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s32 id, s32 scriptId)
+BaseObject* CreateTypedRecord(s32 classIndex, void* world, PlacedObject* parent, s32 id, s32 scriptId)
 {
     const BaseObjectDescriptor* classDesc = (const BaseObjectDescriptor*)g_classDescriptorTable[classIndex];
     BaseObject* object = (BaseObject*)AllocateZeroedFrontMemory(classDesc->size);
@@ -400,14 +400,14 @@ s32 MapKeyToSlotIndex(s32 key)
 // Reads a level's objects (the world's load): a count, then for each a class index, a key and a
 // script id; creates the object with CreateTypedRecord and lets it read its own data, and an
 // object whose key maps to one of the world's slots is stored there and started.
-void ReadSlotObjects(World* self, void* parent, void* stream)
+void ReadSlotObjects(World* self, PlacedObject* parent, void* stream)
 {
     s32 count = ReadBufferedS16((BufferedStream*)stream);
     for (s32 i = 0; i < count; i++) {
         s32 classIndex = ReadBufferedS16((BufferedStream*)stream);
         s32 key = ReadBufferedS16((BufferedStream*)stream);
         s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
-        BaseObject* obj = CreateTypedRecord(classIndex, self, (BaseObject*)parent, key, scriptId);
+        BaseObject* obj = CreateTypedRecord(classIndex, self, parent, key, scriptId);
         obj->desc->load(obj, stream);
         s32 slot = MapKeyToSlotIndex(key);
         if (slot >= 0) {

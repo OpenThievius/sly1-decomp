@@ -397,7 +397,7 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
     // The aimed point at time dt, in the owner's parent's frame.
     ComputeObjectFrameAtTime((PlacedObject*)(ResolveAimTarget(self)), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->owner->parent, &pos, &pos);
+    TransformPointBetweenFrames(NULL, self->owner->parent, &pos, &pos);
     u128 delta = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
     Vu0::Set(toTarget, delta);
     s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(delta));

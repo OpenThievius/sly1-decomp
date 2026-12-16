@@ -1360,7 +1360,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
                     AgentClipGroup* group = &self->clipGroups[i];
                     u32 j;
                     for (j = 0; j < 4; j++) {
-                        if (((BaseObject*)self->lastClip)->id == group->ids[j]) {
+                        if (self->lastClip->id == group->ids[j]) {
                             break;
                         }
                     }
@@ -2271,10 +2271,10 @@ void DeliverAgentAttackHits(Agent* self)
         Player* player = g_player;
         if (target == player || target == self->decoyTarget) {
             if (self->ignoresAttackGrace == 0) {
-                void* aimed = player->aimTarget;
+                AimSpot* aimed = player->aimTarget;
                 if (aimed != NULL) {
-                    aimed = ((BaseObject*)aimed)->parent;
-                    if (aimed != NULL && ((PlacedObject*)aimed)->root == self) {
+                    PlacedObject* aimedPart = aimed->parent;
+                    if (aimedPart != NULL && aimedPart->root == self) {
                         switch (player->caneMode) {
                         case PLAYER_CANE_MODE_ATTACK_A:
                         case PLAYER_CANE_MODE_ATTACK_B:

@@ -21,7 +21,7 @@ struct PlayingSound {
     s32 voice;              // the IOP voice handle, 0 while silent
     u8 voicePadding[4]; // to the 16-aligned position
     Quad16 position;        // where it plays when it follows no object
-    BaseObject* object;     // the object it follows (its PlacedObject::worldPos)
+    PlacedObject* object;     // the object it follows (its PlacedObject::worldPos)
     f32 farRange;           // beyond it the sound is silenced or ended (UpdateSoundEmitters)
     f32 nearRange;
     s32 keepWhenFar;        // silenced instead of ended out of range

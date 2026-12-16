@@ -293,7 +293,7 @@ void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* ou
 {
     Vec4 pos;
     Mat3 rot;
-    ComputeObjectFrameAtTime((PlacedObject*)target->parent, NULL, t, &pos, &rot, NULL, NULL);
+    ComputeObjectFrameAtTime(target->parent, NULL, t, &pos, &rot, NULL, NULL);
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->pos)), Vu0::Q(pos));
 }
 
@@ -439,12 +439,12 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
     Quad16 aimPoint;
     GridCell* cell;
     f32 dist;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)path->parent, &self->worldPos, &local);
+    TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
     PathCurve* curve = path->curve;
     if (curve->vt->findNearestNearLength != NULL) {
         curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
     }
-    TransformPointBetweenFrames((PlacedObject*)path->parent, (PlacedObject*)self, &onCurve, (Vec4*)&targetPoint);
+    TransformPointBetweenFrames(path->parent, (PlacedObject*)self, &onCurve, (Vec4*)&targetPoint);
     FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
     BlendCellCornerRecords(grid, cell, &aimPoint);
 }

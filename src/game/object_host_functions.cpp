@@ -313,7 +313,7 @@ ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args
     ScriptValue result;
     Kinds2 kinds;
     World* world;
-    BaseObject* parent;
+    PlacedObject* parent;
     kinds = g_createScriptObjectCopyArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &world, &parent);
     SetScriptValueObject(&result, CreateObjectCopy(obj, world, parent));

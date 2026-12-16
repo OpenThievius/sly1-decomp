@@ -305,7 +305,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
             candidateCount++;
             candidate->obj = node;
             if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
-                TransformPointBetweenFrames(NULL, (PlacedObject*)node->parent, &self->worldPos, &playerInFrame);
+                TransformPointBetweenFrames(NULL, node->parent, &self->worldPos, &playerInFrame);
                 PathCurve* curve = ((PathCurveObject*)node)->curve;
                 if (curve->vt->findNearestPoint != NULL) {
                     curve->vt->findNearestPoint(curve, &playerInFrame, NULL, NULL, NULL, NULL, &candidate->curveDistance);

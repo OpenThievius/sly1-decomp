@@ -590,7 +590,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         MulMatInto(&world, tilt, turn);
         if (wheel->unturnedPart != NULL) {
             Vec4 moved;
-            TransformPointBetweenFrames((PlacedObject*)wheel->obj->parent, (PlacedObject*)wheel->unturnedPart->parent, &wheel->placedPos, &moved);
+            TransformPointBetweenFrames(wheel->obj->parent, wheel->unturnedPart->parent, &wheel->placedPos, &moved);
             wheel->unturnedPart->descriptor()->setPosition(wheel->unturnedPart, &moved);
         }
         wheel->obj->descriptor()->setPosition(wheel->obj, &wheel->placedPos);
@@ -725,7 +725,7 @@ void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg)
     HandleSwitchedColliderNotification(self, code, msg);
     if (code == OBJECT_NOTIFY_MASKED_BROKEN && ((ContactBreakable*)msg)->id == PATH_FOLLOWER_TALLY_COLLIDER_ID) {
         if (g_firstTallyCaption.own < g_pathFollowerTallyGoal && g_secondTallyCaption.own < g_pathFollowerTallyGoal) {
-            if (((PlacedObject*)((ContactBreakable*)msg)->cur)->root == self) {
+            if (((ContactBreakable*)msg)->cur->root == self) {
                 g_firstTallyCaption.own++;
             } else {
                 g_secondTallyCaption.own++;

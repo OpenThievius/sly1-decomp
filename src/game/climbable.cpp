@@ -88,14 +88,14 @@ void LoadPointObject(PointObject* self, void* other)
 // Gives back the object's position (pos) converted from its parent's frame to world space.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames(self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
 // Converts the point's position from its old parent's frame into value's and then reparents it.
 void ReparentPointObject(PointObject* self, BaseObject* value)
 {
     Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)value, pos, pos);
+    TransformPointBetweenFrames(self->parent, (PlacedObject*)value, pos, pos);
     ReparentObject(self, value);
 }
 

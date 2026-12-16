@@ -14,6 +14,7 @@ struct HitRequest;
 struct ScaledTransform;
 struct Camera;
 struct HazardZone;
+struct Rat;             // rat.h
 
 struct ContactHazard;
 
@@ -42,7 +43,7 @@ struct HazardReturnPoints {
 // A rat the contact hazard touches this frame, with the contact's point and normal
 // (CollectTouchingObjects).
 struct HeldContact {
-    Collider* obj;               // the rat
+    Rat* obj;                    // the rat
     Vec4 point;
     Vec4 normal;
 };

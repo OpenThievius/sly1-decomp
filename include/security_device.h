@@ -27,6 +27,7 @@ struct Alarm;
 struct CursorAnimator;
 struct PathCurveObject;
 struct AnimationPlayer;
+struct EffectSpawner;   // effect_spawner.h
 
 // SecurityDevice::state. A device comes on over beginDuration, waits armed for an accepted object,
 // is tripped by one, and goes out over its end duration; in alarm mode (alarmMode set) it runs
@@ -108,7 +109,7 @@ struct SecurityDevice : Collider {
 // A laser beam's cut effect: an effect spawner child of the laser (copied for every beam after
 // the first) that the beam holds at the point where an object cuts it in alarm mode.
 struct LaserCutEffect {
-    BaseObject* spawner;    // the effect spawner
+    EffectSpawner* spawner; // the effect spawner
     s32 needsLockedBody;    // the spawner's id is 0x289: only a body flagged COLLIDER_FLAG_LOCKED_TO_BODY holds it
 };
 

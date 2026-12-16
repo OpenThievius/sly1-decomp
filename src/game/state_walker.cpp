@@ -115,9 +115,9 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     f32 hitV;
     // The segment's ends, in the object's frame.
     BaseObject* end = obj->linkRecord->second;
-    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, &((TransformObject*)end)->pos, &segmentStart);
+    TransformPointBetweenFrames(end->parent, obj, &((TransformObject*)end)->pos, &segmentStart);
     end = obj->linkRecord->followed;
-    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, &((TransformObject*)end)->pos, &segmentEnd);
+    TransformPointBetweenFrames(end->parent, obj, &((TransformObject*)end)->pos, &segmentEnd);
     // Walk the strip's triangles, each made of the last three points, until one is crossed.
     CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
     CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[1]);

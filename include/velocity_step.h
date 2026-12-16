@@ -20,7 +20,7 @@ struct VelocityStep {
     u8 swirlRatePadding[0xC]; // the rest of swirlRate's quadword
     Vec4 swirlAxis;     // unit length
     s32 swirlMode;      // 1 takes swirlAxis in swirlFrame's axes
-    BaseObject* swirlFrame; // the object the axis is given in (the spawn record's target, SpawnShape::target;
+    PlacedObject* swirlFrame; // the object the axis is given in (the spawn record's target, SpawnShape::target;
                         // FillVelocityStep); BuildVelocityStepMatrix turns the axis by its frame
 };
 

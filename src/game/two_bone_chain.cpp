@@ -116,7 +116,7 @@ void SolveTwoBoneChain(PlacedObject* self)
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
             Vu0::Q(to) = Vu0::Add(Vec::Of(record->linkParent->worldPos), Vec::Of(diff)).q;
             SetPlacedObjectVelocity(self, &g_zeroVector);
-            TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &to, &to);
+            TransformPointBetweenFrames(NULL, self->parent, &to, &to);
             self->descriptor()->setPosition(self, &to);
         }
     }

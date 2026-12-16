@@ -307,7 +307,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     GroupCell* oldCell = (GroupCell*)oldCells.head;
     while (oldCell != NULL) {
         // The parent's child whose alias is the old cell: the copy of its member
-        PlacedObject* copy = (PlacedObject*)((PlacedObject*)self->parent)->children.head;
+        PlacedObject* copy = (PlacedObject*)self->parent->children.head;
         for (; copy != NULL; copy = (PlacedObject*)copy->next) {
             if (copy->alias == (ObjectAlias*)oldCell) break;
         }
@@ -552,7 +552,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
         if (torch->lit != 0) {
             continue;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)torch->aimPoint->parent, NULL, g_swampSkiffTorchLookaheadTime, &framePos, &frameRot, NULL, NULL);
+        ComputeObjectFrameAtTime(torch->aimPoint->parent, NULL, g_swampSkiffTorchLookaheadTime, &framePos, &frameRot, NULL, NULL);
         ConvertPositionToWorld(torch->aimPoint, &aimNow);
         Vu0::Q(aimNow) = Vu0::Add(Vu0::Vec::Of(aimNow), Vu0::Vec::Of(carrierMove)).q;
         Vu0::Q(aimAhead) = Vu0::Add(Vu0::Rotate(frameRot, Vu0::Vec::Of(torch->aimPoint->pos)), Vu0::Vec::Of(framePos)).q;

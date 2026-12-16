@@ -77,7 +77,7 @@ void AddObjectToParentList(BaseObject* self)
     if (self->parent == NULL) {
         list = &self->world->rootObjects;
     } else {
-        list = &((PlacedObject*)self->parent)->children;
+        list = &self->parent->children;
     }
     if (IsInList(list, self)) {
         return;
@@ -108,7 +108,7 @@ void RemoveObjectFromParentList(BaseObject* self)
     if (self->parent == NULL) {
         list = &self->world->rootObjects;
     } else {
-        list = &((PlacedObject*)self->parent)->children;
+        list = &self->parent->children;
     }
     if (IsInList(list, self)) {
         if (IsObjectAttached(self)) {
@@ -131,7 +131,7 @@ void QueueObjectRemovalAtStart(BaseObject* self)
     if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
         owner = (PlacedObject*)self;
     } else {
-        owner = (PlacedObject*)self->parent;
+        owner = self->parent;
     }
     if (owner != NULL) {
         StartRemovalNode* node = (StartRemovalNode*)AllocateFrontMemory(sizeof(StartRemovalNode));
@@ -201,7 +201,7 @@ s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target)
 void ReparentObject(BaseObject* self, BaseObject* parent)
 {
     self->desc->removeFromParent(self);
-    self->parent = parent;
+    self->parent = (PlacedObject*)parent;
     self->desc->addToParent(self);
 }
 
@@ -211,10 +211,10 @@ s32 IsObjectAttached(BaseObject* self)
 {
     BaseObject* node = self;
     while (node != NULL) {
-        BaseObject* next = node->parent;
+        PlacedObject* next = node->parent;
         void* list;
         if (next != NULL) {
-            list = &((PlacedObject*)next)->children;
+            list = &next->children;
         } else {
             // The world's root list (World::rootObjects).
             list = node->world;
@@ -236,7 +236,7 @@ void GetObjectAttached(BaseObject* self, s32* attached)
 
 // Creates a new object of the same class and id under parent in world and has it copy this one's
 // data (method 8).
-BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
+BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent)
 {
     BaseObject* copy = CreateTypedRecord(self->desc->head.id, world, parent, self->id, -1);
     copy->desc->cloneFrom(copy, self);

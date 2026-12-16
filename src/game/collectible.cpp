@@ -552,9 +552,9 @@ void CollectClueBottle(ClueBottle* self)
         }
         effect->source = self;
         effect->params = &g_clueBottleEffectParams;
-        TransformPointBetweenFrames(self, NULL, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&effectPos);
+        TransformPointBetweenFrames(self, NULL, &self->anchorObject->pos, (Vec4*)&effectPos);
         effect->vt->init(effect, &effectPos, 1.0f, NULL);
-        effect->object = (BaseObject*)self->anchorObject;
+        effect->object = self->anchorObject;
     } else {
         RecordClueBottleFound(self);
     }

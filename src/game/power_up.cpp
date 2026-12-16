@@ -445,7 +445,7 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
         if (source->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             root = source->root;
         } else {
-            root = ((PlacedObject*)source->parent)->root;
+            root = source->parent->root;
         }
         TakeDecoyHit(self, ev->source, root == g_player);
         FreePooledContactChain(self->world, self->contacts);
