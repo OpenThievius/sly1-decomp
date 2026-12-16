@@ -1338,7 +1338,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
     BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (age + age) * PI, &spin);
-    MulRotationRowsInto(&turnAndSpin, follow, spin);
+    MulRotationThenCopy(&turnAndSpin, follow, spin);
     MulRotationRowsIntoIndexed(&rotated, turnAndSpin, *rotation);
     out = rotated;
     DrawEffectAt(self, cam, &point, &out);
@@ -2216,7 +2216,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         draw.outerFade = alpha * fade;
         draw.innerFade = 1.0f;
         BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
-        MulRotationRowsX(&rot, basis, roll);
+        MulRotation(&rot, basis, roll);
         BuildScaledTransformMatrix(&pos, &rot, &scale, &draw.matrix);
         ((PlacedObject*)self->object)->descriptor()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }

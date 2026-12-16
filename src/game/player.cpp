@@ -1611,7 +1611,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
         PlacedObject* cane = (PlacedObject*)self->cane;
         Vu0::Q(pos) = Vu0::Rotate(spinRotation, Vu0::Q(cane->pos));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->armPartB)->worldPos), Vu0::Q(pos));
-        MulRotationCopied(&turned, spinRotation, cane->rot);
+        MulRotationRowsIndexed(&turned, spinRotation, cane->rot);
         AddTrailPoint(&self->trail, &pos, &turned, 0, self->spinRate, g_gameClock.dt);
         ((Collider*)self->armPartB)->flags |= PLACED_FLAG_HIDDEN;
     } else {

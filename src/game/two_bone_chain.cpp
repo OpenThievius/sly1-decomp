@@ -2,6 +2,7 @@
 // The two-segment chain of a link record that SolveTwoBoneChain poses, which is nearly all of this
 // file's code; the small overrides before it are described below.
 #include "common.h"
+#include "mul_rotation.h"
 #include "attack_kind.h"
 #include "transform_object.h"
 #include "draw_forwarding_object.h"
@@ -89,25 +90,6 @@ static inline Mat3 MulRotationValue(const Mat3& outer, const Mat3& inner) return
     Vu0::Q(copy2) = Vu0::Q(product.r[2]) = Vu0::RotateRows(row0, row1, row2, innerRows[2]);
 }
 
-// The product outer inner of two rotations into out: inner's rows each rotated by outer's rows.
-static inline void MulRotationInto(Mat3* out, const Mat3& outer, const Mat3& inner)
-{
-    u128 row0 = Vu0::Q(outer.r[0]);
-    u128 row1 = Vu0::Q(outer.r[1]);
-    u128 row2 = Vu0::Q(outer.r[2]);
-    Vec4 row0Copy;
-    Vec4 row1Copy;
-    Vec4 row2Copy;
-    Mat3 product;
-    Vu0::Q(product.r[0]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
-    row0Copy = product.r[0];
-    Vu0::Q(product.r[1]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
-    row1Copy = product.r[1];
-    Vu0::Q(product.r[2]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
-    row2Copy = product.r[2];
-    *out = product;
-}
-
 // Poses the two-segment chain self's link record names (upperBone above lowerBone, under top), so
 // that its end reaches the target point the record holds in self's frame: two-bone
 // inverse kinematics, the bend from the law of cosines on the segment lengths, then a swing toward
@@ -142,7 +124,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
     LinkRecord* lowerRecord = lowerBone->linkRecord;
     if (lowerRecord != NULL && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
-        lowerBone->rot = MulRotationValue(lowerRecord->m[1], lowerRecord->m[0]);
+        MulRotationCopied(&lowerBone->rot, lowerRecord->m[1], lowerRecord->m[0]);
     } else {
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
@@ -194,14 +176,14 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vu0::Q(dir) = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget))).q;
     BuildAxisAngleMatrix(&dir, self->linkRecord->angle, &twist);
     Mat3 twistSwing;
-    MulRotationInto(&twistSwing, twist, swing);
+    MulRotation(&twistSwing, twist, swing);
     swing = twistSwing;
     // Back into each bone's parent frame.
     Mat3 upper;
     Mat3 lower;
-    MulRotationInto(&lower, bend, rot[1]);
+    MulRotation(&lower, bend, rot[1]);
     lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
-    MulRotationInto(&upper, swing, rot[2]);
+    MulRotation(&upper, swing, rot[2]);
     upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
     if (upperBone->desc->recomputeFrame != NULL) {
         upperBone->desc->recomputeFrame(upperBone);

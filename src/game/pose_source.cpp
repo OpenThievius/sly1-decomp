@@ -1155,27 +1155,6 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
         owner->descriptor()->adjustAttachedPosition(owner, outPosition, outVelocity);
 }
 
-// The product b a of two rotations into out: b's rows each rotated by a, the rows of both read
-// once (mul_rotation.h has the forms that read b's rows one by one).
-static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    Mat3 product;
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    const u128* aRows = (const u128*)&a;
-    const u128* bRows = (const u128*)&b;
-    u128 a0 = aRows[0], a1 = aRows[1], a2 = aRows[2];
-    u128 b0 = bRows[0], b1 = bRows[1], b2 = bRows[2];
-    Vu0::Q(row0) = Vu0::RotateRows(a0, a1, a2, b0);
-    product.r[0] = row0;
-    Vu0::Q(row1) = Vu0::RotateRows(a0, a1, a2, b1);
-    product.r[1] = row1;
-    Vu0::Q(row2) = Vu0::RotateRows(a0, a1, a2, b2);
-    product.r[2] = row2;
-    *out = product;
-}
-
 // Evaluates a weighted blend of rotation curves (kind 2, its eval method) at the blend's time,
 // each item's curve played at its own time as in EvaluateBlendedPositionCurve: a rotation matrix
 // (the target object's orientation in its parent's frame) to outRotation and a spin to outSpin
@@ -1256,7 +1235,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
                 MultiplyTransposedByMatrix3x3(&entryRotation, outRotation, &turn);
                 MatrixToAxisAngle(&turn, &angle, &axis);
                 BuildAxisAngleMatrix(&axis, angle * totalWeight / (totalWeight + entry->weight), &turn);
-                MulRotationRowsOnce(outRotation, turn, entryRotation);
+                MulRotation(outRotation, turn, entryRotation);
             }
             totalWeight += entry->weight;
         } else {
@@ -1945,7 +1924,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         dtScalar.q = Vu0::ScalarInGpr(dt);
         Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), dtScalar, Vu0::Vec::Of(accel), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
         BuildRotationFromVector((Vec4*)&step, &turn);
-        MulRotationIntoRotX(owner, turn, owner->rot);
+        MulRotationCopied(&owner->rot, turn, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(accel), Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasValue) {
@@ -1993,7 +1972,7 @@ void ApplyPoseSourceRotation(Attachment* self)
             settle = self->rotationMode != POSE_SOURCE_MODE_RAMP_HOLD;
         } else {
             BuildAxisAngleMatrix(&axis, reach, &turn);
-            MulRotationIntoRotX(owner, turn, owner->rot);
+            MulRotationCopied(&owner->rot, turn, owner->rot);
             OrthonormalizeMatrix(&owner->rot);
             Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::ScalarAt(rate));
         }
@@ -2029,7 +2008,7 @@ void ApplyPoseSourceRotation(Attachment* self)
                 Mat3 turn;
                 Vu0::Q(step) = Vu0::MulX(Vu0::Q(sourceSpin), Vu0::Scalar(now + dt - ((TrackFollowAttachment*)self)->endTime));
                 BuildRotationFromVector((Vec4*)&step, &turn);
-                MulRotationIntoRotMatFirst(owner, turn, sourceRot);
+                MulRotationCopied(&owner->rot, turn, sourceRot);
                 owner->angularVelocity = sourceSpin;
             }
             if (hasValue) {
@@ -2331,7 +2310,7 @@ void GetIdentityPoseMatrix(OwnerSnapshotAttachment* self, Mat3* out)
     } else {
         GetIdentityMatrix(NULL, &base);
     }
-    MulRotationRowsOnce(out, self->matrix, base);
+    MulRotationRowsX(out, self->matrix, base);
 }
 
 // The identity pose has no values: always 0.
