@@ -782,7 +782,6 @@ void StartNextStateWalkerEdge(StateWalker* self)
             }
         }
     }
-fail:
     self->edge = NULL;
     if (self->player != NULL)
     {
