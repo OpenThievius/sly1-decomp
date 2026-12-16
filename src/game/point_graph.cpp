@@ -555,7 +555,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
     graph->linkCount = ReadBufferedU16(stream) + graph->outerLinkCount;
     graph->links = (u8*)AllocateZeroedFrontMemory(graph->linkCount * GRAPH_LINK_SIZE);
     graph->triCount = ReadBufferedU16(stream);
-    graph->tris = (u8*)AllocateZeroedFrontMemory(graph->triCount * sizeof(GraphTri));
+    graph->tris = (GraphTri*)AllocateZeroedFrontMemory(graph->triCount * sizeof(GraphTri));
     // Each point: its position and its links, with room for one more (the goal link
     // FindPointGraphPath adds to a triangle's corners for one search).
     if (self->graph.pointCount > 0) {
@@ -586,7 +586,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
             }
         }
         for (e = 0; e < graph->triCount; e++) {
-            GraphPoint** corner = ((GraphTri*)graph->tris)[e].corner;
+            GraphPoint** corner = graph->tris[e].corner;
             for (j = 0; j < 3; j++) {
                 *corner = &graph->points[ReadBufferedU16(stream)];
                 corner++;
@@ -610,7 +610,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         } else {
             side += 2;
             side = -side;
-            face->below = (sptr)((GraphTri*)graph->tris + side) | PLANE_CHILD_TRIANGLE;
+            face->below = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
         side = ReadBufferedS16(stream);
         if (side == -1) {
@@ -620,7 +620,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         } else {
             side += 2;
             side = -side;
-            face->above = (sptr)((GraphTri*)graph->tris + side) | PLANE_CHILD_TRIANGLE;
+            face->above = (sptr)(graph->tris + side) | PLANE_CHILD_TRIANGLE;
         }
     }
     MeasurePointGraphEdges(graph);
@@ -713,12 +713,12 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
     s32 i;
     // Pick a triangle with odds by its area (twice the area: the cross product's z).
     for (i = 0; i < self->graph.triCount; i++) {
-        tri = (GraphTri*)self->graph.tris + i;
+        tri = self->graph.tris + i;
         total += DoubleTriangleArea(tri, edge1, edge2);
     }
     f32 pick = RandomFloatInRange(0.0f, total);
     for (i = 0; i < self->graph.triCount; i++) {
-        tri = (GraphTri*)self->graph.tris + i;
+        tri = self->graph.tris + i;
         pick -= DoubleTriangleArea(tri, edge1, edge2);
         if (pick < 0.0f) {
             break;

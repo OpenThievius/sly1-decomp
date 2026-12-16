@@ -2129,10 +2129,10 @@ void ComputeColliderImpulseResponse(Collider* self, s32 mode, BodyContact* c, s3
     // The push is the item's axis at end 0 and its opposite at end 1: the two ends take equal
     // and opposite impulses.
     if (idx == 0) {
-        push = *(Vec4*)item->axis;
+        push = item->axis;
     } else {
         Vu0::Q(linear) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(*(Vec4*)item->axis), Vu0::Q(linear));
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(item->axis), Vu0::Q(linear));
     }
     for (Collider* part = c->end[idx].part; part != NULL; part = (Collider*)part->parent) {
         if (part->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) {
@@ -2307,7 +2307,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         BodyContact* c = contacts[i];
         ActiveSetItem* item = SolverItem(&solver, i);
         item->contact = c;
-        *(Vec4*)item->axis = c->normal;
+        item->axis = c->normal;
         switch (c->kind) {
         case CONTACT_KIND_TWO_SIDED:
             item->kind = ACTIVE_SET_KIND_EQUALITY;
@@ -2397,11 +2397,11 @@ done:
     // Keep each contact's result for its handlers.
     if (flags & SOLVE_HALF_STEP) {
         for (i = 0; i < n; i++) {
-            contacts[i]->push = ((ActiveSetItem*)solver.items)[i].x;
+            contacts[i]->push = solver.items[i].x;
         }
     } else if (flags & SOLVE_VELOCITY) {
         for (i = 0; i < n; i++) {
-            contacts[i]->impulse = ((ActiveSetItem*)solver.items)[i].x;
+            contacts[i]->impulse = solver.items[i].x;
         }
     }
     PopBackMemoryMark();

@@ -30,6 +30,7 @@ struct SpawnFrame {
 
 struct BufferedStream;
 struct Collider;        // collider.h
+struct ParticleSystem;  // particle_system.h
 
 // Two floats a random value is taken between (RandomFloatInRange), copied as one unaligned
 // doubleword. Its first float is a union's member, as Quadratic16's is (include/shapes.h).
@@ -338,7 +339,7 @@ struct EffectSpawner : PlacedObject {
     f32 spawnRemainder;     // the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 heldUntil;          // the game time it spawns nothing until (IsEffectSpawnerHeld); -1.0 at setup
     BaseObject* effectOwner; // the effect owner its effects go to, which it listens to; let go when it ends (the notification handler)
-    BaseObject* particleOwner; // the particle system its particles go to, likewise
+    ParticleSystem* particleOwner; // the particle system its particles go to, likewise
     s32 changed;            // set when its record or settings change; the next update hands the record's look to its owners and redraws the rate (RandomizeEffectSpawnerRate)
 };
 

@@ -492,7 +492,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         self->targetRot = combined;
         Vu0::Q(toward) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &thirdPartAim);
-        TransformRotationBetweenFrames(NULL, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &thirdPartAim, &thirdPartAim);
+        TransformRotationBetweenFrames(NULL, self->thirdTurnedPart->linkRecord->followed, &thirdPartAim, &thirdPartAim);
         break;
     }
     // Other modes: face the heading, parts at rest.

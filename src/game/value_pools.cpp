@@ -212,15 +212,15 @@ void MarkPoolEntryUsed(void* payload)
     GetPoolEntryHeader((u8*)payload)->state = POOL_ENTRY_MARKED;
 }
 
-// Copies a chain of keyed values: each node's key and value (the value cloned with cloneMode),
-// making a new node for each next link.
-void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, s32 cloneMode)
+// Copies a chain of keyed values: each node's key and value (the value cloned with its function
+// records rebound to scope unless it is null), making a new node for each next link.
+void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, ScriptScope* scope)
 {
     dest->key = source->key;
-    CloneScriptValue(&source->value, &dest->value, cloneMode);
+    CloneScriptValue(&source->value, &dest->value, scope);
     if (source->next != NULL) {
         KeyedScriptValue* nextCopy = NewKeyedValue();
-        CopyKeyedValueChain(source->next, nextCopy, cloneMode);
+        CopyKeyedValueChain(source->next, nextCopy, scope);
         dest->next = nextCopy;
     }
 }

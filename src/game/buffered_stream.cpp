@@ -7,6 +7,7 @@
 #include "key_id.h"
 #include "vu0.h"
 #include "placed_object.h"
+#include "shapes.h"   // Mat4A
 #include "collider.h"
 #include "mesh_collision.h"
 #include "scalar_math.h"
@@ -519,31 +520,30 @@ void ReadBufferedVector3(BufferedStream* self, void* out)
 void ReadBufferedVector4(BufferedStream* self, void* out) { ReadBufferedStreamBytes(self, 0x10, out); }
 
 // Reads a 3x3 rotation stored as three 12-byte rows into rows of 16 bytes.
-void ReadBufferedRotation3(BufferedStream* self, void* out)
+void ReadBufferedRotation3(BufferedStream* self, Mat3* out)
 {
-    Vec4* rows = (Vec4*)out;
-    ReadBufferedStreamBytes(self, 12, &rows[0]);
-    ReadBufferedStreamBytes(self, 12, &rows[1]);
-    ReadBufferedStreamBytes(self, 12, &rows[2]);
+    ReadBufferedStreamBytes(self, 12, &out->r[0]);
+    ReadBufferedStreamBytes(self, 12, &out->r[1]);
+    ReadBufferedStreamBytes(self, 12, &out->r[2]);
 }
 
 // Reads a 4x4 matrix stored as four 12-byte rows into rows of 16 bytes, setting the fourth
 // column to (0, 0, 0, 1).
-void ReadBufferedMatrix4(BufferedStream* self, void* out)
+void ReadBufferedMatrix4(BufferedStream* self, Mat4A* out)
 {
-    Vec4* rows = (Vec4*)out;
-    Vec4* row1 = rows + 1;
-    Vec4* row2 = rows + 2;
-    Vec4* row3 = rows + 3;
+    f32* row0 = out->m[0];
+    f32* row1 = out->m[1];
+    f32* row2 = out->m[2];
+    f32* row3 = out->m[3];
 
-    ReadBufferedStreamBytes(self, 12, rows);
+    ReadBufferedStreamBytes(self, 12, row0);
     ReadBufferedStreamBytes(self, 12, row1);
     ReadBufferedStreamBytes(self, 12, row2);
     ReadBufferedStreamBytes(self, 12, row3);
-    rows->w = 0.0f;
-    row1->w = 0.0f;
-    row2->w = 0.0f;
-    row3->w = 1.0f;
+    row0[3] = 0.0f;
+    row1[3] = 0.0f;
+    row2[3] = 0.0f;
+    row3[3] = 1.0f;
 }
 
 // Reads a collision mesh from the stream: the radius, the vertices (16 bytes each), then the faces

@@ -68,12 +68,12 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 pending, s32 f
     // macroblocks stored column by column.
     if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
         MpegPicture* frame = self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_CURRENT];
-        self->macroblock[self->currentMacroblock].destination = frame->address + (column * frame->mbHeight + row) * MPEG_MACROBLOCK_BYTES;
+        self->macroblock[self->currentMacroblock].destination = (u8*)(frame->address + (column * frame->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
     } else {
         MpegPicture* field = self->pictureStructure == MPEG_STRUCTURE_BOTTOM_FIELD
                                  ? self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_CURRENT]
                                  : self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_CURRENT];
-        self->macroblock[self->currentMacroblock].destination = field->address + (column * field->mbHeight + row) * MPEG_MACROBLOCK_BYTES;
+        self->macroblock[self->currentMacroblock].destination = (u8*)(field->address + (column * field->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
     }
     return 1;
 }
@@ -319,11 +319,11 @@ void AddMacroblockResiduals(MpegDecoder* self, s32 index)
         ReportMpegError(self, "intra && skip MB");
     }
     if (self->macroblock[index].intra != 0) {
-        ClampMacroblock((u8*)self->macroblock[index].destination, (const u8*)self->macroblock[index].output);
+        ClampMacroblock(self->macroblock[index].destination, (const u8*)self->macroblock[index].output);
     } else if (self->macroblock[index].skipped != 0) {
-        ClampMacroblock((u8*)self->macroblock[index].destination, (const u8*)self->scratchDestination);
+        ClampMacroblock(self->macroblock[index].destination, (const u8*)self->scratchDestination);
     } else {
-        AddAndClampMacroblock((u8*)self->macroblock[index].destination, (const u8*)self->scratchDestination,
+        AddAndClampMacroblock(self->macroblock[index].destination, (const u8*)self->scratchDestination,
                               (const u8*)self->macroblock[index].output);
     }
 }

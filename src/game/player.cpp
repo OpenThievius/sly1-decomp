@@ -831,7 +831,7 @@ void ReleasePlayerContacts(Player* self)
         Vec4 pos;
         Mat3 frame;
         Vec4 flip;
-        TransformPointBetweenFrames(self->ledgeCollider, NULL, (Vec4*)self->ledgeLocalPoint, &pos);
+        TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &pos);
         Vu0::Q(flip) = Vu0::FromFloat(-1.0f);
         Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeOffset), Vu0::Q(flip));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->ledgeSlack));
@@ -1603,10 +1603,10 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
         OrientPlayerSpinPart(self, &spinRotation, 0.0f);
         PlacedObject* cane = self->cane;
         Vu0::Q(pos) = Vu0::Rotate(spinRotation, Vu0::Q(cane->pos));
-        Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->armPartB)->worldPos), Vu0::Q(pos));
+        Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->armPartB->worldPos), Vu0::Q(pos));
         MulRotationRowsIndexed(&turned, spinRotation, cane->rot);
         AddTrailPoint(&self->trail, &pos, &turned, 0, self->spinRate, g_gameClock.dt);
-        ((Collider*)self->armPartB)->flags |= PLACED_FLAG_HIDDEN;
+        self->armPartB->flags |= PLACED_FLAG_HIDDEN;
     } else {
         s32 breakTrail;
         switch (self->state) {
@@ -1628,7 +1628,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
         return;
     }
     ApplyPlacedObjectTransform(self, camera, transform);
-    ((Collider*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
+    self->armPartB->flags &= ~PLACED_FLAG_HIDDEN;
 }
 
 // Recomputes the collider frame, then the two feet's ground probes (BuildFootProbe on footA and
@@ -1760,7 +1760,7 @@ void PrunePlayerContacts(Player* self)
     if (self->state == PLAYER_STATE_LEDGE_HANG) {
         self->groundContact = 1;
         self->groundContactTime = g_gameClock.time;
-        TransformPointBetweenFrames(self->ledgeCollider, NULL, (Vec4*)self->ledgeLocalPoint, &self->groundContactPoint);
+        TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &self->groundContactPoint);
         self->groundContactNormal = g_unitZVector;
         self->groundContactPart = self->ledgeCollider;
         row = self->contacts->head;
@@ -2810,7 +2810,7 @@ void UpdatePlayer(Player* self, f32 dt)
     case PLAYER_STATE_LEDGE_HANG: {
         Vec4 ledgePoint;
         Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt, &g_positionApproachRamp, NULL);
-        TransformPointBetweenFrames(self->ledgeCollider, NULL, (Vec4*)self->ledgeLocalPoint, &ledgePoint);
+        TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &ledgePoint);
         if (ComputeLedgeOffsetForContact(self, self->ledgeCollider, &ledgePoint, self->ledgeKind, self->ledgeFeature, &self->ledgeOffset) == 0) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
@@ -3623,7 +3623,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 pos;
             Mat3 frame;
             Vec4 minusOne;
-            TransformPointBetweenFrames(self->ledgeCollider, NULL, (Vec4*)self->ledgeLocalPoint, &pos);
+            TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &pos);
             Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
             Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeOffset), Vu0::Q(minusOne));
             BuildPerpendicularPair(&frame.r[0], &frame.r[1], &g_unitZVector, &g_unitZVector);

@@ -167,9 +167,9 @@ void StartPathFollower(PathFollower* self)
         engineASound = 0x2DB;
         slideSound = 0x2DD;
     startSounds:
-        StartSoundEffect(engineBSound, (PlayingSound**)self->engineSoundB, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
-        StartSoundEffect(engineASound, (PlayingSound**)self->engineSoundA, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
-        StartSoundEffect(slideSound, (PlayingSound**)self->slideSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
+        StartSoundEffect(engineBSound, &self->engineSoundB, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
+        StartSoundEffect(engineASound, &self->engineSoundA, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
+        StartSoundEffect(slideSound, &self->slideSound, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
         {
             f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
             self->slidePitchOffset = self->engineBPitchOffset = self->engineAPitchOffset = self->spareSoundPitchOffset = pitchOffset;

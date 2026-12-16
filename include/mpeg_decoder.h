@@ -230,7 +230,7 @@ struct MpegMacroblock {
     MpegBlockFn chroma[4];
     MpegBlockPart lumaPart[4];
     MpegBlockPart chromaPart[4];
-    s32 destination;        // where the macroblock goes in the picture
+    u8* destination;        // where the macroblock goes in the picture
     s32 count;              // the predictions
     s32 intra;
     s32 codedPattern;       // 1 for a decoded (not skipped) macroblock with a coded block pattern; never read

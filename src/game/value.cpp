@@ -47,14 +47,14 @@ ScriptHostCall* NewScriptHostCall(void)
     return entry;
 }
 
-// Copies a chain of script value nodes: clones each node's value and makes a new node for each
-// next link.
-void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
+// Copies a chain of script value nodes: clones each node's value (function records rebound to
+// scope unless it is null) and makes a new node for each next link.
+void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, ScriptScope* scope)
 {
-    CloneScriptValue(&src->value, &dst->value, first);
+    CloneScriptValue(&src->value, &dst->value, scope);
     if (src->next != NULL) {
         ScriptValueNode* copy = NewScriptValueNode();
-        CopyScriptValueChain(src->next, copy, first);
+        CopyScriptValueChain(src->next, copy, scope);
         dst->next = copy;
     }
 }
@@ -71,14 +71,14 @@ void DestroyScriptValueNode(ScriptValueNode* self)
     self->~ScriptValueNode();
 }
 
-// Copies the record's five words into dst, using first as the first word when it is nonzero and
-// the source's own otherwise.
-void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, s32 first)
+// Copies the record's five words into dst, using scope as its scope when it is not null and the
+// source's own otherwise.
+void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, ScriptScope* scope)
 {
-    if (first == 0) {
-        first = src->scope;
+    if (scope == NULL) {
+        scope = src->scope;
     }
-    dst->scope = first;
+    dst->scope = scope;
     dst->params = src->params;
     dst->paramCount = src->paramCount;
     dst->takesRest = src->takesRest;
@@ -160,17 +160,17 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
     return 1;
 }
 
-// Copies the value src into dst: a list or a function record is copied recursively into new nodes,
-// a vector, matrix, pair or triple gets a new pooled payload with the same floats, and any other
-// value is copied as it is.
-void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
+// Copies the value src into dst: a list or a function record is copied recursively into new nodes
+// (a function record rebound to scope unless it is null), a vector, matrix, pair or triple gets a
+// new pooled payload with the same floats, and any other value is copied as it is.
+void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, ScriptScope* scope)
 {
     dst->tag = src->tag;
     switch (src->tag) {
     // A list: a copy of its nodes.
     case SCRIPT_TAG_LIST: {
         ScriptValueNode* head = NewScriptValueNode();
-        CopyScriptValueChain(src->node, head, first);
+        CopyScriptValueChain(src->node, head, scope);
         dst->node = head;
         break;
     }
@@ -213,7 +213,7 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     // A function record: a copy of the record.
     case SCRIPT_TAG_FUNCTION: {
         ScriptFunctionRecord* record = NewScriptFunctionRecord();
-        CopyScriptFunctionRecord(src->rec, record, first);
+        CopyScriptFunctionRecord(src->rec, record, scope);
         dst->rec = record;
         break;
     }

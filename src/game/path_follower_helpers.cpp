@@ -307,7 +307,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 void UpdatePathFollowerSound(PathFollower* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
-    if (*(PlayingSound**)self->engineSoundA == NULL) {
+    if (self->engineSoundA == NULL) {
         return;
     }
     // The engines: their pitch and volume from a mix of the forward speed and the eased speed.
@@ -333,11 +333,11 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     }
     f32 mix = g_followerSoundMixLimits.Limit(g_followerSoundMixCoefficients.Eval(self->drive));
     mix = (1.0f - mix) * share + mix * g_followerSoundBoost * self->soundSpeed;
-    SetSoundRecordPitch(*(PlayingSound**)self->engineSoundA, ((QuadraticCurve*)&g_followerEngineAPitchCoefficients)->Eval(mix) + self->engineAPitchOffset);
-    SetSoundRecordVolume(*(PlayingSound**)self->engineSoundA,
+    SetSoundRecordPitch(self->engineSoundA, ((QuadraticCurve*)&g_followerEngineAPitchCoefficients)->Eval(mix) + self->engineAPitchOffset);
+    SetSoundRecordVolume(self->engineSoundA,
                          g_followerEngineAVolumeLimits.Clamp(g_followerEngineAVolumeCoefficients.Eval(mix)));
-    SetSoundRecordPitch(*(PlayingSound**)self->engineSoundB, g_followerEngineBPitchCoefficients.Eval(mix) + self->engineBPitchOffset);
-    SetSoundRecordVolume(*(PlayingSound**)self->engineSoundB,
+    SetSoundRecordPitch(self->engineSoundB, g_followerEngineBPitchCoefficients.Eval(mix) + self->engineBPitchOffset);
+    SetSoundRecordVolume(self->engineSoundB,
                          g_followerEngineBVolumeLimits.Clamp(g_followerEngineBVolumeCoefficients.Eval(mix)));
     // The slide: by the sideways drift (and the overspeed), scaled by the drive.
     Vec4 localVelocity;
@@ -357,7 +357,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
         slide = driftFraction;
     }
     slide = slide * g_followerSlideGainLimits.Clamp(g_followerSlideGainCoefficients.Eval(self->drive));
-    SetSoundRecordPitch(*(PlayingSound**)self->slideSound, g_followerSlidePitchCoefficients.Eval(slide) + self->slidePitchOffset);
-    SetSoundRecordVolume(*(PlayingSound**)self->slideSound,
+    SetSoundRecordPitch(self->slideSound, g_followerSlidePitchCoefficients.Eval(slide) + self->slidePitchOffset);
+    SetSoundRecordVolume(self->slideSound,
                          g_followerSlideVolumeLimits.Clamp(g_followerSlideVolumeCoefficients.Eval(slide)));
 }

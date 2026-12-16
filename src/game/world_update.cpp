@@ -106,7 +106,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     {
         ListFrame walk;
         BeginListWalk(&walk, &self->activeRoots);
-        for (u8* tree = NextInList<u8>(&walk); tree != NULL; tree = NextInList<u8>(&walk)) {
+        for (PlacedObject* tree = NextInList<PlacedObject>(&walk); tree != NULL; tree = NextInList<PlacedObject>(&walk)) {
             UpdateObjectTree(tree, dt);
         }
         EndListWalk(&walk);

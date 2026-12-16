@@ -121,7 +121,7 @@ extern const RampProfileHead g_binocucomAimIdleRamp;
 
 // This file's functions, called before their definitions.
 void SetBinocucomState(BinocucomScreen* self, s32 state);
-void SetBinocucomSubject(BinocucomScreen* self, BaseObject* subject);
+void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject);
 void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y);
 
 // A cosine wave along the screen: its value at x, for a wave `wavelength` long shifted by `phase`
@@ -1972,7 +1972,7 @@ s32 IsBinocucomTextTyped(BinocucomScreen* self)
 }
 
 // Sets the object the current message names as its subject.
-void SetBinocucomSubject(BinocucomScreen* self, BaseObject* subject) { self->subject = subject; }
+void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject) { self->subject = subject; }
 
 // Sets the zoom a step waits for, from a percentage (a hundredth of it, limited to 0 .. 1).
 void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent)

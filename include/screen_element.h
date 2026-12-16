@@ -499,7 +499,7 @@ struct BinocucomScreen : ScreenElement {
 #else
     char buttonGlyph;       // the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
 #endif
-    BaseObject* subject;        // the object a line names as its subject (SetBinocucomSubject), which the target camera
+    PlacedObject* subject;      // the object a line names as its subject (SetBinocucomSubject), which the target camera
                                 //        looks at (its label g_binocucomScreen.subject, UpdateTargetCameraController)
     f32 targetZoom;             // 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent;
                                 //        its label g_binocucomScreen.targetZoom, which the look-at camera eases toward)

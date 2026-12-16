@@ -483,7 +483,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     }
     // Mode 3: look at g_binocucomScreen.subject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        PlacedObject* obj = (PlacedObject*)g_binocucomScreen.subject;
+        PlacedObject* obj = g_binocucomScreen.subject;
         if (obj != NULL) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
@@ -507,7 +507,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         } else {
             s = (g_rightArcElement.fade == ARC_FADE_SPEAKING) ? &g_rightArcElement : NULL;
         }
-        PlacedObject* obj = (PlacedObject*)g_binocucomScreen.subject;
+        PlacedObject* obj = g_binocucomScreen.subject;
         if (obj == NULL && s != NULL) {
             obj = s->special;
         }

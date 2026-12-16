@@ -413,19 +413,19 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     // this object and each parameter to the next value of the list.
     ScriptFunctionRecord* method = handler.rec;
     ScriptScope* scope = NewScriptScope();
-    SetScriptScopeParent(scope, (ScriptScope*)method->scope);
+    SetScriptScopeParent(scope, method->scope);
     SetScriptValueObject(&selfValue, self);
-    result = DefineScriptVariable(scope, ((ScriptValueNode*)method->params)->value.i, &selfValue);
+    result = DefineScriptVariable(scope, method->params->value.i, &selfValue);
     if (list != NULL) {
         ScriptValueNode* arg = list;
-        ScriptValueNode* param = ((ScriptValueNode*)method->params)->next;
+        ScriptValueNode* param = method->params->next;
         do {
             result = DefineScriptVariable(scope, param->value.i, &arg->value);
             arg = arg->next;
             param = param->next;
         } while (arg != NULL);
     }
-    result = EvalScriptBody((ScriptValueNode*)method->body, scope);
+    result = EvalScriptBody(method->body, scope);
 }
 
 // Whether TriggerScriptEvent should drop an event. Only 1 and 4 to 7 can be dropped: the update

@@ -38,7 +38,7 @@ struct PointGraph {
     s32 outerLinkCount;     // the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
     u8* links;
     s32 triCount;
-    u8* tris;
+    GraphTri* tris;
     s32 faceCount;
     PlaneNode* faces;
 };

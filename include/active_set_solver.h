@@ -35,7 +35,7 @@ enum ActiveSetItemKind {
 struct ActiveSetItem {
     BodyContact* contact;   // the contact it solves, whose groupIndex picks its entry of `responses` (AddActiveSetItem)
     u8 reserved0[12];
-    f32 axis[4];            // the item's direction (a contact's normal, a friction item's sliding direction), dotted with each item's responses (AddActiveSetItem)
+    Vec4 axis;              // the item's direction (a contact's normal, a friction item's sliding direction), dotted with each item's responses (AddActiveSetItem)
     ImpulseRow* rows[2];    // one array of rows for each end of the contact: each part's change of velocity and spin per unit x (BuildContactItemRows)
     s32 kind;               // an ActiveSetItemKind
     s32 bounded;            // nonzero, x stops at `limit` (PivotActiveSet)
@@ -43,7 +43,7 @@ struct ActiveSetItem {
     f32 x;                  // the unknown (SolveActiveSetSystem returns it)
     f32 residual;           // what is left to cancel; a pending item below -0.01 is pivoted in
     f32 rate;               // how fast residual changes with the active items' step
-    u8 (*responses)[16];    // per contact of the group (BodyContact::groupIndex), the change of its relative velocity per unit x (BuildContactItemRows)
+    Vec4* responses;        // per contact of the group (BodyContact::groupIndex), the change of its relative velocity per unit x (BuildContactItemRows)
     f32* row;               // the item's row of the matrix; 0 until BuildContactItemRows builds it
     ActiveSetItem* twin;    // a contact's normal item and the friction item added for it point at each other; the friction item's limit is its twin's x times the friction (AddFrictionItemsAndSolve)
     ActiveSetItem* next;    // the list link (ResetActiveSetSolver clears it and the word after)
@@ -59,7 +59,7 @@ struct ActiveSetSolver {
         u32 hdr;            // SolveActiveSetSystem
     };
     s32 count;              // PivotActiveSet
-    u8* items;              // the 2n items of 0x60 bytes (InitActiveSetSolver)
+    ActiveSetItem* items;   // the 2n items of 0x60 bytes (InitActiveSetSolver)
     ObjectList active;      // InitActiveSetSolver, PivotActiveSet; RunActiveSetSolver reads its head as a word
     ObjectList atLow;       // items PivotActiveSet moves to and from the active list when one's value reaches zero
     ObjectList atHigh;      // the same when it reaches its upper bound
@@ -76,7 +76,7 @@ typedef char check_ActiveSetSolver[sizeof(ActiveSetSolver) == 0x50 ? 1 : -1];
 // The solver's item at index.
 inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)
 {
-    return (ActiveSetItem*)self->items + index;
+    return self->items + index;
 }
 
 #endif

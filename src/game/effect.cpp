@@ -1013,9 +1013,8 @@ void DetachTrailSegment(Effect* self)
 // anchor (a segment left fixed keeps its far end where that anchor was, or at the point given for
 // an object anchor), then starts at the new anchor's position and velocity and puts
 // OnTrailAnchorEnded on its end hooks. A fixed segment stops.
-void SetTrailSegmentAnchor(void* segment, s32 anchor, void* target)
+void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
 {
-    Effect* self = (Effect*)segment;
     if (self->mode == anchor) {
         return;
     }
@@ -1199,7 +1198,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
 // Callback a trail segment registers on its anchor (SetTrailSegmentAnchor): when the anchor
 // reports it is gone (notice 2, 10 or OBJECT_NOTIFY_EFFECT_ENDED) the segment's far end stays fixed
 // where it was, and on notice 3 it is fixed at the position the notice carries.
-void OnTrailAnchorEnded(void* self, s32 notice, void* record)
+void OnTrailAnchorEnded(Effect* self, s32 notice, void* record)
 {
     switch (notice) {
     case OBJECT_NOTIFY_DETACHED:

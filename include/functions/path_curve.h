@@ -15,7 +15,7 @@ struct SplinePathCurve;
 struct Vec4;
 struct VectorConstraint;
 
-f32 AccumulateSegmentLengths(s32 count, void* pointData, void* lengthData);
+f32 AccumulateSegmentLengths(s32 count, Vec4* points, f32* lengths);
 f32 WrapCurveTime(s32 count, f32* table, s32 wrap, f32 time);
 s32 FindPathCurveSegment(f32 time, s32 count, f32* keys, s32 wrap, f32* outOffset, f32* outDuration);
 void InterpolatePathCurvePoint(f32 time, s32 count, Vec4* points, f32* times, s32 wrap, Vec4* pos, Vec4* tan);

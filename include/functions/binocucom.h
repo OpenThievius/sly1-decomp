@@ -7,7 +7,6 @@
 #include "common.h"
 #include <screen_element.h>
 
-struct BaseObject;
 struct BinocucomScreen;
 struct GifWriter;
 struct MarkerCandidate;
@@ -42,7 +41,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open);
 void ResetBinocucomScreen(BinocucomScreen* self);
 void SetBinocucomText(BinocucomScreen* self, const ElementChar* text);
 s32 IsBinocucomTextTyped(BinocucomScreen* self);
-void SetBinocucomSubject(BinocucomScreen* self, BaseObject* subject);
+void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject);
 void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent);
 f32 GetBinocucomSlideInTime(BinocucomScreen* self);
 f32 GetBinocucomSlideOutTime(BinocucomScreen* self);
