@@ -765,7 +765,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         // the far piece pushed for later.
         FaceTreeNode* node = cur.node;
         MeshFace* face = node->face;
-        f32 startDistance = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
+        f32 startDistance = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
         f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->dist;
         if (startDistance <= 0.0f && endDistance <= 0.0f) {
             cur.solid = node;
@@ -814,7 +814,7 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
     s32 answer;
     while (node != NULL) {
         MeshFace* face = node->face;
-        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
+        f32 dot = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
         distance = dot - face->dist;
         if (eps < distance) {
             node = node->front;
@@ -884,7 +884,7 @@ sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 {
     u128 p = Vu0::Q(*pos);
     for (;;) {
-        if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
+        if (Vu0::ToFloatFromGpr(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
             if (node->back == NULL) {
                 return (sptr)node;
             }
@@ -1548,7 +1548,7 @@ void RebuildSwitchLimitContacts(Switch* self)
     if (self->kind == SWITCH_KIND_SLIDER) {
         // Sliding: the zone's own position against the two end points (the normals opposite).
         where = &self->worldPos;
-        firstAlong = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[0])));
+        firstAlong = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(limitNormals[0])));
         firstLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(limitPoints[0]), Vu0::Q(limitNormals[0])));
         secondLimit = Vu0::ToFloat(Vu0::Dot(Vu0::Q(limitPoints[1]), Vu0::Q(limitNormals[1])));
         secondAlong = -firstAlong;

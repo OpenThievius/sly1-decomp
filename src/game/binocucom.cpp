@@ -1294,7 +1294,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         const ValueRange* unitRange = &g_unitRange;
         ProjectPointToCamera(g_camera, &position, (f32*)&projected);
         Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
-        f32 distance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
+        f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
         f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);
         f32 alpha = unitRange->Limit(curve);
         if (point != nearest) {
@@ -1398,7 +1398,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         const ValueRange* unitRange = &g_unitRange;
         ProjectPointToCamera(g_camera, &position, (f32*)&projected);
         Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
-        f32 distance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
+        f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
         f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);
         f32 alpha = unitRange->Limit(curve);
         if (point != nearest) {
@@ -1670,7 +1670,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         if (wanted && !inView) {
             f32 heading = ArctangentOfRatio(offset.y, offset.x);
             u128 flat = Vu0::Q(offset);
-            f32 worldElevation = ArctangentOfRatio(offset.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(flat, flat))));
+            f32 worldElevation = ArctangentOfRatio(offset.z, Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(flat, flat))));
             heading = WrapAngle(heading - g_camera->targetController.yaw);
             f32 elevation = WrapAngle(worldElevation - g_camera->targetController.pitch);
             if (g_camera->fieldOfView * (g_camera->aspectRatio * 0.45f) < heading) {

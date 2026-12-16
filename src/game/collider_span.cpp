@@ -160,9 +160,9 @@ s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 
     // B = 2 ab.pa, C = pa.pa - radius^2; a tangent or a miss gives no span.
     Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(pa) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(*center));
-    f32 quadC = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
-    f32 halfB = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
-    f32 quadA = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
+    f32 quadC = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
+    f32 halfB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
+    f32 quadA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
     f32 quadB = halfB + halfB;
     f32 disc = quadB * quadB - quadA * (quadC * 4.0f);
     if (disc < 0.0001f) {
@@ -192,9 +192,9 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
     // B = 2 ab.pa, C = pa.pa - radius^2; a tangent or a miss gives no span.
     Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(pa) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(*center));
-    f32 quadC = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
-    f32 halfB = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
-    f32 quadA = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
+    f32 quadC = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
+    f32 halfB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
+    f32 quadA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
     f32 quadB = halfB + halfB;
     f32 disc = quadB * quadB - quadA * (quadC * 4.0f);
     if (disc < 0.0001f) {
@@ -274,13 +274,13 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(ca) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(*c));
     Vu0::Q(normal) = Vu0::Cross(Vu0::Q(cd), Vu0::Q(ab));
-    f32 normalSq = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(normal), Vu0::Q(normal)));
+    f32 normalSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(normal), Vu0::Q(normal)));
     if (!(normalSq < 0.0001f)) {
         Vu0::Q(cross) = Vu0::Cross(Vu0::Q(ca), Vu0::Q(ab));
-        closestTime = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
+        closestTime = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
         Vu0::Q(cross) = Vu0::Cross(Vu0::Q(ca), Vu0::Q(cd));
-        f32 side = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
-        closestParam = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
+        f32 side = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
+        closestParam = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
         if (side < 0.0f)
             Vu0::Q(normal) = Vu0::MulX(Vu0::Q(normal), Vu0::Scalar(-1.0f));
     }
@@ -298,7 +298,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     }
     // How far either side of the closest approach c-d stays inside the cylinder, as times along c-d
     // and params along a-b.
-    f32 halfSpan = Fpu::Sqrt(radius * radius - gap * gap) / Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(across)));
+    f32 halfSpan = Fpu::Sqrt(radius * radius - gap * gap) / Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cd), Vu0::Q(across)));
     f32 cdDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(cd), Vu0::Q(ab)));
     f32 abDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
     out->time[0] = closestTime - halfSpan;

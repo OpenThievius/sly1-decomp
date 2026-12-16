@@ -249,7 +249,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         } else {
             at = hit.point;
         }
-        f32 dist = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vec::Of(object->worldPos), Vec::Of(at))).q) - object->outerRadius;
+        f32 dist = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vec::Of(object->worldPos), Vec::Of(at))).q) - object->outerRadius;
         f32 cost = g_landingCrowdCostCurve[0] + dist * (g_landingCrowdCostCurve[1] + dist * g_landingCrowdCostCurve[2]);
         f32 costLo = g_landingCrowdCostRange[0];
         f32 costHi = g_landingCrowdCostRange[1];

@@ -374,7 +374,7 @@ void UpdateLiquidVolumeBounds(LiquidVolume* self)
         Vec4 d;
         ComputeOscillatorMaxDisplacement(r->owner, &d);
         u128 v = Vu0::Q(d);
-        f32 len = Vu0::ToFloatMoved(Vu0::SelfLength(v));
+        f32 len = Vu0::ToFloatFromGpr(Vu0::SelfLength(v));
         u128 lo = Vu0::Q(self->boundsMin);
         u128 hi = Vu0::Q(self->boundsMax);
         Vu0::Q(self->boundsMax) = Vu0::Add(hi, v);

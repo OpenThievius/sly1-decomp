@@ -191,8 +191,8 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
             top--;
         }
         // Where both ends lie against this node's plane (within 1 counts as on it).
-        f32 heightA = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*a), Vu0::Q(cur.node->normal))) - cur.node->offset;
-        f32 heightB = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*b), Vu0::Q(cur.node->normal))) - cur.node->offset;
+        f32 heightA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*a), Vu0::Q(cur.node->normal))) - cur.node->offset;
+        f32 heightB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*b), Vu0::Q(cur.node->normal))) - cur.node->offset;
         s32 sideA = ClassifyAgainstUnitRange(heightA);
         s32 sideB = ClassifyAgainstUnitRange(heightB);
         // Wholly below (or touching): the below side.
@@ -663,7 +663,7 @@ static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, s, sizeof(M
 // its end tested against the graph, and the furthest point reached kept (a whole step ends the
 // search). The step becomes the way to that point, divided by the scale.
 // The scale is made a vector where the turned matrix is scaled and again for the division after
-// the loop (Vu0::ScalarMovedReg and Vu0::ScalarMoved).
+// the loop (Vu0::ScalarGprMove and Vu0::ScalarGprMoveSlot).
 void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* step)
 {
     Mat3 turn;
@@ -677,7 +677,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Mat3 rows;
         BuildAxisAngleMatrix(&g_unitZVector, g_turnAngleSearchOrder[i], &turn);
         Vu0::Vec k;
-        k.q = Vu0::ScalarMovedReg(scale);
+        k.q = Vu0::ScalarGprMove(scale);
         *(Vu0::Vec*)&rows.r[0] = Vu0::MulX(Vu0::Vec::Of(turn.r[0]), k);
         Vu0::Q(rows.r[1]) = Vu0::MulX(Vu0::Vec::Of(turn.r[1]), k).q;
         Vu0::Q(rows.r[2]) = Vu0::MulX(Vu0::Vec::Of(turn.r[2]), k).q;
@@ -691,7 +691,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
             if (1.0f <= best) break;
         }
     }
-    Vu0::Q(*step) = Vu0::DivX(Vu0::Sub(Vu0::Q(reached), Vu0::Q(*pos)), Vu0::ScalarMoved(scale));
+    Vu0::Q(*step) = Vu0::DivX(Vu0::Sub(Vu0::Q(reached), Vu0::Q(*pos)), Vu0::ScalarGprMoveSlot(scale));
 }
 
 // Twice a graph triangle's area seen from above: the z of the cross product of its two edges

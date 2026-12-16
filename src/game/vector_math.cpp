@@ -57,7 +57,7 @@ f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* acr
     if (across != NULL) {
         Vu0::Q(*across) = Vu0::Sub(vec, a.q);
     }
-    return Vu0::ToFloatMoved(d);
+    return Vu0::ToFloatFromGpr(d);
 }
 
 // Builds two unit vectors perpendicular to dir and to each other: the first is hint cross dir (or
@@ -121,7 +121,7 @@ f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)
 {
     u128 va = Vu0::Length(Vu0::Q(*a));
     u128 vb = Vu0::Length(Vu0::Q(*b));
-    f32 la = Vu0::ToFloatMoved(va);
+    f32 la = Vu0::ToFloatFromGpr(va);
     f32 lb = Vu0::ToFloat(vb);
     if (la < 0.0001f || lb < 0.0001f) {
         *axis = g_unitXVector;
@@ -163,8 +163,8 @@ void FindClosestLineParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* d
         // Otherwise solve for both parameters and turn the normal toward the second line.
         u128 c1 = Vu0::Cross(u, w);
         u128 c2 = Vu0::Cross(u, v);
-        f32 d1 = Vu0::ToFloatMoved(Vu0::Dot(c1, n.q));
-        f32 d2 = Vu0::ToFloatMoved(Vu0::Dot(c2, n.q));
+        f32 d1 = Vu0::ToFloatFromGpr(Vu0::Dot(c1, n.q));
+        f32 d2 = Vu0::ToFloatFromGpr(Vu0::Dot(c2, n.q));
         out2[0] = d1 / len2;
         out2[1] = d2 / len2;
         if (Vu0::ToFloat(Vu0::Dot(u, n.q)) < 0.0f) {
@@ -197,7 +197,7 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
     Vu0::Q(*dir) = d;
     const Vec4* fallback = &g_unitXVector;
     u128 len = Vu0::Length(d);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
         *dir = *fallback;
     } else {
         Vu0::Q(*dir) = Vu0::DivX(d, len);
@@ -304,7 +304,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
     u128 lv = Vu0::Length(Vu0::Q(d));
     f32 up2 = up * up;
     f32 quarterGrav = grav * 0.25f;
-    f32 dist = Vu0::ToFloatMoved(lv);
+    f32 dist = Vu0::ToFloatFromGpr(lv);
     f32 b = gu + speedSq;
     f32 dd = dist * dist;
     {

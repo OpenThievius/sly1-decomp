@@ -460,7 +460,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* frame, f32 t, Vec4* point,
     Vu0::Set(toTarget, Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(fallPos)));
     // Already within reach of the cane: the plain fall does.
     f32 reach = g_caneReach;
-    f32 distanceSquared = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(toTarget)));
+    f32 distanceSquared = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(toTarget)));
     if (distanceSquared < reach * reach) {
         if (outCost != NULL) {
             *outCost = Fpu::Sqrt(distanceSquared) - reach;
@@ -605,7 +605,7 @@ f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias)
 static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 {
     Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b));
-    return Vu0::ToFloatMoved(Vu0::Dot(d, d));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(d, d));
 }
 
 // The attachment that holds where and when the player's current leap lands.
@@ -1046,7 +1046,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->sneakSlots[4].velocity))) *
                     self->stateAnimPlayer->speed;
         } else {
-            speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakReversedSlots[2].velocity))) *
+            speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->sneakReversedSlots[2].velocity))) *
                     self->stateAnimPlayer->speed;
         }
         place.z = self->pos.z;
@@ -1064,7 +1064,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         ComputePolarOffset((Vec3*)&sideDir, sideHeading, 1.0f, 0.0f);
         ComputePolarOffset((Vec3*)&stickDir, self->stickHeading, 1.0f, 0.0f);
-        f32 cosine = g_sneakStickGain * Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
+        f32 cosine = g_sneakStickGain * Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
         f32 side;
         side = ClampBetween(cosine, -1.0f, 1.0f);
         side = side * self->stickLevel;
@@ -1428,7 +1428,7 @@ void PinPlayerToSpireOrRail(Player* self)
         // Moving out past an open, non-sliding rail's end (within g_railEdgeInset of it): the
         // contact holds the player at that point.
         if (self->rail->slides == 0 && shape->wrap == 0) {
-            f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
+            f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             // Past either end the contact moves to that end's limit.
             if (along < -2.0f || side < 2.0f) {
@@ -1529,8 +1529,8 @@ void StepPlayerInContext(Player* self)
             TransformDirectionBetweenFrames((PlacedObject*)rail->parent, NULL, &dir, &dir);
             // Gravity's pull along the rail, held to what keeps the speed within the limit, less
             // the part of it gravity applies already.
-            f32 down = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
-            f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->velocity)));
+            f32 down = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
+            f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->velocity)));
             ApproachValueWithRamp(along, rail->slideSpeedLimit, g_gameClock.dt, (RampProfile*)g_railSlideSpeedRamp, &bounds[0]);
             ApproachValueWithRamp(along, -rail->slideSpeedLimit, g_gameClock.dt, (RampProfile*)g_railSlideSpeedRamp, &bounds[1]);
             f32 push = ClampBetween(rail->slideGravityScale * down, bounds[1], bounds[0]);

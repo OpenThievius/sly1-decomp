@@ -165,7 +165,7 @@ void StepRat(Rat* self, f32 dt)
 // The squared distance between two points.
 static inline f32 RatDistanceSquared(Vec4& a, Vec4& b)
 {
-    return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
 
 // The rat's update method, each frame: its idle sound, its state's transitions (it and its
@@ -219,7 +219,7 @@ void UpdateRat(Rat* self, f32 dt)
         // reached (within 20 horizontally).
         case RAT_STATE_WANDER: {
             stuck = 0;
-            if (self->frame == 0 && self->stateStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
+            if (self->frame == 0 && self->stateStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity))) < self->wanderSpeed * 0.1f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
@@ -240,7 +240,7 @@ void UpdateRat(Rat* self, f32 dt)
         // Fleeing: hop when stuck; wander again when the time is up; hide once inside the place.
         case RAT_STATE_FLEE: {
             stuck = 0;
-            if (self->frame == 0 && self->stateStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
+            if (self->frame == 0 && self->stateStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity))) < self->fleeSpeed * 0.3f) {
                 stuck = FindColliderFloorContact(self, 0, &side) != NULL;
             }
             if (stuck) {
@@ -390,7 +390,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf)
     case RAT_STATE_WANDER: {
         f32 stepSquared = self->wanderFrameStep * self->wanderFrameStep;
         u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
-        s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
+        s32 far = stepSquared < Vu0::ToFloatFromGpr(Vu0::Dot(moved, moved));
         if (far) {
             self->frame = (self->frame + 1) % self->wanderFrameCount;
             Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
@@ -402,7 +402,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf)
     case RAT_STATE_FLEE: {
         f32 stepSquared = self->fleeFrameStep * self->fleeFrameStep;
         u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
-        s32 far = stepSquared < Vu0::ToFloatMoved(Vu0::Dot(moved, moved));
+        s32 far = stepSquared < Vu0::ToFloatFromGpr(Vu0::Dot(moved, moved));
         if (far) {
             self->frame = (self->frame + 1) % self->fleeFrameCount;
             Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
@@ -459,7 +459,7 @@ void ChooseRatHole(Rat* self)
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
-        s32 far = reachSquared < Vu0::ToFloatMoved(Vu0::Dot(offset, offset));
+        s32 far = reachSquared < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
         if (!far) {
             // How far the collider is from the segment rat -> place, and where along it.
             MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &along, &dist);

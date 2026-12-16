@@ -189,7 +189,7 @@ struct Vu0 {
     // ToFloat with the vector passed through a GPR ("*r"): the asm is only the mtc1; the
     // qmfc2 that brings the vector to the GPR is emitted outside it.
     // Computes: a.x as a float (a bit move, no arithmetic), as ToFloat.
-    static f32 ToFloatMoved(u128 a)
+    static f32 ToFloatFromGpr(u128 a)
     {
         f32 r;
         __asm__("mtc1 %1, %0" : "=f"(r) : "*r"(a));
@@ -198,7 +198,7 @@ struct Vu0 {
 
     // ToFloat as one asm: qmfc2 to a scratch GPR, then mtc1, with nothing between them.
     // Computes: a.x as a float (a bit move, no arithmetic), as ToFloat.
-    static f32 ToFloatNow(u128 a)
+    static f32 ToFloatFused(u128 a)
     {
         f32 r;
         u32 t;
@@ -323,18 +323,18 @@ struct Vu0 {
 
     // A float already in a GPR made a 128-bit GPR value with move (no slot).
     // Computes: Scalar(f): x = f (a move between GPRs, no arithmetic), the other lanes not defined.
-    static u128 ScalarMovedReg(f32 f)
+    static u128 ScalarGprMove(f32 f)
     {
         u128 r;
         __asm__("move %0, %1" : "=r"(r) : "r"(f));
         return r;
     }
 
-    // ScalarMovedReg, then the slot store and load, as ScalarInGpr's.
+    // ScalarGprMove, then the slot store and load, as ScalarInGpr's.
     // Computes: Scalar(f): x = f, the other lanes not defined.
-    static u128 ScalarMoved(f32 f)
+    static u128 ScalarGprMoveSlot(f32 f)
     {
-        u128 r = ScalarMovedReg(f);
+        u128 r = ScalarGprMove(f);
         const s128& slot = (s128)r;
         return *(const u128*)&slot;
     }
@@ -465,13 +465,13 @@ struct Vu0 {
     }
 
     // v made unit length (DivX by its Length), or fallback when v is shorter than 0.0001; the
-    // length is tested through ToFloatMoved.
+    // length is tested through ToFloatFromGpr.
     // Computes: with len = sqrt(v.x^2 + v.y^2 + v.z^2): fallback (all four lanes) when len < 0.0001,
     // else v * (1 / len) in all four lanes (w is scaled too). Division as DivX.
     static u128 NormalizeOr(u128 v, u128 fallback)
     {
         u128 len = Length(v);
-        if (ToFloatMoved(len) < 0.0001f) {
+        if (ToFloatFromGpr(len) < 0.0001f) {
             return fallback;
         }
         return DivX(v, len);
@@ -678,12 +678,12 @@ struct Vu0 {
     // Rotate with m's rows read as Vec members (through a Vec pointer) rather than as u128;
     // the same instructions, the result tied to v.
     // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w unchanged from v.
-    template <class M> static u128 RotateMembers(const M& m, u128 v);
+    template <class M> static u128 RotateVecRows(const M& m, u128 v);
 
     // RotateTransposed with m's rows read as Vec members; the same instructions.
     // Computes: RotateTransposed(m, v): x, y, z = the dots of m[0], m[1], m[2] (xyz) with v; w not
     // defined.
-    template <class M> static u128 RotateTransposedMembers(const M& m, u128 v);
+    template <class M> static u128 RotateTransposedVecRows(const M& m, u128 v);
 
     // Rotate of a matrix read in place through RotateRows: the result not tied to v.
     // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w is not defined here (the result
@@ -949,10 +949,10 @@ struct Vu0 {
         return r;
     }
 
-    // Computes: Vu0::ToFloatMoved on the wrapped value: a.x as a float.
-    static f32 ToFloatMoved(Vec a)
+    // Computes: Vu0::ToFloatFromGpr on the wrapped value: a.x as a float.
+    static f32 ToFloatFromGpr(Vec a)
     {
-        return ToFloatMoved(a.q);
+        return ToFloatFromGpr(a.q);
     }
 
     // Computes: Vu0::ToFloatY on the wrapped value: a.y as a float.
@@ -1134,8 +1134,8 @@ struct Vu0 {
     }
 };
 
-// Vu0::RotateMembers, out of the class: its rows are read as Vu0::Vec, complete only here.
-template <class M> inline u128 Vu0::RotateMembers(const M& m, u128 v)
+// Vu0::RotateVecRows, out of the class: its rows are read as Vu0::Vec, complete only here.
+template <class M> inline u128 Vu0::RotateVecRows(const M& m, u128 v)
 {
     const Vec* r = (const Vec*)&m;
     u128 out;
@@ -1144,8 +1144,8 @@ template <class M> inline u128 Vu0::RotateMembers(const M& m, u128 v)
     return out;
 }
 
-// Vu0::RotateTransposedMembers, out of the class for the same reason.
-template <class M> inline u128 Vu0::RotateTransposedMembers(const M& m, u128 v)
+// Vu0::RotateTransposedVecRows, out of the class for the same reason.
+template <class M> inline u128 Vu0::RotateTransposedVecRows(const M& m, u128 v)
 {
     const Vec* r = (const Vec*)&m;
     u128 out, p0, p1, p2, one;

@@ -328,7 +328,7 @@ differed (37.4%).
   pass so that the life-1 invariants (`self + 92`, a `%hi`) wait for the second pass, while
   PRE's long-lived copies (`self + 228`, `&rot`) move in the first. `Vu0::Distance` (Vec values)
   for the inner loop's distance brings the outer loop from 72 to 80 insns, which does it;
-  the u128 `ToFloatMoved(Length(Sub(..)))` does not.
+  the u128 `ToFloatFromGpr(Length(Sub(..)))` does not.
 - Two other differences: the second loop written `for (; i < n; i++) { m = found[i]; ... }`
   (loop.c's reduced giv: `addu s2,v0,s3`, index first) rather than a walking pointer, and
   `radius` declared before `step` (retail loads 1/(2pi) before 2pi).
@@ -533,7 +533,7 @@ local-alloc.c's update_equiv_regs):
   arms' `vsub` and store were merged by cross-jumping. One `Set(dir, Sub(a, b))` after the
   join, with `a` and `b` chosen in the arms, is forwarded by CSE (no reload, 4 bytes short);
   `Set(dir, Sub(..))` written in each arm leaves the join's read to memory. The remaining
-  `lwc1` order in the pitch arm was the conversion: ToFloatMoved for the distance.
+  `lwc1` order in the pitch arm was the conversion: ToFloatFromGpr for the distance.
 
 ### One address, two adds: which forms CSE merges (func_001C3C98, unsolved)
 

@@ -610,7 +610,7 @@ s32 ChooseBeeNextState(Bee* self)
 // The squared length of vec.
 static inline f32 LengthSquared(u128 vec)
 {
-    return Vu0::ToFloatMoved(Vu0::Dot(vec, vec));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(vec, vec));
 }
 
 // Whether the active collider (the player) will soon be near: its point half a second ahead (its

@@ -366,7 +366,7 @@ void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
     if (target != NULL) {
         u128 offset = Vu0::Sub(Vu0::Q(owner->worldPos), Vu0::Q(target->worldPos));
         s32 key;
-        if (self->aimRange * self->aimRange < Vu0::ToFloatMoved(Vu0::Dot(offset, offset))) {
+        if (self->aimRange * self->aimRange < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset))) {
             key = self->farKey;
         } else {
             key = self->nearKey;

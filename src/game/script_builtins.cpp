@@ -1784,7 +1784,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         const Vec4* fallback = &g_zeroVector;
         u128 length = Vu0::Length(vector);
-        if (Vu0::ToFloatMoved(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
+        if (Vu0::ToFloatFromGpr(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
             *out = *fallback;
         } else {
             Vu0::Q(*out) = Vu0::DivX(vector, length);

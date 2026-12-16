@@ -970,14 +970,14 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
 static inline s32 IsNearSpot(const Vec4& spot, Crab* near, Crab* spawning)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(near->worldPos));
-    return Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < spawning->outerRadius + near->outerRadius;
+    return Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < spawning->outerRadius + near->outerRadius;
 }
 
 // The same test with the radii added in the other order (the active list's walk).
 static inline s32 IsNearSpotOf(const Vec4& spot, Crab* near, Crab* spawning)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(near->worldPos));
-    return Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < near->outerRadius + spawning->outerRadius;
+    return Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < near->outerRadius + spawning->outerRadius;
 }
 
 // Drops the first spare treasure chest (spareChests) in, unless as many are out as the
@@ -1584,7 +1584,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     if (CRAB_FACING_TOLERANCE < __builtin_fabsf(turn)) {
         self->descriptor()->setVelocity(self, &g_zeroVector);
     } else {
-        f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
+        f32 speed = MinF(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {
             speed = -speed;
         }
@@ -2091,7 +2091,7 @@ static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)
 {
     Vu0::Q(dir) = d;
     u128 len = Vu0::Length(d);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloat(len) < 0.0001f) {
         dir = fallback;
     } else {
         Vu0::Q(dir) = Vu0::DivX(d, len);
@@ -2113,7 +2113,7 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
     if (v == KEY_HOLDER_FLYING) {
         ChestHuntManager* controller = self->controller;
         SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->key->worldPos)), g_unitXVector);
-        f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->key->velocity)));
+        f32 currentSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->key->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));

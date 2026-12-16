@@ -381,14 +381,14 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
     f32 zero;
     // Each slot's weight: the heading velocity's part along its vector, at least 0
     u128 velocity0 = Vu0::Q(slots[half + 0].velocity);
-    f32 scaledLength0 = scale * Vu0::ToFloatMoved(Vu0::Dot(velocity0, velocity0));
-    f32 dot0 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity0));
+    f32 scaledLength0 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity0, velocity0));
+    f32 dot0 = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity0));
     f32 along0 = dot0 / scaledLength0;
     zero = 0.0f;
     u128 velocity2 = Vu0::Q(slots[half + 2].velocity);
-    f32 scaledLength2 = scale * Vu0::ToFloatMoved(Vu0::Dot(velocity2, velocity2));
+    f32 scaledLength2 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity2, velocity2));
     u128 velocity4 = Vu0::Q(slots[half + 4].velocity);
-    f32 scaledLength4 = scale * Vu0::ToFloatMoved(Vu0::Dot(velocity4, velocity4));
+    f32 scaledLength4 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity4, velocity4));
     f32 weight0 = along0 >? zero;
     slots[half + 0].weight = weight0;
     f32 along2 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity2)) / scaledLength2;

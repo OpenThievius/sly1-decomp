@@ -354,7 +354,7 @@ void StepAgent(Agent* self, f32 dt)
         PositionCurve* curve = player->anim->movedTrack->pos;
         curve->vt->eval(curve, self, player->time, player->speed, 0, NULL, &motion);
         Vu0::Q(force) = Vu0::DivX(Vu0::Add(Vu0::Vec::Of(motion), Vu0::Vec::Of(self->headingVelocity)), Vu0::Vec::Scalar(dt)).q;
-        Vu0::Q(force) = Vu0::RotateMembers(self->headingMatrix, Vu0::Q(force));
+        Vu0::Q(force) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(force));
         AddColliderForce(self, &force);
         TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
     // A flying agent: steer the velocity toward the heading, less the more it has to turn (and,
@@ -883,7 +883,7 @@ void BuildAgentPath(Agent* self)
         Vu0::Q(self->pathPoints[0]) = start;
         f32 leapLength = __builtin_fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
-        f32 goalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
+        f32 goalDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
         Vec4 leapEnd;
         if (leapLength < goalDistance) {
             f32 fraction = leapLength / goalDistance;
@@ -992,7 +992,7 @@ void FaceAgentAlongPath(Agent* self)
         pitch = 0.0f;
     } else {
         u128 toGoal = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos));
-        f32 goalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
+        f32 goalDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
         f32 height = self->snappedGoal.z - self->worldPos.z;
         switch (self->state) {
         case AGENT_STATE_GO_TO_SEARCH: case AGENT_STATE_SEARCH: case AGENT_STATE_NOTICE: case AGENT_STATE_TAUNT:
@@ -1546,7 +1546,7 @@ void LeapAgentToPathPoint(Agent* self)
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(toTarget), Vu0::Scalar(1.0f / time), Vu0::Q(self->gravity), Vu0::Scalar(time * -0.5f));
     self->descriptor()->setVelocity(self, &vel);
     self->arrivalTime = g_gameClock.time + time;
-    f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 speed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
     // The landing point and the velocity there (v + gravity * time) end the Hermite curve.
     self->hermiteEnd = target;
     u128 endVelocity = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(self->gravity), Vu0::Scalar(time));

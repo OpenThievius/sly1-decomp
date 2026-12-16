@@ -178,7 +178,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
     } else {
         Vu0::Q(*v) = Vu0::DivX(Vu0::Q(*v), len);
     }
-    return Vu0::ToFloatMoved(len);
+    return Vu0::ToFloatFromGpr(len);
 }
 
 // Places the player swinging on the hook he is bound to: the anchor's frame and motion, the swing's
@@ -207,7 +207,7 @@ void SwingPlayerOnHook(Player* self)
     f32 speed = SplitVectorAlongAxis(&relativeVel, &dir, &along, &across);
     Vu0::Vec swingAxis = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), Vu0::Vec::Of(across)), Vu0::Vec::Of(g_unitXVector));
     Vu0::Set(swingNormal, swingAxis.q);
-    Vu0::Set(swingRate, Vu0::MulX(swingAxis, Vu0::Vec::Scalar(Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(across))) / dist)).q);
+    Vu0::Set(swingRate, Vu0::MulX(swingAxis, Vu0::Vec::Scalar(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(across))) / dist)).q);
     Vu0::Vec gravity = Vu0::Vec::Of(self->gravity);
     Vu0::Vec gravityAcross = Vu0::Sub(gravity, Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Dot(gravity, Vu0::Vec::Of(dir))));
     Vec4 result;    // gravity across the rope; at the end, the acceleration handed on
@@ -240,7 +240,7 @@ void SwingPlayerOnHook(Player* self)
             if (self->linkReversed != 0) {
                 push = -push;
             }
-            f32 acrossSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(across)));
+            f32 acrossSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(across)));
             f32 fallAccel = -self->gravity.z;
             f32 kickTime = (fallAccel * offset.z + acrossSpeed * (acrossSpeed * 0.5f)) / fallAccel;
             push *= g_unitRange.Limit(g_linkKickCurve[0] + kickTime * (g_linkKickCurve[1] + kickTime * g_linkKickCurve[2]));

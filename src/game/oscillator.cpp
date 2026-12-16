@@ -211,19 +211,19 @@ void RefreshOscillatorFrames(Oscillator* self)
                     *weight = 1.0f;
                     continue;
                 case OSC_PART_MODE_DISTANCE:
-                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(inPart)));
                     break;
                 case OSC_PART_MODE_DISTANCE_XY:
                     inPart.z = 0.0f;
-                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
                 case OSC_PART_MODE_DISTANCE_XZ:
                     inPart.y = 0.0f;
-                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inPart)));
                     break;
                 case OSC_PART_MODE_DISTANCE_YZ:
                     inPart.x = 0.0f;
-                    distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(inPart)));
+                    distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(inPart)));
                     break;
                 case OSC_PART_MODE_ALONG_X:
                     distance = inPart.x;
@@ -263,7 +263,7 @@ void RefreshOscillatorFrames(Oscillator* self)
                         f32 sn, cs;
                         s32 slot;
                         Vu0::Vec worldVec; worldVec.q = worldCopy;
-                        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
+                        f32 phase = Vu0::ToFloatFromGpr(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
                         slot = entry->row;
                         ComputeSinCos(phase, &sn, &cs);
                         out->f[slot++] = cs * *weight;
@@ -321,7 +321,7 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         if (wavelength < minWavelength) {
             continue;
         }
-        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
+        f32 phase = Vu0::ToFloatFromGpr(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
         f32 sn, cs;
         ComputeSinCos(phase * TWO_PI, &sn, &cs);
         u128 cosine = Vu0::FromFloatAt(cs);
@@ -1309,7 +1309,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     Vec4* playerPos = &player->worldPos;
     u128 ownPos = Vu0::Q(self->worldPos);
     u128 gap = Vu0::Sub(ownPos, Vu0::Q(player->worldPos));
-    if (!(reach * reach < Vu0::ToFloatMoved(Vu0::Dot(gap, gap)))) {
+    if (!(reach * reach < Vu0::ToFloatFromGpr(Vu0::Dot(gap, gap)))) {
         apart = 0;
     }
     if (apart != 0) {

@@ -1565,13 +1565,13 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             u128 noAxis = Vu0::Q(g_zeroVector);
             u128 facingAxis = Vu0::Rotate(*transform, Vu0::Q(part->fade->axis));
             u128 len = Vu0::Length(facingAxis);
-            if (Vu0::ToFloatMoved(len) < 0.0001f) {
+            if (Vu0::ToFloat(len) < 0.0001f) {
                 facingAxis = noAxis;
             } else {
                 facingAxis = Vu0::DivX(facingAxis, len);
             }
             Vu0::Set(axis, facingAxis);
-            f32 facing = __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->rotation))));
+            f32 facing = __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->rotation))));
             request.block.outerFade = request.block.outerFade * ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
@@ -1669,7 +1669,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
     // The model's length axis is 100 units, so 0.01 of the span [inference]; the third axis
     // completes the basis
     f32 minLen = 0.01f;
-    if (minLen < Vu0::ToFloatMoved(len)) {
+    if (minLen < Vu0::ToFloatFromGpr(len)) {
         u128 across = Vu0::Cross(Vu0::Q(basis.r[1]), Vu0::Q(basis.r[2]));
         Vu0::Q(basis.r[0]) = across;
         Vu0::Q(basis.r[0]) = Vu0::DivX(across, Vu0::Length(across));
@@ -2472,7 +2472,7 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
     if (pitch == NULL) {
         offset.z = 0.0f;
     }
-    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
+    f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
     f32 targetSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)));
     // Arrived once within 25 and slower than 10; moving again beyond 50 or above 10
     switch (self->followState) {
@@ -4788,9 +4788,9 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
             Vec4 row0;
             Vec4 row1;
             Vec4 row2;
-            Vu0::Q(row0) = Vu0::RotateUntied(frameRot, Vu0::Q(localRot.r[0]));
+            Vu0::Q(row0) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[0]));
             product.r[0] = row0;
-            Vu0::Q(row1) = Vu0::RotateUntied(frameRot, Vu0::Q(localRot.r[1]));
+            Vu0::Q(row1) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[1]));
             product.r[1] = row1;
             Vu0::Q(row2) = Vu0::RotateUntied(frameRot, Vu0::Q(localRot.r[2]));
             product.r[2] = row2;
@@ -6211,7 +6211,7 @@ void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
                     break;
                 }
                 }
-                f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(loc))));
+                f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(loc))));
                 s32 close = distance <= ((Collider*)self->placedTarget)->outerRadius * 2.0f;
                 if (close) {
                     return;

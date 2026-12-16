@@ -164,12 +164,12 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
 static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 {
     u128 length = Vu0::Length(Vu0::Q(axis));
-    if (Vu0::ToFloatMoved(length) < 0.0001f) {
+    if (Vu0::ToFloatFromGpr(length) < 0.0001f) {
         axis = fallback;
     } else {
         Vu0::Q(axis) = Vu0::DivX(Vu0::Q(axis), length);
     }
-    return Vu0::ToFloatMoved(length);
+    return Vu0::ToFloatFromGpr(length);
 }
 
 // Blends from rotation `from` to rotation `to` over duration seconds, at time, with angular

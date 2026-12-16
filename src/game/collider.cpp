@@ -92,7 +92,7 @@ AnchorPreset g_anchorPresets[8] = {
 static inline s32 IsVectorNegligible(u128 v, f32 eps)
 {
     s32 small = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(v)) < eps
+    if (__builtin_fabsf(Vu0::ToFloatFromGpr(v)) < eps
         && __builtin_fabsf(Vu0::ToFloatY(v)) < eps
         && __builtin_fabsf(Vu0::ToFloatZ(v)) < eps) {
         small = 1;
@@ -327,7 +327,7 @@ void ExpandColliderBoundsBySphere(Collider* self, Vec4* center, f32 radius)
     u128 c = Vu0::Q(*center);
     u128 dist = Vu0::Length(Vu0::Sub(c, Vu0::Q(self->worldPos)));
     Vu0::Q(self->boundsMin) = Vu0::Min(Vu0::Q(self->boundsMin), Vu0::MulAddX(c, Vu0::Q(g_unitScale), Vu0::Scalar(-radius)));
-    f32 reach = Vu0::ToFloatMoved(dist) + radius;
+    f32 reach = Vu0::ToFloatFromGpr(dist) + radius;
     Vu0::Q(self->boundsMax) = Vu0::Max(Vu0::Q(self->boundsMax), Vu0::MulAddX(c, Vu0::Q(g_unitScale), Vu0::Scalar(radius)));
     if ((self->outerRadius < reach) < reach) {
         self->outerRadius = reach;
@@ -509,7 +509,7 @@ f32 ComputeSegmentParameter(const Vec4* start, const Vec4* end, const Vec4* poin
     Vec4 toEnd;
     Vu0::Q(toPoint) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(*start));
     Vu0::Q(toEnd) = Vu0::Sub(Vu0::Q(*end), Vu0::Q(*start));
-    return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(toPoint), Vu0::Q(toEnd))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(toEnd), Vu0::Q(toEnd)));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(toPoint), Vu0::Q(toEnd))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(toEnd), Vu0::Q(toEnd)));
 }
 
 // For a contact on a mesh that moves per vertex (hook, a MeshMotion), works out which vertex, edge
@@ -1036,7 +1036,7 @@ void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)
     Vu0::Q(have) = Vu0::MulAddX(Vu0::Q(self->angularVelocity), Vu0::Q(self->angularAcceleration), Vu0::Scalar(dt));
     u128 diff = Vu0::Sub(Vu0::Q(want), Vu0::Q(have));
     Vu0::Q(torque) = diff;
-    f32 error = Vu0::ToFloatMoved(Vu0::Length(diff));
+    f32 error = Vu0::ToFloatFromGpr(Vu0::Length(diff));
     if (error < rate * dt) {
         Vu0::Q(torque) = Vu0::MulX(diff, Vu0::Scalar(1.0f / dt));
     } else {
@@ -1260,11 +1260,11 @@ void RemoveColliderAttachment(Collider* self, ColliderAttachment* node)
 static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
 {
     Mat3 t;
-    Vu0::Q(t.r[0]) = Vu0::RotateUntied(r, Vu0::Vec::Of(m.r[0])).q;
+    Vu0::Q(t.r[0]) = Vu0::Rotate(r, Vu0::Vec::Of(m.r[0])).q;
     out.r[0] = t.r[0];
     Vu0::Q(t.r[1]) = Vu0::RotateUntied(r, Vu0::Vec::Of(m.r[1])).q;
     out.r[1] = t.r[1];
-    Vu0::Q(t.r[2]) = Vu0::RotateUntied(r, Vu0::Vec::Of(m.r[2])).q;
+    Vu0::Q(t.r[2]) = Vu0::Rotate(r, Vu0::Vec::Of(m.r[2])).q;
     out.r[2] = t.r[2];
 }
 
@@ -1356,7 +1356,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
         self->descriptor()->applyFrameOffsetToPose(self, &m, NULL);
         BuildShortestArcRotation(&g_unitZVector, &normal, &r);
         m = RotateRowsBy(r, m);
-        f32 angle = Arccosine(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldRot.r[2]), Vu0::Vec::Of(m.r[2]))));
+        f32 angle = Arccosine(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(self->worldRot.r[2]), Vu0::Vec::Of(m.r[2]))));
         Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(self->worldRot.r[2]), Vu0::Q(m.r[2])), Vu0::Q(g_unitXVector)));
         Vu0::Q(torque) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(angle * (push * 3.0f) * depth));
         AddColliderTorque(self, &torque);
@@ -2183,7 +2183,7 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
         ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->linearAnchor, &vel, NULL, &vel);
         ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->angularAnchor, &parentRow->angular, NULL, &spin);
         if (part->angularAnchorMode != ANCHOR_LOCKED) {
-            s32 noOffset = __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Vec::Of(part->offset))) < 0.0001f
+            s32 noOffset = __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Vec::Of(part->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatY(Vu0::Vec::Of(part->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Vec::Of(part->offset))) < 0.0001f;
             if (!noOffset) {
@@ -2192,7 +2192,7 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
                 Vu0::Q(localVel) = Vu0::RotateTransposed(part->worldRot, Vu0::Vec::Of(vel)).q;
                 Vu0::Q(axis) = Vu0::Cross(Vu0::Vec::Of(part->offset), Vu0::Vec::Of(localVel)).q;
                 Vu0::Vec axisLength = Vu0::Length(Vu0::Vec::Of(axis));
-                if (Vu0::ToFloatMoved(axisLength) < 0.0001f) {
+                if (Vu0::ToFloat(axisLength) < 0.0001f) {
                     Vu0::Set(axis, fallback);
                 } else {
                     Vu0::Set(axis, Vu0::DivX(Vu0::Vec::Of(axis), axisLength).q);
@@ -2200,11 +2200,11 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
                 // ...and the spin about it: (v x r) / |r|^2, scaled by m / (m + I_axis / |offset|^2).
                 if (0.0001f < Vu0::ToFloat(axisLength)) {
                     Vu0::Q(inertiaAxis) = Vu0::RotateUntied(part->inertia, Vu0::Vec::Of(axis)).q;
-                    f32 axisInertia = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(inertiaAxis), Vu0::Vec::Of(axis)));
-                    f32 offsetSq = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(part->offset), Vu0::Vec::Of(part->offset)));
+                    f32 axisInertia = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(inertiaAxis), Vu0::Vec::Of(axis)));
+                    f32 offsetSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(part->offset), Vu0::Vec::Of(part->offset)));
                     f32 mass = part->mass;
                     Vu0::Q(worldOffset) = Vu0::Rotate(part->worldRot, Vu0::Vec::Of(part->offset)).q;
-                    f32 worldOffsetSq = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(worldOffset), Vu0::Vec::Of(worldOffset)));
+                    f32 worldOffsetSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(worldOffset), Vu0::Vec::Of(worldOffset)));
                     Vu0::Q(extraSpin) = Vu0::Cross(Vu0::Vec::Of(vel), Vu0::Vec::Of(worldOffset)).q;
                     Vu0::Q(extraSpin) = Vu0::MulX(Vu0::Vec::Of(extraSpin), Vu0::Vec::Scalar(mass / (mass + axisInertia / offsetSq) / worldOffsetSq)).q;
                     ConstrainVectorByParentAnchor(part, (VectorConstraint*)&part->angularAnchor, &extraSpin, &extraSpin, NULL);
@@ -2270,10 +2270,10 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                 do {
                     BodyContact* c = contacts[i];
                     if (c->kind == CONTACT_KIND_TWO_SIDED) {
-                        if (5.0f < __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))))) {
+                        if (5.0f < __builtin_fabsf(Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))))) {
                             break;
                         }
-                    } else if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))) < -5.0f) {
+                    } else if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))) < -5.0f) {
                         break;
                     }
                     i++;

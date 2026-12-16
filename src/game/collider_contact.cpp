@@ -260,13 +260,13 @@ void MeasurePointToLine(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist)
     Vec4 rel;
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(rel) = Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a));
-    f32 len2 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(dir)));
+    f32 len2 = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(dir)));
     u128 distSq;
     if (len2 < 0.0001f) {
         *t = 0.0f;
         distSq = Vu0::Dot(Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a)), Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a)));
     } else {
-        *t = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(rel))) / len2;
+        *t = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(rel))) / len2;
         // The foot of the perpendicular should be a + t dir; the code scales dir by len2 instead
         // [inference: a slip that only gives the right distance on a unit-length line]
         u128 foot = Vu0::MulXSum(Vu0::Q(*a), Vu0::Scalar(1.0f), Vu0::Q(dir), Vu0::Scalar(len2));
@@ -283,7 +283,7 @@ void MeasurePointToSegment(const Vec4* p, const Vec4* a, const Vec4* b, f32* t, 
     Vec4 dir;
     Vec4 rel;
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
-    f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(dir)));
+    f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(dir)));
     Vu0::Q(rel) = Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a));
     u128 distSq;
     if (along < 0.0001f) {
@@ -353,7 +353,7 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTre
         s32 index = face - faces;
         f32 reach = self->sphereRadius + other->meshCopy.faceRadii[index];
         u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(other->meshCopy.faceCenters[index]));
-        if (!(reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(offset, offset)))) {
+        if (!(reach * reach <= Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset)))) {
             face->flags |= MESH_FACE_NEAR;
         }
     }
@@ -538,10 +538,10 @@ static inline f32 DotFloat(Vu0::Vec a, Vu0::Vec b)
     return Vu0::ToFloat(Vu0::Dot(a, b));
 }
 
-// The dot product of two vectors as a float, read out through Vu0::ToFloatMoved.
+// The dot product of two vectors as a float, read out through Vu0::ToFloatFromGpr.
 static inline f32 DotFloatMoved(Vu0::Vec a, Vu0::Vec b)
 {
-    return Vu0::ToFloatMoved(Vu0::Dot(a, b));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(a, b));
 }
 
 // Builds the contacts between two meshes: collects the edges of each against the other's tree,
@@ -967,7 +967,7 @@ void AddSphereSphereContact(Collider* self, Collider* other, BodyContact** conta
     Vec4 offset;
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(other->worldPos));
     f32 rs = self->sphereRadius;
-    f32 dist2 = Vu0::ToFloatNow(Vu0::Dot(Vu0::Q(offset), Vu0::Q(offset)));
+    f32 dist2 = Vu0::ToFloatFused(Vu0::Dot(Vu0::Q(offset), Vu0::Q(offset)));
     f32 sum = rs + other->sphereRadius;
     if (dist2 < 0.0001f) {
         return;
@@ -1054,9 +1054,9 @@ s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOu
     u128 ev = Vu0::Sub(Vu0::Q(*c), Vu0::Q(*b));
     Vu0::Q(e) = ev;
     Vu0::Q(d) = dv;
-    f32 dd = Vu0::ToFloatMoved(Vu0::Dot(dv, dv));
-    f32 aa = Vu0::ToFloatMoved(Vu0::Dot(ev, ev));
-    f32 bb = Vu0::ToFloatMoved(Vu0::Dot(ev, dv));
+    f32 dd = Vu0::ToFloatFromGpr(Vu0::Dot(dv, dv));
+    f32 aa = Vu0::ToFloatFromGpr(Vu0::Dot(ev, ev));
+    f32 bb = Vu0::ToFloatFromGpr(Vu0::Dot(ev, dv));
     f32 cc = dd - r * r;
     f32 b2 = 2.0f * bb;
     f32 disc = b2 * b2 - aa * (cc * 4.0f);

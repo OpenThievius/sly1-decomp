@@ -325,7 +325,7 @@ void ApplySpawnRecordLook(ParticleSystem* self, EffectSpawnerRecord* src)
     s32 still = 0;
     if (sourceMode == PARTICLE_MOTION_MOVING) {
         s32 unaccelerated = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(src->spawn.acceleration))) < 0.0001f
+        if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(src->spawn.acceleration))) < 0.0001f
             && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(src->spawn.acceleration))) < 0.0001f
             && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->spawn.acceleration))) < 0.0001f) {
             unaccelerated = 1;
@@ -397,7 +397,7 @@ s32 FilterParticleVerticesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, V
             kept++;
             looks[kept] = looks[i];
             if (mode == PARTICLE_SPRITE_SPINNING) {
-                looks[kept].w = WrapAngle(looks[i].w + looks[i].z * Vu0::ToFloatMoved(dtBits));
+                looks[kept].w = WrapAngle(looks[i].w + looks[i].z * Vu0::ToFloatFromGpr(dtBits));
             }
             Vu0::ParticleFilter::Wait();
             Vu0::ParticleFilter::Results(Vu0::Q(vel[kept]), Vu0::Q(pos[kept]));

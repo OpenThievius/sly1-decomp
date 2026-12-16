@@ -402,9 +402,9 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
 - **sched2's tie between profile loads and dot loads.** With the dots written before the
   profile copies (after them, the copies' BLKmode move kills CSE's knowledge of the
   differences and they are reloaded: 8 bytes), each dot's load ranks by its chain to the first
-  call: an asm mtc1 (ToFloatMoved) costs 1, the compiler's (ToFloat's reload) 2, and the
+  call: an asm mtc1 (ToFloatFromGpr) costs 1, the compiler's (ToFloat's reload) 2, and the
   push's division waits for the call (anti dependence on $f0). Both conversions as
-  ToFloatMoved give the dot loads priority 18 against the profile loads' 19, and the profile
+  ToFloatFromGpr give the dot loads priority 18 against the profile loads' 19, and the profile
   loads go first as retail's do; with either ToFloat one dot load ties at 19 and wins on its
   dependents count (six against five).
 - **Still open: the tail's sched1 order.** Ours loads v640 first (its Vec::Of argument is
@@ -414,7 +414,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   filler. The lalloc2 emulator gives retail's VU0 registers for row 0 first, then row 2, then
   row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the f63C one after
   the dot. Row 0 has to beat v at the first cycle (rows 1 and 2 wait for the addiu of the
-  matrix's address); Vec or u128 forms, RotateMembers, RotateRowsTied over the rows, v named
+  matrix's address); Vec or u128 forms, RotateVecRows, RotateRowsTied over the rows, v named
   first, and ScalarAtValue or ScalarAtCall for the f63C weight do not give it.
 - **The rows read before v: rows as Vec values through a pointer (2026-11-10, w15).** Rotate's
   `u128 v` is a register parameter, and integrate.c's process_reg_param copies any memory

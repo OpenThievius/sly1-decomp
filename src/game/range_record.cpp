@@ -220,7 +220,7 @@ void SetRangeRecordPosition(RangeRecord* self, Vec4* value)
 {
     u128 current = Vu0::Q(self->origin);
     u128 next = Vu0::Q(*value);
-    s32 same = IsNearlyEqual(Vu0::ToFloatMoved(current), Vu0::ToFloatMoved(next))
+    s32 same = IsNearlyEqual(Vu0::ToFloatFromGpr(current), Vu0::ToFloatFromGpr(next))
         && IsNearlyEqual(Vu0::ToFloatY(current), Vu0::ToFloatY(next))
         && IsNearlyEqual(Vu0::ToFloatZ(current), Vu0::ToFloatZ(next));
     if (!same) {
@@ -236,7 +236,7 @@ void SetRangeRecordDirection(RangeRecord* self, Vec4* value)
 {
     u128 current = Vu0::Q(self->direction);
     u128 next = Vu0::Q(*value);
-    s32 same = IsNearlyEqual(Vu0::ToFloatMoved(current), Vu0::ToFloatMoved(next))
+    s32 same = IsNearlyEqual(Vu0::ToFloatFromGpr(current), Vu0::ToFloatFromGpr(next))
         && IsNearlyEqual(Vu0::ToFloatY(current), Vu0::ToFloatY(next))
         && IsNearlyEqual(Vu0::ToFloatZ(current), Vu0::ToFloatZ(next));
     if (!same) {
@@ -453,7 +453,7 @@ void QueueRangeRecordPacket(RangeRecord* self)
 // Whether a point lies outside the sphere of the given center and radius.
 static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32 radius)
 {
-    return radius * radius < Vu0::ToFloatMoved(Vu0::SelfDot(Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center))));
+    return radius * radius < Vu0::ToFloatFromGpr(Vu0::SelfDot(Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center))));
 }
 
 // Whether a range record drawn in the camera's area reaches the sphere at center: the sphere's
