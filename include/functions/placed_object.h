@@ -75,7 +75,7 @@ void DetachPlacedObject(PlacedObject* self);
 void UnregisterPlacedObject(PlacedObject* self);
 void SavePlacedObjectInitialFrame(PlacedObject* self);
 void ReparentPlacedObject(PlacedObject* self, BaseObject* parent);
-void ReframePlacedObject(PlacedObject* self, BaseObject* frame);
+void ReframePlacedObject(PlacedObject* self, PlacedObject* frame);
 void PostLoadPlacedObject(PlacedObject* self);
 void StartPlacedObject(PlacedObject* self);
 void StartAnimationFromContext(PlacedObject* self);

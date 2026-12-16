@@ -778,6 +778,6 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     params.textures[0] = NULL;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
     anchor.scale = 60.0f;
-    anchor.obj = (PlacedObject*)player;
+    anchor.obj = player;
     DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, g_ringSeventeenPoints, 1, &anchor, &params, request);
 }

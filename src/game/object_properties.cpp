@@ -259,9 +259,9 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             break;
         }
         case ARG_MATRIX: {
-            void* payload = AcquireMatrixPayload();
+            f32* payload = AcquireMatrixPayload();
             CopyRotationMatrix((Mat4A*)payload, (const Mat4A*)source);
-            SetScriptValueMatrix(&result, (f32*)payload);
+            SetScriptValueMatrix(&result, payload);
             break;
         }
         case ARG_QUADRATIC: {
@@ -320,34 +320,34 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueBool(&result, boolResult);
             break;
         case ARG_VECTOR: {
-            void* payload = AcquireVectorPayload();
+            f32* payload = AcquireVectorPayload();
             getter(source, payload);
-            SetScriptValueVector(&result, (f32*)payload);
+            SetScriptValueVector(&result, payload);
             break;
         }
         case ARG_MATRIX: {
-            void* payload = AcquireMatrixPayload();
+            f32* payload = AcquireMatrixPayload();
             getter(source, payload);
             ResetMatrixHomogeneous((Mat4A*)payload);
-            SetScriptValueMatrix(&result, (f32*)payload);
+            SetScriptValueMatrix(&result, payload);
             break;
         }
         case ARG_QUADRATIC: {
-            void* payload = AcquireQuadraticPayload();
+            f32* payload = AcquireQuadraticPayload();
             getter(source, payload);
-            SetScriptValueQuadratic(&result, (f32*)payload);
+            SetScriptValueQuadratic(&result, payload);
             break;
         }
         case ARG_PAIR: {
-            void* payload = AcquirePairPayload();
+            f32* payload = AcquirePairPayload();
             getter(source, payload);
-            SetScriptValuePair(&result, (f32*)payload);
+            SetScriptValuePair(&result, payload);
             break;
         }
         case ARG_TRIPLE: {
-            void* payload = AcquireTriplePayload();
+            f32* payload = AcquireTriplePayload();
             getter(source, payload);
-            SetScriptValueTriple(&result, (f32*)payload);
+            SetScriptValueTriple(&result, payload);
             break;
         }
         case ARG_NONE:

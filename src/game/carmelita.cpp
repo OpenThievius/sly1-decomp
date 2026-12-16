@@ -175,7 +175,7 @@ void StepCarmelita(Carmelita* self, f32 dt)
         return;
     }
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &facing);
-    TurnColliderTowardRotation((Collider*)self, dt, &facing, &self->tuning.maxSpin);
+    TurnColliderTowardRotation(self, dt, &facing, &self->tuning.maxSpin);
 }
 
 // Per-frame update: updates the collider and any pending sound; only the current Carmelita
@@ -250,7 +250,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         }
         // It attacks only while the player can be hit.
         player = GetActiveSwitchedCollider();
-        if (player != NULL && player == (Collider*)g_player) {
+        if (player != NULL && player == g_player) {
             if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
                 if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
                     if (self->followedObject->tuneObject != NULL) {

@@ -119,10 +119,10 @@ s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, V
 // Tests the segment between from and to (swept with radius) against the collider's tree if it has
 // one, or else its bounding sphere when it is a sphere (COLLIDER_FLAG_SPHERE), and gives back how
 // many hits it wrote to out (up to max); 0 when it has neither.
-s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32 max, ColliderSpan* out)
+s32 TestColliderSegmentHit(Collider* self, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes != NULL) {
-        return TestTreeSegmentHit(&self->tree, &self->meshCopy, (Vec4*)from, (Vec4*)to, max, out, radius);
+        return TestTreeSegmentHit(&self->tree, &self->meshCopy, from, to, max, out, radius);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return TestBoundsSegmentHit(&self->worldPos, from, to, max, out, self->sphereRadius, radius);
@@ -223,7 +223,7 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
 // Whether the segment from-to, moved toward the sphere around center by the offset from its
 // nearest point to center (at most reach long), hits it (CollectBoundsSpans): a segment swept
 // with radius reach against the sphere.
-s32 TestBoundsSegmentHit(void* center, void* from, void* to, s32 max, ColliderSpan* out, f32 radius, f32 reach)
+s32 TestBoundsSegmentHit(Vec4* center, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius, f32 reach)
 {
     Vec4 nearest;
     Vec4 offset;
@@ -231,13 +231,13 @@ s32 TestBoundsSegmentHit(void* center, void* from, void* to, s32 max, ColliderSp
     Vec4 movedTo;
     f32 nearestTime;
     f32 distance;
-    MeasurePointToSegment((Vec4*)center, (Vec4*)from, (Vec4*)to, &nearestTime, &distance);
-    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*(Vec4*)from), Vu0::Scalar(1.0f - nearestTime), Vu0::Q(*(Vec4*)to), Vu0::Scalar(nearestTime));
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*(Vec4*)center), Vu0::Q(nearest));
+    MeasurePointToSegment(center, from, to, &nearestTime, &distance);
+    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(1.0f - nearestTime), Vu0::Q(*to), Vu0::Scalar(nearestTime));
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*center), Vu0::Q(nearest));
     ClampVectorLength(&offset, &offset, reach);
-    Vu0::Q(movedFrom) = Vu0::Add(Vu0::Q(*(Vec4*)from), Vu0::Q(offset));
-    Vu0::Q(movedTo) = Vu0::Add(Vu0::Q(*(Vec4*)to), Vu0::Q(offset));
-    return CollectBoundsSpans((Vec4*)center, &movedFrom, &movedTo, radius, max, out);
+    Vu0::Q(movedFrom) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
+    Vu0::Q(movedTo) = Vu0::Add(Vu0::Q(*to), Vu0::Q(offset));
+    return CollectBoundsSpans(center, &movedFrom, &movedTo, radius, max, out);
 }
 
 // v divided by the length of its copy vc, or the fallback when that is near zero.

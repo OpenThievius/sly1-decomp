@@ -228,12 +228,12 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         s32 scopeId = ReadBufferedS16(stream);
         if (scopeId != OBJECT_ID_NONE)
         {
-            void* scope = GetScriptEntryScope(scopeId, self->world);
+            ScriptScope* scope = GetScriptEntryScope(scopeId, self->world);
             if (target->scriptScope != NULL)
             {
-                AddScriptScopeParent((ScriptScope*)scope, target->scriptScope);
+                AddScriptScopeParent(scope, target->scriptScope);
             }
-            target->scriptScope = (ScriptScope*)scope;
+            target->scriptScope = scope;
         }
         s32 visibilityMask = ReadBufferedU32(stream);
         if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT)
@@ -497,11 +497,11 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != NULL) {
             normal = span.q[2];
-            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && ((PlacedObject*)hit)->model.links != NULL) {
+            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && hit->model.links != NULL) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(((PlacedObject*)hit)->model.links->owner, 50.0f, (Vec4*)&span, basis, NULL, basis, NULL);
+                ComputeOscillatorDisplacement(hit->model.links->owner, 50.0f, (Vec4*)&span, basis, NULL, basis, NULL);
                 Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
             }
             if (normal.z < 0.7f) {

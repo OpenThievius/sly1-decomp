@@ -87,7 +87,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
 void GenerateSpawnArrays(s32 count, EffectSpawnerRecord* rec, sptr* out);
 void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetup* second);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
-void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, s32 effectOwnerCache, s32 ownerArgument);
+void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, s32* effectOwnerCache, void* ownerArgument);
 void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value);
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength);
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
@@ -97,7 +97,7 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out);
 void StartMemberObject(MemberObject* self);
 void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot);
 void SendEmptyMessage(MemberObject* self);
-void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius);
+void SendTwoVectorMessage(MemberObject* self, s32 kind, PlacedObject* owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius);
 void SendMemberObjectMessage();
 void LoadGroupMembers(MemberGroup* self, BufferedStream* stream);
 void CopyGroupMembers(MemberGroup* self, MemberGroup* src);

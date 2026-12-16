@@ -879,15 +879,15 @@ void SetArcTarget(PortraitArc* self, void* target)
 
 // Replaces the arc's special object (the one a cutscene caption places the speaker by),
 // moving the arc's flag from the old one to the new one.
-void SetArcSpecialObject(PortraitArc* self, void* special)
+void SetArcSpecialObject(PortraitArc* self, PlacedObject* special)
 {
     PlacedObject* old = self->special;
     if (old != NULL) {
         old->flags &= ~PLACED_FLAG_HIDDEN;
     }
-    self->special = (PlacedObject*)special;
+    self->special = special;
     if (special != NULL) {
-        ((PlacedObject*)special)->flags |= PLACED_FLAG_HIDDEN;
+        special->flags |= PLACED_FLAG_HIDDEN;
     }
 }
 

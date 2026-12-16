@@ -1791,8 +1791,8 @@ void DrawPauseMenu(PauseMenu* self)
             if (item != 0) {
                 rowWidth += PauseMenuItemGap(self->font);
             }
-            void* label = GetMenuChoiceLabel(page, menu->items[item]);
-            PalTextReader reader((u16*)label, self->font, 0);
+            u16* label = GetMenuChoiceLabel(page, menu->items[item]);
+            PalTextReader reader(label, self->font, 0);
             rowWidth += SumTextWidth(&reader);
         }
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
@@ -1801,7 +1801,7 @@ void DrawPauseMenu(PauseMenu* self)
         Rgba itemColor;
         f32 grow;
         f32 width;
-        void* label;
+        u16* label;
         f32 grownHeight;
         if (i == self->cursor) {
             Rgba c;
@@ -1823,7 +1823,7 @@ void DrawPauseMenu(PauseMenu* self)
         // The label's width at the items' scale places it; grown, it stays centered on that place.
         label = GetMenuChoiceLabel(page, menu->items[i]);
         {
-            PalTextReader reader((u16*)label, self->font, 0);
+            PalTextReader reader(label, self->font, 0);
             width = SumTextWidth(&reader);
         }
         if (menu->vertical != 0) {
@@ -1833,7 +1833,7 @@ void DrawPauseMenu(PauseMenu* self)
             f32 scale = menu->itemScale * self->blend * grow;
             PushFontScale(self->font, scale, scale);
         }
-        PalTextReader reader((u16*)label, self->font, 0);
+        PalTextReader reader(label, self->font, 0);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;

@@ -196,7 +196,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
     Collider* touched = FindContactingPart(self);
     if (touched != NULL) {
         s32 lands = 1;
-        if (touched == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
+        if (touched == g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
             InitHitRequest(&request, HIT_KIND_KNOCKBACK, self);
             request.callback = (void (*)())LaunchObjectFromDart;

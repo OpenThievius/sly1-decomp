@@ -151,8 +151,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
 {
     Mat3 aimTurn;
     Mat3 aimRotation;
-    u32 tint[4];
-    u32 alertTint[4];
+    AlignedRgba tint;
+    AlignedRgba alertTint;
     UpdateSwitchedCollider(self, dt);
     // A collected object is counted, its group object told, and it leaves the world.
     if (self->collectedObject) {
@@ -208,8 +208,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     self->aimObject->descriptor()->setRotation(self->aimObject, &aimRotation);
     // The tint: green, pulsing toward red while the accepted mark lasts, the pulse fading as the
     // state goes on (held at full in the saved state).
-    tint[0] = HACKING_AVATAR_TINT_NORMAL;
-    alertTint[0] = HACKING_AVATAR_TINT_ALERT;
+    tint.word = HACKING_AVATAR_TINT_NORMAL;
+    alertTint.word = HACKING_AVATAR_TINT_ALERT;
     if (self->acceptedMark) {
         f32 stateAge;
         if (self->state != HACKING_AVATAR_STATE_SAVED) stateAge = (g_gameClock.time - self->stateTime) * 0.5f;
@@ -227,14 +227,14 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         // Mix the two colors by the faded pulse.
         f32 alert = fade * pulseLevel;
         f32 normal = 1.0f - alert;
-        f32 red = normal * ((u8*)tint)[0] + alert * ((u8*)alertTint)[0];
-        f32 green = normal * ((u8*)tint)[1] + alert * ((u8*)alertTint)[1];
-        f32 blue = normal * ((u8*)tint)[2] + alert * ((u8*)alertTint)[2];
-        ((u8*)tint)[0] = (s32)red;
-        ((u8*)tint)[2] = (s32)blue;
-        ((u8*)tint)[1] = (s32)green;
+        f32 red = normal * tint.r + alert * alertTint.r;
+        f32 green = normal * tint.g + alert * alertTint.g;
+        f32 blue = normal * tint.b + alert * alertTint.b;
+        tint.r = (s32)red;
+        tint.b = (s32)blue;
+        tint.g = (s32)green;
     }
-    SetObjectTreeOutlineColor(self, tint[0]);
+    SetObjectTreeOutlineColor(self, tint.word);
     // Drive the linked object by the stick.
     self->drivenObject->arcBoxU = self->stickGain * self->drivenBaseX;
     self->drivenObject->arcBoxV = self->stickGain * self->drivenBaseY;

@@ -77,13 +77,13 @@ void LoadRat(Rat* self, BufferedStream* stream)
     FindOrBuildMemberGroup(&self->group, self);
     ResolveObjectLinks(self, 1, g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
-        void* frameObject = FindDescendantById(self->world, id, self);
+        PlacedObject* frameObject = (PlacedObject*)FindDescendantById(self->world, id, self);
         if (frameObject != NULL) {
-            StartAndDetachObject((BaseObject*)frameObject);
+            StartAndDetachObject(frameObject);
             if (id < RAT_FLEE_FRAME_FIRST_ID) {
-                self->wanderFrames[self->wanderFrameCount++] = (PlacedObject*)frameObject;
+                self->wanderFrames[self->wanderFrameCount++] = frameObject;
             } else {
-                self->fleeFrames[self->fleeFrameCount++] = (PlacedObject*)frameObject;
+                self->fleeFrames[self->fleeFrameCount++] = frameObject;
             }
         }
     }

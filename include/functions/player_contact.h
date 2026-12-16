@@ -8,6 +8,7 @@
 
 struct Camera;
 struct Collider;
+struct LiquidVolume;
 struct Player;
 struct Vec4;
 
@@ -16,7 +17,7 @@ s32 GetPlayerHurtPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void UpdatePlayerWaterContact(Player* self);
 s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoint);
-void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt);
+void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt);
 
 #include <ramp_profile.h>
 

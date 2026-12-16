@@ -283,7 +283,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
             return 1;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
+        ComputeObjectFrameAtTime(target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
         if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos)) {
             break;
         }

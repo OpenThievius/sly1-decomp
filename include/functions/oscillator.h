@@ -20,6 +20,7 @@ struct ModelPart;
 struct NoiseBlend;
 struct Oscillator;
 struct OscillatorEntry;
+struct PlacedObject;
 struct Player;
 struct ScaledTransform;
 struct TransformObject;
@@ -50,7 +51,7 @@ void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 
 void InitTransformObject(TransformObject* self);
 void ReadTransformObject(TransformObject* self, BufferedStream* stream);
 void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent);
-void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame);
+void TransformObjectIntoFrame(TransformObject* self, PlacedObject* frame);
 void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out);
 void GetObjectWorldPosition(BaseObject* self, Vec4* out);
 void GetObjectWorldRotation(BaseObject* self, Mat3* out);
@@ -90,6 +91,6 @@ void ReturnPlayerToTrackedNode(HazardReturnPoints* record, Player* player);
 void PrepareTrackedNodeHit(HazardReturnPoints* self, void* source, HitRequest* out);
 void AddTrackedKey(HazardReturnPoints* self, s32 id);
 void AddTrackedNode(HazardReturnPoints* self, BaseObject* object);
-void RemoveTrackedNode(HazardReturnPoints* self, s32 object);
+void RemoveTrackedNode(HazardReturnPoints* self, BaseObject* object);
 
 #endif

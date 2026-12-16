@@ -1087,10 +1087,10 @@ void PlayAgentPatrolStopAnimation(Agent* self)
         CreateAnimationPlayer(patrolStop->animation, self, 1, (TargetBinding*)binding, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer, 0.0f, 1.0f);
         AddAnimationPlayerRecordCallback(self->patrolPlayer, (PlacedObject**)self->patrolStop);
         Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
-        if ((void*)attachment == self->positionAttachment) {
+        if (attachment == self->positionAttachment) {
             attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
-        if ((void*)attachment == self->orientationAttachment) {
+        if (attachment == self->orientationAttachment) {
             attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
     }
@@ -1279,21 +1279,21 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             Attachment* attachment;
             CreateAnimationPlayerWithoutPresetTargets(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
             attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
-            if ((void*)attachment == self->positionAttachment) {
+            if (attachment == self->positionAttachment) {
                 attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
-            if ((void*)attachment == self->orientationAttachment) {
+            if (attachment == self->orientationAttachment) {
                 attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
         }
         break;
     case AGENT_STATE_DEFEATED: {
-        Quad4 dropPoint;
+        Vec4 dropPoint;
         s32 count;
         BaseObject** list;
         // Drop the coins, take the patrol's objects out of their groups, set the defeated flag, let
         // go of the target and fade out after the clip.
-        TransformPointBetweenFrames(self, NULL, &self->coinDropOffset, (Vec4*)&dropPoint);
+        TransformPointBetweenFrames(self, NULL, &self->coinDropOffset, &dropPoint);
         DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropKeepsCountdowns);
         InitContactPairFlags(g_currentWorld, self);
         if (self->patrolClip != NULL) {
@@ -1366,7 +1366,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
                     }
                     if (j < 4) {
                         for (j = 0; j < 4; j++) {
-                            if (((BaseObject*)clip)->id == group->ids[j]) {
+                            if (clip->id == group->ids[j]) {
                                 break;
                             }
                         }
@@ -2301,7 +2301,7 @@ void DeliverAgentAttackHits(Agent* self)
         // The first contact made by an attached attack part: a collider is sent a hit request,
         // anything else a cane event; then the attack parts are taken out of the world again.
         for (BodyContact* contact = head; contact != NULL; contact = contact->next) {
-            s32 mySide = (contact->end[0].body != (Collider*)self);
+            s32 mySide = (contact->end[0].body != self);
             s32 i;
             AgentAttackPart* attackPart;
             for (i = 0; i < self->attackPartCount; i++) {

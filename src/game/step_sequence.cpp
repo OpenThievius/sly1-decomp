@@ -478,7 +478,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             }
         }
         if (animation) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, (BaseObject*)speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);
+            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);
             AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
         }
         // The caption, typed in the speaker's color so that it ends with the clip or the duration.

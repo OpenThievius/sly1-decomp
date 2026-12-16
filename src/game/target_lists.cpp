@@ -379,7 +379,7 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
         TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
     }
     if (held == 1) {
-        self->desc->reparent(self, (BaseObject*)g_player);
+        self->desc->reparent(self, g_player);
         self->descriptor()->setVelocity(self, &g_zeroVector);
         self->descriptor()->setSpin(self, &g_zeroVector);
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);

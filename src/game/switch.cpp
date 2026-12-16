@@ -1134,7 +1134,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
         s32 i;
         for (i = 0; i < count; i++) {
             Animation* clip = (Animation*)list[i];
-            void* target;
+            BaseObject* target;
             s32 seek;
             if (MatchesObjectId(self->owner, clip->subjectId)) {
                 target = self->owner;
@@ -1150,29 +1150,29 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
                 if (speed >= 0.0f) {
                     seek = ANIM_SEEK_FROM_END;
                 }
-                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, seek, 0, 0.0f, speed);
+                FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
             } else if (self->reversed != 0) {
                 f32 speed = self->clipSpeed;
                 seek = ANIM_SEEK_ABSOLUTE;
                 if (speed < 0.0f) {
                     seek = ANIM_SEEK_FROM_END;
                 }
-                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, seek, 0, 0.0f, speed);
+                FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
             } else {
-                FindOrCreateSeekedAnimationPlayer(clip, (BaseObject*)target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
+                FindOrCreateSeekedAnimationPlayer(clip, target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
             }
         }
     }
     SetGatheredWalkerTargets(self->owner->world, self->walkerTargetCount, self->walkerTargets, self->owner, side == ZONE_SIDE_ACTIVATE);
     if (self->sequenceId != -1 && restored == 0) {
-        void* sequence = FindNearestObjectById(self->owner->world, self->sequenceId, self->owner);
+        StepSequence* sequence = (StepSequence*)FindNearestObjectById(self->owner->world, self->sequenceId, self->owner);
         if (side != ZONE_SIDE_ACTIVATE) {
             if (side == ZONE_SIDE_DEACTIVATE) {
-                ResetStepSequence((StepSequence*)sequence);
+                ResetStepSequence(sequence);
             }
             return;
         }
-        TriggerStepSequence((StepSequence*)sequence);
+        TriggerStepSequence(sequence);
     }
 }
 
@@ -1788,9 +1788,9 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
         } else if (IsObjectOfKind(candidate, CLASS_CAMERA)) {
             pos = ((TransformObject*)candidate)->pos;
         } else if (IsObjectOfKind(candidate, CLASS_POINT_OBJECT)) {
-            ConvertPositionToWorld((BaseObject*)candidate, &pos);
+            ConvertPositionToWorld(candidate, &pos);
         } else if (IsObjectOfKind(candidate, CLASS_TRANSFORM_OBJECT)) {
-            GetObjectWorldPosition((BaseObject*)candidate, &pos);
+            GetObjectWorldPosition(candidate, &pos);
         }
         s32 inside = 0;
         if (((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
@@ -1802,7 +1802,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
             if (self->reportInside == 0) {
                 break;
             }
-            if (IsObjectAttached((BaseObject*)candidate)) {
+            if (IsObjectAttached(candidate)) {
                 found[foundCount++] = candidate;
             }
         }

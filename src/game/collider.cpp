@@ -1216,9 +1216,9 @@ void ConstrainVectorByAnchor(VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem
 
 // Calls ConstrainVectorByAnchor with the arguments passed as untyped pointers (rem as a number),
 // for the class tables.
-void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, s32 rem)
+void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, Vec4* rem)
 {
-    ConstrainVectorByAnchor((VectorConstraint*)constraint, (Vec4*)in, (Vec4*)out, (Vec4*)rem);
+    ConstrainVectorByAnchor((VectorConstraint*)constraint, (Vec4*)in, (Vec4*)out, rem);
 }
 
 // Puts the node at the head of the collider's attached list and resets the root's rest count.
@@ -1364,7 +1364,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     // Splashes while partly under a near-horizontal surface; otherwise silence a switched
     // collider's sound.
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
-        SpawnSurfaceContactEffects((BaseObject*)self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
+        SpawnSurfaceContactEffects(self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
     }

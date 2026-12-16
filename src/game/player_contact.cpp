@@ -272,13 +272,13 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
 // The player's reaction to touching a liquid volume: launched or knocked back, the collider's own
 // reaction while falling; swimming or drowning, a damped force toward the liquid's flow at the
 // point below the player and a rise to its surface; otherwise the collider's reaction.
-void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
+void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_LAUNCHED:
     case PLAYER_SUBSTATE_KNOCKED_BACK:
         if (self->velocity.z < 0.0f) {
-            ApplyColliderLiquidContact(self, (LiquidVolume*)other, dt);
+            ApplyColliderLiquidContact(self, other, dt);
         }
         return;
     case PLAYER_SUBSTATE_WATER_SURVIVE:
@@ -296,7 +296,7 @@ void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
         }
         // Drag toward the flow: -10 times his velocity (with his own motion) less the flow's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
-        GetLiquidFlowAtPoint((LiquidVolume*)other, &point, &flowVelocity, &flowSpin);
+        GetLiquidFlowAtPoint(other, &point, &flowVelocity, &flowSpin);
         Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
@@ -306,5 +306,5 @@ void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
         return;
     }
     }
-    ApplyColliderLiquidContact(self, (LiquidVolume*)other, dt);
+    ApplyColliderLiquidContact(self, other, dt);
 }

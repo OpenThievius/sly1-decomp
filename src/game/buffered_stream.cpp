@@ -570,9 +570,9 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     mesh->faceRadii = (f32*)AllocateFrontMemory(mesh->faceCount * sizeof(f32));
     s32 edgeCount = ReadBufferedU16(in);
     mesh->edgeCount = edgeCount;
-    void* edges = AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
-    mesh->edges = (MeshEdge*)edges;
-    MeshEdge* nextEdge = (MeshEdge*)edges;
+    MeshEdge* edges = (MeshEdge*)AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
+    mesh->edges = edges;
+    MeshEdge* nextEdge = edges;
     while (face < mesh->faceCount) {
         MeshFace* thisFace = mesh->faces + face;
         s32 edge = 0;

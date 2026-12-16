@@ -164,7 +164,7 @@ void ResetAssist(AssistController* self)
 // countdown has run out and the extra-life meter allows (which costs the meter), else a bonus of
 // 4 to 6 coins when its countdown has run out, else 1 to 3. Unless keepCountdowns is set the drop
 // counts down both countdowns and wears the meter down a little.
-void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCountdowns)
+void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCountdowns)
 {
     s32 dropLife = 0;
     if (g_currentWorld->coinsEnabled != 0 && n != COIN_DROP_NONE) {
@@ -173,7 +173,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             self->dropsUntilBonus--;
         }
         if (n > 0) {
-            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, NULL);
+            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, n, NULL);
         } else {
             // An extra life is due: spend the meter on it and draw the next countdown.
             if (self->dropsUntilLife < 0) {
@@ -204,7 +204,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             // Drop the life, else the bonus coins (and draw the next bonus countdown), else a
             // few coins.
             if (dropLife) {
-                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, (Vec4*)point, 1, NULL);
+                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, point, 1, NULL);
             } else {
                 s32 minCoins, maxCoins;
                 if (self->dropsUntilBonus < 0) {
@@ -218,7 +218,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                     maxCoins = self->coinsMax;
                 }
                 n = RandomIntInRange(minCoins, maxCoins);
-                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, NULL);
+                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, n, NULL);
             }
         }
     }

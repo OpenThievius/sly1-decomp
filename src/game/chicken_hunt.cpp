@@ -314,7 +314,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
          other = *(ChickenHuntAgent**)&other->listLink) {
         if (other != (void*)self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
-            ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, NULL);
+            ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
         }
     }
     return next;

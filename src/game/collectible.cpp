@@ -123,9 +123,9 @@ void PostLoadCollectible(Collectible* self)
 
     PostLoadPlacedObject(self);
     for (i = 0; i < self->keyCount; i++) {
-        void* member = FindNearestObjectById(self->world, self->keys[i], self);
+        BaseObject* member = FindNearestObjectById(self->world, self->keys[i], self);
         if (member != NULL) {
-            self->found[self->foundCount++] = (BaseObject*)member;
+            self->found[self->foundCount++] = member;
         }
     }
 }
@@ -138,11 +138,11 @@ void StartCollectible(Collectible* self)
 
     StartPlacedObject(self);
     for (i = 0; i < self->foundCount; i++) {
-        void* member = self->found[i];
+        BaseObject* member = self->found[i];
         if (HasAnimationScreenFade((Animation*)member)) {
             self->hasScreenFadeMember = 1;
         }
-        StartAndDetachObject((BaseObject*)member);
+        StartAndDetachObject(member);
     }
     if (self->descriptor()->getActivationState(self) == COLLECTIBLE_DETACHED) {
         self->desc->removeFromParent(self);

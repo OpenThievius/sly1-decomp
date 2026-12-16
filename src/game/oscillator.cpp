@@ -646,10 +646,10 @@ void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent
 
 // Converts the object's position and rotation from frame's coordinates to the world's (in
 // place).
-void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame)
+void TransformObjectIntoFrame(TransformObject* self, PlacedObject* frame)
 {
-    TransformPointBetweenFrames((PlacedObject*)frame, NULL, &self->pos, &self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)frame, NULL, &self->rot, &self->rot);
+    TransformPointBetweenFrames(frame, NULL, &self->pos, &self->pos);
+    TransformRotationBetweenFrames(frame, NULL, &self->rot, &self->rot);
 }
 
 // A world point in the object's own frame: into its parent's frame, less the position, through
@@ -1292,14 +1292,14 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     HazardZoneHit hit;
     BodyContact* contacts;
     UpdateCollider(self, dt);
-    Collider* player = GetActiveSwitchedCollider();
+    SwitchedCollider* player = GetActiveSwitchedCollider();
     if (player == NULL) {
         return;
     }
     if (self->partMode != PART_MODE_COPY && self->partMode != PART_MODE_MOVE) {
         return;
     }
-    if (((SwitchedCollider*)player)->descriptor()->isImmuneToHit((SwitchedCollider*)player, self->rec.hitKind) != 0) {
+    if (player->descriptor()->isImmuneToHit(player, self->rec.hitKind) != 0) {
         return;
     }
     // Nothing unless the two bounding spheres meet.
@@ -1379,7 +1379,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     // Hit the player with the zone's kind.
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
-    ((SwitchedCollider*)player)->descriptor()->applyHit((SwitchedCollider*)player, &hit);
+    player->descriptor()->applyHit(player, &hit);
     FreePooledContactChain(self->world, contacts);
 }
 
@@ -1466,12 +1466,12 @@ void AddTrackedNode(HazardReturnPoints* self, BaseObject* object)
 }
 
 // Removes an object from the hazard's return points (moving the rest down), if it is there.
-void RemoveTrackedNode(HazardReturnPoints* self, s32 object)
+void RemoveTrackedNode(HazardReturnPoints* self, BaseObject* object)
 {
     s32 i;
     // The count is unsigned in the record; the walk compares it signed.
     for (i = 0; i < (s32)self->found; i++) {
-        if (self->nodes[i] == (void*)object) {
+        if (self->nodes[i] == object) {
             break;
         }
     }
