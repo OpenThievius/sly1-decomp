@@ -73,7 +73,7 @@ struct PropertyDescriptor {
                             // (ReadPropertyValue) keeps it with argCount and the object; the flag-1
                             // records FillObjectPropertyTable fills hold script functions here
     union {
-        s32 argCount;       // how many values the setter takes
+        s32 argCount;       // how many arguments the method takes (flags 1) or the load reads (PROP_LOAD_CALL)
         sptr putter;        // when written (WritePropertyValue): the field's offset (flags 0x10),
                             // the setter's offset in the object's table, or (flags 0x20) the setter
     };
