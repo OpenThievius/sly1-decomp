@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The modes the DMA library's reset and wait take (src/sdk/dma.c). Apart from dma_channel.h,
-// whose register block the library describes itself, with its control register volatile.
-// Written for this project from what the game's code does.
+// The modes the DMA library's reset and wait take (src/sdk/dma.c). Apart from dma_channel.h, whose
+// register block the library describes itself, with its control register volatile.
 #ifndef DMA_MODE_H
 #define DMA_MODE_H
 

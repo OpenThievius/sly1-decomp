@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The square root as the game computes it: one sqrt.s, as an inline-assembly helper. Written for
-// this project. (max and min need none: they are g++'s `>?` and `<?` operators.)
+// The square root as the game computes it: one sqrt.s, as an inline-assembly helper. (max and min
+// need none: they are g++'s `>?` and `<?` operators.)
 #ifndef FPU_H
 #define FPU_H
 

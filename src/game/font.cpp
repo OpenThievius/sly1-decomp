@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The fonts and text: the font registry, measuring, wrapping and drawing strings, the font's
 // methods (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading
-// and image upload, and the text reader with its color, font and scale codes. The name is ours,
-// after its role.
+// and image upload, and the text reader with its color, font and scale codes.
 #include "common.h"
 #include "vu0.h"
 #include "shapes.h"

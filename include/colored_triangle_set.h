@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8E (descriptor g_coloredTriangleSetClass, 0xA0 bytes), a direct child of 0x01: a single object
-// (setup stores it in g_coloredTriangleSet) that loads a list of points, two ranges and five lists of
-// index triples with a color each (LoadColoredTriangles). Written for this project from what
-// the game's code does.
+// ColoredTriangleSet (descriptor g_coloredTriangleSetClass, 0xA0 bytes), a direct child of
+// BaseObject: a single object (setup stores it in g_coloredTriangleSet) that loads a list of
+// points, two ranges and five lists of index triples with a color each (LoadColoredTriangles).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.

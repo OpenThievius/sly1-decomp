@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x53 (descriptor g_objectGroupClass, 0x2F0 bytes, flags 0x101), a group of placed objects: it
-// holds the cells of the objects it loaded (their class ids and their own data come from the
-// level stream, LoadObjectGroup). Written for this project from what the game's code does
-// (docs/DISC.md "Objects").
+// ObjectGroup (descriptor g_objectGroupClass, 0x2F0 bytes, flags 0x101), a group of placed objects:
+// it holds the cells of the objects it loaded (their class ids and their own data come from the
+// level stream, LoadObjectGroup).
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its offset. The group creates class 0x65 objects (CreateTypedRecord with their id);
-// those are another family's and stay untyped here.
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
+// field at its offset. The group creates CLASS_STEP_SEQUENCE objects (CreateTypedRecord with their
+// id); those are another family's and stay untyped here.
 #ifndef OBJECT_GROUP_H
 #define OBJECT_GROUP_H
 

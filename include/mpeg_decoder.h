@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The MPEG library's decoder (src/sdk/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the
-// game's code calls it by, and the decoder state that handle keeps at +0x40. The fields are the
-// ones the library's functions read; the state's first words are also the table of callbacks
+// The MPEG library's decoder (src/sdk/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the game's
+// code calls it by, and the decoder state that handle keeps at +0x40. The fields are the ones the
+// library's functions read; the state's first words are also the table of callbacks
 // (SetMpegCallback sets one, RunMpegCallback runs one), and its last pointer leads back to the
-// handle. Written for this project from what the game's code does.
+// handle.
 #ifndef MPEG_DECODER_H
 #define MPEG_DECODER_H
 

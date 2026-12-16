@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8A (descriptor g_pointGraphObjectClass, 0x58 bytes), a direct child of 0x01: a graph of points,
-// links and faces read from the level stream (LoadPointGraph). Written for this project from
-// what the game's code does.
+// PointGraphObject (descriptor g_pointGraphObjectClass, 0x58 bytes), a direct child of BaseObject:
+// a graph of points, links and faces read from the level stream (LoadPointGraph).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.

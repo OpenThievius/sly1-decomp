@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The output buffer (output_buffer.h), a buffered writer into memory, a file or the debug print,
-// from InitOutputBuffer to FlushOutputBuffer. Its name is ours, after the type.
+// from InitOutputBuffer to FlushOutputBuffer.
 #include "common.h"
 #include "output_buffer.h"
 #include "functions/formatted_output.h"

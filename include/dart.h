@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x46 (descriptor g_dartClass, 0x590 bytes): a dart, placed in A Cunning Disguise and A Daring Rescue. A dart
-// shooter (class 0x23, masked_collider.h) takes one from the world's shared queue (+0x1C78) and
-// fires it at Sly or at a rat; it flies straight, knocks Sly back unless he is in a barrel (class
-// 0x3A), sticks in a barrel (plays its landing clip and fades after its delay) and goes back to
-// the queue, as the darts of the game's booby-trapped rugs and dart shooters do. SetDartState
-// sets its state; the update method, UpdateDart, runs it. Written for this project from what the
-// game's code does.
+// Dart (descriptor g_dartClass, 0x590 bytes): a dart, placed in A Cunning Disguise and A
+// Daring Rescue. A dart shooter (masked_collider.h) takes one from the world's shared
+// queue (+0x1C78) and fires it at Sly or at a rat; it flies straight, knocks Sly back unless he is
+// in a barrel, sticks in a barrel (plays its landing clip and fades after its delay)
+// and goes back to the queue, as the darts of the game's booby-trapped rugs and dart shooters do.
+// SetDartState sets its state; the update method, UpdateDart, runs it.
 #ifndef DART_H
 #define DART_H
 
@@ -42,8 +41,8 @@ struct Dart : Collider {
     Collider* flightTarget; // thrown (state 2), the object it flies at (UpdateThrownDart); cleared when the state leaves 2
     f32 flightTime;         // thrown, the time it takes to reach its target at flightSpeed (ThrowHeldDart)
     f32 aimHeight;          // thrown, the height above flightTarget it aims at (UpdateThrownDart)
-    DartShooter* taker;     // the dart shooter (class 0x23) that took it (AcquireDart; TestDartShooterIgnoresContact)
-    MemberObject* memberGroup; // the member (class 0x77) or member group (0x78) FindOrBuildMemberGroup finds (the load method); told where it landed (UpdateThrownDart)
+    DartShooter* taker;     // the dart shooter that took it (AcquireDart; TestDartShooterIgnoresContact)
+    MemberObject* memberGroup; // the member (MemberObject) or member group (0x78) FindOrBuildMemberGroup finds (the load method); told where it landed (UpdateThrownDart)
 };
 
 typedef char check_Dart[sizeof(Dart) == 0x590 ? 1 : -1];

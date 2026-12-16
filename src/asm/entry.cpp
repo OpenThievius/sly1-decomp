@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The parts of the program's start-up (src/game/entry.cpp) that need assembly: the entry
 // EnterProgram, the exit ExitProgram, and EndMainThread, the main thread's return address.
-// Written for this project from what the game's entry does (the C library's start-up of a PS2
-// program: clear .bss, make the main thread and the heap, start the kernel library, run the
-// game), in our own structure.
 //
 // EnterProgram is the ELF's entry point. It is a short assembly prologue, because nothing of C
 // can run before $gp and $sp hold something, and because C cannot change $sp under itself:

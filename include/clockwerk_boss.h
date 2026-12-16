@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x4A (descriptor g_clockwerkBossClass, 0x620 bytes), the flying Clockwerk of the last fight: the
-// level's script sets its mode (ClockwerkBossMode, boss_stage.h; SetClockwerkBossMode makes it the
-// world's active follower and starts that mode's blend animation), it shows its power meter
-// (ShowClockwerkBossBar), turns its head to the jetpack (its look blend) and plays a hit animation
-// when a shot hits the object the script sets (weakPoint) [inference: the spot Carmelita marks]. Written for this project from what the game's code does
-// (src/game/clockwerk_boss.cpp).
+// CLASS_CLOCKWERK_BOSS (descriptor g_clockwerkBossClass, 0x620 bytes), the flying Clockwerk of the
+// last fight: the level's script sets its mode (ClockwerkBossMode, boss_stage.h;
+// SetClockwerkBossMode makes it the world's active follower and starts that mode's blend
+// animation), it shows its power meter (ShowClockwerkBossBar), turns its head to the jetpack (its
+// look blend) and plays a hit animation when a shot hits the object the script sets (weakPoint)
+// [inference: the spot Carmelita marks].
 //
-// Its fields follow class 0x03's; its size is the one the descriptor gives.
+// Its fields follow Collider's; its size is the one the descriptor gives.
 #ifndef CLOCKWERK_BOSS_H
 #define CLOCKWERK_BOSS_H
 

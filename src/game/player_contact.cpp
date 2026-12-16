@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's hits and contacts
-// (class 0x07): the hurt rings and the charm pulse queued for drawing, the hurt phase, the
-// recovery from a hit, the ground object under him and the probe of it, and his reaction to a
-// liquid volume. Its name is ours, after what its functions handle.
+// The player's hits and contacts (Player): the hurt rings and the charm pulse queued for
+// drawing, the hurt phase, the recovery from a hit, the ground object under him and the probe of
+// it, and his reaction to a liquid volume.
 #include "common.h"
 #include "oscillator.h"
 #include "game_clock.h"

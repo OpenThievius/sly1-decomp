@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x1F (descriptor g_liquidVolumeClass, 0x6B0 bytes), a liquid volume: a collider whose plane
-// tree is a body of liquid. What sinks into it floats: each frame UpdateLiquidVolume lists the
-// pushing colliders in contact whose height span the tree cuts (MeasureLiquidImmersion, the cut
+// LiquidVolume (descriptor g_liquidVolumeClass, 0x6B0 bytes), a liquid volume: a collider whose
+// plane tree is a body of liquid. What sinks into it floats: each frame UpdateLiquidVolume lists
+// the pushing colliders in contact whose height span the tree cuts (MeasureLiquidImmersion, the cut
 // fraction), and each of them is pushed up against gravity by that fraction (buoyancy), its
 // velocity dragged toward the liquid's flow at its point (GetLiquidFlowAtPoint: the volume's own
 // motion, flowVelocity, and the slope of its oscillator's waves), its spin damped toward none, and
@@ -11,10 +11,10 @@
 // whose feet are inside it is dealt HIT_KIND_WATER (UpdatePlayerWaterContact), which the Water
 // Safety page or a Lucky Charm survives (he is put back at one of trackedNodes,
 // ReturnPlayerToTrackedNode) and which otherwise drowns him; swimming, a force holds him at the
-// surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; the
-// code names none of these] Its list of the colliders floating in it (+0x550, each link also in the
+// surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; the code
+// names none of these] Its list of the colliders floating in it (+0x550, each link also in the
 // floater's list at Collider::attached) and itself are registered with the world as one group
-// (RegisterLiquidVolumeGroup). Written for this project from what the game's code does.
+// (RegisterLiquidVolumeGroup).
 #ifndef LIQUID_VOLUME_H
 #define LIQUID_VOLUME_H
 

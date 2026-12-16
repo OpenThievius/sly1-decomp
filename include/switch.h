@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x28 (descriptor g_switchClass, 0x890 bytes), the switch: a collider that turns on and off
-// by kind (SwitchKind): slid between point markers, turned on a hinge between rotation markers
-// (a lever), pressed by an object touching it, struck by an attack, or pulled by Sly swinging on
-// its hook. Its zone record at +0x554 (TriggerZoneRecord) does what the switch drives: turning on
-// plays the clips it lists on their objects (a door's or gate's opening, for one [inference]),
-// sends state walkers to their on states and steps a step sequence; turning off plays the other
-// side's clips and sends the walkers to their off states. Four lists of ids and kinds say which
-// objects press it (PassesSwitchFilters). The trigger volume (class 0x29, trigger_volume.h) embeds
-// the same record. Written for this project from what the game's code does
-// (src/game/switch.cpp).
+// Switch (descriptor g_switchClass, 0x890 bytes), the switch: a collider that turns on and off
+// by kind (SwitchKind): slid between point markers, turned on a hinge between rotation markers (a
+// lever), pressed by an object touching it, struck by an attack, or pulled by Sly swinging on its
+// hook. Its zone record at +0x554 (TriggerZoneRecord) does what the switch drives: turning on plays
+// the clips it lists on their objects (a door's or gate's opening, for one [inference]), sends
+// state walkers to their on states and steps a step sequence; turning off plays the other side's
+// clips and sends the walkers to their off states. Four lists of ids and kinds say which objects
+// press it (PassesSwitchFilters). The trigger volume (trigger_volume.h) embeds the same
+// record.
 #ifndef SWITCH_H
 #define SWITCH_H
 
@@ -125,7 +124,7 @@ struct Switch : Collider {
                             //        (StartSwitch); negated so that it faces away from secondLimitNormal
     Vec4 secondLimitNormal; // the same at the second point: a slider's: -firstLimitNormal; a lever's:
                             //        the next row (StartSwitch)
-    HookSpot* hook;         // the last hook (class 0x76) among its children (StartSwitch); a hook switch is on while the player swings on it (Player::swingHook, UpdateSwitch), and its done time waits while he does
+    HookSpot* hook;         // the last hook (HookSpot) among its children (StartSwitch); a hook switch is on while the player swings on it (Player::swingHook, UpdateSwitch), and its done time waits while he does
     u8 reserved[12];
 };
 

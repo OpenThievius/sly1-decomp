@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The screen elements' shared methods (SetupScreenElementText sets one up) and those of the
-// screen elements built on them, up to the static initializer that builds this file's text styles
+// The screen elements' shared methods (SetupScreenElementText sets one up) and those of the screen
+// elements built on them, up to the static initializer that builds this file's text styles
 // (ConstructScreenTextStyles, run at startup by ConstructScreenTextStylesAtStartup). Its globals
-// are each defined before the first function that reads them. Named after the screen elements
-// (screen_element.h) whose methods it holds.
+// are each defined before the first function that reads them.
 #include "common.h"
 #include "world_load_request.h"
 #include "glyph_char.h"

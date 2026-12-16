@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Five of class 0x19's helpers (the wheels' particles, the laps, the
+// Five of PathFollower's helpers (the wheels' particles, the laps, the
 // entry markers and the sound), called from UpdatePathFollower and ControlPathFollower in
 // world.cpp but RecordPathFollowerProgress, which AdvancePathFollowerEntry and
 // ActivatePauseMenuSelection call. Built with its own flags (config/cflags.tsv). Its data runs

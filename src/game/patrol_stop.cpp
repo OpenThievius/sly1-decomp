@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// A guard's patrol stop (class 0x62, include/patrol_stop.h) and the groups that update them.
-// PAL's link table runs 16 zero bytes longer (PATROL_STOP_LINKS_WORDS). Its name is ours, after
-// the class.
+// A guard's patrol stop (include/patrol_stop.h) and the groups that update them. PAL's
+// link table runs 16 zero bytes longer (PATROL_STOP_LINKS_WORDS).
 #include "common.h"
 #include "asm_functions.h"
 #include "base_object.h"

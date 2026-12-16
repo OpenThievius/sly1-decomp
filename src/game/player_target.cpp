@@ -83,14 +83,14 @@ struct ClimbableScoreFrame {
 // The kinds of target ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost weigh against each other.
 enum PlayerTargetKind {
     PLAYER_TARGET_KIND_NONE = -1,
-    PLAYER_TARGET_KIND_CURVE = 0,   // a target curve (TargetCurve)
+    PLAYER_TARGET_KIND_CURVE = 0,   // a target curve
     PLAYER_TARGET_KIND_POINT = 1,   // a target point's circle (TargetPoint)
     PLAYER_TARGET_KIND_BARREL = 2,  // a barrel's ring (Barrel)
     PLAYER_TARGET_KIND_SPIRE = 3,   // a spire (SpirePoint)
-    PLAYER_TARGET_KIND_RAIL = 4,    // a rail (Rail)
+    PLAYER_TARGET_KIND_RAIL = 4,    // a rail
     PLAYER_TARGET_KIND_VAULT = 5,   // the level's vault
     PLAYER_TARGET_KIND_HOOK = 6,    // a hook (HookSpot)
-    PLAYER_TARGET_KIND_CLIMB = 7,   // a climbable (Climbable)
+    PLAYER_TARGET_KIND_CLIMB = 7,   // a climbable
 };
 
 #define MAX_GUARD_SQUADS 64
@@ -769,7 +769,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestLeapTime = leapTime;
         bestRailT = railBestT;
     }
-    // Hooks: the aim spots that answer to the hook (class 0x76), within reach and not the one just
+    // Hooks: the aim spots that answer to the hook (HookSpot), within reach and not the one just
     // left; the leap's time is searched.
     for (AimSpot* candidate = (AimSpot*)g_aimSpotList.list.head; candidate != NULL; candidate = *(AimSpot**)&candidate->link) {
         if (candidate != keep) {

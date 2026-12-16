@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The effect owner (class 0x1E) and the effects it runs (CreateEffect makes one;
-// GetEffectKindTable picks its kind's table of functions, the 27 tables in
-// src/game/class_descriptors.cpp), with their VU0 helpers. Its name is ours, after its role.
+// The effect owner and the effects it runs (CreateEffect makes one; GetEffectKindTable
+// picks its kind's table of functions, the 27 tables in src/game/class_descriptors.cpp), with their
+// VU0 helpers.
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
@@ -176,7 +176,7 @@ EffectOwner* AcquireEffectOwner(World* self, s32 exclusive)
     return owner;
 }
 
-// Initializer of class 0x1E: a collider whose list of effects is linked through Effect::next,
+// Initializer of EffectOwner: a collider whose list of effects is linked through Effect::next,
 // faded by its far distance (1e10, so never faded out) and that effects pass through.
 void InitEffectOwner(EffectOwner* self)
 {
@@ -251,7 +251,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     self->extentRadius = radius;
 }
 
-// The effect owner's bounds method (class 0x1E, updateBounds): does nothing, so the bounds stay as
+// The effect owner's bounds method (EffectOwner, updateBounds): does nothing, so the bounds stay as
 // MoveEffectsAndBounds left them.
 void KeepEffectOwnerBounds(void) {}
 

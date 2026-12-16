@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x27 (descriptor g_debrisClass, 0x570 bytes): debris, the pieces a breakable flings out when
-// it breaks open (a masked collider releasing the children it held, HandleMaskedColliderActivation)
-// or an explosive scatters when it blows (DetonateExplosive). A collision object with three states:
-// 0 until released, 1 while it flies and tumbles, and 2, fading out, once it has been at rest two
-// frames or its time limit has passed (SetDebrisState sets the state, its update method UpdateDebris
-// runs it). Written for this project from what the game's code does.
+// CLASS_DEBRIS (descriptor g_debrisClass, 0x570 bytes): debris, the pieces a breakable flings out
+// when it breaks open (a masked collider releasing the children it held,
+// HandleMaskedColliderActivation) or an explosive scatters when it blows (DetonateExplosive). A
+// collision object with three states: 0 until released, 1 while it flies and tumbles, and 2, fading
+// out, once it has been at rest two frames or its time limit has passed (SetDebrisState sets the
+// state, its update method UpdateDebris runs it).
 #ifndef DEBRIS_H
 #define DEBRIS_H
 

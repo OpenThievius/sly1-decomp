@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys
-// are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
+// A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys are
+// the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
 // FindLevelInfoByKey runs over g_levelInfos and that PlayMovie, StartFadeSkip and
-// ResumeAtSavedLevel inline. Written for this project from what the game's code does.
+// ResumeAtSavedLevel inline.
 //
 // FindKeyIndex, QueueMovie and PlayMovie (movie_player.cpp) take one as a parameter;
 // g_logoMovieKey is one (global_tables.cpp defines it), g_worldLoadRequest.current another (0x1C bytes: its

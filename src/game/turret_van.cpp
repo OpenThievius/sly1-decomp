@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The turret van (class 0x1A: the Cooper Van with its roof turret in A Hazardous Path [inference];
+// The turret van (TurretVan: the Cooper Van with its roof turret in A Hazardous Path [inference];
 // TurretVan in switched_collider.h gives the evidence): its methods, its walker's modes and the
-// throw that ends a hit taken without a charm. Its name is ours, after the class.
+// throw that ends a hit taken without a charm.
 #include "common.h"
 #include "pad_record.h"
 #include "animation_marker.h"

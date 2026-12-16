@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8D (descriptor g_oscillatorClass, 0x8F0 bytes), a direct child of 0x01: an oscillator.
-// Written for this project from what the game's code does. Fields follow
-// the parent's 0x34 bytes.
+// Oscillator (descriptor g_oscillatorClass, 0x8F0 bytes), a direct child of BaseObject: an
+// oscillator. Fields follow the parent's 0x34 bytes.
 #ifndef OSCILLATOR_H
 #define OSCILLATOR_H
 

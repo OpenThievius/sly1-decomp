@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x30 (descriptor g_securityDeviceClass, 0x5D0 bytes), the security device: a collidable object
-// with a small state machine (a state at +0x558, the time it was entered at +0x55C, a descriptor
-// hook that picks the next state) that an alarm (class 0x2F, alarm.h) takes as one of its
-// devices; and the three classes under it: 0x31 (g_laserClass, 0xB10 bytes), the laser, whose
+// SecurityDevice (descriptor g_securityDeviceClass, 0x5D0 bytes), the security device: a collidable
+// object with a small state machine (a state at +0x558, the time it was entered at +0x55C, a
+// descriptor hook that picks the next state) that an alarm (alarm.h) takes as one of
+// its devices; and the three classes under it: 0x31 (g_laserClass, 0xB10 bytes), the laser, whose
 // beams run along path curves; 0x32 (g_searchlightClass, 0x5F0 bytes), the searchlight; and 0x33
 // (g_floorSensorClass, 0x620 bytes), the floor sensor, three frame ranges and a blink.
-// Written for this project from what the game's code does
-// (src/game/security_device.cpp).
 //
 // A device runs in one of two modes. In idle mode (states 0 to 3) touching it is harmless: an
 // accepted object (Sly) trips it, which sets its alarm sounding. The alarm then switches every
@@ -16,7 +14,7 @@
 // mode (setAlarmMode); the others stay in alarm mode. When its alarm boxes are broken it shuts
 // every device down (shutDown).
 //
-// Their fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
+// Their fields follow Collider's and end at the size the descriptor gives; the pads keep every
 // field at its offset.
 #ifndef SECURITY_DEVICE_H
 #define SECURITY_DEVICE_H
@@ -69,8 +67,8 @@ typedef void (*SecurityDeviceStateChoiceFn)(SecurityDevice* self, s32* state);
 typedef void (*SecurityDeviceModeFn)(SecurityDevice* self, s32 mode);
 typedef void (*SecurityDeviceAlarmFn)(SecurityDevice* self, Alarm* alarm);
 
-// Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
-// 0x30). The alarm calls slots 73 to 76 (placed_object.cpp).
+// SecurityDevice's descriptor: Collider's slots, then six more (chooseNextState is empty in
+// 0x30). The alarm calls setAlarmMode to setAlarm (placed_object.cpp).
 struct SecurityDeviceDescriptor {
     ClassHead head;
     u32 flags;
@@ -78,12 +76,12 @@ struct SecurityDeviceDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    SecurityDeviceStateChoiceFn chooseNextState; // slot 72, pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
-    SecurityDeviceModeFn setAlarmMode;  // slot 73, set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
-    SecurityDeviceFn shutDown;          // slot 74, go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
-    SecurityDeviceFn switchToAlarm;     // slot 75, end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
-    SecurityDeviceAlarmFn setAlarm;     // slot 76, keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
-    SecurityDeviceModeFn enterState;    // slot 77, enter a state (EnterSecurityDeviceState and its subclasses')
+    SecurityDeviceStateChoiceFn chooseNextState; // pick the next state: look for what trips the device (TraceLaserBeams, SpotPlayerInSearchlight, DetectFloorSensorTouch)
+    SecurityDeviceModeFn setAlarmMode;  // set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
+    SecurityDeviceFn shutDown;          // go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
+    SecurityDeviceFn switchToAlarm;     // end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
+    SecurityDeviceAlarmFn setAlarm;     // keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
+    SecurityDeviceModeFn enterState;    // enter a state (EnterSecurityDeviceState and its subclasses')
 };
 
 struct SecurityDevice : Collider {
@@ -188,7 +186,7 @@ struct FloorSensor : SecurityDevice {
     u8 reserved[4];
 };
 
-typedef char check_Desc30[sizeof(SecurityDeviceDescriptor) == 0x148 ? 1 : -1];
+typedef char check_SecurityDeviceDescriptor[sizeof(SecurityDeviceDescriptor) == 0x148 ? 1 : -1];
 typedef char check_SecurityDevice[sizeof(SecurityDevice) == 0x5D0 ? 1 : -1];
 typedef char check_LaserBeam[sizeof(LaserBeam) == 0x50 ? 1 : -1];
 typedef char check_Laser[sizeof(Laser) == 0xB10 ? 1 : -1];

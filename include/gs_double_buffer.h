@@ -3,8 +3,7 @@
  * then each drawing register packet behind its GIF tag and followed by its clear packet. The
  * graphics library (src/sdk/graph.c) fills it (FillDisplayDoubleBuffer) and shows one half of it
  * (FlipDisplayDoubleBuffer); the game's display code holds the one there is (g_displayDoubleBuffer,
- * display.cpp) and reads its registers as bit-fields. C and C++ both include this header.
- * Written for this project from what the game's code does. */
+ * display.cpp) and reads its registers as bit-fields. C and C++ both include this header. */
 #ifndef GS_DOUBLE_BUFFER_H
 #define GS_DOUBLE_BUFFER_H
 

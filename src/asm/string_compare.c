@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library string comparison (CompareStrings, strcmp) of
- * src/sdk/string_compare.cpp. Written for this project.
+ * src/sdk/string_compare.cpp.
  */
 #include "common.h"
 #include "functions/string_compare.h"

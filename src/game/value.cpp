@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's value
-// (ScriptValue, include/script_value.h), a tag and one word, its constructors, setters,
-// comparison, deep copy and conversions; the chain and keyed-value records built of it; the
-// reader of stored value chains (a level's scripts); and the five entry pools of the script
-// machine's records (value nodes, scopes, keyed values, function records, host calls), with the
-// static initializer that constructs them. The payloads of the vector, matrix,
-// quadratic, pair and triple values come from the reference-counted slot pools of
-// value_pools.cpp. Its name is ours, after the value.
+// The script machine's value (ScriptValue, include/script_value.h), a tag and one word, its
+// constructors, setters, comparison, deep copy and conversions; the chain and keyed-value records
+// built of it; the reader of stored value chains (a level's scripts); and the five entry pools of
+// the script machine's records (value nodes, scopes, keyed values, function records, host calls),
+// with the static initializer that constructs them. The payloads of the vector, matrix, quadratic,
+// pair and triple values come from the reference-counted slot pools of value_pools.cpp.
 #include "common.h"
 #include "mark_stacks.h"
 #include "asm_functions.h"

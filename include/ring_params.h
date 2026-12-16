@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The parameter block of a ring drawn around a set of anchors by DrawAngleSortedRing
-// (DrawAngleSortedRing, player_hurt.cpp), and the anchors it is given. Written for this project
-// from what the game's code does: the reader's offsets give the layout, and the functions that
-// build a block (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing, DrawMuggshotBossBurnRing, DrawMzRubyBossBurnRing)
-// give the form of its members, since each builds it once as a function-local static with a
-// brace initializer:
+// (DrawAngleSortedRing, player_hurt.cpp), and the anchors it is given. The reader's offsets give
+// the layout, and the functions that build a block (DrawPlayerShockRing, DrawPlayerBurnRing,
+// DrawPlayerElectricRollRing, DrawMuggshotBossBurnRing, DrawMzRubyBossBurnRing) give the form of
+// its members, since each builds it once as a function-local static with a brace initializer:
 //  - a color is stored as one word even when it is zero, so it is a member with a constructor
 //    (a constructor call is never skipped as a zero, and it makes the initializer run at run
 //    time behind a guard); the reader copies it as four unaligned bytes;

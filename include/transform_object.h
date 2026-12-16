@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x73 (descriptor g_transformObjectClass, 0x80 bytes), an object with a place of its own, and the
-// classes under it that form groups: 0x77 (a member, 0x90), 0x78 (a group of up to eight
-// members, 0xC0), 0x79 (a member with a shared record, 0xA0) and 0x7A (0xD0). Written for this
-// project from what the game's code does.
+// TransformObject (descriptor g_transformObjectClass, 0x80 bytes), an object with a place of its
+// own, and the classes under it that form groups: 0x77 (a member, 0x90), 0x78 (a group of up to
+// eight members, 0xC0), 0x79 (a member with a shared record, 0xA0) and 0x7A (0xD0).
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its offset.
@@ -33,10 +32,10 @@ struct MeshObject : TransformObject {
     FaceTreeNode* links;    // the face tree, read at the same offset as PlacedObject::faceTree (TestPointAgainstObjectShape)
 };
 
-// 0x7C (0xA0 bytes): a rat hole, the place a rat (class 0x41) runs to and hides inside [inference:
-// a hiding place of the rats; the game names none]: its position in its parent's frame (ChooseRatHole
-// reads both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers
-// itself in World::ratHoles (its register and unregister methods, RegisterRatHole).
+// 0x7C (0xA0 bytes): a rat hole, the place a rat runs to and hides inside [inference: a hiding
+// place of the rats; the game names none]: its position in its parent's frame (ChooseRatHole reads
+// both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers itself
+// in World::ratHoles (its register and unregister methods, RegisterRatHole).
 struct RatHole : MeshObject {
     u8 reserved[0x10];
 };
@@ -63,7 +62,8 @@ struct TransformSet : TransformObject {
 
 struct MemberGroup;
 
-// 0x77: a member of a group (class 0x78, LoadGroupMembers and FindOrBuildMemberGroup fill it).
+// 0x77: a member of a group (CLASS_GROUP_MEMBERS, LoadGroupMembers and FindOrBuildMemberGroup fill
+// it).
 struct MemberObject : TransformObject {
     MemberGroup* group;
     u8 reserved[0xC];
@@ -122,10 +122,10 @@ struct __attribute__((packed)) AimSpotLink {
     AimSpot* prev;
 };
 
-// Class 0x75 (0xA0 bytes), an aim spot: a point with a radius that the player's attacks hit and
+// AimSpot (0xA0 bytes), an aim spot: a point with a radius that the player's attacks hit and
 // aim at (FindNearestAimSpotAhead, ApplyPlayerAttackHits) and the reticles snap to, on
 // g_aimSpotList. A placed object finds or makes its own, of id 0x22A (FindOrCreateAimSpot).
-// Class 0x76 under it is the hook (InitHookSpot).
+// HookSpot under it is the hook (InitHookSpot).
 struct AimSpot : TransformObject {
     AimSpotLink link;
     s32 attackMask;         // the AttackKinds it answers to (all but the hook and the landing at set-up)
@@ -141,7 +141,7 @@ enum SwingFacing {
     SWING_FACING_REVERSED = 2,
 };
 
-// Class 0x76 (0xC0 bytes), a hook: an aim spot that answers only to the cane's reach
+// HookSpot (0xC0 bytes), a hook: an aim spot that answers only to the cane's reach
 // (ATTACK_KIND_HOOK), with the sounds of catching it and letting go and how far above the player
 // it is taken as a target (InitHookSpot).
 struct HookSpot : AimSpot {

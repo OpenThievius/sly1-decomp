@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x44 (descriptor g_spawnPointClass, 0x570 bytes), a direct child of class 0x03: a spawn
+// SpawnPoint (descriptor g_spawnPointClass, 0x570 bytes), a direct child of Collider: a spawn
 // point, a place objects come into play from. The chest hunt's crabs leave from and come back to
 // one (its crab tubes, ResolveChestHuntManagerLinks, ReleaseCrabFromTube), and Piranha Lake's swamp
 // skiff puts its piranhas at one (StartSwampSkiff, SpawnPiranhaAtRandomNode). It has two states
-// (SpawnPointState) and an animation state graph whose walker follows the state. Written for this
-// project from what the game's code does; one struct. Its descriptor has class 0x03's slots
-// (ColliderDescriptor).
+// (SpawnPointState) and an animation state graph whose walker follows the state. Its descriptor
+// has Collider's slots (ColliderDescriptor).
 #ifndef SPAWN_POINT_H
 #define SPAWN_POINT_H
 

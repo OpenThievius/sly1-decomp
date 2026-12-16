@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x7E (descriptor g_pointObjectClass, 0x50 bytes), an object with a point of its own, and the
-// four classes under it: 0x7F (0x80), the target point; 0x80 (0x70), the leap target point; 0x81
-// (0x60), the spire point; and 0x82 (0x60), the Binocucom label. Written for this project from
-// what the game's code does.
+// PointObject (descriptor g_pointObjectClass, 0x50 bytes), an object with a point of its own, and
+// the four classes under it: 0x7F (0x80), the target point; 0x80 (0x70), the leap target point;
+// 0x81 (0x60), the spire point; and 0x82 (0x60), the Binocucom label.
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its offset. Fields are named for what the code does with
@@ -15,7 +14,7 @@
 struct PlacedObject;    // placed_object.h
 struct PointObject;
 struct BinocucomLabel;
-struct CameraZone;    // class 0x63 (camera_zone.h)
+struct CameraZone;    // CLASS_CAMERA_ZONE (camera_zone.h)
 
 // The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50 (g_targetPointList,
 // g_pointObjects, World::spirePoints), which a copy keeps (the copy method: saved, the parent's

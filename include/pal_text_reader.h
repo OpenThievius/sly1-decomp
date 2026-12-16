@@ -2,7 +2,7 @@
 // PAL's text reader (src/game/font.cpp, under VERSION_EU), with the line record its layout fills in
 // pal_text_lines.h. PAL reads a text of byte or 16-bit characters, so its reader starts with the
 // kind and keeps US's fields (text_reader.h) from the cursor on 4 to 8 bytes later. Only PAL's own
-// definitions use these types. Written for this project from what PAL's code does.
+// definitions use these types.
 #ifndef PAL_TEXT_READER_H
 #define PAL_TEXT_READER_H
 

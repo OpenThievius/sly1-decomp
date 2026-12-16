@@ -2,8 +2,7 @@
 // How a velocity changes over a step (BuildVelocityStepMatrix): a drag, an acceleration, and a
 // swirl that turns the velocity about an axis, so that what moves by it curls around the axis. An
 // effect keeps one at +0xB0 (Effect::drag), a particle system one for all its moving particles
-// (ParticleSystem::velocityStep); FillVelocityStep fills both from a spawn record. Written for this
-// project from what the game's code does.
+// (ParticleSystem::velocityStep); FillVelocityStep fills both from a spawn record.
 #ifndef VELOCITY_STEP_H
 #define VELOCITY_STEP_H
 

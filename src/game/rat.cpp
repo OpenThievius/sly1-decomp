@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rat (class 0x41, rat.h), which idles and wanders, flees to a rat
+// The rat (rat.h), which idles and wanders, flees to a rat
 // hole when the active collider comes near, hides and comes out again, and drops coins when
-// caught; and the rat holes (class 0x7C), which keep themselves in the world's list the rats
+// caught; and the rat holes (RatHole), which keep themselves in the world's list the rats
 // choose from.
-// Its name is ours, after the class [inference: the game's rats, from its behavior alone].
 #include "common.h"
 #include "assist_controller.h"
 #include "game_clock.h"

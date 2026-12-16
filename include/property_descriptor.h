@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which FillObjectPropertyTable fills at
-// startup (src/game/object_host_functions.cpp). ApplyPropertyRecord reads a
-// value of the record's type from a stream and stores it in the object at the record's offset,
-// or hands it to the record's setter; ApplyObjectClassDefaults applies the
-// records flagged 0x800 from the four bytes at +8. Written for this project from what the game's
-// code does.
+// A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which
+// FillObjectPropertyTable fills at startup (src/game/object_host_functions.cpp).
+// ApplyPropertyRecord reads a value of the record's type from a stream and stores it in the object
+// at the record's offset, or hands it to the record's setter; ApplyObjectClassDefaults applies the
+// records flagged 0x800 from the four bytes at +8.
 #ifndef PROPERTY_DESCRIPTOR_H
 #define PROPERTY_DESCRIPTOR_H
 
@@ -49,7 +48,7 @@ enum PropertyFlag {
     PROP_GET_FUNCTION = 0x4,    // reading calls getter as a function (otherwise a method slot at getter)
     PROP_SET_FIELD = 0x10,      // writing stores at putter's offset
     PROP_SET_FUNCTION = 0x20,   // writing calls putter as a function (otherwise a method slot at putter)
-    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter: the four entries with it name slots 29, 30, 33 and 47 (putter 0x84, 0x88, 0x94, 0xCC); WritePropertyValue does not test it, taking any putter without 0x10 or 0x20 as a slot
+    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter: the four entries with it name setPosition, setRotation, setSpin and a pickup's setState; WritePropertyValue does not test it, taking any putter without 0x10 or 0x20 as a slot
     PROP_LOAD_FIELD = 0x80,     // loading stores at offset
     PROP_LOAD_FUNCTION = 0x100, // loading calls offset as a function (otherwise a method slot at offset)
     PROP_LOAD_CALL = 0x400,     // loading reads argCount values and calls setter as a script function
@@ -89,9 +88,9 @@ typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -
 // [inference] a name's key) to GetObjectProperty and UpdateObjectProperty: below
 // PROPERTY_EXTRA_ID_FIRST (0x495); a key at or above it is one of the object's own keyed values. A
 // class's list holds every entry of its parent's and its own, sorted by id (FindPropertyDescriptor
-// binary-searches it); the one exception is class 0x7D, whose list has class 0x01's entries and its
-// own but not class 0x02's. A descriptor serves one id; one id names different descriptors only in
-// classes neither of which descends from the other. A level's records name a descriptor by its
+// binary-searches it); the one exception is LevelExit, whose list has BaseObject's entries and its
+// own but not PlacedObject's. A descriptor serves one id; one id names different descriptors only
+// in classes neither of which descends from the other. A level's records name a descriptor by its
 // index in g_objectPropertyDescriptors instead (ReadPropertyRecords), not by id.
 struct PropertyEntry {
     s32 id;

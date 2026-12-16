@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game's disc access: the drive's status, the check that the disc in the
-// drive is still the game's (a CRC-32 of one sector, after a disc change that leaves the drive not
-// ready), the disc paths of the few files the game opens by name (the IOP image and modules,
-// LoadIopModules) and the sector reads that retry until the drive takes them. Every other read is
-// by sector: a key record names the data (its sector and size hidden by XOR, docs/DISC.md), and the
-// buffered stream reads it through StartDiscReadUntilAccepted or
-// StartLowLevelDiscReadUntilAccepted. The name is ours, after its role.
+// The game's disc access: the drive's status, the check that the disc in the drive is still the
+// game's (a CRC-32 of one sector, after a disc change that leaves the drive not ready), the disc
+// paths of the few files the game opens by name (the IOP image and modules, LoadIopModules) and the
+// sector reads that retry until the drive takes them. Every other read is by sector: a key record
+// names the data (its sector and size hidden by XOR, docs/DISC.md), and the buffered stream reads
+// it through StartDiscReadUntilAccepted or StartLowLevelDiscReadUntilAccepted.
 #include "common.h"
 #include "pause_menu_page.h"
 #include "key_id.h"

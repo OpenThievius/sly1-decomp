@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it. Written for
-// this project from what the game's code does.
+// The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it.
 //
 // The block is the saved game: a save slot file on the memory card holds exactly one
 // (WriteMemoryCardSlotFile writes it, ReadMemoryCardSlotFile reads it back, memory_card.cpp), a
@@ -21,7 +20,7 @@
 // game has 19 vaults and 19 Master Thief Sprints.
 enum LevelFlag {
     LEVEL_FLAG_VISITED = 0x1,   // record only: set on entering the level (EnterLevel)
-    LEVEL_FLAG_KEY = 0x2,       // the level's treasure key (the class 0x59 pickup sets it)
+    LEVEL_FLAG_KEY = 0x2,       // the level's treasure key (the CLASS_TREASURE_KEY pickup sets it)
     LEVEL_FLAG_VAULT = 0x4,     // the level's vault
     LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetSprintCaptionState sets it on a win)
 };
@@ -62,7 +61,7 @@ enum VaultReward {
     VAULT_REWARD_WATER_SAFETY = 0x100,      // a HIT_KIND_WATER hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_DECOY = 0x200,
     VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_powerUpRewards
-    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the Binocucom shows its labels (class 0x82) (DrawBinocucomRewardOverlays) [inference: by the order]
+    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the Binocucom shows its labels (BinocucomLabel) (DrawBinocucomRewardOverlays) [inference: by the order]
     VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_powerUpRewards
     VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible (ControlPlayerInContext); it also allows invisibility itself [inference: by the order]
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]

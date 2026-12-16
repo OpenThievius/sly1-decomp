@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x14-byte record at g_backgroundJob (memory_card.cpp defines it as zeros), read by InitBackgroundJob,
-// RunBackgroundJob (memory_card.cpp) and UpdatePauseMenu, ActivatePauseMenuSelection (pause_menu.cpp). Written for
-// this project from what the game's code does.
+// The 0x14-byte record at g_backgroundJob (memory_card.cpp defines it as zeros), read by
+// InitBackgroundJob, RunBackgroundJob (memory_card.cpp) and UpdatePauseMenu,
+// ActivatePauseMenuSelection (pause_menu.cpp).
 //
 // A job that runs on a thread of its own: StartBackgroundJob stores the job and its argument and
 // starts a thread at RunBackgroundJob, which calls the job, keeps its result and clears the thread.

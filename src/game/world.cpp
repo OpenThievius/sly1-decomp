@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rest of class 0x19 (contacts, update, control, screen elements), the world (class 0x6C) and
+// The rest of PathFollower (contacts, update, control, screen elements), the world and
 // its script functions, with the zeroed globals g_currentWorld to g_levelImageTailBytes and the
 // pairs of FillPickupDropPool. It reads g_pathFollowerTallyGoal and g_nitroCooldown, which
-// path_follower.cpp defines. Its name is ours, after its largest family, the world and its script
-// functions; it opens with the rest of the path follower.
+// path_follower.cpp defines.
 #include "common.h"
 #include "mark_stacks.h"
 #include "sound_volume_channel.h"
@@ -215,7 +214,7 @@ static inline s32 GetRaceWalkerKey(StateWalker* walker)
     return key;
 }
 
-// Class 0x19, after its update: for each contact of the follower with a body it has not pushed
+// PathFollower, after its update: for each contact of the follower with a body it has not pushed
 // yet, gives that body a push (g_pushVelocity turned into the follower's frame plus a share of the
 // follower's own velocity) and a spin from it, and records it as pushed; then gives the contacts
 // back to the world's pool. A pushed vehicle notes the time, a pushed guard is hurt.
@@ -259,7 +258,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
     self->contacts = NULL;
 }
 
-// Class 0x19's per-frame update: updates it as a switched collider; following its path
+// PathFollower's per-frame update: updates it as a switched collider; following its path
 // (PATH_FOLLOWER_MODE_PATH) it sets its pace, moves along the path and aims its heading, idle it
 // wants no speed; in every mode its sound, steering, wheel particles, markers and contacts. Notes
 // when it is upright, and outside idle clears its root's rest count.
@@ -292,7 +291,7 @@ void UpdatePathFollower(PathFollower* self, f32 dt)
     }
 }
 
-// Class 0x19's pad control: the heading from the stick, and driven by the pad
+// PathFollower's pad control: the heading from the stick, and driven by the pad
 // (PATH_FOLLOWER_MODE_PAD) the speed from the stick and Square's action by kind; a zone's speed
 // limit; then the contest by kind: a race's place among the vehicles, or a tally contest's end.
 void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
@@ -391,7 +390,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     }
 }
 
-// Class 0x19's screen elements, each frame: a race shows its nitro, lap and place captions
+// PathFollower's screen elements, each frame: a race shows its nitro, lap and place captions
 // while the race is on, a tally contest its two tallies, either only while menus and fades are
 // clear; the others are hidden.
 void UpdatePathFollowerScreenElements(PathFollower* self)
@@ -449,12 +448,12 @@ static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
     return frontPair ? self->frontWheelRadius : self->rearWheelRadius;
 }
 
-// Class 0x19's collision with another collider. Ground for its wheels (colliderFlags bit 55, or a
+// PathFollower's collision with another collider. Ground for its wheels (colliderFlags bit 55, or a
 // player-flagged class): each wheel sweeps a segment from its start point to its rest position,
 // both lowered by its radius, the start drawn back by one radius more, and keeps its lowest hit of
 // the frame; the ground hit may be an explosive (which starts its delay) or a contact breakable
-// (class 0x25, which takes the follower's weight and breaks). Anything else meets the follower's
-// contact mesh.
+// (ContactBreakable, which takes the follower's weight and breaks). Anything else meets the
+// follower's contact mesh.
 void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
 {
     if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
@@ -560,10 +559,10 @@ static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
     out->r[2] = product.r[2];
 }
 
-// Class 0x19's attachment frames: updates them as a placed object's, then places and turns each of
-// its four wheels: advances its spin, sets it on its contact point (raised by the wheel radius)
-// when it touched the ground this frame or eases it back toward its rest position, and turns it
-// by the steering (front pair only) and the spin; a wheel's second object follows it.
+// PathFollower's attachment frames: updates them as a placed object's, then places and turns each
+// of its four wheels: advances its spin, sets it on its contact point (raised by the wheel radius)
+// when it touched the ground this frame or eases it back toward its rest position, and turns it by
+// the steering (front pair only) and the spin; a wheel's second object follows it.
 void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
 {
     UpdateAttachmentFrames(self, frame);
@@ -638,8 +637,8 @@ void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale
     }
 }
 
-// Class 0x19's bounds: the collider's, grown to hold a sphere of the wheel's radius around each of
-// the four wheels' rest positions.
+// PathFollower's bounds: the collider's, grown to hold a sphere of the wheel's radius around each
+// of the four wheels' rest positions.
 void UpdatePathFollowerBounds(PathFollower* self)
 {
     UpdateColliderBounds(self);
@@ -653,8 +652,8 @@ void UpdatePathFollowerBounds(PathFollower* self)
     }
 }
 
-// Class 0x19's effect start: handed to its partner (its patrol clip cleared first, then the partner's
-// own startEffect method), or with no partner started as a switched collider's.
+// PathFollower's effect start: handed to its partner (its patrol clip cleared first, then the
+// partner's own startEffect method), or with no partner started as a switched collider's.
 void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other)
 {
     if (self->partner != NULL) {
@@ -697,7 +696,7 @@ void CapturePathFollowerPose(PathFollower* self, ColliderPose* pose)
     CaptureColliderPose(self, pose);
 }
 
-// Class 0x19's activation, after the switched collider's: once active (the vehicle the player
+// PathFollower's activation, after the switched collider's: once active (the vehicle the player
 // drives) the race captions follow its nitros, lap and place, and it becomes the world's active
 // follower; deactivated while driven by the pad, it goes idle.
 void HandlePathFollowerActivation(PathFollower* self, void* active)
@@ -717,7 +716,7 @@ void HandlePathFollowerActivation(PathFollower* self, void* active)
     }
 }
 
-// Class 0x19's notifications, after the switched collider's: a tally collider that broke (the
+// PathFollower's notifications, after the switched collider's: a tally collider that broke (the
 // message is the ContactBreakable itself) scores one for the first tally when the body that
 // set it off (cur) is part of this follower, else for the second, while neither has reached the
 // goal.
@@ -756,8 +755,8 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
     }
 }
 
-// The property setter of class 0x19's second path (object_host_functions.cpp): sets the path and takes the
-// time on its curve nearest the follower.
+// The property setter of PathFollower's second path (object_host_functions.cpp): sets the path and
+// takes the time on its curve nearest the follower.
 void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path)
 {
     self->sidePath = path;
@@ -954,9 +953,9 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->stepClockNodes, 0xC);
     SetListLinkOffset(&self->chickenHuntAgents, offsetof(ChickenHuntAgent, listLink));
     SetListLinkOffset(&self->runningScreenFlashes, 0x34);
-    // Defaults: gravity (lighter under the low-gravity code; InitCollider gives it to each collider,
-    // but the player sets his own, class 0x3D zeroes its own and the level can override any), the
-    // fill color, the sound bank, the timers and the world's value
+    // Defaults: gravity (lighter under the low-gravity code; InitCollider gives it to each
+    // collider, but the player sets his own, CLASS_STRAIGHT_SHOT zeroes its own and the level can
+    // override any), the fill color, the sound bank, the timers and the world's value
     SetWorldGravityZ(self, (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) ? -900.0f : -1500.0f);
     self->fillRed = 0x10;
     self->fillGreen = 0x10;
@@ -1655,7 +1654,7 @@ void FillPickupDropPool(World* self)
 //  1. resets the assist controller and the script value pools; reads the script stream extras
 //     byte and the world's sound bank id, then a count of extra blocks (SkipBufferedBlocks skips
 //     all but one of them, and only when the extras byte is set);
-//  2. creates the camera (CLASS_CAMERA) and the pools of 10 effect owners and 0x28 particle
+//  2. creates the camera and the pools of 10 effect owners and 0x28 particle
 //     systems, taking each pooled one out of its parent's list (removeFromParent);
 //  3. reads the script entry table, the property records, the optional commentary record, the
 //     credits text, the optional level music, the screen resources (LoadScreenResources: the

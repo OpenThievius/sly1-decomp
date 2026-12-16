@@ -1,23 +1,22 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x41 (descriptor g_ratClass, 0x670 bytes), a rat: a small body that
-// idles and wanders about its home, and when the active collider comes within 300 (half a second
-// ahead) runs off with its neighbors to a rat hole (class 0x7C, the world's ratHoles),
-// hides inside it for 3 to 15 seconds and comes out once the collider is 600 away. It hops when
-// stuck. Hit, it plays its catch sound, drops coins (DropRewardPickups) and leaves. It draws
-// itself as a flipbook: an idle object, then a cycle of frames (ids 0x269 to 0x278 wandering,
-// 0x279 to 0x287 fleeing) that steps each time it has moved a set distance. The levels place
-// rats in Paris, Into the Machine, A Cunning Disguise and The Gunboat Graveyard. Written for this project from
-// what the game's code does (src/game/rat.cpp).
+// Rat (descriptor g_ratClass, 0x670 bytes), a rat: a small body that idles and wanders about
+// its home, and when the active collider comes within 300 (half a second ahead) runs off with its
+// neighbors to a rat hole (the world's ratHoles), hides inside it for 3 to 15 seconds
+// and comes out once the collider is 600 away. It hops when stuck. Hit, it plays its catch sound,
+// drops coins (DropRewardPickups) and leaves. It draws itself as a flipbook: an idle object, then a
+// cycle of frames (ids 0x269 to 0x278 wandering, 0x279 to 0x287 fleeing) that steps each time it
+// has moved a set distance. The levels place rats in Paris, Into the Machine, A Cunning Disguise
+// and The Gunboat Graveyard.
 //
-// Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
+// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
 // field at its offset.
 #ifndef RAT_H
 #define RAT_H
 
 #include "collider.h"
 
-struct RatHole;         // class 0x7C (transform_object.h)
-struct MemberObject;    // class 0x77 (transform_object.h)
+struct RatHole;         // transform_object.h
+struct MemberObject;    // transform_object.h
 
 // Rat::state (SetRatState, UpdateRat).
 enum RatState {
@@ -42,7 +41,7 @@ struct Rat : Collider {
     PlacedObject* idleObject; // what it shows idle, the object of id 0x268 (g_ratLoadLinks)
     f32 wanderFrameStep;    // how far it moves wandering before the next frame
     f32 fleeFrameStep;      // the same fleeing
-    MemberObject* group;    // the member object (class 0x77) or member group (class 0x78) under it, or 0
+    MemberObject* group;    // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0
                             //        (FindOrBuildMemberGroup, the load method); HandleRatObjectEvent sends it a message
     PlacedObject* companionObject; // the object turned on and off with the rat
     U64P ratLink;           // its link in the world's list of rats (World::rats' link offset), next and
@@ -60,7 +59,7 @@ struct Rat : Collider {
     Vec4 wanderPoint;       // the point mode 1 picks, within wanderRadius of initialPos
     Vec4 frameAdvancePos;   // worldPos when the frame last advanced (the start method copies it first): once
                             //        it moves wanderFrameStep or fleeFrameStep from it, the frame advances
-    RatHole* hole; // the rat hole it flees to (ChooseRatHole), a class 0x7C object
+    RatHole* hole; // the rat hole it flees to (ChooseRatHole), a RatHole object
     s32 coinDropCount;      // the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
     u8 reserved[4];

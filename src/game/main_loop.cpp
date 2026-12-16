@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object sort, the aim helpers, the main loop with the IOP modules it loads and the startup
-// initializers it runs. Its name is ours, after the loop.
+// initializers it runs.
 #include "common.h"
 #include "sort_compare_fn.h"
 #include "functions/collider.h"

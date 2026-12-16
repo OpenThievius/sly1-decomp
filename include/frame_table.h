@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The unwinder's record of a registered block of exception frame information (src/sdk/unwind.c,
-// RegisterFrameInfo fills it): the code it covers, its frame description records, its sorted
-// table of them, how many there are, and the next registered block. The program's own block
+// RegisterFrameInfo fills it): the code it covers, its frame description records, its sorted table
+// of them, how many there are, and the next registered block. The program's own block
 // (g_programFrameTable, src/sdk/frame_info_registration.cpp) is registered at startup. C and C++.
-// Written for this project from the game's code.
 #ifndef FRAME_TABLE_H
 #define FRAME_TABLE_H
 

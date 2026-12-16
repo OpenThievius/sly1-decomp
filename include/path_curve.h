@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// Path curves (PathCurve): key-frame curves (src/game/path_curve.cpp). A curve is a heap object that
-// CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table at +0 and
-// the kind at +4; the load methods of classes 0x50 (LoadEffectSpawner, EffectSpawnerRecord+0x20), 0x79
-// (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E (LoadPathCurveObject, PathCurveObject+0x34) and 0x63
-// (LoadCameraZone, CameraZone+0x2E4) keep it and read it from the level stream with its read method.
+// Path curves (PathCurve): key-frame curves (src/game/path_curve.cpp). A curve is a heap object
+// that CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table
+// at +0 and the kind at +4; the load methods of EffectSpawner (LoadEffectSpawner,
+// EffectSpawnerRecord+0x20), 0x79 (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E
+// (LoadPathCurveObject, PathCurveObject+0x34) and 0x63 (LoadCameraZone, CameraZone+0x2E4) keep it
+// and read it from the level stream with its read method.
 //
-// Kind 0 is the base (table g_polylinePathCurveMethods, a time-sorted list of 16-byte points); kind 1
-// (SplinePathCurve, table g_splinePathCurveMethods) keeps in and out tangents as well (a Hermite spline) and a
-// cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table of the abstract base
-// with lengthAtTime to endLength only (GetBaseCurveLengthAtTime, GetBaseCurveTimeAtLength and the two shared
-// functions). Written for this project from what the game's code does (docs/DISC.md).
+// Kind 0 is the base (table g_polylinePathCurveMethods, a time-sorted list of 16-byte points); kind
+// 1 (SplinePathCurve, table g_splinePathCurveMethods) keeps in and out tangents as well (a Hermite
+// spline) and a cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table
+// of the abstract base with lengthAtTime to endLength only (GetBaseCurveLengthAtTime,
+// GetBaseCurveTimeAtLength and the two shared functions).
 #ifndef PATH_CURVE_H
 #define PATH_CURVE_H
 

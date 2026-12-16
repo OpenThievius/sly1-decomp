@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Types every source file uses. Written for this project from what the code does;
-// nothing here comes from an SDK.
+// Types every source file uses.
 #ifndef COMMON_H
 #define COMMON_H
 

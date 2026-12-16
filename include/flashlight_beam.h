@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x60 (descriptor 0x300 bytes, parent 0x02): a flashlight guard's beam. Only the
-// flashlight guard (class 0x09, switched_collider.h) uses the class: it takes the one of its group
+// CLASS_FLASHLIGHT_BEAM (descriptor 0x300 bytes, parent PlacedObject): a flashlight guard's beam.
+// Only the flashlight guard (switched_collider.h) uses the class: it takes the one of its group
 // whose id is its beamId, aims it (AimFlashlightBeam), sets its target scale by its alert state,
 // and sees what lies inside the beam's face tree (IsPointInsideObjectFaces). The beam is a volume
 // of face meshes (ReadMeshTables) whose uniform scale eases toward that target
-// (UpdateFlashlightBeam), drawn with that scale. Written for this project from what the game's
-// code does.
+// (UpdateFlashlightBeam), drawn with that scale.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its offset.

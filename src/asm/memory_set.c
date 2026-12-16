@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library memory fill (FillMemory, memset) of
- * src/sdk/memory_set.cpp. Written for this project. */
+ * src/sdk/memory_set.cpp. */
 #include "common.h"
 #include "unaligned_word.h"
 #include "functions/memory_set.h"

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x63 (descriptor g_cameraZoneClass, 0x470 bytes), a camera zone: a placed object with a
-// volume (the face tree its stream's mesh tables give) that is on while the active switched
+// CLASS_CAMERA_ZONE (descriptor g_cameraZoneClass, 0x470 bytes), a camera zone: a placed object
+// with a volume (the face tree its stream's mesh tables give) that is on while the active switched
 // collider stands inside it (UpdateCameraZoneState; a state at 0x394, set by SetCameraZoneState).
 // Switched on, it pushes the camera's follow controller (Camera::followController) at key
 // CAMERA_KEY_ZONE plus controllerKindBase, with itself as the argument, so the follow camera takes
 // its settings and rail; switched off, it removes it. SetPlayerState also forces zones on: while
 // sneaking along a target curve or round a target point, the zone the target names or, when it
 // names none, the player's own zone (Player::ownCameraZone, given the curve or circle); and on
-// collecting a key, the zone the player's link names (Player::keyCollectedCameraZone). Written
-// for this project from what the game's code does (src/game/camera_zone.cpp).
+// collecting a key, the zone the player's link names (Player::keyCollectedCameraZone).
 //
-// Its methods also use class 0x02's fields (include/placed_object.h): the flags word at 0x2C8, and the
-// placement matrix and position the loader reads at 0xD0 and 0x100.
+// Its methods also use PlacedObject's fields (include/placed_object.h): the flags word at 0x2C8,
+// and the placement matrix and position the loader reads at 0xD0 and 0x100.
 #ifndef CAMERA_ZONE_H
 #define CAMERA_ZONE_H
 

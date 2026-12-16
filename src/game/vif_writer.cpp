@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The packet writer's set-up and the VIF codes it writes (base and offset, MSCAL, the flushes,
-// STCYCL, STROW, STMASK, UNPACK, DIRECT), with the unpack sizes g_unpackBytesPerElement. Its name
-// is ours, after its role.
+// STCYCL, STROW, STMASK, UNPACK, DIRECT), with the unpack sizes g_unpackBytesPerElement.
 #include "common.h"
 #include "packet_writer.h"
 #include "ee_registers.h"

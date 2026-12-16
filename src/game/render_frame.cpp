@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The render frames: the two render frames and their lists, building, closing and submitting a
-// frame's GS and VIF buffers, the code checksum, the render thread and the blit to the display,
-// and the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter. The name is ours,
-// after its role.
+// frame's GS and VIF buffers, the code checksum, the render thread and the blit to the display, and
+// the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter.
 #include "common.h"
 #include "particle_chunk.h"
 #include "crc32.h"

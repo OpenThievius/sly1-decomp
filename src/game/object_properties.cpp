@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script entries and object properties, and the scratchpad transfers with the static
 // initializer that builds them (ConstructScratchpadTransfers, run at startup through
-// ConstructScratchpadTransfersAtStartup). Its name is ours, after the script entries and object
-// properties, which hold most of its code.
+// ConstructScratchpadTransfersAtStartup).
 #include "common.h"
 #include "script_value.h"
 #include "script_builtin.h"

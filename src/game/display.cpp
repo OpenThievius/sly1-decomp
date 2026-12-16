@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The display: the field and flip handling, the vertical-blank and GS interrupt handlers with
-// their semaphores, the GS packets sent and waited on, the screen fill and the fade to black. The
-// name is ours, after its role.
+// The display: the field and flip handling, the vertical-blank and GS interrupt handlers with their
+// semaphores, the GS packets sent and waited on, the screen fill and the fade to black.
 #include "common.h"
 #include "system.h"
 #include "packet_writer.h"

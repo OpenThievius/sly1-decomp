@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Where the ring buffer's bytes come from: a source of bytes (ByteSource) and its two kinds, a
-// block of memory (MemoryReader) and a source with nothing in it (EmptySource). Written for this
-// project from what the game's code does.
+// block of memory (MemoryReader) and a source with nothing in it (EmptySource).
 //
 // FillRingBuffer asks its source for bytes through Read; FillRingBufferFromMemory builds a
 // MemoryReader on its stack over a block. Nothing builds an EmptySource.

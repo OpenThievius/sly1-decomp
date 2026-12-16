@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x4D (descriptor 0x640 bytes, parent 0x02), the particle system: the particles of one
-// effect spawner (EffectSpawner::particleOwner), kept in chunks of 0x2C (ParticleChunk, from the
-// world's pool at +0x1B40), moved each frame (MoveParticleSystem) and drawn as camera-facing
-// sprites by the VU1 particle microprograms (WriteParticlePacket). Its look (texture
-// frames, colors, the curves of size, opacity, frame and color weight over a particle's age, the
-// sprite kind) comes from the spawner's record (ApplySpawnRecordLook). The unused ones wait
-// on the world's list at +0x1CC0, the ones in use on the list at +0x1CB4. Written for this project
-// from what the game's code does.
+// ParticleSystem (descriptor 0x640 bytes, parent PlacedObject), the particle system: the particles
+// of one effect spawner (EffectSpawner::particleOwner), kept in chunks of 0x2C (ParticleChunk, from
+// the world's pool at +0x1B40), moved each frame (MoveParticleSystem) and drawn as camera-facing
+// sprites by the VU1 particle microprograms (WriteParticlePacket). Its look (texture frames,
+// colors, the curves of size, opacity, frame and color weight over a particle's age, the sprite
+// kind) comes from the spawner's record (ApplySpawnRecordLook). The unused ones wait on the world's
+// list at +0x1CC0, the ones in use on the list at +0x1CB4.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its offset. Its methods also use two of class 0x02's fields (include/placed_object.h):
+// field at its offset. Its methods also use two of PlacedObject's fields (include/placed_object.h):
 // the float at 0x80 and the flags word at 0x2C8.
 #ifndef PARTICLE_SYSTEM_H
 #define PARTICLE_SYSTEM_H

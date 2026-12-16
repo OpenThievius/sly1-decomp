@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The power-ups Sly selects with L2 and R2 and uses with Triangle (SelectPowerUp, UpdatePowerUps;
-// with the labels "Dive", "Roll", "Slow", "Mine", "Fast", "Decoy" and "Stun"), the stun,
-// and the Decoy power-up's cutout (class 0x4C, include/decoy.h). Its name is ours, after the
-// power-ups (include/power_up.h).
+// with the labels "Dive", "Roll", "Slow", "Mine", "Fast", "Decoy" and "Stun"), the stun, and the
+// Decoy power-up's cutout (Decoy, include/decoy.h).
 #include "common.h"
 #include "power_up.h"
 #include "player_state.h"

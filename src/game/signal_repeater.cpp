@@ -52,7 +52,7 @@ enum SignalRepeaterStateKey {
     SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,      // activated again
 };
 
-// The loader's link table of class 0x38, then the flag table (its bitmap and the snapshot
+// The loader's link table of SignalRepeater, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).
 u32 g_signalRepeaterLinks[4] = { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph), 0 };
 FlagTable g_flagTable = { { 0 } };

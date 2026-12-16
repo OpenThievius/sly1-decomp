@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The turret (class 0x16), the fixed launcher aimed through the Binocucom's turret sight, with its
-// link table g_turretLinks. Its name is ours, after the class.
+// The turret, the fixed launcher aimed through the Binocucom's turret sight, with its
+// link table g_turretLinks.
 #include "common.h"
 #include "animation_marker.h"
 #include "class_id.h"
@@ -265,7 +265,7 @@ void AimTurret(Turret* self)
         Vec4 aimPoint;
         ColliderSpan hit;
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
-        // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
+        // agent of Murray, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
         Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);

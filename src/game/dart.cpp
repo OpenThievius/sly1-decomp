@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The darts (class 0x46) and the dart shooters (class 0x23) that fire them from the world's shared
-// queue at Sly or at the rats scripts report in range, with their link tables and launch speeds.
-// A dart knocks Sly back unless he is in a barrel (class 0x3A), sticks in a barrel and fades,
-// like the darts of the game's booby-trapped rugs and dart shooters [inference: from behavior].
-// Its name is ours, after its first class.
+// The darts (Dart) and the dart shooters (DartShooter) that fire them from the world's shared
+// queue at Sly or at the rats scripts report in range, with their link tables and launch speeds. A
+// dart knocks Sly back unless he is in a barrel, sticks in a barrel and fades, like
+// the darts of the game's booby-trapped rugs and dart shooters [inference: from behavior].
 #include "barrel.h"
 #include "common.h"
 #include "game_clock.h"
@@ -59,14 +58,14 @@ enum {
 #define SHOOTER_RAT_THROW_HEIGHT 15.0f  // the height above an aimed rat a throw goes to
 #define SHOOTER_MAX_ITEMS 8             // itemIds, items and collected hold at most this many
 
-// Class 0x46's init method: sets up the collider with no state yet.
+// Dart's init method: sets up the collider with no state yet.
 void InitDart(Dart* self)
 {
     InitCollider(self);
     SetDartState(self, DART_STATE_NONE);
 }
 
-// Class 0x46's register method: takes the object out of the world's free queue as it enters a
+// Dart's register method: takes the object out of the world's free queue as it enters a
 // parent, registers it as a collider and marks whether it rests on a barrel.
 void RemoveFromWorldQueue(Dart* self)
 {
@@ -79,7 +78,7 @@ void RemoveFromWorldQueue(Dart* self)
     }
 }
 
-// Class 0x46's remove-from-parent method: leaves its
+// Dart's remove-from-parent method: leaves its
 // parent and goes back to the world's free queue.
 void AddToWorldQueue(Dart* self)
 {
@@ -88,7 +87,7 @@ void AddToWorldQueue(Dart* self)
     SetDartState(self, DART_STATE_FREE);
 }
 
-// Class 0x46's copy method: copies the collider from other but keeps this object's own eight bytes
+// Dart's copy method: copies the collider from other but keeps this object's own eight bytes
 // (ownWords).
 void CopyDart(Dart* self, Collider* other)
 {
@@ -97,7 +96,7 @@ void CopyDart(Dart* self, Collider* other)
     self->ownWords = kept;
 }
 
-// Class 0x46's load method: loads the collider, then
+// Dart's load method: loads the collider, then
 // finds or builds the group it reports landings to.
 void LoadDart(Dart* self, BufferedStream* stream)
 {
@@ -105,7 +104,7 @@ void LoadDart(Dart* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->memberGroup, self);
 }
 
-// Class 0x46's notification handler: when its landing clip's player ends, the object has settled.
+// Dart's notification handler: when its landing clip's player ends, the object has settled.
 void HandleDartNotification(Dart* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
@@ -117,14 +116,14 @@ void HandleDartNotification(Dart* self, s32 kind, void* msg)
     }
 }
 
-// Class 0x46's start method: starts the placed object and resolves its links (g_dartLinks).
+// Dart's start method: starts the placed object and resolves its links (g_dartLinks).
 void StartDart(Dart* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, g_dartLinks);
 }
 
-// Class 0x46's update method, every frame: a thrown object flies on; a landed one starts fading
+// Dart's update method, every frame: a thrown object flies on; a landed one starts fading
 // once its delay is over, unless Sly is carrying the barrel it rests on.
 void UpdateDart(Dart* self, f32 dt)
 {
@@ -302,14 +301,14 @@ void UpdateThrownDart(Dart* self, f32 dt)
     self->descriptor()->setRotation(self, &facing);
 }
 
-// Class 0x23's init method: sets up the collider with no template object yet.
+// DartShooter's init method: sets up the collider with no template object yet.
 void InitDartShooter(DartShooter* self)
 {
     InitPlayerFlaggedCollider(self);
     self->templateId = -1;
 }
 
-// Class 0x23's notification handler: when its state walker arrives at SHOOTER_KEY_IDLE, a holder
+// DartShooter's notification handler: when its state walker arrives at SHOOTER_KEY_IDLE, a holder
 // put on hold (SetObjectHold) drops the walker; otherwise the aim part stops aiming and goes back
 // to its initial pose, with its mount.
 void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
@@ -336,7 +335,7 @@ void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
     }
 }
 
-// After loading: looks up each stored item id and keeps the rats (class 0x41) found.
+// After loading: looks up each stored item id and keeps the rats (Rat) found.
 void PostLoadDartShooter(DartShooter* self)
 {
     PostLoadPlacedObject(self);
@@ -356,7 +355,7 @@ void SyncDartShooterWithPlayer(DartShooter* self)
     }
 }
 
-// Class 0x23's start method: fills the world's free queue with the holder's darts: the
+// DartShooter's start method: fills the world's free queue with the holder's darts: the
 // template object (templateId) gives the pose they are taken at and their parent, and is copied
 // until there are objectCount objects in all, each started and sent to the queue, the template
 // last. Then waits for Sly (SyncDartShooterWithPlayer)
@@ -384,7 +383,7 @@ void StartDartShooter(DartShooter* self)
     self->walker = CreateStateWalker(self->stateGraph, self, SHOOTER_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
-// Class 0x23's update method, every frame: while it is not on hold and knows Sly, and its walker
+// DartShooter's update method, every frame: while it is not on hold and knows Sly, and its walker
 // rests at a key, picks the next key: Sly near beats items in range, which beat idling; while
 // aiming it takes an object and throws it (the throw keys go back to the aim they came from).
 void UpdateDartShooter(DartShooter* self, f32 dt)
@@ -440,7 +439,7 @@ s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
     return TestCollidersIgnoreContact(self, other);
 }
 
-// Class 0x23's activation handler: sends the object it holds back to the free queue, snaps
+// DartShooter's activation handler: sends the object it holds back to the free queue, snaps
 // the walker to SHOOTER_KEY_IDLE and drops it once there, and tells the aim attachment (its release
 // method, with RELEASE_KEEP_ALL) before the masked collider's own activation.
 void ReleaseDartShooter(DartShooter* self)

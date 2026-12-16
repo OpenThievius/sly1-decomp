@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kinds of attack the player's moves, guards and shots make. Written for this project from
-// what the game's code does.
+// The kinds of attack the player's moves, guards and shots make.
 #ifndef ATTACK_KIND_H
 #define ATTACK_KIND_H
 

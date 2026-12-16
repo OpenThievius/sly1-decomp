@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The path follower's set-up, start and steps (class 0x19, a vehicle on four wheel slots that
-// follows a curve: its pace, its progress along the path and its steering). Its name is ours,
-// after the class, whose other functions follow in path_follower_helpers.cpp and world.cpp.
+// The path follower's set-up, start and steps (PathFollower, a vehicle on four wheel slots that
+// follows a curve: its pace, its progress along the path and its steering).cpp and world.cpp.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"

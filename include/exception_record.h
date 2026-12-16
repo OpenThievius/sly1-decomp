@@ -2,9 +2,8 @@
 // The first words of the C++ runtime's record of a thrown exception: the function that tests
 // whether a handler takes it, then its kind and subkind. src/sdk/exception.cpp makes the record
 // (PushThrownException; its ThrownException starts with these words); src/sdk/throw.c calls the
-// matcher of the exception in flight (ActiveExceptionMatches, FindHandlerInSpanTable) and reads
-// the kind and subkind (GetExceptionRecordKind, GetExceptionRecordSubkind). C and C++. Written
-// for this project from the game's code.
+// matcher of the exception in flight (ActiveExceptionMatches, FindHandlerInSpanTable) and reads the
+// kind and subkind (GetExceptionRecordKind, GetExceptionRecordSubkind). C and C++.
 #ifndef EXCEPTION_RECORD_H
 #define EXCEPTION_RECORD_H
 

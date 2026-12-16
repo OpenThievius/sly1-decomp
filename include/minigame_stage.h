@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The stages of two minigames: keys of the state walkers their levels give them (StateWalker),
-// which their code steps and tests. Written for this project from what the game's code does.
+// which their code steps and tests.
 #ifndef MINIGAME_STAGE_H
 #define MINIGAME_STAGE_H
 

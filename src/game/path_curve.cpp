@@ -30,7 +30,7 @@ struct NearestTimeQuery {
     s32 pad;
 };
 
-// The findNearestNearTime method (slot 11) as ProjectOntoSplinePathNearLength calls it: the point,
+// The findNearestNearTime method as ProjectOntoSplinePathNearLength calls it: the point,
 // then the time timeAtLength returns, then the anchor and the four outputs.
 typedef void (*FindNearestNearTimeFn)(PathCurve* self, Vec4* pos, f32 t, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 

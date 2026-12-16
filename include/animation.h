@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x83 (descriptor g_animationClass, 0xB0 bytes), an animation, and class 0x84 (0xD0) under it.
-// Written for this project from what the game's code does (docs/DISC.md
-// "Animations").
+// CLASS_ANIMATION (descriptor g_animationClass, 0xB0 bytes), an animation, and
+// CLASS_BLEND_ANIMATION (0xD0) under it.
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its offset. Fields are named for what the code does with

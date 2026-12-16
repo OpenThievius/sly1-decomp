@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x40 (descriptor g_beeClass, 0x6A0 bytes), a bee: the levels of both versions place it
-// only in A Stealthy Approach, whose bees break for coins, and in The Eye of the Storm, one of them
-// under Raleigh's boss object (class 0x0B), whose bees he swallows (the levels' object lists, on
-// US and in each of PAL's five languages). It is a collider that flies Hermite arcs about its home
-// (to random points about 200 out and 100 up), banking into its turns, and shows one of its
-// objects at a time. In mode 0 it flies without stopping, with a looping sound, showing its up to
-// sixteen flying objects in turn every frame. In mode 1, which no level uses, it steps its flying
-// objects back and forth, every 15 to 60 s seeks the nearest perch curve (class 0x72) and lands on
-// it, then sits 30 to 120 s stepping through its eight perched objects, and takes off (upward at
-// 400) when nothing is under it or the player's position half a second ahead comes within
-// triggerDistance; flying, it asks an effect spawner to emit behind it every 5 to 15 s. Any object
-// event strikes it: it drops coins, plays the sound the rat makes when caught, sends its member
-// group a spawn message, falls and fades out, and leaves after 2 s. Written for this project from
-// what the game's code does (src/game/bee.cpp).
+// Bee (descriptor g_beeClass, 0x6A0 bytes), a bee: the levels of both versions place it only in A
+// Stealthy Approach, whose bees break for coins, and in The Eye of the Storm, one of them under
+// Raleigh's boss object (RaleighBoss), whose bees he swallows (the levels' object lists, on US and
+// in each of PAL's five languages). It is a collider that flies Hermite arcs about its home (to
+// random points about 200 out and 100 up), banking into its turns, and shows one of its objects at
+// a time. In mode 0 it flies without stopping, with a looping sound, showing its up to sixteen
+// flying objects in turn every frame. In mode 1, which no level uses, it steps its flying objects
+// back and forth, every 15 to 60 s seeks the nearest perch curve and lands on it, then sits 30 to
+// 120 s stepping through its eight perched objects, and takes off (upward at 400) when nothing is
+// under it or the player's position half a second ahead comes within triggerDistance; flying, it
+// asks an effect spawner to emit behind it every 5 to 15 s. Any object event strikes it: it drops
+// coins, plays the sound the rat makes when caught, sends its member group a spawn message, falls
+// and fades out, and leaves after 2 s.
 //
-// Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
+// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
 // field at its offset.
 #ifndef BEE_H
 #define BEE_H

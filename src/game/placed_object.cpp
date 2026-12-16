@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The alarm boxes and alarms (classes 0x22 and 0x2F), the placed object's set-up,
-// update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and color records, the
-// code checksum, the animation players and their events, the teleport volume, the sector stream
-// reader and three object helpers.
+// The alarm boxes and alarms (AlarmBox and Alarm), the placed object's set-up, update and loading
+// (InitPlacedObject to LoadPlacedObject), its range, sound and color records, the code checksum,
+// the animation players and their events, the teleport volume, the sector stream reader and three
+// object helpers.
 #include "common.h"
 #include "mark_stacks.h"
 #include "clamp_helper.h"
@@ -233,7 +233,7 @@ struct TrackAttachmentBits {
     TrackFollowerLink playerLink; s32 index;
 };
 
-// The activation handler of an alarm box (class 0x22), when it breaks: unless it is held,
+// The activation handler of an alarm box, when it breaks: unless it is held,
 // counts one more broken box for its alarm, then breaks open like any breakable
 // (HandleMaskedColliderActivation).
 void BreakAlarmBox(AlarmBox* object)
@@ -3866,7 +3866,7 @@ void GetDiveLandingEventFlags(PlacedObject* self, s32* out)
     *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING];
 }
 
-// Class 0x02's event handler: takes an event that has any flags.
+// PlacedObject's event handler: takes an event that has any flags.
 s32 HasObjectEventFlags(PlacedObject* self, ObjectEvent* event)
 {
     return event->eventFlags != 0;
@@ -4362,7 +4362,7 @@ void CopyAnimation(Animation* self, Animation* src)
     CopyObjectData(self, src);
 }
 
-// The start method of an animation (class 0x83): starts the object, then works out the
+// The start method of an animation: starts the object, then works out the
 // speed factor of its players for the level's assist level a (LevelRecord::assistLevel, raised as
 // the player fails): assistSpeed = c0 + a (c1 + a c2), clamped to assistSpeedMin..assistSpeedMax.
 // An animation marked autoStart then queues StartLinkedObjectAnimation, which plays it.
@@ -4882,15 +4882,15 @@ void MoveObjectAnimationTrackToEnd(Animation* self, BaseObject* owner)
     }
 }
 
-// Class 0x84's (the blend animation's) empty load method: a blend animation is made by
+// CLASS_BLEND_ANIMATION's (the blend animation's) empty load method: a blend animation is made by
 // BuildCombinedBlendAnimation, never read from a stream.
 void SkipBlendAnimationLoad(BlendAnimation* self, BufferedStream* stream) {}
 
-// Class 0x84's empty start method: unlike an animation's (StartAnimation) it works out no assist
-// speed and starts no player.
+// CLASS_BLEND_ANIMATION's empty start method: unlike an animation's (StartAnimation) it works out
+// no assist speed and starts no player.
 void SkipBlendAnimationStart() {}
 
-// Class 0x84's empty copy method.
+// CLASS_BLEND_ANIMATION's empty copy method.
 void SkipBlendAnimationCopy(BlendAnimation* self, BlendAnimation* src) {}
 
 // Takes a cleared animation player from the world's pool and sets its methods, the link offset of
@@ -6083,7 +6083,7 @@ void AddAnimationPlayerRecordCallback(AnimationPlayer* self, PlacedObject** slot
     AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (void*)(*slot)->activeRootLink.prev, slot);
 }
 
-// Initializer of the teleport volume (class 0x34): the collider's, with both anchors in mode 3
+// Initializer of the teleport volume: the collider's, with both anchors in mode 3
 // and no id.
 void InitTeleportVolume(TeleportVolume* self)
 {

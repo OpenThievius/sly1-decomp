@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x20 (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21 (0x22, 0x23,
-// 0x24) and 0x25 (the contact breakable, and 0x26, the land mine, under it). A collision object with a queue of
-// commands (+0x550), a mask of the objects it reacts to (+0x63C, with the lists it names) and a flag
-// it sets while it is busy (+0x678). Written for this project from what the game's code does; one
-// struct per class, named by class id until the naming step, each derived from its parent's.
+// MaskedCollider (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21
+// (0x22, 0x23, 0x24) and 0x25 (the contact breakable, and 0x26, the land mine, under it). A
+// collision object with a queue of commands (+0x550), a mask of the objects it reacts to (+0x63C,
+// with the lists it names) and a flag it sets while it is busy (+0x678). One struct per class, each
+// derived from its parent's.
 #ifndef MASKED_COLLIDER_H
 #define MASKED_COLLIDER_H
 
@@ -50,7 +50,7 @@ enum MaskedAcceptBit {
 
 typedef void (*MaskedColliderFn)(MaskedCollider* self);
 
-// Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
+// MaskedCollider's descriptor: Collider's slots, then two more.
 struct MaskedColliderDescriptor {
     ClassHead head;
     u32 flags;
@@ -58,8 +58,8 @@ struct MaskedColliderDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    MaskedColliderFn handleActivation; // slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
-    void* reservedSlot;             // slot 73, 0 in this class and every class under it, never called through this type
+    MaskedColliderFn handleActivation; // the activation slot: release the queued objects (HandleMaskedColliderActivation; BreakAlarmBox, ReleaseDartShooter)
+    void* reservedSlot;             // 0 in this class and every class under it, never called through this type
 };
 
 // MaskedCollider::radiusKind: which radius the activation handler sends its receiver (the larger
@@ -97,7 +97,7 @@ struct MaskedCollider : Collider {
     s32 hitLimit;           // 1 at set-up
     s32 hitCount;           // the hits that reached the script (the apply-pending-impulse method counts it up against hitLimit)
     s32 allowsDebrisContacts; // set, the debris it held ignore every other debris piece (TestDebrisIgnoresContact)
-    s32 coinDropCount;      // the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
+    s32 coinDropCount;      // the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in PlayerFlaggedCollider
     Vec4 scatterPoint;      // where the activation handler scatters, in its own frame
     s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
     SoundRecord* soundParams; // the sound it plays when it breaks (the copy method copies it; GetMaskedColliderSoundParams makes it)
@@ -107,7 +107,7 @@ struct MaskedCollider : Collider {
 };
 
 typedef char check_MaskedCollider[sizeof(MaskedCollider) == 0x6C0 ? 1 : -1];
-typedef char check_Desc20[sizeof(MaskedColliderDescriptor) == 0x138 ? 1 : -1];
+typedef char check_MaskedColliderDescriptor[sizeof(MaskedColliderDescriptor) == 0x138 ? 1 : -1];
 
 struct PlayerFlaggedCollider : MaskedCollider {
 };
@@ -121,10 +121,10 @@ struct AlarmBox : PlayerFlaggedCollider {
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
-// Class 0x23: a dart shooter, placed in A Cunning Disguise (9) and A Daring Rescue (3). It fills the world's shared queue with
-// copies of its template dart (class 0x46), aims a turning part (aimPart) at Sly or at a rat that
-// scripts report in range (RecordCollectedItem), and fires darts (dart.cpp). Breaking it
-// (its activation slot, as the alarm box's) lets go of the held dart.
+// DartShooter: a dart shooter, placed in A Cunning Disguise (9) and A Daring Rescue (3). It fills
+// the world's shared queue with copies of its template dart, aims a turning part (aimPart) at Sly
+// or at a rat that scripts report in range (RecordCollectedItem), and fires darts (dart.cpp).
+// Breaking it (its activation slot, as the alarm box's) lets go of the held dart.
 struct DartShooter : PlayerFlaggedCollider {
     s32 templateId;         // -1 at set-up; the kind of object the start method looks up
     s32 objectCount;        // how many darts StartDartShooter makes, the template included
@@ -157,7 +157,7 @@ typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];
 struct PathCurveObject; // path_curve_object.h
 struct HermiteScalarCurve;
 
-// Class 0x24, a robo-falcon: the levels place the class only in A Hazardous Path, where an object
+// RoboFalcon, a robo-falcon: the levels place the class only in A Hazardous Path, where an object
 // pool of ten (object 1489 in its group) is the template the level's script sends out in waves at
 // the van, and A Temporary Truce (object 1381 and a copy), the two levels whose robo-falcons
 // swarm and dive-bomb and are only ever shot, from the van's turret and Carmelita's gun. It is
@@ -167,7 +167,7 @@ struct HermiteScalarCurve;
 // g_roboFalconHitRange of the player, it hits him and leaves. Its hit burns in the level
 // LEVEL_KEY(5, 5), A Temporary Truce, and knocks back elsewhere. Against a turret (Carmelita's gun
 // in that level, the van's) it strikes the object the turret stands for. The game's fire slugs are
-// not this class but cone guards (class 0x0A) with a chain-link body (switched_collider.h).
+// not this class but cone guards (ConeGuard) with a chain-link body (switched_collider.h).
 struct RoboFalcon : PlayerFlaggedCollider {
     PathCurveObject* path;  // the path object it follows (MoveRoboFalcon)
     StateGraph* stateGraph; // loaded (g_roboFalconLinks)
@@ -182,9 +182,9 @@ struct RoboFalcon : PlayerFlaggedCollider {
 
 typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 
-// Class 0x25 (descriptor g_contactBreakableClass, 0x6D0 bytes), the contact breakable: a breakable
-// that breaks open on the update after an object it accepts touches it. Its mask is 1 at set-up (Sly
-// only); its contact slot (LatchContactObject) and a path follower's wheels touching it
+// ContactBreakable (descriptor g_contactBreakableClass, 0x6D0 bytes), the contact breakable: a
+// breakable that breaks open on the update after an object it accepts touches it. Its mask is 1 at
+// set-up (Sly only); its contact slot (LatchContactObject) and a path follower's wheels touching it
 // (world.cpp) latch the toucher, apply its anchor presets, scale its mass and mark it busy, and
 // UpdateMaskedCollider then breaks it. The tally-kind path follower scores those of id 0x426 by who
 // broke them (HandlePathFollowerNotification): Burning Rubber's computers, the only level that
@@ -198,7 +198,7 @@ struct ContactBreakable : MaskedCollider {
 
 typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 
-// Class 0x26, a land mine: all 18 of them are in A Hazardous Path, the van level with mines. It
+// LandMine, a land mine: all 18 of them are in A Hazardous Path, the van level with mines. It
 // breaks open like the contact breakable, latches the switched collider that touched it, and on
 // its next update hits that collider with hitKind if it is still the active one (UpdateLandMine).
 struct LandMine : ContactBreakable {

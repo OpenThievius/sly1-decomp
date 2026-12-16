@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x65 (descriptor g_stepSequenceClass, 0x340 bytes), a placed object (under 0x02) that plays
-// a scripted scene as a list of steps (docs/DISC.md, "Events"): the Binocucom conversations, the
-// framed captions and the in-engine cutscenes (its mode). LoadStepSequence loads the common block,
-// then the step list (ReadSequenceSteps reads the count and the steps into 0x2DC and 0x2E0); the
-// mode and the other settings come from its properties at load. TriggerStepSequence triggers it;
-// a state machine (UpdateStepSequence, every frame) takes it from waiting to running, where
-// RunStepSequence starts each step (StartSequenceStep) once the previous one's waits are over
-// (TestStepWaitConditions), and on to closing and idle. Pre-rendered movies are not played here: a
-// STEP_MOVIE step only queues one, which the main loop plays (PlayQueuedMovies).
-// Written for this project from what the game's code does.
+// CLASS_STEP_SEQUENCE (descriptor g_stepSequenceClass, 0x340 bytes), a placed object (under
+// PlacedObject) that plays a scripted scene as a list of steps (docs/DISC.md, "Events"): the
+// Binocucom conversations, the framed captions and the in-engine cutscenes (its mode).
+// LoadStepSequence loads the common block, then the step list (ReadSequenceSteps reads the count
+// and the steps into 0x2DC and 0x2E0); the mode and the other settings come from its properties at
+// load. TriggerStepSequence triggers it; a state machine (UpdateStepSequence, every frame) takes it
+// from waiting to running, where RunStepSequence starts each step (StartSequenceStep) once the
+// previous one's waits are over (TestStepWaitConditions), and on to closing and idle. Pre-rendered
+// movies are not played here: a STEP_MOVIE step only queues one, which the main loop plays
+// (PlayQueuedMovies).
 //
 // Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h): the id at
 // 0x08 and the flags word at 0x2C8.

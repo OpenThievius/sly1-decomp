@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Role: a guard's patrol stop: PATROL_STOP_OFF, READY or ON; ON plays its animation on the guard and turns its keyed walker targets on; an animation-less ON stop times out (UpdatePatrolStopGroup).
-// Class 0x62 (descriptor g_patrolStopClass, 0x330 bytes), a placed object that watches for one object
-// id. Written for this project from what the game's code does.
+// Role: a guard's patrol stop: PATROL_STOP_OFF, READY or ON; ON plays its animation on the guard
+// and turns its keyed walker targets on; an animation-less ON stop times out
+// (UpdatePatrolStopGroup). CLASS_PATROL_STOP (descriptor g_patrolStopClass, 0x330 bytes), a placed
+// object that watches for one object id.
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset.
 #ifndef PATROL_STOP_H
 #define PATROL_STOP_H
@@ -41,9 +42,9 @@ typedef char check_PatrolStop[sizeof(PatrolStop) == 0x330 ? 1 : -1];
 
 struct GuardSquad;          // include/guard_squad.h
 
-// The 48-byte record of the class 0x62 objects that share an id (PatrolStop::group): CreatePatrolStopGroup
-// makes it, AddPatrolStopToGroup and RemovePatrolStopFromGroup keep its objects, QueuePatrolStopGroupUpdate
-// queues UpdatePatrolStopGroup on it.
+// The 48-byte record of the CLASS_PATROL_STOP objects that share an id (PatrolStop::group):
+// CreatePatrolStopGroup makes it, AddPatrolStopToGroup and RemovePatrolStopFromGroup keep its
+// objects, QueuePatrolStopGroupUpdate queues UpdatePatrolStopGroup on it.
 struct PatrolStopGroup {
     void** methods;         // g_patrolStopGroupMethods, a table of six zero words (CreatePatrolStopGroup); no code reads the field or the table
     s32 count;

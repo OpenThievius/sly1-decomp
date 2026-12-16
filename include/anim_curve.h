@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Animation curves: the curves of a class 0x83 (animation.h), four families of objects with a
-// table of functions each. Written for this project from what the game's code does
-// (docs/DISC.md "Animations").
+// Animation curves: the curves of a CLASS_ANIMATION (animation.h), four families of objects with a
+// table of functions each.
 //
 // Four factories make them, each by the curve's kind (stored at +4): CreatePositionCurve the
 // position curves (tables g_axisPositionCurveMethods, g_vectorKeyPositionCurveMethods,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The oscillator, the transform objects, arrival points, level exits, the camera shot, and the
-// contact hazard and hazard zone. Its name is ours, after its first and largest family, the
-// oscillator.
+// contact hazard and hazard zone.
 #include "transform_object.h"
 #include "asm_functions.h"
 #include "oscillator.h"
@@ -626,7 +625,7 @@ void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 
     AppendNoiseOctave(&entry->tiltNoise, weight, frequency, offset, damping);
 }
 
-// Initializer of the transform object (class 0x73): the identity rotation.
+// Initializer of the transform object: the identity rotation.
 void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
@@ -727,9 +726,9 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     return found;
 }
 
-// Reads an arrival point from the level data (class 0x74): rotation, position, its
-// property records, the animations it plays (each created from a class, an id and a script entry, then loaded)
-// and the ids of the objects it starts.
+// Reads an arrival point from the level data (CLASS_ARRIVAL_POINT): rotation, position, its
+// property records, the animations it plays (each created from a class, an id and a script entry,
+// then loaded) and the ids of the objects it starts.
 void LoadArrivalPoint(TransformSet* self, void* stream)
 {
     ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
@@ -917,7 +916,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     }
 }
 
-// Reads an exit (level exit, class 0x7D) from the level data: the level entry it
+// Reads an exit (level exit) from the level data: the level entry it
 // leads to and its alternative, rotation and position, its zone's mesh tables and its property
 // records, then creates and loads each of its animations, outside any parent until it plays.
 void LoadLevelExit(LevelExit* self, BufferedStream* stream)
@@ -1183,11 +1182,11 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     }
 }
 
-// Initializer of the camera shot (class 0x4E): no id yet.
+// Initializer of the camera shot: no id yet.
 void InitCameraShot(CameraShot* self) { InitPlacedObject(self); self->id = -1; }
 
 // Starts the camera shot: finds the object its id names and keeps it as what the camera looks
-// at: a placed object (lookObject), or a point (class 0x7E, lookPoint).
+// at: a placed object (lookObject), or a point (PointObject, lookPoint).
 void StartCameraShot(CameraShot* self)
 {
     StartPlacedObject(self);
@@ -1210,7 +1209,7 @@ void PushObjectCameraController(CameraShot* self) { if (!self->cameraPushed) { P
 // Gives the camera back: removes the controller PushObjectCameraController pushed, if it did.
 void RemoveObjectCameraController(CameraShot* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, CAMERA_MATCH_KEY | CAMERA_MATCH_CONTROLLER | CAMERA_MATCH_ARGUMENT, CAMERA_KEY_SHOT, &g_camera->valueController, NULL, self); self->cameraPushed = 0; } }
 
-// Initializer of the contact hazard (class 0x36): a hitting part (UpdatePlayer knocks Sly back on
+// Initializer of the contact hazard: a hitting part (UpdatePlayer knocks Sly back on
 // touching it) whose return-point record points back to it.
 void InitContactHazard(ContactHazard* self)
 {
@@ -1223,7 +1222,7 @@ void InitContactHazard(ContactHazard* self)
 // Starts the contact hazard: fills its return points (FillTrackedNodes).
 void StartContactHazard(ContactHazard* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
 
-// Per-frame update of the contact hazard: holds the rats (class 0x41) touching it or its children
+// Per-frame update of the contact hazard: holds the rats (Rat) touching it or its children
 // (the contact's point and normal), then sends each an object event, which catches it
 // (HandleRatObjectEvent).
 void CollectTouchingObjects(ContactHazard* self, f32 dt)
@@ -1275,7 +1274,7 @@ void* GetHazardReturnPoints(void* self) { return &((ContactHazard*)self)->rec; }
 // Forgets all the contact hazard's return points.
 void ClearTrackedNodes(ContactHazard* self) { self->rec.found = 0; }
 
-// Initializer of the hazard zone (class 0x37): the contact hazard's, left out of the
+// Initializer of the hazard zone: the contact hazard's, left out of the
 // world's unfiltered queries, with both anchors locked.
 void InitHazardZone(HazardZone* self)
 {

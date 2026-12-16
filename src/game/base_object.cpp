@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The methods of class 0x01, the root of every object class (include/base_object.h), with its
-// callbacks, properties and script events, then the light and its fitting helpers. Its name
-// is ours, after the class.
+// The methods of BaseObject, the root of every object class (include/base_object.h), with its
+// callbacks, properties and script events, then the light and its fitting helpers.
 #include "common.h"
 #include "property_descriptor.h"
 #include "class_id.h"
@@ -59,7 +58,7 @@ struct LinePoints { f32 fullAt; f32 zeroAt; };
 #define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area (a directional light reaches all)
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
-// Class 0x01's init method (set-up): applies the class's property defaults (applyClassDefaults),
+// BaseObject's init method (set-up): applies the class's property defaults (applyClassDefaults),
 // then puts the object in its parent's list (addToParent), which attaches it when the parent is in
 // the live tree.
 void InitObject(BaseObject* self)
@@ -170,7 +169,7 @@ void UnregisterObject(BaseObject* self)
 // Takes an object into its caller's keeping: when it is attached, runs its postLoad (if any) and
 // start now, since the world's passes over the live tree will no longer reach it, then takes it out
 // of its parent's list (removeFromParent, which detaches it). The objects a keeper holds are taken
-// so, among them class 0x3B's debris, the bee's, rat's and signal repeater's objects, an
+// so, among them CLASS_EXPLOSIVE's debris, the bee's, rat's and signal repeater's objects, an
 // collectible's, a masked collider's, an agent's clips, the world's keyed slots (ReadSlotObjects)
 // and the objects ResolveObjectLinks finds; a keeper puts one back into the tree (addToParent, or
 // reparent for a new parent) when it uses it.

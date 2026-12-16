@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The intrusive object lists (ObjectList, base_object.h): items linked through a pair of pointers
 // at the list's offset into each, appended, prepended, inserted, removed, tested, spliced and
-// counted. Its name is ours, after the type.
+// counted.
 #include "common.h"
 #include "base_object.h"
 #include "list_iter.h"

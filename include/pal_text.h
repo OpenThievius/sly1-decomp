@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The ids of PAL's text table that PAL's code names. PAL keeps none of the game's text in its
 // executable: every world it loads holds a table of 190 16-bit strings in its language
-// (LoadTextTable, world.cpp), the same in every world of a language, and the code names a string
-// by its index (GetTextTableEntry). A table where US holds a string pointer holds the id instead,
+// (LoadTextTable, world.cpp), the same in every world of a language, and the code names a string by
+// its index (GetTextTableEntry). A table where US holds a string pointer holds the id instead,
 // written as a pointer ((const char*)PAL_TEXT_...). Each name follows the English table's string,
 // read from the worlds on PAL's own disc (docs/DISC.md, "PAL"); the strings quoted are that
-// table's. Only PAL's own definitions use it. Written for this project.
+// table's. Only PAL's own definitions use it.
 #ifndef PAL_TEXT_H
 #define PAL_TEXT_H
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The contactless collider's set-up (class 0x49) and the model part collider's draw (class 0x04,
-// QueueModelPartDraws), each its class's one own method; the draw streams the object's model parts
-// through the scratchpad and queues a draw for each part the camera sees. Its name is ours, after
-// the class whose method is most of its code.
+// The contactless collider's set-up (ContactlessCollider) and the model part collider's draw
+// (CLASS_MODEL_PART_COLLIDER, QueueModelPartDraws), each its class's one own method; the draw
+// streams the object's model parts through the scratchpad and queues a draw for each part the
+// camera sees.
 #include "common.h"
 #include "game_clock.h"
 #include "contactless_collider.h"

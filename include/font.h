@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The font (Font), a C++ class with virtual functions, and its abstract base (FontBase). Written
-// for this project from what the game's code does.
+// The font (Font), a C++ class with virtual functions, and its abstract base (FontBase).
 //
 // FontBase holds what every font has, its metrics and a small stack of scales, and declares the
 // methods text is measured and drawn with; of those it defines only the clip rectangle's (Begin

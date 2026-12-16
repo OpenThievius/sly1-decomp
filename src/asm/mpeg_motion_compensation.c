@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The motion compensation for the MPEG library (src/sdk/mpeg_motion_compensation.cpp): eighteen
 // routines built on the EE's 128-bit multimedia instructions, here in C over 128-bit values.
-// Written for this project from what the game's code does.
 //
 // Sixteen of them predict one block of a macroblock from the reference picture. PredictMacroblock
 // (src/sdk/mpeg_macroblock.cpp) picks one from g_lumaBlockFunctions or g_chromaBlockFunctions by

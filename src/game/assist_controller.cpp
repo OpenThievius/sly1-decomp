@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The assist controller g_assistController (assist_controller.h): the level's assist level,
-// raised after failures and lowered with progress, and the extra-life countdowns, lucky charms and
-// coin drops that follow from it. Its globals are the extra-life intervals, the four tunings and
-// the controller. Its name is ours, after the controller.
+// The assist controller g_assistController (assist_controller.h): the level's assist level, raised
+// after failures and lowered with progress, and the extra-life countdowns, lucky charms and coin
+// drops that follow from it. Its globals are the extra-life intervals, the four tunings and the
+// controller.
 #include "common.h"
 #include "world_load_request.h"
 #include "screen_fade.h"

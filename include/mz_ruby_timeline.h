@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x90 (descriptor g_mzRubyTimelineClass, 0x48 bytes), a direct child of 0x01: a timeline of Mz. Ruby's
-// fight, the notes she plays and the windows Sly answers in, by bar and beat of her beat clock
-// (MzRubyTimelineEntryKind, boss_stage.h). Written for this project from what the game's code does. Fields follow the parent's 0x34 bytes; pads keep each at its
-// offset.
+// MzRubyTimeline (descriptor g_mzRubyTimelineClass, 0x48 bytes), a direct child of BaseObject: a
+// timeline of Mz. Ruby's fight, the notes she plays and the windows Sly answers in, by bar and beat
+// of her beat clock (MzRubyTimelineEntryKind, boss_stage.h). Fields follow the parent's 0x34 bytes;
+// pads keep each at its offset.
 #ifndef MZ_RUBY_TIMELINE_H
 #define MZ_RUBY_TIMELINE_H
 
@@ -19,7 +19,7 @@ struct TimelineEntry {
 struct MzRubyBoss;
 
 // 0x90: InitMzRubyTimeline allocates its 0xC00-byte table of entries, StartMzRubyTimeline finds
-// Mz. Ruby (class 0x13) in the level.
+// Mz. Ruby (MzRubyBoss) in the level.
 struct MzRubyTimeline : BaseObject {
     s32 entryCount;
     TimelineEntry* entries; // entryCount entries (0xC00 bytes)

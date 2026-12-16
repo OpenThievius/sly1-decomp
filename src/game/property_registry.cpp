@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// A file of data only: the property registry. For each class, by class id, the list of its properties
-// (id, then the descriptor of g_objectPropertyDescriptors that FillObjectPropertyTable fills at
-// startup); then the lists of values base_object.cpp reads by the offsets of g_scriptEventArgKindOffsets.
-// Named after what it holds.
+// A file of data only: the property registry. For each class, by class id, the list of its
+// properties (id, then the descriptor of g_objectPropertyDescriptors that FillObjectPropertyTable
+// fills at startup); then the lists of values base_object.cpp reads by the offsets of
+// g_scriptEventArgKindOffsets.
 #include "common.h"
 #include "property_descriptor.h"
 #include "functions/object_host_functions.h"

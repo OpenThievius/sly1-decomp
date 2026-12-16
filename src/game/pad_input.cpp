@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pads (set-up, connection, polling, repeat steps and
-// analog values, include/pad_record.h) and the button codes (include/button_code.h). Its name
-// is ours, after the pad input it reads.
+// The pads (set-up, connection, polling, repeat steps and analog values, include/pad_record.h) and
+// the button codes (include/button_code.h).
 #include "common.h"
 #include "pad_pattern.h"
 #include "button_code.h"

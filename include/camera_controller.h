@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/camera.h)
-// at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in action. Written for
-// this project from what the game's code does (src/game/pickup.cpp,
-// camera.cpp, camera_zone.cpp).
+// The camera controllers (CameraController), five sub-objects embedded in Camera
+// (include/camera.h) at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in
+// action.
 //
-// InitCamera (class 0x6D's init method) stores each table and calls the base set-up SetCameraControllerOwner
-// (it keeps the owner) or a derived one. The camera keeps its controllers in a stack ordered by a key
-// (PushCameraController pushes, RemoveCameraControllers removes; count at +0x3D0, entries from +0x3D4): the
-// first entry is in action, and UpdateCamera gives it the frame (its update method).
+// InitCamera (Camera's init method) stores each table and calls the base set-up
+// SetCameraControllerOwner (it keeps the owner) or a derived one. The camera keeps its controllers
+// in a stack ordered by a key (PushCameraController pushes, RemoveCameraControllers removes; count
+// at +0x3D0, entries from +0x3D4): the first entry is in action, and UpdateCamera gives it the
+// frame (its update method).
 //
 // The tables are g_cameraControllerMethods, g_targetCameraControllerMethods, g_frameCameraControllerMethods, g_valueCameraControllerMethods and g_followCameraControllerMethods, defined in
 // src/game/class_descriptors.cpp as arrays of function pointers; CameraControllerVt gives their slots types, and
@@ -19,7 +19,7 @@
 #include "placed_object.h"   // Vec4
 
 struct Collider;   // collider.h
-struct Camera;     // the camera, class 0x6D (include/camera.h), the owner of its controllers
+struct Camera;     // the camera (include/camera.h), the owner of its controllers
 struct CameraController;
 struct CameraPlacement;    // the target's placement record (include/camera.h)
 struct PadRecord;
@@ -28,7 +28,7 @@ struct PlayingSound;       // playing_sound.h
 typedef void (*CameraControllerFn)(CameraController* self, void* arg);
 typedef void (*CameraControllerUpdateFn)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 
-// The slots of a controller's table (6 slots, slot 5 empty in all five).
+// The slots of a controller's table (six, the last empty in all five).
 struct CameraControllerVt {
     CameraControllerFn activate;    // it has become the top
     CameraControllerFn deactivate;  // it has stopped being the top
@@ -38,8 +38,9 @@ struct CameraControllerVt {
     void* reserved;                 // 0 in all five tables; no code calls it
 };
 
-// The base: the table, the camera, and a word that ActivateValueCameraController sets (g_valueCameraControllerMethods) and a
-// controller of g_followCameraControllerMethods uses as a pointer (its target, a class 0x63 object).
+// The base: the table, the camera, and a word that ActivateValueCameraController sets
+// (g_valueCameraControllerMethods) and a controller of g_followCameraControllerMethods uses as a
+// pointer (its target, a CLASS_CAMERA_ZONE object).
 struct CameraController {
     const CameraControllerVt* vt;
     Camera* owner;                      // SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
@@ -109,9 +110,9 @@ struct FrameCameraController : CameraController {
 };
 typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
 
-// g_followCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
-// ActivateFollowCameraController sets it up and UpdateFollowCameraController (camera_zone.cpp)
-// moves the camera with it.
+// g_followCameraControllerMethods's, 0x70 bytes (up to the end of Camera): +0x08 is a pointer
+// (CameraController::ptr). ActivateFollowCameraController sets it up and
+// UpdateFollowCameraController (camera_zone.cpp) moves the camera with it.
 struct FollowCameraController : CameraController {
     f32 angle;              // the camera's angle around the point it looks at
     f32 distance;           // its distance from that point, across

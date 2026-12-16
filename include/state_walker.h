@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // A state walker: what moves one object through a state graph (state_graph.h). CreateStateWalker
 // takes it from the world's pool (World::walkerHandlePool; InitWorldPools makes 0x100 entries of
-// 0x40 bytes), lists it in the world's and the graph's lists and starts it on its first edge.
-// Given a target state (SetStateWalkerTarget, by key), StartNextStateWalkerEdge walks it there over
-// the graph's edges by the fewest steps, picking at random by weight among equal ones; each edge's
+// 0x40 bytes), lists it in the world's and the graph's lists and starts it on its first edge. Given
+// a target state (SetStateWalkerTarget, by key), StartNextStateWalkerEdge walks it there over the
+// graph's edges by the fewest steps, picking at random by weight among equal ones; each edge's
 // animation plays on the object, and every arrival is told to the script
 // (SCRIPT_EVENT_STATE_CHANGED) and to its listeners. On arriving at its target it goes on to the
 // state's nextTarget, if any. The bosses' phases, the minigames' stages, vaults, alarms, turrets,
 // hover blasters and other objects run their own sequences this way; the guards' AgentState machine
-// does not. Written for this project from what the game's code does.
+// does not.
 #ifndef STATE_WALKER_H
 #define STATE_WALKER_H
 

@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: CC0-1.0
-// Written for this project from what the game's code does (ring_buffer.cpp works on it,
-// movie_player.cpp keeps three).
 #ifndef RING_BUFFER_H
 #define RING_BUFFER_H
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The screen fade (its reset, update, draw, start, skip and modes, with the fade's state
-// g_screenFade) and StartLevelFade, which starts one. Its name is ours, after the fade.
+// g_screenFade) and StartLevelFade, which starts one.
 #include "common.h"
 #include "screen_element.h"
 #include "element_stack.h"

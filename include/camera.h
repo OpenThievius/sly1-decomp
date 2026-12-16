@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6D (descriptor g_cameraClass, 0x590 bytes), a direct child of 0x01. Written for this
-// project from what the game's code does.
+// Camera (descriptor g_cameraClass, 0x590 bytes), a direct child of BaseObject.
 #ifndef CAMERA_H
 #define CAMERA_H
 

@@ -3,7 +3,7 @@
 // ...): its kind, its sender and a callback the receiver may call. InitHitRequest
 // (explosive_hat.cpp) fills it; its senders build it on their stacks, the player keeps the last one
 // (Player::lastHit), and an object asked through its prepare-hit method to take a hit over fills in
-// its own callback (PrepareTrackedNodeHit). Written for this project from what the game's code does.
+// its own callback (PrepareTrackedNodeHit).
 #ifndef HIT_REQUEST_H
 #define HIT_REQUEST_H
 

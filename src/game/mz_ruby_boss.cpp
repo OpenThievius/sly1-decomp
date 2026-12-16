@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Mz. Ruby's fight: the dodge collider that judges Sly's beat presses (class 0x1C), the boss
-// (class 0x13) and her timelines (class 0x90). Its name is ours, after Mz. Ruby.
+// Mz. Ruby's fight: the dodge collider that judges Sly's beat presses (MzRubyDodgeCollider), the
+// boss (MzRubyBoss) and her timelines (MzRubyTimeline).
 #include "common.h"
 #include "sound_effect_id.h"
 #include "animation_marker.h"
@@ -754,8 +754,8 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
             // when JudgeMzRubyDodgeInput counts a miss.
             f32 halfBeat = self->beatLength * 0.5f;
             f32 flightTime = self->responseDelaySeconds + self->castTime - g_gameClock.time + self->dodgeCollider->timingWindowBeats * halfBeat;
-            // A straight shot (class 0x3D) [inference: the same two speeds Carmelita gives one it launches
-            // straight at a point over a flight time (class 0x3D)].
+            // A straight shot [inference: the same two speeds Carmelita gives one it launches
+            // straight at a point over a flight time (CLASS_STRAIGHT_SHOT)].
             SteeredShot* note = (SteeredShot*)pool->chosenObject;
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
@@ -899,7 +899,7 @@ void ShowMzRubyBossGauge(MzRubyBoss* self)
     s32 stage;
     GetStateWalkerCurrentKey(self->walker, &stage);
     s32 shown = 0;
-    // In a slam stage.
+            // In a slam stage.
     if (stage == MZ_RUBY_STAGE_SLAM_2 || (stage < MZ_RUBY_STAGE_AFTER_HIT_2 ? stage == MZ_RUBY_STAGE_SLAM_1 : (stage == MZ_RUBY_STAGE_SLAM_3 || stage == MZ_RUBY_STAGE_SLAM_4))) {
         shown = AreMenusAndFadeClear();
     }
@@ -1068,7 +1068,7 @@ void InitMzRubyTimeline(MzRubyTimeline* self)
     self->entries = (TimelineEntry*)AllocateFrontMemory(MZ_RUBY_TIMELINE_CAPACITY * sizeof(TimelineEntry));
 }
 
-// The timeline's start method: starts the object and finds Mz. Ruby (class 0x13) in the level.
+// The timeline's start method: starts the object and finds Mz. Ruby (MzRubyBoss) in the level.
 void StartMzRubyTimeline(MzRubyTimeline* self)
 {
     StartObject(self);

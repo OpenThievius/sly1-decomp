@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The active-set solver: SolveActiveSetSystem and the functions it uses (InitActiveSetSolver
 // onward), the bounded linear solve the contact code runs for its impulses, and
-// DrawPlacedObjectParts, the one reader of the matrix g_unitSquareToClipMatrix defined here,
-// which it hands MultiplyMatrices. The name is ours, after its role.
+// DrawPlacedObjectParts, the one reader of the matrix g_unitSquareToClipMatrix defined here, which
+// it hands MultiplyMatrices.
 #include "common.h"
 #include "shapes.h"
 #include "list_iter.h"
@@ -50,7 +50,7 @@ enum ActiveSetStepStop {
 #define ACTIVE_SET_EPSILON 0.0001f          // changes and values smaller than this count as 0
 #define ACTIVE_SET_ENTER_RESIDUAL (-0.01f)  // a pending item's residual must be below this to enter
 #define FRICTION_MIN_SLIDE_SQ 0.01f         // squared sliding speed a contact needs to get friction
-#define FRICTION_HANDLER_SLOT 0x108         // ColliderDescriptor::clampContactLimit (slot 62), whose handler can clamp a friction item
+#define FRICTION_HANDLER_SLOT offsetof(ColliderDescriptor, clampContactLimit) // whose handler can clamp a friction item
 
 // The solver's item number index.
 static inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)

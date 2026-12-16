@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vault (class 0x17): its three combination dials, worked from the pad, the reaction lines
-// its trigger plays by the share of clue bottles found, and its opening, which gives the reward (a
+// The vault: its three combination dials, worked from the pad, the reaction lines its
+// trigger plays by the share of clue bottles found, and its opening, which gives the reward (a
 // Thievius Raccoonus page, an episode's blueprints or the Police File), with the reward table and
-// the link table below. Its name is ours, after the class.
+// the link table below.
 #include "common.h"
 #include "switched_collider.h"
 #include "globals.h"

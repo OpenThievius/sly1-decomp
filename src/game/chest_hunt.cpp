@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x15 (the submarine), the chest hunt manager (class 0x5F) and the crabs (class 0x42), classes
+// Submarine (the submarine), the chest hunt manager and the crabs (Crab), classes
 // 0x43, 0x44 and 0x45 (the treasure chest, the spawn point, the key holder) and the
 // pad pattern player.
 //
 // The chest hunt is Treasure in the Depths, the submarine job of Tide of Terror [inference: its
 // rules match the job's]: the manager drops treasure chests (40 in all, chestTotal) into a ring
-// around its center; Sly steers the submarine with the left stick and aims (and fires
-// [inference]) with the right; each chest breaks after hitLimit hits (8 by default; the level may
-// load another) and counts as opened; crabs come out of tubes (spawn points), chase the
-// nearest free chest, grab it and carry it back to the nearest free tube. A crab hit on the way
-// drops its chest (hit while docking, the chest breaks). Every chest opened wins (the treasure key's holder, class 0x45, is
-// started); one chest delivered to a tube fails the job (the try-again page). The pause menu
-// leaves level (1, 6), an episode 1 level, through this manager (LEVEL_KEY_CHEST_HUNT).
-// The families here could themselves be several files. Its name is ours, after the chest hunt:
-// every family but the pad pattern player (the submarine, the manager, the treasure chests, the
-// crabs and their tubes, the treasure key's holder) plays a part in it, and together they hold
-// nearly all of its code.
+// around its center; Sly steers the submarine with the left stick and aims (and fires [inference])
+// with the right; each chest breaks after hitLimit hits (8 by default; the level may load another)
+// and counts as opened; crabs come out of tubes (spawn points), chase the nearest free chest, grab
+// it and carry it back to the nearest free tube. A crab hit on the way drops its chest (hit while
+// docking, the chest breaks). Every chest opened wins (the treasure key's holder,
+// ChestHuntKeyHolder, is started); one chest delivered to a tube fails the job (the try-again
+// page). The pause menu leaves level (1, 6), an episode 1 level, through this manager
+// (LEVEL_KEY_CHEST_HUNT). Every family here but the pad pattern player (the submarine, the manager,
+// the treasure chests, the crabs and their tubes, the treasure key's holder) plays a part in the
+// chest hunt.
 #include "common.h"
 #include "class_id.h"
 #include "assist_controller.h"
@@ -139,7 +138,7 @@ enum ChestHuntState {
 
 // The crab's states (Crab::state): ChooseCrabState picks them,
 // SetCrabState enters them. A crab leaves its tube, finds a partner (a treasure
-// chest, class 0x43) and grabs it on touch, then carries it back onto a tube.
+// chest, TreasureChest) and grabs it on touch, then carries it back onto a tube.
 enum CrabState {
     CRAB_IN_TUBE = 0,          // on its tube, still
     CRAB_LEAVING = 1,         // heading for its tube's anchor
@@ -161,7 +160,7 @@ enum TreasureChestState {
     TREASURE_CHEST_BROKEN = 9,
 };
 
-// The key holder's states: it holds the level's treasure key (an object of class 0x59) and
+// The key holder's states: it holds the level's treasure key (an object of CLASS_TREASURE_KEY) and
 // flies it to the watched object of its controller.
 enum ChestHuntKeyHolderState {
     KEY_HOLDER_WAITING = 0,
@@ -2000,7 +1999,7 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     }
 }
 
-// The tube (spawn point, class 0x44) is where crabs start from and deliver their partners to;
+// The tube (spawn point) is where crabs start from and deliver their partners to;
 // its state walker follows its state.
 
 // The spawn point's init method: collider set-up, no state yet (-1).
@@ -2027,7 +2026,7 @@ void CopySpawnPoint(SpawnPoint* self, SpawnPoint* src)
 }
 
 // The spawn point's start method: starts the placed object, starts its state walker, finds
-// its anchor (its first child of class 0x7E: the point crabs leave by and come back to) and
+// its anchor (its first child of PointObject: the point crabs leave by and come back to) and
 // makes it idle.
 void StartSpawnPoint(SpawnPoint* self)
 {

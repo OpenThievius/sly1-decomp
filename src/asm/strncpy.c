@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library bounded string copy (CopyStringBounded, strncpy) of
- * src/sdk/strncpy.c. Written for this project. */
+ * src/sdk/strncpy.c. */
 #include "common.h"
 #include "unaligned_word.h"
 #include "functions/memory_set.h"

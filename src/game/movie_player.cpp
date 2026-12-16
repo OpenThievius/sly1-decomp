@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosive shots (classes 0x3C to 0x3E, include/explosive.h), at the top of the file, then the
-// movie player (g_moviePlayer, include/movie_player.h): it queues the game's MPEG-2 movies and plays
-// them from the disc, decoding the pictures on a thread of its own and streaming their audio to the
-// IOP. Its name is ours, after the movie player, which holds most of its code.
+// The explosive shots (CLASS_EXPLOSIVE_SHOT to CLASS_HOMING_SHOT, include/explosive.h), at the top
+// of the file, then the movie player (g_moviePlayer, include/movie_player.h): it queues the game's
+// MPEG-2 movies and plays them from the disc, decoding the pictures on a thread of its own and
+// streaming their audio to the IOP.
 #include "common.h"
 #include "class_id.h"
 #include "crc32.h"
@@ -277,9 +277,9 @@ void MoveExplosiveShot(ExplosiveShot* self, s32 flag, f32 dt)
     self->orientationAttachment = savedOrientation;
 }
 
-// Class 0x3C's launch method: records the target object and point the launch gives (anchorObject,
-// anchorOffset), starts its animation player if it has an animation, and, when it is ready and
-// moving, turns it to face its velocity.
+// CLASS_EXPLOSIVE_SHOT's launch method: records the target object and point the launch gives
+// (anchorObject, anchorOffset), starts its animation player if it has an animation, and, when it is
+// ready and moving, turns it to face its velocity.
 void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset)
 {
     self->anchorObject = anchor;
@@ -373,15 +373,16 @@ void AddShotIgnoredKind(ExplosiveShot* self, s32 kind)
     }
 }
 
-// Class 0x3D's init method: initializes the straight shot as an explosive shot without gravity.
+// CLASS_STRAIGHT_SHOT's init method: initializes the straight shot as an explosive shot without
+// gravity.
 void InitStraightShot(ExplosiveShot* self)
 {
     InitExplosiveShot(self);
     self->gravity = g_zeroVector;
 }
 
-// Class 0x3D's launch method: launches the straight shot as the base does, then sets the velocity
-// it keeps to glideSpeed along its velocity's direction (along X when it has none).
+// CLASS_STRAIGHT_SHOT's launch method: launches the straight shot as the base does, then sets the
+// velocity it keeps to glideSpeed along its velocity's direction (along X when it has none).
 void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
 {
     LaunchExplosiveShot(self, target, offset);
@@ -389,8 +390,9 @@ void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
     Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
-// Class 0x3D's step method: steps the collider, then adds a force that pulls its velocity to the
-// velocity it keeps within one step, its length clamped to turnRate (a maximum acceleration).
+// CLASS_STRAIGHT_SHOT's step method: steps the collider, then adds a force that pulls its velocity
+// to the velocity it keeps within one step, its length clamped to turnRate (a maximum
+// acceleration).
 void StepStraightShot(SteeredShot* self, f32 dt)
 {
     Vec4 accel;
@@ -402,9 +404,10 @@ void StepStraightShot(SteeredShot* self, f32 dt)
     AddColliderForce(self, &accel);
 }
 
-// Class 0x3E's launch method: launches the homing shot like LaunchExplosiveShot and sets the time
-// at which it should reach its target: glideSpeed seconds from now when that is positive, otherwise
-// computed from the distance to where the target will be and turnRate (at most four seconds).
+// CLASS_HOMING_SHOT's launch method: launches the homing shot like LaunchExplosiveShot and sets the
+// time at which it should reach its target: glideSpeed seconds from now when that is positive,
+// otherwise computed from the distance to where the target will be and turnRate (at most four
+// seconds).
 void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
 {
     Mat3 rot;

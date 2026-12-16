@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x86 (descriptor g_visibilityAreaTreeClass, 0x44 bytes), a direct child of 0x01: the
-// level's visibility areas. It holds a tree of planes (a BSP tree) whose leaves are masks of area
-// bits, and a table with a mask for each area bit. The camera keeps the mask of the leaf it is in
-// (UpdateCameraLocation, LookupVisibilityTreeLeaf, Camera::areaMask); placed objects, pickups,
-// security devices and lights get the masks of the leaves their bounding sphere reaches, each
-// widened through the table (QueryVisibilityAreaMask, PlacedObject::visibilityMask, Light::mask),
-// and an object that culls by area is drawn only while its mask holds every bit of the camera's,
-// (visibilityMask & areaMask) == areaMask (ApplyPlacedObjectTransform). Written for this project
-// from what the game's code does. Fields follow the parent's 0x34 bytes; pads keep each at its
-// offset.
+// VisibilityAreaTree (descriptor g_visibilityAreaTreeClass, 0x44 bytes), a direct child of
+// BaseObject: the level's visibility areas. It holds a tree of planes (a BSP tree) whose leaves are
+// masks of area bits, and a table with a mask for each area bit. The camera keeps the mask of the
+// leaf it is in (UpdateCameraLocation, LookupVisibilityTreeLeaf, Camera::areaMask); placed objects,
+// pickups, security devices and lights get the masks of the leaves their bounding sphere reaches,
+// each widened through the table (QueryVisibilityAreaMask, PlacedObject::visibilityMask,
+// Light::mask), and an object that culls by area is drawn only while its mask holds every bit of
+// the camera's, (visibilityMask & areaMask) == areaMask (ApplyPlacedObjectTransform). Fields follow
+// the parent's 0x34 bytes; pads keep each at its offset.
 #ifndef VISIBILITY_AREA_TREE_H
 #define VISIBILITY_AREA_TREE_H
 

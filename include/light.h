@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x51 (g_lightClass; descriptor 0x620 bytes, parent 0x02), a light of the scene. The world
-// keeps every light in World::lights; each frame UploadLightVolumes sorts them, groups them by kind
-// and sends the point lights' positions and the spot lights' planes to VU0, and
+// Light (g_lightClass; descriptor 0x620 bytes, parent PlacedObject), a light of the scene. The
+// world keeps every light in World::lights; each frame UploadLightVolumes sorts them, groups them
+// by kind and sends the point lights' positions and the spot lights' planes to VU0, and
 // CollectLightsForSphere picks the ones that reach a model part (DrawModelPart) or a vertex batch
 // (SelectVertexBatchLights), whose VU1 packets then take each picked light's own packet
 // (RefreshLightShape). A light has a kind (LightKind: directional, point, square or round spot
 // [inference]), a color in HSV, three falloff levels and angles and a range, all of them script
 // properties (FillObjectPropertyTable), and a flag (`value`) that makes it dynamic. The world
-// creates default lights when its level has none (CreateLights), and each portrait arc makes one
-// to light the speaker it shows (CreateArcLight). Written for this project from what the game's
-// code does.
+// creates default lights when its level has none (CreateLights), and each portrait arc makes one to
+// light the speaker it shows (CreateArcLight).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its offset. Its set-up also uses class 0x02's flags word at 0x2C8
+// field at its offset. Its set-up also uses PlacedObject's flags word at 0x2C8
 // (include/placed_object.h).
 #ifndef LIGHT_H
 #define LIGHT_H

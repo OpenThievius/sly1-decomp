@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosive hat (class 0x3F, ExplosiveHat), the Mine power-up: the player's drop of it, its
+// The explosive hat (ExplosiveHat), the Mine power-up: the player's drop of it, its
 // contact test, its run (a spin and a forward push until it touches something) and its stop; then
-// InitHitRequest. Its name is ours, after the class.
+// InitHitRequest.
 #include "common.h"
 #include "game_clock.h"
 #include "explosive.h"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The buffered stream reader: the stream's set-up, refills from sectors or a file, its LZ-style
 // unpacking and the typed readers (bytes, words, floats, vectors, matrices, meshes, face trees,
-// strings, blocks). The name is ours, after its role.
+// strings, blocks).
 #include "common.h"
 #include "buffered_stream.h"
 #include "key_id.h"

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x36 (descriptor g_contactHazardClass, 0x860 bytes), the contact hazard: a part that knocks
-// Sly back when he touches it and then puts him back at the best of its return points
-// (HazardReturnPoints, +0x550), and that catches the rats (class 0x41) touching it. Class 0x37
+// ContactHazard (descriptor g_contactHazardClass, 0x860 bytes), the contact hazard: a part that
+// knocks Sly back when he touches it and then puts him back at the best of its return points
+// (HazardReturnPoints, +0x550), and that catches the rats (Rat) touching it. HazardZone
 // (g_hazardZoneClass, the same size) under it is the hazard zone, which hits Sly whenever he
-// overlaps it, the bottomless pit among them. Written for this project from what the game's code
-// does (src/game/oscillator.cpp).
+// overlaps it, the bottomless pit among them.
 //
-// Their fields follow class 0x03's and end at the size the descriptor gives.
+// Their fields follow Collider's and end at the size the descriptor gives.
 #ifndef CONTACT_HAZARD_H
 #define CONTACT_HAZARD_H
 

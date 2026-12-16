@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The bee (class 0x40, include/bee.h, where the levels that place it are named): its
-// set-up, load, copy, start, step, update, draw, events, states and the ground and support tests.
-// Its constants (ranges, link tables and vectors) are read by its functions only. The name is ours,
-// after its role.
+// The bee (include/bee.h, where the levels that place it are named): its set-up, load,
+// copy, start, step, update, draw, events, states and the ground and support tests. Its constants
+// (ranges, link tables and vectors) are read by its functions only.
 #include "common.h"
 #include "path_curve_object.h"
 #include "assist_controller.h"
@@ -84,7 +83,7 @@ static inline void StartBeeLoopSound(Bee* self)
     StartSoundEffect(BEE_SOUND_LOOP, (PlayingSound**)&self->handle, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
-// Class 0x40's init method: initializes the collider part, sets no state, points the bee's
+// Bee's init method: initializes the collider part, sets no state, points the bee's
 // random ranges (target and tangent radii and heights, check delay, hold, advance, wrap and message
 // intervals) at their default tables, sets no swap kind, indexStep 1 and assisted coin drops, and
 // adds itself to the world's list of bees (World::bees, which nothing reads).

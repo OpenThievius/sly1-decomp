@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player, class 0x07 (struct Player in include/switched_collider.h), its methods, its state
-// changes and its activation queue. Its name is ours, after the class.
+// The player (struct Player in include/switched_collider.h), its methods, its state
+// changes and its activation queue.
 #include "common.h"
 #include "world_load_request.h"
 #include "sort_compare_fn.h"
@@ -400,7 +400,7 @@ f32 g_knockedTurnCurve[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
 f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
 s32 g_freezeShockedAnimation = 0;
 
-// The player's init method (class 0x07), run when the object is created, after the turning
+// The player's init method (Player), run when the object is created, after the turning
 // collider's set-up: no state, cane mode, sub-state or jump kind yet (-1), the five phase-sound
 // tables copied in, the bounds radius (15), his own gravity (0, 0, -1750) in place of the world's
 // (-1500, or -900 under the low-gravity code; StartPlayer scales it to -2275 unless the level sets
@@ -429,7 +429,7 @@ void InitPlayer(Player* self)
     self->pulseFadeDuration = 2.0f;
 }
 
-// The player's load method (class 0x07), run as the level file is read: the collider's load,
+// The player's load method (Player), run as the level file is read: the collider's load,
 // then the links to Sly's animations and parts resolved, his member group built, no press of
 // Cross or Square yet (-1), and this object made the current player (g_player).
 void LoadPlayer(Player* self, BufferedStream* stream)
@@ -450,7 +450,7 @@ static inline void MarkAttackVolume(Collider* volume)
     }
 }
 
-// The player's start method (class 0x07), run once every object of the level is loaded: builds
+// The player's start method (Player), run once every object of the level is loaded: builds
 // the animation blends (six-, eight- and three-entry), the pose sources and matrix attachments on
 // its rig object and parts, the cane trail and the attack blends, the camera zone and the table
 // objects, then enters the standing state, sets the camera height (75 below the position), the
@@ -667,7 +667,7 @@ static inline void SteerAlongDirection(Player* self, Vec4* aim, Vec4* dir, s128 
     SteerColliderTowardRotation(self, NULL, NULL, aim, (f32*)dir, limit);
 }
 
-// The player's step method (class 0x07), each physics step: steps the collider, then steers by
+// The player's step method (Player), each physics step: steps the collider, then steers by
 // state: in the air, on a hook, on a path, hurt and on a target each have their own step; a
 // roll turns or spins by its sub-state; the key scene floats Sly in place after its first quarter
 // second; a script steers him itself; every other state keeps him upright and on his heading
@@ -736,7 +736,7 @@ void StepPlayer(Player* self, f32 dt)
     }
 }
 
-// The player's contact-rates method (class 0x07): the friction and bounce of a contact by state:
+// The player's contact-rates method (Player): the friction and bounce of a contact by state:
 // a roll slides with its own rates, a path none; a contact Sly can stand on (virtual method 90)
 // has the standing friction and no bounce, except on a rail that slides; hurt, he has the hurt
 // friction, with a bounce unless sinking. The friction is divided by the gravity scale at the end.
@@ -775,7 +775,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
     out->friction = out->friction / self->gravityScale;
 }
 
-// The player's contact-limit method (class 0x07). Hurt, for a friction item, the limit drops to at
+// The player's contact-limit method (Player). Hurt, for a friction item, the limit drops to at
 // most a share of Sly's weight (mass times gravity): per step's time in the half-step solve, a
 // fixed share in the others; in every other state the collider's clamp applies.
 void ClampPlayerContactLimit(Player* self, s32 flags, ActiveSetItem* item)
@@ -820,7 +820,7 @@ void ApplyPendingPlayerStateRequest(Player* self)
     }
 }
 
-// The player's contact-release method (class 0x07), each step before contacts are found again:
+// The player's contact-release method (Player), each step before contacts are found again:
 // frees the chain of pooled contacts, then pins Sly back to what holds him: the path when
 // climbing, the target in a context move, and, hanging from a ledge, a contact with the ledge at
 // the hang point (the ledge point plus the slack, less the hand offset turned to face the ledge).
@@ -851,7 +851,7 @@ void ReleasePlayerContacts(Player* self)
     }
 }
 
-// The player's ground-contact test (class 0x07, virtual method 90). Rolling, a contact is ground
+// The player's ground-contact test (Player, virtual method 90). Rolling, a contact is ground
 // when its normal, signed by the side (g_contactSideSigns), points up at least 0.7 and it is a
 // sphere on a mesh vertex, edge or face on side 0; in every other state the turning collider's
 // test decides.
@@ -872,7 +872,7 @@ s32 IsPlayerGroundContact(Player* self, BodyContact* contact, s32 side)
     return 0;
 }
 
-// The player's contact resolution for one end of a contact (class 0x07). Hurt, the contact of
+// The player's contact resolution for one end of a contact (Player). Hurt, the contact of
 // the lowest vertex (CONTACT_KIND_VERTEX_FACE, side 0) gains the part of the heading velocity
 // along the surface.
 // In every other state but the roll, a ground contact goes through the turning collider's
@@ -902,7 +902,7 @@ static inline s32 MinOfCounts(s32 a, s32 b)
     return a < b ? a : b;
 }
 
-// The player's notification handler (class 0x07), after the switched collider's: a finished
+// The player's notification handler (Player), after the switched collider's: a finished
 // clip queues the state or cane mode that follows it, a looped one resets the eight-way blend's
 // half, a clip's markers set the spin rate, the focus hold, root motion, the key scene's effects
 // and flags, entering or leaving a collider sets or clears the containing collider, and the
@@ -2268,7 +2268,7 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
     return 0;
 }
 
-// The player's control method (class 0x07), for a frame. Without control (an activation queued, the
+// The player's control method (Player), for a frame. Without control (an activation queued, the
 // entry queue running) the pad is a cleared record. It works out a jump (Cross near a floor), a
 // double jump, a walk off an edge and a caption skip, then changes state until the state it
 // chooses is the one it is in, and runs the state's own control. A Cross press that cannot jump

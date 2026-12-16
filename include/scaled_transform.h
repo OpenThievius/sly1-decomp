@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x50-byte transform BuildPlacedObjectTransform makes (UnregisterTargetPoint's callers scale it before
-// ApplyPlacedObjectTransform and DrawCollider draw with it): a 4x4 matrix, then the two
+// The 0x50-byte transform BuildPlacedObjectTransform makes (UnregisterTargetPoint's callers scale
+// it before ApplyPlacedObjectTransform and DrawCollider draw with it): a 4x4 matrix, then the two
 // fades a part is drawn with at 0x40 and 0x44, alpha factors that the distance fades
-// (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply (the outer
-// one is also the fade a beam is drawn with). Written for this project from what the game's code
-// does.
+// (ComputeCameraDistanceFade), the facing fade and the area state's dimming multiply (the outer one
+// is also the fade a beam is drawn with).
 #ifndef SCALED_TRANSFORM_H
 #define SCALED_TRANSFORM_H
 

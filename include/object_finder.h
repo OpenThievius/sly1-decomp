@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // Finding a world's objects (effect_spawner.cpp defines them). GatherObjectsWithId and the
 // FindFirst*ById forms find the objects of an object id, through the world's id hash lists
-// (GetHashedSlot); GatherObjectsOfClass and FindFirstObjectOfClass find the objects of a class
-// id and its subclasses (IsObjectOfKind), through the world's per-class chains. Each collects up to
+// (GetHashedSlot); GatherObjectsOfClass and FindFirstObjectOfClass find the objects of a class id
+// and its subclasses (IsObjectOfKind), through the world's per-class chains. Each collects up to
 // max objects into found, the caller's array of object pointers, the low byte of flags naming the
-// scope relative to scope (the object asking) and 0x200 asking for the true count. One
-// declaration for every file, where each had its own. Written for this project from what the game's
-// code does.
+// scope relative to scope (the object asking) and 0x200 asking for the true count. One declaration
+// for every file, where each had its own.
 #ifndef OBJECT_FINDER_H
 #define OBJECT_FINDER_H
 
@@ -35,8 +34,8 @@ enum ObjectSearchFlags {
     OBJECT_SEARCH_TRUE_COUNT = 0x200    // return the true count, not capped at max
 };
 
-// The id level data gives the object a turret (class 0x16) stands for and a path follower's partner
-// (class 0x19), both the nearest of that id to the asker in the tree (FindNearestObjectById;
+// The id level data gives the object a turret stands for and a path follower's partner
+// (PathFollower), both the nearest of that id to the asker in the tree (FindNearestObjectById;
 // StartTurret, StartPathFollower). The same value as CLASS_PLAYER, but an object id: the finders
 // compare BaseObject::id.
 #define OBJECT_ID_PARTNER 7

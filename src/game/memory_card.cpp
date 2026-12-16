@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The background job (include/background_job.h) and the
-// memory card (include/memory_card.h): the background job the card's calls run on (a thread of
-// its own), the card object and its states, the save files (the directory, its icon and header,
-// the three slots) and the wrappers of the card library's calls, each finished through
-// FinishMemoryCardCall. Its name is ours, after the card.
+// The background job (include/background_job.h) and the memory card (include/memory_card.h): the
+// background job the card's calls run on (a thread of its own), the card object and its states, the
+// save files (the directory, its icon and header, the three slots) and the wrappers of the card
+// library's calls, each finished through FinishMemoryCardCall.
 #include "common.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
@@ -25,9 +24,9 @@
 #include "functions/text_format.h"
 #include "functions/buffered_stream.h"
 
-// The number each card client call records as the request in flight (g_cardRequestInFlight)
-// before it sends it, which SyncCardRequest hands back and MapMemoryCardErrorCode reads a result by.
-// Named after the client function of src/sdk/memory_card_client.cpp that records it;
+// The number each card client call records as the request in flight (g_cardRequestInFlight) before
+// it sends it, which SyncCardRequest hands back and MapMemoryCardErrorCode reads a result by. Each
+// is named after the client function of src/sdk/memory_card_client.cpp that records it;
 // MapMemoryCardErrorCode also knows numbers no client function of this game sends (left numeric).
 enum MemoryCardCall {
     MEMORY_CARD_CALL_GET_INFO = 1,          // GetCardInfo

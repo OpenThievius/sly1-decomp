@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x20-byte slots StartStreamVoice (sound_system.cpp) takes as the first parameter: the six at
-// g_hideoutChoiceSounds, the one at g_hideoutEnteredEpisodeSound (selection_menus.cpp, SetHideoutChoice) and the one at g_pauseStreamKey.
-// Written for this project from what the game's code does.
-// g_hideoutChoiceSounds is 0xC0 bytes, g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables
-// of fixed keys are KeyRecords too: g_soundBankKeys (EnsureSoundBankLoaded reads them as maskedFirst ^ maskA and
-// maskedSecond ^ maskB), g_memoryCardIconKey and g_streamVoiceKeys.
+// g_hideoutChoiceSounds, the one at g_hideoutEnteredEpisodeSound (selection_menus.cpp,
+// SetHideoutChoice) and the one at g_pauseStreamKey. g_hideoutChoiceSounds is 0xC0 bytes,
+// g_hideoutEnteredEpisodeSound and g_pauseStreamKey 0x20. The tables of fixed keys are KeyRecords
+// too: g_soundBankKeys (EnsureSoundBankLoaded reads them as maskedFirst ^ maskA and maskedSecond ^
+// maskB), g_memoryCardIconKey and g_streamVoiceKeys.
 #ifndef KEY_RECORD_H
 #define KEY_RECORD_H
 

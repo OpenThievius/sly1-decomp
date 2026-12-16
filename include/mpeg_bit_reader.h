@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's bit reader over a ring buffer (src/sdk/mpeg_bit_reader.cpp), which the
-// demultiplexer (src/sdk/mpeg_demultiplexer.cpp) reads its streams with. Written for this project
-// from what the game's code does.
+// demultiplexer (src/sdk/mpeg_demultiplexer.cpp) reads its streams with.
 #ifndef MPEG_BIT_READER_H
 #define MPEG_BIT_READER_H
 

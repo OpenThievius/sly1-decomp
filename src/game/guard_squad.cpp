@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guard squad (class 0x89, GuardSquad), the group of guards that shares one alert. It creates
+// The guard squad, the group of guards that shares one alert. It creates
 // the squad, keeps its member and search spot lists, groups the patrol stops its members reach,
-// picks its state (calm, searching, alerted) from whether any member sees the target, and sends
-// the members to their search spots. The search radius scale, a range read as two floats, is four
-// floats here. Its name is ours, after the class.
+// picks its state (calm, searching, alerted) from whether any member sees the target, and sends the
+// members to their search spots. The search radius scale, a range read as two floats, is four
+// floats here.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -56,7 +56,7 @@ f32 g_guardSquadSearchRadiusScale[4] = { 0.800000012f, 1.20000005f, 0.0f, 0.0f }
 // The most members, member ids, search spots and search spot ids a squad lists.
 enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
 
-// Creates a guard squad record (class 0x89) and queues GroupGuardSquadPatrolStops on it;
+// Creates a guard squad record (GuardSquad) and queues GroupGuardSquadPatrolStops on it;
 // StartAgent calls it.
 GuardSquad* CreateGuardSquad(void* world)
 {
@@ -256,7 +256,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
     switch (state) {
     case AGENT_SQUAD_STATE_CALM:
         // Calm: alerted when a member sees the target, with the spotted sound when every member is
-        // a flashlight guard (class 0x09).
+        // a flashlight guard.
         if (self->targetSeen != 0) {
             for (i = 0; i < self->members.count; i++) {
                 if (IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT) == 0) {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The DMA channels the game keeps (InitDmaChannels) and the display-list writer (PacketWriter,
-// packet_writer.h): its buffers, the DMA tags it opens and closes, and its virtual Close. Its name
-// is ours, after the writer.
+// packet_writer.h): its buffers, the DMA tags it opens and closes, and its virtual Close.
 #include "common.h"
 #include "packet_writer.h"
 #include "ee_registers.h"

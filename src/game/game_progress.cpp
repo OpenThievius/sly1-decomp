@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The level names, the game progress pointers and the code around them, the GIF packet writer
-// (GifWriter), and the vertex batch. Its name is ours, after its
-// largest family, the game progress (the level entries, the completion and the saved counts); the
-// object groups, the GIF packet writer and the vertex batch share it.
+// (GifWriter), and the vertex batch.
 #include "common.h"
 #include "world_load_request.h"
 #include "class_id.h"

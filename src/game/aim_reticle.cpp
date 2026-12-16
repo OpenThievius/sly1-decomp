@@ -2,8 +2,7 @@
 // The aim reticle: the spinning sprite element g_spinningSpriteElement (AimReticle,
 // include/screen_element.h) that the turret van (turret_van.cpp) and the jetpack
 // (clockwerk_boss.cpp) aim with. SteerTurretVanReticle moves it by the stick toward the aim spots,
-// and DrawSpinningSpriteElement, its element table's draw method, draws it. The name is ours,
-// after its role.
+// and DrawSpinningSpriteElement, its element table's draw method, draws it.
 #include "common.h"
 #include "pad_record.h"
 #include "cursor_animator.h"

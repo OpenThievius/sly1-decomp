@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vehicle contests that class 0x19, the path follower (switched_collider.h's PathFollower),
+// The vehicle contests that the path follower (switched_collider.h's PathFollower),
 // drives: its kinds and modes, and the keys of the race's state walker, which the object of id
-// RACE_GRAPH_ID holds (world.cpp, path_follower_helpers.cpp and pause_menu.cpp read it). Written for
-// this project from what the game's code does.
+// RACE_GRAPH_ID holds (world.cpp, path_follower_helpers.cpp and pause_menu.cpp read it).
 #ifndef PATH_RACE_H
 #define PATH_RACE_H
 

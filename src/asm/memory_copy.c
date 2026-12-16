@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library memory copy (CopyBytes) of src/sdk/memory_copy.cpp.
- * Written for this project. */
+/* The C library memory copy (CopyBytes) of src/sdk/memory_copy.cpp. */
 #include "common.h"
 #include "unaligned_word.h"
 #include "functions/memory_copy.h"

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x3A (descriptor g_barrelClass, 0x570 bytes), the barrel Sly leaps into and walks in: the
+// Barrel (descriptor g_barrelClass, 0x570 bytes), the barrel Sly leaps into and walks in: the
 // leap's target (ControlPlayerInAir) for PLAYER_CONTEXT_MODE_BARREL, which takes and drops it
 // (SetBarrelHeldByPlayer); a hit then only knocks him out of it, a searchlight ignores him standing
-// still in it, and darts (class 0x46) stick in it. The game's barrel is named after that mode
-// [inference: the mode's name and its barrel sounds]. The barrels are kept in a list of their
-// own (g_barrelList, linked at +0x558). Written for this project from what the game's code does
-// (src/game/target_lists.cpp).
+// still in it, and darts (Dart) stick in it. The game's barrel is named after that mode
+// [inference: the mode's name and its barrel sounds]. The barrels are kept in a list of their own
+// (g_barrelList, linked at +0x558).
 //
-// Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
+// Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
 // field at its offset.
 #ifndef BARREL_H
 #define BARREL_H

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Muggshot's fight: the methods of class 0x0C (0xE50 bytes, an agent): his links and clips, the
+// Muggshot's fight: the methods of MuggshotBoss (0xE50 bytes, an agent): his links and clips, the
 // burn ring drawn around him, the test of his line of fire, his states and the notifications his
 // clips send (his shots, his burning).
 #include "common.h"
@@ -85,7 +85,7 @@ RingAnchor g_muggshotBossRingAnchors[MUGGSHOT_RING_ANCHOR_COUNT] = {
     { 0x3B, 80.0f, NULL }, { 0x60, 70.0f, NULL }, { 0x50, 220.0f, NULL }
 };
 
-// Muggshot's init method (class 0x0C, an agent): no stage waiting for his hurt state to end.
+// Muggshot's init method (MuggshotBoss, an agent): no stage waiting for his hurt state to end.
 void InitMuggshotBoss(MuggshotBoss* self)
 {
     InitAgent(self);

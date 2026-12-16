@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A color (Rgba) built from its four channels, and the channel-by-channel blend of two
-// (RoundedLerp). The Binocucom's colors (binocucom.cpp) are these. Written for this project from
-// what the game's code does.
+// (RoundedLerp). The Binocucom's colors (binocucom.cpp) are these.
 #ifndef GS_COLOR_H
 #define GS_COLOR_H
 

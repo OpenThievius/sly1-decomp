@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x47 (descriptor g_carmelitaClass, 0x5E0 bytes): Carmelita. The levels place one in every
+// Carmelita (descriptor g_carmelitaClass, 0x5E0 bytes): Carmelita. The levels place one in every
 // level she appears in: Paris, Two to Tango, Duel by the Dragon, A Daring Rescue, A Temporary Truce
 // and A Strange Reunion. It keeps a path of records it loads at +0x550, a list of the Carmelita
-// perch zones (class 0x2A, include/trigger_volume.h) that are on at +0x55C, and its tuning (+0x5B0).
-// Only the one a script makes current runs (g_currentCarmelita): it follows the newest perch
-// zone Sly is in by leaping from perch to perch out of his reach, faces him, fires its pool's
-// explosive shots at him and at the target points of the zone's attack pattern (class 0x64,
-// include/carmelita_attack_pattern.h), with that pattern's firing settings, holds fire while he
-// is hurt, and now and then opens one of seven random stream voice lines. That is Carmelita
-// in Two to Tango and Duel by the Dragon, who leaps between perches, shoots at Sly and at the
-// platforms around him, and has seven chase barks. Written for this project from what the game's
-// code does.
+// perch zones (CarmelitaPerchZone, include/trigger_volume.h) that are on at +0x55C, and its tuning
+// (+0x5B0). Only the one a script makes current runs (g_currentCarmelita): it follows the newest
+// perch zone Sly is in by leaping from perch to perch out of his reach, faces him, fires its pool's
+// explosive shots at him and at the target points of the zone's attack pattern
+// (CarmelitaAttackPattern, include/carmelita_attack_pattern.h), with that pattern's firing
+// settings, holds fire while he is hurt, and now and then opens one of seven random stream voice
+// lines. That is Carmelita in Two to Tango and Duel by the Dragon, who leaps between perches,
+// shoots at Sly and at the platforms around him, and has seven chase barks.
 #ifndef CARMELITA_H
 #define CARMELITA_H
 
@@ -22,7 +21,7 @@ struct ObjectNotice;    // object_message.h
 struct StateGraph;      // state_graph.h
 
 struct CarmelitaPerchZone;
-struct CarmelitaAttackPattern; // class 0x64 (carmelita_attack_pattern.h)
+struct CarmelitaAttackPattern; // carmelita_attack_pattern.h
 
 // The spin limits the step method turns the follower toward its heading with
 // (TurnColliderTowardRotation's gain): the top spin, the spin it starts from and the time to reach
@@ -45,11 +44,11 @@ enum CarmelitaMode {
 struct Carmelita : Collider {
     StateGraph* stateGraph; // loaded (table g_carmelitaLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // CreateStateWalker(stateGraph, self, -1, 1)
-    CarmelitaPerchZone* followedObject; // the perch zone (class 0x2A) it follows (SetFollowedObject)
+    CarmelitaPerchZone* followedObject; // the perch zone (CarmelitaPerchZone) it follows (SetFollowedObject)
     ObjectList followables; // the perch zones that are on, linked at their +0x7B0 (init, HandleCarmelitaPerchZoneNotification)
     BaseObject* heightObject; // loaded (id 0x2F7)
     f32 heightOffset;       // the object's z less that of heightObject
-    ObjectPool* launchPool; // the object pool (class 0x8C) it launches from (the start method)
+    ObjectPool* launchPool; // the object pool it launches from (the start method)
     f32 nextLaunchTime;     // a time (SetCarmelitaMode, FOLLOWER_MODE_LEAP)
     s32 followedObjectId;   // -1 at set-up
     // Objects found by id (ResolveObjectLinks), each started and taken out of the tree

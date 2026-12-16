@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The VU0 macro-mode sequences the game's C used through inline-assembly helpers. Written for
-// this project from the game's code.
+// The VU0 macro-mode sequences the game's C used through inline-assembly helpers.
 //
 // Each helper is one __asm__ statement for one sequence that recurs across the game's
 // functions, on u128 values; the constraint `j` names a VU0 register ($vf1..$vfN).

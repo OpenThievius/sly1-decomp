@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The conveyor belt's methods (class 0x39), then class 0x55 and the classes 0x56 to 0x5B derived
-// from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after them.
+// The conveyor belt's methods (ConveyorBelt), then Pickup and the CLASS_LUCKY_CHARM_PICKUP to
+// CLASS_NITRO_PICKUP derived from it, with their helpers: the pickups (include/pickup.h).
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
@@ -121,7 +121,7 @@ f32 g_nitroProbeOffset[4] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_nitroPushScale = 0.75f;
 f32 g_nitroSoundPitch = -1.0f;
 
-// Initializer of the conveyor belt (class 0x39): the collider's, with a speed of 100.
+// Initializer of the conveyor belt: the collider's, with a speed of 100.
 void InitConveyorBelt(ConveyorBelt* self)
 {
     InitCollider(self);
@@ -932,8 +932,8 @@ void UpdateCoinPickup(CoinPickup* self, f32 dt)
 }
 
 // Gives Sly the lucky charm his 100th coin bought (CollectCoin sets this as the coin counter's done
-// callback). A free charm pickup (class 0x56) is launched from a fixed point on the screen
-// (g_awardedCharmScreenPoint) and flies to him; the charm counts once it arrives
+// callback). A free charm pickup (CLASS_LUCKY_CHARM_PICKUP) is launched from a fixed point on the
+// screen (g_awardedCharmScreenPoint) and flies to him; the charm counts once it arrives
 // (UpdatePickup, state 5). With no pickup free the charm is added at once.
 void AwardLuckyCharm(World* world)
 {
@@ -974,8 +974,8 @@ void AddLife(void)
 // the counter's done callback launches the charm pickup (AwardLuckyCharm) or adds the
 // life (AddLife).
 //
-// A coin (class 0x58) calls this when its collect effect ends (g_coinCollectEffectParams), or at once
-// when no effect was free (SetCoinPickupState).
+// A coin (CoinPickup) calls this when its collect effect ends (g_coinCollectEffectParams), or at
+// once when no effect was free (SetCoinPickupState).
 void CollectCoin(CoinPickup* coin)
 {
     GameProgress* save = g_saveData;
@@ -1291,9 +1291,9 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
     return count;
 }
 
-// Takes the level's lucky charm pickups (class 0x56) away (PICKUP_STATE_GONE) once Sly
-// wears as many charms as he can or a Master Thief Sprint is running. A Deadly Dance (level 0x308,
-// the fight with Mz. Ruby) keeps them.
+// Takes the level's lucky charm pickups (CLASS_LUCKY_CHARM_PICKUP) away (PICKUP_STATE_GONE) once
+// Sly wears as many charms as he can or a Master Thief Sprint is running. A Deadly Dance (level
+// 0x308, the fight with Mz. Ruby) keeps them.
 void RemoveLuckyCharmPickups(World* world)
 {
     GameProgress* save = g_saveData;
@@ -1354,9 +1354,9 @@ void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
     }
 }
 
-// Adds the life an extra-life pickup (class 0x57) gives, up to 99, and shows the lives counter
-// counting up to it. The pickup calls this when its collect effect ends (g_extraLifeCollectEffectParams),
-// or at once when no effect was free (SetExtraLifePickupState).
+// Adds the life an extra-life pickup (ExtraLifePickup) gives, up to 99, and shows the lives counter
+// counting up to it. The pickup calls this when its collect effect ends
+// (g_extraLifeCollectEffectParams), or at once when no effect was free (SetExtraLifePickupState).
 void CollectExtraLife(ExtraLifePickup* pickup)
 {
     CounterCaption* caption = &g_livesCaption;
@@ -1423,10 +1423,10 @@ void InitNitroPickup(NitroPickup* self)
     self->collectible = 0;
 }
 
-// A race vehicle (class 0x19) whose mesh touches the nitro takes it: the nitro is thrown along the
-// vehicle's velocity (never downward), tells its listener, plays sound 0x2C and is gone, and the
-// player's vehicle counts one more nitro (PathFollower::nitros, at most 99) [inference: the Cooper Van races'
-// nitros; Square spends one, world.cpp].
+// A race vehicle (PathFollower) whose mesh touches the nitro takes it: the nitro is thrown along
+// the vehicle's velocity (never downward), tells its listener, plays sound 0x2C and is gone, and
+// the player's vehicle counts one more nitro (PathFollower::nitros, at most 99) [inference: the
+// Cooper Van races' nitros; Square spends one, world.cpp].
 void UpdateNitroPickup(NitroPickup* self, f32 dt)
 {
     typedef Vu0::Vec Vec;

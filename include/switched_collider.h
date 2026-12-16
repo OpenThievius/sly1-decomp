@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x05 (descriptor g_switchedColliderClass, 0x610 bytes) and the 24 classes under it: 0x06 (0x07,
-// 0x08 with 0x09..0x13, 0x14), 0x15, 0x16, 0x17, 0x18, 0x19 (0x1A), 0x1B, 0x1C, 0x1D. Written
-// for this project from what the game's code does; one struct per class,
-// named by class id until the naming step, each derived from its parent's with its fields at
-// their offsets. Fields are named by offset where no reader shows more.
+// SwitchedCollider (descriptor g_switchedColliderClass, 0x610 bytes) and the 24 classes under it:
+// 0x06 (0x07, 0x08 with 0x09..0x13, 0x14), 0x15, 0x16, 0x17, 0x18, 0x19 (0x1A), 0x1B, 0x1C, 0x1D.
+// One struct per class, each derived from its parent's with its fields at their offsets. Fields are
+// named by offset where no reader shows more.
 #ifndef SWITCHED_COLLIDER_H
 #define SWITCHED_COLLIDER_H
 
@@ -25,11 +24,11 @@ struct SwitchedCollider;
 struct GuardSquad;       // guard_squad.h
 struct PatrolStop; // patrol_stop.h
 struct TurningCollider;
-struct MemberObject;     // class 0x77 (transform_object.h)
+struct MemberObject;     // transform_object.h
 struct PlayingSound;     // playing_sound.h
 struct TransformObject;  // transform_object.h
-// An object the player hit and the clock when (Player::hitStamps): a record member (class 0x79),
-// or a member group (class 0x78) of them, linked by id at load (UpdatePlayerWaterContact).
+// An object the player hit and the clock when (Player::hitStamps): a record member,
+// or a member group (CLASS_GROUP_MEMBERS) of them, linked by id at load (UpdatePlayerWaterContact).
 struct HitStamp {
     MemberObject* obj;
     f32 time;
@@ -49,13 +48,13 @@ struct Player;
 struct Attachment;      // attachment.h
 struct MzRubyDodgeCollider;
 struct Agent;
-struct CameraZone;        // an object of class 0x63 (camera_zone.h)
+struct CameraZone;        // an object of CLASS_CAMERA_ZONE (camera_zone.h)
 struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
 struct PlacedObject;
-struct ChainLink;        // class 0x5E (chain_link.h)
-struct ExplosiveHat;     // class 0x3F (explosive.h)
-struct Decoy;            // class 0x4C (decoy.h)
+struct ChainLink;        // chain_link.h
+struct ExplosiveHat;     // CLASS_EXPLOSIVE_HAT (explosive.h)
+struct Decoy;            // decoy.h
 struct OwnerSnapshotAttachment; // attachment.h
 struct StateWalker;      // a handle CreateStateWalker makes (state_walker.h)
 struct RingAnchor;       // a point a ring of DrawAngleSortedRing goes around (ring_params.h)
@@ -72,25 +71,25 @@ struct Rat;   // rat.h
 struct LiquidVolume;      // liquid_volume.h
 struct ChickenHuntSpawn; // a spawn of the chicken hunt (chicken_hunt.h)
 struct AnimationPlayer;  // an animation's player (attachment.h)
-struct EntryQueue;       // class 0x8F (entry_queue.h)
+struct EntryQueue;       // entry_queue.h
 struct EffectSpawner;    // effect_spawner.h
 struct ChestHuntManager;   // chest_hunt_manager.h
-struct MzRubyTimeline;   // class 0x90 (mz_ruby_timeline.h)
+struct MzRubyTimeline;   // mz_ruby_timeline.h
 struct PadRecord;        // pad_record.h
-struct AimSpot;          // class 0x75 (transform_object.h)
-struct HookSpot;         // class 0x76 (transform_object.h)
-struct TargetCurve;      // class 0x6F (path_curve_object.h)
-struct Climbable;     // class 0x70 (path_curve_object.h)
-struct Rail;             // class 0x71 (path_curve_object.h)
-struct PointObject;      // class 0x7E (point_object.h)
-struct TikiTorch;        // class 0x48 (tiki_torch.h)
-struct TargetPoint;      // class 0x7F (point_object.h)
+struct AimSpot;          // transform_object.h
+struct HookSpot;         // transform_object.h
+struct TargetCurve;      // path_curve_object.h
+struct Climbable;     // path_curve_object.h
+struct Rail;             // path_curve_object.h
+struct PointObject;      // point_object.h
+struct TikiTorch;        // tiki_torch.h
+struct TargetPoint;      // point_object.h
 struct AimAttachment;    // attachment.h
 struct SoundLevelEntry;  // sound_level.h
-struct LeapTargetPoint; // class 0x80 (point_object.h)
-struct SpirePoint; // class 0x81 (point_object.h)
-struct Barrel; // class 0x3A (barrel.h)
-struct Vault;            // class 0x17, below
+struct LeapTargetPoint; // point_object.h
+struct SpirePoint; // point_object.h
+struct Barrel; // barrel.h
+struct Vault;            // below
 struct Turret; // below
 
 // FindNearestSpanObject's flags (collider_span.cpp).
@@ -100,8 +99,8 @@ enum NearestSpanFlag {
 
 // A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block): the placement and
 // motion block of a spawn record (EffectSpawnerRecord +0xA0..+0x120, effect_spawner.cpp's
-// SpawnPlacement and LookSource read it there), and the type the block at 0x580 of class 0x05
-// (SwitchedColliderData) is built and copied whole as: class 0x17's activation handler copies it as
+// SpawnPlacement and LookSource read it there), and the type the block at 0x580 of SwitchedCollider
+// (SwitchedColliderData) is built and copied whole as: Vault's activation handler copies it as
 // one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when
 // no collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
 // (include/shapes.h); those at 0x20 and 0x50 are plain. SpawnSurfaceContactEffects
@@ -128,10 +127,11 @@ struct EffectSpawnData {
 };
 typedef char check_EffectSpawnData[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
 
-// The 0x80-byte block at 0x580 of class 0x05 (each field's offset in the block, then in the
+// The 0x80-byte block at 0x580 of SwitchedCollider (each field's offset in the block, then in the
 // collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. It is built and
-// copied whole as an EffectSpawnData (spawn): the default block g_defaultSwitchedColliderData is that type's brace
-// initializer (switched_collider.cpp), and class 0x17's activation handler copies the player's.
+// copied whole as an EffectSpawnData (spawn): the default block g_defaultSwitchedColliderData is
+// that type's brace initializer (switched_collider.cpp), and Vault's activation handler copies the
+// player's.
 struct SwitchedColliderData {
     union {
         EffectSpawnData spawn;          // (0x580): the block as one record
@@ -139,8 +139,8 @@ struct SwitchedColliderData {
             s32 pickupReachActive; // (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
             PlacedObject* charmAnchor; // (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
             PlacedObject* charmDisplays[3]; // (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
-            f32 pickupReachRadius; // (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for the hover blaster)
-            PlacedObject* pickupReachObject; // (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
+            f32 pickupReachRadius; // (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
+            PlacedObject* pickupReachObject; // (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
             PlacedObject* trailSources[4]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
             Effect* effects[9]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
             s32 effectCount; // (0x5D0): how many entries effects holds
@@ -153,7 +153,7 @@ struct SwitchedColliderData {
 };
 typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
 
-// Records of class 0x08: the targets at 0x758 and 0x870 (an id and the object it resolves
+// Records of Agent: the targets at 0x758 and 0x870 (an id and the object it resolves
 // to), the id groups at 0x7E8, the entries at 0xA7C.
 struct IdObjectSlot {
     s32 id;
@@ -182,7 +182,7 @@ struct MzRubyExpectedPress {
     f32 beat;
 };
 
-// A 0x100-byte record class 0x07 keeps twice (0x1190, 0x1290), one per foot: the ground probe
+// A 0x100-byte record Player keeps twice (0x1190, 0x1290), one per foot: the ground probe
 // MeasurePlayerFootProbe fills, and from 0x50 the probe of a foot's placement on the ground
 // (BuildFootProbe, KeepNearestFootProbeHit, PlaceFootAtProbeHit).
 struct FootProbe {
@@ -215,7 +215,7 @@ struct VaultReactionGroup {
     s32 pick;
 };
 
-// One of class 0x19's four slots at 0x6B0: an object and a position.
+// One of PathFollower's four slots at 0x6B0: an object and a position.
 struct FollowerObjectSlot {
     PlacedObject* obj;      // linked by id (g_pathFollowerLinks); its position is copied to placedPos at start
     PlacedObject* unturnedPart; // the object a second link gives: UpdatePathFollowerAttachmentFrames places it at the wheel's position without the wheel's turn
@@ -225,7 +225,7 @@ struct FollowerObjectSlot {
     Vec4 contactPoint;      // the contact point
     Vec4 contactDirection;  // the direction at the contact
     Vec4 contactVelocity;   // the motion at the contact point
-    f32 turnRate;           // PathFollower::targetSpeed over frontWheelRadius (slots 0, 1) or rearWheelRadius (SteerPathFollower)
+    f32 turnRate;           // PathFollower::targetSpeed over frontWheelRadius (init, applyClassDefaults) or rearWheelRadius (SteerPathFollower)
     f32 turnAngle;          // an angle turnRate advances by the clock's step (UpdatePathFollowerAttachmentFrames)
     f32 firstEmitterOwed;   // the particles owed to the first emitter, spent whole (EmitPathFollowerWheelParticles)
     f32 secondEmitterOwed;  // the same for the second
@@ -238,11 +238,11 @@ enum PathMarkerKind {
     PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
 };
 
-// A marker on class 0x19's path (sixteen at 0x874): a lap marker (kind 0, AddPathFollowerEntry) or a
-// zone (kind 1, AddPathFollowerActiveEntry), an object with the grip and top speed a follower has
-// inside it and two emitters, read as PathEmitters while the follower is inside (activeZone). The
-// markers form a ring through next, numbered in order from the first (0xAF4); a lap marker's place
-// on the path is the arc length the path's curve gives (PathCurveVt::findNearestPoint).
+// A marker on PathFollower's path (sixteen at 0x874): a lap marker (kind 0, AddPathFollowerEntry)
+// or a zone (kind 1, AddPathFollowerActiveEntry), an object with the grip and top speed a follower
+// has inside it and two emitters, read as PathEmitters while the follower is inside (activeZone).
+// The markers form a ring through next, numbered in order from the first (0xAF4); a lap marker's
+// place on the path is the arc length the path's curve gives (PathCurveVt::findNearestPoint).
 struct PathMarker {
     s32 kind;               // PathMarkerKind
     PlacedObject* item;     // the object, of either kind (a script's ARG_OBJECT); AdvancePathFollowerEntry tests the follower's position against its shape
@@ -265,7 +265,7 @@ struct AgentHitClip {
     Animation* clip;        // the animation ResolveAgentClip finds for id
 };
 
-// The chicken hunt agent's (class 0x10) link in World::chickenHuntAgents at 0xC10, which its copy
+// The chicken hunt agent's link in World::chickenHuntAgents at 0xC10, which its copy
 // method keeps across the copy as an unaligned doubleword.
 struct __attribute__((packed)) AgentListLink {
     u64 value;
@@ -304,23 +304,23 @@ enum KeySceneMode {
     KEY_SCENE_MODE_UNLOCKING = 3,   // the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK); the key trail is emitted
 };
 
-// The slots class 0x05 adds, 72 to 83 (slot n at 0x10 + 4n), named for what their methods do
+// The slots SwitchedCollider adds, 72 to 83, named for what their methods do
 // (config/names/).
 #define SWITCHED_COLLIDER_DESCRIPTOR_SLOTS \
-    SwitchedColliderModeFn handleActivation; /* slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...) */ \
-    SwitchedColliderControlFn control; /* slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05) */ \
-    SwitchedColliderTestFn isCameraFree; /* slot 74 (IsSwitchedColliderCameraFree, IsPlayerCameraFree) */ \
-    SwitchedColliderHitKindFn isImmuneToHit; /* slot 75, whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...) */ \
-    SwitchedColliderHitFn applyHit; /* slot 76, take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...) */ \
-    SwitchedColliderTestFn getHitPhase; /* slot 77, a HitPhase (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns HIT_PHASE_NONE) */ \
-    SwitchedColliderEffectFn startEffect; /* slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...) */ \
-    SwitchedColliderModeFn setMode; /* slot 79, the mode at +0x600 (SetSwitchedColliderMode) */ \
-    SwitchedColliderFn finishHit;   /* slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...) */ \
-    SwitchedColliderInteractFn getInteractFlags; /* slot 81, fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider) */ \
-    SwitchedColliderNodeFn receiveNode; /* slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text */ \
-    SwitchedColliderTargetFn getTarget; /* slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetTurretTarget) */
+    SwitchedColliderModeFn handleActivation; /* made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...) */ \
+    SwitchedColliderControlFn control; /* read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05) */ \
+    SwitchedColliderTestFn isCameraFree; /* (IsSwitchedColliderCameraFree, IsPlayerCameraFree) */ \
+    SwitchedColliderHitKindFn isImmuneToHit; /* whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...) */ \
+    SwitchedColliderHitFn applyHit; /* take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...) */ \
+    SwitchedColliderTestFn getHitPhase; /* a HitPhase (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns HIT_PHASE_NONE) */ \
+    SwitchedColliderEffectFn startEffect; /* (StartSwitchedColliderEffect, StartPlayerEffect, ...) */ \
+    SwitchedColliderModeFn setMode; /* the mode at +0x600 (SetSwitchedColliderMode) */ \
+    SwitchedColliderFn finishHit;   /* recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...) */ \
+    SwitchedColliderInteractFn getInteractFlags; /* fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider) */ \
+    SwitchedColliderNodeFn receiveNode; /* take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text */ \
+    SwitchedColliderTargetFn getTarget; /* the collider it stands for, or 0 (GetSwitchedColliderTarget, GetTurretTarget) */
 
-// The descriptor of class 0x05 and of the switched colliders with no slots of their own.
+// The descriptor of SwitchedCollider and of the switched colliders with no slots of their own.
 struct SwitchedColliderDescriptor {
     ClassHead head;
     u32 flags;
@@ -342,14 +342,14 @@ typedef void (*AgentStateFn)(Agent* self, s32 state, void* context);
 typedef void (*AgentGoalFn)(Agent* self, s32 on);
 typedef void* (*AgentTargetFn)(Agent* self);
 
-// The slots class 0x06 adds, 84 to 87 (classes 0x07 and 0x14 have the same).
+// The slots TurningCollider adds, 84 to 87 (Player and HoverBlaster have the same).
 #define TURNING_COLLIDER_DESCRIPTOR_SLOTS \
-    TurningColliderFn buildHeadingMatrix; /* slot 84, the matrix from the heading (BuildTurningColliderHeadingMatrix) */ \
-    TurningColliderTestFn getContactMode; /* slot 85, the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode) */ \
-    TurningColliderContactTestFn isGroundContact; /* slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact) */ \
-    AgentTestFn canSeeTarget;       /* slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests) */
+    TurningColliderFn buildHeadingMatrix; /* the matrix from the heading (BuildTurningColliderHeadingMatrix) */ \
+    TurningColliderTestFn getContactMode; /* the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode) */ \
+    TurningColliderContactTestFn isGroundContact; /* whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact) */ \
+    AgentTestFn canSeeTarget;       /* 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests) */
 
-// The descriptor of class 0x06, the player's (0x07) and the hover blaster's (0x14).
+// The descriptor of TurningCollider, the player's (0x07) and the hover blaster's (0x14).
 struct TurningColliderDescriptor {
     ClassHead head;
     u32 flags;
@@ -361,23 +361,23 @@ struct TurningColliderDescriptor {
     TURNING_COLLIDER_DESCRIPTOR_SLOTS
 };
 
-// The slots class 0x08 adds, 88 to 99. Agent is a character the AI drives (see struct Agent): the
+// The slots Agent adds, 88 to 99. Agent is a character the AI drives (see struct Agent): the
 // guards, the bosses and the minigame creatures.
 #define AGENT_DESCRIPTOR_SLOTS \
-    AgentTestFn answerSearchPoll;   /* slot 88, whether the guard is done searching (AnswerAgentSearchPoll) */ \
-    AgentTestFn chooseState;        /* slot 89, the next state (ChooseAgentState) */ \
-    AgentFn updateState;            /* slot 90, run the state each frame (UpdateAgentState, UpdateRaleighBossState, ...) */ \
-    AgentStateFn leaveState;        /* slot 91 (LeaveAgentState) */ \
-    AgentStateFn enterState;        /* slot 92 (EnterAgentState) */ \
-    AgentTestFn canAttackTarget;    /* slot 93 (CanAgentAttackTarget) */ \
-    AgentGoalFn updateGoal;         /* slot 94, the goal from the target, the patrol clip or the search spot (UpdateAgentGoal) */ \
-    AgentFn buildPath;              /* slot 95, the path from the position to the snapped goal (BuildAgentPath) */ \
-    AgentFn landLeap;               /* slot 96, a leap has landed (LandAgentLeap, LandRaleighBossLeap) */ \
-    AgentFn leapToPathPoint;        /* slot 97, launch a leap at the next path point (LeapAgentToPathPoint) */ \
-    AgentTargetFn selectTarget;     /* slot 98, choose the target (SelectAgentTarget) */ \
-    void* reservedSlot;             /* slot 99, 0 in all 12 classes that have it, 0x08 to 0x13 (classes.tsv), and never called */
+    AgentTestFn answerSearchPoll;   /* whether the guard is done searching (AnswerAgentSearchPoll) */ \
+    AgentTestFn chooseState;        /* the next state (ChooseAgentState) */ \
+    AgentFn updateState;            /* run the state each frame (UpdateAgentState, UpdateRaleighBossState, ...) */ \
+    AgentStateFn leaveState;        /* (LeaveAgentState) */ \
+    AgentStateFn enterState;        /* (EnterAgentState) */ \
+    AgentTestFn canAttackTarget;    /* (CanAgentAttackTarget) */ \
+    AgentGoalFn updateGoal;         /* the goal from the target, the patrol clip or the search spot (UpdateAgentGoal) */ \
+    AgentFn buildPath;              /* the path from the position to the snapped goal (BuildAgentPath) */ \
+    AgentFn landLeap;               /* a leap has landed (LandAgentLeap, LandRaleighBossLeap) */ \
+    AgentFn leapToPathPoint;        /* launch a leap at the next path point (LeapAgentToPathPoint) */ \
+    AgentTargetFn selectTarget;     /* choose the target (SelectAgentTarget) */ \
+    void* reservedSlot;             /* 0 in all 12 classes that have it, 0x08 to 0x13 (classes.tsv), and never called */
 
-// The descriptor of class 0x08 and its subclasses'.
+// The descriptor of Agent and its subclasses'.
 struct AgentDescriptor {
     ClassHead head;
     u32 flags;
@@ -418,7 +418,7 @@ struct TurningCollider : SwitchedCollider {
     f32 stickLevel;         // the stick's push level
     f32 heading;            // the facing angle about z
     f32 headingWeight;      // how much the heading steers its contacts, 0 to 1
-    Vec4 headingVelocity;   // class 0x14 sets it from g_zeroVector (SetHoverBlasterState)
+    Vec4 headingVelocity;   // HoverBlaster sets it from g_zeroVector (SetHoverBlasterState)
     f32 cameraHeight;       // the camera's height for the player (CapturePlayerPose)
     u8 reserved1[12];
     Mat3 headingMatrix;    // the identity at set-up (the start method); buildHeadingMatrix hands it on
@@ -541,8 +541,8 @@ enum PathLeanItem {
 };
 
 // Player::eightWayHalf: which half of the eight-way blend's slots take the weights, the even ones
-// (slot 0's set, footA's) or the odd ones (footB's); chosen once from the heading velocity
-// against slot 0's (UpdateEightEntryBlendWeights) and cleared on leaving the eight-way walk and
+// (init's set, footA's) or the odd ones (footB's); chosen once from the heading velocity
+// against init's (UpdateEightEntryBlendWeights) and cleared on leaving the eight-way walk and
 // the sneak.
 enum EightWayHalf {
     EIGHT_WAY_HALF_UNCHOSEN = -1,
@@ -697,7 +697,7 @@ struct Player : TurningCollider {
     s32 pathStickSide;      // a PathStickSide: the way along the climbable or rail the stick holds, kept until the stick lets go or pushes hard the other way (ControlPlayerClimbing, ControlPlayerInContext)
     f32 boundsRadius;       // the radius the bounds are expanded by around each point
     f32 caneModeEndTime;    // the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
-    MemberObject* memberGroup; // the member object (class 0x77) or member group (class 0x78) LoadPlayer finds or builds here (FindOrBuildMemberGroup), or 0; no code reads it back
+    MemberObject* memberGroup; // the member object or member group (CLASS_GROUP_MEMBERS) LoadPlayer finds or builds here (FindOrBuildMemberGroup), or 0; no code reads it back
     f32 spinTargetRate;     // the angular rate the spin approaches
     f32 spinRate;           // the angular rate
     f32 spinAngle;          // the spin angle
@@ -777,7 +777,7 @@ struct Player : TurningCollider {
     MemberObject* perchLandingListener; // link 0x186; the same for a landing on a rail or a spire
     f32 outerFadeScale;     // 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 1.0 at set-up
-    BaseObject* invisibilityObject; // link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT: the invisibility's effect, an effect spawner (class 0x50) under Sly in every level that places him
+    BaseObject* invisibilityObject; // link 0x18B; added to its parent on entering PLAYER_CONTEXT_MODE_INVISIBLE, removed on leaving PLAYER_STATE_CONTEXT: the invisibility's effect, an effect spawner under Sly in every level that places him
     s32 hitCounted;         // set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishSwitchedCollider) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
     f32 buttonPressTime;    // the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
@@ -787,7 +787,7 @@ struct Player : TurningCollider {
     f32 speedUpAmount;      // the Fast power-up's speed-up, 1 while Triangle is held, eased back to 0 (UpdatePowerUps)
     Animation* decoyAnim;   // link 0x153; SetPlayerState plays it in state DECOY; it sets the decoy out [inference: its script]
     Decoy* decoy;           // link 0x151, needed by POWER_UP_DECOY; entering state DECOY puts it under Sly, out of the world, for decoyAnim to set out [inference]; agents chase it (SetAgentDecoyTarget); the player hands it contacts (PrunePlayerContacts)
-    Animation* stunAnim;    // link 0x154; SetPlayerState plays it in state STUN; in the levels a clip event of it starts the Stun's flash bang, the screen flash (class 0x91) under Sly
+    Animation* stunAnim;    // link 0x154; SetPlayerState plays it in state STUN; in the levels a clip event of it starts the Stun's flash bang, the screen flash under Sly
     f32 stunTime;           // when the stun was last turned on or off (SetStunActive); UpdatePowerUps ends the stun 3 seconds after it
     s32 stunActive;         // set while the stun is on (SetStunActive): guards keep their state and facing
     Animation* mineDropAnim; // link 0x155; SetPlayerState plays it in MINE_DROP
@@ -815,7 +815,7 @@ struct Player : TurningCollider {
     u8 reserved14[4];
 };
 
-// Class 0x08: a character the AI drives (state machine, path, targets, attacks). The base of the
+// Agent: a character the AI drives (state machine, path, targets, attacks). The base of the
 // guards (FlashlightGuard, ConeGuard), the bosses and the minigame creatures (Piranha, Chicken,
 // BombRooster); its squad, alert and search fields serve the guards.
 struct Agent : TurningCollider {
@@ -930,13 +930,13 @@ struct Agent : TurningCollider {
 };
 
 struct Rat;
-// 0x09, the flashlight guard: it sees only what its beam (a class 0x60 volume it aims,
+// 0x09, the flashlight guard: it sees only what its beam (a CLASS_FLASHLIGHT_BEAM volume it aims,
 // AimFlashlightBeam) takes in, or what comes close to it. The Binocucom labels the levels hang on
 // these guards name the four flashlight guards and no other: H.P. Squidcraft, Vinnie the Pincher,
 // Mojo Dupree and General Tso.
 struct FlashlightGuard : Agent {
     s32 beamId;             // the id of its beam
-    FlashlightBeam* beam;    // its beam, a class 0x60 volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
+    FlashlightBeam* beam;    // its beam, a CLASS_FLASHLIGHT_BEAM volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
     f32 reachRadius;        // outside the beam, it sees a target no further than this horizontally (300 at set-up)
     f32 reachHeight;        // and no further than this above or below (300)
     f32 closeRadius;        // the distance that counts as near, which only pushes the sneak sound level (2000)
@@ -972,7 +972,7 @@ enum FlashlightSightFlag {
 // Flamenose, Kung Pao, Andre, Won Ton, Chow Mei) and the ghost rats (Rodentia Undeadius), never
 // a flashlight guard. Sir Raleigh (RaleighBoss) is one. The fire slugs are cone guards too: the
 // levels place four in Burning Rubber and nine in A Temporary Truce, each with a chain-link body
-// (class 0x5E, the code of Sly's tail, as the developers say of the slugs), two bones and a
+// (ChainLink, the code of Sly's tail, as the developers say of the slugs), two bones and a
 // burning contact hazard.
 struct ConeGuard : Agent {
     f32 leashDistance;      // the furthest the target may be from its home
@@ -1027,7 +1027,7 @@ struct MuggshotBoss : Agent {
     s32 footBInFirstRange;  // the same for footB
     StateGraph* walkerGraph;
     StateWalker* walker;    // his stage walker (MuggshotStage keys); a script property
-    BaseObject* returnObject; // a frame (class 0x73) the level's script sets: AGENT_STATE_RETURN heads for it
+    BaseObject* returnObject; // a frame (TransformObject) the level's script sets: AGENT_STATE_RETURN heads for it
     ObjectPool* firstPool;  // Muggshot's first gun (link 0x440)
     ObjectPool* secondPool; // his second gun (link 0x441)
     s32 ringAnchorCount;    // the number of ringAnchors
@@ -1067,8 +1067,8 @@ struct PandaKingBoss : Agent {
 struct Murray : Agent {
     s32 objectCount;        // the number of objects (AddMurrayObject)
     Agent* objects[4];      // the objects to be dealt with at stateTarget (a script built-in adds them)
-    BaseObject* walkTarget; // a frame (class 0x73) RETURN heads for and IDLE faces along (script property)
-    BaseObject* stateTarget; // a frame (class 0x73) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
+    BaseObject* walkTarget; // a frame (TransformObject) RETURN heads for and IDLE faces along (script property)
+    BaseObject* stateTarget; // a frame (TransformObject) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
     Turret* partner;        // the turret that covers it (StartTurret); leaving HURT calls its finishHit
     s32 hitKind;            // the HitKind of the last hit it took (ApplyHitToMurray): HIT_KIND_SINK picks the alternate clips
     s32 hitByTurretShot;    // set when the last hit was a HIT_KIND_KNOCKBACK from the partner's pool
@@ -1083,7 +1083,7 @@ struct Murray : Agent {
 struct Piranha : Agent {
     LiquidVolume* liquid; // the liquid volume it rides (Piranha Lake's water: the class's only level), from
                             // OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it swims only while set (StepPiranha)
-    SpawnPoint* node; // the spawn point it came out of, one of the swamp skiff's (class 0x44, SpawnPiranhaAtRandomNode)
+    SpawnPoint* node; // the spawn point it came out of, one of the swamp skiff's (SpawnPoint, SpawnPiranhaAtRandomNode)
     s32 nearCollider;       // set within 1100 of the active collider on the ground, cleared past 2000 (CanPiranhaSeeTarget)
     u8 reserved[4];
 };
@@ -1135,7 +1135,7 @@ struct MzRubyBoss : Agent {
     MzRubyDodgeCollider* dodgeCollider; // the active dodge collider (HandleMzRubyDodgeColliderActivation sets it)
     s32 castNote;           // the MzRubyNote just scheduled
     f32 castTime;           // the clock when it was scheduled
-    BaseObject* faceObject; // a frame (class 0x73) the level's script sets: she goes to it in states 12 and 13 and, in the intro and after a hit, faces along it
+    BaseObject* faceObject; // a frame (TransformObject) the level's script sets: she goes to it in states 12 and 13 and, in the intro and after a hit, faces along it
     s32 callShown;          // set while her call is shown (MZ_RUBY_TIMELINE_CALL_START to CALL_END); no reader
     StateGraph* walkerGraph; // the graph of her stage walker
     StateWalker* walker;    // her stage walker (MzRubyStage); a script property
@@ -1176,7 +1176,7 @@ enum HoverBlasterKey {
     HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
 };
 
-// Class 0x14 (hover_blaster.cpp), the hover blaster Sly drives in A Ghastly Voyage and
+// HoverBlaster (hover_blaster.cpp), the hover blaster Sly drives in A Ghastly Voyage and
 // Rapid Fire Assault (the levels that hold it, besides the hubs where it is parked; Sly rides
 // inside it (playerFrameObject) and steers it with both sticks, the left moving it (up to 800
 // units a second, headingVelocity) and the right turning it to face the stick and, once it faces
@@ -1206,7 +1206,7 @@ struct HoverBlaster : TurningCollider {
 };
 typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 
-// Class 0x15 (chest_hunt.cpp), the submarine Sly drives in Treasure in the Depths, its only
+// Submarine (chest_hunt.cpp), the submarine Sly drives in Treasure in the Depths, its only
 // level: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
 // [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves
 // the level with its exit animation once the hunt is done. Formerly named WalkerCollider.
@@ -1242,23 +1242,22 @@ struct Submarine : SwitchedCollider {
 
 typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
 
-// Class 0x16, the turret: a fixed launcher aimed through the Binocucom's turret sight (the only user
-// of BINOCUCOM_STATE_TURRET_SIGHT), controlled by the player while it is the active switched
-// collider. It pushes the target camera in its cameraMode (1 at set-up; in mode 2 the camera is held
-// within its yaw and pitch ranges); the modes 1 and 2 it uses take their Up from the pause menu's
-// "Turrets" choice (GAME_OPTION_INVERT_TURRET), which class 0x1A (TurretVan, the van's roof turret)
-// also reads. Each control step it aims its pool at what the sight's ray hits (AimTurret); Cross or
-// Square walks its state graph to the fire key (FireTurret), whose animation's launch marker
-// launches the pool's chosen shot (HandleTurretNotification). The reticle turns red on the player
-// or Murray (class 0x0E), yellow on a guard. It stands for the agent it covers (target,
-// agent; OBJECT_ID_PARTNER in its nearest group level), else the player: while the object it
-// stands for is hurt, up to 8 other agents not defeated taunt (UpdateTurret). A robo-falcon
-// that hunts the active collider hunts the object a turret stands for instead
-// (UpdateRoboFalcon). [inference: the blasting stations of Murray's Big Gamble and The King
-// of the Hill, where Sly covers Murray (class 0x0E, whose route the level gives, and whom
-// a stray shot hurts: the red reticle); with no agent, Carmelita's shock pistol in A Temporary
-// Truce, covering Sly, whom an entry queue (a scripted sequence) drives while ControlTurret
-// runs his control with an empty pad]
+// the turret: a fixed launcher aimed through the Binocucom's turret sight (the only user of
+// BINOCUCOM_STATE_TURRET_SIGHT), controlled by the player while it is the active switched collider.
+// It pushes the target camera in its cameraMode (1 at set-up; in mode 2 the camera is held within
+// its yaw and pitch ranges); the modes 1 and 2 it uses take their Up from the pause menu's
+// "Turrets" choice (GAME_OPTION_INVERT_TURRET), which TurretVan (the van's roof turret) also reads.
+// Each control step it aims its pool at what the sight's ray hits (AimTurret); Cross or Square
+// walks its state graph to the fire key (FireTurret), whose animation's launch marker launches the
+// pool's chosen shot (HandleTurretNotification). The reticle turns red on the player or Murray,
+// yellow on a guard. It stands for the agent it covers (target, agent; OBJECT_ID_PARTNER in its
+// nearest group level), else the player: while the object it stands for is hurt, up to 8 other
+// agents not defeated taunt (UpdateTurret). A robo-falcon that hunts the active collider hunts the
+// object a turret stands for instead (UpdateRoboFalcon). [inference: the blasting stations of
+// Murray's Big Gamble and The King of the Hill, where Sly covers Murray (whose route the level
+// gives, and whom a stray shot hurts: the red reticle); with no agent, Carmelita's shock pistol in
+// A Temporary Truce, covering Sly, whom an entry queue (a scripted sequence) drives while
+// ControlTurret runs his control with an empty pad]
 struct Turret : SwitchedCollider {
     StateGraph* stateGraph; // the graph of the walker
     StateWalker* stateWalker; // the walker on stateGraph (StartTurret)
@@ -1298,7 +1297,7 @@ enum VaultReaction {
 // whose key (0x390 + digit) is the digit it is set to.
 struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 
-// Class 0x17: a level's vault, a safe with a three-digit combination lock. It opens when the
+// Vault: a level's vault, a safe with a three-digit combination lock. It opens when the
 // clue bottles of the level are all found and Sly dials the combination, and gives a reward
 // (VaultReward): the police file in Paris, the episode's blueprints for its third vault, else
 // the next Thievius Raccoonus page.
@@ -1358,7 +1357,7 @@ struct SwampSkiff : SwitchedCollider {
     s32 piranhaCount;
     Piranha** piranhas;     // piranhaCount of them
     f32 nextPiranhaSpawnTime; // when the next piranha spawns (SpawnPiranhaAtRandomNode)
-    ObjectList freeSpawnNodes; // the piranhas' free spawn points (class 0x44); link offset 0x568 (init); filled by the start method
+    ObjectList freeSpawnNodes; // the piranhas' free spawn points (SpawnPoint); link offset 0x568 (init); filled by the start method
     ObjectList usedSpawnNodes; // the spawn points in use; link offset 0x568 (init)
     StateGraph* stageGraph;
     StateWalker* stageWalker; // its stage walker (SwampSkiffStage)
@@ -1466,15 +1465,15 @@ struct PathFollower : SwitchedCollider {
     u8 reserved9[12];
 };
 
-// Class 0x1A (turret_van.cpp), the Cooper Van with its roof turret in A Hazardous Path,
-// its only level (it is a path follower, the class of the race vehicles (laps, nitros, places;
-// 0x19), that Sly rides on a path the level gives while he aims a reticle (its Up following the
-// pause menu's "Turrets" choice) and holds Square to fire; the job is the game's only one where Sly
-// rides the van's turret while Murray drives a fixed route). The stick alone moves the reticle;
-// the aim spot nearest it on screen sets the depth (at least 1000) at which the reticle's point is
-// projected into the world, and becomes its target (SteerTurretVanReticle). A hit with a Lucky Charm only flashes it red
-// (TURRET_VAN_MODE_HIT, Cross in the clip's window recovering early); without one Sly is thrown
-// off backward (ThrowPlayerFromTurretVan). Formerly named TurretVan.
+// TurretVan (turret_van.cpp), the Cooper Van with its roof turret in A Hazardous Path, its only
+// level (it is a path follower, the class of the race vehicles (laps, nitros, places; 0x19), that
+// Sly rides on a path the level gives while he aims a reticle (its Up following the pause menu's
+// "Turrets" choice) and holds Square to fire; the job is the game's only one where Sly rides the
+// van's turret while Murray drives a fixed route). The stick alone moves the reticle; the aim spot
+// nearest it on screen sets the depth (at least 1000) at which the reticle's point is projected
+// into the world, and becomes its target (SteerTurretVanReticle). A hit with a Lucky Charm only
+// flashes it red (TURRET_VAN_MODE_HIT, Cross in the clip's window recovering early); without one
+// Sly is thrown off backward (ThrowPlayerFromTurretVan). Formerly named TurretVan.
 struct TurretVan : PathFollower {
     s32 walkerMode;         // the walker's mode
     f32 walkerModeTime;     // the clock when the mode was set; never read
@@ -1507,7 +1506,7 @@ struct Jetpack : SwitchedCollider {
     AnimationPlayer* modeAnimPlayer; // the player of the mode's clip (a speed of 0 ends a charm hit at once)
     f32 heading;            // the angle about z targetRot takes outside modes 2 to 4 (ControlJetpack); no C writes it
     Mat3 targetRot;         // the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; ControlJetpack builds it)
-    ObjectPool* shotPool;   // an object pool (class 0x8C; link 0x45D, found by id alone): StartJetpack makes aimFrame its target's frame (ObjectPoolTarget::frameObject, 0xE0) and ControlJetpack sets its target point (0xF0) to the reticle's point in that frame, as AimTurret does for the turret's pool [inference: the pool of the jetpack's shots; the class from the layout and use of that record]
+    ObjectPool* shotPool;   // an object pool (ObjectPool; link 0x45D, found by id alone): StartJetpack makes aimFrame its target's frame (ObjectPoolTarget::frameObject, 0xE0) and ControlJetpack sets its target point (0xF0) to the reticle's point in that frame, as AimTurret does for the turret's pool [inference: the pool of the jetpack's shots; the class from the layout and use of that record]
     StateGraph* stateGraph; // the graph of the walker (level data)
     StateWalker* stateWalker; // the state walker Square moves between its two pairs of keys (ControlJetpack)
     u8 reserved1[4];
@@ -1575,15 +1574,15 @@ struct MzRubyDodgeCollider : SwitchedCollider {
     MzRubyBoss* boss;       // Mz. Ruby
 };
 
-// Class 0x1D (hacking_avatar.cpp), Bentley's hacking avatar in Bentley Comes Through,
-// its only level (the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
+// HackingAvatar (hacking_avatar.cpp), Bentley's hacking avatar in Bentley Comes Through, its only
+// level (the job's rules match: 13 security codes to collect (g_hackingCodeTotal, the count
 // caption's limit), five green health bars (hitsLeft starts at 5; the hits caption shows five
-// pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the
-// Lucky Charm that saves it once its bars are gone). Each touch of a loose item (class 0x21,
-// [inference: a data packet's shard]) takes one of hitsLeft and plays the hit clip, which slows
-// the game and swells the collider to push what touches it away; with none left a touch is a
-// real hit: a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens.
-// Touching an object of id HACKING_CODE_ID collects it. Formerly named HitCountCollider.
+// pips), the twin sticks (the left drives, the right aims and fires), the green tint, and the Lucky
+// Charm that saves it once its bars are gone). Each touch of a loose item (PlayerFlaggedCollider,
+// [inference: a data packet's shard]) takes one of hitsLeft and plays the hit clip, which slows the
+// game and swells the collider to push what touches it away; with none left a touch is a real hit:
+// a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens. Touching an
+// object of id HACKING_CODE_ID collects it. Formerly named HitCountCollider.
 struct HackingAvatar : SwitchedCollider {
     s32 state;
     f32 stateTime;

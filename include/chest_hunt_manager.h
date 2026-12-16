@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5F (descriptor g_chestHuntManagerClass, 0x660 bytes), the manager of Treasure in the
-// Depths, the one level that holds it (chest_hunt.cpp says why; formerly named PairController): it drops the
-// treasure chests (class 0x43), sends the crabs (class 0x42) out of their tubes, counts the chests
-// opened against chestTotal and fails the job when a crab delivers one. A placed object with a
-// blended pose and a small state machine (ChooseChestHuntState picks the state,
-// UpdateChestHuntManager acts on it, BlendChestHuntManagerPose blends two poses). Written for this project from what the game's code does.
+// CLASS_CHEST_HUNT_MANAGER (descriptor g_chestHuntManagerClass, 0x660 bytes), the manager of
+// Treasure in the Depths, the one level that holds it (chest_hunt.cpp says why; formerly named
+// PairController): it drops the treasure chests (TreasureChest), sends the crabs (Crab) out of
+// their tubes, counts the chests opened against chestTotal and fails the job when a crab delivers
+// one. A placed object with a blended pose and a small state machine (ChooseChestHuntState picks
+// the state, UpdateChestHuntManager acts on it, BlendChestHuntManagerPose blends two poses).
 //
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
+// Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset. Fields are named for what the code does with them; the naming
 // step may rename them.
 #ifndef CHEST_HUNT_MANAGER_H
@@ -18,7 +18,7 @@ struct Crab;
 struct SpawnPoint;
 
 struct ChestHuntKeyHolder;  // the object at 0x358 (chest_hunt_key_holder.h; UpdateChestHuntManager reads its state at 0x550)
-struct StepSequence;   // class 0x65 (step_sequence.h)
+struct StepSequence;   // CLASS_STEP_SEQUENCE (step_sequence.h)
 
 struct __attribute__((aligned(16))) AlignedQuad { f32 a, b, c, d; };
 
@@ -81,7 +81,7 @@ struct ChestHuntManager : PlacedObject {
     ObjectList activeCrabs;   // the crabs out (linked at Crab::nextActive)
     ObjectList spareCrabs;    // the crabs in reserve
     s32 crabsOut;  // crabs out of their tubes; at crabLimit a removal schedules the next (crabDelayMin to crabDelayMax later, at nextCrabTime)
-    ObjectList freeTubes;     // the free crab tubes (spawn points, class 0x44, linked at SpawnPoint::listNext; ResolveChestHuntManagerLinks)
+    ObjectList freeTubes;     // the free crab tubes (spawn points, SpawnPoint, linked at SpawnPoint::listNext; ResolveChestHuntManagerLinks)
     ObjectList usedTubes;     // the tubes a crab is leaving or carrying its chest back to (ReleaseCrabFromTube; ReleaseCrabTube frees them)
     s32 chestTotal;  // 0x28 after setup
     s32 chestsSpawned;

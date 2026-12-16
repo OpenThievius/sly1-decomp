@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pickups: class 0x55 (descriptor g_pickupClass, 0x390 bytes), the base of everything Sly
-// collects by touching it, and its subclasses: 0x56 a lucky charm, 0x57 an extra life, 0x58 a
-// coin, 0x59 a treasure key, 0x5A the Master Thief Sprint's hourglass, 0x5B a nitro of the Cooper
-// Van races (placed only in At the Dog Track and A Desperate Race). 0x57 and 0x58 add a lifetime
-// for dropped ones (0x3A0 bytes). Written for this project from what the game's code does
-// (pickup.cpp).
+// The pickups: Pickup (descriptor g_pickupClass, 0x390 bytes), the base of everything Sly
+// collects by touching it, and its subclasses: 0x56 a lucky charm, 0x57 an extra life, 0x58 a coin,
+// 0x59 a treasure key, 0x5A the Master Thief Sprint's hourglass, 0x5B a nitro of the Cooper Van
+// races (placed only in At the Dog Track and A Desperate Race). 0x57 and 0x58 add a lifetime for
+// dropped ones (0x3A0 bytes).
 //
-// A pickup lies at rest, falls and bounces when dropped, and is collected on touch or by a
-// strike. A placed extra life sets its flag-table bit when collected (collectedFlagIndex), so a
-// restart from a checkpoint snapshot taken after that starts it gone (StartPickup); the other
-// kinds set no bit. Dropped coins and the lucky charm 100 coins buy come from copies
-// FillPickupDropPool makes (0x23 coins, 5 charms); every pickup that goes gone with notPooled
-// clear joins the same pool, the only source of dropped extra lives (GatherFreePickups,
-// ScatterPickups). Each class's fields follow its parent's. Class 0x55 sits under 0x02 (include/placed_object.h).
+// A pickup lies at rest, falls and bounces when dropped, and is collected on touch or by a strike.
+// A placed extra life sets its flag-table bit when collected (collectedFlagIndex), so a restart
+// from a checkpoint snapshot taken after that starts it gone (StartPickup); the other kinds set no
+// bit. Dropped coins and the lucky charm 100 coins buy come from copies FillPickupDropPool makes
+// (0x23 coins, 5 charms); every pickup that goes gone with notPooled clear joins the same pool, the
+// only source of dropped extra lives (GatherFreePickups, ScatterPickups). Each class's fields
+// follow its parent's. Pickup sits under PlacedObject (include/placed_object.h).
 #ifndef PICKUP_H
 #define PICKUP_H
 
@@ -70,7 +69,7 @@ enum PickupState {
 
 typedef void (*PickupStateFn)(Pickup* self, s32 state);
 
-// The descriptor of class 0x55 and its subclasses: the placed object's slots, then the set-state
+// The descriptor of Pickup and its subclasses: the placed object's slots, then the set-state
 // slot.
 struct PickupDescriptor {
     ClassHead head;
@@ -78,7 +77,7 @@ struct PickupDescriptor {
     s32 size;
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
-    PickupStateFn setState;         // slot 47, leave the old state, enter a PickupState (SetPickupState and its overrides)
+    PickupStateFn setState;         // leave the old state, enter a PickupState (SetPickupState and its overrides)
 };
 
 // 0x55: the base pickup.
@@ -90,7 +89,7 @@ struct Pickup : PlacedObject {
     f32 walkerTimeOffset;   // how far a new walker starts in; i times g_scatterStagger for the i-th scattered (ScatterPickups); a script property
     StateGraph* stateGraph; // the graph of its state walker (SetPickupState)
     StateWalker* stateWalker; // its state walker (CreateStateWalker in SetPickupState), none in states without a key
-    BaseObject* aimSpot;    // its aim spot (class 0x75, LoadPickup enables it), in the world only at rest, while vanishing and a second into a fall, so that attacks aim at it and hit it (SetPickupState)
+    BaseObject* aimSpot;    // its aim spot (LoadPickup enables it), in the world only at rest, while vanishing and a second into a fall, so that attacks aim at it and hit it (SetPickupState)
     Vec4 motionPos;         // its position in free motion, pushed clear of what it overlaps (BouncePickupOffSurfaces); while orbiting the orbit's angle, radius and height around the charm anchor, while arriving its offset from it (SetPickupState)
     Vec4 motionVel;         // the rate of motionPos, split along the push of a bounce (BouncePickupOffSurfaces)
     Vec4 motionAccel;       // added to motionVel per second (MovePickup): g_pickupFallAcceleration while falling, else zero (SetPickupState)

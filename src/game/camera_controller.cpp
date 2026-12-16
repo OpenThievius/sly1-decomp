@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera's controllers: the base controller and its value stack, and the target, frame and
 // value controllers (their method tables g_cameraControllerMethods to
-// g_valueCameraControllerMethods). The name is ours, after its role.
+// g_valueCameraControllerMethods).
 #include "common.h"
 #include "placed_object.h"
 #include "game_clock.h"
@@ -644,7 +644,7 @@ void ActivateValueCameraController(ValueCameraController* self, void* target) { 
 // The value controller's deactivate: clears its value word.
 void DeactivateValueCameraController(ValueCameraController* self, void* arg) { self->value = 0; }
 
-// Places the camera for the camera shot (class 0x4E) that pushed the controller: at the shot's
+// Places the camera for the camera shot that pushed the controller: at the shot's
 // position, looking from its anchor (a point in its frame) at the object it found (a placed
 // object, or a point's world position) or, with neither, along its forward and up hints turned by
 // its matrix. Ends with SetCameraPlacement.

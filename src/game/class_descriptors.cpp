@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // A file of data only: the class descriptors (a ClassHead, the class's flags and size, then the
-// method slots of its family's descriptor: BaseObjectDescriptor and the others) and the method tables
-// of the other objects, those of animation curves, attachments, paths, screen elements, cursor
-// animators and effects. Each class's group sits with the other classes whose methods are in the
-// same file. Named after what it holds.
+// method slots of its family's descriptor: BaseObjectDescriptor and the others) and the method
+// tables of the other objects, those of animation curves, attachments, paths, screen elements,
+// cursor animators and effects. Each class's group sits with the other classes whose methods are in
+// the same file.
 #include "common.h"
 #include "class_id.h"
 #include "anim_curve.h"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The record a new semaphore is made from (NewSemaphore, system call 0x40), as the libraries fill
-// it: its count, maximum and initial count, the threads waiting on it, its attributes and an
-// option word. Written for this project from the game's code.
+// it: its count, maximum and initial count, the threads waiting on it, its attributes and an option
+// word.
 #ifndef SEMAPHORE_PARAMS_H
 #define SEMAPHORE_PARAMS_H
 

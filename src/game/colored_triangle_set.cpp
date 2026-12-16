@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Two methods of the leap target point (class 0x80, include/point_object.h) and the
-// colored triangle set (class 0x8E, include/colored_triangle_set.h) with its drawing. Its name is
-// ours, after the class that holds most of its code.
+// Two methods of the leap target point (include/point_object.h) and the colored
+// triangle set (ColoredTriangleSet, include/colored_triangle_set.h) with its drawing.
 #include "common.h"
 #include "asm_functions.h"
 #include "point_object.h"

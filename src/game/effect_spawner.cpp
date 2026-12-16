@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
-// and their delayed messages, the crossfade animator, the screen flash, the object gathering by id
-// and the flashlight beam (class 0x60). The spawner and the member objects share the spawn record
-// and its helpers. Its name is ours, after its largest family, the effect spawner, whose spawn
-// record the member objects share.
+// The effect spawner and its spawn helpers, the member objects (CLASS_MEMBER_OBJECT to
+// CLASS_HOLDING_MEMBER) and their delayed messages, the crossfade animator, the screen flash, the
+// object gathering by id and the flashlight beam. The spawner and the member objects share the
+// spawn record and its helpers.
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
@@ -1817,7 +1816,8 @@ void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* first
     self->desc->receiveMessage(self, &message);
 }
 
-// Class 0x77's message receiver (receiveMessage): does nothing; classes 0x78 and 0x7A override it.
+// MemberObject's message receiver (receiveMessage): does nothing; CLASS_GROUP_MEMBERS and
+// HoldingMember override it.
 void SendMemberObjectMessage()
 {
 }
@@ -1825,9 +1825,9 @@ void SendMemberObjectMessage()
 // The most members a member group holds (MemberGroup::members).
 #define MEMBER_GROUP_CAPACITY 8
 
-// Class 0x78's load method: reads a group of objects from the stream: the transform, then for
-// each member three ids that create it (by type) as a child of the group, and its own data. Where a
-// member is itself a group, up to 8 of its members are gathered and registered.
+// CLASS_GROUP_MEMBERS's load method: reads a group of objects from the stream: the transform, then
+// for each member three ids that create it (by type) as a child of the group, and its own data.
+// Where a member is itself a group, up to 8 of its members are gathered and registered.
 void LoadGroupMembers(MemberGroup* self, void* src)
 {
     void* created[MEMBER_GROUP_CAPACITY];
@@ -1921,7 +1921,7 @@ void InitRecordMember(RecordMember* self)
     self->memberTargetId = -1;
 }
 
-// Class 0x79's load method: allocates and initializes the member's spawn record, then reads the
+// RecordMember's load method: allocates and initializes the member's spawn record, then reads the
 // transform, an optional path curve (index byte, -1 for none), a mesh for kind 4, and the list of
 // stream ids.
 void LoadRecordMember(RecordMember* self, void* stream)
@@ -1956,10 +1956,10 @@ void CopyRecordMember(RecordMember* self, RecordMember* src)
     self->rec->uses += 1;
 }
 
-// Class 0x79's post-load method (resolve after load): looks up the objects the member's two target
-// ids name and stores them in its own copy of the spawn record (the member target also supplies the
-// link count), then resolves the record's own targets. The copy is skipped when both ids are unset
-// and the record has nothing of its own to resolve.
+// RecordMember's post-load method (resolve after load): looks up the objects the member's two
+// target ids name and stores them in its own copy of the spawn record (the member target also
+// supplies the link count), then resolves the record's own targets. The copy is skipped when both
+// ids are unset and the record has nothing of its own to resolve.
 void ResolveRecordMemberTargets(RecordMember* self)
 {
     EffectSpawnerRecord* owned;
@@ -1991,7 +1991,7 @@ resolve:
     ResolveSpawnRecordTargets(rec, self);
 }
 
-// Class 0x79's message receiver (receiveMessage): does nothing.
+// RecordMember's message receiver (receiveMessage): does nothing.
 void SendRecordMemberMessage(void)
 {
 }
@@ -2021,9 +2021,9 @@ void InitHoldingMember(HoldingMember* self)
     self->thirdFoundId = -1;
 }
 
-// Class 0x7A's post-load method (resolve after load): resolves the record member's targets, then the up to
-// three objects it holds (firstFoundId, secondFoundId and thirdFoundId, the last only if it is of class 3) into its own
-// spawn record's found array.
+// HoldingMember's post-load method (resolve after load): resolves the record member's targets, then
+// the up to three objects it holds (firstFoundId, secondFoundId and thirdFoundId, the last only if
+// it is of class 3) into its own spawn record's found array.
 void ResolveHoldingMemberTargets(HoldingMember* self)
 {
     EffectSpawnerRecord* owned;
@@ -2221,9 +2221,9 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 #define SEARCH_MARK_SHIFT 42
 #define SEARCH_MARK_BITS ((u64)0xF << SEARCH_MARK_SHIFT)
 
-// Finds the member objects (class 0x77) among self's children: none gives *out = 0, one gives that
-// one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object (class
-// 0x78) made as a child of self.
+// Finds the member objects (MemberObject) among self's children: none gives *out = 0, one gives
+// that one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object
+// (CLASS_GROUP_MEMBERS) made as a child of self.
 void FindOrBuildMemberGroup(void** out, void* self)
 {
     BaseObject* owner = (BaseObject*)self;
@@ -2242,7 +2242,8 @@ void FindOrBuildMemberGroup(void** out, void* self)
         *out = found[0];
         return;
     }
-    // Several: they go into a new group object (class 0x78) under self and leave their parents.
+    // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under self and leave their
+    // parents.
     group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, (BaseObject*)self, 0x202, -1);
     kept = MEMBER_GROUP_CAPACITY;
     if (foundCount < MEMBER_GROUP_CAPACITY) {
@@ -2777,7 +2778,7 @@ s32 IsClassOfKind(s32 index, s32 value)
 // OBJECT_SEARCH_TRUE_COUNT). The ancestors' scope here walks up from an uninitialized local, the
 // attached-children scope takes root's children, and the others scan the world's per-class chains
 // (World::objectsByClass, from the class's index on while IsClassOfKind holds: a class's subclasses
-// follow it in the table, except class 0x7D, which follows 0x6C, so a search for class 0x02 misses
+// follow it in the table, except LevelExit, which follows 0x6C, so a search for PlacedObject misses
 // it), tested as GatherObjectsWithId does.
 s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, void* foundp)
 {
@@ -2832,7 +2833,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
         }
     } else {
         // Otherwise every object of the class and its subclasses (which follow it in the class
-        // table, but for class 0x7D), tested as GatherObjectsWithId does, with root's ancestor
+        // table, but for LevelExit), tested as GatherObjectsWithId does, with root's ancestor
         // chain numbered.
         switch (kind) {
         case OBJECT_SEARCH_DESCENDANTS:

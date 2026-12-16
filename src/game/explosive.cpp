@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosive (class 0x3B): an object that, once hit, touched or told to, waits for its blast
+// The explosive: an object that, once hit, touched or told to, waits for its blast
 // time and blows: it pushes away or knocks back the colliders around it, sets off the other
 // explosives it reaches, announces the blast with its sound and scatters its debris. Its subclasses
 // are the explosive shots (0x3C to 0x3E) a pool or Carmelita launches and the Mine
@@ -52,7 +52,7 @@
 
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
 #define EXPLOSIVE_NO_BLAST F32_MAX
-// The most children of class 0x27 an explosive keeps as its debris.
+// The most children of CLASS_DEBRIS an explosive keeps as its debris.
 #define EXPLOSIVE_MAX_DEBRIS 16
 // The most aim spots an explosive records as contacts in a frame (aimSpotHits).
 #define EXPLOSIVE_MAX_AIM_HITS 4
@@ -75,7 +75,7 @@
 #define EXPLOSIVE_DEFAULT_SOUND_INNER 300.0f
 #define EXPLOSIVE_DEFAULT_SOUND_VOLUME 1.0f
 
-// The file's globals: class 0x3B's set-up values, then the constants of its blast.
+// The file's globals: CLASS_EXPLOSIVE's set-up values, then the constants of its blast.
 ValueRange g_explosiveMassRange = { 50.0f, 5000.0f };
 ExplosiveCurve g_explosiveScatterSpeedCurve = { { 500.0f, 1.8f, 0.0f }, 0.0f };
 ExplosiveCurve g_explosiveScatterSpinCurve = { { 0.5f, 0.2f, 0.0f }, 0.0f };
@@ -375,7 +375,7 @@ void StartExplosiveCountdown(Explosive* self, f32 delta)
 
 // The owner-message callback of an explosive's knockback: pushes the object away from the
 // explosive (from the explosive to it, flat and unit length, or along X when they coincide; a
-// straight shot's (class 0x3D) goal velocity instead), by g_explosiveKnockbackSpeed along it and
+// straight shot's goal velocity instead), by g_explosiveKnockbackSpeed along it and
 // g_explosiveKnockbackLift upward, constrained by the object's parent anchor, through the object's
 // transform method (applyTransform); Sly is knocked back.
 void ApplyExplosiveKnockback(Explosive* self, Collider* other)

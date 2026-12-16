@@ -4,8 +4,7 @@
 // 0x340C00 bytes. Loading streams the level file through all of it (camera_zone.cpp); while the
 // game runs it holds each render frame's GS and VIF packets and light captures and the deferred
 // requests (render_frame.cpp, group_marker.cpp); while a movie plays, the movie player's stream,
-// rings, decoder work area, picture and packets (movie_player.cpp). Written for this project from
-// what the game's code does.
+// rings, decoder work area, picture and packets (movie_player.cpp).
 #ifndef SHARED_BUFFERS_H
 #define SHARED_BUFFERS_H
 

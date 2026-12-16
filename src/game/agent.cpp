@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guards (class 0x08, Agent). An agent's set-up, loading and per-frame update, its state machine
-// (patrol, idle, patrol action, search, notice, chase, face target, attack, taunt, hurt, defeated),
-// its paths and leaps, its clips and the markers in them, and its attacks on the player. Their squad is in
-// guard_squad.cpp. Written for this project from what the game's code does.
+// The guards (Agent). An agent's set-up, loading and per-frame update, its state
+// machine (patrol, idle, patrol action, search, notice, chase, face target, attack, taunt, hurt,
+// defeated), its paths and leaps, its clips and the markers in them, and its attacks on the player.
+// Their squad is in guard_squad.cpp.
 #include "common.h"
 #include "class_id.h"
 #include "assist_controller.h"
@@ -1457,7 +1457,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     }
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
     // The member group (FindOrBuildMemberGroup: the member objects under the agent) hands this to
-    // its spawner members (class 0x7A, SendMessageAfterDelay), which take it as a spawn message
+    // its spawner members (HoldingMember, SendMessageAfterDelay), which take it as a spawn message
     // (HandleSpawnMessage): the spawn goes off at vb, the agent's position at the hit's height, in
     // the direction va, away from the attacker (or along the hit's velocity when the source has no
     // position).
@@ -1489,7 +1489,7 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
     FillMemory(&event, 0, sizeof(event));
     event.source = req->source;
     event.target = self;
-    // A sink passes through; otherwise an explosive (class 0x3B and its subclasses)
+    // A sink passes through; otherwise an explosive (CLASS_EXPLOSIVE and its subclasses)
     // hits as a projectile, anything else as a cane.
     if (req->kind == HIT_KIND_SINK) {
         event.attackMask = req->kind;
@@ -2206,8 +2206,9 @@ void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
 }
 
 // The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
-// own target (or a set-out decoy, a parentless object of class 0x4C), adds the mesh contacts between each attached
-// attack part and the other collider into attackContacts, which DeliverAgentAttackHits reads.
+// own target (or a set-out decoy, a parentless object of Decoy), adds the mesh contacts between
+// each attached attack part and the other collider into attackContacts, which
+// DeliverAgentAttackHits reads.
 void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts)
 {
     if (self->contactsDisabled == 0) {

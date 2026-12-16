@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The sound ids StartSoundEffect takes (sound_system.cpp): an index into g_soundEntries, or one of
 // the two special ids below. The names are from where the code plays them; a sound played in two
-// places under one meaning has one name. Written for this project from what the game's code does.
+// places under one meaning has one name.
 #ifndef SOUND_EFFECT_ID_H
 #define SOUND_EFFECT_ID_H
 

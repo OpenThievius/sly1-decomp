@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's ring anchors (ResolvePlayerRingAnchors), PLAYER_STATE_HURT's step and
-// update, the hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a
-// recovery or a death, and the rings drawn around those anchors on a shocked, burned or
-// electric-rolling Sly (DrawAngleSortedRing, which the bosses' burn rings use too).
-// Its name is ours, after the hurt state.
+// The player's ring anchors (ResolvePlayerRingAnchors), PLAYER_STATE_HURT's step and update, the
+// hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a recovery or a
+// death, and the rings drawn around those anchors on a shocked, burned or electric-rolling Sly
+// (DrawAngleSortedRing, which the bosses' burn rings use too).
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The flashlight guard (class 0x09, FlashlightGuard), a guard that sees only what its beam takes
+// The flashlight guard, a guard that sees only what its beam takes
 // in or what comes close to it. Its set-up, the look-at objects it turns its beam to in each
 // state, its sight test, the aiming of the beam, its attack test, its answer to the squad's search
-// poll and its freeze. Its name is ours, after the class [inference: from its beam].
+// poll and its freeze.
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -62,8 +62,8 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->beamId = -1;
 }
 
-// Finds the objects the flashlight guard uses: its 17 look-at entries by id (one per agent
-// state), and, among the objects of class 0x60 in its group, the one that matches its beam id
+// Finds the objects the flashlight guard uses: its 17 look-at entries by id (one per agent state),
+// and, among the objects of CLASS_FLASHLIGHT_BEAM in its group, the one that matches its beam id
 // (the others are taken out); then attaches an aim pose source to the beam.
 void ResolveFlashlightGuardObjects(FlashlightGuard* self)
 {
@@ -77,7 +77,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
         }
     }
 
-    // The beam: the class 0x60 object with the beam id; the others are taken out.
+    // The beam: the CLASS_FLASHLIGHT_BEAM object with the beam id; the others are taken out.
     PushBackMemoryMark();
     BaseObject* beam = NULL;
     s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_FLASHLIGHT_BEAM, self, 0, NULL);
@@ -142,7 +142,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
 
 // Gather filter for the guard's sight lines: whether the collider counts as something that
 // blocks them: not a part left out of queries, not part of a switched collider (Sly, the guards
-// and the other characters) or of the decoy (class 0x4C), and not a descendant of one of the
+// and the other characters) or of the decoy, and not a descendant of one of the
 // guard's excluded objects.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 {
@@ -163,13 +163,13 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     return 1;
 }
 
-// Whether the guard sees its target (class 0x09's canSeeTarget): not while the scene hold is set
-// (IsPadSelectFlagHeld) or the guard is blinded, hurt, defeated or without a beam. The point
+// Whether the guard sees its target (FlashlightGuard's canSeeTarget): not while the scene hold is
+// set (IsPadSelectFlagHeld) or the guard is blinded, hurt, defeated or without a beam. The point
 // looked at is the target's feet. It must be inside the beam's volume or within reachRadius
 // (horizontally) and reachHeight of the guard [inference: the close-range awareness that sees Sly
 // from any side]; while the squad is not alerted a hidden player (IsPlayerHiddenFromAgent) is not
-// seen; and a sight line from the guard (or its sightOrigin) to one of the four sight points
-// around the target for the squad state must be clear of blockers (IsFlashlightSightBlocker).
+// seen; and a sight line from the guard (or its sightOrigin) to one of the four sight points around
+// the target for the squad state must be clear of blockers (IsFlashlightSightBlocker).
 s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;

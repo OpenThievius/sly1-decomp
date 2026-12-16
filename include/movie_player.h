@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The movie player (g_moviePlayer): the movie's audio stream, the two sinks a transfer goes to (a
 // ring buffer in the IOP, and the IPU's DMA channel) and the player itself.
-// src/game/movie_player.cpp defines the sinks' methods and the player; main_loop.cpp reads
-// whether movies are queued. Written for this project from what the game's code does.
+// src/game/movie_player.cpp defines the sinks' methods and the player; main_loop.cpp reads whether
+// movies are queued.
 //
 // TransferSink and its two classes have real virtual functions: their vtables and methods are
 // compiler-generated in movie_player.cpp, so their names stay.

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes,
-// the target curve (0x6F), the target point (0x7F) and the barrel (0x3A), then the
-// helpers that count and find the darts stuck in a barrel, and FindRingPointTowardCollider. The
-// name is ours, after its role.
+// The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes, the
+// target curve (0x6F), the target point (0x7F) and the barrel (0x3A), then the helpers that count
+// and find the darts stuck in a barrel, and FindRingPointTowardCollider.
 #include "common.h"
 #include "list_walk.h"
 #include "game_clock.h"
@@ -88,7 +87,7 @@ void ClearObjectLists()
     ClearList(&g_barrelList);
 }
 
-// Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesCameraZone set, both
+// Initializer of the target curve: no target id (-1), sneakUsesCameraZone set, both
 // ends open and no height limit.
 void InitTargetCurve(TargetCurve* self)
 {
@@ -202,7 +201,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
     *lengthOut = probe.length;
 }
 
-// Initializer of the target point (class 0x7F): no target id (-1), sneakUsesCameraZone set and no
+// Initializer of the target point: no target id (-1), sneakUsesCameraZone set and no
 // height limit.
 void InitTargetPoint(TargetPoint* self)
 {
@@ -285,7 +284,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
     PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
 }
 
-// Initializer of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
+// Initializer of Barrel: a collider with springs and ramps set to scale 3 (2 for the
 // rotation ramp) and a leap height limit of 300.
 void InitBarrel(Barrel* self)
 {
@@ -394,7 +393,7 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
     self->holdTime = g_gameClock.time;
 }
 
-// The number of darts (class 0x46) stuck in the barrel (settling or landed), those it holds now.
+// The number of darts (Dart) stuck in the barrel (settling or landed), those it holds now.
 s32 CountDartsInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
@@ -412,7 +411,7 @@ s32 CountDartsInBarrel(PlacedObject* self)
     return count;
 }
 
-// Finds the dart (class 0x46) stuck in the barrel longest (landed earliest); null when there is
+// Finds the dart stuck in the barrel longest (landed earliest); null when there is
 // none.
 Dart* FindEarliestDartInBarrel(PlacedObject* self)
 {

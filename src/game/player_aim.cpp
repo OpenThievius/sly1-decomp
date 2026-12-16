@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The two pose sources that sum their children's offsets and rotations,
-// the player's cane modes (the cane attacks and their combo on Square), and the turn toward the
-// nearest aim spot ahead. Its name is ours, after the player's aim, which holds most of its code.
+// The two pose sources that sum their children's offsets and rotations, the player's cane modes
+// (the cane attacks and their combo on Square), and the turn toward the nearest aim spot ahead.
 #include "common.h"
 #include "animation.h"
 #include "placed_object.h"

@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x29 (descriptor g_triggerVolumeClass, 0x7A0 bytes), the trigger volume, and its child 0x2A
-// (g_carmelitaPerchZoneClass, 0x7C0 bytes), the Carmelita perch zone: a volume (a sphere or a plane
-// tree) that is not solid and is on while one of the objects it watches (looked up by id, or the
-// active switched collider when it lists none) is inside it; like the switch (class 0x28) it then
-// plays its clips and sends its walker targets. It embeds the same 0x1CC-byte zone record as class
-// 0x28 (TriggerZoneRecord, include/switch.h), at +0x5C0 instead of +0x554. Written for this project
-// from what the game's code does.
+// TriggerVolume (descriptor g_triggerVolumeClass, 0x7A0 bytes), the trigger volume, and its child
+// 0x2A (g_carmelitaPerchZoneClass, 0x7C0 bytes), the Carmelita perch zone: a volume (a sphere or a
+// plane tree) that is not solid and is on while one of the objects it watches (looked up by id, or
+// the active switched collider when it lists none) is inside it; like the switch it then plays its
+// clips and sends its walker targets. It embeds the same 0x1CC-byte zone record as Switch
+// (TriggerZoneRecord, include/switch.h), at +0x5C0 instead of +0x554.
 #ifndef TRIGGER_VOLUME_H
 #define TRIGGER_VOLUME_H
 
 #include "collider.h"
 #include "switch.h"
 struct BufferedStream;
-struct CarmelitaAttackPattern;  // class 0x64 (carmelita_attack_pattern.h)
+struct CarmelitaAttackPattern;  // carmelita_attack_pattern.h
 
 struct TriggerVolume : Collider {
     s32 countIds;           // how many ids it was loaded with (the start method looks each up)
@@ -28,9 +27,9 @@ struct TriggerVolume : Collider {
     u8 reserved[12];
 };
 
-// Class 0x2A, the Carmelita perch zone: a trigger volume that tells the current Carmelita
-// (class 0x47) where to stand while it is on: the perch (anchor) she leaps to, and the attack
-// pattern (class 0x64) she fires with from there. Its zone turning on appends it to her list of
+// the Carmelita perch zone: a trigger volume that tells the current Carmelita where to
+// stand while it is on: the perch (anchor) she leaps to, and the attack pattern
+// (CarmelitaAttackPattern) she fires with from there. Its zone turning on appends it to her list of
 // zones, turning off removes it (HandleCarmelitaPerchZoneNotification); she follows the newest
 // (ChooseCarmelitaMode). Only Carmelita reads it.
 struct CarmelitaPerchZone : TriggerVolume {

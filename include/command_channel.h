@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The command channel to the IOP (src/sdk/command_channel.cpp): the header every command packet
 // begins with, a packet as the handlers of the channel's own commands read it, and the type of a
-// handler, which SetCommandHandler installs for a command number (the disc library, the file
-// client and the remote calls install theirs: cdvd.c, iop_file_client.cpp, remote_call.cpp).
-// C and C++. Written for this project from the game's code.
+// handler, which SetCommandHandler installs for a command number (the disc library, the file client
+// and the remote calls install theirs: cdvd.c, iop_file_client.cpp, remote_call.cpp). C and C++.
 #ifndef COMMAND_CHANNEL_H
 #define COMMAND_CHANNEL_H
 

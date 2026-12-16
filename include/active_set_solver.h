@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x50-byte solver state InitActiveSetSolver(solver, n) sets up: it clears the 0x50 bytes, allocates 2n
-// items of 0x60 bytes (AllocateBackMemory) and makes four lists (SetListLinkOffset, link at 0x4C).
-// PivotActiveSet pivots items between the lists, solving the linear system of the active ones
-// each round; RunActiveSetSolver feeds the pending items to it; SolveActiveSetSystem keeps one on its
-// stack. Written for this project from what the game's code does.
+// The 0x50-byte solver state InitActiveSetSolver(solver, n) sets up: it clears the 0x50 bytes,
+// allocates 2n items of 0x60 bytes (AllocateBackMemory) and makes four lists (SetListLinkOffset,
+// link at 0x4C). PivotActiveSet pivots items between the lists, solving the linear system of the
+// active ones each round; RunActiveSetSolver feeds the pending items to it; SolveActiveSetSystem
+// keeps one on its stack.
 #ifndef ACTIVE_SET_SOLVER_H
 #define ACTIVE_SET_SOLVER_H
 

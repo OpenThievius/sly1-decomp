@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vector helpers (polar offsets and directions, perpendiculars, the angle between two
-// vectors, the closest points of two segments, ballistic launch velocities, a length clamp). Its
-// name is ours, after its role.
+// The vector helpers (polar offsets and directions, perpendiculars, the angle between two vectors,
+// the closest points of two segments, ballistic launch velocities, a length clamp).
 #include "common.h"
 #include "fpu.h"
 #include "globals.h"

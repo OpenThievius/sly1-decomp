@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Carmelita as she chases Sly in the chase jobs (class 0x47, include/carmelita.h; "the
-// follower" below, after the zones it follows), the Carmelita attack pattern (0x64) that gives her
-// target points and firing settings, and the Carmelita perch zone (0x2A) that gives her the perch
-// to leap to and its attack pattern. Its name is ours, after the class most of its code serves.
+// Carmelita as she chases Sly in the chase jobs (Carmelita, include/carmelita.h; "the follower"
+// below, after the zones it follows), the Carmelita attack pattern (0x64) that gives her target
+// points and firing settings, and the Carmelita perch zone (0x2A) that gives her the perch to leap
+// to and its attack pattern.
 #include "common.h"
 #include "switched_collider.h"
 #include "carmelita_attack_pattern.h"
@@ -73,8 +73,8 @@ enum FollowerMarkerCode {
 
 #define ENTRY_TABLE_CAPACITY 16         // CarmelitaAttackPattern::entries: its target points
 
-// Carmelita (class 0x47), the attack pattern (0x64) and the perch zone
-// (0x2A): the current follower, the two link tables of class 0x47 and the two floats
+// Carmelita, the attack pattern (0x64) and the perch zone
+// (0x2A): the current follower, the two link tables of Carmelita and the two floats
 // LaunchPoolItemAtTarget reads.
 Carmelita* g_currentCarmelita = NULL;
 s32 g_carmelitaLoadLinks[16] = { 0x0, 0x2EE, offsetof(Carmelita, stateGraph), 0x0, 0x2F8, offsetof(Carmelita, topProp), 0x0, 0x2F9, offsetof(Carmelita, lowerModel), 0x0, 0x2FB, offsetof(Carmelita, shortPropAnimation), 0x0, 0x2FC, offsetof(Carmelita, longPropAnimation), 0x0 };
@@ -619,7 +619,7 @@ void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 }
 
 // The attack pattern's load method: loads the placed object and gathers up to 16 transform objects
-// (class 0x73) among its descendants (search flags OBJECT_SEARCH_TRUE_COUNT |
+// (TransformObject) among its descendants (search flags OBJECT_SEARCH_TRUE_COUNT |
 // OBJECT_SEARCH_DESCENDANTS, 0x201) into its entries, its target points, storing their count.
 void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream)
 {

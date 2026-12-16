@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A float's bits as an integer, a double's two words, and back, and a float's fields as bits, for
-// the math library (src/libm/), as macros of the do/while(0) form. Written for this project.
-// Only src/libm uses them.
+// the math library (src/libm/), as macros of the do/while(0) form. Only src/libm uses them.
 #ifndef FLOAT_BITS_H
 #define FLOAT_BITS_H
 

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The product b a of two rotation matrices as the game's inline code computes it: each row of b
 // times a (a row vector turns by b, then by a), kept in vector locals and a matrix local, then
-// copied to the result. Three forms are kept, differing in how a's rows are read (where they
-// are, or loaded once as values) and in the order of each row's two stores. Written for this
-// project from the game's code.
+// copied to the result. Three forms are kept, differing in how a's rows are read (where they are,
+// or loaded once as values) and in the order of each row's two stores.
 #ifndef MUL_ROTATION_H
 #define MUL_ROTATION_H
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// A file of data only: tables code all over the game reads, the sound table, the class
-// descriptors by class id, the checksum table of the disc check, keys, the level table, unit
-// vectors. Named after what it holds.
+// A file of data only: tables code all over the game reads, the sound table, the class descriptors
+// by class id, the checksum table of the disc check, keys, the level table, unit vectors.
 #include "common.h"
 #include "level_info.h"
 #include "disc_read_mode.h"
@@ -941,7 +940,7 @@ extern const f32 g_colliderBoundsStartMax[4] = { -F32_MAX, -F32_MAX, -F32_MAX, 0
 extern const u32 g_codeChecksumWords[4] = { 0, 0, 0, 0 };
 // The file's data.
 u8 g_unusedLeadingData[56] = { 0 };
-// The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
+// The last descriptor of g_classDescriptorTable, after CLASS_STATE_WALKER_METHODS: two zero words.
 ClassHead g_emptyClass = { NULL, 0 };
 // The method table patrol_stop.cpp's groups take (patrol_stop.h), zero in the image.
 void* g_patrolStopGroupMethods[6] = { NULL };
