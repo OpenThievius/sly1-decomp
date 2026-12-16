@@ -1938,13 +1938,12 @@ s32 ChooseTreasureChestState(TreasureChest* self)
             if (hits == TREASURE_CHEST_BROKEN) {
                 goto setUp;
             }
-            goto done;
+        } else {
+            f32 sinceChange = g_gameClock.time - self->stateTime;
+            if (self->recoverDelay < sinceChange) {
+                hits -= 1;
+            }
         }
-        f32 sinceChange = g_gameClock.time - self->stateTime;
-        if (self->recoverDelay < sinceChange) {
-            hits -= 1;
-        }
-        goto done;
     }
     goto done;
 setUp:

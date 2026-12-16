@@ -605,10 +605,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
         self->targetState = graph->states[self->targetState].nextTarget;
     }
     s32 target = self->targetState;
-    if (target == -1)
-    {
-        goto fail;
-    }
+    if (target != -1)
     {
         // Breadth-first: each state's distance in steps from the current one, until the target is
         // reached; a loop edge at the current state counts as one step.
@@ -664,122 +661,125 @@ void StartNextStateWalkerEdge(StateWalker* self)
         if (distance[target] < 0)
         {
             self->targetState = -1;
-            goto fail;
         }
-        // Keep only the target at the final distance, then number back from the target the
-        // states that lie on a shortest path to it.
-        for (i = 0; i < graph->stateCount; i++)
+        else
         {
-            if (i != target && distance[i] == level)
+            // Keep only the target at the final distance, then number back from the target the
+            // states that lie on a shortest path to it.
+            for (i = 0; i < graph->stateCount; i++)
             {
-                distance[i] = -1;
-            }
-        }
-        for (s32 step = level; step > 1; step--)
-        {
-            level++;
-            for (j = 0; j < graph->edgeCount; j++)
-            {
-                edge = &graph->edges[j];
-                if (distance[edge->to] == level - 1 && distance[edge->from] == step - 1)
+                if (i != target && distance[i] == level)
                 {
-                    distance[edge->from] = level;
-                }
-                if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->from] == level - 1 && distance[edge->to] == step - 1)
-                {
-                    distance[edge->to] = level;
+                    distance[i] = -1;
                 }
             }
-        }
-        // Step along shortest paths, picking among the candidate edges at random by weight; edges
-        // without an animation are taken at once.
-        StateEdge** candidates = (StateEdge**)AllocateBackMemory(graph->edgeCount * sizeof(StateEdge*));
-        StateEdge* chosen;
-        for (;;)
-        {
-            s32 candidateCount = 0;
-            for (j = 0; j < graph->edgeCount; j++)
+            for (s32 step = level; step > 1; step--)
             {
-                StateEdge* candidate = &graph->edges[j];
-                if (distance[candidate->to] == level && candidate->from == current)
+                level++;
+                for (j = 0; j < graph->edgeCount; j++)
                 {
-                    candidates[candidateCount++] = candidate;
-                }
-                else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[candidate->from] == level && candidate->to == current)
-                {
-                    candidates[candidateCount++] = candidate;
+                    edge = &graph->edges[j];
+                    if (distance[edge->to] == level - 1 && distance[edge->from] == step - 1)
+                    {
+                        distance[edge->from] = level;
+                    }
+                    if ((edge->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[edge->from] == level - 1 && distance[edge->to] == step - 1)
+                    {
+                        distance[edge->to] = level;
+                    }
                 }
             }
-            f32 totalWeight = 0.0f;
-            for (i = 0; i < candidateCount; i++)
+            // Step along shortest paths, picking among the candidate edges at random by weight;
+            // edges without an animation are taken at once.
+            StateEdge** candidates = (StateEdge**)AllocateBackMemory(graph->edgeCount * sizeof(StateEdge*));
+            StateEdge* chosen;
+            for (;;)
             {
-                totalWeight += candidates[i]->weight;
-            }
-            f32 pick = RandomFloatInRange(0.0f, totalWeight);
-            for (i = 0; i < candidateCount; i++)
-            {
-                pick -= candidates[i]->weight;
-                if (pick < 0.0f)
+                s32 candidateCount = 0;
+                for (j = 0; j < graph->edgeCount; j++)
+                {
+                    StateEdge* candidate = &graph->edges[j];
+                    if (distance[candidate->to] == level && candidate->from == current)
+                    {
+                        candidates[candidateCount++] = candidate;
+                    }
+                    else if ((candidate->flags & STATE_EDGE_FLAG_TWO_WAY) && distance[candidate->from] == level && candidate->to == current)
+                    {
+                        candidates[candidateCount++] = candidate;
+                    }
+                }
+                f32 totalWeight = 0.0f;
+                for (i = 0; i < candidateCount; i++)
+                {
+                    totalWeight += candidates[i]->weight;
+                }
+                f32 pick = RandomFloatInRange(0.0f, totalWeight);
+                for (i = 0; i < candidateCount; i++)
+                {
+                    pick -= candidates[i]->weight;
+                    if (pick < 0.0f)
+                    {
+                        break;
+                    }
+                }
+                chosen = candidates[i];
+                if (chosen->anim != NULL)
                 {
                     break;
                 }
-            }
-            chosen = candidates[i];
-            if (chosen->anim != NULL)
-            {
-                break;
-            }
-            if (chosen->from == current)
-            {
-                NotifyStateWalkerChange(self, self->currentState, chosen->to);
-                self->currentState = current = chosen->to;
-            }
-            else
-            {
-                NotifyStateWalkerChange(self, self->currentState, chosen->from);
-                self->currentState = current = chosen->from;
-            }
-            if (current == target)
-            {
-                StartNextStateWalkerEdge(self);
-                PopBackMemoryMark();
-                return;
-            }
-            level--;
-        }
-        // Play the chosen edge's animation, forwards or backwards by the direction it is taken in.
-        {
-            f32 startTime;
-            f32 rate;
-            if (chosen->from == current)
-            {
-                self->nextState = chosen->to;
-                startTime = 0.0f;
-                rate = self->speed;
-            }
-            else
-            {
-                self->nextState = chosen->from;
-                rate = -self->speed;
-                startTime = chosen->anim->length;
-            }
-            AnimationPlayer* oldPlayer = self->player;
-            self->edge = chosen;
-            self->player = NULL;
-            if (chosen->anim != NULL)
-            {
-                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
-                if (self->player != NULL)
+                if (chosen->from == current)
                 {
-                    AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
+                    NotifyStateWalkerChange(self, self->currentState, chosen->to);
+                    self->currentState = current = chosen->to;
                 }
+                else
+                {
+                    NotifyStateWalkerChange(self, self->currentState, chosen->from);
+                    self->currentState = current = chosen->from;
+                }
+                if (current == target)
+                {
+                    StartNextStateWalkerEdge(self);
+                    PopBackMemoryMark();
+                    return;
+                }
+                level--;
             }
-            if (oldPlayer != NULL)
+            // Play the chosen edge's animation, forwards or backwards by the direction it is
+            // taken in.
             {
-                ApplyListedPoseSources(oldPlayer, 0);
-                StopAnimationPlayer(oldPlayer);
+                f32 startTime;
+                f32 rate;
+                if (chosen->from == current)
+                {
+                    self->nextState = chosen->to;
+                    startTime = 0.0f;
+                    rate = self->speed;
+                }
+                else
+                {
+                    self->nextState = chosen->from;
+                    rate = -self->speed;
+                    startTime = chosen->anim->length;
+                }
+                AnimationPlayer* oldPlayer = self->player;
+                self->edge = chosen;
+                self->player = NULL;
+                if (chosen->anim != NULL)
+                {
+                    CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
+                    if (self->player != NULL)
+                    {
+                        AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
+                    }
+                }
+                if (oldPlayer != NULL)
+                {
+                    ApplyListedPoseSources(oldPlayer, 0);
+                    StopAnimationPlayer(oldPlayer);
+                }
+                goto done;
             }
-            goto done;
         }
     }
 fail:

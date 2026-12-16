@@ -843,33 +843,33 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
         }
         if (belowAnswer == aboveAnswer && aboveAnswer != PLANE_TREE_CUT) {
             answer = aboveAnswer;
-            goto done;
+        } else {
+            (*output)->face = node->face;
+            switch (belowAnswer) {
+            case PLANE_TREE_BELOW:
+                (*output)->back = NULL;
+                break;
+            case PLANE_TREE_ABOVE:
+                (*output)->back = (FaceTreeNode*)g_planeTreeEmptyBelow;
+                break;
+            case PLANE_TREE_CUT:
+                (*output)->back = belowCut;
+                break;
+            }
+            switch (aboveAnswer) {
+            case PLANE_TREE_BELOW:
+                (*output)->front = &g_planeTreeEmptyAbove;
+                break;
+            case PLANE_TREE_ABOVE:
+                (*output)->front = NULL;
+                break;
+            case PLANE_TREE_CUT:
+                (*output)->front = aboveCut;
+                break;
+            }
+            answer = PLANE_TREE_CUT;
+            (*output)++;
         }
-        (*output)->face = node->face;
-        switch (belowAnswer) {
-        case PLANE_TREE_BELOW:
-            (*output)->back = NULL;
-            break;
-        case PLANE_TREE_ABOVE:
-            (*output)->back = (FaceTreeNode*)g_planeTreeEmptyBelow;
-            break;
-        case PLANE_TREE_CUT:
-            (*output)->back = belowCut;
-            break;
-        }
-        switch (aboveAnswer) {
-        case PLANE_TREE_BELOW:
-            (*output)->front = &g_planeTreeEmptyAbove;
-            break;
-        case PLANE_TREE_ABOVE:
-            (*output)->front = NULL;
-            break;
-        case PLANE_TREE_CUT:
-            (*output)->front = aboveCut;
-            break;
-        }
-        answer = PLANE_TREE_CUT;
-        (*output)++;
         goto done;
     }
     // A leaf: the side it is on.
