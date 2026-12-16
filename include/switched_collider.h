@@ -1508,7 +1508,7 @@ struct Jetpack : SwitchedCollider {
     Animation* posYClip;
     u8 reserved7[4];
     BlendAnimation* leanBlend; // the clip of JETPACK_MODE_FLY, the blend StartJetpack builds of the five lean clips; the clips of modes 1, 3 and 4 follow (SetJetpackMode)
-    Animation* unusedModeAnim; // the clip of mode 1, which no C enters
+    Animation* unusedModeAnim; // the clip of JETPACK_MODE_UNUSED, which no C enters
     Animation* charmHitAnim; // the clip of JETPACK_MODE_CHARM_HIT
     Animation* fallAnim;    // the clip of JETPACK_MODE_FALL
     s32 pulseActive;        // the hurt flash: set by a hit with a Lucky Charm (ApplyHitToJetpack), cleared 2 s after the hit clip ends (UpdateJetpack); immune to hits while set

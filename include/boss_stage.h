@@ -93,7 +93,8 @@ enum MzRubySlamGate {
 // line]. Its modes (SetJetpackMode):
 enum JetpackMode {
     JETPACK_MODE_NONE = -1,
-    JETPACK_MODE_FLY = 2,           // flying: the stick moves the aim reticle; modes 0 and 1 are set by no C
+    JETPACK_MODE_UNUSED = 1,        // entered by no C: plays its own clip (unusedModeAnim) under the ordinary collider step, open to hits
+    JETPACK_MODE_FLY = 2,           // flying: the stick moves the aim reticle; mode 0 is set by no C
     JETPACK_MODE_CHARM_HIT = 3,     // hit with a Lucky Charm: Cross in its window, or the clip's end, recovers
     JETPACK_MODE_FALL = 4,          // hit without one: Sly falls (HIT_KIND_PIT) at the clip's event 0x467
 };

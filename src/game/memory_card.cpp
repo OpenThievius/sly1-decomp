@@ -40,6 +40,16 @@ enum MemoryCardCall {
     MEMORY_CARD_CALL_SPACE_FOR_PATH = 18    // RequestCardSpaceForPath
 };
 
+// The card info call's own results (MEMORY_CARD_CALL_GET_INFO), named from the codes
+// MapMemoryCardErrorCode gives them; other negative results go through UnlistedCardError. The
+// other calls' results mean different things per call and stay numeric there.
+enum CardInfoResult {
+    CARD_INFO_RESULT_OK = 0,                    // MEMORY_CARD_OK
+    CARD_INFO_RESULT_CHANGED_FORMATTED = -1,    // MEMORY_CARD_CHANGED_FORMATTED
+    CARD_INFO_RESULT_CHANGED_UNFORMATTED = -2,  // MEMORY_CARD_CHANGED_UNFORMATTED
+    CARD_INFO_RESULT_NO_CARD = -5               // MEMORY_CARD_NO_CARD
+};
+
 // The game's card result codes: what the functions of this file give back, and the background
 // job's result while it runs a card job. Named from what this file's code does with them; codes
 // that only MapMemoryCardErrorCode produces and nothing here tests stay numeric there.
@@ -49,9 +59,9 @@ enum MemoryCardResult {
     MEMORY_CARD_FORMAT_FAILED = 4,      // the format call's non-zero result (RunMemoryCardFormatJob)
     MEMORY_CARD_SHORT_WRITE = 7,        // fewer bytes written than asked
     MEMORY_CARD_SHORT_READ = 8,         // fewer bytes read than asked
-    MEMORY_CARD_CHANGED_FORMATTED = 9,  // card info result -1: free space readable, but polled as no card
+    MEMORY_CARD_CHANGED_FORMATTED = 9,  // CARD_INFO_RESULT_CHANGED_FORMATTED: free space readable, but polled as no card
                                         // first ([inference] another, formatted card)
-    MEMORY_CARD_CHANGED_UNFORMATTED = 10, // card info result -2: polled as unformatted ([inference] another card)
+    MEMORY_CARD_CHANGED_UNFORMATTED = 10, // CARD_INFO_RESULT_CHANGED_UNFORMATTED: polled as unformatted ([inference] another card)
     MEMORY_CARD_NO_CARD = 11,           // PollMemoryCard's no-card answer (also most unlisted errors)
     MEMORY_CARD_UNFORMATTED = 12,       // PollMemoryCard's unformatted answer
     MEMORY_CARD_BAD_PATH = 13,          // ListMemoryCardDirectory: a path longer than 0x40 characters
@@ -433,10 +443,10 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
     switch (call) {
     case MEMORY_CARD_CALL_GET_INFO:
         switch (result) {
-        case 0: return MEMORY_CARD_OK;
-        case -1: return MEMORY_CARD_CHANGED_FORMATTED;
-        case -2: return MEMORY_CARD_CHANGED_UNFORMATTED;
-        case -5: return MEMORY_CARD_NO_CARD;
+        case CARD_INFO_RESULT_OK: return MEMORY_CARD_OK;
+        case CARD_INFO_RESULT_CHANGED_FORMATTED: return MEMORY_CARD_CHANGED_FORMATTED;
+        case CARD_INFO_RESULT_CHANGED_UNFORMATTED: return MEMORY_CARD_CHANGED_UNFORMATTED;
+        case CARD_INFO_RESULT_NO_CARD: return MEMORY_CARD_NO_CARD;
         }
         return UnlistedCardError::Code(result, MEMORY_CARD_NO_CARD, -9);
     case MEMORY_CARD_CALL_OPEN:

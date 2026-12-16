@@ -693,7 +693,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         clip = self->leanBlend;
         break;
     }
-    case 1:
+    case JETPACK_MODE_UNUSED:
         clip = self->unusedModeAnim;
         break;
     case JETPACK_MODE_CHARM_HIT:

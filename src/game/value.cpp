@@ -428,26 +428,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     switch (node->value.tag) {
     // The tags below SCRIPT_TAG_INT (the empty list and the operator nodes, ScriptFormKind) carry
     // no payload.
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
+    case SCRIPT_TAG_EMPTY_LIST ... SCRIPT_TAG_INT - 1:
         break;
     // Int, float, bool, object, symbol and built-in: one word.
     case SCRIPT_TAG_INT:
