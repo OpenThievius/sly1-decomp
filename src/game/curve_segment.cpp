@@ -312,14 +312,14 @@ next:
     if (cursor < count) {
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];
         cursor += 2;
-        if (earliest < candidate)
-            goto next;
-        s32 window;
-        for (window = 0; window < count; window += 2) {
-            if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
-                goto next;
+        if (!(earliest < candidate)) {
+            s32 window;
+            for (window = 0; window < count; window += 2) {
+                if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
+                    goto next;
+            }
+            earliest = candidate;
         }
-        earliest = candidate;
         goto next;
     }
     **(f32**)((args += 8) - 8) = earliest;
