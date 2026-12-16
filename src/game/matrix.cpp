@@ -351,7 +351,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 // matrix; at -pi/2 it is pi less than the z that would (atan2(-m[1][0], -m[2][0])).
 void MatrixToEulerAngles(const Mat3* self, Vec4* out)
 {
-    f32 nearQuarterTurn = 1.57069635f; // just under pi/2: beyond it the pitch is singular
+    f32 nearQuarterTurn = 1.5706964f; // just under pi/2: beyond it the pitch is singular
     f32 pitch = Arcsine(-self->r[0].z);
     out->y = pitch;
     if (pitch < nearQuarterTurn) {

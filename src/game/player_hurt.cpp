@@ -61,15 +61,15 @@ RingAnchor g_playerRingAnchors[8] = {
     { 0x35, 30.0f, NULL }, { 0x36, 30.0f, NULL }, { 0x37, 30.0f, NULL }, { 0x3A, 30.0f, NULL },
     { 0x50, 60.0f, NULL }, { 0x58, 30.0f, NULL }, { 0x170, 30.0f, NULL }, { 0, 0.0f, NULL }
 };
-float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.00999999978f, 0.0f};
+float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.01f, 0.0f};
 f32 g_knockbackTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
 f32 g_sinkVelocity[4] = { 0.0f, 0.0f, -1000.0f, 0.0f };
 f32 g_knockbackLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
 f32 g_knockbackLandingVolumeRange[2] = { 0.0f, 0.7f };
 f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
-float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
-float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.932472229f, 0.361241668f, 0.739008904f, 0.673695624f, 0.445738345f, 0.895163298f, 0.0922683626f, 0.995734155f, -0.273662984f, 0.961825669f, -0.602634609f, 0.798017204f, -0.850217164f, 0.526432157f, -0.982973099f, 0.183749512f, -0.982973099f, -0.183749512f, -0.850217164f, -0.526432157f, -0.602634609f, -0.798017204f, -0.273662984f, -0.961825669f, 0.0922683626f, -0.995734155f, 0.445738345f, -0.895163298f, 0.739008904f, -0.673695624f, 0.932472229f, -0.361241668f};
+float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.7818315f, 0.6234898f, 0.9749279f, -0.22252093f, 0.43388373f, -0.90096885f, -0.43388373f, -0.90096885f, -0.9749279f, -0.22252093f, -0.7818315f, 0.6234898f};
+float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.9324722f, 0.36124167f, 0.7390089f, 0.6736956f, 0.44573835f, 0.8951633f, 0.09226836f, 0.99573416f, -0.27366298f, 0.96182567f, -0.6026346f, 0.7980172f, -0.85021716f, 0.52643216f, -0.9829731f, 0.18374951f, -0.9829731f, -0.18374951f, -0.85021716f, -0.52643216f, -0.6026346f, -0.7980172f, -0.27366298f, -0.96182567f, 0.09226836f, -0.99573416f, 0.44573835f, -0.8951633f, 0.7390089f, -0.6736956f, 0.9324722f, -0.36124167f};
 
 // The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points) and their
 // textures (animation records) [inference: the shock and burn effects].

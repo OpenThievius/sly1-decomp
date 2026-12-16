@@ -62,7 +62,7 @@
 // with.
 #define BEE_MAX_STEER_FORCE 3000.0f
 #define BEE_TICKS_PER_SECOND 60.0f
-#define BEE_TICK 0.0166666675f
+#define BEE_TICK 0.016666668f
 #define BEE_ARC_LIMIT 1500.0
 #define BEE_LANDING_SPEED 50.0f
 #define BEE_TAKEOFF_SPEED 400.0f
@@ -674,7 +674,7 @@ ValueRange g_beeMessageIntervalRange = { 5.0f, 15.0f };
 ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { OBJECT_LINK_UNREAD, 0x259, offsetof(Bee, messageReceiver) } };
 ObjectLink g_beeStartLinks[2] = { { OBJECT_LINK_NO_START, 0x258, offsetof(Bee, maskedObject) }, { OBJECT_LINK_UNREAD, 0x25A, offsetof(Bee, messageSource) } };
 f32 g_beeRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };
-f32 g_beeFallPositionSteer[4] = { 0.0f, 0.25f, 0.000250000012f, 0.0f };
-f32 g_beeFallRotationSteer[4] = { 0.0f, 0.25f, 0.0250000004f, 0.0f };
+f32 g_beeFallPositionSteer[4] = { 0.0f, 0.25f, 0.00025f, 0.0f };
+f32 g_beeFallRotationSteer[4] = { 0.0f, 0.25f, 0.025f, 0.0f };
 f32 g_beeFadeOutCurve[4] = { 1.0f, 1.5f, -2.5f, 0.0f };
 f32 g_beeFadeInCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };

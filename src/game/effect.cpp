@@ -95,7 +95,7 @@ f32 g_spawningEffectSizeCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
 
 Vec4 g_spawningEffectAlphaCurve = { 4.0f, -4.0f, 0.0f, 0.0f };
 
-Vec4 g_followUpEffectAlphaCurve = { 0.699999988079071f, 0.0f, -0.699999988079071f, 0.0f };
+Vec4 g_followUpEffectAlphaCurve = { 0.7f, 0.0f, -0.7f, 0.0f };
 
 Vec4 g_followUpEffectAcceleration = { 0.0f, 0.0f, 50.0f, 0.0f };
 

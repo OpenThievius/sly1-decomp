@@ -142,13 +142,13 @@ extern void SortAttachments(void*);
 void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
                    Vec4* outPos, Vec4* outDir);
 
-SpringGains g_defaultPositionSpring = { { 0.0f, 15.0f, 0.0149999997f, 0.0f } };
-SpringGains g_defaultVelocitySpring = { { 0.0f, 2.5f, 0.00249999994f, 0.0f } };
+SpringGains g_defaultPositionSpring = { { 0.0f, 15.0f, 0.015f, 0.0f } };
+SpringGains g_defaultVelocitySpring = { { 0.0f, 2.5f, 0.0025f, 0.0f } };
 SpringGains g_defaultRotationSpring = { { 0.0f, 15.0f, 1.5f, 0.0f } };
 SpringGains g_defaultSpinSpring = { { 0.0f, 2.5f, 0.25f, 0.0f } };
 RampProfile g_defaultPositionRamp = { 1500.0f, 0.0f, 0.5f, 4500.0f };
 RampProfile g_defaultRotationRamp = { 15.0f, 0.0f, 0.5f, 45.0f };
-f32 g_fadeRampProfile[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
+f32 g_fadeRampProfile[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
 f32 g_steeringHeadingCurve[4] = { -50.0f, 4.0f, 0.0f, 0.0f };
 f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 

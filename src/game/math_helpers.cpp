@@ -327,13 +327,13 @@ void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut)
     f32 angleSquared = angle * angle;
     f32 sine = angle;
     angle *= angleSquared;
-    sine += angle * -0.166666567f;
+    sine += angle * -0.16666657f;
     angle *= angleSquared;
     sine += angle * 0.00833302550f;
     angle *= angleSquared;
-    sine += angle * -0.000198074136f;
+    sine += angle * -0.00019807414f;
     angle *= angleSquared;
-    sine += angle * 2.60188699e-06f;
+    sine += angle * 2.601887e-6f;
     f32 cosine = Fpu::Sqrt(1.0f - sine * sine);
     if (halfTurn & 1) {
         *cosOut = -cosine;

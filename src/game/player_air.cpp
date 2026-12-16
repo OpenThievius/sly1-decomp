@@ -64,7 +64,7 @@
 // list of the leap target points (LeapTargetPoint). Its globals: tuning floats the
 // VU0 functions read, vectors, the probe segments and the list head g_pointObjects.
 
-f32 g_jumpSubStateDuration = 0.150000006f;
+f32 g_jumpSubStateDuration = 0.15f;
 f32 g_airFaceVelocitySpeed = 300.0f;
 f32 g_airAccelGain = 2.5f;
 f32 g_airBrakeGain = 3.5f;
@@ -72,8 +72,8 @@ f32 g_airSideGain = 2.5f;
 f32 g_jumpAirAccelGain = 60.0f;
 f32 g_jumpAirBrakeGain = 20.0f;
 f32 g_jumpAirSideGain = 10.0f;
-f32 g_jumpStickFullWindow = 0.0700000003f;
-f32 g_jumpStickTapDuration = 0.300000012f;
+f32 g_jumpStickFullWindow = 0.07f;
+f32 g_jumpStickTapDuration = 0.3f;
 f32 g_airFallSpeedLimit = -750.0f;
 f32 g_airFallLimitGain = 5.0f;
 f32 g_holdJumpRiseSpeed = 700.0f;
@@ -82,7 +82,7 @@ f32 g_jumpKind3RiseSpeed = 900.0f;
 f32 g_ledgeJumpRiseSpeed = 800.0f;
 f32 g_launchedVelocityGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
 f32 g_diveCollectionVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
-f32 g_doubleJumpLeapDelay[4] = { 0.400000006f, 0.0f, 0.0f, 0.0f };
+f32 g_doubleJumpLeapDelay[4] = { 0.4f, 0.0f, 0.0f, 0.0f };
 // The 22 segment ends TestProbeSegmentsAgainstColliders transforms; TransformByMatrixWithW loads each whole.
 Vec4 g_probeSegmentEndpoints[22] = {
     { 50.0f, 0.0f, 75.0f, 0.0f },
@@ -115,8 +115,8 @@ f32 g_coinSearchRadius = 500.0f;
 f32 g_diveLandingPushSpeed = 1000.0f;
 f32 g_diveLandingStrengthPerMass = 3000.0f;
 f32 g_diveLandingHeightBand[2] = { -150.0f, 150.0f };
-f32 g_jumpAttackLandDelay = 0.349999994f;
-f32 g_diveLandingDelay = 0.349999994f;
+f32 g_jumpAttackLandDelay = 0.35f;
+f32 g_diveLandingDelay = 0.35f;
 f32 g_leapMaxVelocityChange[2] = { 10000.0f, 0.0f };
 f32 g_leapLaunchRiseCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
 f32 g_leapLaunchRiseRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };

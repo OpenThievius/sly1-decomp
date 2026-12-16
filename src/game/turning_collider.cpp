@@ -66,7 +66,7 @@ f32 g_phaseTimeOffset = -0.033f;
 f32 g_turningColliderHookRamp[3] = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;
 f32 g_turningColliderUnusedFloat1 = 2.0f;
-f32 g_turningColliderUnusedFloat2 = 0.0333333351f;
+f32 g_turningColliderUnusedFloat2 = 0.033333335f;
 RampProfileHead g_turningColliderTurnRampDefaults = { 25.0f, 0.0f, 0.25f };
 
 // Initializes the switched collider with a gravity scale of 1.0, its push factor, the ramp

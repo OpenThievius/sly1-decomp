@@ -52,11 +52,11 @@ struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
 #define AIM_SPOT_MAX_DISTANCE 300.0f
 // A cane attack's aim: the turn limit (half a turn standing, about a quarter moving), how far ahead
 // it looks, and the height band (from -50 over 110 units) that blends a low swing into a high one.
-#define CANE_AIM_TURN_LIMIT_MOVING 1.60000002f
-#define CANE_AIM_TURN_LIMIT_STANDING 3.1500001f
-#define CANE_AIM_LEAD_TIME 0.150000006f
+#define CANE_AIM_TURN_LIMIT_MOVING 1.6f
+#define CANE_AIM_TURN_LIMIT_STANDING 3.15f
+#define CANE_AIM_LEAD_TIME 0.15f
 #define CANE_AIM_LOW_HEIGHT -50.0f
-#define CANE_AIM_HEIGHT_SCALE 0.0090909088f // 1 / 110
+#define CANE_AIM_HEIGHT_SCALE 0.009090909f // 1 / 110
 
 // The file's globals.
 f32 g_attackItemDelay = 0.06666667f;

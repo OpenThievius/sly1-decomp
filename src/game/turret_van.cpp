@@ -89,14 +89,14 @@ ObjectLink g_turretVanLinks[10] = {
     { OBJECT_LINK_NO_START, 0x160, offsetof(TurretVan, data.charmAnchor) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x366, offsetof(TurretVan, pathFrameObject) }
 };
-f32 g_turretVanRecoverPressWindow = 0.150000006f;
+f32 g_turretVanRecoverPressWindow = 0.15f;
 f32 g_turretVanRotationRamp[3] = { 30.0f, 0.0f, 0.5f };
 f32 g_turretVanAimShare = 0.5f;
 f32 g_turretVanSpringRampCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_turretVanPositionSpring = 6.0f;
 f32 g_turretVanRotationSpring = 3.0f;
 Vec4 g_turretVanTintFadeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
-Vec4 g_turretVanTintPulseCurve = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
+Vec4 g_turretVanTintPulseCurve = { 0.7f, 0.3f, 0.0f, 0.0f };
 Vec4 g_turretVanThrowPoint = { -300.0f, 0.0f, 200.0f, 0.0f };
 f32 g_turretVanThrowApexHeight = 150.0f;
 

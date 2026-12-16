@@ -100,15 +100,15 @@ f32 g_pickupFallTimeout = 5.0f;
 f32 g_pickupFallAcceleration[4] = { 0.0f, 0.0f, -2250.0f, 0.0f };
 f32 g_pickupOrbitTarget[4] = { 0.0f, 75.0f, 85.0f, 0.0f };
 f32 g_pickupRollRamp[4] = { 10.0f, 0.0f, 0.25f, 0.0f };
-f32 g_pickupOrbitRamps[12] = { 20.0f, 5.0f, 0.150000006f, 120.0f, 800.0f, 50.0f, 0.25f, 4500.0f, 800.0f, 50.0f, 0.25f, 4500.0f };
+f32 g_pickupOrbitRamps[12] = { 20.0f, 5.0f, 0.15f, 120.0f, 800.0f, 50.0f, 0.25f, 4500.0f, 800.0f, 50.0f, 0.25f, 4500.0f };
 f32 g_pickupTouchRadius = 300.0f;
 f32 g_pickupGlintInterval = 1.0f;
 // The direction UpdatePickup converts out of the object's frame (TransformDirectionBetweenFrames
 // takes a Vec4).
 Vec4 g_pickupFacingDirection = { 1.0f, 1.0f, 0.0f, 0.0f };
 f32 g_charmPushOffOffset[4] = { -250.0f, 0.0f, 600.0f, 0.0f };
-f32 g_pickupGrowScaleCurve[4] = { 1.0f, -0.300000012f, 0.0f, 0.0f };
-f32 g_pickupArriveScaleCurve[4] = { 0.699999988f, -0.400000006f, 0.0f, 0.0f };
+f32 g_pickupGrowScaleCurve[4] = { 1.0f, -0.3f, 0.0f, 0.0f };
+f32 g_pickupArriveScaleCurve[4] = { 0.7f, -0.4f, 0.0f, 0.0f };
 f32 g_awardedCharmStartVelocity[4] = { 0.0f, 800.0f, 1200.0f, 0.0f };
 f32 g_awardedCharmScreenPoint[4] = { -0.6f, 0.85f, 300.0f, 0.0f };
 Vec4 g_awardedCharmVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };

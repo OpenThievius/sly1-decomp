@@ -795,9 +795,9 @@ void SetCameraLookAnchor(Camera* self, const Vec4* anchor)
 // The most an orbit camera eases in one go, as the reciprocals of the limits: turns (heading and
 // yaw) of 1.5 radians, pitch and tilt of 0.75 radians, 500 units of distance; larger differences
 // are scaled down together.
-#define CAMERA_ORBIT_TURN_SCALE 0.666666687f        // 1 / 1.5
-#define CAMERA_ORBIT_PITCH_SCALE 1.33333337f        // 1 / 0.75
-#define CAMERA_ORBIT_DISTANCE_SCALE 0.00200000009f  // 1 / 500
+#define CAMERA_ORBIT_TURN_SCALE 0.6666667f        // 1 / 1.5
+#define CAMERA_ORBIT_PITCH_SCALE 1.3333334f        // 1 / 0.75
+#define CAMERA_ORBIT_DISTANCE_SCALE 0.002f  // 1 / 500
 
 // Places the camera on an orbit around focus: at eye's heading, pitch and distance from focus,
 // looking back at focus, with the view turned so that focus sits at (screenOffsetX, screenOffsetY)

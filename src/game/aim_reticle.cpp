@@ -36,10 +36,10 @@
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 
 // The reticle's tuning values, its texture coordinates and its corners.
-f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };
+f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.1f };
 f32 g_turretVanAimRateScale = 1.5f;
-f32 g_turretVanAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.150000006f, 0.0f };
-f32 g_turretVanReticleAlphaRamp[3] = { 5.0f, 0.0f, 0.100000001f };
+f32 g_turretVanAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.15f, 0.0f };
+f32 g_turretVanReticleAlphaRamp[3] = { 5.0f, 0.0f, 0.1f };
 f32 g_turretVanReticleSpinRate = 3.0f;
 f32 g_turretVanReticleTexCoords[10] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_turretVanReticleCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };

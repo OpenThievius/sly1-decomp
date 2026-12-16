@@ -11,15 +11,15 @@
 // The screen in layout units.
 #define SCREEN_WIDTH 640.0f
 #ifdef VERSION_EU
-#define SCREEN_HEIGHT 468.610168f
+#define SCREEN_HEIGHT 468.61017f
 #else
-#define SCREEN_HEIGHT 492.800018f
+#define SCREEN_HEIGHT 492.80002f
 #endif
 #define SCREEN_CENTER_X 320.0f
 #ifdef VERSION_EU
-#define SCREEN_CENTER_Y 234.305084f
+#define SCREEN_CENTER_Y 234.30508f
 #else
-#define SCREEN_CENTER_Y 246.400009f
+#define SCREEN_CENTER_Y 246.40001f
 #endif
 
 // From layout units to the -1..1 of the projection: 640 units across, 492.8 down (PAL's 468.6).
@@ -27,7 +27,7 @@
 #ifdef VERSION_EU
 #define SCREEN_TO_PROJECTION_Y 0.00426794f      // 2 / 468.6
 #else
-#define SCREEN_TO_PROJECTION_Y 0.00405844161f   // 2 / 492.8
+#define SCREEN_TO_PROJECTION_Y 0.0040584416f   // 2 / 492.8
 #endif
 
 // The GS's field in pixels: US's 224 lines, PAL's 256.

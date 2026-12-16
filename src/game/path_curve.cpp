@@ -42,7 +42,7 @@ struct SegmentFraction { s32 idx; f32 t; };
 // The searches along a curve step by this fraction of its first key interval.
 #define PATH_CURVE_SEARCH_STEP_FRACTION 0.1f
 // The fraction of a spline segment between two of its samples: 1 / (SPLINE_SEGMENT_SAMPLE_COUNT - 1).
-#define SPLINE_SAMPLE_SPACING 0.0526315793f
+#define SPLINE_SAMPLE_SPACING 0.05263158f
 
 // The value fraction of the way through segment of a key table (times or arc lengths).
 #define INTERPOLATE_KEYS(keys, segment, fraction) \
