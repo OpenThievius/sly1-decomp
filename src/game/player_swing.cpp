@@ -589,7 +589,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Mat3 tilt;
     Vec4 lastPoint;     // the reach, then the cane tip's position; nothing reads it
     HookSpot* source = self->swingHook;
-    PlacedObject* held = (PlacedObject*)((PlacedObject*)self->armPartB)->linkRecord->linkParent;
+    PlacedObject* held = ((PlacedObject*)self->armPartB)->linkRecord->linkParent;
     TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &hookPoint);
     TransformPointBetweenFrames(NULL, self, &held->worldPos, &heldPoint);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(heldPoint));

@@ -94,11 +94,6 @@ struct NotchedEdge {
     f32 notchTipValue;      // the value at its tip: the parabola's at the middle plus the notch's depth
 };
 
-// The first three fields of a RampProfile (ramp_profile.h): the aim's two ramps
-// (g_binocucomAimActiveRamp, g_binocucomAimIdleRamp), which HandleBinocucomPad copies and hands
-// to the rotation ramp.
-struct AimRamp { f32 maxSpeed; f32 endSpeed; f32 rampTime; };
-
 // An object a marker may be kept for: the object, its distance from the camera less its radius,
 // and its position.
 struct MarkerCandidate {
@@ -108,8 +103,8 @@ struct MarkerCandidate {
     Vec4 position;
 };
 
-extern const AimRamp g_binocucomAimActiveRamp;
-extern const AimRamp g_binocucomAimIdleRamp;
+extern const RampProfileHead g_binocucomAimActiveRamp;
+extern const RampProfileHead g_binocucomAimIdleRamp;
 
 #include "functions/sort.h"
 #include "functions/arctangent_of_ratio.h"
@@ -1798,8 +1793,8 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         Vec4 eased;
         // The push: the two sticks' sideways pushes added, and the left stick's vertical one
         // (flipped by the invert option), each limited to -1 .. 1.
-        AimRamp activeRamp = g_binocucomAimActiveRamp;
-        AimRamp idleRamp = g_binocucomAimIdleRamp;
+        RampProfileHead activeRamp = g_binocucomAimActiveRamp;
+        RampProfileHead idleRamp = g_binocucomAimIdleRamp;
         f32 sideways = ClampBetween(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
         f32 vertical = ClampBetween(pad->stickY, -1.0f, 1.0f);
         if (g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) {
@@ -1829,8 +1824,8 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
 }
 // The aim's ramps (its top speed, its speed at the target and the
 // seconds between): 80, 50 and 0.5 while a stick is pushed, 250, 200 and 0.1 once released.
-extern const AimRamp g_binocucomAimActiveRamp = { 80.0f, 50.0f, 0.5f };
-extern const AimRamp g_binocucomAimIdleRamp = { 250.0f, 200.0f, 0.1f };
+extern const RampProfileHead g_binocucomAimActiveRamp = { 80.0f, 50.0f, 0.5f };
+extern const RampProfileHead g_binocucomAimIdleRamp = { 250.0f, 200.0f, 0.1f };
 
 enum {
     MAX_BINOCUCOM_LABELS = 0x100,

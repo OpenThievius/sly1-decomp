@@ -2866,8 +2866,8 @@
 #define DrawPlacedObject                                  func_001261C0
 #define QueuePlacedObjectModelParts                       func_00126270
 #define DrawBeamBetweenPoints                             func_001268B8
-#define SetObjectTreeRecordValue                          func_00126A48
-#define SetObjectRecordValue                              func_00126AB0
+#define SetObjectTreeOutlineColor                         func_00126A48
+#define SetObjectOutlineColor                             func_00126AB0
 #define ApplyPulsingColorToObjectTree                     func_00126AC8
 #define SetObjectTreeRecordsValue                         func_00126BC0
 #define EnsureObjectWorldNode                             func_00126C58

@@ -16,7 +16,7 @@
 None of these reads depends on state set before the loader runs (the init methods,
 InitPlacedObject and InitCollider, set nothing a read tests). The one dependency inside them:
 the value sets LoadPlacedObject reads after the model hold PlacedObject::valueCount floats each,
-and valueCount (0x26C) is the model block's weightCount (AttachmentCopy at 0x22C, + 0x40), which
+and valueCount (0x26C) is PlacedObject::model.valueCount (PlacedObjectModel at 0x22C, + 0x40), which
 ReadPlacedObjectModel has just read.
 
 Big arrays (vertices, faces, strips) are read and dropped; their counts are kept. Index checks

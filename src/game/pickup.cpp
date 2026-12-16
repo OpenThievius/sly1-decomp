@@ -179,9 +179,9 @@ void SetConveyorBeltSpeed(ConveyorBelt* self, f32 speed)
 // the belt's speed times its two factors, negated, so the texture moves with the belt.
 void ApplyConveyorBeltScroll(ConveyorBelt* self)
 {
-    for (s32 i = 0; i < self->elemCount; i++) {
-        if (self->elems[i]->type == ANIMATOR_SCROLL) {
-            ScrollAnimator* element = (ScrollAnimator*)self->elems[i];
+    for (s32 i = 0; i < self->model.animatorCount; i++) {
+        if (self->model.animators[i]->type == ANIMATOR_SCROLL) {
+            ScrollAnimator* element = (ScrollAnimator*)self->model.animators[i];
             element->velU = -(self->speed * self->factorX);
             element->velV = -(self->speed * self->factorY);
             break;

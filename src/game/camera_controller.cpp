@@ -331,8 +331,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
                 f32 rampScale = (1.0f - gap) * speedUp[0] + gap * speedUp[1];
                 scaled = g_cameraZoomRampFar;
                 scaled.maxAccel *= rampScale;
-                scaled.maxSpeed *= rampScale;
-                scaled.endSpeed *= rampScale;
+                scaled.ramp.maxSpeed *= rampScale;
+                scaled.ramp.endSpeed *= rampScale;
                 profile = &scaled;
             } else {
                 profile = &g_cameraZoomRampNear;

@@ -73,20 +73,6 @@
 #include "pickup.h"
 #include "scalar_math.h"
 
-// The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
-// The first three fields of RampProfile: ControlSubmarine copies only these 12 bytes.
-struct RampParams {
-    f32 maxSpeed;
-    f32 endSpeed;   // the speed at the target
-    f32 rampTime;
-};
-
-// g_submarineControlRamp: the ramp and an unused fourth float (RampProfile's maxAccel slot).
-struct PaddedRampParams {
-    RampParams ramp;
-    f32 unused;
-};
-
 // The submarine's states (Submarine::state; ChooseSubmarineState).
 enum SubmarineState {
     SUBMARINE_STATE_IDLE = 0,      // the first stick is released
@@ -176,7 +162,7 @@ struct __attribute__((aligned(16))) ChestHuntPose {
     AlignedQuad q[12];
 };
 
-extern const PaddedRampParams g_submarineControlRamp;
+extern const RampProfile g_submarineControlRamp;
 extern const ChestHuntPose g_chestHuntPoseTable;
 
 #include "functions/pause_menu.h"
@@ -282,7 +268,7 @@ void StartSubmarine(Submarine* self)
     }
 }
 
-extern const PaddedRampParams g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
+extern const RampProfile g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
 
 // Pad control of the submarine, each frame the player drives it: drops the state animation
 // player once it has finished, reads both sticks, sets the move offset along the heading (the
@@ -291,7 +277,7 @@ extern const PaddedRampParams g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 
 void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
 {
     Mat3 rot;
-    RampParams ramp;
+    RampProfileHead ramp;
     if (self->stateAnimDone != 0) {
         StopAnimationPlayer(self->stateAnimPlayer);
         self->stateAnimPlayer = NULL;
@@ -333,7 +319,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
         Vec4 toTarget;
         Vec4 dir;
         Vec4 sideVel;
-        RampProfile ramp;
+        RampProfile profile;
         f32 rampSpeed;
         self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &pos, &vel);
         if (self->state == SUBMARINE_STATE_EXITING) {
@@ -347,10 +333,10 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             // is kept as is
             f32 along = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
             RampProfile* limits = self->positionRamp;
-            ramp.maxSpeed = limits->maxSpeed + along;
-            ramp.endSpeed = limits->endSpeed + along;
-            ramp.rampTime = limits->rampTime;
-            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &ramp, &rampSpeed);
+            profile.ramp.maxSpeed = limits->ramp.maxSpeed + along;
+            profile.ramp.endSpeed = limits->ramp.endSpeed + along;
+            profile.ramp.rampTime = limits->ramp.rampTime;
+            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile, &rampSpeed);
             u128 coveredQ = Vu0::Scalar(covered);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), coveredQ);
             Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::ScalarAt(rampSpeed));

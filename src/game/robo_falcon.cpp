@@ -59,9 +59,9 @@ void InitRoboFalcon(RoboFalcon* self)
     self->travelDuration = 10.0f;
     self->timeScale = 1.0f;
     self->ramp.maxAccel = 3000.0f;
-    self->ramp.maxSpeed = 1000.0f;
-    self->ramp.endSpeed = 0.0f;
-    self->ramp.rampTime = 0.5f;
+    self->ramp.ramp.maxSpeed = 1000.0f;
+    self->ramp.ramp.endSpeed = 0.0f;
+    self->ramp.ramp.rampTime = 0.5f;
 }
 
 // Starts a robo-falcon: starts it as a masked collider, resolves its links, creates its

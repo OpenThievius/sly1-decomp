@@ -234,7 +234,7 @@ void UploadLightVolumes(World* world)
             position.x = -light->worldPos.x;
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
-            position.w = light->rangeMax;
+            position.w = light->range.zeroAt;
             CopyWords(out, &position, sizeof(position) / 4);
             out += sizeof(LightVector);
             break;

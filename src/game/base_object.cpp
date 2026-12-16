@@ -48,10 +48,6 @@
 #include "math_constants.h"
 #include "vu_programs.h"
 
-// Two consecutive floats of a light FitUnitRampBetweenPair reads as the points where a ramp
-// is full and where it reaches zero (innerRatioX and innerRatioXEnd, ..., rangeMin and rangeMax).
-struct LinePoints { f32 fullAt; f32 zeroAt; };
-
 // The light's constants (RefreshLightShape; its kinds and shapes: light.h).
 #define LIGHT_EPSILON 0.0001f           // below this an angle, level or length counts as zero
 #define LIGHT_SPOT_NEAR_DISTANCE 50.0f  // a spot light's near plane
@@ -594,8 +590,8 @@ void InitLight(Light* self)
     self->mode = LIGHT_KIND_DIRECTIONAL;
     self->direction = g_unitZVector;
     self->upVector = g_unitYVector;
-    self->rangeMin = 200.0f;
-    self->rangeMax = 2000.0f;
+    self->range.fullAt = 200.0f;
+    self->range.zeroAt = 2000.0f;
     self->secondAngle = 240.0f;
     self->firstAngle = 180.0f;
     self->thirdAngle = 180.0f;
@@ -691,7 +687,7 @@ void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1,
 
 // Fits the line through (fullAt, 1) and (zeroAt, 0): a ramp that is 1 at the first point and 0 at the
 // second.
-void FitUnitRampBetweenPair(LinePoints* self, f32* intercept, f32* slope)
+void FitUnitRampBetweenPair(LightFalloff* self, f32* intercept, f32* slope)
 {
     FitLineThroughPoints(self->fullAt, 1.0f, self->zeroAt, 0.0f, intercept, slope);
 }
@@ -757,7 +753,7 @@ void RefreshLightShape(Light* self)
     // Mode 1 [inference: a point light]: falloff over its range, and its position.
     case LIGHT_KIND_POINT: {
         f32 reciprocal[4];
-        FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
+        FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f);
         CopyWordsToWriter(&writer, VIF_UNPACK_V2_32, 1, (u32*)reciprocal, 0x19);
         CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&self->worldPos, 0x1A);
         WriteVifMscal(&writer, g_pointLightProgram);
@@ -780,18 +776,18 @@ void RefreshLightShape(Light* self)
             self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
         }
         Vu0::Q(self->planes[4]) = Vu0::Q(self->basis.r[0]);
-        far.w = -self->rangeMax - Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
+        far.w = -self->range.zeroAt - Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
         Mat4A proj;
         Mat4A view;
         f32 ramp[2][4];
         Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
         near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
-        BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, LIGHT_SPOT_NEAR_DISTANCE, self->rangeMax);
+        BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, LIGHT_SPOT_NEAR_DISTANCE, self->range.zeroAt);
         BuildViewProjectionMatrix(&self->worldPos, &self->basis, &proj, &view);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
         if (self->mode == LIGHT_KIND_SPOT_SQUARE) {
-            FitUnitRampBetweenPair((LinePoints*)&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
-            FitUnitRampBetweenPair((LinePoints*)&self->innerRatioY, &ramp[0][1], &ramp[1][1]);
+            FitUnitRampBetweenPair(&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
+            FitUnitRampBetweenPair(&self->innerRatioY, &ramp[0][1], &ramp[1][1]);
             ramp[0][2] = 1.0f;
             ramp[1][2] = 0.0f;
         } else {
@@ -799,9 +795,9 @@ void RefreshLightShape(Light* self)
             ramp[1][0] = 0.0f;
             ramp[0][1] = 1.0f;
             ramp[1][1] = 0.0f;
-            FitUnitRampBetweenPair((LinePoints*)&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
+            FitUnitRampBetweenPair(&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
         }
-        FitUnitRampBetweenPair((LinePoints*)&self->rangeMin, &ramp[0][3], &ramp[1][3]);
+        FitUnitRampBetweenPair(&self->range, &ramp[0][3], &ramp[1][3]);
         CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)ramp, 0x19);
         CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, 0x1B);
         CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 4, (u32*)&view, 0x1C);
@@ -899,7 +895,7 @@ void SetLightValue(Light* self, s32 value)
 // Copies the 8-byte range (minimum and maximum) in and rebuilds the shape and bounds.
 void SetLightRange(Light* self, U64P* src)
 {
-    *(U64P*)&self->rangeMin = *src;
+    *(U64P*)&self->range = *src;
     RefreshLightShape(self);
     UpdateLightBounds(self);
 }
@@ -939,15 +935,15 @@ void UpdateLightTangents(Light* self)
     self->tangentY = outerTangent;
     self->tangentX = outerTangent;
     f32 innerTangent = Tangent(inner * HALF_RADIANS_PER_DEGREE);
-    self->innerRatioX = innerTangent / self->tangentX;
-    self->innerRatioY = innerTangent / self->tangentY;
-    self->innerRatioYEnd = self->innerRatioXEnd = 1.0f;
-    self->innerRatioRoot = Fpu::Sqrt(self->innerRatioX);
-    self->innerRatioRootEnd = 1.0f;
+    self->innerRatioX.fullAt = innerTangent / self->tangentX;
+    self->innerRatioY.fullAt = innerTangent / self->tangentY;
+    self->innerRatioY.zeroAt = self->innerRatioX.zeroAt = 1.0f;
+    self->innerRatioRoot.fullAt = Fpu::Sqrt(self->innerRatioX.fullAt);
+    self->innerRatioRoot.zeroAt = 1.0f;
 }
 
 // Updates the mask of the visibility areas a dynamic light reaches: all of them for a
-// directional light (kind 0), those within rangeMax of a point light (kind 1), and for a spot
+// directional light (kind 0), those within range.zeroAt of a point light (kind 1), and for a spot
 // light (kinds 2 and 3) those within the sphere that encloses its cone (center half way along
 // the axis).
 void UpdateLightBounds(Light* self)
@@ -960,7 +956,7 @@ void UpdateLightBounds(Light* self)
         self->mask = LIGHT_ALL_AREAS_MASK;
         break;
     case LIGHT_KIND_POINT:
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->rangeMax, (u128*)&self->worldPos, &self->mask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, (u128*)&self->worldPos, &self->mask);
         break;
     case LIGHT_KIND_SPOT_SQUARE:
     case LIGHT_KIND_SPOT_ROUND: {
@@ -968,12 +964,12 @@ void UpdateLightBounds(Light* self)
         Vec4 rim;
         Vec4 offset;
         Vec4 center;
-        Vu0::Q(apex) = Vu0::FromFloats(0.0f, 0.0f, self->rangeMax * 0.5f);
+        Vu0::Q(apex) = Vu0::FromFloats(0.0f, 0.0f, self->range.zeroAt * 0.5f);
         f32 tangent = Tangent(self->outerAngle * HALF_RADIANS_PER_DEGREE);
-        Vu0::Q(rim) = Vu0::FromFloats(tangent * self->rangeMax, 0.0f, self->rangeMax);
+        Vu0::Q(rim) = Vu0::FromFloats(tangent * self->range.zeroAt, 0.0f, self->range.zeroAt);
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
         f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
-        Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->rangeMax * 0.5f));
+        Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->range.zeroAt * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
         QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, (u128*)&center, &self->mask);
         break;

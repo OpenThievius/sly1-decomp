@@ -57,8 +57,8 @@ struct __attribute__((packed)) U32P {
 // so the store is unaligned. Generic by design: each site writes a field of its own type through
 // it, and the field keeps that type (MemoryCard::saveSlot's CardSlot* in ResetGameSession,
 // CounterCaption::target's s32* in StartHackingAvatar, BinocucomScreen::sequence in
-// SetChestHuntState and ShowSequenceOnBinocucomScreen, WarpPageList::current's WarpPage* in
-// StartWarpPage).
+// SetChestHuntState, ShowSequenceOnBinocucomScreen and SetStepSequenceState,
+// WarpPageList::current's WarpPage* in StartWarpPage).
 struct __attribute__((packed)) PtrP {
     void* v;                // the pointer, of the type of the field the site casts
 };

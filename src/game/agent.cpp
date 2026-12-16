@@ -1049,8 +1049,8 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
                     break;
                 case AGENT_PATROL_RETURN_WHERE_LEFT: {
                     self->patrolResumeTime = self->patrolSavedTime;
-                    PoseSource* mover = FindEntryByObjectId(self->patrolClip, self)->mover;
-                    mover->vtbl[0](mover, self, self->patrolResumeTime, 1.0f, 0, &goal, 0);
+                    PositionCurve* curve = FindEntryByObjectId(self->patrolClip, self)->pos;
+                    curve->vt->eval(curve, self, self->patrolResumeTime, 1.0f, 0, &goal, NULL);
                     break;
                 }
                 }

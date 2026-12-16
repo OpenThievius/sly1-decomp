@@ -361,12 +361,12 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         velocity = -velocity;
     }
     // The slowing toward an end: from the fast clip's speed to a stop in 0.2 s.
-    RampProfile ramp;
+    RampProfile profile;
     easeStep = g_pathSpeedEaseRate * g_gameClock.dt;
-    ramp.maxSpeed = __builtin_fabsf(self->pathBlendEntries[1].speed);
-    ramp.endSpeed = 0.0f;
-    ramp.rampTime = 0.2f;
-    self->pathSpeedEased = -easeStep * velocity / ramp.maxSpeed + (1.0f - easeStep) * self->pathSpeedEased;
+    profile.ramp.maxSpeed = __builtin_fabsf(self->pathBlendEntries[1].speed);
+    profile.ramp.endSpeed = 0.0f;
+    profile.ramp.rampTime = 0.2f;
+    self->pathSpeedEased = -easeStep * velocity / profile.ramp.maxSpeed + (1.0f - easeStep) * self->pathSpeedEased;
     // On an open path, slow to a stop before either end.
     if (curve->wrap == 0) {
         f32 startStop;
@@ -378,8 +378,8 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
             startStop = curve->lengths[0] + g_pathStartMargin;
             endStop = curve->lengths[curve->count - 1] - g_pathFinishMargin;
         }
-        ApproachValueWithRamp(self->pathPos, startStop, g_gameClock.dt, &ramp, &startStopSpeed);
-        ApproachValueWithRamp(self->pathPos, endStop, g_gameClock.dt, &ramp, &endStopSpeed);
+        ApproachValueWithRamp(self->pathPos, startStop, g_gameClock.dt, &profile, &startStopSpeed);
+        ApproachValueWithRamp(self->pathPos, endStop, g_gameClock.dt, &profile, &endStopSpeed);
         velocity = ClampBetween(velocity, -endStopSpeed, -startStopSpeed);
     }
     // Move along the path, then blend the two clips by speed; nearly still is the standing

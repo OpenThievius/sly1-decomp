@@ -1542,8 +1542,8 @@ void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
     if (effect != NULL) {
         effect->vt->init(effect, pos, strength, NULL);
         effect->life = 0.75f;
-        if (source->oscillatorPart != NULL) {
-            effect->oscillator = source->oscillatorPart->owner;
+        if (source->model.links != NULL) {
+            effect->oscillator = source->model.links->owner;
         }
     }
 }

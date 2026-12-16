@@ -497,11 +497,11 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != NULL) {
             normal = span.q[2];
-            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) != 0 && ((PlacedObject*)hit)->oscillatorPart != NULL) {
+            if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) != 0 && ((PlacedObject*)hit)->model.links != NULL) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(((PlacedObject*)hit)->oscillatorPart->owner, 50.0f, (Vec4*)&span, basis, NULL, basis, NULL);
+                ComputeOscillatorDisplacement(((PlacedObject*)hit)->model.links->owner, 50.0f, (Vec4*)&span, basis, NULL, basis, NULL);
                 Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
             }
             if (normal.z < 0.7f) {
@@ -771,11 +771,11 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     Vec4 gains;
     // The depth and normal of the contact, the normal moved with a moving surface
     f32 depth = MeasureLiquidImmersion(liquid, (TurningCollider*)self, &point, &normal);
-    if (liquid->oscillatorPart != NULL) {
+    if (liquid->model.links != NULL) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
         basis[2] = normal;
         BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(liquid->oscillatorPart->owner, 50.0f, &point, basis, NULL, basis, NULL);
+        ComputeOscillatorDisplacement(liquid->model.links->owner, 50.0f, &point, basis, NULL, basis, NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
     }
     // Float: push up against gravity by the depth

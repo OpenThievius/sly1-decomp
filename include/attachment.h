@@ -73,6 +73,8 @@ struct Attachment {
     s8 matrixMode;
     s8 valueMode;
     s32 key;                // the list is kept in descending key order (InsertAttachment, SortAttachments)
+
+    void SetRotationMode(s32 mode) { rotationMode = mode; }
 };
 
 // LinkRecord::flags: which parts LoadFollowRecord read from the stream, and LINK_RESOLVED once
@@ -115,8 +117,8 @@ struct LinkRecord {
                                 // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
                                 // ApplyPlacedObjectTransform set it, SolveTwoBoneChain clears it)
             u8 unusedLinks[0x18];
-            s32 linkParent;     // the parent of chainEnd (flag 0x20)
-            BaseObject* chainEnd; // flag 0x20: the lower segment of the two-segment chain
+            PlacedObject* linkParent; // the parent of chainEnd (flag 0x20)
+            PlacedObject* chainEnd; // flag 0x20: the lower segment of the two-segment chain
                                   // SolveTwoBoneChain poses, under linkParent
             PlacedObject* chainTop; // the ancestor the owner shares with linkParent, above the chain
             f32 initialAngle;   // the angle the link started at
@@ -190,6 +192,8 @@ struct __attribute__((packed)) TrackFollowerLink {
 };
 
 // g_snapshotPoseSourceMethods: a copy of the owner's position, matrix and values, taken when it is set up.
+// g_identityPoseSourceMethods use the same record with rot and matrix the identity (InitIdentityPoseSource),
+// standing on the pose sources after it (GetIdentityPoseRotation, GetIdentityPoseMatrix).
 struct OwnerSnapshotAttachment : Attachment {
     f32 time;               // the time of the snapshot (the player compares it with the game clock)
     Vec4 pos;               // PlacedObject::initialPos
@@ -201,8 +205,8 @@ struct OwnerSnapshotAttachment : Attachment {
                             // when its flag is set
     f32 slope;              // and its slope (GetSnapshotValue)
     Mat3 matrix;            // the identity; the matrix getMatrix gives (GetSnapshotMatrix)
-    s32 valueCount;         // PlacedObject::valueCount, copied at set-up; never read
-    f32* values;            // the owner's values (PlacedObject::defaultValues)
+    s32 valueCount;         // PlacedObjectModel::valueCount, copied at set-up; never read
+    f32* values;            // the owner's values (PlacedObjectModel::defaultValues)
 };
 
 // g_linkedPoseSourceMethods: pointers into the owner's own fields.
@@ -216,16 +220,8 @@ struct OwnerPointerAttachment : Attachment {
                             // when its flag is set
     const f32* slope;       // and its slope: g_zeroVector
     const Mat3* ident;      // g_identityMatrix
-    s32* count;             // &PlacedObject::valueCount; never read (nor dereferenced)
-    f32* values;            // the owner's values (PlacedObject::defaultValues)
-};
-
-// g_identityPoseSourceMethods: two matrices of its own.
-struct IdentityMatrixAttachment : Attachment {
-    u8 snapshotHeader[0x28]; // OwnerSnapshotAttachment's time and pos
-    Mat3 rot;              // the identity, where OwnerSnapshotAttachment keeps its rot
-    u8 snapshotValues[0x20]; // OwnerSnapshotAttachment's value and slope
-    Mat3 matrix;           // the identity, the matrix GetIdentityPoseMatrix composes with
+    s32* count;             // &PlacedObjectModel::valueCount; never read (nor dereferenced)
+    f32* values;            // the owner's values (PlacedObjectModel::defaultValues)
 };
 
 // g_aimPoseSourceBases: a value of its own.

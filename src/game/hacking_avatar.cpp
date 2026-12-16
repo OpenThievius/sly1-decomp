@@ -221,7 +221,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         ((u8*)tint)[2] = (s32)blue;
         ((u8*)tint)[1] = (s32)green;
     }
-    SetObjectTreeRecordValue(self, tint[0]);
+    SetObjectTreeOutlineColor(self, tint[0]);
     // Drive the linked object by the stick.
     self->drivenObject->arcBoxU = self->stickGain * self->drivenBaseX;
     self->drivenObject->arcBoxV = self->stickGain * self->drivenBaseY;

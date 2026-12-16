@@ -438,7 +438,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
         ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
         ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
-        RampProfileHead steerRamp = *(RampProfileHead*)&g_jetpackSteerRamp;
+        RampProfileHead steerRamp = g_jetpackSteerRamp.ramp;
         if (self->mode == JETPACK_MODE_FLY) {
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
@@ -583,7 +583,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, ScaledTransform* transf
     } else {
         tint = g_defaultOutlineColor;
     }
-    SetObjectTreeRecordValue(self, tint.word);
+    SetObjectTreeOutlineColor(self, tint.word);
     ApplyPlacedObjectTransform(self, camera, transform);
 }
 

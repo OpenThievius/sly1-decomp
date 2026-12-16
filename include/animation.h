@@ -34,7 +34,7 @@ struct AnimationTrack {
                             // ApplyPoseSourceRotation moves the link toward it with the rotation, and
                             // a blend mixes it as an angle (EvaluateAngleBlendCurve)
     s32 morphCount;
-    ScalarCurve** morph;    // one scalar curve per morph channel, or 0 (PlacedObject::currentValues)
+    ScalarCurve** morph;    // one scalar curve per morph channel, or 0 (PlacedObjectModel::currentValues)
 };
 
 // The payloads ReadAnimationEvents reads into front memory for the kinds whose arguments do not fit

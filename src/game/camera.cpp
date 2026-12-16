@@ -479,7 +479,7 @@ void FadeCameraObstructingParts(Camera* self)
                     if (entry->a >= 0 && g != span->group) {
                         break;
                     }
-                    collider->partStates[entry->b].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
+                    collider->model.partStates[entry->b].until = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
                 }
             }
         }

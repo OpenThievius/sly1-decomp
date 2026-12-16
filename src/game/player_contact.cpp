@@ -102,7 +102,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
         } else {
             tint = g_defaultOutlineColor;
         }
-        SetObjectTreeRecordValue(self, tint.word);
+        SetObjectTreeOutlineColor(self, tint.word);
     }
 }
 
@@ -161,8 +161,8 @@ void UpdatePlayerWaterContact(Player* self)
             feet.z = feet.z - 10.0f;
         }
         // Take the volume's wave motion back out of the point: feet - (moved - feet)
-        if (self->containingCollider->oscillatorPart != NULL) {
-            ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
+        if (self->containingCollider->model.links != NULL) {
+            ComputeOscillatorDisplacement(self->containingCollider->model.links->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
             Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
         inWater = FindPlaneTreeNodeForPoint(&feet, self->containingCollider->tree.nodes) != 0;
@@ -249,8 +249,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     Vec4 top;
     ColliderSpan span;
     // How far the collider's wave motion moves the player's position
-    if (collider->oscillatorPart != NULL) {
-        ComputeOscillatorDisplacement(collider->oscillatorPart->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
+    if (collider->model.links != NULL) {
+        ComputeOscillatorDisplacement(collider->model.links->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
         shift = g_zeroVector;

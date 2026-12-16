@@ -332,9 +332,9 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
                 s32 end = collider->faceStarts[face + 1];
                 for (s32 j = collider->faceStarts[face]; j < end; j++) {
                     CollisionRefPair* pair = collider->refs + j;
-                    ModelPart* part = (ModelPart*)collider->drawParts + pair->a;
+                    ModelPart* part = (ModelPart*)collider->model.parts + pair->a;
                     if (RangeRecordMatchesKinds(self, part->flags) != 0) {
-                        ModelPartState* state = collider->partStates + pair->a;
+                        ModelPartState* state = collider->model.partStates + pair->a;
                         MeshRangeCache* slot = state->strips + pair->b;
                         if (slot->lastTime != g_gameClock.time) {
                             slot->lastTime = g_gameClock.time;

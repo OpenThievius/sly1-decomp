@@ -53,6 +53,13 @@ enum LightGroupFlag {
     LIGHT_GROUP_FROZEN = 4,         // the lights have PLACED_FLAG_FROZEN
 };
 
+// Where a light's falloff is full and where it reaches zero: FitUnitRampBetweenPair fits the
+// line that is 1 at the first and 0 at the second.
+struct LightFalloff {
+    f32 fullAt;
+    f32 zeroAt;
+};
+
 struct Light : PlacedObject {
     s32 mode;               // LightKind; 0 at setup
     s32 shape;              // LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)
@@ -73,19 +80,15 @@ struct Light : PlacedObject {
     u8 reservedAfterSortKey[4];
     Vec4 givenDirection;    // the direction SetLightDirection stores; direction is its negated unit vector
     Vec4 direction;         // the light's unit direction in its own frame, for the directional and spot kinds (RefreshLightShape); g_unitZVector at setup
-    f32 rangeMin;           // 200.0 at setup
-    f32 rangeMax;           // 2000.0 at setup
+    LightFalloff range;     // the distances the light is full to and reaches zero at: 200.0 and 2000.0 at setup
     f32 outerAngle;         // 60.0 at setup
     f32 innerAngle;
     Vec4 upVector;          // the up direction RefreshLightShape takes with it; g_unitYVector at setup
     f32 tangentX;
     f32 tangentY;
-    f32 innerRatioRoot;
-    f32 innerRatioRootEnd;  // 1.0 at set-up
-    f32 innerRatioX;
-    f32 innerRatioXEnd;     // 1.0 at set-up
-    f32 innerRatioY;
-    f32 innerRatioYEnd;     // 1.0 at set-up
+    LightFalloff innerRatioRoot; // zeroAt 1.0 at set-up
+    LightFalloff innerRatioX; // zeroAt 1.0 at set-up
+    LightFalloff innerRatioY; // zeroAt 1.0 at set-up
     Vec4 planes[6];         // the four sides (BuildFrustumSideNormals), the far and the near plane, each with its distance in w;
                             // a spot light sends them to VU0 (UploadLightVolumes)
     s32 mask;               // the visibility areas it reaches (QueryVisibilityAreaMask; all 28 bits for a directional light)

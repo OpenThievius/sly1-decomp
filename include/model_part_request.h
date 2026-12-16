@@ -9,7 +9,7 @@
 #include "scaled_transform.h"
 #include "placed_object.h"
 
-struct AttachmentCopy;      // placed_model_parts.h
+struct PlacedObjectModel;      // placed_model_parts.h
 struct ModelPart;           // model_part.h
 struct ModelPartState;      // model_part.h
 
@@ -26,7 +26,7 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     };
     PlacedObject* obj;      // the object drawn; a collider with face references (Collider::faceStarts)
                             // keeps the range records per strip (MeshRangeCache)
-    AttachmentCopy* model;  // its model (PlacedObject::model)
+    PlacedObjectModel* model;  // its model (PlacedObject::model)
     ModelPart* part;
     ModelPartState* state;  // the part's state, 0 for none
 };

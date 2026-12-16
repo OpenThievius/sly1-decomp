@@ -16,7 +16,7 @@ struct Vec4;
 
 f32 WrapAngle(f32 angle);
 f32 ClampToMagnitude(f32 value, f32 limit);
-f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity);
+f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfile* profile, f32* outVelocity);
 f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, void* profile, f32* outVelocity);
 f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, void* profile, f32* outVelocity);
 f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, void* self, f32* out);

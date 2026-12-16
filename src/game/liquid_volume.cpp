@@ -49,7 +49,7 @@ void StartLiquidVolume(LiquidVolume* self)
     StartPlacedObject(self);
     FillTrackedNodes(&self->trackedNodes);
     self->group.items = (Collider**)AllocateFrontMemory(0x80);
-    if (self->oscillatorPart != NULL) {
+    if (self->model.links != NULL) {
         self->descriptor()->updateBounds(self);
     }
 }
@@ -70,8 +70,8 @@ void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Ve
     local.z = 0.0f;
     spin = g_zeroVector;
     TransformStateToAncestorFrame(self, NULL, &local, NULL, &velocity, &spin);
-    if (self->oscillatorPart != NULL) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, point, NULL, NULL, NULL, &wave);
+    if (self->model.links != NULL) {
+        ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, point, NULL, NULL, NULL, &wave);
         Vu0::Q(velocity) = Vu0::Add(Vu0::Q(velocity), Vu0::Q(wave));
     }
     if (velocityOut != NULL) {
@@ -154,7 +154,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
             continue;
         }
         c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
-        if (self->oscillatorPart != NULL) {
+        if (self->model.links != NULL) {
             ResetRootRestFrames(c);
         }
         if (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) {
@@ -178,9 +178,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         Vec4 to;
         ColliderSpan spans[16];
         Vec4 off;
-        if (self->oscillatorPart != NULL) {
+        if (self->model.links != NULL) {
             Vec4 d;
-            ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &c->worldPos, NULL, &d, NULL, NULL);
+            ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, &c->worldPos, NULL, &d, NULL, NULL);
             Vu0::Q(off) = Vu0::Sub(Vu0::Vec::Of(d), Vu0::Vec::Of(c->worldPos)).q;
         } else {
             off = g_zeroVector;
@@ -330,8 +330,8 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
     Vec4 to;
     ColliderSpan spans[16];
     // The segment, moved back by the oscillator's displacement at the collider.
-    if (self->oscillatorPart != NULL) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &o->worldPos, NULL, &from, NULL, NULL);
+    if (self->model.links != NULL) {
+        ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, &o->worldPos, NULL, &from, NULL, NULL);
         Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->worldPos), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
     } else {
         from = to = o->worldPos;
@@ -369,7 +369,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
 void UpdateLiquidVolumeBounds(LiquidVolume* self)
 {
     UpdateColliderBounds(self);
-    OscPart* r = self->oscillatorPart;
+    ModelLink* r = self->model.links;
     if (r != NULL && r->owner != NULL) {
         Vec4 d;
         ComputeOscillatorMaxDisplacement(r->owner, &d);

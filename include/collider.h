@@ -30,6 +30,7 @@ struct ActiveSetItem;   // active_set_solver.h
 struct BodyContact;
 struct HitRequest;      // hit_request.h
 struct MeshFace;        // mesh_collision.h
+struct FaceTreePlane;
 struct LiquidVolume;    // liquid_volume.h
 struct ColliderPose;    // collider_pose.h
 // A collider's clamp-contact-limit method (ColliderDescriptor::clampContactLimit): told of
@@ -84,19 +85,28 @@ struct CollisionMesh {
                             // CollectMeshEdgeHitsFromFaces)
 };
 
-// A node of a mesh's BSP tree (ReadFaceTree): its face, whose plane splits space, then its back
-// (behind the plane, the solid side) and front children. QueryPlaneTreePoint copies nodes into a
-// list of the ones a sphere cuts, whose last node is the root of the cut tree; CollectTreeNodeSpans
-// walks a tree, CreateMeshPairContacts and CollectMeshHits read the faces of such a list.
+// A node of a BSP tree: its face, whose plane splits space, then its back (behind the plane, the
+// solid side) and front children. A mesh's tree (ReadFaceTree) splits by its faces: QueryPlaneTreePoint
+// copies nodes into a list of the ones a sphere cuts, whose last node is the root of the cut tree;
+// CollectTreeNodeSpans walks a tree, CreateMeshPairContacts and CollectMeshHits read the faces of
+// such a list. A level object's tree (ReadMeshTables) splits by planes alone.
 struct FaceTreeNode {
-    MeshFace* face;
-    FaceTreeNode* back;
-    FaceTreeNode* front;
+    union {
+        MeshFace* face;         // a mesh's tree
+        FaceTreePlane* plane;   // a level object's tree
+    };
+    union {
+        struct {
+            FaceTreeNode* back;
+            FaceTreeNode* front;
+        };
+        FaceTreeNode* children[2]; // back and front, in the order a level object's tree lists them
+    };
 };
 
 // The plane of a node of a level object's face tree (MeshObject::points and the like; ReadMeshTables
 // reads them, IsPointInsideFaceTree tests a point against them): its distance from the origin,
-// then its normal. Such a tree's FaceTreeNode::face points at one of these, not at a MeshFace.
+// then its normal (FaceTreeNode::plane).
 struct FaceTreePlane {
     f32 dist;
     u8 reserved[12];
@@ -313,7 +323,7 @@ typedef s32 (*ColliderHitFn)(Collider* self, BodyContact* contact, HitRequest* h
     /* (TurningCollider) and the player's and agents' overrides limit the item (ProcessColliderGroup, */ \
     /* the active-set solver's friction items). */ \
     ColliderContactItemFn clampContactLimit; \
-    ColliderFn collectContacts;     /* rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it through ContactPartVt) */ \
+    ColliderFn collectContacts;     /* rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...; UpdateWorldContacts calls it) */ \
     ColliderFn releaseContacts;     /* (ReleasePlayerContacts, ReleasePathFollowerContacts, RebuildSwitchLimitContacts; the same) */ \
     ColliderContactFn handleContact; /* told of a contact by notifyContactHandlers (HandleTeleportVolumeContact) */ \
     ColliderUpdateFn updateBody;    /* the update UpdateWorld runs for every updated body before its contacts, when set; 0 in all 74 classes from 0x03 down */ \

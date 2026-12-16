@@ -21,26 +21,6 @@ struct EffectOwner;
 struct BodyContactTable;
 struct QueuedCall;     // an entry of the callback list at World::queuedCallHead (queued_call.h)
 
-struct UpdatedObject;
-
-// The class descriptor as IsObjectTreeAtRest reads it: the flags (UpdateWorld calls the updated
-// bodies' updateBody and notifyContactHandlers through ColliderDescriptor).
-struct ActorVtbl6C {
-    ClassHead head;         // the parent class's head and the class id
-    s32 classFlags;         // the class's CLASS_FLAG_* (BaseObjectDescriptor::flags)
-};
-
-// An object in one of the world's lists (UpdateWorld).
-struct UpdatedObject {
-    ActorVtbl6C* vtable;
-    u8 reservedAfterVtable[24];
-    UpdatedObject* nextSibling; // the next object of the same parent
-    u8 reservedAfterSibling[20];
-    UpdatedObject* firstChild; // the first child
-    u8 reservedAfterChild[0x1F0];
-    s32 restFrames;         // a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ResetRootRestFrames)
-};
-
 // The flag byte of a pair of contact tables (World::tablePairFlags, kept the same at both orders;
 // SetContactPairFlags sets and clears them).
 enum ContactPairFlag {

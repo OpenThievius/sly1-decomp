@@ -24,7 +24,8 @@ struct RangeRecord;         // the 0x2E0-byte record at rangeRecord (range_recor
 struct SoundRecord;         // the 0x24-byte record at soundRecord (sound_record.h)
 struct Animation;           // CLASS_ANIMATION (animation.h)
 struct ObjectEvent;         // what the event handler takes (object_event.h)
-struct OscPart;             // the oscillator part at oscillatorPart (oscillator.h)
+struct ModelLink;           // a model part's link record (model_part.h)
+struct AttachmentTarget;    // an entry of a model's links (placed_model_parts.h)
 struct RampProfile;         // the ramps at positionRamp and rotationRamp (ramp_profile.h)
 struct FaceTreeNode;        // the face tree at faceTree (collider.h)
 struct ScaledTransform;     // what the queue-model-parts method queues the model parts with (scaled_transform.h)
@@ -170,6 +171,48 @@ struct PlacedObjectDescriptor {
     };
 };
 
+// PlacedObjectModel::outlineFlags: how DrawModelPart draws the parts' outlines.
+enum ModelOutlineFlag {
+    MODEL_OUTLINE_HIDDEN = 0x1,         // no outlines
+    MODEL_OUTLINE_OWN_COLOR = 0x2,      // in outlineColor, not the default color (SetObjectOutlineColor
+                                        // and SetObjectTreeOutlineColor set it)
+};
+
+// A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level
+// stream, CopyAttachmentBlock copies it when the object is cloned; StartAttachments,
+// BindAttachmentTargets and UpdateAttachments work on it, and each model part's draw request
+// carries it.
+struct PlacedObjectModel {
+    s32 targetCount;
+    AttachmentTarget* targets; // targetCount 0x90-byte records
+    s32* targetIds;         // targetCount ids, read as halfwords after the count
+    s32 count;              // the parts, which DrawPlacedObjectParts draws
+    ModelPart* parts;       // count parts of 0x70 bytes
+    ModelPartState* partStates; // count entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
+    u8 reserved[32];
+    u32 outlineFlags;       // ModelOutlineFlag bits (DrawModelPart)
+    union {
+        u8 outlineColor[4]; // r, g, b, a: the outline color with MODEL_OUTLINE_OWN_COLOR
+        u32 outlineColorWord; // the same, as the outline color setters store it (the tinting
+                            // colliders set it every frame: ApplyPulsingColorToObjectTree,
+                            // clockwerk_boss.cpp, hover_blaster.cpp ...)
+    };
+    s32 valueCount;         // the number of the object's values, and of indexedAttachments entries
+    f32* currentValues;     // the object's value array, valueCount floats
+    f32* defaultValues;     // the values currentValues returns to, as read
+    ModelLink* links;       // the parts' link records; the first is the part an oscillator moves
+                            // the object by: its owner's displacement is added to the object's
+                            // points, and StartLiquidVolume calls the update-bounds method while
+                            // it is set
+    s32 animatorCount;      // the parts with an animator (ReadPlacedObjectModel and CopyAttachmentPart
+                            // count them)
+    CursorAnimator** animators; // the parts' animators, animatorCount of them (CollectNonNullRefs);
+                            // SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyConveyorBeltScroll
+                            // and StartFloorSensor pick them by type
+};
+
+typedef char check_PlacedObjectModel[sizeof(PlacedObjectModel) == 0x58 ? 1 : -1];
+
 struct FoundList;
 
 struct PlacedObject : BaseObject {
@@ -240,29 +283,8 @@ struct PlacedObject : BaseObject {
                             // a position by
     RampProfile* rotationRamp; // &g_defaultRotationRamp until set; the ramp of the link record's angle
     LinkRecord* linkRecord; // a 0xC0-byte record (attachment.h)
-    s32 restFrames;         // as UpdatedObject::restFrames, the frames at rest of a root; UpdateDebris tests it, ResetRootRestFrames clears the root's
-    union {
-        u8 model[64];   // the object's model block: ReadPlacedObjectModel reads it,
-                                    // StartAttachments, BindAttachmentTargets, CopyAttachmentBlock and
-                                    // UpdateAttachments work on it, each model part's draw request carries it
-        struct {
-            u8 modelHeader[0xC];
-            s32 drawPartCount;      // the parts DrawPlacedObjectParts draws
-            ModelPart* drawParts;   // drawPartCount parts of 0x70 bytes
-            ModelPartState* partStates; // drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
-            u8 modelState[0x20];
-            u32 recordFlags;        // PLACED_RECORD_VALUE_SET once a value was stored (SetObjectTreeRecordValue); never read
-            u32 recordValue;        // a value stored in the record and in its children's
-        };
-    };
-    s32 valueCount;         // the number of indexedAttachments entries
-    f32* currentValues;     // the object's value array, valueCount floats
-    f32* defaultValues;     // the values currentValues returns to
-    OscPart* oscillatorPart; // the part an oscillator moves the object by (oscillator.h); its owner's
-                            // displacement is added to the object's points, and StartLiquidVolume calls the update-bounds method
-                            // while it is set
-    s32 elemCount;
-    CursorAnimator** elems; // elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyConveyorBeltScroll and StartFloorSensor pick them by type
+    s32 restFrames;         // a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ResetRootRestFrames); UpdateDebris tests it
+    PlacedObjectModel model;
     RangeRecord* rangeRecord; // a 0x2E0-byte record in World::rangeRecords
     ColorRecord* colorRecord; // a 0x40-byte record
     f32 xyScale;
@@ -384,11 +406,6 @@ enum PlacedFadeCullMode {
     PLACED_FADE_CULL_NONE = 0,
     PLACED_FADE_CULL_PER_PART = 1,        // each model part, by its own draw distances
     PLACED_FADE_CULL_WHOLE = 2,           // the object as a whole, by fadeDistanceFar and fadeDistanceNear
-};
-
-// PlacedObject::recordFlags.
-enum PlacedRecordFlag {
-    PLACED_RECORD_VALUE_SET = 0x2,        // recordValue holds a tint (SetObjectTreeRecordValue)
 };
 
 #define PLACED_FLAG_HIDDEN (1ULL << PLACED_FLAG_HIDDEN_BIT)

@@ -17,7 +17,7 @@
 // settles on arrival (a collider's default, ChoosePoseSourceModes; this is how a new clip takes
 // over from the pose the old one left), a ramp due by endTime, or a Hermite blend arriving exactly
 // at endTime. The draw multiplies the scale matrix into the object's transform, and the morph
-// weights go to PlacedObject::currentValues (ApplyPoseSourceIndexedValue). The kinds: the owner's
+// weights go to PlacedObjectModel::currentValues (ApplyPoseSourceIndexedValue). The kinds: the owner's
 // own pose (g_ownerPoseSourceMethods), a snapshot of it, pointers to it, an offset stacked on the
 // next source, an aim along the velocity, an aim at a target, and an animation track
 // (g_trackPoseSourceMethods: the track's curves at its player's time, GetTrackPosition and the
@@ -88,10 +88,6 @@ struct AxisCurveClosure {
     f32* times;
     f32 angle;
 };
-
-// A class's property list (PropertyEntry records) seen from its first descriptor pointer: the
-// descriptor, then the id of the next entry. ApplyObjectClassDefaults walks it so.
-struct PropertyFromDescriptor { PropertyDescriptor* prop; s32 nextId; };
 
 // A property's setter method (ApplyPropertyRecord), called as the value's type wants.
 typedef void (*PropertyMethodFn)(void);
@@ -428,18 +424,13 @@ void ApplyObjectClassDefaults(BaseObject* self)
     s32 classId = self->desc->head.id;
     s32 count = g_classPropertyLists.lists[classId].count;
     const PropertyEntry* entries = g_classPropertyLists.lists[classId].entries;
-    if (count > 0) {
-        const PropertyFromDescriptor* entry = (const PropertyFromDescriptor*)&entries->prop;
-        s32 left = count;
-        do {
-            PropertyDescriptor* prop = entry->prop;
-            if (prop->flags & PROP_CLASS_DEFAULT) {
-                BufferedStream stream(0, NULL, 0);
-                OpenBufferedMemoryStream(&stream, 4, prop->value);
-                ApplyPropertyRecord(self, prop, &stream);
-            }
-            entry++;
-        } while (--left != 0);
+    for (s32 i = 0; i < count; i++) {
+        PropertyDescriptor* prop = entries[i].prop;
+        if (prop->flags & PROP_CLASS_DEFAULT) {
+            BufferedStream stream(0, NULL, 0);
+            OpenBufferedMemoryStream(&stream, 4, prop->value);
+            ApplyPropertyRecord(self, prop, &stream);
+        }
     }
 }
 
@@ -1382,7 +1373,7 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, f
         ScalarCurve* target = self->targets[i];
         if (!target) {
             if (owner)
-                valueSum += entry->weight * owner->defaultValues[self->index];
+                valueSum += entry->weight * owner->model.defaultValues[self->index];
         } else {
             f32 targetTime, targetSpeed;
             if (!sequence) {
@@ -1630,7 +1621,7 @@ void GetIdentityMatrix(Attachment* self, Mat3* out)
 // Gives entry index of the owner's animation values.
 f32 GetOwnerIndexedValue(Attachment* self, s32 index)
 {
-    return self->owner->defaultValues[index];
+    return self->owner->model.defaultValues[index];
 }
 
 // Picks the source's position and rotation modes from the owner: its own defaultPositionMode and
@@ -1764,7 +1755,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         Vec4 offset;
         Vec4 dir;
         Vec4 sideVelocity;
-        RampProfile ramp;
+        RampProfile profile;
         f32 speed;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(sourcePos), Vu0::Q(owner->pos));
         Vu0::Q(dir) = Vu0::Q(offset);
@@ -1781,10 +1772,10 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         Vu0::Q(dir) = direction.q;
         f32 alongSpeed = SplitVectorAlongAxis(&sourceVelocity, &dir, NULL, &sideVelocity);
         // The owner's position ramp, raised by the source's own speed along the way.
-        ramp.maxSpeed = owner->positionRamp->maxSpeed + alongSpeed;
-        ramp.endSpeed = owner->positionRamp->endSpeed + alongSpeed;
-        ramp.rampTime = owner->positionRamp->rampTime;
-        f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &ramp, &speed);
+        profile.ramp.maxSpeed = owner->positionRamp->ramp.maxSpeed + alongSpeed;
+        profile.ramp.endSpeed = owner->positionRamp->ramp.endSpeed + alongSpeed;
+        profile.ramp.rampTime = owner->positionRamp->ramp.rampTime;
+        f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &profile, &speed);
         if (self->positionMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the distance that arrives on time.
             f32 end = self->endTime;
@@ -1940,7 +1931,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         Mat3 turn;
         Vec4 axis;
         Vec4 sideSpin;
-        RampProfile ramp;
+        RampProfile profile;
         f32 angle;
         f32 rate;
         s32 settle = 0;
@@ -1948,10 +1939,10 @@ void ApplyPoseSourceRotation(Attachment* self)
         MatrixToAxisAngle(&turn, &angle, &axis);
         f32 alongRate = SplitVectorAlongAxis(&sourceSpin, &axis, NULL, &sideSpin);
         // The owner's rotation ramp, raised by the source's own turning rate about the axis.
-        ramp.maxSpeed = owner->rotationRamp->maxSpeed + alongRate;
-        ramp.endSpeed = owner->rotationRamp->endSpeed + alongRate;
-        ramp.rampTime = owner->rotationRamp->rampTime;
-        f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &ramp, &rate);
+        profile.ramp.maxSpeed = owner->rotationRamp->ramp.maxSpeed + alongRate;
+        profile.ramp.endSpeed = owner->rotationRamp->ramp.endSpeed + alongRate;
+        profile.ramp.rampTime = owner->rotationRamp->ramp.rampTime;
+        f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &profile, &rate);
         if (self->rotationMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the angle that arrives on time.
             f32 end = ((TrackFollowAttachment*)self)->endTime;
@@ -2037,12 +2028,12 @@ void ApplyPoseSourceIndexedValue(Attachment* self, s32 index)
     f32 target = self->vt->getIndexed(self, index);
     switch (self->valueMode) {
     case POSE_SOURCE_MODE_SNAP:
-        self->owner->currentValues[index] = target;
+        self->owner->model.currentValues[index] = target;
         break;
     case POSE_SOURCE_MODE_RAMP: {
-        f32 current = self->owner->currentValues[index];
+        f32 current = self->owner->model.currentValues[index];
         f32 dt = self->owner->frameStepClock ? g_gameClock.step : g_gameClock.dt;
-        self->owner->currentValues[index] = ApproachValueWithRamp(current, target, dt, (RampProfile*)g_valueRampProfile, NULL);
+        self->owner->model.currentValues[index] = ApproachValueWithRamp(current, target, dt, (RampProfile*)g_valueRampProfile, NULL);
         break;
     }
     }
@@ -2116,8 +2107,8 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
         }
     }
     self->matrix = g_identityMatrix;
-    self->valueCount = owner->valueCount;
-    self->values = owner->defaultValues;
+    self->valueCount = owner->model.valueCount;
+    self->values = owner->model.defaultValues;
 }
 
 // Gives the snapshot position and velocity, then lets the owner adjust them (its
@@ -2171,10 +2162,10 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->pos = &owner->initialPos;
     self->rot = &owner->initialRot;
-    self->count = &owner->valueCount;
+    self->count = &owner->model.valueCount;
     self->vec = &g_zeroVector;
     self->rotVec = &g_zeroVector;
-    self->values = owner->defaultValues;
+    self->values = owner->model.defaultValues;
     LinkRecord* link = (LinkRecord*)owner->linkRecord;
     if (link != NULL) {
         if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
@@ -2225,7 +2216,7 @@ f32 GetLinkedIndexedValue(OwnerPointerAttachment* self, s32 index)
 }
 
 // Sets the pose source up with an identity rotation and an identity matrix.
-void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner)
+void InitIdentityPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
     const Vec4* identity = g_identityMatrix.r;

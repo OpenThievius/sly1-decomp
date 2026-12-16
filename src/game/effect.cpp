@@ -792,8 +792,8 @@ void EndEffectWithImpact(Effect* self, s32 inside)
             impact->vt->init(impact, crossings, 40.0f, NULL);
             impact->life = 0.75f;
             impact->scaleCurve[1] = 30.0f;
-            if (self->target->oscillatorPart != NULL) {
-                impact->oscillator = self->target->oscillatorPart->owner;
+            if (self->target->model.links != NULL) {
+                impact->oscillator = self->target->model.links->owner;
             }
         }
         RemoveEffect(self);

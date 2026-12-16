@@ -116,6 +116,7 @@ void TogglePadPatternSetting(GameProgress* self);
 
 #include <object_link.h>
 #include <pad_pattern.h>
+#include <ramp_profile.h>
 
 extern ObjectLink g_submarineLoadLinks[2];
 extern ObjectLink g_submarineStartLinks[6];
@@ -130,5 +131,6 @@ extern s32 g_spawnPointStateKeys[2];
 extern ObjectLink g_chestHuntKeyHolderLinks[1];
 extern PadPattern g_padPatterns[11];
 extern s32 g_padPatternSetting;
+extern const RampProfile g_submarineControlRamp;
 
 #endif

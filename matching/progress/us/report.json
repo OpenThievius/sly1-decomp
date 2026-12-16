@@ -7159,7 +7159,7 @@
      "address": "13960",
      "metadata": {
       "virtual_address": "1206856",
-      "demangled_name": "SetObjectTreeRecordValue"
+      "demangled_name": "SetObjectTreeOutlineColor"
      }
     },
     {
@@ -7169,7 +7169,7 @@
      "address": "14064",
      "metadata": {
       "virtual_address": "1206960",
-      "demangled_name": "SetObjectRecordValue"
+      "demangled_name": "SetObjectOutlineColor"
      }
     },
     {

@@ -75,9 +75,6 @@
 // The most objects a gather in this file looks at.
 #define GATHER_CAPACITY 0x40
 
-// A value property with a set flag: its setter StoreValueAndMarkSet.
-struct MarkedValue { u8 pad[0x98]; s32 state; f32 value; };
-
 // The most rats a contact hazard holds (ContactHazard::slots).
 #define HAZARD_CONTACT_CAPACITY 10
 
@@ -114,8 +111,8 @@ void InitOscillator(Oscillator* self)
 // oscillator's matching frames, so that the strips draw with the oscillator's motion.
 void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* attachment)
 {
-    OscPart* part = (OscPart*)attachment->link;
-    part->next = self->partList;
+    ModelLink* part = attachment->link;
+    part->oscillatorNext = self->partList;
     self->partList = part;
     part->owner = self;
     for (s32 i = 0; i < attachment->nstrips; i++) {
@@ -139,7 +136,7 @@ struct OscOut { f32 f[4]; };
 struct Mat4R { Vec4 r[4]; };
 
 // The point halfway between a part's ramp ends along an axis.
-static inline u128 RampMiddleAlong(OscPart* part, const Vec4& axis)
+static inline u128 RampMiddleAlong(ModelLink* part, const Vec4& axis)
 {
     return Vu0::MulX(Vu0::Q(axis), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
 }
@@ -150,16 +147,16 @@ static inline u128 RampMiddleAlong(OscPart* part, const Vec4& axis)
 // phase terms (a wave's cosine and sine) or its weighted offset from the pivot.
 void RefreshOscillatorFrames(Oscillator* self)
 {
-    for (OscPart* part = self->partList; part != NULL; part = part->next) {
-        PlacedObject* obj = part->obj;
-        ModelPart* mesh = part->mesh;
+    for (ModelLink* part = self->partList; part != NULL; part = part->oscillatorNext) {
+        PlacedObject* obj = part->object;
+        ModelPart* mesh = part->part;
         Mat4A toPart;
         TimePolynomial ramp;
         ValueRange rampClamp;
         u128 pivotInPart;
         // The part's weight ramp: its clamp, the line from start to end weight over distance, and
         // the pivot (the middle of the ramp on its axis) in the part's frame.
-        if (part->mode == OSC_PART_MODE_NONE) {
+        if (part->weightMode == OSC_PART_MODE_NONE) {
             InitIdentityMatrix(&toPart);
             pivotInPart = Vu0::Q(g_zeroVector);
         } else {
@@ -171,7 +168,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             ramp.z = 0.0f;
             // The pivot: halfway between the ramp's ends along its axis (the origin for the
             // distance modes).
-            switch (part->mode) {
+            switch (part->weightMode) {
             case OSC_PART_MODE_ALONG_X:
                 pivotInPart = RampMiddleAlong(part, g_unitXVector);
                 break;
@@ -208,7 +205,7 @@ void RefreshOscillatorFrames(Oscillator* self)
                 Vec4 inPart;
                 f32 distance;
                 Vu0::Q(inPart) = Vu0::Transform(toPart, Vu0::Q(*vert), 1.0f);
-                switch (part->mode) {
+                switch (part->weightMode) {
                 case OSC_PART_MODE_NONE:
                 default:
                     *weight = 1.0f;
@@ -838,8 +835,8 @@ void PlaceAtArrivalPoint(TransformSet* self)
 // Adds or updates one of the arrival point's four keyed values (UpsertKeyedEntry).
 s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry(((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
 
-// Stores a value and marks it as set (state 1).
-void StoreValueAndMarkSet(MarkedValue* self, f32 value) { self->value = value; self->state = 1; }
+// The setter of the arrival point's heading offset: stores it and marks that the arrival turns the camera.
+void StoreValueAndMarkSet(TransformSet* self, f32 value) { self->headingOffset = value; self->hasHeading = 1; }
 
 // Puts the player at the arrival point (id, scope id) if there is one; otherwise, when no
 // switched collider is in play, activates the current one where it is.

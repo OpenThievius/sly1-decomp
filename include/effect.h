@@ -155,7 +155,7 @@ struct Effect {
     u8 reserved1[8];
     Vec4 spin;             // a spin the effect turns by (MoveEffect)
     f32 spinDrag;           // its spin's drag, per second (MoveEffect)
-    Oscillator* oscillator;     // the oscillator of the object it hit (OscPart::owner), which moves it
+    Oscillator* oscillator;     // the oscillator of the object it hit (ModelLink::owner), which moves it
     ObjectCallback* hooks;      // run at its end with OBJECT_NOTIFY_EFFECT_ENDED (ReleaseEffect): the listeners
                                 //        (AddEffectListener) and callbacks (AddEffectCallback)
     u8 reserved2[4];

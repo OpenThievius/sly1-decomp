@@ -7,6 +7,7 @@
 #include "base_object.h"
 #include "placed_object.h"
 #include "shapes.h"
+#include "model_part.h"
 
 // Four rows an oscillator entry writes (EvaluateOscillator): a kind-1 entry the three of a matrix.
 struct OscillatorFrame {
@@ -15,9 +16,8 @@ struct OscillatorFrame {
 
 struct Oscillator;
 struct ModelPart;       // model_part.h
-struct ModelLink;       // model_part.h
 
-// How a part weighs its vertices (OscPart::mode): by the distance from its pivot, in all three
+// How a part weighs its vertices (ModelLink::weightMode): by the distance from its pivot, in all three
 // axes or in a plane, or by the coordinate along one axis; none gives every vertex weight 1.
 enum OscillatorPartMode {
     OSC_PART_MODE_NONE = -1,
@@ -76,30 +76,6 @@ struct OscillatorEntry {
 };
 typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 
-// A part an oscillator moves (the list at partList, AttachPartToOscillator): the object, its mesh,
-// how the vertices' weights are taken (mode: -1 all 1, 0 to 3 the distance from the part's frame
-// with an axis left out, 4 to 6 one axis), the distances between which the weight goes from
-// startWeight to endWeight, and the frame. A placed object an oscillator moves holds its part at
-// PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
-struct OscPart {
-    PlacedObject* obj;
-    ModelPart* mesh;        // the part it moves (ModelPart::link is this record)
-    s32 id;                 // ModelLink::id, the oscillator's id
-    Oscillator* owner;      // the oscillator whose list holds the part (AttachPartToOscillator)
-    s32 extraCount;         // ModelLink::extraCount
-    s32 secondStream;       // ModelLink::secondStream
-    s32 firstStream;        // ModelLink::firstStream
-    u8 reserved[4];
-    s32 mode;               // OscillatorPartMode
-    f32 endDistance;        // the distance at which the vertex weight is endWeight
-    f32 endWeight;          // the weight at endDistance
-    f32 startDistance;      // the distance at which the vertex weight is startWeight
-    f32 startWeight;        // the weight at startDistance
-    Mat4A frame;            // the part's frame, a 4x4 matrix: the weight axis is taken back through its inverse, and with the mesh's matrix it gives the vertices' frame (RefreshOscillatorFrames)
-    ModelLink* modelNext;   // ModelLink::next, the model's own list of these records
-    OscPart* next;          // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
-};
-
 // 0x8D: a mesh deformer. Its entries (0xD0 bytes each) are waves and wobbles; the level
 // data adds them and sets their properties (AddOscillatorWave, AddOscillatorWobble and the
 // entry's property records, FillObjectPropertyTable). The model parts attached to it
@@ -120,7 +96,7 @@ struct Oscillator : BaseObject {
                             //        three-component offset and rate rows, a wobble's turn matrix less the identity
     OscillatorFrame framesB[4]; // a wave's second set of rows, two components each (the entry's pairs at
                             //        cosineB and sineB [inference: a texture-coordinate offset])
-    OscPart* partList;      // the parts the oscillator moves, linked by next (AttachPartToOscillator)
+    ModelLink* partList;    // the parts the oscillator moves, linked by oscillatorNext (AttachPartToOscillator)
     s32 framesDirty;        // set when an entry changed (RefreshOscillatorFrames)
 };
 

@@ -102,8 +102,8 @@ void SolveTwoBoneChain(PlacedObject* self)
     typedef Vu0::Vec Vec;
     LinkRecord* record = self->linkRecord;
     s32 flags = record->linkFlags;
-    PlacedObject* upperBone = (PlacedObject*)record->linkParent;
-    PlacedObject* lowerBone = (PlacedObject*)record->chainEnd;
+    PlacedObject* upperBone = record->linkParent;
+    PlacedObject* lowerBone = record->chainEnd;
     PlacedObject* top = (PlacedObject*)record->chainTop;
     // Out of reach: pull the end back to the chain's full length from the upper bone.
     if (flags & LINK_CHAIN_LIMIT_REACH) {
@@ -114,7 +114,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
         if (reach < distance) {
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
-            Vu0::Q(to) = Vu0::Add(Vec::Of(((PlacedObject*)record->linkParent)->worldPos), Vec::Of(diff)).q;
+            Vu0::Q(to) = Vu0::Add(Vec::Of(record->linkParent->worldPos), Vec::Of(diff)).q;
             SetPlacedObjectVelocity(self, &g_zeroVector);
             TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &to, &to);
             self->descriptor()->setPosition(self, &to);

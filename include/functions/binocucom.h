@@ -50,6 +50,9 @@ void DrawBinocucomScreen(BinocucomScreen* self);
 void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y);
 void StartBinocucomScreen(BinocucomScreen* self);
 void EndBinocucomScreen(BinocucomScreen* self);
+
+#include <ramp_profile.h>
+
 extern s32 g_binocucomStickLabelOffset[4];
 extern s32 g_binocucomMarkerRewardMasks[2];
 extern const char* g_binocucomCompassPoints[8];
@@ -78,5 +81,7 @@ extern const char g_characterFormat[8];
 #endif
 extern const char g_moveLabel[8];
 extern const char g_zoomLabel[8];
+extern const RampProfileHead g_binocucomAimActiveRamp;
+extern const RampProfileHead g_binocucomAimIdleRamp;
 
 #endif

@@ -48,9 +48,9 @@ func_00125C90	ApplyPlacedObjectTransform	original assembly: slot 0xA0 of class 0
 func_001261C0	DrawPlacedObject	slot 37 (+0xA4, the draw slot) of class 0x02: calls slot +0xC0, keeps the optional matrix in the +0x224 record when its flag 0x80 is set, then calls slot +0xA8; DrawCollider, ForwardPlacedObjectDraw and DrawCameraZone run it as their base
 func_00126270	QueuePlacedObjectModelParts	draw slot beside DrawPlacedObject in the placed-object descriptors: for each model part it culls against the camera planes, computes distance fades and queues an 0x80-byte request with DrawModelPart
 func_001268B8	DrawBeamBetweenPoints	builds a basis from the segment p to q (cross with the camera offset, width sx) and submits the transform with fade sy through the object's method 26; callers pass consecutive points of a trail
-func_00126A48	SetObjectTreeRecordValue	stores the value at +0x3C of the block at +0x22C, sets bit 2 of its flags and repeats for every child whose class flag bit 0 is set
-func_00126AB0	SetObjectRecordValue	stores the value at +0x3C of the block at +0x22C and sets bit 2 of its flags, the single-object form of SetObjectTreeRecordValue; FillObjectPropertyTable registers it as a property setter
-func_00126AC8	ApplyPulsingColorToObjectTree	blends two HSV colors of its color record by a sine of game time over the record's period, converts to RGB with alpha 0x80 and writes it with SetObjectTreeRecordValue
+func_00126A48	SetObjectTreeOutlineColor	stores the value at +0x3C of the model block at +0x22C, the outline color DrawModelPart reads, sets bit 2 of its flags (MODEL_OUTLINE_OWN_COLOR, which makes DrawModelPart draw the outlines in that color) and repeats for every child whose class flag bit 0 is set
+func_00126AB0	SetObjectOutlineColor	stores the value at +0x3C of the model block at +0x22C (the outline color) and sets bit 2 of its flags (MODEL_OUTLINE_OWN_COLOR), the single-object form of SetObjectTreeOutlineColor; FillObjectPropertyTable registers it as a property setter
+func_00126AC8	ApplyPulsingColorToObjectTree	blends two HSV colors of its color record by a sine of game time over the record's period, converts to RGB with alpha 0x80 and writes it with SetObjectTreeOutlineColor
 func_00126BC0	SetObjectTreeRecordsValue	sets type 2 and the value in each 0x70-byte record of the object and recurses into children whose class flag bit 0 is set
 func_00126C58	EnsureObjectWorldNode	when +0x298 is empty gets a node from AddObjectNodeToWorld and stores 1.0 or 0.0 in its +4 by IsObjectAttached
 func_00126CB8	FadeInPlacedObject	original assembly: adds the object to its parent's list (slot 2) through EnsureObjectWorldNode's node at +0x298 and sets the node's rate (+8) to 1 over the given time, or jumps the level to full at time 0; RunAnimationEvent and PlaceHackingAvatarItem call it
@@ -199,7 +199,7 @@ func_0012B010	StopPlayingSound	calls StopSoundRecord with 0 on the sound handle 
 func_0012B040	EnsureColorRecord	when +0x288 is empty allocates 64 bytes, copies preset 4 of g_colorPresets into them and sets the index word to -1
 func_0012B0B0	SetColorPreset	makes the color record, stores the index and, unless it is -1, copies the 64-byte preset g_colorPresets[index] over the record
 func_0012B128	GetColorPreset	stores the first word of the color record, -1 when there is none
-func_0012B140	SetColorRecordFirstColor	makes the color record and copies a 16-byte color to +0x10, the first of the two colors ApplyPulsingColorToObjectTree blends by a sine of the clock over the period at +0x30 and passes to SetObjectTreeRecordValue
+func_0012B140	SetColorRecordFirstColor	makes the color record and copies a 16-byte color to +0x10, the first of the two colors ApplyPulsingColorToObjectTree blends by a sine of the clock over the period at +0x30 and passes to SetObjectTreeOutlineColor
 func_0012B180	GetColorRecordFirstColor	copies the 16 bytes at +0x10 of the color record (SetColorRecordFirstColor) to the caller, g_zeroVector when there is none
 func_0012B1A0	SetColorRecordSecondColor	makes the color record and copies a 16-byte color to +0x20, the second of the two colors ApplyPulsingColorToObjectTree blends (weighted by 1 minus the sine term)
 func_0012B1E0	GetColorRecordSecondColor	copies the 16 bytes at +0x20 of the color record (SetColorRecordSecondColor) to the caller, g_zeroVector when there is none

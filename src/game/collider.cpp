@@ -1286,11 +1286,11 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
         return;
     }
     // On an oscillating surface, take the normal from the surface's displaced shape.
-    if (other->oscillatorPart != NULL) {
+    if (other->model.links != NULL) {
         Vec4 axes[3];  // the oscillator reads three offsets: the pair and the normal itself
         axes[2] = normal;
         BuildPerpendicularPair(&axes[2], &axes[0], &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(other->oscillatorPart->owner, 50.0f, &point, &axes[0], NULL, &axes[0], NULL);
+        ComputeOscillatorDisplacement(other->model.links->owner, 50.0f, &point, &axes[0], NULL, &axes[0], NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(axes[0]), Vu0::Q(axes[1])), Vu0::Q(g_unitZVector)));
     }
     // Buoyancy: a push against gravity in proportion to the depth (none when gravity is off).
@@ -2675,7 +2675,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         }
         ProcessColliderGroup(self, counts.queuedCount, queue, dt, flags);
         for (i = 0; i < counts.queuedCount; i++) {
-            if (!IsObjectTreeAtRest((UpdatedObject*)queue[i])) {
+            if (!IsObjectTreeAtRest(queue[i])) {
                 ResetRootRestFrames(queue[i]);
             }
         }

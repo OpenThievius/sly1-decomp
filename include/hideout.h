@@ -13,19 +13,13 @@
 
 struct StateGraph;       // state_graph.h
 struct StateWalker;      // state_walker.h
+struct StepSequence;     // step_sequence.h
 
 // A state graph of the hideout (a link of g_hideoutLinks) and the walker SetupHideoutChoices makes
 // on it (CreateStateWalker): the walker moves to a choice's states (g_hideoutChoiceKeys).
 struct ChoiceWalker {
     StateGraph* graph;
     StateWalker* walker;
-};
-
-// A step sequence as SetupHideoutChoices sees it: one not yet played (its played flag, playedSlot,
-// clear) may become the pending sequence; HandleHideoutCaptionInput triggers it (TriggerStepSequence).
-struct ChoiceSequence {
-    u8 pad[0x304];
-    s32* playedSlot;        // StepSequence::playedSlot
 };
 
 // 0x69: after loading (its start method) it sets two bits of the parent's flags, sets choice to
@@ -49,13 +43,13 @@ struct Hideout : PlacedObject {
                             // caption is "Murray" (ShowHideoutCaptions) and confirming it sends walker 3 to its
                             // confirm state
     u8 reserved[4];
-    ChoiceSequence* pendingSequence; // chosen at set-up, run once by HandleHideoutCaptionInput
+    StepSequence* pendingSequence; // chosen at set-up, run once by HandleHideoutCaptionInput
     u8 sequenceReserved[4];
     BaseObject* episodeObjects[5];   // objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
                                      // each to the world (addToParent) once its episode has been entered
     Animation* episodeStartAnimations[6]; // by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
                                           // the movies), played when an episode not yet entered is confirmed
-    ChoiceSequence* sequences[4]; // step sequences 0x33B to 0x33E, the candidates for pendingSequence
+    StepSequence* sequences[4]; // step sequences 0x33B to 0x33E, the candidates for pendingSequence
     u8 tailPadding[4];
 };
 

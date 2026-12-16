@@ -8,7 +8,6 @@
 
 struct ActivationGroup;
 struct AnimRecord;
-struct AttachmentCopy;
 struct Collider;
 struct CollisionMesh;
 struct Counter;
@@ -24,6 +23,7 @@ struct Mat4A;
 struct MeshEdge;
 struct MeshTree;
 struct PlacedObject;
+struct PlacedObjectModel;
 struct U64P;
 struct Vec3;
 struct Vec4;
@@ -119,7 +119,7 @@ void SetVertexPosition(VertexBatch* batch, Vec3* position);
 void SetVertexColor(VertexBatch* batch, void* color);
 void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord);
 void AddVertex(VertexBatch* batch, s32 flag);
-void CollectNonNullRefs(AttachmentCopy* owner);
+void CollectNonNullRefs(PlacedObjectModel* owner);
 
 #include <game_progress.h>
 
