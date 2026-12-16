@@ -61,13 +61,13 @@
 extern "C" u32 GetSystemLanguage(void);
 #endif
 
-// VertexBatch as AddVertex copies its vertices: the vertex being built (from x at 0xFC) and the
+// VertexBatch as AddVertex copies its vertices: the vertex being built (from x on) and the
 // vertex area, as packed words copied whole. BatchVertexWords has a constructor, so it cannot be
 // a member of VertexBatch's unions.
 struct AppendVertexBatch {
     u8 head[0xF8];          // VertexBatch up to record
     AnimRecord* record;     // VertexBatch::record
-    BatchVertexWords cur;   // VertexBatch::x to the flag at 0x120
+    BatchVertexWords cur;   // VertexBatch::x to flag
     s32 count;              // VertexBatch::vertexCount
     BatchVertexWords recs[1]; // VertexBatch::vertex
 };

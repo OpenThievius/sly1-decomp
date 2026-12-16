@@ -10,9 +10,9 @@
 
 struct KeyedScriptValueList;    // script_value.h
 
-// A pooled entry the collector marks: a scope (ScriptScope: a parent count, up to four parents from
-// 0x04, its chain of keyed values at 0x14), a keyed value (KeyedScriptValue: a key, a value at 0x04,
-// the next at 0x0C) or a value node (ScriptValueNode: a tag, a payload, the next node at 0x08).
+// A pooled entry the collector marks: a scope (ScriptScope: a parent count, up to four parents,
+// its chain of keyed values), a keyed value (KeyedScriptValue: a key, a value, the next) or a
+// value node (ScriptValueNode: a tag, a payload, the next node).
 struct MarkEntry {
     s32 tag;                // a node's tag, a keyed value's key, a scope's parent count
     MarkEntry* payload;     // a node's payload, a keyed value's tag, a scope's first parent

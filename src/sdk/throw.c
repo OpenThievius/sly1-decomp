@@ -38,17 +38,17 @@ typedef struct UnwindEntry {
 
 /* A frame's unwind state, 0x2F0 bytes: its canonical frame address, the unwind table entry of
  * its code, then the registers it saved: a table of 8-byte values (what each register held)
- * and, from 0x29C, how each is kept (1: in memory at the address above, 2: as another
- * register), read by ResolveSavedRegisterSlot. The 4-byte words from 0x10 are the same bytes
+ * and, in how, how each is kept (1: in memory at the address above, 2: as another register),
+ * read by ResolveSavedRegisterSlot. The 4-byte words of saved are the same bytes
  * (FindHandlerAndRestoreRegisters reads the alias of a register that way). It is the record
  * unwind.c fills as its UnwindState (FindFrameUnwindState), kept apart because this file reads it
  * with other types: the save kinds as signed bytes (unsigned ones, as unwind.c has them, change
- * three of its functions), the offset at 0x08 by its low word, the slots from 0x10 also as words. */
+ * three of its functions), the offset cfaAdjust by its low word, the slots also as words. */
 typedef struct __attribute__((aligned(8))) UnwindFrame {
     s32 cfa;
     UnwindEntry* entry;
     s32 cfaAdjust;
-    s32 cfaAdjustHigh;      /* the high word of the 64-bit offset unwind.c writes at 0x08 */
+    s32 cfaAdjustHigh;      /* the high word of cfaAdjust, which unwind.c writes as 64 bits */
     union {
         s32 words[0xA2];
         struct {
@@ -63,9 +63,9 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
 
 typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];
 
-/* The runtime's exception context, one per thread (GetExceptionContext): the handler found at 0,
- * the chain of handlers at 4, the record of the exception being handled at 8
- * (include/exception_record.h) and the index a throw recorded at 0xC. */
+/* The runtime's exception context, one per thread (GetExceptionContext): the handler found, the
+ * chain of handlers, the record of the exception being handled (include/exception_record.h) and
+ * the index a throw recorded. */
 typedef struct EhContext {
     s32 handler;
     void** chain;
@@ -119,7 +119,7 @@ s32 SelectArgumentIfTypeNamesEqual(const char* typeName, const char* name, s32 f
 /* Empty, with no caller: only the exception runtime's unwind table names it. */
 void DoNothingForExceptionRuntime(void) {}
 
-/* The 0x18-byte block the runtime allocates zeroed, its word at 4 pointing to its own last 8
+/* The 0x18-byte block the runtime allocates zeroed, its storage pointing to its own last 8
  * bytes. */
 typedef struct ExceptionBlock {
     s32 reserved;
@@ -131,7 +131,7 @@ typedef struct ExceptionBlock {
 typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 
 /* Allocates a 0x18-byte node with AllocateRuntimeMemory, calls RunTerminateHook when that fails,
- * zeroes it and points its field at +4 to its own +0x10; it sits in the exception runtime's
+ * zeroes it and points its storage to its own inlineStorage; it sits in the exception runtime's
  * unwind table with no direct caller. */
 ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
 {
@@ -315,7 +315,7 @@ s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
     return 0;
 }
 
-/* The pending record the context's word at 0xC points to: its count is the key to resume from. */
+/* The pending record the context's pending points to: its count is the key to resume from. */
 typedef struct PendingHandlerRecord {
     s32 reserved;
     s32 count;

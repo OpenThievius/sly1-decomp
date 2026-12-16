@@ -220,7 +220,7 @@ void UnregisterParticleSystem(ParticleSystem* self)
 }
 
 // Binds the texture record of the key (the first record when none has it) and, when the system
-// has no colors yet, takes the record's four bytes from 0x04 halved as its one color; then
+// has no colors yet, takes the record's four color bytes halved as its one color; then
 // rebuilds its texture frames.
 void SetParticleTextureRecord(ParticleSystem* self, s32 key)
 {

@@ -16,17 +16,17 @@ struct ModelPart;       // model_part.h
 struct PlacedObject;
 struct Attachment;          // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
 struct CursorAnimator;      // a model part's texture animator (cursor_animator.h)
-struct LinkRecord;          // the 0xC0-byte record at +0x224 (attachment.h)
-struct AimAttachment;       // the aim attachment at +0x200 (attachment.h)
-struct TiltValueAttachment; // the own-value attachment at +0x204 (attachment.h)
-struct OwnerPointerAttachment; // the value-pointer attachment at +0x2C0 (attachment.h)
-struct RangeRecord;         // the 0x2E0-byte record at +0x284 (range_record.h)
-struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
+struct LinkRecord;          // the 0xC0-byte record at linkRecord (attachment.h)
+struct AimAttachment;       // the aim attachment at aimAttachment (attachment.h)
+struct TiltValueAttachment; // the own-value attachment at ownValueAttachment (attachment.h)
+struct OwnerPointerAttachment; // the value-pointer attachment at keyedValueAttachment (attachment.h)
+struct RangeRecord;         // the 0x2E0-byte record at rangeRecord (range_record.h)
+struct SoundRecord;         // the 0x24-byte record at soundRecord (sound_record.h)
 struct Animation;           // CLASS_ANIMATION (animation.h)
 struct ObjectEvent;         // what the event handler takes (object_event.h)
-struct OscPart;             // the oscillator part at +0x278 (oscillator.h)
-struct RampProfile;         // the ramps at +0x21C and +0x220 (ramp_profile.h)
-struct FaceTreeNode;        // the face tree at +0x8C (collider.h)
+struct OscPart;             // the oscillator part at oscillatorPart (oscillator.h)
+struct RampProfile;         // the ramps at positionRamp and rotationRamp (ramp_profile.h)
+struct FaceTreeNode;        // the face tree at faceTree (collider.h)
 struct ScaledTransform;     // what the queue-model-parts method queues the model parts with (scaled_transform.h)
 struct Camera;              // what the draw methods draw for (camera.h)
 struct ParentFrame;         // the frame the attachments are updated in (model_build.h)
@@ -36,13 +36,13 @@ struct __attribute__((aligned(16))) Vec4 {
     f32 x, y, z, w;
 };
 
-// Three rows: the placement matrix of the common block (+0xD0) and the two like it. Row i is the
+// Three rows: the placement matrix of the common block (rot) and the two like it. Row i is the
 // object's axis i in its parent's frame; a vector turns as a row vector, v M (matrix.cpp).
 struct Mat3 {
     Vec4 r[3];
 };
 
-// A spring's gains (+0x20C to +0x218), copied as one quadword. For a distance d the pull is
+// A spring's gains (positionSpring, spinSpring), copied as one quadword. For a distance d the pull is
 // gains[2] * d + gains[1] + gains[0] / d (SteerColliderTowardPosition, ComputePositionSpringAcceleration);
 // for a rotation by an angle a, gains[2] * a * a + gains[1] * a + gains[0]
 // (SteerColliderTowardRotation, ComputeRotationSpringAcceleration).
@@ -63,14 +63,14 @@ struct KeyedValues {
     f32* values;
 };
 
-// An entry of the list at +0x2C4 (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
+// An entry of the list at removedAtStart (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
 // object the start method (StartPlacedObject) starts and takes out of its parent's list.
 struct StartRemovalNode {
     s32 id;         // the object's id, found in the owner's descendants (or the owner itself)
     StartRemovalNode* next;
 };
 
-// The 0x14-byte record at +0x2A0 (EnsureTimerRecord makes it): the animation the object starts when
+// The 0x14-byte record at animationStart (EnsureTimerRecord makes it): the animation the object starts when
 // it starts (StartPlacedObject queues StartAnimationFromContext while anim or key is set), and from where.
 struct AnimationStart {
     Animation* anim;        // the animation, or 0 to find it by key
@@ -87,15 +87,16 @@ enum AnimationStartMode {
     ANIMATION_START_AT_POSITION = 2,    // at the time the animation's path is nearest the object
 };
 
-// A node of the world's pool at +0x1C18, in its list at +0x1C30 or +0x1C24 by the owner's
-// +0x294 (AddObjectNodeToWorld): the object and a level its rate moves (StepObjectLevelRamp).
+// A node of World::clockNodePool, in World::stepClockNodes or World::worldClockNodes by the
+// owner's frameStepClock (AddObjectNodeToWorld): the object and a level its rate moves
+// (StepObjectLevelRamp).
 struct WorldObjectNode {
     PlacedObject* owner;
     f32 level;
     f32 rate;
 };
 
-// The 0x40-byte color record at +0x288 (EnsureColorRecord makes it from preset
+// The 0x40-byte color record at colorRecord (EnsureColorRecord makes it from preset
 // COLOR_PRESET_NEW_RECORD); the presets g_colorPresets are records of this shape.
 struct __attribute__((aligned(16))) ColorRecord {
     s32 preset;             // the preset's index, -1 when none (SetColorPreset)
@@ -262,7 +263,7 @@ struct PlacedObject : BaseObject {
                             // while it is set
     s32 elemCount;
     CursorAnimator** elems; // elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyConveyorBeltScroll and StartFloorSensor pick them by type
-    RangeRecord* rangeRecord; // a 0x2E0-byte record in the world's list at 0x1C00
+    RangeRecord* rangeRecord; // a 0x2E0-byte record in World::rangeRecords
     ColorRecord* colorRecord; // a 0x40-byte record
     f32 xyScale;
     f32 zScale;

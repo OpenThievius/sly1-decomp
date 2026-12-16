@@ -2,7 +2,7 @@
 // A double-buffered stream reader, whose constructor takes its buffer (aligned to 64) and whose
 // destructor closes it: OpenSectorStreamRange, CloseStreamReader, StartChunkRead, IsReadPending,
 // PollChunkRead and CommitChunk (placed_object.cpp) work on it, PlayMovie keeps one on its stack.
-// No code shows its size: the constructor and the views end at 0x2C.
+// 0x2C bytes.
 #ifndef STREAM_READER_H
 #define STREAM_READER_H
 

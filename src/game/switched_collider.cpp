@@ -369,7 +369,8 @@ void ActivateSwitchedCollider(void* value)
     ActivateSwitchedColliderIndex(FindSwitchedColliderIndex(value));
 }
 
-// The data block at 0x580 of the active collider, or the default block when none is active.
+// The data block (SwitchedCollider::data) of the active collider, or the default block when none
+// is active.
 SwitchedColliderData* GetActiveSwitchedColliderData()
 {
     SwitchedCollider* active = (SwitchedCollider*)GetActiveSwitchedCollider();

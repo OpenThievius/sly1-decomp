@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script machine's value (src/game/value.cpp): a tag and one word.
 //
-// Eight bytes. The copy constructor and the assignment copy words 0x0 and 0x4
-// and nothing else; CompareScriptNumbers walks its two arguments 8 bytes apart; the records that hold
-// one put the next field right after it (ScriptValueNode: 0xC-byte entries of g_valueNodePool, next at
-// +8; KeyedScriptValue: 0x10-byte entries of g_keyedValuePool, the value at +4, next at +0xC).
+// Eight bytes. The copy constructor and the assignment copy tag and the word and nothing else;
+// CompareScriptNumbers walks its two arguments 8 bytes apart; the records that hold one put the
+// next field right after it (ScriptValueNode: 0xC-byte entries of g_valueNodePool, next after
+// value; KeyedScriptValue: 0x10-byte entries of g_keyedValuePool, value after key, next after it).
 // The 16- and 64-byte payloads that a tag 0x16..0x18 value points to (AcquireVectorPayload,
 // AcquireMatrixPayload, AcquireQuadraticPayload; CloneScriptValue) are copied whole, apart from
 // the value.

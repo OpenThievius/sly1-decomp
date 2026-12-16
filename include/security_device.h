@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // SecurityDevice (descriptor g_securityDeviceClass, 0x5D0 bytes), the security device: a collidable
-// object with a small state machine (a state at +0x558, the time it was entered at +0x55C, a
+// object with a small state machine (its state, the time it was entered at stateStartTime, a
 // descriptor hook that picks the next state) that an alarm (alarm.h) takes as one of
 // its devices; and the three classes under it: 0x31 (g_laserClass, 0xB10 bytes), the laser, whose
 // beams run along path curves; 0x32 (g_searchlightClass, 0x5F0 bytes), the searchlight; and 0x33
@@ -80,7 +80,7 @@ struct SecurityDeviceDescriptor {
     SecurityDeviceModeFn setAlarmMode;  // set the mode and arm the device (SetLaserAlarmMode, ...); the alarm going idle sets mode 0 on the devices whose initialState is -1
     SecurityDeviceFn shutDown;          // go to the states that time out into off (ShutDownLaser, ...); the alarm disabled
     SecurityDeviceFn switchToAlarm;     // end the idle run and set alarm mode (SwitchLaserToAlarm, ...); the alarm sounding
-    SecurityDeviceAlarmFn setAlarm;     // keep the alarm at +0x550 (SetSecurityDeviceAlarm; ResolveAlarmObjects)
+    SecurityDeviceAlarmFn setAlarm;     // keep the alarm (SecurityDevice::alarm; SetSecurityDeviceAlarm; ResolveAlarmObjects)
     SecurityDeviceModeFn enterState;    // enter a state (EnterSecurityDeviceState and its subclasses')
 };
 
@@ -125,7 +125,7 @@ struct LaserBeam {
 };
 
 // 0x31, the laser: up to 16 beams, traced once every 1/30 s (the lasers of the world staggered
-// over it, list at +0x1CA8, link at 0xAF0).
+// over it, list World::lasers, link listNext).
 struct Laser : SecurityDevice {
     s32 sensesPlayer;       // loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
     s32 beamCount;
@@ -135,7 +135,7 @@ struct Laser : SecurityDevice {
     PlacedObject* idleBeamObject; // the beam object drawn in idle mode (states 0 to 3)
     PlacedObject* alarmBeamObject; // the beam object drawn in alarm mode (states 4 to 7)
     f32 alarmEndDuration;   // how long the beams take to go out in alarm mode
-    Laser* listNext;   // the link in the world's list at +0x1CA8
+    Laser* listNext;   // the link in the world's list World::lasers
     u8 reserved2[4];
     s32 inList;             // 1 while it is in the list
     f32 nextStepTime;       // when it next traces its beams
@@ -146,8 +146,8 @@ struct Laser : SecurityDevice {
 };
 
 // 0x32, the searchlight: its light is the collider, a shape along its x axis scaled across (y and z) as it
-// comes on, goes out and zaps. Two objects it resolves at start (g_searchlightLinks: +0x5D0 and
-// +0x5D4), the zap's step at +0x5D8 (EnterSearchlightZapStep) and the steps' three times.
+// comes on, goes out and zaps. Two objects it resolves at start (g_searchlightLinks: alarmModel and
+// zapBeamObject), the zap's step (zapStep, EnterSearchlightZapStep) and the steps' three times.
 struct Searchlight : SecurityDevice {
     Collider* alarmModel;   // the object drawn in alarm mode (link 0x28C); the searchlight itself by default
     PlacedObject* zapBeamObject; // the object the zap's beam to the player is drawn with (DrawBeamBetweenPoints, link 0x28D); the world's keyed object 11 by default
@@ -180,7 +180,7 @@ struct FloorSensor : SecurityDevice {
     f32 blinkRate;          // blinks a second in the endings
     f32 armedDuration;      // how long it stays armed before blinking out; negative, until its alarm switches it to alarm mode (SwitchFloorSensorToAlarm)
     f32 restartDelay;       // how long it stays off before coming on again
-    CursorAnimator* frameAnimator; // the frame-run animator of PlacedObject's list at 0x280 that SetFloorSensorFrame steps
+    CursorAnimator* frameAnimator; // the frame-run animator of PlacedObject::elems that SetFloorSensorFrame steps
     f32 armedStartTime;     // when the armed state it left began, for the endings' blink
     s32 tripped;            // set by a trip, which leaves it armed (EnterFloorSensorState); a tripped sensor trips no more until it has been off or, when it has no armed time of its own, is switched to alarm mode
     u8 reserved[4];

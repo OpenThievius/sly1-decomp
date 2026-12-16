@@ -66,7 +66,7 @@
 // The frame of a pickup's message handler (HandleCoinPickupNotification,
 // HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the message it sends the
 // world's pickup listener (World::keyedObjects[WORLD_KEYED_PICKUP_LISTENER], its receiveMessage
-// method: kind 1 and itself), and the code GetStateWalkerCurrentKey gives it at 0x50.
+// method: kind 1 and itself), and the code GetStateWalkerCurrentKey gives it in code.
 struct NotifyFrame {
     SlotMessage note;
     s32 code;

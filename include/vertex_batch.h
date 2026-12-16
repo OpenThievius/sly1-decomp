@@ -44,7 +44,7 @@ struct VertexBatch {
     Mat4A transform;        // the transform SetVertexBatchTransform builds
     Mat4A rigidInverse;     // its rigid inverse
     union {
-        FogTermBytes fogTerms; // a copy of the camera's fog terms (+0x208)
+        FogTermBytes fogTerms; // a copy of the camera's fog terms (Camera::fogTerms)
         f32 fogBase;        // the first term, which the packet builders add 0x7000 or 0x8000 to in each
                             // position's w (as ModelPart::fogTerms[0])
     };

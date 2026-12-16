@@ -60,7 +60,7 @@
 #define CHOICE_KEY_BROWSE 0             // keyIndex: walker 0 stands at the choice while the player browses
 #define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
 // The souvenir displays 0x515..0x519 stand for episodes 1 to 5. A souvenir's first word is its
-// class descriptor, and that descriptor's word 6 (+0x18) is its addToParent method: calling it
+// class descriptor, and that descriptor's word 6 is its addToParent method: calling it
 // puts the souvenir into its parent's list, so it shows.
 #define SOUVENIR_DISPLAY_FIRST_EPISODE_ID 0x515
 #define SOUVENIR_DISPLAY_EPISODE_COUNT 5

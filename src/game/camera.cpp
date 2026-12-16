@@ -47,8 +47,8 @@
 #include "math_constants.h"
 #include "screen_to_gs.h"
 
-// The pose capture (+0x124) of a target's method table: CaptureColliderPose and its overrides fill
-// the placement's pose for the frame's time step.
+// The pose capture (capturePose) of a target's method table: CaptureColliderPose and its overrides
+// fill the placement's pose for the frame's time step.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -86,7 +86,8 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #define CAMERA_PART_FADE_TIME 0.1f
 // Below this distance a point counts as on the camera (no divide by depth).
 #define CAMERA_MIN_DEPTH 1e-4f
-// The method slot (+0x124) of a target's method table that captures its pose (TargetCaptureFn).
+// The method slot (ColliderDescriptor::capturePose) of a target's method table that captures its
+// pose (TargetCaptureFn).
 #define TARGET_CAPTURE_SLOT (0x124 / 4)
 
 // This file's functions.
@@ -707,8 +708,8 @@ void UpdateCameraMatrices(Camera* self)
     }
 }
 
-// Writes a DMA packet that loads the camera's two matrices (at 0x100 and 0x140) into VU memory with
-// base offset 0.
+// Writes a DMA packet that loads the camera's two matrices (viewProjection and
+// inverseViewProjection) into VU memory with base offset 0.
 void WriteCameraMatricesPacket(Camera* self)
 {
     BeginDmaTag(&g_vifPacketWriter);

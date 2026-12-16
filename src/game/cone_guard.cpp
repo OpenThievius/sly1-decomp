@@ -89,7 +89,7 @@ void DrawConeGuard(ConeGuard* self, Camera* camera, ScaledTransform* matrix)
     DrawAgent(self, camera, matrix);
 }
 
-// The cone guard's sight test (AgentDescriptor slot at 0x16C): whether it sees its target (1) or
+// The cone guard's sight test (AgentDescriptor::canSeeTarget): whether it sees its target (1) or
 // not (0). Never while the scene hold is set (IsPadSelectFlagHeld), while hurt or defeated, or
 // when the target is off the leash (outside the zone, too far above or below, or too far from
 // home), which also drops the engagement. Once engaged (or launched by an object pool) it keeps

@@ -24,7 +24,7 @@ struct FoundList {
     };
 };
 
-// 0x87: up to eight member ids (count at 0x34); ResolveLookupIds (its start method) looks each up
+// 0x87: up to eight member ids (count idCount); ResolveLookupIds (its start method) looks each up
 // under its parent (FindDescendantById) and keeps the hits in found, the group it registers.
 struct ActivationGroup : BaseObject {
     s32 idCount;

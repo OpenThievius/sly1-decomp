@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // ContactHazard (descriptor g_contactHazardClass, 0x860 bytes), the contact hazard: a part that
 // knocks Sly back when he touches it and then puts him back at the best of its return points
-// (HazardReturnPoints, +0x550), and that catches the rats (Rat) touching it. HazardZone
+// (HazardReturnPoints, rec), and that catches the rats (Rat) touching it. HazardZone
 // (g_hazardZoneClass, the same size) under it is the hazard zone, which hits Sly whenever he
 // overlaps it, the bottomless pit among them.
 //
@@ -17,8 +17,8 @@ struct HazardZone;
 
 struct ContactHazard;
 
-// The places a hazard puts the player back at after its hit, at +0x550 of a contact hazard and at
-// +0x590 of a liquid volume (LiquidVolume::trackedNodes). InitTrackedNodes sets it up,
+// The places a hazard puts the player back at after its hit, a contact hazard's rec and a liquid
+// volume's trackedNodes. InitTrackedNodes sets it up,
 // FillTrackedNodes fills nodes from the owner's point and path-curve children and from the
 // objects keys name, AddTrackedKey adds an id, AddTrackedNode adds an object of the classes the
 // player can be put back at (points, path curves, hooks, climbables, rails, spire points) and

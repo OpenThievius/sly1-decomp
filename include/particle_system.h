@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 // ParticleSystem (descriptor 0x640 bytes, parent PlacedObject), the particle system: the particles
 // of one effect spawner (EffectSpawner::particleOwner), kept in chunks of 0x2C (ParticleChunk, from
-// the world's pool at +0x1B40), moved each frame (MoveParticleSystem) and drawn as camera-facing
+// the pool World::particleChunkPool), moved each frame (MoveParticleSystem) and drawn as camera-facing
 // sprites by the VU1 particle microprograms (WriteParticlePacket). Its look (texture frames,
 // colors, the curves of size, opacity, frame and color weight over a particle's age, the sprite
 // kind) comes from the spawner's record (ApplySpawnRecordLook). The unused ones wait on the world's
-// list at +0x1CC0, the ones in use on the list at +0x1CB4.
+// list World::freeParticleSystems, the ones in use on World::activeParticleSystems.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its offset. Its methods also use two of PlacedObject's fields (include/placed_object.h):
-// the float at 0x80 and the flags word at 0x2C8.
+// fadeDistanceFar and flags.
 #ifndef PARTICLE_SYSTEM_H
 #define PARTICLE_SYSTEM_H
 
@@ -50,8 +50,8 @@ enum ParticleSpriteKind {
 struct ParticleSystem : PlacedObject {
     EffectSpawner* spawner; // the spawner it was copied from (AddParticleSystemListener); drawn at each of its feeders
     u8 spawnerPadding[12];
-    u8 sizeCurve[0x10];     // a particle's size over its age in seconds (the spawn record's +0x140, remapped)
-    u8 opacityCurve[0x10];  // its opacity, likewise (+0x110)
+    u8 sizeCurve[0x10];     // a particle's size over its age in seconds (EffectSpawnerRecord::sizeCurve, remapped)
+    u8 opacityCurve[0x10];  // its opacity, likewise (EffectSpawnerRecord::effectAlphaCurve)
     union {
         Quad16 frameCurve;  // the texture frame added to a particle's first frame over its age: zeroed, then
                             // the record's (LookSourceTail::frameCurve) or a rate (ApplySpawnRecordLook)
@@ -60,7 +60,7 @@ struct ParticleSystem : PlacedObject {
             f32 frameRate;  // its rate: frames a second
         };
     };
-    u8 colorWeightCurve[0x10]; // the weight of a particle's color with pairedColors (+0x160, remapped)
+    u8 colorWeightCurve[0x10]; // the weight of a particle's color with pairedColors (EffectSpawnerRecord::colorWeightCurve, remapped)
     s32 motionMode;         // how its particles move (ParticleMotionMode): PARTICLE_MOTION_CURVED gives each
                             // chunk an extra record (AcquireParticleChunk); PARTICLE_MOTION_STILL when the
                             // record's motion is still

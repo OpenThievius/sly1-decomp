@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // Carmelita (descriptor g_carmelitaClass, 0x5E0 bytes): Carmelita. The levels place one in every
 // level she appears in: Paris, Two to Tango, Duel by the Dragon, A Daring Rescue, A Temporary Truce
-// and A Strange Reunion. It keeps a path of records it loads at +0x550, a list of the Carmelita
-// perch zones (CarmelitaPerchZone, include/trigger_volume.h) that are on at +0x55C, and its tuning
-// (+0x5B0). Only the one a script makes current runs (g_currentCarmelita): it follows the newest
+// and A Strange Reunion. It keeps a state graph it loads (stateGraph), a list of the Carmelita
+// perch zones (CarmelitaPerchZone, include/trigger_volume.h) that are on (followables), and its
+// tuning. Only the one a script makes current runs (g_currentCarmelita): it follows the newest
 // perch zone Sly is in by leaping from perch to perch out of his reach, faces him, fires its pool's
 // explosive shots at him and at the target points of the zone's attack pattern
 // (CarmelitaAttackPattern, include/carmelita_attack_pattern.h), with that pattern's firing
@@ -45,7 +45,7 @@ struct Carmelita : Collider {
     StateGraph* stateGraph; // loaded (table g_carmelitaLoadLinks, id 0x2EE)
     StateWalker* stateWalker; // CreateStateWalker(stateGraph, self, -1, 1)
     CarmelitaPerchZone* followedObject; // the perch zone (CarmelitaPerchZone) it follows (SetFollowedObject)
-    ObjectList followables; // the perch zones that are on, linked at their +0x7B0 (init, HandleCarmelitaPerchZoneNotification)
+    ObjectList followables; // the perch zones that are on, linked through their followablesLink (init, HandleCarmelitaPerchZoneNotification)
     BaseObject* heightObject; // loaded (id 0x2F7)
     f32 heightOffset;       // the object's z less that of heightObject
     ObjectPool* launchPool; // the object pool it launches from (the start method)

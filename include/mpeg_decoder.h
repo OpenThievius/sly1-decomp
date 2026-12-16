@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's decoder (src/sdk/mpeg_decoder.cpp, mpeg_ipu_decode.cpp): the handle the game's
-// code calls it by, and the decoder state that handle keeps at +0x40. The fields are the ones the
+// code calls it by, and the decoder state that handle keeps (decoder). The fields are the ones the
 // library's functions read; the state's first words are also the table of callbacks
 // (SetMpegCallback sets one, RunMpegCallback runs one), and its last pointer leads back to the
 // handle.
@@ -152,7 +152,7 @@ struct MpegPictureInfo {
 #define MPEG_INFO_PROGRESSIVE_FRAME_SHIFT 7
 #define MPEG_INFO_PROGRESSIVE_SEQUENCE_SHIFT 8
 
-// What the library hands out: the decoder state at +0x40 and the information about the last
+// What the library hands out: the decoder state (decoder) and the information about the last
 // pictures output.
 struct MpegHandle {
     s32 pictureWidth;       // the size the picture buffers were laid out for (AllocatePictureBuffers);
@@ -218,7 +218,7 @@ enum MpegMotionType {
 typedef void (*MpegBlockFn)(MpegBlockPart*);
 
 // One of the two macroblocks the decoder works on, one being predicted while the other has its
-// residual added (the decoder's current one at +0x810): its two scratchpad buffers, the sources
+// residual added (the decoder's currentMacroblock): its two scratchpad buffers, the sources
 // of its predictions, the routines that predict (and add) and their luma and chroma blocks, then
 // the picture's address it goes to and the flags of what was decoded.
 struct MpegMacroblock {

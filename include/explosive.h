@@ -3,8 +3,8 @@
 // explosive shots 0x3C (g_explosiveShotClass, 0x6F0 bytes), 0x3D and 0x3E (g_straightShotClass and
 // g_homingShotClass, 0x710 bytes), whose methods are in movie_player.cpp, and 0x3F (ExplosiveHat,
 // 0x6A0 bytes, explosive_hat.cpp). Once hit, touched or set off, an explosive waits for its blast
-// time (+0x554) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off the
-// other explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its
+// time (blastTime) and blows (DetonateExplosive): it knocks back or pushes what is near, sets off
+// the other explosives it reaches and scatters its debris, up to sixteen children of kind 0x27 (its
 // start method).
 #ifndef EXPLOSIVE_H
 #define EXPLOSIVE_H
@@ -26,7 +26,7 @@ struct __attribute__((aligned(16))) ExplosiveCurve {
 
 typedef char check_ExplosiveCurve[sizeof(ExplosiveCurve) == 0x10 ? 1 : -1];
 
-// A 0x30-byte entry of the table at +0x68C: an aim spot the explosive's last move passed into
+// A 0x30-byte entry of the table at aimSpotHits: an aim spot the explosive's last move passed into
 // (RecordExplosiveAimSpotHits records it, AddExplosiveAimSpotContact makes a contact of it).
 struct ExplosiveAimSpotHit {
     Vec4 point;             // where the move entered the spot's sphere

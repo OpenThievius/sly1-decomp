@@ -6,9 +6,9 @@
 #include "common.h"
 #include "packet_writer.h"
 
-// The GS register TEX0 an image or palette record keeps (ImageRecord at 0x18, PaletteRecord at
-// 0x10), as BuildPaletteTexRegister and BuildImageTexRegister fill it: the base, width and format,
-// the size as powers of two, then the palette's base, format and load mode.
+// The GS register TEX0 an image or palette record keeps (ImageRecord::texWord,
+// PaletteRecord::texWord), as BuildPaletteTexRegister and BuildImageTexRegister fill it: the base,
+// width and format, the size as powers of two, then the palette's base, format and load mode.
 struct GsTex0 {
     u64 tbp : 14;
     u64 tbw : 6;

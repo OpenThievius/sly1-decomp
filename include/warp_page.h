@@ -91,7 +91,7 @@ struct WarpPage : PlacedObject {
 
 typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 
-// The warp page on view, or none: a label at g_mapScreenList.current (+0x260, WarpPageList::current)
+// The warp page on view, or none: a label at g_mapScreenList.current (WarpPageList::current)
 // that screen_fade.cpp, group_marker.cpp, player.cpp and pause_menu.cpp read; no C defines it.
 
 #endif

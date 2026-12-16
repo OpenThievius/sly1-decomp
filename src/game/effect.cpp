@@ -215,7 +215,7 @@ void ReleaseEffectOwner(EffectOwner* self)
     UnregisterCollider(self);
 }
 
-// The effect owner's mover (table offset 0x7C): moves every effect that has started
+// The effect owner's mover (PlacedObjectDescriptor::move): moves every effect that has started
 // (its kind's move with the frame time) and rebuilds the owner's bounds: the box of every effect's
 // current and previous point, grown by boundsMargin, the owner at its center and its radii reaching
 // a corner.

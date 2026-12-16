@@ -4,7 +4,7 @@
 // (SetBarrelHeldByPlayer); a hit then only knocks him out of it, a searchlight ignores him standing
 // still in it, and darts (Dart) stick in it. The game's barrel is named after that mode
 // [inference: the mode's name and its barrel sounds]. The barrels are kept in a list of their own
-// (g_barrelList, linked at +0x558).
+// (g_barrelList, linked through listLink).
 //
 // Its fields follow Collider's and end at the size the descriptor gives; the pads keep every
 // field at its offset.

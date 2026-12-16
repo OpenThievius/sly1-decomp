@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera controllers (CameraController), five sub-objects embedded in Camera
-// (include/camera.h) at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in
-// action.
+// (include/camera.h: baseController, targetController, frameController, valueController and
+// followController), and the stack of the ones in action.
 //
 // InitCamera (Camera's init method) stores each table and calls the base set-up
 // SetCameraControllerOwner (it keeps the owner) or a derived one. The camera keeps its controllers
-// in a stack ordered by a key (PushCameraController pushes, RemoveCameraControllers removes; count
-// at +0x3D0, entries from +0x3D4): the first entry is in action, and UpdateCamera gives it the
-// frame (its update method).
+// in a stack ordered by a key (PushCameraController pushes, RemoveCameraControllers removes;
+// stackCount, entries in stack): the first entry is in action, and UpdateCamera gives it the frame
+// (its update method).
 //
 // The tables are g_cameraControllerMethods, g_targetCameraControllerMethods, g_frameCameraControllerMethods, g_valueCameraControllerMethods and g_followCameraControllerMethods, defined in
 // src/game/class_descriptors.cpp as arrays of function pointers; CameraControllerVt gives their slots types, and
@@ -78,7 +78,7 @@ struct TargetCameraController : CameraController {
     f32 pitchSpeed;         // the pitch speed (UpdateTargetCameraController), 0 at activation
     f32 zoomFraction;       // 0 (fieldOfViewMax) to 1 (fieldOfViewMin), the Binocucom's zoom;
                             // TestStepWaitConditions waits until it equals the Binocucom screen's targetZoom,
-                            // DrawBinocucomReticle scales text by it (the camera's +0x478)
+                            // DrawBinocucomReticle scales text by it (Camera::targetController)
     f32 zoomSpeed;          // zoomFraction's speed (UpdateTargetCameraController)
     f32 maxMagnification;   // the greatest magnification: the narrowest field of view is the
                             // widest over it (10.0 at set-up, 100.0 while a turret is manned)
@@ -101,7 +101,7 @@ struct TargetCameraController : CameraController {
 };
 typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
 
-// g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to +0x20.
+// g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to frame.
 struct FrameCameraController : CameraController {
     u8 reserved[4];
     Vec4 mountOffset;       // rotated by the target's frame and added to the eye and the
@@ -110,8 +110,8 @@ struct FrameCameraController : CameraController {
 };
 typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
 
-// g_followCameraControllerMethods's, 0x70 bytes (up to the end of Camera): +0x08 is a pointer
-// (CameraController::ptr). ActivateFollowCameraController sets it up and
+// g_followCameraControllerMethods's, 0x70 bytes (up to the end of Camera): its value word is a
+// pointer (CameraController::ptr). ActivateFollowCameraController sets it up and
 // UpdateFollowCameraController (camera_zone.cpp) moves the camera with it.
 struct FollowCameraController : CameraController {
     f32 angle;              // the camera's angle around the point it looks at

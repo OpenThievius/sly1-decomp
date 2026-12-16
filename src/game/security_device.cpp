@@ -659,7 +659,7 @@ void TraceLaserBeams(Laser* self, s32* state)
             LaserCutEffect* entry = &beam->cutEffects[j];
             Collider* hit;
             if (holdSpawners && (hit = beam->cutBy) != NULL && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
-                // the record's direction (at 0x60) takes the surface normal at the cut
+                // the record's direction (EffectSpawnerRecord::direction) takes the surface normal at the cut
                 Vec4* record = (Vec4*)GetOwnSpawnRecord((EffectSpawner*)entry->spawner, 1);
                 record[6] = span.q[2];
                 TransformPointBetweenFrames(NULL, self, &span.q[0], &start);

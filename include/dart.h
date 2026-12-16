@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Dart (descriptor g_dartClass, 0x590 bytes): a dart, placed in A Cunning Disguise and A
 // Daring Rescue. A dart shooter (masked_collider.h) takes one from the world's shared
-// queue (+0x1C78) and fires it at Sly or at a rat; it flies straight, knocks Sly back unless he is
-// in a barrel, sticks in a barrel (plays its landing clip and fades after its delay)
+// queue (World::darts) and fires it at Sly or at a rat; it flies straight, knocks Sly back unless
+// he is in a barrel, sticks in a barrel (plays its landing clip and fades after its delay)
 // and goes back to the queue, as the darts of the game's booby-trapped rugs and dart shooters do.
 // SetDartState sets its state; the update method, UpdateDart, runs it.
 #ifndef DART_H

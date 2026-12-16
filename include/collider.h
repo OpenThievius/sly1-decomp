@@ -32,7 +32,7 @@ struct HitRequest;      // hit_request.h
 struct MeshFace;        // mesh_collision.h
 struct LiquidVolume;    // liquid_volume.h
 struct ColliderPose;    // collider_pose.h
-// A collider's clamp-contact-limit method at 0x108 (ColliderDescriptor::clampContactLimit): told of
+// A collider's clamp-contact-limit method (ColliderDescriptor::clampContactLimit): told of
 // a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
 // The passes of SolveColliderGroupContacts (its flags), which a clamp-contact-limit method is told
@@ -183,7 +183,7 @@ enum ContactKind {
                                     // end moving at the event's velocity
 };
 
-// A contact between two bodies (0xE0 bytes, the world's pool at +0x1AFC: InitWorldPools sets it
+// A contact between two bodies (0xE0 bytes, the pool World::contactPool: InitWorldPools sets it
 // up for 0xE0-byte records, CreatePooledContact fills one, ExtractContactsByPartMode copies one
 // whole; FreePooledContactChain gives a chain of them back). Each body's table lists the contacts
 // it is an end of.
@@ -223,9 +223,10 @@ struct ContactRow {
     Collider* other;        // the other body
 };
 
-// A body's contact table (+0x480): the world gives one to every body (TakeContactTable) and
-// takes it back (ReleaseContactTable), moving it between its free and used lists (World +0x1AE4,
-// +0x1AE8; UnlinkContactTable takes one out, PushContactTable puts one in).
+// A body's contact table (Collider::contacts): the world gives one to every body (TakeContactTable)
+// and takes it back (ReleaseContactTable), moving it between its free and used lists
+// (World::freeTables, World::usedTables; UnlinkContactTable takes one out, PushContactTable puts
+// one in).
 struct BodyContactTable {
     ContactRow* head;
     Collider* owner;
@@ -243,10 +244,10 @@ struct ObjectIdList {
     s32 items[4];
 };
 
-// A link between an object and a Collider it is attached to (+0x4B0; AddColliderAttachment adds
+// A link between an object and a Collider it is attached to (Collider::attached; AddColliderAttachment adds
 // one, RemoveColliderAttachment removes it): the step method calls each owner's step-attached
 // method, the send-notification method tells each owner's notification handler. The owner keeps its
-// links in a list of its own (LiquidVolume: +0x550).
+// links in a list of its own (LiquidVolume::floaters).
 struct ColliderAttachment {
     Collider* owner;
     Collider* target;            // the object whose list it is in
@@ -254,7 +255,7 @@ struct ColliderAttachment {
     ColliderAttachment* nextOwn; // in the owner's list
 };
 
-// An object a part touched (+0x540; UpdateTouchingParts builds the list from the contacts, the
+// An object a part touched (Collider::touching; UpdateTouchingParts builds the list from the contacts, the
 // world's pool takes it back with FreeTouchNodes).
 struct TouchedObjectLink {
     Collider* obj;
@@ -369,7 +370,7 @@ struct Collider : PlacedObject {
     u8 partLinkReserved[4];
     Mat3 inertia;           // the inertia tensor (the prefix; ComputeColliderInverseInertia scales it)
     Mat3 invInertia;        // its inverse (ComputeColliderInverseInertia)
-    Vec4 gravity;           // the acceleration StepCollider adds each step to a body with no parent unless gravity is off, limited by the anchor (a property the level can load or set, and scaled by SetTurningColliderGravityScale): the world's (+0x1EE0) at set-up (InitCollider), except the player's (0, 0, -1750) (InitPlayer) and CLASS_STRAIGHT_SHOT's zero
+    Vec4 gravity;           // the acceleration StepCollider adds each step to a body with no parent unless gravity is off, limited by the anchor (a property the level can load or set, and scaled by SetTurningColliderGravityScale): the world's (World::gravity) at set-up (InitCollider), except the player's (0, 0, -1750) (InitPlayer) and CLASS_STRAIGHT_SHOT's zero
     f32 pushFactor;         // 1.0 in LiquidVolume
     f32 dragFactor;         // 1.0 in LiquidVolume
     f32 mass;               // the prefix's mass

@@ -23,7 +23,7 @@
 #include "vu0.h"
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
-// point table at 0xA8 and the record table at 0xC4.
+// point table (mesh.verts) and the record table (pointRecords).
 struct GridCell { s32 corner[4]; };
 
 // The file's globals, read by StartAimBlendGrid.
@@ -31,7 +31,7 @@ s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
 s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
 s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
 
-// Initializes the object with both ids at 0x34 and 0x38 unset (-1).
+// Initializes the object with both ids, rootObjectId and sampledObjectId, unset (-1).
 void InitAimBlendGrid(AimBlendGrid* obj)
 {
     InitObject(obj);

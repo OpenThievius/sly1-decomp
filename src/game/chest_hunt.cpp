@@ -1456,7 +1456,7 @@ void RandomizeCrabRoamPoint(ChestHuntManager* self, Crab* obj)
 }
 
 // The controller's current pose (a property target of the object host: its fields are read and
-// set through it): poses of 0xC0 bytes from +0x3E0, poseIndex picks one.
+// set through it): poses of 0xC0 bytes from poseA, poseIndex picks one.
 void* GetChestHuntManagerPose(ChestHuntManager* self)
 {
     return &self->poseA[self->poseIndex * 48];
@@ -1482,7 +1482,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
-// The crab's copy method: copies as a collider but keeps its own 8 bytes at +0x5B0.
+// The crab's copy method: copies as a collider but keeps its own keptBytes.
 void CopyCrab(Crab* self, Crab* src)
 {
     UnalignedDword kept = self->keptBytes;
@@ -1833,7 +1833,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
     FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
 }
 
-// The treasure chest's copy method: copies as a collider but keeps its own 8 bytes at +0x5A0.
+// The treasure chest's copy method: copies as a collider but keeps its own keptBytes.
 void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 {
     UnalignedDword kept = self->keptBytes;

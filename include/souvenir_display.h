@@ -15,7 +15,7 @@
 typedef void (*SouvenirFn)(void* self);
 
 // One of its souvenirs, seen as its class descriptor read as words; StartSouvenirDisplay calls only
-// word 6 (+0x18), the descriptor's addToParent (BaseObjectDescriptor).
+// word 6, the descriptor's addToParent (BaseObjectDescriptor::addToParent).
 struct Souvenir { SouvenirFn* descriptor; };
 
 // 0x6A: in its start method (after loading, StartSouvenirDisplay), the displays 0x515..0x519

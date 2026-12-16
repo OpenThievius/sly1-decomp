@@ -118,7 +118,7 @@ RampProfile g_followCameraFadeRamp = { 4.0f, 0.0f, 0.25f, 0.0f };
 RampProfile g_followCameraAngleRamp = { 2.5f, 0.0f, 0.35f, 15.0f };
 Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
 
-// Gives the block at 0x2F0 of the object, or the default block when there is no object.
+// Gives the object's cameraSettings, or the default block when there is no object.
 void* GetCameraZoneSettings(CameraZone* self) { return self ? &self->cameraSettings : &g_cameraZoneSettingsDefaults; }
 
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.

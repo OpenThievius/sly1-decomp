@@ -159,8 +159,8 @@ void ClearFlagTableBit(FlagTable* self, s32 bit)
     }
 }
 
-// Reads an object's rotation (at +0x50), position (+0x40), four mesh tables (+0x80 to +0x8C)
-// and its property records from the stream.
+// Reads an object's rotation (rot), position (pos), four mesh tables (pointCount to links) and
+// its property records from the stream.
 void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 {
     ReadBufferedRotation3(stream, &self->rot);
@@ -179,7 +179,7 @@ s32 TestPointAgainstObjectShape(PlacedObject* self, void* point)
 }
 
 // Initializes the signal repeater: its bit in the flag table, the next ordinal of the world's
-// count at +0x2304 (its progress mark), no arrival id and anchors of 3.
+// count World::signalRepeaterCount (its progress mark), no arrival id and anchors of 3.
 void InitSignalRepeater(SignalRepeater* self)
 {
     InitCollider(self);

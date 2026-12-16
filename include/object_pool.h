@@ -95,7 +95,7 @@ struct ObjectPoolEntry {
 
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];
 
-// The launch record of a pool (ObjectPool+0x60, cleared as 0x80 bytes), where its shots start: a
+// The launch record of a pool (ObjectPool::launch, cleared as 0x80 bytes), where its shots start: a
 // point object's world position, an object's world frame, a placed object's worldRot and worldPos, or its
 // own copy of both (GetObjectPoolLaunchTransform); and what a shot is given.
 struct ObjectPoolLaunch {
@@ -114,7 +114,7 @@ struct ObjectPoolLaunch {
 
 typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
 
-// The target record of a pool (ObjectPool+0xE0, cleared as 0x70 bytes): a point in the target's
+// The target record of a pool (ObjectPool::target, cleared as 0x70 bytes): a point in the target's
 // frame, or an aim spot's, and how to aim at it; the reach is a clamped quadratic of the distance
 // to the target, and in the lead modes the lead time is one too (ComputeObjectPoolTargetPoint).
 struct ObjectPoolTarget {
@@ -136,7 +136,7 @@ struct ObjectPoolTarget {
 
 typedef char check_ObjectPoolTarget[sizeof(ObjectPoolTarget) == 0x70 ? 1 : -1];
 
-// The heading record of a pool (ObjectPool+0x150): what its flags (ObjectPoolHeadingFlag) say
+// The heading record of a pool (ObjectPool::heading): what its flags (ObjectPoolHeadingFlag) say
 // comes from the record, with the object or collider whose rotation gives the yaw and pitch.
 struct ObjectPoolHeading {
     u32 flags;                      // ObjectPoolHeadingFlag

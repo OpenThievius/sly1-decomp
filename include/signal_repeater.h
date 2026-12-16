@@ -36,7 +36,7 @@ struct SignalRepeater : Collider {
     StateGraph* stateGraph; // the object of id 0x545 (the loader's table g_signalRepeaterLinks)
     StateWalker* walker;    // the walker CreateStateWalker makes on stateGraph (SignalRepeaterStateKey)
     s32 flagIndex;          // its bit in the flag table g_flagTable (TakeFlagTableIndex)
-    s32 ordinal;            // the world's count at +0x2304 when it was made: its progress mark (LowerAssistForProgress)
+    s32 ordinal;            // World::signalRepeaterCount when it was made: its progress mark (LowerAssistForProgress)
     u8 reserved[8];
 };
 

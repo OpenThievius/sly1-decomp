@@ -6,8 +6,8 @@
 // of a grid of positions, a list of points on it, and triangles linked to their neighbors; after
 // loading (StartAimBlendGrid) it finds its objects, fills a table of 24 slots, and measures it.
 //
-// The slots are 0x20 bytes each from 0xE4; the stream's 24 ids land in their last word
-// (0xF0, stride 0x20), so the loader's own fields (0xA0..0xE0) end where the first slot starts.
+// The 24 slots (slots, 0x20 bytes each) follow the loader's own fields; the stream's 24 ids land
+// in their id fields.
 #ifndef AIM_BLEND_GRID_H
 #define AIM_BLEND_GRID_H
 
@@ -32,10 +32,10 @@ struct GridRecord { s32 id; f32 weights[24]; };
 
 // A track of an animation (Animation::tracks, 0x1C bytes each, trackCount of them) as
 // FindEntryByObjectId gives it: the target's id, the position curve, whose first method moves a
-// body (UpdateAgentGoal), and the rotation curve, whose flag at 0x18 SetBlendRotationsComposed sets.
+// body (UpdateAgentGoal), and the rotation curve, whose FlaggedSource::flag SetBlendRotationsComposed sets.
 struct PoseSource;
 typedef void (*PoseSourceFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, void* out, s32 w);
-// The sequence a mover holds at 0x10 (UpdateMuggshotBossState): a BlendSequence, the key ranges
+// The sequence a mover holds at PoseSource::ranges (UpdateMuggshotBossState): a BlendSequence, the key ranges
 // FindCyclicRangeIndex searches.
 struct CyclicRanges {
     u8 reserved[0x04];
@@ -94,7 +94,7 @@ struct AimBlendGrid : BaseObject {
     f32 secondBlendY;
     f32 secondBlendZ;
     Quad16 originPoint;
-    CollisionMesh mesh;     // the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
+    CollisionMesh mesh;     // the grid's points (vertCount, verts) and faces, as read by ReadMeshFromStream
     GridRecord* pointRecords; // one per mesh point
     s32 cellCount;
     u8* cells;              // cellCount records of 16 bytes

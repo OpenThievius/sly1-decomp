@@ -32,8 +32,9 @@ struct ModelPartFade {
 // The 0x90-byte record a part with flag 0x100 links to its model (ReadPlacedObjectModel), kept on
 // the model's list; a copied model's records point at the copy's parts (CopyAttachmentBlock). The
 // oscillator it is attached to uses the same record as its OscPart (oscillator.h), with its own
-// words at 0x0C (OscPart::owner) and 0x84 (OscPart::next, the oscillator's part list): the record
-// is on two lists at once, the model's through `next` at 0x80 and the oscillator's through 0x84.
+// words OscPart::owner (ModelLink::oscillator) and OscPart::next (ModelLink::oscillatorNext, the
+// oscillator's part list): the record is on two lists at once, the model's through `next` and the
+// oscillator's through oscillatorNext.
 struct ModelLink {
     PlacedObject* owner;
     ModelPart* part;

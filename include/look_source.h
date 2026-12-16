@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The spawn record an effect spawner shares with its copies (+0x2D0, EffectSpawnerRecord), as the
+// The spawn record an effect spawner shares with its copies (rec, EffectSpawnerRecord), as the
 // code that reads the look and motion of its particles (particle_system.cpp's ApplySpawnRecordLook,
 // effect_spawner.cpp's FillVelocityStep) sees it.
 //
@@ -13,7 +13,7 @@
 
 struct BaseObject;      // base_object.h
 
-// The part of the record from +0x120 that ApplySpawnRecordLook reads through one pointer.
+// The part of the record from effectMode that ApplySpawnRecordLook reads through one pointer.
 struct LookSourceTail {
     u8 effectModeWords[0x10]; // effectMode and the bytes after it (EffectSpawnerRecord)
     s32 motionMode;         // the particle system's motionMode (EffectSpawnerRecord::motionMode)
@@ -37,7 +37,7 @@ struct LookSourceTail {
 };
 
 // The record ApplySpawnRecordLook copies a particle system's look from (an effect
-// spawner's +0x2D0), as far as it reads it.
+// spawner's rec), as far as it reads it.
 struct LookSource {
     u8 shapeWords[0x7C];     // EffectSpawnerRecord's uses and shape, read by other views
     BaseObject* swirlFrame; // the object the swirl axis is given in (FillVelocityStep); the

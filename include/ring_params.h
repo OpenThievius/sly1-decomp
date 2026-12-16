@@ -20,7 +20,8 @@ struct PlacedObject;
 struct DeferredRequest;
 struct Vec4;
 
-// A point the ring goes around: an object's position (+0x140) and how far its offsets reach.
+// A point the ring goes around: an object's position (PlacedObject::worldPos) and how far its
+// offsets reach.
 struct RingAnchor {
     s32 objectId;           // the id the object is found by (FindFirstObjectById)
     f32 scale;

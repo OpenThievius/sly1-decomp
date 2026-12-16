@@ -4,7 +4,7 @@
 // Below, Down Home Cooking, Burning Rubber, A Daring Rescue, Bentley Comes Through) or the splash
 // screen, whose fixed camera looks at plain scenery. A placed object that each update moves itself
 // to the camera's position (MoveObjectToCamera), keeping its own height unless its one field of its
-// own, at 0x2D0, is set; its start forces its group active, so it is never culled.
+// own, followHeight, is set; its start forces its group active, so it is never culled.
 //
 // Its fields follow PlacedObject's and end at the size its descriptor gives; the pads keep every
 // field at its offset.

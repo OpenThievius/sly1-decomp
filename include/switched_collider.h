@@ -99,12 +99,12 @@ enum NearestSpanFlag {
 
 // A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block): the placement and
 // motion block of a spawn record (EffectSpawnerRecord +0xA0..+0x120, effect_spawner.cpp's
-// SpawnPlacement and LookSource read it there), and the type the block at 0x580 of SwitchedCollider
+// SpawnPlacement and LookSource read it there), and the type SwitchedCollider::data
 // (SwitchedColliderData) is built and copied whole as: Vault's activation handler copies it as
 // one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives when
-// no collider is active, is built through it. The vectors at 0x00 and 0x70 are Quadratic16s
-// (include/shapes.h); those at 0x20 and 0x50 are plain. SpawnSurfaceContactEffects
-// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles.
+// no collider is active, is built through it. speed and opacityCurve are Quadratic16s
+// (include/shapes.h); dragAndSwirl and jitterLifeAndTravel are plain. SpawnSurfaceContactEffects
+// (effect_spawner.cpp) fills ringAngleMin and ringAngleMax with two angles.
 struct EffectSpawnData {
     Quadratic16 speed;      // x and y the range of each spawn's speed, z the flatten of its velocity's z
                             // (SpawnPlacement::speed, flatten)
@@ -127,7 +127,7 @@ struct EffectSpawnData {
 };
 typedef char check_EffectSpawnData[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
 
-// The 0x80-byte block at 0x580 of SwitchedCollider (each field's offset in the block, then in the
+// The 0x80-byte block SwitchedCollider::data (each field's offset in the block, then in the
 // collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. It is built and
 // copied whole as an EffectSpawnData (spawn): the default block g_defaultSwitchedColliderData is
 // that type's brace initializer (switched_collider.cpp), and Vault's activation handler copies the
@@ -153,8 +153,8 @@ struct SwitchedColliderData {
 };
 typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
 
-// Records of Agent: the targets at 0x758 and 0x870 (an id and the object it resolves
-// to), the id groups at 0x7E8, the entries at 0xA7C.
+// Records of Agent: the targets stateClips and secondaryClips (an id and the object it resolves
+// to), the id groups clipGroups, the entries attackParts.
 struct IdObjectSlot {
     s32 id;
     BaseObject* obj;
@@ -175,15 +175,15 @@ struct AgentAttackPart {
     s32 hitKind;            // the HitKind of the hit request a switched collider it touches is sent
 };
 
-// A press Mz. Ruby's dodge collider expects (its list at 0x634): the note's button and the beat
+// A press Mz. Ruby's dodge collider expects (its list entries): the note's button and the beat
 // it is due at (bar times 4 plus the beat).
 struct MzRubyExpectedPress {
     s32 note;               // a MzRubyNote
     f32 beat;
 };
 
-// A 0x100-byte record Player keeps twice (0x1190, 0x1290), one per foot: the ground probe
-// MeasurePlayerFootProbe fills, and from 0x50 the probe of a foot's placement on the ground
+// A 0x100-byte record Player keeps twice (footProbeA, footProbeB), one per foot: the ground probe
+// MeasurePlayerFootProbe fills, and from valid on the probe of a foot's placement on the ground
 // (BuildFootProbe, KeepNearestFootProbeHit, PlaceFootAtProbeHit).
 struct FootProbe {
     Animation* animation;   // the clip the ground probe was measured for; MeasurePlayerFootProbe measures
@@ -205,8 +205,8 @@ struct FootProbe {
     ColliderSpan span;      // the nearest ground hit found (KeepNearestFootProbeHit); time FOOT_PROBE_NO_HIT when none
 };
 
-// One of the vault's six reaction groups (VaultReaction) at 0x658: count keys, the n objects they resolve to (the start method),
-// and the one picked at random.
+// One of the vault's six reaction groups (VaultReaction, Vault::reactionGroups): count keys, the
+// n objects they resolve to (the start method), and the one picked at random.
 struct VaultReactionGroup {
     s32 count;
     s32 keys[4];
@@ -215,7 +215,7 @@ struct VaultReactionGroup {
     s32 pick;
 };
 
-// One of PathFollower's four slots at 0x6B0: an object and a position.
+// One of PathFollower's four slots (wheels): an object and a position.
 struct FollowerObjectSlot {
     PlacedObject* obj;      // linked by id (g_pathFollowerLinks); its position is copied to placedPos at start
     PlacedObject* unturnedPart; // the object a second link gives: UpdatePathFollowerAttachmentFrames places it at the wheel's position without the wheel's turn
@@ -238,11 +238,12 @@ enum PathMarkerKind {
     PATH_MARKER_KIND_ZONE = 1       // a zone with its own emitters (the marker is its PathEmitters)
 };
 
-// A marker on PathFollower's path (sixteen at 0x874): a lap marker (kind 0, AddPathFollowerEntry)
+// A marker on PathFollower's path (sixteen, markers): a lap marker (kind 0, AddPathFollowerEntry)
 // or a zone (kind 1, AddPathFollowerActiveEntry), an object with the grip and top speed a follower
 // has inside it and two emitters, read as PathEmitters while the follower is inside (activeZone).
-// The markers form a ring through next, numbered in order from the first (0xAF4); a lap marker's
-// place on the path is the arc length the path's curve gives (PathCurveVt::findNearestPoint).
+// The markers form a ring through next, numbered in order from the first (firstMarker); a lap
+// marker's place on the path is the arc length the path's curve gives
+// (PathCurveVt::findNearestPoint).
 struct PathMarker {
     s32 kind;               // PathMarkerKind
     PlacedObject* item;     // the object, of either kind (a script's ARG_OBJECT); AdvancePathFollowerEntry tests the follower's position against its shape
@@ -265,7 +266,7 @@ struct AgentHitClip {
     Animation* clip;        // the animation ResolveAgentClip finds for id
 };
 
-// The chicken hunt agent's link in World::chickenHuntAgents at 0xC10, which its copy
+// The chicken hunt agent's link in World::chickenHuntAgents (listLink), which its copy
 // method keeps across the copy as an unaligned doubleword.
 struct __attribute__((packed)) AgentListLink {
     u64 value;
@@ -314,7 +315,7 @@ enum KeySceneMode {
     SwitchedColliderHitFn applyHit; /* take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...) */ \
     SwitchedColliderTestFn getHitPhase; /* a HitPhase (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns HIT_PHASE_NONE) */ \
     SwitchedColliderEffectFn startEffect; /* (StartSwitchedColliderEffect, StartPlayerEffect, ...) */ \
-    SwitchedColliderModeFn setMode; /* the mode at +0x600 (SetSwitchedColliderMode) */ \
+    SwitchedColliderModeFn setMode; /* set keySceneMode (SetSwitchedColliderMode) */ \
     SwitchedColliderFn finishHit;   /* recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...) */ \
     SwitchedColliderInteractFn getInteractFlags; /* fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider) */ \
     SwitchedColliderNodeFn receiveNode; /* take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text */ \
@@ -447,8 +448,8 @@ struct TurningCollider : SwitchedCollider {
     const TurningColliderDescriptor* descriptor() const { return (const TurningColliderDescriptor*)desc; }
 };
 
-// An entry of the player's two-entry path blend (+0x103C): its weight, its animation and the
-// speed it plays at (CreatePlayerClimbBlend, ControlPlayerClimbing).
+// An entry of the player's two-entry path blend (pathBlendEntries): its weight, its animation and
+// the speed it plays at (CreatePlayerClimbBlend, ControlPlayerClimbing).
 struct PlayerBlendEntry {
     f32 weight;
     Animation* anim;
@@ -594,7 +595,7 @@ struct Player : TurningCollider {
     BlendAnimation* pathLeanBlend; // the blend those items make (InitPlayer)
     f32 pathLean;           // eased toward the side the path turns to (PosePlayerTargetPart)
     f32 pathLeanRate;       // its rate
-    Animation* subStateAnims[59]; // the animation of each sub-state (+0x2228), by its number (SetPlayerState)
+    Animation* subStateAnims[59]; // the animation of each sub-state (subState), by its number (SetPlayerState)
     StateGraph* stateGraph; // the state graph the player's walker runs
     s32 edgeEntered;        // set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
     FootProbe footProbeA;   // footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
@@ -675,7 +676,7 @@ struct Player : TurningCollider {
     TargetCurve* targetCurve; // the curve the player sneaks along (FillPlayerPushRecord); its revealsPlayer set keeps him seen by agents (IsPlayerHiddenFromAgent)
     f32 targetCurvePos;     // the player's place along targetCurve
     TargetPoint* targetPoint; // the point he sneaks round; its revealsPlayer the same (IsPlayerHiddenFromAgent)
-    f32 targetPointPlace;   // the place on the point at 0x23A8 (UpdatePlayerInAir)
+    f32 targetPointPlace;   // the place on targetPoint (UpdatePlayerInAir)
     Barrel* heldObject;     // the barrel the player is in (PrunePlayerContacts, TestBarrelIgnoresContact)
     LeapTargetPoint* leapTarget; // the leap target point the player leaps to (ControlPlayerInAir)
     SpirePoint* spire;      // the spire leapt to (PLAYER_SUBSTATE_LEAP_TO_SPIRE) or stood on (PLAYER_CONTEXT_MODE_SPIRE), set by ChoosePlayerTargetByCost
@@ -781,7 +782,7 @@ struct Player : TurningCollider {
     s32 hitCounted;         // set when a hit costs a charm or a life (ApplyHitToPlayer); RecoverPlayerFromHit takes the charm (FinishSwitchedCollider) and clears it; ContinueAfterPlayerKnockback, landing Sly on a target, takes the charm without clearing it
     f32 buttonPressTime;    // the time Cross was last pressed in PLAYER_STATE_HURT with a Lucky Charm (ControlPlayer)
     s32 pressArmed;         // set between the hurt clip's markers 0x15E and 0x15F: a Cross press within g_hurtRecoverPressWindow then runs the hit's callback at once (ControlPlayer)
-    MeshMotion* savedHook;  // the hook (+0x3C8) put aside on entering state 13, given back on leaving it (SetPlayerState)
+    MeshMotion* savedHook;  // the hook put aside on entering state 13, given back on leaving it (SetPlayerState)
     EntryQueue* entryQueue; // the entry queue that drives it (BindEntryQueueToObject, UnbindEntryQueue)
     s32 slowMotionOn;       // set while the Slow power-up holds the game at g_slowTimeScale (UpdatePowerUps); without Perpetual Slow Motion cleared on landing (SetPlayerState) and on a jump in the air with Triangle up (ControlPlayer)
     f32 speedUpAmount;      // the Fast power-up's speed-up, 1 while Triangle is held, eased back to 0 (UpdatePowerUps)
@@ -1115,9 +1116,9 @@ struct BombRooster : ChickenHuntAgent {
     u8 reserved[8];
 };
 
-// An entry of Mz. Ruby's table at 0xC6C (AddMzRubyBossSyncedPlayer adds one): an animation player
-// and the number of beats its animation spans, whose speed SyncMzRubyBossPlayersToBeat keeps on
-// her beat.
+// An entry of Mz. Ruby's table syncedPlayers (AddMzRubyBossSyncedPlayer adds one): an animation
+// player and the number of beats its animation spans, whose speed SyncMzRubyBossPlayersToBeat keeps
+// on her beat.
 struct BeatSyncedPlayer {
     AnimationPlayer* player;
     s32 beats;
@@ -1273,7 +1274,7 @@ struct Turret : SwitchedCollider {
     BaseObject** linkedObjects; // the objects the ids resolve to
     s32* linkedIds;         // the ids of the linked objects
     s32 cameraMode;         // the mode pushed on the camera's target controller while it is switched on (PushStackValue; UpdateTargetCameraController's switch); 1 at set-up
-    f32 baseYaw;            // the angles VectorToAngles takes from the matrix at 0x110 at start; the camera's yaw and pitch are kept within the ranges below around them (UpdateTargetCameraController)
+    f32 baseYaw;            // the angles VectorToAngles takes from worldRot at start; the camera's yaw and pitch are kept within the ranges below around them (UpdateTargetCameraController)
     f32 basePitch;
     f32 pitchMin;           // -0.7 at set-up; with pitchMax, a ValueRange
     f32 pitchMax;           // 0.7 at set-up
@@ -1344,7 +1345,7 @@ struct SwampSkiff : SwitchedCollider {
     BaseObject* restTarget; // the pose source's target when nothing is carried
     AimAttachment* poseSource;
     EffectSpawner* carrier; // the flamethrower, an effect spawner [inference: its record's member
-                            //       (+0x2D0, +0x18C) is pointed at the torch it aims at (ControlSwampSkiff)]
+                            //       (rec->member) is pointed at the torch it aims at (ControlSwampSkiff)]
     BaseObject* unreadLink; // link 0x3F0 (g_swampSkiffStartLinks); never read
     PointObject* carryNode; // the point FindUnlitTorchAhead measures from (its world position and pos)
     TikiTorch* targetTorch; // the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
@@ -1357,8 +1358,8 @@ struct SwampSkiff : SwitchedCollider {
     s32 piranhaCount;
     Piranha** piranhas;     // piranhaCount of them
     f32 nextPiranhaSpawnTime; // when the next piranha spawns (SpawnPiranhaAtRandomNode)
-    ObjectList freeSpawnNodes; // the piranhas' free spawn points (SpawnPoint); link offset 0x568 (init); filled by the start method
-    ObjectList usedSpawnNodes; // the spawn points in use; link offset 0x568 (init)
+    ObjectList freeSpawnNodes; // the piranhas' free spawn points (SpawnPoint); linked through SpawnPoint::listNext (init); filled by the start method
+    ObjectList usedSpawnNodes; // the spawn points in use; linked through SpawnPoint::listNext (init)
     StateGraph* stageGraph;
     StateWalker* stageWalker; // its stage walker (SwampSkiffStage)
     u8 reserved4[4];

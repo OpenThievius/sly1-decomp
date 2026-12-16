@@ -94,15 +94,14 @@ struct SpawnRing {
     f32 startAngle;         // the random angle of each ring's first slot
 };
 
-// An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (0x20) and direction (0x60), the
-// placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0). A view: it
-// copies the block and the tail whole, which EffectSpawnerRecord's fields over those bytes do not
-// give.
+// An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (sourcePoint) and direction,
+// the placement block (0xA0), the effect mode and the tail from effectKind on. A view: it copies
+// the block and the tail whole, which EffectSpawnerRecord's fields over those bytes do not give.
 struct __attribute__((aligned(16))) SpawnRecord { u8 usesAndKind[0x20]; Vec4 point; u8 shapeRest[0x30]; Vec4 direction; u8 directionRest[0x30]; EffectSpawnData block; s32 effectMode; u8 particleLook[0x8C]; SpawnTail tail; u8 kindParams[0x10]; };
 
 // An object a spawner or record member names as its record's link source
 // (EffectSpawner::linkSourceId, RecordMember::memberTargetId): its parent becomes the record's
-// target and its word at 0x34 the record's linkCount. The class is not known; any object that
+// target and its linkCount the record's linkCount. The class is not known; any object that
 // derives from BaseObject has its own field there.
 struct LinkSourceObject : BaseObject {
     s32 linkCount;
@@ -118,7 +117,7 @@ struct SpawnVectors {
     Quad16 q[9];
 };
 struct __attribute__((aligned(16))) SpawnTable {
-    s32 effectMode;                 // the record's 0x120
+    s32 effectMode;                 // EffectSpawnerRecord::effectMode
     u8 effectModePadding[12];
     s32 motionMode;
     s32 textureKey;
@@ -154,7 +153,7 @@ struct __attribute__((aligned(16))) SpawnTable {
 typedef char check_SpawnTable[sizeof(SpawnTable) == 0xD0 ? 1 : -1];
 
 // The sounds SpawnSurfaceContactEffects picks from, followed by two particle looks laid out as a
-// spawn record from 0x130 to 0x1B8 (motionMode to trailKind): the larger particles and the smaller.
+// spawn record from motionMode to trailKind: the larger particles and the smaller.
 struct SurfaceContactLook {
     s32 motionMode;
     s32 textureKey;
@@ -195,8 +194,8 @@ struct SpawnRecordParts {
 };
 typedef char check_SpawnRecordParts[sizeof(SpawnRecordParts) == 0x200 ? 1 : -1];
 
-// The shape part of a spawn record (EffectSpawnerRecord from its kind at 0x10 on), as
-// ChooseSpawnPosition, AddRangeEntry and ConvertSpawnToAnchorSpace take it: a pointer to 0x10.
+// The shape part of a spawn record (EffectSpawnerRecord from kind on), as ChooseSpawnPosition,
+// AddRangeEntry and ConvertSpawnToAnchorSpace take it: a pointer to kind.
 // Its offsets are the record's less 0x10; the record has no member of this type to point at.
 struct SpawnShape {
     s32 kind;
@@ -241,8 +240,8 @@ struct SpawnPlacement {
 };
 typedef char check_SpawnPlacement[sizeof(SpawnPlacement) == 0x68 ? 1 : -1];
 
-// A spawn record as GenerateSpawnArrays reads it: its shape (with the anchor it is given in at
-// 0x7C) from 0x10 and its placement from 0xA0.
+// A spawn record as GenerateSpawnArrays reads it: its shape (with the anchor it is given in,
+// target) from kind and its placement from 0xA0.
 struct SpawnArraysRecord {
     u8 uses[0x10];          // EffectSpawnerRecord::uses and its padding
     union {
@@ -1315,14 +1314,14 @@ void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 
     }
 }
 
-// The part of the spawn record that SpawnRecordEffects reads, from 0x120 on (EffectSpawnerRecord,
-// effect_spawner.h).
+// The part of the spawn record that SpawnRecordEffects reads, from effectMode on
+// (EffectSpawnerRecord, effect_spawner.h).
 struct SpawnEffectParams {
     u8 particleLook[0x90];  // effectMode and the particles' look
     s32 effectKind;         // the kind of effect made for each point
     s32 trailKind;          // the kind of effect that trails each one, -1 for none
     u8 sizeConstant[12]; // the padding before the size curve and its k0, replaced by the drawn scale
-    f32 sizeLinear;         // the k1 and k2 of the size curve at 0x1C0 (effectSizeCurve), put in each
+    f32 sizeLinear;         // the k1 and k2 of the size curve (effectSizeCurve), put in each
     f32 sizeSquare;         // effect unless both are 0; its k0 is the scale drawn below
     u8 effectSizeCurvePadding[4];
     f32 scaleMin;           // the range each effect's scale is drawn from
@@ -2920,7 +2919,7 @@ void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt)
     self->currentScale = ApproachValueWithRamp(self->currentScale, self->targetScale, g_gameClock.dt, (RampProfile*)self->v, NULL);
 }
 
-// Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).
+// Draws the placed object with its transform scaled uniformly by its current scale (currentScale).
 void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, ScaledTransform* transform)
 {
     Mat4A scale;

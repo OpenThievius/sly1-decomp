@@ -17,7 +17,7 @@ static inline void ClearQuad(u32* q)
 {
     FillMemory(q, 0, 0x10);
 }
-// A vertex as the vertex batch builds it (VertexBatch from x at 0xFC; AddVertex appends it): the
+// A vertex as the vertex batch builds it (VertexBatch from x on; AddVertex appends it): the
 // same 0x28 bytes as a BatchVertex (vertex_batch.h), held as words to be copied whole.
 struct __attribute__((packed)) BatchVertexWords {
     u64 posXY;              // x and y (SetVertexPosition)
@@ -64,7 +64,7 @@ struct StripUnpack {
     u16 reserved[2];
 };
 // An entry of a model's links (AttachmentCopy::targets, 0x90 bytes): the object found by id
-// (BindAttachmentTargets), a matrix (0x10), and ownerSpaceMatrix (0x50), the object's frame in the
+// (BindAttachmentTargets), a matrix (offsetMatrix), and ownerSpaceMatrix, the object's frame in the
 // owner's space times that matrix, written by UpdateAttachmentFrames.
 struct AttachmentTarget { PlacedObject* target; u8 reserved[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];

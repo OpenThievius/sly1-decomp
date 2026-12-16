@@ -28,8 +28,8 @@ struct ChoiceSequence {
     s32* playedSlot;        // StepSequence::playedSlot
 };
 
-// 0x69: after loading (its start method) it sets two bits of the parent's doubleword at 0x2C8, sets
-// 0x2D0 to -1 and has its level call SetupHideoutChoices on it (AppendQueuedCall). It is the level
+// 0x69: after loading (its start method) it sets two bits of the parent's flags, sets choice to
+// -1 and has its level call SetupHideoutChoices on it (AppendQueuedCall). It is the level
 // hideout's episode choice: SetHideoutChoice sets the choice, MoveHideoutChoice moves it, ConfirmHideoutChoice
 // confirms it, HandleHideoutCaptionInput runs it from the pad.
 //

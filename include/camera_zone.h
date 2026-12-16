@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // CLASS_CAMERA_ZONE (descriptor g_cameraZoneClass, 0x470 bytes), a camera zone: a placed object
 // with a volume (the face tree its stream's mesh tables give) that is on while the active switched
-// collider stands inside it (UpdateCameraZoneState; a state at 0x394, set by SetCameraZoneState).
+// collider stands inside it (UpdateCameraZoneState; its state onOffState, set by SetCameraZoneState).
 // Switched on, it pushes the camera's follow controller (Camera::followController) at key
 // CAMERA_KEY_ZONE plus controllerKindBase, with itself as the argument, so the follow camera takes
 // its settings and rail; switched off, it removes it. SetPlayerState also forces zones on: while
@@ -9,8 +9,8 @@
 // names none, the player's own zone (Player::ownCameraZone, given the curve or circle); and on
 // collecting a key, the zone the player's link names (Player::keyCollectedCameraZone).
 //
-// Its methods also use PlacedObject's fields (include/placed_object.h): the flags word at 0x2C8,
-// and the placement matrix and position the loader reads at 0xD0 and 0x100.
+// Its methods also use PlacedObject's fields (include/placed_object.h): flags, and the placement
+// matrix and position the loader reads into rot and pos.
 #ifndef CAMERA_ZONE_H
 #define CAMERA_ZONE_H
 
@@ -38,7 +38,7 @@ enum FollowCameraMode {
     FOLLOW_CAMERA_MODE_FREE = 4
 };
 
-// The 0x90 bytes at 0x2F0, copied from g_cameraZoneSettingsDefaults at construction:
+// The 0x90 bytes of cameraSettings, copied from g_cameraZoneSettingsDefaults at construction:
 // the camera settings the follow camera controller (camera_zone.cpp) reads. With no zone (the
 // follow controller CAMERA_KEY_FOLLOW pushes) GetCameraZoneSettings gives those defaults: the
 // camera 450 back and 125 up from the look point.

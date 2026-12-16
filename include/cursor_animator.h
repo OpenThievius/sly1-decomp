@@ -2,7 +2,7 @@
 // Kind 0x21E3: cursor animators, objects that move a cursor (a frame index or a pair of coordinates)
 // over a record (src/game/anim_record.cpp and effect_spawner.cpp). Each is read from the level stream
 // by ReadAnimator: a type (1 to 8), an object of GetAnimatorSize(type) bytes on the heap whose table
-// GetAnimatorMethods(type) is stored at +0 and the type at +8, then its load method with the 0x1C-byte
+// GetAnimatorMethods(type) is stored in methods and the type in type, then its load method with the 0x1C-byte
 // block the stream holds. LoadScreenResources (anim_record.cpp) keeps the objects in g_cursorAnimators
 // and each owns a record (AnimRecord) it binds with its bind method; StepAnimators calls the step
 // method on them every frame.
@@ -104,7 +104,7 @@ enum AnimCursorFlag {
     ANIM_CURSOR_STREAM_FLAG = 0x4,  // set by the stream (AnimatorParams::flag)
 };
 
-// The animated position of an object (0x1C bytes at +0x10). SetCursorFrame (a frame index) and
+// The animated position of an object (0x1C bytes, CursorAnimator::cursor). SetCursorFrame (a frame index) and
 // SetCursorCoords (a pair of coordinates) change it and link it into the list g_pendingCursors of the
 // cursors to flush (g_lastPendingCursor is the list's first); FlushCursors flushes them at the end of
 // the frame.
@@ -161,9 +161,9 @@ struct AnimRecord {
     u32 maskC;              // a range record that links it is drawn when it has ANIM_RECORD_ALL_AREAS or every bit of the camera's mask (RangeRecordMatchesKinds)
     s16 linkKey;            // the key of the record an ANIM_RECORD_LAYERED record takes its third pass's textures from (BuildAnimRecordGifPackets)
     u8 reserved;
-    u8 nelem;               // the elements at 0x14
+    u8 nelem;               // the number of elements at elems
     TextureTable* elems;    // nelem texture tables of 0x14 bytes (ReadTextureTable reads them)
-    s32 sourceCount;        // the number of sources at 0x1C
+    s32 sourceCount;        // the number of sources at sources
     FrameSource* sources;   // sourceCount sources
     s32 count;              // frames (the first element's second word)
     CursorAnimator* owner;  // the animator whose cursor gives the frame (findCursor)

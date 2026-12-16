@@ -2,9 +2,9 @@
 // Path curves (PathCurve): key-frame curves (src/game/path_curve.cpp). A curve is a heap object
 // that CreatePathCurve(kind) makes (0x1C bytes for kind 0, 0x1D0 for kind 1) and stores the table
 // at +0 and the kind at +4; the load methods of EffectSpawner (LoadEffectSpawner,
-// EffectSpawnerRecord+0x20), 0x79 (LoadRecordMember, EffectSpawnerRecord+0x20), 0x6E
-// (LoadPathCurveObject, PathCurveObject+0x34) and 0x63 (LoadCameraZone, CameraZone+0x2E4) keep it
-// and read it from the level stream with its read method.
+// EffectSpawnerRecord::keyCurve), 0x79 (LoadRecordMember, EffectSpawnerRecord::keyCurve), 0x6E
+// (LoadPathCurveObject, PathCurveObject::curve) and 0x63 (LoadCameraZone, CameraZone::curve) keep
+// it and read it from the level stream with its read method.
 //
 // Kind 0 is the base (table g_polylinePathCurveMethods, a time-sorted list of 16-byte points); kind
 // 1 (SplinePathCurve, table g_splinePathCurveMethods) keeps in and out tangents as well (a Hermite

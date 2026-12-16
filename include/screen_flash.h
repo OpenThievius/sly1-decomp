@@ -14,8 +14,8 @@
 // - short pale-yellow flashes started by a state graph's animations in A Stealthy Approach,
 //   Prowling the Grounds, Into the Machine, Sinking Peril and A Strange Reunion [inference:
 //   lightning, four of them on the Isle of Wrath];
-// - a one-frame black in Last Call and a white flash under Mz. Ruby in A Deadly Dance. The views
-//   end at 0x60; no code shows the size.
+// - a one-frame black in Last Call and a white flash under Mz. Ruby in A Deadly Dance. The record
+//   is 0x60 bytes.
 #ifndef SCREEN_FLASH_H
 #define SCREEN_FLASH_H
 

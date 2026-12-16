@@ -29,7 +29,7 @@ struct GuardSquad : BaseObject {
     f32 stateSince;         // the game time it was set (SetGuardSquadState); never read
     GuardGroup members;     // its guards (their squad is set to it)
     GuardGroup searchSpots; // objects whose positions and headings are its search spots
-    s32 alarmCount;         // the alarms at 0x16C (AddGuardSquadAlarm adds one once)
+    s32 alarmCount;         // the alarms in alarms (AddGuardSquadAlarm adds one once)
     Alarm* alarms[4]; // the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
     s32 queued;             // an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
     s32 waitingStopGroupId; // the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON

@@ -315,7 +315,7 @@ s32 HandleExplosiveEvent(Explosive* self, ObjectEvent* ev)
     return handled;
 }
 
-// The product of the turn and the object's matrix, row by row, into the pose at +0x620.
+// The product of the turn and the object's matrix, row by row, into the pose hitRot.
 static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& matrix)
 {
     const u128* rows = (const u128*)&matrix;

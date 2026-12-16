@@ -17,7 +17,7 @@
 struct Crab;
 struct SpawnPoint;
 
-struct ChestHuntKeyHolder;  // the object at 0x358 (chest_hunt_key_holder.h; UpdateChestHuntManager reads its state at 0x550)
+struct ChestHuntKeyHolder;  // the object at target (chest_hunt_key_holder.h; UpdateChestHuntManager reads its state)
 struct StepSequence;   // CLASS_STEP_SEQUENCE (step_sequence.h)
 
 struct __attribute__((aligned(16))) AlignedQuad { f32 a, b, c, d; };
@@ -44,7 +44,8 @@ struct BlendedPair {
     f32 reserved;
 };
 
-// The six blends at 0x560, in the order the controller's tuning values come from them.
+// The six blends at ChestHuntManager::blend, in the order the controller's tuning values come from
+// them.
 struct TuningBlends {
     BlendedPair chestLimit; // the most treasure chests out at once
     BlendedPair crabLimit; // the most crabs out of their tubes at once
@@ -55,7 +56,7 @@ struct TuningBlends {
 };
 
 // 0x5F: InitChestHuntManager sets it up (the lists, the ids, the tuning values and two copies of the
-// pose table); BlendChestHuntManagerPose blends the pose at 0x3E0 with the one at 0x4A0 into 0x560.
+// pose table); BlendChestHuntManagerPose blends poseA with poseB into poseOut.
 struct ChestHuntManager : PlacedObject {
     s32 chestTemplateId;  // -1 for none
     s32 crabTemplateId;

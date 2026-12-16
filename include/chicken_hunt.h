@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // ChickenHuntManager (descriptor 0x6A0 bytes, parent PlacedObject), the chicken hunt's manager
 // (Down Home Cooking: whack 50 chickens in 1:30, with bomb roosters released in pairs): the count
-// and its goal, a table of spawns (+0x2E0), the pools of chickens and roosters, its stage walker
+// and its goal, a table of spawns (spawns), the pools of chickens and roosters, its stage walker
 // (ChickenHuntStage, minigame_stage.h), and two sets of parameters, blended by the level's assist
 // level into the set whose curves of the count set the hunt's rates.
 //
@@ -85,7 +85,7 @@ struct ChickenHuntAssistCurve {
     }
 };
 
-// The table at +0x2E0: an object, two things found from it, a key (HandleChickenHuntManagerNotification clears the
+// The table at spawns: an object, two things found from it, a key (HandleChickenHuntManagerNotification clears the
 // key of a slot whose object goes away; ReleaseChickenAtRandomSpawn starts an animation player into it).
 // ReleaseChickenAtRandomSpawn hands a free slot to the pool's chosen agent (Chicken::slot), which
 // clears `taken` when it is done with it (EnterChickenState, EnterBombRoosterState through BombRooster::slot).

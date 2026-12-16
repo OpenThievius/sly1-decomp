@@ -5,9 +5,8 @@
 // RefillBufferedStream, UnpackBufferedStream, ReadBufferedStreamBytes and the readers
 // ReadBufferedU8 .. ReadBufferedFloat (buffered_stream.cpp) work on it.
 //
-// No code shows its size: three of its callers (ApplyObjectClassDefaults, WriteMemoryCardKeyedFile, RunPendingWorldLoad)
-// give it 0x60 bytes of their frames, RunPendingWorldLoad with fields up to 0x60, so the record runs
-// to 0x60 without a size check.
+// 0x60 bytes, without a size check; ApplyObjectClassDefaults, WriteMemoryCardKeyedFile and
+// RunPendingWorldLoad keep one on the stack.
 //
 // Three sources (BufferedStream::mode): a block in memory, read in place; whole disc sectors,
 // read ahead into a ring of chunks of the buffer, one disc read in flight at a time (the world
