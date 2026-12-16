@@ -188,19 +188,18 @@ void SetupHideoutChoices(Hideout* self)
         if (episodeObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) episodeObject->desc->addToParent(episodeObject);
     }
     // The first step sequence still to play whose condition holds: sequence 0 always; 1, 2 and 3
-    // once the story is finished, every vault opened and every sprint beaten (the LEVEL_FLAG_KEY,
-    // LEVEL_FLAG_VAULT and LEVEL_FLAG_SPRINT bits of ComputeCompletedGoals). The first one played
+    // once the story is finished, every vault opened and every sprint beaten. The first one played
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = NULL;
     for (s32 i = 0; i < 4; i++) {
         StepSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
-            s32 holds = 0;
+            bool holds = false;
             switch (i) {
-            case 0: holds = 1; break;
-            case 1: holds = ComputeCompletedGoals() >> 1; holds &= 1; break;
-            case 2: holds = ComputeCompletedGoals() >> 2; holds &= 1; break;
-            case 3: holds = ComputeCompletedGoals() >> 3; holds &= 1; break;
+            case 0: holds = true; break;
+            case 1: holds = (ComputeCompletedGoals() & LEVEL_FLAG_KEY) != 0; break;
+            case 2: holds = (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0; break;
+            case 3: holds = (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0; break;
             }
             if (holds) {
                 self->pendingSequence = sequence;
@@ -261,19 +260,18 @@ void SetupHideoutChoices(Hideout* self)
         if (episodeObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) episodeObject->desc->addToParent(episodeObject);
     }
     // The first step sequence still to play whose condition holds: sequence 0 always; 1, 2 and 3
-    // once the story is finished, every vault opened and every sprint beaten (the LEVEL_FLAG_KEY,
-    // LEVEL_FLAG_VAULT and LEVEL_FLAG_SPRINT bits of ComputeCompletedGoals). The first one played
+    // once the story is finished, every vault opened and every sprint beaten. The first one played
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = NULL;
     for (s32 i = 0; i < 4; i++) {
         StepSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
-            s32 holds = 0;
+            bool holds = false;
             switch (i) {
-            case 0: holds = 1; break;
-            case 1: holds = ComputeCompletedGoals() >> 1; holds &= 1; break;
-            case 2: holds = ComputeCompletedGoals() >> 2; holds &= 1; break;
-            case 3: holds = ComputeCompletedGoals() >> 3; holds &= 1; break;
+            case 0: holds = true; break;
+            case 1: holds = (ComputeCompletedGoals() & LEVEL_FLAG_KEY) != 0; break;
+            case 2: holds = (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0; break;
+            case 3: holds = (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0; break;
             }
             if (holds) {
                 self->pendingSequence = sequence;
