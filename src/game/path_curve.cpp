@@ -149,7 +149,7 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
         }
         Vu0::Vec segmentVec = Vu0::Vec::Of(segment);
         Vu0::Vec lengthVec = Vu0::Length(segmentVec);
-        f32 length = Vu0::ToFloatMoved(lengthVec);
+        f32 length = Vu0::ToFloatFromGpr(lengthVec);
         Vu0::Vec unit;
         unit.q = Vu0::DivX(segmentVec.q, lengthVec.q);
         {
@@ -213,7 +213,7 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
         }
         Vu0::Vec edgeVec = Vu0::Vec::Of(edge);
         Vu0::Vec lengthVec = Vu0::Length(edgeVec);
-        f32 length = Vu0::ToFloatMoved(lengthVec);
+        f32 length = Vu0::ToFloatFromGpr(lengthVec);
         Vu0::Vec unit;
         unit.q = Vu0::DivX(edgeVec.q, lengthVec.q);
         // How far along the segment pos projects.
@@ -349,10 +349,10 @@ f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 time)
     if (self->second != NULL) {
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*self->first));
         ConstrainVectorByAnchor((VectorConstraint*)self->second, &diff, &diff, NULL);
-        return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
+        return Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
     }
     u128 diffQ = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*self->first));
-    return Vu0::ToFloatMoved(Vu0::Dot(diffQ, diffQ));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(diffQ, diffQ));
 }
 
 // The curve's last key time (its endTime method).
@@ -700,10 +700,10 @@ void FindSplinePathNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstrai
         if (anchor != NULL) {
             Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
             ConstrainVectorByAnchor(anchor, &diff, &diff, NULL);
-            dist = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
+            dist = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
         } else {
             u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
-            dist = Vu0::ToFloatMoved(Vu0::Dot(diffQ, diffQ));
+            dist = Vu0::ToFloatFromGpr(Vu0::Dot(diffQ, diffQ));
         }
         if (dist < bestDist) {
             bestDist = dist;

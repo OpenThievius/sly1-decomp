@@ -599,7 +599,7 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
                 bool near = true;
                 f32 range = feeder->fadeDistanceFar * cam->rangeScale;
                 u128 offset = Vu0::Sub(Vu0::Q(feeder->worldPos), Vu0::Q(cam->position));
-                if (!(range * range > Vu0::ToFloatMoved(Vu0::Dot(offset, offset)))) {
+                if (!(range * range > Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset)))) {
                     near = false;
                 }
                 if (near) {

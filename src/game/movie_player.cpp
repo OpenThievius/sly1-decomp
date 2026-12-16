@@ -183,7 +183,7 @@ static inline bool ReaderEmpty(StreamReader* reader) { return reader->readyLengt
 // Whether every component of a vector is within 0.0001 of zero (too short to face along).
 static inline s32 IsNearlyZeroVector(const Vec4& v)
 {
-    return __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(v))) < 0.0001f
+    return __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(v))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }

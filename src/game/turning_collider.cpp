@@ -151,7 +151,7 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
         } else {
             Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
         }
-        f32 dist = Vu0::ToFloatMoved(len) - FOOT_PROBE_HIP_GAP;
+        f32 dist = Vu0::ToFloatFromGpr(len) - FOOT_PROBE_HIP_GAP;
         out->distance = dist;
         if (dist < 0.0001f) {
             return;
@@ -583,8 +583,8 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     // -probeDepth and eased toward the rest ramp's speed toward 0
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(contact->end[side].point));
     Vu0::Q(closing) = Vu0::Sub(Vu0::Q(contact->end[0].velocity), Vu0::Q(contact->end[1].velocity));
-    cur = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2]))); // the probe's height above the end
-    push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
+    cur = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2]))); // the probe's height above the end
+    push = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
     restCopy = self->restRamp;
     sinkCopy = self->sinkRamp;
     restCopy.maxSpeed = restCopy.maxSpeed * self->gravityScale;
@@ -599,7 +599,7 @@ apply:
     // The end's velocity gains the push along the up axis and the heading's velocity across the
     // normal
     ContactEnd* end = &contact->end[side];
-    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
+    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateVecRows(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
 }
 
 // Looks through the collider's contacts for ground (the class's isGroundContact says which count)

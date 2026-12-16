@@ -670,7 +670,7 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
     }
     u128 cosine = Vu0::Dot(Vu0::Q(a), Vu0::Q(b));
     Vu0::Set(axis, Vu0::DivX(Vu0::Vec::Of(axis).q, Vu0::Scalar(len)));
-    f32 angle = Arccosine(Vu0::ToFloatMoved(cosine));
+    f32 angle = Arccosine(Vu0::ToFloatFromGpr(cosine));
     BuildAxisAngleMatrix(&axis, angle, out);
 }
 
@@ -735,7 +735,7 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, M
 void BuildRotationBetweenVectors(Vec4* a, Vec4* b, Mat3* m)
 {
     Vec4 axis;
-    f32 lengthA = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*a)));
+    f32 lengthA = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(*a)));
     f32 lengthB = Vu0::ToFloat(Vu0::Length(Vu0::Q(*b)));
     if (lengthA < 0.0001f || lengthB < 0.0001f) {
         *m = g_identityMatrix;
@@ -753,8 +753,8 @@ void BuildRotationBetweenVectors(Vec4* a, Vec4* b, Mat3* m)
     // Then Rodrigues' formula, as BuildAxisAngleMatrix builds it, with the sine and cosine of the
     // angle between the two
     f32 lengths = lengthA * lengthB;
-    f32 sine = Vu0::ToFloatMoved(crossLength) / lengths;
-    f32 cosine = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*a), Vu0::Q(*b))) / lengths;
+    f32 sine = Vu0::ToFloatFromGpr(crossLength) / lengths;
+    f32 cosine = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*a), Vu0::Q(*b))) / lengths;
     f32 (*rot)[4] = (f32 (*)[4])m;
     f32 t = 1.0f - cosine;
     s32 i;

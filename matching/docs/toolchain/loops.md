@@ -883,7 +883,7 @@ fourth candidate, B0's address (227, also 5 refs, born first), loses and is rema
   order (E0, D0, spin, then B0 left without a register) also follows if D0 and E0 each had one
   more use in the loop (7 refs, floor_log2 2: priority 14 per life against spin's 10). Retail's
   code rules it out: c[0] is read through the symbol's own %hi/%lo and only c[1] and c[2] through
-  the pointer, as in ours. The along and sum conversions as the "*r" ToFloatMoved change nothing.
+  the pointer, as in ours. The along and sum conversions as the "*r" ToFloatFromGpr change nothing.
 
 ### Solved: a curve indexed in place has a life of 3, and loop.c's second pass moves it (func_001D7778)
 

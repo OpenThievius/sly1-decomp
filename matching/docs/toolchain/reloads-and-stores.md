@@ -123,7 +123,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   the same bytes in both. A candidate is a reload whose value an insn already had, such as a
   pseudo with a REG_EQUIV memory left without a hard register, whose load reload then makes
   in its use's reload register (the same `lw v0`). Ruled out: the conversion helper of each
-  case (ToFloat, ToFloatMoved, ToFloatNow, ToFloatViaBits: one helper for all three changes
+  case (ToFloat, ToFloatFromGpr, ToFloatFused, ToFloatViaBits: one helper for all three changes
   nothing, mixing them is not plausible), the weight stored once after the switch, default
   apart from case -1, the matrix read as rows, `Vec::Of(p)`, `d` declared outside the loop, and
   the mode read into a local before the loop (it takes a1 and moves &obj->worldPos).
@@ -175,7 +175,7 @@ the reverse.
 Read from the `-dS -dl -dg -fsched-verbose-6` dumps (2026-11-10, w15):
 
 - **A TI_REGS pseudo takes a GPR unless it has a suggestion.** A Dot whose result only feeds
-  ToFloatMoved (asm "=j" out, "r" in) costs the same in GPRs and VU0 registers, so regclass
+  ToFloatFromGpr (asm "=j" out, "r" in) costs the same in GPRs and VU0 registers, so regclass
   gives it TI_REGS (`TI_REGS or none` in .lreg). local-alloc tries the suggested registers
   first: d's dot (r368), whose input rn dies in the asm, takes rn's vf1, and its qmfc2 is then
   the mtc1 asm's input reload (v0, reload's turn). offsetSq's dot (r393) has none (the offset
@@ -195,14 +195,14 @@ Read further with matching/tools/globalalloc.py, matching/tools/sched1.py, reloa
   GPR reload in the next reloading insn takes v1 (retail's offsetSq), and the one after wraps
   past a0 and vf3 to v0 (retail's roSq). So retail's offsetSq qmfc2 is a reload, its dot in a
   VU0 register at the conversion.
-- **Probe: the product made VU_REGS.** A test-only ToFloatMoved whose asm also takes the
+- **Probe: the product made VU_REGS.** A test-only ToFloatFromGpr whose asm also takes the
   product as a dummy `"j"` gives v1 at once (the rotation above), but the third reference ranks
   the dot first in local-alloc (vf1 for the product, vf3 for the 1.0: retail has them the
   other way round). Retail's product has two references and the VU0 class.
 - **The second difference is roSq's conversion.** sched2 issues the t store (`sqc2 vf7`) in the
   same cycle as roSq's qmfc2 when the qmfc2 is ToFloat's asm (no function unit); with the
   compiler's qmfc2 (a movti reload, unit vu0) the store waits a cycle and the mtc1 goes first,
-  retail's order. Every form with the compiler's qmfc2 for roSq (ToFloatMoved, the probe
+  retail's order. Every form with the compiler's qmfc2 for roSq (ToFloatFromGpr, the probe
   below) gives retail's order; with ToFloat it never changes, whatever offsetSq does. But then
   roSq's dot is TI_REGS in v0 and reload takes vf1 for the asm's output, where retail has vf5,
   the register local-alloc gives the dot as a VU0 pseudo (ToFloat's): vel and the cross then
@@ -217,9 +217,9 @@ Read further with matching/tools/globalalloc.py, matching/tools/sched1.py, reloa
   Not landed: no evidence the original wrote such a helper, and on func_00186230 the same probe
   adds a `por` (the reload copies the GPR instead of inheriting).
 - **Resolved (2026-11-10, w20).** Both products are VU_REGS when the conversion's operand adds
-  no class preference: ToFloatMoved's `"*r"` (matching/docs/toolchain/vu0-helpers.md, "A GPR operand
-  that leaves the class to the producer"). func_001BC978 is EXACT with ToFloatMoved for roSq
-  (and with every conversion as ToFloatMoved).
+  no class preference: ToFloatFromGpr's `"*r"` (matching/docs/toolchain/vu0-helpers.md, "A GPR operand
+  that leaves the class to the producer"). func_001BC978 is EXACT with ToFloatFromGpr for roSq
+  (and with every conversion as ToFloatFromGpr).
 
 
 ### A second spill register from a rematerialized constant (func_0014C858)
@@ -307,7 +307,7 @@ GPR, issued last in the first block; and it has 3 references (the copy and the a
 the lowest priority of the function's saved registers. An asm with two outputs holds its inputs
 once per SET and counts them twice (5 references).
 
-The matched form is that asm with its instruction written (`Vu0::ScalarMovedReg`,
+The matched form is that asm with its instruction written (`Vu0::ScalarGprMove`,
 `"move %0, %1"` with `"r"`, as Splat takes its float), at each of the function's two uses of the
 scale: loops.md, "An asm kept in its loop", says why the first stays in the loop and where the
 second goes.

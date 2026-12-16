@@ -67,7 +67,7 @@ void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, ScaledT
 static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
 {
     u128 len = Vu0::Length(Vu0::Q(vec));
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
         vec = fallback;
     } else {
         Vu0::Q(vec) = Vu0::DivX(Vu0::Vec::Of(vec), Vu0::Vec::Of(len)).q;
@@ -107,11 +107,11 @@ void SolveTwoBoneChain(PlacedObject* self)
     PlacedObject* top = (PlacedObject*)record->chainTop;
     // Out of reach: pull the end back to the chain's full length from the upper bone.
     if (flags & LINK_CHAIN_LIMIT_REACH) {
-        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(record->chainEndOffset)));
+        f32 reach = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(record->chainEndOffset)));
         Vec4 to;
         Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos)).q;
-        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
+        f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(diff)));
         if (reach < distance) {
             Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
             Vu0::Q(to) = Vu0::Add(Vec::Of(record->linkParent->worldPos), Vec::Of(diff)).q;
@@ -151,8 +151,8 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vu0::Q(lowerSeg) = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
     Vu0::Q(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2])).q;
     f32 upperLen = Vu0::ToFloat(Vu0::Length(Vec::Of(upperSeg)));
-    f32 lowerLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerSeg)));
-    f32 targetLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(toTarget)));
+    f32 lowerLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerSeg)));
+    f32 targetLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(toTarget)));
     Vec4 axis;
     f32 angle = ComputeAngleBetweenVectors(&upperSeg, &lowerSeg, &axis);
     f32 cosine = (targetLen * targetLen - upperLen * upperLen - lowerLen * lowerLen) / (2.0f * upperLen * lowerLen);
@@ -219,7 +219,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vu0::Q(bendSpin) = Vu0::RotateUntied(swing, Vec::Of(spin)).q;
         Vu0::Q(sweep) = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(work)).q;
         Vu0::Q(rest) = Vu0::Sub(Vec::Of(relVel), Vec::Of(sweep)).q;
-        f32 restLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rest)));
+        f32 restLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(rest)));
         Vu0::Q(swingAxis) = Vu0::Cross(Vec::Of(toTarget), Vec::Of(rest)).q;
         NormalizeVector(swingAxis, g_unitXVector);
         Vu0::Q(swingSpin) = Vu0::MulX(Vec::Of(swingAxis), Vec::Scalar(restLen / targetLen)).q;

@@ -481,8 +481,8 @@ void DetonateExplosive(Explosive* self)
             dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
-            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.poly.Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
-            f32 gap = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
+            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.poly.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 gap = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
             f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.poly.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));

@@ -776,7 +776,7 @@ void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 
     Vec4 v;
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
     BuildBasisFromX(&d, &m);
-    f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(d)));
+    f32 len = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(d)));
     Vu0::Q(v) = Vu0::FromFloats(z, len * x, len * y);
     Vu0::Q(*out) = Vu0::RotateUntied(m, Vu0::Q(v));
 }
@@ -1312,7 +1312,7 @@ void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* o
     Vu0::Set(boxMax, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMax)));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, HasColliderSecondTree, NULL, &colliderCount, &colliders);
-    ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitWeigh)ComputeCameraHitClearance, g_cameraProbeRadius, Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin[0], origin, &velocity, &push);
+    ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitWeigh)ComputeCameraHitClearance, g_cameraProbeRadius, Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin[0], origin, &velocity, &push);
     Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::ScalarAt(clock->step));
     PopBackMemoryMark();
 }

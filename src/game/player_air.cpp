@@ -701,7 +701,7 @@ static inline void BeginListWalkFromFrame(ListFrame* it, ObjectList* list)
 static inline Vu0::Vec NormalizedOr(Vu0::Vec vec, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(vec.q);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
         return fallback;
     }
     Vu0::Vec result;
@@ -1178,7 +1178,7 @@ void UpdatePlayerInAir(Player* self)
             f32 remaining = self->selfPoseSource->time - g_gameClock.time + g_gameClock.dt;
             EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity, &self->selfPoseSource->pos, &self->selfPoseSource->vec, NULL, NULL, &targetPos);
             EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity, &self->selfPoseSource->pos, &self->selfPoseSource->vec, NULL, NULL, &targetVel);
-            if (g_leapMaxVelocityChange[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
+            if (g_leapMaxVelocityChange[0] < (Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(targetPos))) + Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)))) * (remaining * 0.5f)) {
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }
         }

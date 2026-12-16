@@ -175,7 +175,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
     if (touched == 0) {
         f32 reach = data->pickupReachRadius + self->reachBonus;
         u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-        s32 outOfReach = reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(gap, gap));
+        s32 outOfReach = reach * reach <= Vu0::ToFloatFromGpr(Vu0::Dot(gap, gap));
         if (outOfReach) {
             return;
         }
@@ -484,7 +484,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
         return;
     }
     u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
-    if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFloatMoved(Vu0::Dot(gap, gap))) {
+    if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFloatFromGpr(Vu0::Dot(gap, gap))) {
         return;
     }
     // The bottle's motion relative to the reacher, along the direction away from it.

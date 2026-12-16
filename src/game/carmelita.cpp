@@ -385,8 +385,8 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         }
         // Gravity and velocity scaled so that the horizontal distance takes the flight time
         u128 targetToLaunch = Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(targetPos));
-        f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(targetToLaunch, targetToLaunch)));
-        f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))));
+        f32 groundDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(targetToLaunch, targetToLaunch)));
+        f32 groundSpeed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))));
         f32 timeScale = groundDistance / groundSpeed / tune->flightTime;
         Vu0::Q(item->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(timeScale * timeScale));
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(timeScale));
@@ -426,7 +426,7 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
     SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
-    f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 groundDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
     f32 groundSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
     f32 arrival = g_gameTime + groundDistance / groundSpeed;
     self->arrivalTime = arrival;

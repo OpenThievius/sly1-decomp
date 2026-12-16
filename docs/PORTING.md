@@ -29,8 +29,8 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   test microprograms at 0x60 and 0x168). Each is used by one function
   (`FilterParticleVerticesVu0`, `CollectLightsForSphere`); a port reimplements the
   microprograms' work in those two functions.
-- A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarMovedReg` and
-  `ScalarMoved` (conversions of a float to a vector), `SetTlbWired` and
+- A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarGprMove` and
+  `ScalarGprMoveSlot` (conversions of a float to a vector), `SetTlbWired` and
   `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library). None
   changes what its function computes. The one register variable of the source (`index` in
   SetUpTlbEntries, src/sdk/tlb.cpp) is the same kind of exception.

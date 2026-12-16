@@ -566,7 +566,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     Vu0::Vec turn = Vu0::Cross(Vu0::Vec::Of(self->spin), arm);
     Vu0::Vec rel = Vu0::Sub(Vu0::Add(Vu0::Vec::Of(self->velocity), turn), Vu0::Vec::Of(surfaceVel));
     Vu0::Vec w1 = Vu0::MulAddX(dir1, Vu0::Cross(torque1, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j1 = Vu0::ToFloatMoved(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatMoved(Vu0::Dot(w1, n));
+    f32 j1 = Vu0::ToFloatFromGpr(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatFromGpr(Vu0::Dot(w1, n));
     Vu0::Vec after1 = Vu0::MulAddX(rel, w1, Vu0::Vec::Scalar(j1));
     Vu0::Vec slide1 = Vu0::Sub(after1, Vu0::MulX(n, Vu0::Dot(after1, n)));
     // Second impulse: the normal tilted by -friction along the slide that would be left.
@@ -576,7 +576,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     dir2 = Vu0::MulAddX(dir2, Vu0::NormalizeOr(slide1, Vu0::Vec::Of(g_unitXVector)), minusFriction);
     Vu0::Vec torque2 = Vu0::Cross(arm, dir2);
     Vu0::Vec w2 = Vu0::MulAddX(dir2, Vu0::Cross(torque2, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j2 = Vu0::ToFloatMoved(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
+    f32 j2 = Vu0::ToFloatFromGpr(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
     Vu0::Vec after2 = Vu0::MulAddX(rel, w2, Vu0::Vec::Scalar(j2));
     Vu0::Vec slide2 = Vu0::Sub(after2, Vu0::MulX(n, Vu0::Dot(after2, n)));
     // Blend the two at the point of the segment slide1-slide2 nearest no slide at all.
@@ -822,7 +822,7 @@ void MoveDriftingEffect(Effect* self, f32 dt)
     // Only a moving effect drifts, in three frames of ten.
     s32 drift = 0;
     s32 still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
+    if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->velocity))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
         still = 1;
@@ -1956,7 +1956,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
     } else {
         Vu0::Q(*v) = Vu0::DivX(t, l).q;
     }
-    return Vu0::ToFloatMoved(l);
+    return Vu0::ToFloatFromGpr(l);
 }
 
 // Move method of the tumbling effect (kind 21), a piece that flips end over end as it flies:
@@ -2130,7 +2130,7 @@ remove:
 void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 {
     self->life *= RandomFloatInRange(g_spinLifeScaleRange[0], g_spinLifeScaleRange[1]);
-    f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
+    f32 speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity)));
     f32 spinSpeed;
     self->radius = src->radius;
     self->bounce = src->bounce;
@@ -2204,7 +2204,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(pos));
         BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
         f32 age = (g_gameTime - self->start) / self->life;
-        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
+        f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
         f32 size = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, age);
         f32 near;
         ClampedQuadratic::Clamp(near, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectNearCurve, distance), (const ValueRange*)g_facingEffectNearRange);

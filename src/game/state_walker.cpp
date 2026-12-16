@@ -157,9 +157,9 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
             c = Vu0::Cross(e0, Vu0::MulX(e2, Vu0::Vec::Of(neg)));
         }
         Vu0::Q(normal) = Vu0::DivX(c, Vu0::Length(c)).q;
-        f32 d0 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(tri[0])));
-        f32 dEnd = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentEnd))) - d0;
-        f32 dStart = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentStart))) - d0;
+        f32 d0 = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(tri[0])));
+        f32 dEnd = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentEnd))) - d0;
+        f32 dStart = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentStart))) - d0;
         if (dEnd >= 0.0f && dStart >= 0.0f) {
             continue;
         }

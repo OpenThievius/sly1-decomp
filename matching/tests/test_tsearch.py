@@ -376,7 +376,7 @@ class Rewrites(unittest.TestCase):
     def test_vu0_alternatives(self):
         src = "#include \"vu0.h\"\nf32 func_00100000(u128 v, f32 s) { return Vu0::ToFloat(Vu0::MulX(v, Vu0::Scalar(s))); }\n"
         rs = results(src, only={"vu0"})
-        self.assertTrue(any("Vu0::ToFloatMoved(" in t for t in rs.values()))
+        self.assertTrue(any("Vu0::ToFloatFromGpr(" in t for t in rs.values()))
         self.assertTrue(any("Vu0::ScalarAt(s)" in t for t in rs.values()))
 
 

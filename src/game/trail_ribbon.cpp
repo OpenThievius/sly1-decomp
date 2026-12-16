@@ -91,13 +91,13 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
     // The speed: the faster edge's, or the one edge's (none when it has no spread), plus scale
     // times the reach of the edges.
     if (self->edgeCount == 1) {
-        f32 edgeSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[0])));
+        f32 edgeSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(edgeMotion[0])));
         edgePoints[1] = edgePoints[0];
         speed = edgeSpeed;
         if (self->edgeSpread == 0.0f)
             speed = 0.0f;
     } else {
-        speed = Greater(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[1]))));
+        speed = Greater(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(edgeMotion[1]))));
     }
     if (scale != 0.0f) {
         f32 reach = 0.0f;

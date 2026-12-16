@@ -1984,7 +1984,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         if (left <= dt) {
             // Is the source still?
             s32 still = 0;
-            if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(sourceSpin))) < POSE_EPSILON
+            if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(sourceSpin))) < POSE_EPSILON
                 && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(sourceSpin))) < POSE_EPSILON
                 && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(sourceSpin))) < POSE_EPSILON) {
                 still = 1;
@@ -2274,7 +2274,7 @@ void GetIdentityPoseRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* rot, Ve
         GetOwnerRotation(self, t, rot, spin);
     }
     MulRotationSetRows(rot, self->rot, *rot);
-    Vu0::Q(*spin) = Vu0::Add(Vu0::RotateMembers(self->rot, Vu0::Q(*spin)), Vu0::Q(self->rotVec));
+    Vu0::Q(*spin) = Vu0::Add(Vu0::RotateVecRows(self->rot, Vu0::Q(*spin)), Vu0::Q(self->rotVec));
 }
 
 // Gives the value of the next pose source down the chain that gives a rotation (the owner's own

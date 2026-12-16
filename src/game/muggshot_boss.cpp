@@ -166,7 +166,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* trans
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.group = MUGGSHOT_RING_REQUEST_GROUP;
-        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
+        request.depth = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
         request.muggshot = self;
         request.callback = DrawMuggshotBossBurnRing;
         QueueDeferredRequest(&request);
@@ -450,7 +450,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         Agent* target = (Agent*)self->descriptor()->selectTarget(self);
         f32 weight;
         if (target != NULL) {
-            f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
+            f32 dist = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q)));
             f32 pace = g_unitRange.Limit(((QuadraticCurve*)g_muggshotBossPaceCurve)->Eval(dist));
             f32 assistedPace = g_unitRange.Limit(((QuadraticCurve*)g_muggshotBossAssistedPaceCurve)->Eval(dist));

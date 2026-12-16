@@ -899,7 +899,7 @@ void StepPiranha(Piranha* self, f32 dt)
         Vec4 targetVel;
         ApplyTurningColliderDrive(self);
         // Swim: accelerate toward the heading velocity, harder the less it has to turn
-        Vu0::Q(targetVel) = Vu0::RotateMembers(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
+        Vu0::Q(targetVel) = Vu0::RotateVecRows(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
         Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(targetVel), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         f32 turn = WrapAngle(self->heading - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x));
         f32 turnSize = __builtin_fabsf(turn);

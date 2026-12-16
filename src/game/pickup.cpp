@@ -324,7 +324,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         }
         u128 target = Vu0::Q(orbitTarget);
         u128 current = Vu0::Q(self->motionPos);
-        s32 same = IsNearlyEqual(Vu0::ToFloatMoved(target), Vu0::ToFloatMoved(current))
+        s32 same = IsNearlyEqual(Vu0::ToFloatFromGpr(target), Vu0::ToFloatFromGpr(current))
             && IsNearlyEqual(Vu0::ToFloatY(target), Vu0::ToFloatY(current))
             && IsNearlyEqual(Vu0::ToFloatZ(target), Vu0::ToFloatZ(current));
         if (same) {
@@ -543,7 +543,7 @@ void CollectPickupNearPlayer(Pickup* self)
             Vec4* pos = &self->worldPos;
             f32 radius = g_pickupTouchRadius;
             u128 diff = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
-            f32 distSq = Vu0::ToFloatMoved(Vu0::Dot(diff, diff));
+            f32 distSq = Vu0::ToFloatFromGpr(Vu0::Dot(diff, diff));
             // Within the touch radius of the object that collects
             if (!(radius * radius < distSq)) {
                 f32 reach = data->pickupReachRadius;

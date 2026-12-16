@@ -594,12 +594,12 @@ void ThrowHeldDart(DartShooter* self)
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(thrown->worldPos));
     BuildBasisFromX(&toAim, &facing);
     thrown->descriptor()->setRotation(thrown, &facing);
-    thrown->flightTime = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
+    thrown->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
     TransformDirectionBetweenFrames(target->root, NULL, &target->root->velocity, &targetVelocity);
     Vu0::Q(lead) = Vu0::MulX(Vu0::Q(targetVelocity), Vu0::ScalarAt(thrown->flightTime));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(aimPoint), Vu0::Q(lead));
     Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(thrown->worldPos));
-    thrown->flightTime = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
+    thrown->flightTime = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toAim))) / thrown->flightSpeed;
     Vu0::Q(toAim) = Vu0::DivX(Vu0::Q(toAim), Vu0::Length(Vu0::Q(toAim)));
     Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::ScalarAt(thrown->flightSpeed));
     thrown->descriptor()->setVelocity(thrown, &velocity);

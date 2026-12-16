@@ -776,7 +776,7 @@ void RefreshLightShape(Light* self)
             self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
         }
         Vu0::Q(self->planes[4]) = Vu0::Q(self->basis.r[0]);
-        far.w = -self->range.zeroAt - Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
+        far.w = -self->range.zeroAt - Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
         Mat4A proj;
         Mat4A view;
         f32 ramp[2][4];
@@ -968,7 +968,7 @@ void UpdateLightBounds(Light* self)
         f32 tangent = Tangent(self->outerAngle * HALF_RADIANS_PER_DEGREE);
         Vu0::Q(rim) = Vu0::FromFloats(tangent * self->range.zeroAt, 0.0f, self->range.zeroAt);
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
-        f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
+        f32 radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
         Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->range.zeroAt * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
         QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, (u128*)&center, &self->mask);
