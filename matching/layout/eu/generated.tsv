@@ -1,4 +1,4 @@
-# Written by matching/tools/layout.py: layout/us/generated.tsv at eu's addresses.
+# Written by matching/tools/layout.py: matching/layout/us/generated.tsv at eu's addresses.
 file	symbol	function
 src/game/value.cpp	__static_initialization_and_destruction_0	func_0011C0A8
 src/game/value.cpp	_GLOBAL_$I$*	func_0011C0E8
