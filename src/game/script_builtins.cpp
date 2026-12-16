@@ -826,7 +826,7 @@ ScriptValue TestScriptValuesIdentical(s32 count, ScriptValue* args, ScriptScope*
         case SCRIPT_TAG_BOOL ... SCRIPT_TAG_HOST_FUNCTION:
             identical = (first->i == second->i);
             break;
-        case 0 ... SCRIPT_TAG_INT - 1: // operator nodes and the empty list
+        case SCRIPT_TAG_EMPTY_LIST ... SCRIPT_TAG_INT - 1: // operator nodes and the empty list
         case SCRIPT_TAG_NOTHING:
             identical = 1;
             break;
@@ -913,7 +913,7 @@ ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
         // Floats and the vector kinds are left undecided
         case SCRIPT_TAG_FLOAT ... SCRIPT_TAG_FLOAT_TRIPLE:
             break;
-        case 0 ... SCRIPT_TAG_INT - 1: // operator nodes and the empty list
+        case SCRIPT_TAG_EMPTY_LIST ... SCRIPT_TAG_INT - 1: // operator nodes and the empty list
         case SCRIPT_TAG_NOTHING:
             equal = 1;
             break;
