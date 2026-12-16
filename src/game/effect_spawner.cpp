@@ -2186,20 +2186,10 @@ void BindCrossfadeAnimator(CrossfadeAnimator* self)
 void SetCrossfadeMode(CrossfadeAnimator* animator, s32 mode)
 {
     if (animator->mode == mode) return;
-    if (mode == CROSSFADE_FORWARD) goto store;
-    if (mode < CROSSFADE_HELD) {
-        if (mode == CROSSFADE_WAITING) goto waiting;
-        animator->mode = mode;
-        goto stamp;
-    }
-    if (mode == CROSSFADE_HELD) goto held;
-    animator->mode = mode;
-    goto stamp;
-
-// Waiting: start at the ratio's share of the frames with a step that covers the rest, and wait a
-// random time (none by the limit's chance).
-waiting:
-    {
+    switch (mode) {
+    // Waiting: start at the ratio's share of the frames with a step that covers the rest, and wait
+    // a random time (none by the limit's chance).
+    case CROSSFADE_WAITING: {
         s32 frames = animator->count;
         f32 step = (f32)(frames << 1) * (1.0f - animator->ratio) / animator->scale;
         animator->pos = (f32)(frames - 1) * animator->ratio;
@@ -2210,24 +2200,20 @@ waiting:
         } else {
             animator->level = RandomFloatInRange(animator->lo, animator->hi);
         }
+        animator->mode = mode;
+        break;
     }
-    goto store;
-
-// Held at the end: jump to the last frame.
-held:
-    {
+    // Held at the end: jump to the last frame.
+    case CROSSFADE_HELD: {
         s32 last = animator->count - 1;
-        if ((s32)animator->pos == last) {
-            animator->mode = mode;
-            goto stamp;
-        }
-        animator->pos = (f32)last;
+        if ((s32)animator->pos != last) animator->pos = (f32)last;
     }
-
-store:
-    animator->mode = mode;
-
-stamp:
+    // fall through: forward starts from the current position.
+    case CROSSFADE_FORWARD:
+    default:
+        animator->mode = mode;
+        break;
+    }
     animator->modeChangeTime = g_gameTime;
 }
 
@@ -2454,7 +2440,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     // A direct child of root.
     case OBJECT_SEARCH_CHILDREN:
         if (self->alias != NULL && fromGroup == 0) return;
-        if (self->parent == root) goto add;
+        if (self->parent == root) break;
         return;
     // The nearest marked ancestor must be root's own level (mark 1), with no alias on the way.
     case OBJECT_SEARCH_DESCENDANTS:
@@ -2474,7 +2460,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     // root or one of its ancestors: the candidate carries a mark itself.
     case OBJECT_SEARCH_ANCESTORS:
         if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            if (self->flags & SEARCH_MARK_BITS) goto add;
+            if (self->flags & SEARCH_MARK_BITS) break;
         }
         return;
     // The candidates whose nearest common ancestor with root is lowest (the lowest mark met going
@@ -2490,10 +2476,12 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
                 s32 level = (s32)(up->flags >> SEARCH_MARK_SHIFT) & 0xF;
                 u32 best = *nearestLevel;
                 if (best >= level) {
-                    if (level >= best) goto add;  // best == level: one more at the same level
-                    *nearestLevel = level;
-                    *count = 0;
-                    *found = NULL;
+                    // A lower level restarts the list; the same level adds one more to it.
+                    if (level < best) {
+                        *nearestLevel = level;
+                        *count = 0;
+                        *found = NULL;
+                    }
                     goto add;
                 }
             }
@@ -2512,17 +2500,18 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
             up = up->parent;
         }
         if (*nearestLevel != SEARCH_NO_LEVEL) return;
-        goto add;
-    // Any object (and where the tests above pass): attached unless unattached ones are wanted.
+        break;
+    // Any object: the tests below apply to it as to every candidate that passes its scope.
     case OBJECT_SEARCH_WORLD:
-    add:
-        if (takeUnattached == 0 && !IsObjectAttached(self)) return;
-        if (*count < cap) found[*count] = self;
-        (*count)++;
-        return;
+        break;
     default:
         return;
     }
+add:
+    // Attached unless unattached ones are wanted.
+    if (takeUnattached == 0 && !IsObjectAttached(self)) return;
+    if (*count < cap) found[*count] = self;
+    (*count)++;
 }
 
 // Collects the objects that have the given object id (from the world's hash table, a group counting
