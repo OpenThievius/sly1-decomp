@@ -82,7 +82,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     }
     // Build the blend: the sources keyed 0x37 to 0x39 keep their curves, 0x3A to 0x3C take the
     // blend's second sequence, all others none
-    BuildCombinedBlendAnimation((TurningCollider*)self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, 2, g_sixBlendKeyOffsets, g_sixBlendKeyCounts, &blend);
+    BuildCombinedBlendAnimation(self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, 2, g_sixBlendKeyOffsets, g_sixBlendKeyCounts, &blend);
     for (s32 j = 0; j < blend->trackCount; j++) {
         AnimationTrack* entry = &blend->tracks[j];
         s32 key = entry->target;
@@ -320,7 +320,7 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
     items[3].weight = 0.0f;
     items[5].weight = 0.0f;
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-    SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->ranges, (Vec4*)&self->headingVelocity);
+    SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->ranges, &self->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's

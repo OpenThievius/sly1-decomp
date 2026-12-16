@@ -2477,7 +2477,7 @@ void InitPromptElement(PromptElement* self)
     }
     s32 offersResume = 0;
     self->offersResume = 0;
-    *(s32*)&self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
+    *&self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
     if (g_memoryCardNewestSlot != NULL && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
         offersResume = 1;
     }

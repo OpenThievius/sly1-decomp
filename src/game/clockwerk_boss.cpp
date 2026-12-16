@@ -184,7 +184,7 @@ void StartJetpack(Jetpack* self)
     SetFollowObjects(self->follower, self->followTarget, self->followTarget);
     self->shotPool->target.frameObject = self->aimFrame;
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, (u8*)&self->restWeight, 0, NULL, NULL, (BlendAnimation**)&self->leanBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, (u8*)&self->restWeight, 0, NULL, NULL, &self->leanBlend);
     self->restWeight = 1.0f;
     SetBlendItemWeights(self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
@@ -745,15 +745,15 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, sizeof(g_clockwerkBossLinks) / sizeof(g_clockwerkBossLinks[0]), g_clockwerkBossLinks);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightItems, 0, NULL, NULL, (BlendAnimation**)&self->flightBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightItems, 0, NULL, NULL, &self->flightBlend);
     self->flightItems[3].weight = 1.0f;
     SetBlendItemWeights(self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightItems);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, (u8*)self->hoverItems, 0, NULL, NULL, (BlendAnimation**)&self->hoverBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, (u8*)self->hoverItems, 0, NULL, NULL, &self->hoverBlend);
     self->hoverItems[0].weight = 1.0f;
     SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
 
-    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, (u8*)self->lookItems, 0, NULL, NULL, (BlendAnimation**)&self->lookBlend);
+    BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, (u8*)self->lookItems, 0, NULL, NULL, &self->lookBlend);
     self->lookItems[0].weight = 1.0f;
     SetBlendItemWeights(self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
 

@@ -123,7 +123,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         if (slotObject != NULL) slotObject->vtbl[7](slotObject);
     }
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
-    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, (BlendAnimation**)&self->blendAnimation);
+    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* flaggedObject = FindDescendantById(self->world, 0x36, self->rootObject);
     if (flaggedObject != NULL) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);

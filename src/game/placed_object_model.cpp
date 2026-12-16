@@ -260,7 +260,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObjec
         part->flags = ReadBufferedU8(stream);
         ComputeCameraFogTerms(g_camera, part->fogTerms, part->fogStrength);
         if (flags & MODEL_PART_COPIES_PART) {
-            CopyAttachmentPart((PlacedObjectModel*)self, part, pose);
+            CopyAttachmentPart(self, part, pose);
         } else {
             packetIndex = 0;
             part->nstrips = ReadBufferedU16(stream);
@@ -377,7 +377,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObjec
                     }
                 }
                 // The strip's unpack pointer moves with its first packet.
-                strip->unpack = (StripUnpack*)((u8*)strip->unpack + (s32)(strip->addr[0] - starts[0]));
+                strip->unpack = (StripUnpack*)((u8*)strip->unpack + (strip->addr[0] - starts[0]));
                 BuildPartVifPackets(part, strip, stripPackets);
                 PopBackMemoryMark();
             }
@@ -427,7 +427,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObjec
                 DetachPacketBufferCopy(&packet, &outline->qwc, &start, &outline->addr, 0x13);
                 RemapMeshQueueValues(queued, outline->qwc * 16, start, outline->addr);
                 // The unpack pointer moves with the packet.
-                outline->unpack = (u16*)((u8*)outline->unpack + (s32)(outline->addr - start));
+                outline->unpack = (u16*)((u8*)outline->unpack + (outline->addr - start));
                 PopBackMemoryMark();
             }
         }
@@ -1214,7 +1214,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                     strip->addr[j] = (u8*)CopyToFrontMemory(size, old);
                     for (s32 k = 0; k < queuedBefore; k++) {
                         FrameTarget* queuedOld = &g_meshQueueEntries[k];
-                        if (!((u8*)queuedOld->dstAddr < old) && (u8*)queuedOld->dstAddr < end) {
+                        if (!(queuedOld->dstAddr < old) && queuedOld->dstAddr < end) {
                             s32 alreadyRequeued = 0;
                             for (s32 m = queuedBefore; m < g_meshQueueCount; m++) {
                                 FrameTarget* queued = &g_meshQueueEntries[m];

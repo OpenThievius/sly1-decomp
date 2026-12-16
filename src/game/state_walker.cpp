@@ -115,9 +115,9 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     f32 hitV;
     // The segment's ends, in the object's frame.
     BaseObject* end = obj->linkRecord->second;
-    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &segmentStart);
+    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, &((TransformObject*)end)->pos, &segmentStart);
     end = obj->linkRecord->followed;
-    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &segmentEnd);
+    TransformPointBetweenFrames((PlacedObject*)end->parent, obj, &((TransformObject*)end)->pos, &segmentEnd);
     // Walk the strip's triangles, each made of the last three points, until one is crossed.
     CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
     CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[1]);
@@ -851,7 +851,7 @@ void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 // Adds a listener for the walker's messages to its call list (AddCallbackNode on the world).
 void AddStateWalkerListener(StateWalker* self, PlacedObject** listener)
 {
-    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*listener)->activeRootLink.prev, listener);
+    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (*listener)->activeRootLink.prev, listener);
 }
 
 // Triggers SCRIPT_EVENT_STATE_CHANGED on the graph with the walker and the keys of the two states (-1 for

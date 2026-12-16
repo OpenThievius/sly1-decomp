@@ -104,7 +104,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     s32 flags = record->linkFlags;
     PlacedObject* upperBone = record->linkParent;
     PlacedObject* lowerBone = record->chainEnd;
-    PlacedObject* top = (PlacedObject*)record->chainTop;
+    PlacedObject* top = record->chainTop;
     // Out of reach: pull the end back to the chain's full length from the upper bone.
     if (flags & LINK_CHAIN_LIMIT_REACH) {
         f32 reach = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(record->chainEndOffset)));

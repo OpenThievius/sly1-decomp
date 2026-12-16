@@ -535,7 +535,7 @@ u64 ConvertS32ToDouble(s32 value)
             if (value == (s32)0x80000000) {
                 return DOUBLE_BITS_INT_MIN;
             }
-            parts.fraction.ll = (s32)-value;
+            parts.fraction.ll = -value;
         } else {
             parts.fraction.ll = value;
         }

@@ -834,7 +834,7 @@ void ReadExtensionsAndUserData(MpegDecoder* self)
     while ((startCode = PeekIpuBits(self, 32)) == extensionCode || startCode == userDataCode) {
         if (startCode == extensionCode) {
             SkipIpuBits(self, 32);
-            u32 id = (u32)ReadIpuBits(self, 4);
+            u32 id = ReadIpuBits(self, 4);
             if (lastId < id) {
                 id = 0;
             }

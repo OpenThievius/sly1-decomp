@@ -257,9 +257,9 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         Vec4 tip;
         self->foundNodeCount = 0;
         self->squarePressTime = -1.0f;
-        TransformPointBetweenFrames(NULL, self, &((PlacedObject*)self->caneTip)->worldPos, &tip);
+        TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &tip);
         Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
-        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(((PlacedObject*)self->armPartB)->pos), half).q;
+        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(self->armPartB->pos), half).q;
         if (self->state == PLAYER_STATE_STAND) {
             if (g_forceAttackA != 0) {
                 mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;

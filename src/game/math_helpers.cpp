@@ -216,7 +216,7 @@ s32 RandomIntInRange(s32 lo, s32 hi)
     if (lo == hi) {
         return lo;
     }
-    s32 value = (s32)(u32)NextRandom();
+    s32 value = (s32)NextRandom();
     s32 span = hi - lo + 1;
     value = value % 0x95675; // first reduced modulo 611957
     value = value % span;

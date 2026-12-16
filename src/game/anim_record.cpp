@@ -284,15 +284,15 @@ void LoadScreenResources(BufferedStream* stream)
 
     LoadImageRecordsB(stream);
     LoadImageRecordsA(stream);
-    g_animRecordCount = ReadBufferedU16((BufferedStream*)stream);
+    g_animRecordCount = ReadBufferedU16(stream);
     g_animRecords = (AnimRecord*)AllocateZeroedFrontMemory(g_animRecordCount * sizeof(AnimRecord));
-    g_cursorAnimatorCount = ReadBufferedU16((BufferedStream*)stream);
+    g_cursorAnimatorCount = ReadBufferedU16(stream);
     g_cursorAnimators = (CursorAnimator**)AllocateZeroedFrontMemory(g_cursorAnimatorCount * sizeof(CursorAnimator*));
     nextAnimator = g_cursorAnimators;
     for (i = 0; i < g_animRecordCount; i++) {
         // The record, its animator (if it has one) and its texture tables.
         record = &g_animRecords[i];
-        ReadBufferedStreamBytes((BufferedStream*)stream, ANIM_RECORD_STREAM_SIZE, record);
+        ReadBufferedStreamBytes(stream, ANIM_RECORD_STREAM_SIZE, record);
         record->owner = ReadAnimator(stream);
         if (record->owner) {
             record->owner->cursor.record = record;
@@ -652,7 +652,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
                 AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
-                AnimRecord* linked = (AnimRecord*)FindAnimRecord(record->linkKey);
+                AnimRecord* linked = FindAnimRecord(record->linkKey);
                 if (linked) {
                     SendTextureRegisters(linked->elems, frame, 0, record->kind, &packet);
                 } else {

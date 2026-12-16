@@ -374,7 +374,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         f32 timeLeft = g_player->caneModeEndTime - g_gameTime;
         timeLeft = timeLeft >? 0.0f;
         f32 fraction = dt / (timeLeft + dt);
-        ComputeObjectFrameAtTime((PlacedObject*)g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
+        ComputeObjectFrameAtTime(g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(tipPos), Vu0::Scalar(fraction), Vu0::Q(self->pos), Vu0::Scalar(1.0f - fraction));
         break;
     }
@@ -1454,7 +1454,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             continue;
         }
         // The player's vehicle counts one more
-        if ((void*)vehicle == (void*)GetActiveSwitchedCollider()) {
+        if ((void*)vehicle == GetActiveSwitchedCollider()) {
             s32 nitros = vehicle->nitros + 1;
             s32 capped = PICKUP_MAX_NITROS;
             if (nitros < PICKUP_MAX_NITROS) {

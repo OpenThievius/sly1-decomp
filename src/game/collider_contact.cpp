@@ -642,13 +642,13 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
         if (hit->exitFace == NULL) {
             continue;
         }
-        MeshFace* faces = (MeshFace*)other->meshCopy.faces;
+        MeshFace* faces = other->meshCopy.faces;
         s32 n = FindEdgeHitPathBetweenFaces(faces, hit->entryFace - faces, hit->exitFace - faces, heads[1], path);
         if (n > 0) {
             for (s32 k = 0; k < n; k++) {
                 MeshHit* h = path[k];
-                Vec4* va = (Vec4*)self->meshCopy.verts;
-                Vec4* vb = (Vec4*)other->meshCopy.verts;
+                Vec4* va = self->meshCopy.verts;
+                Vec4* vb = other->meshCopy.verts;
                 seg[0] = &va[hit->edge->v[0]];
                 seg[1] = &va[hit->edge->v[1]];
                 seg[2] = &vb[h->edge->v[0]];
@@ -691,7 +691,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             } else {
                 face = hit->exitFace;
             }
-            Vec4* p = &((Vec4*)self->meshCopy.verts)[edge->v[end]];
+            Vec4* p = &self->meshCopy.verts[edge->v[end]];
             BodyContact* c;
             for (c = *list; c != NULL; c = c->next) {
                 if (c->kind == CONTACT_KIND_VERTEX_FACE && c->featureEnd0.vertex == p && c->featureEnd1.face == face) {
@@ -830,8 +830,8 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
     // Edge hits (kind 5) on the edges between marked faces not hit whole; a nearest point at an
     // edge's end is kept as a vertex hit
     for (i = count; --i >= 0;) {
-        Vec4* vtx = (Vec4*)mesh->verts;
-        MeshFace* faces = (MeshFace*)mesh->faces;
+        Vec4* vtx = mesh->verts;
+        MeshFace* faces = mesh->faces;
         face = list[i].face;
         if (!(face->flags & MESH_FACE_REACHED)) {
             continue;
@@ -929,7 +929,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
             hit->normal = vertex->normal;
             hit->depth = vertex->depth;
             hit->kind = CONTACT_KIND_SPHERE_VERTEX;
-            hit->feature.vertex = &((Vec4*)mesh->verts)[vertexIndex];
+            hit->feature.vertex = &mesh->verts[vertexIndex];
             if (hitCount >= cap) {
                 goto clear;
             }

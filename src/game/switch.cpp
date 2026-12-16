@@ -112,7 +112,7 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
         FindOrBuildMemberGroup((void**)&self->receiver, self);
         return;
     }
-    BaseObject* receiver = (BaseObject*)FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
+    BaseObject* receiver = FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
     self->receiver = receiver;
     if (receiver != NULL) {
         StartAndDetachObject(receiver);
@@ -991,7 +991,7 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
             }
         }
     }
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = it.prev;
 }
 
 // The start method's part for a zone: no mode yet, the objects both sides list found and queued,
@@ -1287,7 +1287,7 @@ void StartSwitch(Switch* self)
     s32 kind = self->kind;
     for (PlacedObject* node = (PlacedObject*)frame.Next(); node != NULL; node = (PlacedObject*)frame.Next()) {
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(node, CLASS_POINT_OBJECT)) {
-            TransformPointBetweenFrames(self, (PlacedObject*)self->parent, (Vec4*)&((TransformObject*)node)->pos, &work);
+            TransformPointBetweenFrames(self, (PlacedObject*)self->parent, &((TransformObject*)node)->pos, &work);
             AddSwitchSlidePoint(self, node, (SwitchSlidePoint*)&work);
         } else if (kind == SWITCH_KIND_LEVER && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(node, CLASS_AIM_SPOT)) {
             Mat3 rotation;

@@ -845,7 +845,7 @@ void SetEffectSpawnerKind(EffectSpawner* self, s32 kind)
 // Sets the effect kind on the member's own spawn record.
 void SetOwnedSpawnRecordKind(RecordMember* self, s32 kind)
 {
-    SetSpawnRecordKind((EffectSpawnerRecord*)GetOwnedSpawnRecord(self, 1), kind);
+    SetSpawnRecordKind(GetOwnedSpawnRecord(self, 1), kind);
 }
 
 // Splashes for an object in a liquid volume that splashes (LiquidVolume::splashes), each frame of
@@ -904,7 +904,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
                 return;
             }
         }
-        Effect* splash = (Effect*)CreateEffect(EFFECT_KIND_IMPACT, NULL);
+        Effect* splash = CreateEffect(EFFECT_KIND_IMPACT, NULL);
         if (splash == NULL) {
             return;
         }
@@ -1410,7 +1410,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
     Vec4 rotated;
     frame.Clear();
     RecordMember* member = ((EffectSpawnerRecord*)owner)->output.particles.member;
-    EffectSpawnerRecord* sub = (EffectSpawnerRecord*)member->rec;
+    EffectSpawnerRecord* sub = member->rec;
     // The second set comes from the member's record, at the member's parent's frame.
     void* saved = sub->shape.target;
     if (member->targetId == -1) {
@@ -1538,7 +1538,7 @@ void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
 // follows the source's oscillator if it has one.
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 {
-    Effect* effect = (Effect*)CreateEffect(EFFECT_KIND_IMPACT, NULL);
+    Effect* effect = CreateEffect(EFFECT_KIND_IMPACT, NULL);
     if (effect != NULL) {
         effect->vt->init(effect, pos, strength, NULL);
         effect->life = 0.75f;
@@ -1716,7 +1716,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
         s32 kind = ReadBufferedS16((BufferedStream*)src);
         s32 id = ReadBufferedS16((BufferedStream*)src);
         s32 scriptEntry = ReadBufferedS16((BufferedStream*)src);
-        BaseObject* obj = (BaseObject*)CreateTypedRecord(kind, self->world, self->parent, id, scriptEntry);
+        BaseObject* obj = CreateTypedRecord(kind, self->world, self->parent, id, scriptEntry);
         s32 createdCount;
         obj->desc->load(obj, src);
         // A group brings its first eight members; anything else is a member itself.

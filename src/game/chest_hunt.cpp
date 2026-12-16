@@ -437,7 +437,7 @@ void SetSubmarineState(Submarine* self, s32 state)
         else SetStateWalkerTarget(self->stateWalker, walkerKey);
     }
     if (animation) {
-        CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, (AnimationPlayer**)&self->stateAnimPlayer);
+        CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->stateAnimPlayer);
     }
     // Keep the loop sound when it is already the one playing, otherwise replace it
     if (self->stateSound) {
@@ -950,7 +950,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_FAILED:
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_FAILURE);
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->nextActive) {
-            BaseObject* partner = (BaseObject*)crab->partner;
+            BaseObject* partner = crab->partner;
             if (partner == NULL || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
         }
         RaiseAssistForFailure(&g_assistController, 1.0f);
@@ -1502,7 +1502,7 @@ void UpdateCrab(Crab* self, f32 dt)
     switch (state) {
     // Leaving: heading for its tube's anchor
     case CRAB_LEAVING:
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         SteerCrabWithinArea(self, &anchor, 0);
         break;
     // Unpaired: wander between random points, a new one on reaching it (50 units) or when its time is up
@@ -1520,7 +1520,7 @@ void UpdateCrab(Crab* self, f32 dt)
         break;
     // Back to the tube's anchor, then onto the tube, both reversing
     case CRAB_RETURNING:
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         SteerCrabWithinArea(self, &anchor, 1);
         break;
     case CRAB_DOCKING:
@@ -1620,7 +1620,7 @@ s32 ChooseCrabState(Crab* self)
             next = CRAB_GRABBING;
             break;
         }
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         if (GroundDistance(Vu0::Q(anchor), Vu0::Q(self->worldPos)) < 10.0f) {
             next = CRAB_WANDERING;
             if (PairCrabWithNearestChest(self->controller, self) != 0) {
@@ -1652,7 +1652,7 @@ s32 ChooseCrabState(Crab* self)
         break;
     }
     case CRAB_RETURNING:
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(anchor)) < 10.0f) {
             next = CRAB_DOCKING;
         }
@@ -1741,7 +1741,7 @@ void SetCrabState(Crab* self, s32 mode)
         animation = self->removeAnimation;
         break;
     }
-    if (animation) CreateAnimationPlayer(animation, self, binding - buf, buf, ANIMATION_PLAYER_FOLLOW_CURVES, (AnimationPlayer**)&self->activeHandle, 0.0f, 1.0f);
+    if (animation) CreateAnimationPlayer(animation, self, binding - buf, buf, ANIMATION_PLAYER_FOLLOW_CURVES, &self->activeHandle, 0.0f, 1.0f);
     if (stateGraph) self->graphWalker = CreateStateWalker(stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
@@ -2156,7 +2156,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
             break;
         }
         }
-        if (animation != NULL) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
+        if (animation != NULL) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, &self->activeHandle);
     }
 }
 

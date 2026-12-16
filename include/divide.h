@@ -97,7 +97,7 @@ static inline s64 negate(s64 x)
 
     in.all = x;
     out.h.lo = -in.h.lo;
-    out.h.hi = -in.h.hi - ((u32)out.h.lo > 0);
+    out.h.hi = -in.h.hi - (out.h.lo > 0);
     return out.all;
 }
 

@@ -167,10 +167,10 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
 void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
-    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, NULL, -1, 0);
-    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, NULL, -1, 0);
-    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, NULL, -1, 0);
-    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker(self->walkers[0].graph, NULL, -1, 0);
+    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker(self->walkers[1].graph, NULL, -1, 0);
+    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker(self->walkers[2].graph, NULL, -1, 0);
+    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker(self->walkers[3].graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The last choice the cursor reaches: step back from 5 while neither the boss of the episode
     // before is beaten nor this episode entered.
     self->lastChoice = CHOICE_LAST_EPISODE;
@@ -239,10 +239,10 @@ void SetupHideoutChoices(Hideout* self)
 void SetupHideoutChoices(Hideout* self)
 {
     // The walkers of the slots that have a state graph
-    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, NULL, -1, 0);
-    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, NULL, -1, 0);
-    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, NULL, -1, 0);
-    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker((StateGraph*)self->walkers[3].graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+    if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker(self->walkers[0].graph, NULL, -1, 0);
+    if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker(self->walkers[1].graph, NULL, -1, 0);
+    if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker(self->walkers[2].graph, NULL, -1, 0);
+    if (self->walkers[3].graph) self->walkers[3].walker = CreateStateWalker(self->walkers[3].graph, NULL, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The last choice the cursor reaches: step back from 5 while neither the boss two episodes
     // before is beaten nor the episode before entered, so that it stops one past the last open
     // episode.

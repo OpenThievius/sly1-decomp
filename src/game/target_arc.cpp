@@ -446,7 +446,7 @@ void RecordPlayerTargetMemo(Player* self)
         if (self->groundContactPart == NULL) {
             pos = self->groundContactPoint;
         } else {
-            if ((((Collider*)self->groundContactPart)->colliderFlags & COLLIDER_FLAG_SKIPS_TARGET_MEMO) != 0) {
+            if ((self->groundContactPart->colliderFlags & COLLIDER_FLAG_SKIPS_TARGET_MEMO) != 0) {
                 return;
             }
             pos = self->groundContactPoint;

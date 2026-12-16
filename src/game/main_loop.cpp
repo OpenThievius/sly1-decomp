@@ -336,7 +336,7 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
 // no target and the zero point.
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 {
-    if (obj == NULL || obj == (void*)GetActiveSwitchedCollider()) {
+    if (obj == NULL || obj == GetActiveSwitchedCollider()) {
         self->hasTarget = 0;
         self->target = NULL;
         self->point = g_zeroVector;

@@ -543,7 +543,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
         CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
-            TransformObject* trail = (TransformObject*)self->trailObject;
+            TransformObject* trail = self->trailObject;
             trail->pos = g_player->worldPos;
             trail = self->trailObject;
             trail->rot.r[0] = g_identityMatrix.r[0];
@@ -695,7 +695,7 @@ void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self)
 {
     PostLoadPlacedObject(self);
     if (self->anchorId != -1) {
-        self->anchor = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
+        self->anchor = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
     } else {
         self->anchor = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }

@@ -972,7 +972,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     f32 spanEnd;
     u32 i;
     FollowCameraController* controller = (FollowCameraController*)self;
-    Camera* cam = (Camera*)self->owner;
+    Camera* cam = self->owner;
     Collider* target = cam->stack[0].target;
     if (g_padSelectFlags & PAD_SELECT_SCENE) {
         controller->lastMoveTime = g_gameTime;
@@ -1043,7 +1043,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
     f32 wantedAngle;
     f32 wantedDistance;
     f32 wantedHeight;
-    Camera* cam = (Camera*)self->owner;
+    Camera* cam = self->owner;
     Collider* target = cam->stack[0].target;
     PushBackMemoryMark();
     Vu0::Q(lo) = Vu0::Min(Vu0::Q(*from), Vu0::Min(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));

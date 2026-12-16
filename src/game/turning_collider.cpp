@@ -266,7 +266,7 @@ void PlayFootstepSound(Player* self, f32* cues, f32 phase)
         sound = (sound - STEP_SOUND_FIRST + 1) % STEP_SOUND_COUNT + STEP_SOUND_FIRST;
     }
     g_lastFootstepSoundId = sound;
-    StartSoundEffect(sound, NULL, NULL, (Vec4*)&self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, NULL, NULL, &self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);
     PlaySoundWithWanderingPitch();
 }
 

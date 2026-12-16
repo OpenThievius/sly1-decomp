@@ -185,7 +185,7 @@ void StartNextQueueEntry(EntryQueue* self)
     }
     QueueEntry* entry = &self->buffer[index];
     Player* player = self->player;
-    BaseObject* node = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
+    BaseObject* node = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
     switch (entry->kind) {
     case QUEUE_ENTRY_FIND_OBJECT:
         self->lastFoundObject = node;
@@ -503,7 +503,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
         return;
     }
     {
-        BaseObject* node = (BaseObject*)FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
+        BaseObject* node = FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
         switch (entry->kind) {
         // Waiting: face the node, stand still.
         case QUEUE_ENTRY_WAIT:

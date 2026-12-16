@@ -114,7 +114,7 @@ void StartTurretVan(TurretVan* self)
 {
     StartPathFollower(self);
     ResolveObjectLinks(self, 0xA, g_turretVanLinks);
-    self->stateWalker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 0);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
     AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
     self->followAttachment->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
     self->followAttachment->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
@@ -139,7 +139,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
     Vec4 aimPoint;
     Vec4 offset;
     f32 angle;
-    ControlPathFollower(self, (PadRecord*)pad, dt);
+    ControlPathFollower(self, pad, dt);
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
     // The pad drives the state walker by mode
@@ -156,7 +156,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             self->descriptor()->finishHit(self);
         } else {
             if ((pad->pressed & TURRET_VAN_RECOVER_BUTTON) != 0) {
-                ClearPadPressedBits((PadRecord*)pad, TURRET_VAN_RECOVER_BUTTON);
+                ClearPadPressedBits(pad, TURRET_VAN_RECOVER_BUTTON);
                 self->buttonPressTime = g_gameTime;
             }
             if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_turretVanRecoverPressWindow) {
@@ -229,7 +229,7 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
             }
             contact = contact->next;
         } while (contact != NULL);
-        FreePooledContactChain((World*)self->world, self->contactChainHead);
+        FreePooledContactChain(self->world, self->contactChainHead);
         self->contactChainHead = NULL;
     }
     // The follow part's springs ramp up along a curve of the time since the pulse began

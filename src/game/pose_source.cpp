@@ -206,7 +206,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
             case ARG_QUADRATIC: {
-                f32* value = (f32*)AcquireQuadraticPayload();
+                f32* value = AcquireQuadraticPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
@@ -214,14 +214,14 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
             case ARG_PAIR: {
-                f32* value = (f32*)AcquirePairPayload();
+                f32* value = AcquirePairPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 SetScriptValuePair(&args[index], value);
                 break;
             }
             case ARG_VECTOR: {
-                f32* value = (f32*)AcquireVectorPayload();
+                f32* value = AcquireVectorPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
@@ -1214,7 +1214,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
             continue;
         if (self->multiplyRotations) {
             if (totalWeight == 0.0f) {
-                BuildEulerRotationMatrix(&angles, (Mat3*)outRotation);
+                BuildEulerRotationMatrix(&angles, outRotation);
             } else {
                 Vec4 axis;
                 Mat3 entryRotation;
@@ -1234,7 +1234,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
         }
     }
     if (outRotation && !self->multiplyRotations)
-        BuildEulerRotationMatrix(&angleSum, (Mat3*)outRotation);
+        BuildEulerRotationMatrix(&angleSum, outRotation);
     if (outSpin)
         ConvertEulerRatesToSpin((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
     if (owner)
@@ -1292,7 +1292,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
         ScalarCurve* target = self->targets[i];
         if (!target) {
             if (owner) {
-                f32 turn = WrapAngle(((LinkRecord*)owner->linkRecord)->angle - angle);
+                f32 turn = WrapAngle(owner->linkRecord->angle - angle);
                 angle += turn * entry->weight / (totalWeight + entry->weight);
             }
         } else {
@@ -1607,7 +1607,7 @@ void GetOwnerRotation(Attachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 // Gives the owner's link record chain twist and a slope of 0.
 void GetOwnerValue(Attachment* self, f32* outValue, f32* outSlope)
 {
-    LinkRecord* link = (LinkRecord*)self->owner->linkRecord;
+    LinkRecord* link = self->owner->linkRecord;
     *outValue = link->initialAngle;
     *outSlope = 0.0f;
 }
@@ -1914,7 +1914,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         Vu0::Vec dtScalar;
         dtScalar.q = Vu0::ScalarInGpr(dt);
         Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), dtScalar, Vu0::Vec::Of(accel), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
-        BuildRotationFromVector((Vec4*)&step, &turn);
+        BuildRotationFromVector(&step, &turn);
         MulRotationCopied(&owner->rot, turn, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(accel), Vu0::Vec::ScalarInGpr(dt)).q;
@@ -1998,7 +1998,7 @@ void ApplyPoseSourceRotation(Attachment* self)
                 Vec4 step;
                 Mat3 turn;
                 Vu0::Q(step) = Vu0::MulX(Vu0::Q(sourceSpin), Vu0::Scalar(now + dt - ((TrackFollowAttachment*)self)->endTime));
-                BuildRotationFromVector((Vec4*)&step, &turn);
+                BuildRotationFromVector(&step, &turn);
                 MulRotationCopied(&owner->rot, turn, sourceRot);
                 owner->angularVelocity = sourceSpin;
             }
@@ -2077,7 +2077,7 @@ void GetPlacedObjectRotationAt(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin)
         Vu0::Q(ahead) = Vu0::FromFloat(t);
         Vu0::Q(*spin) = current;
         Vu0::Q(turn) = Vu0::MulX(current, Vu0::Q(ahead));
-        BuildRotationFromVector((Vec4*)&turn, &turnRotation);
+        BuildRotationFromVector(&turn, &turnRotation);
         MulRotationRowsIndexed(rot, turnRotation, self->rot);
     }
 }
@@ -2100,7 +2100,7 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->pos = owner->initialPos;
     self->rot = owner->initialRot;
-    LinkRecord* link = (LinkRecord*)owner->linkRecord;
+    LinkRecord* link = owner->linkRecord;
     if (link != NULL) {
         if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
             self->value = link->initialAngle;
@@ -2166,7 +2166,7 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
     self->vec = &g_zeroVector;
     self->rotVec = &g_zeroVector;
     self->values = owner->model.defaultValues;
-    LinkRecord* link = (LinkRecord*)owner->linkRecord;
+    LinkRecord* link = owner->linkRecord;
     if (link != NULL) {
         if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
             self->slope = &g_zeroVector.x;

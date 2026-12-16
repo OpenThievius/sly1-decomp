@@ -480,8 +480,8 @@ void StartPlayer(Player* self)
     InsertAttachment(self->rigObject, sumSource);
     self->rigSumPoseSource = sumSource;
     AddMatrixAttachment(self->rigObject, 5, (Attachment**)&self->rigAttachment);
-    AddMatrixAttachment((PlacedObject*)self->armPartA, 5, (Attachment**)&self->armAttachmentA);
-    AddMatrixAttachment((PlacedObject*)self->armPartB, 5, (Attachment**)&self->armAttachmentB);
+    AddMatrixAttachment(self->armPartA, 5, (Attachment**)&self->armAttachmentA);
+    AddMatrixAttachment(self->armPartB, 5, (Attachment**)&self->armAttachmentB);
     AddMatrixAttachment(self->footA, 7, (Attachment**)&self->footAttachmentA);
     AddMatrixAttachment(self->footB, 7, (Attachment**)&self->footAttachmentB);
     self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, &g_snapshotPoseSourceMethods);
@@ -494,7 +494,7 @@ void StartPlayer(Player* self)
     self->trail.speedAlphaCurve = g_caneTrailSpeedAlphaCurve;
     self->trail.ageAlphaCurve = g_caneTrailAgeAlphaCurve;
     self->trail.edgeCount = 2;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->worldPos, &self->trail.edgeOffsets[0]);
+    TransformPointBetweenFrames(NULL, self->cane, &self->caneTip->worldPos, &self->trail.edgeOffsets[0]);
     f32 len = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((len + self->boundsRadius) / len));
     BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), 2, (u8*)self->attackBlendA, 0, NULL, NULL, (BlendAnimation**)&self->attackAnimA);
@@ -537,15 +537,15 @@ void StartPlayer(Player* self)
     // Snapshot pose sources on Sly, his arm and the cane; the path-lean blend; the tail chain.
     self->selfPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, &g_snapshotPoseSourceMethods);
     InsertAttachment(self, self->selfPoseSource);
-    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, &g_snapshotPoseSourceMethods);
+    self->snapshotPoseFirst = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->armPartB, &g_snapshotPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
-    InsertAttachment((PlacedObject*)self->armPartB, self->snapshotPoseFirst);
-    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), &g_snapshotPoseSourceMethods);
+    InsertAttachment(self->armPartB, self->snapshotPoseFirst);
+    self->snapshotPoseSecond = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, (self->cane), &g_snapshotPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
-    InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
+    InsertAttachment((self->cane), self->snapshotPoseSecond);
     self->flags &= ~PLACED_FLAG_AREA_CULL_MODE_MASK;
     self->flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, (u8*)self->pathLeanItems, 0, NULL, NULL, (BlendAnimation**)&self->pathLeanBlend);
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, (u8*)self->pathLeanItems, 0, NULL, NULL, &self->pathLeanBlend);
     self->pathLeanItems[PATH_LEAN_CENTER].weight = 1.0f;
     if (self->pathLeanBlend != NULL) {
         SetBlendItemWeights(self->pathLeanBlend, sizeof(BlendItemSlot), PATH_LEAN_ITEM_COUNT, self->pathLeanItems);
@@ -818,7 +818,7 @@ void ApplyPendingPlayerStateRequest(Player* self)
 // the hang point (the ledge point plus the slack, less the hand offset turned to face the ledge).
 void ReleasePlayerContacts(Player* self)
 {
-    FreePooledContactChain((World*)self->world, self->extraContacts);
+    FreePooledContactChain(self->world, self->extraContacts);
     self->extraContacts = NULL;
     switch (self->state) {
     case PLAYER_STATE_CLIMB:
@@ -1335,7 +1335,7 @@ motion:
     // The acceleration of that point (plus the rail's turn) gives a pull on the hips, sideways
     // and down, limited by the feet's heights; the arms follow unless the cane is in use.
     ComputeObjectMotionInFrame(frame, NULL, contactPoint, &vel, NULL, NULL, NULL);
-    TransformPointBetweenFrames(NULL, (PlacedObject*)frame, contactPoint, &along);
+    TransformPointBetweenFrames(NULL, frame, contactPoint, &along);
     Vu0::Q(side) = Vu0::Zero();
     TransformPointAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
     Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::ScalarAt(g_motionLookaheadTime));
@@ -1412,11 +1412,11 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     ColliderSpan span;
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, footTip, (PlacedObject*)self, 1, &footPoint, NULL, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, footTip, (PlacedObject*)self, 1, &footPoint, NULL, NULL, NULL);
     LinkRecord* legChain = leg->linkRecord;
     footPoint.z = footPoint.z - footLift;
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, legChain->linkParent, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
-    SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)self, 1, &partPoint, &partRotation, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->linkParent, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, leg, (PlacedObject*)self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->linkRecord->chainTarget))).q;
     Vu0::V(rec->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     LinkRecord* chain = leg->linkRecord;
@@ -1554,7 +1554,7 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
     Mat3 via;
     Mat3 turned;
     MulRotationThenCopy(&turned, self->rot, spinTurn);
-    MulRotationCopiedVia(out, via, turned, ((PlacedObject*)self->armPartB)->rot);
+    MulRotationCopiedVia(out, via, turned, self->armPartB->rot);
 }
 
 // Sly's draw-time pose: eases the two fade scales (outerFadeScale, innerFadeScale) toward 1, or
@@ -1601,7 +1601,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
     self->boundRadius = 500.0f;
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f) {
         OrientPlayerSpinPart(self, &spinRotation, 0.0f);
-        PlacedObject* cane = (PlacedObject*)self->cane;
+        PlacedObject* cane = self->cane;
         Vu0::Q(pos) = Vu0::Rotate(spinRotation, Vu0::Q(cane->pos));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->armPartB)->worldPos), Vu0::Q(pos));
         MulRotationRowsIndexed(&turned, spinRotation, cane->rot);
@@ -1638,8 +1638,8 @@ void RecomputePlayerFrame(Player* self)
     RecomputeTurningColliderFrame(self);
     if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT)) {
         if (self->footA != NULL && self->footB != NULL) {
-            BuildFootProbe(self, self->footA, self->footA, (PlacedObject*)self->legPartA, 6.0f, &self->footProbeA);
-            BuildFootProbe(self, self->footB, self->footB, (PlacedObject*)self->legPartB, 6.0f, &self->footProbeB);
+            BuildFootProbe(self, self->footA, self->footA, self->legPartA, 6.0f, &self->footProbeA);
+            BuildFootProbe(self, self->footB, self->footB, self->legPartB, 6.0f, &self->footProbeB);
             return;
         }
     }
@@ -1663,16 +1663,16 @@ void DrawPlayer(Player* self, Camera* camera, ScaledTransform* transform)
     }
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f)
     {
-        ((PlacedObject*)self->armPartB)->flags &= ~PLACED_FLAG_HIDDEN;
+        self->armPartB->flags &= ~PLACED_FLAG_HIDDEN;
         BuildPlacedObjectTransform(self, transform, &matrix);
         matrix.outerFade *= 0.25f; // each copy a quarter as opaque
         for (s32 i = 0; i < 4; i++)
         {
             OrientPlayerSpinPart(self, &spinRotation, (f32)i * 0.25f);
-            BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->armPartB)->worldPos, &spinRotation, &matrix.matrix);
-            ((PlacedObject*)self->armPartB)->descriptor()->applyTransform((PlacedObject*)self->armPartB, camera, &matrix);
+            BuildMatrixFromRotationAndTranslation(&self->armPartB->worldPos, &spinRotation, &matrix.matrix);
+            self->armPartB->descriptor()->applyTransform(self->armPartB, camera, &matrix);
         }
-        ((PlacedObject*)self->armPartB)->flags |= PLACED_FLAG_HIDDEN;
+        self->armPartB->flags |= PLACED_FLAG_HIDDEN;
     }
     if (self->state == PLAYER_STATE_SWING)
     {
@@ -1790,7 +1790,7 @@ void PrunePlayerContacts(Player* self)
             } while (row);
         }
     }
-    FreePooledContactChain((World*)self->world, head);
+    FreePooledContactChain(self->world, head);
 }
 
 // Saves the collider's previous position and clears the bound point count.
@@ -1804,12 +1804,12 @@ void SavePlayerPreviousPosition(Player* self)
 // the move, the player's position and the tip after it as extra bound points.
 void SetPlayerBoundsPoints(Player* self)
 {
-    self->boundsPoints[1] = ((PlacedObject*)self->caneTip)->worldPos;
+    self->boundsPoints[1] = self->caneTip->worldPos;
     self->boundsPointCount = 0;
     MoveCollider(self, g_gameClock.dt, 0);
     if (self->caneMode == PLAYER_CANE_MODE_REACH) {
         self->boundsPoints[0] = self->worldPos;
-        self->boundsPoints[2] = ((PlacedObject*)self->caneTip)->worldPos;
+        self->boundsPoints[2] = self->caneTip->worldPos;
         self->boundsPointCount = 3;
         self->descriptor()->updateBounds(self);
     } else {
@@ -2290,7 +2290,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                 s32 start = queue->entryIndex;
                 if (start >= 0) {
                     for (s32 i = start; i < queue->entryCount; i++) {
-                        QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
+                        QueueEntry* entry = &queue->buffer[i];
                         if (entry->kind == QUEUE_ENTRY_PLACE_PLAYER) {
                             BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
                             if (object != NULL && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
@@ -2910,7 +2910,7 @@ void UpdatePlayer(Player* self, f32 dt)
                 self->descriptor()->applyHit(self, &msg);
             }
         }
-        FreePooledContactChain((World*)self->world, self->contactChainHead);
+        FreePooledContactChain(self->world, self->contactChainHead);
         self->contactChainHead = NULL;
     }
     UpdatePlayerSpin(self);
@@ -3045,9 +3045,9 @@ void SetPlayerPartLayers(Player* self, s32 flags)
         self->footAttachmentB->positionMode = footOn ? POSE_SOURCE_MODE_RAMP_HOLD : POSE_SOURCE_MODE_UNSET;
         PlacedObject* part = self->rigObject;
         part->descriptor()->chooseActiveAttachments(part);
-        part = (PlacedObject*)self->armPartA;
+        part = self->armPartA;
         part->descriptor()->chooseActiveAttachments(part);
-        part = (PlacedObject*)self->armPartB;
+        part = self->armPartB;
         part->descriptor()->chooseActiveAttachments(part);
         part = self->footA;
         part->descriptor()->chooseActiveAttachments(part);
@@ -4140,7 +4140,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         if (object->sneakUsesCameraZone == 0) {
                             self->forcedCameraZone = NULL;
                         } else if (object->target != NULL) {
-                            self->forcedCameraZone = (CameraZone*)object->target;
+                            self->forcedCameraZone = object->target;
                         } else {
                             TakeOwnSneakCameraZone(self, self->targetCurve);
                             self->forcedCameraZone->curve = self->targetCurve->curve;
@@ -4150,7 +4150,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         if (object->sneakUsesCameraZone == 0) {
                             self->forcedCameraZone = NULL;
                         } else if (object->target != NULL) {
-                            self->forcedCameraZone = (CameraZone*)object->target;
+                            self->forcedCameraZone = object->target;
                         } else {
                             TakeOwnSneakCameraZone(self, self->targetPoint);
                             self->forcedCameraZone->orbitsPoint = 1;

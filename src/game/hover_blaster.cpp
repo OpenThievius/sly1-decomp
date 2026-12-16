@@ -402,7 +402,7 @@ void StartHoverBlaster(HoverBlaster* self)
     AddMatrixAttachment(self->secondaryPart, 5, (Attachment**)&self->secondaryPartAttachment);
     self->secondaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
-    self->walker = (StateWalker*)CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+    self->walker = CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     if (self->parkable == 0 || g_player == NULL) {
         state = HOVER_BLASTER_STATE_STEERED;
     } else {

@@ -1507,7 +1507,7 @@ static inline void SetFrozenAnimationsSpeed(f32 speed)
         while ((player = NextInList<AnimationPlayer>(&frame)) != NULL) {
             SetAnimationPlayerSpeed(player, speed);
         }
-        g_activeListFrames = (ListFrame*)frame.prev;
+        g_activeListFrames = frame.prev;
     }
 }
 
@@ -1730,7 +1730,7 @@ void ReadMarkerTargetPosition(PlacedObject* self, Vec4* position, f32* radius)
 s32 ReadMarkerEffectPoint(PlacedObject* self, s32 maxPoints, Vec4* points)
 {
     *points = self->worldPos;
-    return ComputeHullSeenFromCamera((Vec4*)points, 1, (HullPoint*)points);
+    return ComputeHullSeenFromCamera(points, 1, (HullPoint*)points);
 }
 
 // When markersOn changes, ends every marker (removing its effect at once and clearing the arrows'

@@ -452,7 +452,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         spin = g_zeroVector;
         f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
         ApproachAngleWithRamp(facing, self->heading, 0.0f, &g_hackingAvatarTurnRamp, &spin.z);
-        self->descriptor()->setSpin(self, (Vec4*)&spin);
+        self->descriptor()->setSpin(self, &spin);
         self->hitsLeft = 0;
         g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
         if (state == HACKING_AVATAR_STATE_FAILED) RaiseAssistForFailure(&g_assistController, 1.0f);

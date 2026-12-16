@@ -271,7 +271,7 @@ void StartAlarm(Alarm* self)
         }
     }
     if (self->stateGraph != NULL) {
-        self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+        self->walker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
         StartAndDetachObject(self->stateGraph);
     }
     g_activeListFrames = it.prev;
@@ -376,8 +376,8 @@ void SetAlarmState(Alarm* self, s32 state)
     case ALARM_STATE_DISABLED:
         break;
     case ALARM_STATE_SOUNDING:
-        StopSoundRecord((PlayingSound*)self->siren, 0);
-        ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
+        StopSoundRecord(self->siren, 0);
+        ReleaseSoundLevel(self->soundLevel);
         SetGatheredWalkerTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 0);
         if (state == ALARM_STATE_DISABLED) {
             ReleaseCounterRef(&g_sprintSpeedUpCounter);
@@ -411,7 +411,7 @@ void SetAlarmState(Alarm* self, s32 state)
             SetStateWalkerTarget(self->walker, ALARM_GRAPH_SOUNDING);
         }
         if (self->silent == 0) {
-            StartSoundEffect(ALARM_SIREN_SOUND, (PlayingSound**)&self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(ALARM_SIREN_SOUND, &self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         self->soundLevel = PushSoundLevel(ALARM_SOUND_LEVEL);
         SwitchAlarmDevicesToAlarm(self);
@@ -600,7 +600,7 @@ void AttachPlacedObject(PlacedObject* self)
         child->desc->attach(child);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_ATTACHED, self);
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = it.prev;
 }
 
 // The register method of a placed object, run by AttachPlacedObject. A root goes in the
@@ -667,7 +667,7 @@ void DetachPlacedObject(PlacedObject* self)
         child->desc->detach(child);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_DETACHED, self);
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = it.prev;
 }
 
 // The unregister method of a placed object, run by DetachPlacedObject: undoes
@@ -690,7 +690,7 @@ void UnregisterPlacedObject(PlacedObject* self)
                     RemoveFromList(&world->updatedObjects, self);
                 }
             }
-            DissolveObjectLinkList(world, (PlacedObject*)self->linkListOwner);
+            DissolveObjectLinkList(world, self->linkListOwner);
             self->linkListOwner = NULL;
             ClearList(&self->linkList);
         }
@@ -894,7 +894,7 @@ void StartPlacedObject(PlacedObject* self)
         if (MatchesObjectId(self, node->id) != 0) {
             removed = self;
         } else {
-            removed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, node->id, self);
+            removed = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, node->id, self);
             if (removed == NULL) {
                 continue;
             }
@@ -1018,7 +1018,7 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
             attachment->vt->update(attachment, dt);
         }
     }
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = it.prev;
     void* args[1];
     args[0] = &dt;
     TriggerScriptEvent(self, SCRIPT_EVENT_UPDATE, 1, args);
@@ -1197,7 +1197,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
             }
         }
     }
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = it.prev;
 }
 
 // Like AccumulateFrameChain, but each object's position and rotation come from its own methods
@@ -1507,10 +1507,10 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     f32 baseInnerFade = request.block.innerFade;
     // Each part: its area state, its position, its culling and fades, then its request
     for (s32 i = 0; i < self->model.count; i++) {
-        ModelPart* part = &((ModelPart*)self->model.parts)[i];
+        ModelPart* part = &self->model.parts[i];
         request.part = part;
         if (self->model.partStates != NULL) {
-            state = request.state = &((ModelPartState*)self->model.partStates)[i];
+            state = request.state = &self->model.partStates[i];
             if (self->areaCullMode == PLACED_AREA_CULL_PER_PART && (state->mask & cam->areaMask) != (u32)cam->areaMask) {
                 continue;
             }
@@ -1519,7 +1519,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
         if (self->flags & PLACED_FLAG_MESH_SHARED) {
             request.pos = part->pos;
         } else {
-            TransformByMatrixWithW(&request.block.matrix, (const Vec4*)part, 1.0f, (Vec4*)&request.pos);
+            TransformByMatrixWithW(&request.block.matrix, (const Vec4*)part, 1.0f, &request.pos);
         }
         u128 toPart = Vu0::Sub(Vu0::Q(request.pos), Vu0::Q(cam->position));
         // Culled by the camera planes (PlaneSigns gives CAMERA_ALL_PLANES_INSIDE for a sphere inside all four);
@@ -1731,7 +1731,7 @@ void SetObjectTreeRecordsValue(PlacedObject* object, void* arc)
 {
     ListFrame frame;
     for (s32 i = 0; i < object->model.count; i++) {
-        ModelPart* record = &((ModelPart*)object->model.parts)[i];
+        ModelPart* record = &object->model.parts[i];
         record->kind = DRAW_GROUP_PORTRAIT;
         record->portraitArc = (PortraitArc*)arc;
     }
@@ -1838,7 +1838,7 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* owner)
     if ((self->desc->flags & CLASS_FLAG_COLLIDER) && self->parent == NULL) {
         UpdateAnchorModeFlags((Collider*)self);
     }
-    g_activeListFrames = (ListFrame*)it.prev;
+    g_activeListFrames = it.prev;
 }
 
 // Makes self a copy of src: the data is copied, then self's own list links, parent and root, flags
@@ -1868,7 +1868,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     self->linkList = savedLinkList;
     self->linkListOwner = savedLinkListOwner;
     self->root = savedRoot;
-    self->flags = (self->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | ((u64)savedFlagBit << PLACED_FLAG_IN_ACTIVE_LISTS_BIT);
+    self->flags = (self->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | (savedFlagBit << PLACED_FLAG_IN_ACTIVE_LISTS_BIT);
     self->attachments = savedAttachments;
     self->descriptor()->chooseActiveAttachments(self);
     // Its own copies of the source's attachments and records
@@ -2528,11 +2528,11 @@ s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
     PlacedObject* child;
     for (child = NextInList<PlacedObject>(&walk); child != NULL; child = NextInList<PlacedObject>(&walk)) {
         if (AppendPropertyToScriptList(builder, &child) == 0) {
-            g_activeListFrames = (ListFrame*)walk.prev;
+            g_activeListFrames = walk.prev;
             return 0;
         }
     }
-    g_activeListFrames = (ListFrame*)walk.prev;
+    g_activeListFrames = walk.prev;
     return 1;
 }
 
@@ -2616,7 +2616,7 @@ void LoadFollowRecord(PlacedObject* self, void* r)
         if (flags & LINK_FOLLOWS_FRAME) {
             s32 id = ReadBufferedS16(stream);
             if (id != -1) {
-                record->followed = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
+                record->followed = FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
             }
         }
         if (flags & LINK_FOLLOW) {
@@ -2651,7 +2651,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
     s32 flags = link->flags | LINK_RESOLVED;
     link->flags = flags;
     if (flags & LINK_FOLLOW) {
-        link->followed = (BaseObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
+        link->followed = FindNearestObjectById(self->world, (s32)link->followed, self);
         link->second = (BaseObject*)1; // the link constraint is due
     }
     if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
@@ -2662,8 +2662,8 @@ void ResolveFollowRecordObjects(PlacedObject* self)
         link->chainTop = (PlacedObject*)FindCommonAncestor(self, chainParent);
     }
     if (link->flags & LINK_PAIR) {
-        link->followed = (BaseObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
-        link->second = (BaseObject*)FindNearestObjectById(self->world, (s32)link->second, self);
+        link->followed = FindNearestObjectById(self->world, (s32)link->followed, self);
+        link->second = FindNearestObjectById(self->world, (s32)link->second, self);
     }
 }
 
@@ -3068,7 +3068,7 @@ void SortAttachments(PlacedObject* self)
         InsertBeforeInList(&self->attachments, before, attachment);
     }
     self->descriptor()->chooseActiveAttachments(self);
-    g_activeListFrames = (ListFrame*)walk.prev;
+    g_activeListFrames = walk.prev;
 }
 
 // The world's animation player for the object: any one when key is -1, else the one whose
@@ -4388,9 +4388,9 @@ void StartLinkedObjectAnimation(Animation* self)
     AnimationPlayer* player;
     BaseObject* object;
     if (self->subjectId != -1) {
-        object = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->subjectId, self);
+        object = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->subjectId, self);
         if (object == NULL) {
-            object = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->subjectId, self);
+            object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->subjectId, self);
         }
     } else {
         object = NULL;
@@ -4610,7 +4610,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     f32 limit = self->length;
     f32 tenth = limit * 0.1f;
     f32 step = tenth >? 0.5f;
-    AnimationTrack* track = FindEntryByObjectId((Animation*)self, owner);
+    AnimationTrack* track = FindEntryByObjectId(self, owner);
     if (track->pos == NULL) {
         if (outT != NULL) {
             *outT = 0.0f;
@@ -4843,7 +4843,7 @@ void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount
             do {
                 AnimEvent* event = &self->timedList[i];
                 if (event->kind == ANIM_EVENT_OBJECT_CALLBACK) {
-                    *out = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, ctx);
+                    *out = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, ctx);
                     out++;
                 }
                 i++;
@@ -5044,13 +5044,13 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             target = (Collider*)self->object;
         }
         if (target != NULL) {
-            StartSoundEffect(id, busy ? (PlayingSound**)&self->sound : NULL, target, NULL, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
+            StartSoundEffect(id, busy ? &self->sound : NULL, target, NULL, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
                           SOUND_CHOICE->pitch, SOUND_CHOICE->startParam, NULL, NULL);
             if (busy && self->sound != NULL) {
                 target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
             }
         } else {
-            StartSoundEffect(id, busy ? (PlayingSound**)&self->sound : NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(id, busy ? &self->sound : NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
 #undef SOUND_CHOICE
         break;
@@ -6075,7 +6075,7 @@ void AddAnimationPlayerCallback(AnimationPlayer* self, void* notify, void* arg)
 // Registers on the player the callback taken from the object slot points to, with slot as argument.
 void AddAnimationPlayerRecordCallback(AnimationPlayer* self, PlacedObject** slot)
 {
-    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (void*)(*slot)->activeRootLink.prev, slot);
+    AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (*slot)->activeRootLink.prev, slot);
 }
 
 // Initializer of the teleport volume: the collider's, with both anchors in mode 3
@@ -6111,17 +6111,17 @@ void StartTeleportVolume(TeleportVolume* self)
     BeginListWalk(&walk, &self->children);
     PlacedObject* child = NextInList<PlacedObject>(&walk);
     if (child == NULL || IsObjectOfKind(child, CLASS_POINT_OBJECT) == 0) {
-        g_activeListFrames = (ListFrame*)walk.prev;
+        g_activeListFrames = walk.prev;
         return;
     }
     if (NextInList<PlacedObject>(&walk) != NULL) {
-        g_activeListFrames = (ListFrame*)walk.prev; // more than one child
+        g_activeListFrames = walk.prev; // more than one child
         return;
     }
     TransformPointBetweenFrames(self, NULL, (Vec4*)&child->activeRootLink, &self->pos);
     self->mode = TELEPORT_AT_POINT;
     child->desc->removeFromParent(child);
-    g_activeListFrames = (ListFrame*)walk.prev;
+    g_activeListFrames = walk.prev;
 }
 
 // Per-frame update of the teleport volume: once something touched it (pendingTarget), zeroes its

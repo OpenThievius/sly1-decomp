@@ -347,7 +347,7 @@ void StartKeyLock(KeyLock* self)
         if (object != NULL) {
             u32 count = self->objectCount;
             if (count < KEY_LOCK_MAX_PADLOCKS) {
-                self->objects[count] = (Padlock*)object;
+                self->objects[count] = object;
                 self->objectCount = count + 1;
             }
         }

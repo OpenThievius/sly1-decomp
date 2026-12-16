@@ -533,7 +533,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         switch (contact->kind) {
         case CONTACT_KIND_VERTEX_FACE:
             cornerCount = 1;
-            corners[0] = contact->featureEnd0.vertex - (Vec4*)self->meshCopy.verts;
+            corners[0] = contact->featureEnd0.vertex - self->meshCopy.verts;
             break;
         case CONTACT_KIND_EDGE_FACE:
         case CONTACT_KIND_EDGE_EDGE:
@@ -546,7 +546,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         switch (contact->kind) {
         case CONTACT_KIND_SPHERE_VERTEX:
             cornerCount = 1;
-            corners[0] = contact->featureEnd1.vertex - (Vec4*)self->meshCopy.verts;
+            corners[0] = contact->featureEnd1.vertex - self->meshCopy.verts;
             break;
         case CONTACT_KIND_EDGE_EDGE:
         case CONTACT_KIND_SPHERE_EDGE:
@@ -1218,7 +1218,7 @@ void ConstrainVectorByAnchor(VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem
 // for the class tables.
 void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, s32 rem)
 {
-    ConstrainVectorByAnchor((VectorConstraint*)constraint, (Vec4*)in, (Vec4*)out, (Vec4*)(s32)rem);
+    ConstrainVectorByAnchor((VectorConstraint*)constraint, (Vec4*)in, (Vec4*)out, (Vec4*)rem);
 }
 
 // Puts the node at the head of the collider's attached list and resets the root's rest count.
@@ -1866,10 +1866,10 @@ void InitColliderMeshMotion(Collider* self)
         }
     }
     // Wind each triangle so that its corners turn about the face's normal.
-    Vec4* verts = (Vec4*)self->mesh.verts;
+    Vec4* verts = self->mesh.verts;
     for (f = 0; f < self->meshCopy.faceCount; f++) {
         tri = &motion->tris[f];
-        MeshFace* face = &((MeshFace*)self->mesh.faces)[f];
+        MeshFace* face = &self->mesh.faces[f];
         Vu0::Q(edge1) = Vu0::Sub(Vu0::Q(verts[tri->i[1]]), Vu0::Q(verts[tri->i[0]]));
         Vu0::Q(edge2) = Vu0::Sub(Vu0::Q(verts[tri->i[2]]), Vu0::Q(verts[tri->i[0]]));
         Vu0::Q(normal) = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));

@@ -255,7 +255,7 @@ s32 AddRefVectorPayload(void* payload)
 void ReleaseVectorPayload(void* payload)
 {
     FreeListPool* pool = &g_vectorPayloadPool;
-    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_VECTOR_SIZE;
+    u8* refCount = g_vectorPayloadRefCounts + (u32)((u8*)payload - pool->base) / PAYLOAD_VECTOR_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
@@ -276,7 +276,7 @@ s32 AddRefMatrixPayload(void* payload)
 void ReleaseMatrixPayload(void* payload)
 {
     FreeListPool* pool = &g_matrixPayloadPool;
-    u8* refCount = g_matrixPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_MATRIX_SIZE;
+    u8* refCount = g_matrixPayloadRefCounts + (u32)((u8*)payload - pool->base) / PAYLOAD_MATRIX_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
@@ -303,7 +303,7 @@ s32 AddRefQuadraticPayload(void* payload)
 void ReleaseQuadraticPayload(void* payload)
 {
     FreeListPool* pool = &g_quadraticPayloadPool;
-    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_QUADRATIC_SIZE;
+    u8* refCount = g_quadraticPayloadRefCounts + (u32)((u8*)payload - pool->base) / PAYLOAD_QUADRATIC_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
@@ -324,7 +324,7 @@ s32 AddRefPairPayload(void* payload)
 void ReleasePairPayload(void* payload)
 {
     FreeListPool* pool = &g_pairPayloadPool;
-    u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_PAIR_SIZE;
+    u8* refCount = g_pairPayloadRefCounts + (u32)((u8*)payload - pool->base) / PAYLOAD_PAIR_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
@@ -346,7 +346,7 @@ s32 AddRefTriplePayload(void* payload)
 void ReleaseTriplePayload(void* payload)
 {
     FreeListPool* pool = &g_triplePayloadPool;
-    u8* refCount = g_triplePayloadRefCounts + (u32)((u8*)payload - (u8*)pool->base) / PAYLOAD_TRIPLE_SIZE;
+    u8* refCount = g_triplePayloadRefCounts + (u32)((u8*)payload - pool->base) / PAYLOAD_TRIPLE_SIZE;
     ReleasePayloadSlot(pool, refCount, payload);
 }
 
