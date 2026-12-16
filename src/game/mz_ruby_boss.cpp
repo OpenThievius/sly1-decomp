@@ -435,7 +435,7 @@ void InitMzRubyBoss(MzRubyBoss* self)
 
 // Mz. Ruby's load method: loads the agent, then resolves her four note clips from
 // g_mzRubyBossNoteClipIds.
-void LoadMzRubyBoss(MzRubyBoss* self, void* reader)
+void LoadMzRubyBoss(MzRubyBoss* self, BufferedStream* reader)
 {
     LoadAgent(self, reader);
     for (s32 i = 0; i < 4; i++) {

@@ -9,8 +9,8 @@
 struct AimBlendGrid;
 struct AimPlaneNode;
 struct AimSpot;
+struct BufferedStream;
 struct GridCell;
-struct LoadStream;
 struct PathCurveObject;
 struct Player;
 struct Quad16;
@@ -18,7 +18,7 @@ struct TransformObject;
 struct Vec4;
 
 void InitAimBlendGrid(AimBlendGrid* obj);
-void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream);
+void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream);
 void StartAimBlendGrid(AimBlendGrid* self);
 void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point);
 void ComputeGridBlendWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z);

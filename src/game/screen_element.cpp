@@ -92,7 +92,7 @@ static inline s32 IsArrivingOrShown(s32 mode)
     return (u32)(mode - SCREEN_ELEMENT_MODE_SLIDING_IN) < 2;
 }
 
-struct GlyphCycleTable { s8* p; s32 pad; };
+struct GlyphCycleTable { const char* p; s32 pad; };
 
 // The curve DrawLetterGlyphElement keeps in memory: where it starts, a floor stored as the word 0, and a rate.
 struct PopCurve {
@@ -226,7 +226,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
 void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
     if (s != NULL && GetStringLength(s) != 0) {
-        CopyStringToWide(self->wideText, (u8*)s);
+        CopyStringToWide(self->wideText, s);
     } else {
         self->wideText[0] = 0;
     }
@@ -1045,11 +1045,7 @@ void UpdateTimerElement(TimerElement* self)
 // The timer's draw scratch: first the color word Color reads, then the clock icon's string.
 union TimerDrawScratch {
     Rgba color;
-#ifdef VERSION_EU
-    u8 icon[16];            // PAL's font strings are bytes
-#else
     char icon[16];
-#endif
 };
 
 // Draws the timer: its frame box, the clock icon, then the time text after it, in the warning
@@ -1503,11 +1499,7 @@ void DrawGauge(GaugeBar* self)
     layout.verticalAlign = TEXT_ALIGN_CENTER;
 #endif
     char letter[2] = { self->letter + GAUGE_GLYPH_FIRST_LETTER, 0 };
-#ifdef VERSION_EU
-    DrawFontString(self->font, (u8*)letter, &layout, NULL, &g_gsPacketWriter);
-#else
     DrawFontString(self->font, letter, &layout, NULL, &g_gsPacketWriter);
-#endif
     PopFontScale(self->font);
 }
 
@@ -1979,8 +1971,8 @@ void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
     char* glyphs = buffers.glyphs;
     FormatFlagGlyphs(glyphs, record, levelHas);
     if (GetStringLength(glyphs) != 0) {
-        AppendStringToWide(buffers.name, (const u8*)" ");
-        AppendStringToWide(buffers.name, (const u8*)glyphs);
+        AppendStringToWide(buffers.name, " ");
+        AppendStringToWide(buffers.name, glyphs);
     }
     self->vt->setText(self, buffers.name);
 }
@@ -2049,7 +2041,7 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
         FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys != 0 || vaults != 0) ? " " : "", record->sprintsBeaten, sprints);
     }
     CopyWideString(text, GetTextTableEntry((s32)g_episodeTitles[episode]));
-    AppendStringToWide(text, (const u8*)counts);
+    AppendStringToWide(text, counts);
     self->vt->setText(self, text);
 }
 #endif
@@ -2285,11 +2277,7 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     Font* font = GetFontById(FONT_ID_ICONS);
     f32 glyphScale = pulse * 0.1f + 0.5f;
     PushFontScale(font, glyphScale, glyphScale);
-#ifdef VERSION_EU
-    f32 width = MeasureFontString(font, (const u8*)"L");
-#else
     f32 width = MeasureFontString(font, "L");
-#endif
     f32 height = (f32)font->height * font->sy;
     layout.Pos(self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f);
     layout.Size(width, height);
@@ -2299,10 +2287,8 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
     SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
-    DrawFontString(font, (u8*)"L", &layout, NULL, &g_gsPacketWriter);
-#else
-    DrawFontString(font, "L", &layout, NULL, &g_gsPacketWriter);
 #endif
+    DrawFontString(font, "L", &layout, NULL, &g_gsPacketWriter);
     PopFontScale(font);
 }
 
@@ -2557,10 +2543,10 @@ void RebuildPromptWideText(PromptElement* self)
         c.a = 0xFF;
         self->color = c;
         CopyWideString(text, GetTextTableEntry((s32)g_promptTexts[self->offersResume != 0]));     // new game or resume
-        AppendStringToWide(text, (const u8*)"\n");
+        AppendStringToWide(text, "\n");
         AppendWideString(text, GetTextTableEntry((s32)g_promptTexts[PROMPT_TEXT_MENU]));
         if (g_languageCount >= 2) {
-            AppendStringToWide(text, (const u8*)"\n");
+            AppendStringToWide(text, "\n");
             AppendWideString(text, GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
         }
     } else {
@@ -2911,14 +2897,14 @@ void DrawSavingIconElement(SavingIconElement* self)
     PopFontScale(self->font);
 }
 
-GlyphCycleTable g_savingIconGlyphs = { (s8*)"ab", 0 };
+GlyphCycleTable g_savingIconGlyphs = { "ab", 0 };
 
 // The saving icon's glyph to show now, of g_savingIconGlyphs ("ab"): the next one every 0.2 s of
 // elapsed time. The autosave notice's title shows the same glyph (UpdatePauseMenu).
 GlyphChar GetSavingIconGlyph(void)
 {
     s32 step = (s32)(g_gameClock.elapsed * 5.0f);
-    u32 glyphCount = GetStringLength((const char*)g_savingIconGlyphs.p);
+    u32 glyphCount = GetStringLength(g_savingIconGlyphs.p);
     return g_savingIconGlyphs.p[(u32)step % glyphCount];
 }
 

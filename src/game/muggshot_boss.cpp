@@ -94,7 +94,7 @@ void InitMuggshotBoss(MuggshotBoss* self)
 }
 
 // Muggshot's load method: loads him as an agent and resolves his two load links.
-void LoadMuggshotBoss(MuggshotBoss* self, void* reader)
+void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* reader)
 {
     LoadAgent(self, reader);
     ResolveObjectLinks(self, 2, g_muggshotBossLoadLinks);

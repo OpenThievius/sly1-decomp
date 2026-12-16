@@ -48,14 +48,14 @@ void AppendNoiseOctave(NoiseBlend* blend, f32 weight, f32 frequency, f32 offset,
 void AddWobbleTurnOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping);
 void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping);
 void InitTransformObject(TransformObject* self);
-void ReadTransformObject(TransformObject* self, void* stream);
+void ReadTransformObject(TransformObject* self, BufferedStream* stream);
 void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent);
 void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame);
 void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out);
 void GetObjectWorldPosition(BaseObject* self, Vec4* out);
 void GetObjectWorldRotation(BaseObject* self, Mat3* out);
 TransformSet* FindArrivalPoint(s32 id, s32 scopeId);
-void LoadArrivalPoint(TransformSet* self, void* stream);
+void LoadArrivalPoint(TransformSet* self, BufferedStream* stream);
 void CopyArrivalPoint(TransformSet* self, TransformSet* source);
 void StartArrivalPoint(TransformSet* self);
 void PlaceAtArrivalPoint(TransformSet* self);

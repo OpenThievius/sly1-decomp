@@ -244,9 +244,9 @@ u16 MapCharToCode(u8 ch)
 
 // Converts a string to 16-bit character codes (MapCharToCode) with the two bytes of each code
 // swapped, and a 0 at the end.
-void ConvertStringToCharCodes(u8* src, u16* dst)
+void ConvertStringToCharCodes(const char* src, u16* dst)
 {
-    s32 length = GetStringLength((const char*)src);
+    s32 length = GetStringLength(src);
     s32 i;
     for (i = 0; i < length; i++) {
         u32 code = MapCharToCode(src[i]);

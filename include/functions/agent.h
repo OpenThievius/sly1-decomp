@@ -12,6 +12,7 @@ struct Alarm;
 struct Animation;
 struct BaseObject;
 struct BodyContact;
+struct BufferedStream;
 struct Camera;
 struct Collider;
 struct FaceTreeNode;
@@ -23,7 +24,7 @@ struct ScaledTransform;
 struct Vec4;
 
 void InitAgent(Agent* self);
-void LoadAgent(Agent* self, void* stream);
+void LoadAgent(Agent* self, BufferedStream* stream);
 void CopyAgent(Agent* self, void* src);
 void PostLoadAgent(Agent* self);
 void RemoveAgentFromParent(Agent* self);

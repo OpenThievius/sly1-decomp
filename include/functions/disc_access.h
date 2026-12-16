@@ -10,7 +10,7 @@ struct KeyId;
 
 void ResetDiscSectorCheck(void);
 s32 GetKeyIdSecond(KeyId* key);
-s32 NormalizeDiscPath(s8* path);
+s32 NormalizeDiscPath(char* path);
 s32 RefreshDiscStatus(void);
 void SendDiscCommand22WhenReady(void);
 void InitDiscAccessModule(void);

@@ -155,7 +155,7 @@ void InitObjectGroup(ObjectGroup* self)
 // spawned list or a new typed record that reads itself, given a cell on the group's list. It then
 // reads per-object overrides (script scope, visibility mask, fade distance, properties), attaches
 // the objects to the group (and a one-entry group's children to it).
-void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
+void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
 {
     PlacedObject* members[64];
     ListFrame frame;
@@ -171,9 +171,9 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
 
     // The group's frame
     SetListLinkOffset(&self->cells, offsetof(GroupCell, next));
-    ReadBufferedRotation3((BufferedStream*)rd, &self->rot);
-    ReadBufferedVector3((BufferedStream*)rd, &self->pos);
-    memberCount = ReadBufferedU8((BufferedStream*)rd);
+    ReadBufferedRotation3(stream, &self->rot);
+    ReadBufferedVector3(stream, &self->pos);
+    memberCount = ReadBufferedU8(stream);
     if (self->desc->recomputeFrame != NULL)
     {
         self->desc->recomputeFrame(self);
@@ -182,17 +182,17 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     for (i = 0; i < memberCount; i++)
     {
         GroupCell* cell;
-        id = ReadBufferedS16((BufferedStream*)rd);
+        id = ReadBufferedS16(stream);
         if (id == OBJECT_ID_NONE)
         {
-            member = PopSpawnedClone(self->world, ReadBufferedS16((BufferedStream*)rd));
+            member = PopSpawnedClone(self->world, ReadBufferedS16(stream));
         }
         else
         {
-            s32 recordArg = ReadBufferedS16((BufferedStream*)rd);
-            member = (PlacedObject*)CreateTypedRecord(id, self->world, NULL, recordArg, ReadBufferedS16((BufferedStream*)rd));
-            member->desc->load(member, rd);
-            PushCloneBatch(self->world, member, ReadBufferedS16((BufferedStream*)rd));
+            s32 recordArg = ReadBufferedS16(stream);
+            member = (PlacedObject*)CreateTypedRecord(id, self->world, NULL, recordArg, ReadBufferedS16(stream));
+            member->desc->load(member, stream);
+            PushCloneBatch(self->world, member, ReadBufferedS16(stream));
         }
         cell = (GroupCell*)AllocateZeroedFrontMemory(sizeof(GroupCell));
         cell->node = member;
@@ -202,12 +202,12 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         members[i] = member;
     }
     // Per-member overrides, each naming a member (or an object found under one) by id
-    overrideCount = ReadBufferedU8((BufferedStream*)rd);
+    overrideCount = ReadBufferedU8(stream);
     for (j = 0; j < overrideCount; j++)
     {
         f32 noFadeLimit = 1.0e10f;
         target = NULL;
-        id = ReadBufferedS16((BufferedStream*)rd);
+        id = ReadBufferedS16(stream);
         for (i = 0; i < memberCount; i++)
         {
             member = members[i];
@@ -225,7 +225,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             }
         }
         // Its script scope, chained in front of the one it had
-        s32 scopeId = ReadBufferedS16((BufferedStream*)rd);
+        s32 scopeId = ReadBufferedS16(stream);
         if (scopeId != OBJECT_ID_NONE)
         {
             void* scope = GetScriptEntryScope(scopeId, self->world);
@@ -235,23 +235,23 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             }
             target->scriptScope = (ScriptScope*)scope;
         }
-        s32 visibilityMask = ReadBufferedU32((BufferedStream*)rd);
+        s32 visibilityMask = ReadBufferedU32(stream);
         if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT)
         {
             target->visibilityMask = visibilityMask;
         }
         // PLACED_FADE_CULL_WHOLE reads a far fade distance; the largest float stands for no limit
-        s32 fadeMode = ReadBufferedS8((BufferedStream*)rd);
+        s32 fadeMode = ReadBufferedS8(stream);
         if (fadeMode == PLACED_FADE_CULL_WHOLE)
         {
             target->fadeCullMode = fadeMode;
-            target->fadeDistanceFar = ReadBufferedFloat((BufferedStream*)rd);
+            target->fadeDistanceFar = ReadBufferedFloat(stream);
             if (target->fadeDistanceFar == F32_MAX)
             {
                 target->fadeDistanceFar = noFadeLimit;
             }
         }
-        ReadPropertyRecords(target, rd);
+        ReadPropertyRecords(target, stream);
     }
     // Attach every member to the group's parent
     for (i = 0; i < memberCount; i++)
@@ -267,7 +267,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     if (memberCount == 1)
     {
         ObjectList* list = &self->children;
-        ReadSlotObjects(self->world, self, rd);
+        ReadSlotObjects(self->world, self, stream);
         if (!IsListEmpty(list))
         {
             // Walk the children under a list frame (list_iter.h)

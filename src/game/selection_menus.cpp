@@ -1018,7 +1018,7 @@ void DrawMovieSelector(MovieSelector* self)
                 factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
             f32 scale = self->blend * (factor * MOVIE_CELL_SCALE);
             PushFontScale(cellFont, scale, scale);
-            DrawFontString(cellFont, (u8*)letter, (TextBoxLayout*)&layout, NULL, &g_gsPacketWriter);
+            DrawFontString(cellFont, letter, (TextBoxLayout*)&layout, NULL, &g_gsPacketWriter);
             PopFontScale(cellFont);
         }
     }

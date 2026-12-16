@@ -573,7 +573,7 @@ void FormatGameSummary(GameProgress* self, u16* dst)
     char pct[16];
     s32 percent = ComputeCompletionPercent(self);
     FormatToString(pct, "%d%% - ", percent);
-    CopyStringToWide(dst, (u8*)pct);
+    CopyStringToWide(dst, pct);
     AppendWideString(dst, GetLevelName((self->episodeIndex << 8) | self->levelIndex));
 }
 

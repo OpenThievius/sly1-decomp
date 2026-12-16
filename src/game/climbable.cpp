@@ -79,10 +79,10 @@ void CopyClimbable(Climbable* self, Climbable* src)
 }
 
 // Reads the point's position (3 floats) from the stream and then its property records.
-void LoadPointObject(PointObject* self, void* other)
+void LoadPointObject(PointObject* self, BufferedStream* stream)
 {
-    ReadBufferedVector3((BufferedStream*)other, &self->pos);
-    ReadPropertyRecords(self, other);
+    ReadBufferedVector3(stream, &self->pos);
+    ReadPropertyRecords(self, stream);
 }
 
 // Gives back the object's position (pos) converted from its parent's frame to world space.
@@ -107,13 +107,13 @@ void ConvertPointObjectPosition(PointObject* self, PlacedObject* other)
 }
 
 // Loads the point and then reads its text string from the stream (a 16-bit string in PAL).
-void LoadBinocucomLabel(BinocucomLabel* self, void* other)
+void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
 {
-    LoadPointObject(self, other);
+    LoadPointObject(self, stream);
 #ifdef VERSION_EU
-    ReadBufferedWideString((BufferedStream*)other, (void**)&self->text);
+    ReadBufferedWideString(stream, (void**)&self->text);
 #else
-    ReadBufferedString((BufferedStream*)other, &self->text);
+    ReadBufferedString(stream, &self->text);
 #endif
 }
 

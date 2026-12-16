@@ -527,8 +527,8 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     digits[digitCount] = 0;
     if (spec->upper) {
 #ifdef VERSION_EU
-        UppercaseByteString((u8*)prefix);
-        UppercaseByteString((u8*)digits);
+        UppercaseByteString(prefix);
+        UppercaseByteString(digits);
 #else
         UppercaseString(prefix);
         UppercaseString(digits);
@@ -713,7 +713,7 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     digitCount = FormatFloatDigits(digits, 0x1B5, spec, value);
     digits[digitCount] = 0;
 #ifdef VERSION_EU
-    if (spec->upper) UppercaseByteString((u8*)digits);
+    if (spec->upper) UppercaseByteString(digits);
 #else
     if (spec->upper) UppercaseString(digits);
 #endif
@@ -933,11 +933,11 @@ void* CopyString(void* dst, const char* src)
 }
 
 // Appends src to dst, including its terminator, and gives dst.
-void* AppendString(void* dst, const char* src)
+void* AppendString(char* dst, const char* src)
 {
-    s32 dstLength = GetStringLength((const char*)dst);
+    s32 dstLength = GetStringLength(dst);
     s32 srcLength = GetStringLength(src);
-    CopyMemory((u8*)dst + dstLength, (void*)src, srcLength + 1);
+    CopyMemory(dst + dstLength, (void*)src, srcLength + 1);
     return dst;
 }
 
@@ -1004,28 +1004,30 @@ s32 CompareWideStrings(const u16* a, const u16* b)
 }
 
 // Copies the bytes of src into dst as halfwords up to its NUL, writes a 0 halfword after them and returns dst.
-u16* CopyStringToWide(u16* dst, u8* src)
+u16* CopyStringToWide(u16* dst, const char* src)
 {
+    const u8* in = (const u8*)src;
     u16* out = dst;
-    if (*src != 0) {
+    if (*in != 0) {
         do {
-            *out = *src;
+            *out = *in;
             out++;
-            src++;
-        } while (*src != 0);
+            in++;
+        } while (*in != 0);
     }
     *out = 0;
     return dst;
 }
 
 // Only in PAL: appends a byte string to a 16-bit string (each byte widened), returns the destination.
-u16* AppendStringToWide(u16* dst, const u8* src)
+u16* AppendStringToWide(u16* dst, const char* src)
 {
+    const u8* in = (const u8*)src;
     u16* out = dst + GetWideStringLength(dst);
-    if (*src != 0) {
+    if (*in != 0) {
         do {
-            *out++ = *src++;
-        } while (*src != 0);
+            *out++ = *in++;
+        } while (*in != 0);
     }
     *out = 0;
     return dst;
@@ -1061,8 +1063,9 @@ u32 IsWideCharDigit(s32 wide)
 
 // Only in PAL, in place of UppercaseString: upper-cases a zero-terminated byte string in place: a
 // character the class table flags as lower case (CHAR_CLASS_LOWER) loses CHAR_CASE_OFFSET.
-void UppercaseByteString(u8* s)
+void UppercaseByteString(char* text)
 {
+    u8* s = (u8*)text;
     while (*s != 0) {
         u8 c = *s;
         s32 upper = c - CHAR_CASE_OFFSET;

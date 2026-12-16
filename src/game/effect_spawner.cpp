@@ -1702,21 +1702,21 @@ void SendMemberObjectMessage()
 // CLASS_GROUP_MEMBERS's load method: reads a group of objects from the stream: the transform, then
 // for each member three ids that create it (by type) as a child of the group, and its own data.
 // Where a member is itself a group, up to 8 of its members are gathered and registered.
-void LoadGroupMembers(MemberGroup* self, void* src)
+void LoadGroupMembers(MemberGroup* self, BufferedStream* stream)
 {
     void* created[MEMBER_GROUP_CAPACITY];
     s32 total;
     s32 i;
-    ReadTransformObject(self, src);
-    total = ReadBufferedS16((BufferedStream*)src);
+    ReadTransformObject(self, stream);
+    total = ReadBufferedS16(stream);
     // Each member: created by kind and id, then reads its own data.
     for (i = 0; i < total; i++) {
-        s32 kind = ReadBufferedS16((BufferedStream*)src);
-        s32 id = ReadBufferedS16((BufferedStream*)src);
-        s32 scriptEntry = ReadBufferedS16((BufferedStream*)src);
+        s32 kind = ReadBufferedS16(stream);
+        s32 id = ReadBufferedS16(stream);
+        s32 scriptEntry = ReadBufferedS16(stream);
         BaseObject* obj = CreateTypedRecord(kind, self->world, self->parent, id, scriptEntry);
         s32 createdCount;
-        obj->desc->load(obj, src);
+        obj->desc->load(obj, stream);
         // A group brings its first eight members; anything else is a member itself.
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
             GroupCell* cell = (GroupCell*)((ObjectGroup*)obj)->cells.head;

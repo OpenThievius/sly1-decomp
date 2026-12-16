@@ -51,7 +51,7 @@ void FlushCursors(void);
 void StepAnimators(f32 dt);
 s32 GetAnimatorSize(s32 type);
 const CursorAnimatorMethods* GetAnimatorMethods(s32 type);
-CursorAnimator* ReadAnimator(void* stream);
+CursorAnimator* ReadAnimator(BufferedStream* stream);
 void LoadAnimatorBase(CursorAnimator* self, const AnimatorParams* params);
 void BindAnimatorRecord(CursorAnimator* self);
 s32 ClaimAnimatorStep(CursorAnimator* animator);

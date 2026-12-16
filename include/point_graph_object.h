@@ -11,9 +11,6 @@
 #include "placed_object.h"
 #include "plane_node.h"
 struct PointGraphObject;
-struct Stream8A;
-
-struct Stream8A;  // the level stream the graph is read from (ReadBufferedU16 and friends)
 
 struct GraphPoint;
 

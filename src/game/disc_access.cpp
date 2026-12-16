@@ -66,20 +66,20 @@ s32 GetKeyIdSecond(KeyId* key)
 // appended unless it ends in a separator, components cut to 8 characters and extensions to 3,
 // characters outside A-Z and 0-9 replaced by '_' and the separators replaced by zeros. Gives the
 // number of components.
-s32 NormalizeDiscPath(s8* path)
+s32 NormalizeDiscPath(char* path)
 {
     // Upper-case the path and give a file name the version suffix ";1"
 #ifdef VERSION_EU
-    UppercaseByteString((u8*)path);
+    UppercaseByteString(path);
 #else
-    UppercaseString((char*)path);
+    UppercaseString(path);
 #endif
-    s32 len = GetStringLength((const char*)path);
+    s32 len = GetStringLength(path);
     if (len != 0) {
         DiscPathChar last = path[len - 1];
         if (last != '\\' && last != '/') {
             AppendString(path, ";1");
-            len = GetStringLength((const char*)path);
+            len = GetStringLength(path);
         }
     }
     DiscPathChar* end = (DiscPathChar*)path + len;
@@ -230,12 +230,12 @@ void FormatDiscPath(void* self, const char* name, s32 withDevice)
     char buf[256];
     // Start with a root separator ("\\" and its terminator, copied as one halfword)
     *(u16*)buf = g_discPathRootPrefix[0];
-    AppendString((s8*)buf, name);
-    s32 parts = NormalizeDiscPath((s8*)buf);
+    AppendString(buf, name);
+    s32 parts = NormalizeDiscPath(buf);
     // NormalizeDiscPath ended each component with a zero: turn all but the last back into '\\'
     char* path = buf;
     for (s32 i = 1; i < parts; i++) {
-        path[GetStringLength((const char*)path)] = '\\';
+        path[GetStringLength(path)] = '\\';
     }
     FormatToString((char*)self, g_discPathFormat,
                   withDevice ? g_discDevicePrefix : g_emptyPathPrefix, buf);

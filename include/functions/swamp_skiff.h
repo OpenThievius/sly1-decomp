@@ -11,7 +11,6 @@ struct BodyContact;
 struct BufferedStream;
 struct Collider;
 struct LiquidVolume;
-struct LoadStream;
 struct ObjectGroup;
 struct ObjectNotice;
 struct PadRecord;
@@ -21,7 +20,7 @@ struct TikiTorch;
 struct TimerElement;
 
 void InitObjectGroup(ObjectGroup* self);
-void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);
+void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream);
 void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src);
 void StartObjectGroup(ObjectGroup* self);
 void InitSwampSkiff(SwampSkiff* self);

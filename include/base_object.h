@@ -14,6 +14,7 @@ struct ScriptScope;     // script_builtin.h
 struct BaseObject;
 struct PlacedObject; // placed_object.h: the class that holds a list of children, so every parent is one
 struct World;     // the world (include/world.h): the level every object lives in
+struct BufferedStream; // buffered_stream.h: the level stream an object loads from (the load slot)
 
 // A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
 // first and the last element, and the offset inside an element of its link, the element's
@@ -71,7 +72,7 @@ struct ClassHead {
 // The types of the object slots, each taking the object as BaseObject.
 typedef void (*ObjectFn)(BaseObject* self);
 typedef void (*ObjectPairFn)(BaseObject* self, BaseObject* other);
-typedef void (*ObjectLoadFn)(BaseObject* self, void* stream);
+typedef void (*ObjectLoadFn)(BaseObject* self, BufferedStream* stream);
 typedef void (*ObjectNotificationFn)(BaseObject* self, s32 kind, void* arg);
 typedef void (*ObjectUpdateFn)(BaseObject* self, f32 dt);
 typedef void (*ObjectFlagFn)(BaseObject* self, s32 on);

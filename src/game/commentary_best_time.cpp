@@ -318,7 +318,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
                 FormatToString(time, " &1%d:%02d", minutes, seconds);
             }
             CopyWideString(text, GetTextTableEntry(PAL_TEXT_BEST_TIME));
-            AppendStringToWide(text, (u8*)time);
+            AppendStringToWide(text, time);
             SetScreenElementHoldTime(self, 0.0f);
             self->vt->setText((ScreenElement*)self, text);
         } else {

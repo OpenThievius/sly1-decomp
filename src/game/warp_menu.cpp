@@ -1158,12 +1158,11 @@ void DrawWarpMenu(WarpPageList* self)
                 layout.SetHorizontalAlign(TEXT_ALIGN_START);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalPlacement(1);
-                DrawFontString(font, (u8*)((flags & LEVEL_FLAG_KEY) ? "k" : "l"), &layout, NULL, &g_gsPacketWriter);
 #else
                 layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
                 layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
-                DrawFontString(font, (flags & LEVEL_FLAG_KEY) ? "k" : "l", &layout, NULL, &g_gsPacketWriter);
 #endif
+                DrawFontString(font, (flags & LEVEL_FLAG_KEY) ? "k" : "l", &layout, NULL, &g_gsPacketWriter);
                 PopFontScale(font);
             }
         }

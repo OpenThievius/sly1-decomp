@@ -208,12 +208,12 @@ void FontBase::End(Vec4U* clip, GifWriter* writer)
 // The width of a string in this font (the sum of its characters' advances); 0 for a null string.
 #ifdef VERSION_EU
 // PAL: the same sum of the characters' advances, reading the bytes unsigned.
-f32 MeasureFontString(Font* self, const u8* text)
+f32 MeasureFontString(Font* self, const char* text)
 {
     if (text == NULL) {
         return 0.0f;
     }
-    const u8* cursor = text;
+    const u8* cursor = (const u8*)text;
     f32 width = 0.0f;
     if (*cursor != 0) {
         do {
@@ -242,7 +242,7 @@ f32 MeasureFontString(Font* self, const char* text)
 #ifndef VERSION_EU
 // The height of a string wrapped to a width in this font: line height times scale times the number
 // of lines.
-f32 MeasureFontStringHeight(Font* self, u8* text, f32 width)
+f32 MeasureFontStringHeight(Font* self, char* text, f32 width)
 {
     f32 lineHeight = (f32)self->height * self->sy;
     s32 lines = WrapFontString(self, text, width);
@@ -253,10 +253,10 @@ f32 MeasureFontStringHeight(Font* self, u8* text, f32 width)
 // the line's width is summed from the font's advances, and where it passes the limit the line
 // breaks at its last space or tab, or at the character itself when it has none, by writing a
 // newline there.
-s32 WrapFontString(Font* self, u8* text, f32 limit)
+s32 WrapFontString(Font* self, char* text, f32 limit)
 {
     s32 lines = 1;
-    s8* cursor = (s8*)text;
+    char* cursor = text;
     f32 lineWidth = 0.0f;
     while (*cursor != 0) {
         s32 ch = *cursor;
@@ -268,9 +268,9 @@ s32 WrapFontString(Font* self, u8* text, f32 limit)
         }
         // Past the limit: break at the last space or tab of the line, or here when it has none
         if (limit != 0.0f && limit < lineWidth) {
-            s8* scan = cursor;
-            while (scan >= (s8*)text) {
-                s8 prev = *scan;
+            char* scan = cursor;
+            while (scan >= text) {
+                char prev = *scan;
                 if (prev == '\n') {
                     break;
                 }
@@ -302,7 +302,7 @@ s32 WrapFontString(Font* self, u8* text, f32 limit)
 #ifdef VERSION_EU
 // PAL: the same drawing, reading the bytes unsigned, with PAL's layout: its horizontal alignment in
 // the base's verticalAlign word, its vertical one in verticalPlacement.
-void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
+void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     f32 penX;
     f32 penY;
@@ -314,7 +314,7 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Gi
         penY = layout->y;
     } else {
         f32 textHeight = (f32)self->height * self->sy;
-        u8* scan = text;
+        const u8* scan = (const u8*)text;
         while (*scan) {
             if (*scan++ == '\n') {
                 textHeight += (f32)self->height * self->sy;
@@ -327,11 +327,11 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Gi
         }
     }
     // Draw each line, starting it at x from the horizontal alignment of its own width
-    u8* cursor = text;
+    const u8* cursor = (const u8*)text;
     s32 byte;
     for (; (byte = *cursor) != 0; cursor = cursor + 1) {
         s32 ch = byte & 0xff;
-        u8* next = cursor + 1;
+        const u8* next = cursor + 1;
         if (ch == '\n') {
             penY += (f32)self->height * self->sy;
             atLineStart = 1;
@@ -340,7 +340,7 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Gi
                 if (layout->verticalAlign == TEXT_ALIGN_START) {
                     penX = layout->x;
                 } else {
-                    u8* scan = cursor;
+                    const u8* scan = cursor;
                     f32 lineWidth = 0.0f;
                     if (ch != 0 && ch != '\n') {
                         do {

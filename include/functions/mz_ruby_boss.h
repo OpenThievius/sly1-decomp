@@ -37,7 +37,7 @@ s32 ApplyHitToMzRubyDodgeCollider(void);
 void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* pos, Vec4* vel);
 void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* rot, Vec4* spin);
 void InitMzRubyBoss(MzRubyBoss* self);
-void LoadMzRubyBoss(MzRubyBoss* self, void* reader);
+void LoadMzRubyBoss(MzRubyBoss* self, BufferedStream* reader);
 void StartMzRubyBoss(MzRubyBoss* self);
 void UnregisterMzRubyBoss(MzRubyBoss* self);
 void RegisterMzRubyBoss(MzRubyBoss* self);

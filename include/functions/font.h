@@ -26,18 +26,10 @@ s32 IsFontLoaded(s32 id);
 Font* GetFontById(s32 id);
 Font* FindFontByKeyChar(s32 keyChar);
 void CopyFontMetrics(Font* src, Font* dst);
-#ifdef VERSION_EU
-f32 MeasureFontString(Font* self, const u8* text);
-#else
 f32 MeasureFontString(Font* self, const char* text);
-#endif
-f32 MeasureFontStringHeight(Font* self, u8* text, f32 width);
-s32 WrapFontString(Font* self, u8* text, f32 limit);
-#ifdef VERSION_EU
-void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
-#else
+f32 MeasureFontStringHeight(Font* self, char* text, f32 width);
+s32 WrapFontString(Font* self, char* text, f32 limit);
 void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
-#endif
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
 void PopFontScale(Font* font);
 void CopyFont(Font* self, Font* dst);

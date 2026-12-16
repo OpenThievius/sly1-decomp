@@ -99,7 +99,7 @@ void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot);
 void SendEmptyMessage(MemberObject* self);
 void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius);
 void SendMemberObjectMessage();
-void LoadGroupMembers(MemberGroup* self, void* src);
+void LoadGroupMembers(MemberGroup* self, BufferedStream* stream);
 void CopyGroupMembers(MemberGroup* self, MemberGroup* src);
 void ResolveGroupMembers(MemberGroup* self);
 void BroadcastMessageToMembers(MemberGroup* self, void* message);
