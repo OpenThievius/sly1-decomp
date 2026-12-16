@@ -483,7 +483,7 @@ void NotifyContactHandlers(Collider* self)
         while (contact != NULL) {
             if (0.0001f < contact->impulse) {
                 for (s32 end = 0; end < 2; end++) {
-                    Collider* handler = FindHandlerForSlot(contact->end[end].part, (s32)&((ColliderDescriptor*)0)->handleContact);
+                    Collider* handler = FindHandlerForSlot(contact->end[end].part, offsetof(ColliderDescriptor, handleContact));
                     if (handler != NULL) {
                         ColliderContactFn handle = handler->descriptor()->handleContact;
                         if (handle != NULL) {
@@ -2222,7 +2222,7 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
 static inline void LimitContactItemByHandlers(BodyContact* c, ActiveSetItem* item, s32 passFlags, f32 dt)
 {
     for (s32 e = 0; e < 2; e++) {
-        Collider* handler = FindHandlerForSlot(c->end[e].part, (s32)&((ColliderDescriptor*)0)->clampContactLimit);
+        Collider* handler = FindHandlerForSlot(c->end[e].part, offsetof(ColliderDescriptor, clampContactLimit));
         if (handler != NULL && handler->descriptor()->clampContactLimit != NULL) {
             handler->descriptor()->clampContactLimit(handler, passFlags, item, e, dt);
         }

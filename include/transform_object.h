@@ -134,7 +134,7 @@ enum SwingFacing {
 // it is taken as a target (InitHookSpot).
 struct HookSpot : AimSpot {
     s32 swingFacing;        // a SwingFacing
-    u8 swingReserved[4];
+    f32 unusedProperty;     // a level and script float property (0x1EA) no code reads
     s32 grabSound;          // 8, played as the player catches it (SetPlayerState)
     s32 releaseSound;       // 9, played as the player lets go (SetPlayerCaneMode)
     f32 linkOffset;         // how far the link's end stands off the hook: it shortens the swing's
