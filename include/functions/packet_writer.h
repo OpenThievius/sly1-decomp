@@ -16,7 +16,7 @@ void AllocatePacketBuffer(PacketWriter* self, s32 count);
 void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 kind);
 void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count);
 void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
+void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin);
 void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 flags);
 void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma);
 void BeginDmaTag(PacketWriter* self);

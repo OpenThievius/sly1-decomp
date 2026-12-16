@@ -642,8 +642,8 @@ ScriptValue SetScriptFollowObjects(PlacedObject* obj, s32 count, ScriptValue* ar
 {
     ScriptValue result;
     Kinds2 kinds;
-    BaseObject* positionFollower;
-    BaseObject* rotationFollower;
+    PlacedObject* positionFollower;
+    PlacedObject* rotationFollower;
     kinds = g_createScriptObjectCopyArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &positionFollower, &rotationFollower);
     SetFollowObjects(obj, positionFollower, rotationFollower);

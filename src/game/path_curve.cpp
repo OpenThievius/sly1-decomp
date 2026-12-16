@@ -130,7 +130,7 @@ void InterpolatePathCurvePoint(f32 time, s32 count, Vec4* points, f32* times, s3
 // The nearest point of a polyline of count points to pos (each difference flattened by anchor's
 // constraint when given): writes the segment, the fraction along it, the point and the segment's
 // unit direction, each when its pointer is not null (FindPathCurveNearestPoint calls it).
-void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
+void FindNearestPathCurveSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
 {
     s32 best = -1;
     f32 bestFraction = -1.0f;
@@ -142,8 +142,8 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
         Vu0::Q(toPos) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(points[i]));
         Vu0::Q(segment) = Vu0::Sub(Vu0::Q(points[i + 1]), Vu0::Q(points[i]));
         if (anchor != NULL) {
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, NULL);
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &segment, &segment, NULL);
+            ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
+            ConstrainVectorByAnchor(anchor, &segment, &segment, NULL);
         }
         Vu0::Vec segmentVec = Vu0::Vec::Of(segment);
         Vu0::Vec lengthVec = Vu0::Length(segmentVec);
@@ -192,7 +192,7 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
 // The point at the fraction along the polyline nearest pos, walking from segment start backwards
 // or forwards (wrapping when wrap is set), and the segment's unit direction (ProjectOntoPathCurveNearTime
 // and ProjectOntoPathCurveNearLength call it).
-void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
+void WalkToNearestPathCurveSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
 {
     s32 segment = start;
     s32 steppedBack = 0;
@@ -206,8 +206,8 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
         *(Vu0::Vec*)&toPos = Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(points[segment]));
         Vu0::Q(edge) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
         if (anchor != NULL) {
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, NULL);
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &edge, &edge, NULL);
+            ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
+            ConstrainVectorByAnchor(anchor, &edge, &edge, NULL);
         }
         Vu0::Vec edgeVec = Vu0::Vec::Of(edge);
         Vu0::Vec lengthVec = Vu0::Length(edgeVec);

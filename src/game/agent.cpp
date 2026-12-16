@@ -198,7 +198,7 @@ void PostLoadAgent(Agent* self)
             self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
         }
     } else {
-        FindOrBuildMemberGroup((void**)&self->memberGroup, self);
+        FindOrBuildMemberGroup((MemberObject**)&self->memberGroup, self);
     }
 }
 
@@ -2001,9 +2001,9 @@ void ResolveAgentSecondaryClips(Agent* self)
     for (s32 i = 0; i < AGENT_CLIP_SLOT_COUNT; i++) {
         IdObjectSlot* slot = &self->secondaryClips[i];
         if (slot->id != -1) {
-            void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
-            slot->obj = (BaseObject*)clip;
-            if (clip != NULL) StartAndDetachObject((BaseObject*)clip);
+            BaseObject* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
+            slot->obj = clip;
+            if (clip != NULL) StartAndDetachObject(clip);
         }
     }
 }

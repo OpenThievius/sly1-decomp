@@ -545,7 +545,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     RingEntry* entry;
     Vu0::Vec base;
     // Project each anchor's offsets into camera space, at the center's depth, keeping the lowest
-    ProjectPointToCamera(g_camera, at, (f32*)&center);
+    ProjectPointToCamera(g_camera, at, &center);
     for (s32 j = 0; j < nAnchors; j++) {
         RingAnchor* anchor = &anchors[j];
         for (s32 k = 0; k < nOffsets; k++) {
@@ -559,7 +559,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Vu0::Vec cameraY = Vu0::Vec::Of(camera->rotationMatrix.r[2]);
             Vu0::V(point) = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
             entry = &entries[count];
-            ProjectPointToCamera(g_camera, &point, (f32*)entry);
+            ProjectPointToCamera(g_camera, &point, &entry->pos);
             count++;
             entry->pos.z = center.z;
             if (entry->pos.y < lowest) {

@@ -295,7 +295,7 @@ void PostLoadLaser(Laser* self)
     // The wider reach changes the visibility mask, here and up through the parents (those whose
     // mask is not asked for every frame: PLACED_VISIBILITY_MASK_QUERIED)
     if (self->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
     }
     PlacedObject* object = self;
     if (object->parent != NULL) {
@@ -307,7 +307,7 @@ void PostLoadLaser(Laser* self)
             }
             parent->boundRadius = reach;
             if (parent->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
-                QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
+                QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, &parent->worldPos, &parent->visibilityMask);
             }
             object = object->parent;
         } while (object->parent != NULL);

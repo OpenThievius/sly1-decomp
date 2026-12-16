@@ -1038,7 +1038,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             roots[0] = along / seg->widthStart;
         }
         f32 fraction = roots[0] / seg->distance;
-        ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
+        ComputePolarOffset(&offset, RandomFloatInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
                            roots[0]);
         Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->objs[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
         TransformPointBetweenFrames(NULL, shape->target, &at, pos);
@@ -2089,7 +2089,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 // Finds the member objects (MemberObject) among owner's children: none gives *out = 0, one gives
 // that one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object
 // (CLASS_GROUP_MEMBERS) made as a child of owner.
-void FindOrBuildMemberGroup(void** out, PlacedObject* owner)
+void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
 {
     void* found[32];
     s32 foundCount;
@@ -2103,7 +2103,7 @@ void FindOrBuildMemberGroup(void** out, PlacedObject* owner)
         *out = NULL;
         return;
     case 1:
-        *out = found[0];
+        *out = (MemberObject*)found[0];
         return;
     }
     // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under owner and leave their
@@ -2744,10 +2744,10 @@ PlacedObject* FindFirstObjectOfClass(World* self, s32 flags, s32 id, void* root)
 }
 
 // Gives the first object in the parent chain of list that is also in the parent chain of other.
-BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other)
+PlacedObject* FindCommonAncestor(PlacedObject* list, PlacedObject* other)
 {
-    for (BaseObject* mine = list; mine != NULL; mine = mine->parent) {
-        for (BaseObject* theirs = other; theirs != NULL; theirs = theirs->parent) {
+    for (PlacedObject* mine = list; mine != NULL; mine = mine->parent) {
+        for (PlacedObject* theirs = other; theirs != NULL; theirs = theirs->parent) {
             if (mine == theirs) {
                 return mine;
             }

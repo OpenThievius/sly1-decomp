@@ -1274,7 +1274,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
             ResetBinocucomLabelToHalf(point);
         } else {
             points[shown++] = point;
-            ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+            ProjectPointToCamera(g_camera, &position, &projected);
             Vu0::Vec fromFocus = Vu0::Sub(Vu0::Vec::Of(projected), Vu0::Vec::Of(g_pointLabelFocusPoint));
             f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromFocus, fromFocus)));
             if (distance < nearestDistance) {
@@ -1292,7 +1292,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         FrameStyle style;
         const f32* alphaCurve = g_pointLabelAlphaParabola;
         const ValueRange* unitRange = &g_unitRange;
-        ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+        ProjectPointToCamera(g_camera, &position, &projected);
         Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
         f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
         f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);
@@ -1361,7 +1361,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
             ResetBinocucomLabelToHalf(point);
         } else {
             points[shown++] = point;
-            ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+            ProjectPointToCamera(g_camera, &position, &projected);
             Vu0::Vec fromFocus = Vu0::Sub(Vu0::Vec::Of(projected), Vu0::Vec::Of(g_pointLabelFocusPoint));
             f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(fromFocus, fromFocus)));
             if (distance < nearestDistance) {
@@ -1396,7 +1396,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         // at the center down to 0 at the screen's edge), limited to 0 to 1.
         const f32* alphaCurve = g_pointLabelAlphaParabola;
         const ValueRange* unitRange = &g_unitRange;
-        ProjectPointToCamera(g_camera, &position, (f32*)&projected);
+        ProjectPointToCamera(g_camera, &position, &projected);
         Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
         f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
         f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);

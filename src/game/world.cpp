@@ -1703,12 +1703,12 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 3. The world's data
     LoadScriptEntryTable(self, stream);
     ReadPropertyRecords(self, stream);
-    ReadOptionalKeyRecord(stream, (u8**)&self->commentaryRecord);
+    ReadOptionalKeyRecord(stream, &self->commentaryRecord);
     ReadBufferedString(stream, (u8**)&self->creditsText);
-    ReadOptionalKeyRecord(stream, (u8**)&self->levelMusic);
+    ReadOptionalKeyRecord(stream, &self->levelMusic);
 #ifdef VERSION_EU
     for (s32 k = 0; k < 14; k++) {
-        ReadOptionalKeyRecord(stream, (u8**)&g_loadedKeyRecords[k]);
+        ReadOptionalKeyRecord(stream, &g_loadedKeyRecords[k]);
     }
 #endif
     LoadScreenResources(stream);

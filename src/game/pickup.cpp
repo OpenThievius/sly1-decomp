@@ -335,7 +335,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
             self->orbitSettled = 1;
         }
         // On the orbit around the charm anchor, facing it, the spin rolled out
-        ComputePolarOffset((Vec3*)&offset, self->motionPos.x, self->motionPos.y, self->motionPos.z);
+        ComputePolarOffset(&offset, self->motionPos.x, self->motionPos.y, self->motionPos.z);
         Vu0::V(self->pos) = Vu0::Add(Vu0::Vec::Of(lead->charmAnchor->worldPos), Vu0::Vec::Of(offset));
         self->velocity = g_zeroVector;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(lead->charmAnchor->worldPos), Vu0::Q(self->pos));
@@ -958,7 +958,7 @@ void AwardLuckyCharm(World* world)
         charm->descriptor()->setSpin(charm, &g_zeroVector);
         charm->descriptor()->setState(charm, PICKUP_STATE_ORBITING);
         charm->motionVel = g_awardedCharmVelocity;
-        QueryVisibilityAreaMask(world->visibilityAreaTree, charm->boundRadius, (u128*)&charm->worldPos, &charm->visibilityMask);
+        QueryVisibilityAreaMask(world->visibilityAreaTree, charm->boundRadius, &charm->worldPos, &charm->visibilityMask);
     }
 }
 
@@ -1275,7 +1275,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
     // walker a little behind the last one's
     for (s32 i = 0; i < count; i++) {
         Pickup* pickup = out[i];
-        Vec3* motionVel = (Vec3*)&pickup->motionVel;
+        Vec4* motionVel = &pickup->motionVel;
         pickup->desc->addToParent(pickup);
         pickup->desc->reparent(pickup, NULL);
         pickup->descriptor()->setPosition(pickup, point);
@@ -1289,7 +1289,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         f32 lift = RandomFloatInRange(g_scatterLiftRange[0], g_scatterLiftRange[1]);
         ComputePolarOffset(motionVel, angle, speed, lift);
         angle += angleStep;
-        QueryVisibilityAreaMask(self->visibilityAreaTree, pickup->boundRadius, (u128*)&pickup->worldPos, &pickup->visibilityMask);
+        QueryVisibilityAreaMask(self->visibilityAreaTree, pickup->boundRadius, &pickup->worldPos, &pickup->visibilityMask);
     }
     PopBackMemoryMark();
     return count;

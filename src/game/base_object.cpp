@@ -956,7 +956,7 @@ void UpdateLightBounds(Light* self)
         self->mask = LIGHT_ALL_AREAS_MASK;
         break;
     case LIGHT_KIND_POINT:
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, (u128*)&self->worldPos, &self->mask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, &self->worldPos, &self->mask);
         break;
     case LIGHT_KIND_SPOT_SQUARE:
     case LIGHT_KIND_SPOT_ROUND: {
@@ -971,7 +971,7 @@ void UpdateLightBounds(Light* self)
         f32 radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
         Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->range.zeroAt * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, (u128*)&center, &self->mask);
+        QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, &center, &self->mask);
         break;
     }
     }

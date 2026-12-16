@@ -422,7 +422,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
                                       g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames(self->aimFrame, NULL, &reticlePos, &reticlePos);
         TransformPointBetweenFrames(NULL, self->aimFrame, &reticlePos, &self->shotPool->target.point);
-        ProjectPointToCamera(g_camera, &reticlePos, g_spinningSpriteElement.aim);
+        ProjectPointToCamera(g_camera, &reticlePos, (Vec4*)g_spinningSpriteElement.aim);
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
             Vec4 toReticle;

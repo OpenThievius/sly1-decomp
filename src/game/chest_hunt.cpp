@@ -285,7 +285,7 @@ void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
         self->stateAnimDone = 0;
     }
     ReadSubmarineInput(self, src);
-    ComputePolarOffset((Vec3*)&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
+    ComputePolarOffset(&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
     // The aimed part's current yaw (its x axis), ramped toward the aim heading
     ramp = g_submarineControlRamp.ramp;
     f32 yaw = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
@@ -586,20 +586,17 @@ void ComputeSubmarineContactValue(Submarine* self, BodyContact* contact)
 // sideways [inference]; both are restored after.
 void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* row)
 {
-    Vec4 savedAnchor;
-    Vec4 savedAnchorMode;
+    VectorConstraint savedAnchor;
     Collider* other = contact->end[1 - side].body;
     savedAnchor = self->linearAnchor;
-    savedAnchorMode = self->linearAnchorModeQuad;
     if (other != NULL) {
-        if (IsObjectOfKind((BaseObject*)other, CLASS_TREASURE_CHEST) || IsObjectOfKind((BaseObject*)other, CLASS_CRAB)) {
-            self->linearAnchorMode = ANCHOR_OFF_AXIS;
-            self->linearAnchor = g_unitZVector;
+        if (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB)) {
+            self->linearAnchor.kind = ANCHOR_OFF_AXIS;
+            self->linearAnchor.axis = g_unitZVector;
         }
     }
     ComputeColliderImpulseResponse(self, mode, contact, side, item, row);
     self->linearAnchor = savedAnchor;
-    self->linearAnchorModeQuad = savedAnchorMode;
 }
 
 // The submarine's camera-free test: its camera is never free.
@@ -1006,7 +1003,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
         collider = (Crab*)GetActiveSwitchedCollider();
-        ComputePolarOffset((Vec3*)&spot, angle, radius, 0.0f);
+        ComputePolarOffset(&spot, angle, radius, 0.0f);
         spot.y = spot.y * self->yScale;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
         if (collider != NULL && IsNearSpot(spot, collider, spawning)) {
@@ -1438,7 +1435,7 @@ void RandomizeCrabRoamPoint(ChestHuntManager* self, Crab* obj)
 {
     f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     f32 radius = RandomFloatInRange(0.0f, self->offsetRadius);
-    ComputePolarOffset((Vec3*)&obj->steerTarget, angle, radius, 0.0f);
+    ComputePolarOffset(&obj->steerTarget, angle, radius, 0.0f);
     obj->steerTarget.y = obj->steerTarget.y * self->yScale;
 }
 
@@ -1466,7 +1463,7 @@ void LoadCrab(Crab* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 6, g_crabLinks);
-    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
+    FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
 // The crab's copy method: copies as a collider but keeps its own keptBytes.
@@ -1817,7 +1814,7 @@ void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, g_treasureChestLoadLinks);
-    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
+    FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
 // The treasure chest's copy method: copies as a collider but keeps its own keptBytes.
@@ -2071,7 +2068,7 @@ void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, g_chestHuntKeyHolderLinks);
-    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
+    FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
 // The key holder's start method: starts the placed object; without a controller to fly to it

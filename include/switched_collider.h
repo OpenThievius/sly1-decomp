@@ -1491,7 +1491,7 @@ struct Jetpack : SwitchedCollider {
     u8 reserved2[8];
     PlacedObject* turnedParts[2]; // the two objects ControlJetpack turns toward the reticle's point [inference: its two rocket launchers]
     PlacedObject* thirdTurnedPart; // a third, turned toward that point in its attachment's frame unless it has an orientation attachment (ControlJetpack)
-    BaseObject* followTarget; // an object g_jetpackLinks links (ResolveObjectLinks): what follower follows (StartJetpack)
+    PlacedObject* followTarget; // an object g_jetpackLinks links (ResolveObjectLinks): what follower follows (StartJetpack)
     f32 restWeight;         // the lean blend's items (BLEND_WEIGHT_STRIDE apart, as BlendItemSlot): the rest clip's weight
     Animation* restClip;    // the rest clip (g_jetpackLinks)
     u8 reserved3[4];

@@ -102,7 +102,7 @@ void InitCollectible(Collectible* self)
 void LoadCollectible(Collectible* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
+    FindOrBuildMemberGroup(&self->memberGroup, self);
     ListWalk frame(&self->children);
     BaseObject* child = (BaseObject*)frame.First();
     while (child != NULL) {

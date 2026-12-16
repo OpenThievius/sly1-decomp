@@ -838,7 +838,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
         Camera* camera = g_camera;
         Vu0::Q(point) = Vu0::Rotate(camera->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
-        ProjectPointToCamera(camera, &point, out);
+        ProjectPointToCamera(camera, &point, (Vec4*)out);
         // From -1..1 (y up) to pixels (y down).
         out[0] = out[0] * 320.0f + 320.0f;
         out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
@@ -1087,7 +1087,7 @@ void DrawWarpMenu(WarpPageList* self)
         Camera* view = g_camera;
         Vu0::Q(v) = Vu0::Rotate(view->rotationMatrix, Vu0::Q(v));
         Vu0::Q(v) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(v));
-        ProjectPointToCamera(view, &v, out);
+        ProjectPointToCamera(view, &v, (Vec4*)out);
         out[0] = out[0] * 320.0f + 320.0f;
         out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         inner.r = 0;

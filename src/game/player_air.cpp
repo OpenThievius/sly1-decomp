@@ -149,7 +149,7 @@ void StepPlayerInAir(Player* self)
     // Launched: steer toward the stick's push added to the launch direction.
     case PLAYER_SUBSTATE_LAUNCHED:
         if (AIR_MIN_STICK_LEVEL < self->stickLevel) {
-            ComputePolarOffset((Vec3*)&work, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
+            ComputePolarOffset(&work, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
             Vu0::Q(wanted) = Vu0::Add(Vu0::Q(self->steerDirection), Vu0::Q(work));
             wanted.z = self->velocity.z;
             SteerColliderTowardPosition(self, NULL, NULL, &wanted, g_launchedVelocityGain, g_gameClock.dt);
@@ -285,7 +285,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
         break;
     default:
-        ComputePolarOffset((Vec3*)&aim, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
+        ComputePolarOffset(&aim, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
         Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(aim)), Vu0::Scalar(-1.0f));
         if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == JUMP_STICK_NONE) && self->airMomentumReleased == 0) {
             Vec4 dir;

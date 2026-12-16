@@ -334,7 +334,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 lean = g_leanRange.Clamp(g_leanCurve.Eval(boost)) * self->pace;
     f32 tilt = (g_leanRange.hi <? lean) / self->pace;
     Vec4 heading;
-    ComputePolarOffset((Vec3*)&heading, self->targetHeading, 1.0f, 0.0f);
+    ComputePolarOffset(&heading, self->targetHeading, 1.0f, 0.0f);
     f32 alignFactor = g_headingAlignRange.Limit(g_headingAlignCurve.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(heading), Vu0::Q(self->rot.r[0])))));
     Vec4 wantedVelocity;
     Mat3 turnThisFrame;

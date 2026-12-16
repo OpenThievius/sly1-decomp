@@ -10,7 +10,7 @@ struct Collider;
 struct Vec3;
 struct Vec4;
 
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
+void ComputePolarOffset(Vec4* out, f32 angle, f32 scale, f32 z);
 void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 scale);
 f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* across);
 void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* fallback);

@@ -1064,14 +1064,14 @@ void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, MeshRangeCache* pac
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->off[0] + 1, NULL, (u8**)&packets->firstColors);
     WriteVifStcycl(&writer, 1, 1);
     WriteVifMscal(&writer, g_litBatchFinishProgram);
-    DetachPacketBuffer(&writer, (u32*)&packets->firstQwc, &packets->firstPacket);
+    DetachPacketBuffer(&writer, &packets->firstQwc, &packets->firstPacket);
     AllocateQuadwordBuffer(&writer, (u32)((vertexCount + 4) / 2), PACKET_MEMORY_TAG);
     WriteVifStcycl(&writer, 1, VIF_CYCLE_EVERY_FOURTH);
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->off[0] + 2, NULL, (u8**)&packets->secondColors);
     WriteVifStcycl(&writer, 1, 1);
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->off[1], NULL, NULL);
     WriteVifMscal(&writer, g_litBatchSecondFinishProgram);
-    DetachPacketBuffer(&writer, (u32*)&packets->secondQwc, &packets->secondPacket);
+    DetachPacketBuffer(&writer, &packets->secondQwc, &packets->secondPacket);
 }
 
 // Starts the object's attachments (when the object starts): each part's animator is bound and the

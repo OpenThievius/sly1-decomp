@@ -57,7 +57,7 @@ void FadeCameraObstructingParts(Camera* self);
 void UpdateCamera(Camera* self, s32 endSnap, f32 dt);
 void BuildCameraGroundFrame(Camera* self);
 void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out);
-void ProjectPointToCamera(Camera* camera, Vec4* point, f32* out);
+void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out);
 void UpdateCameraLocation(Camera* self);
 void BuildViewProjectionMatrix(const Vec4* position, const Mat3* rotation, const Mat4A* projection, Mat4A* out);
 void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeight);

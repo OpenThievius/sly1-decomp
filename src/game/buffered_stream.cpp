@@ -703,12 +703,12 @@ void ReadBufferedWideString(BufferedStream* self, void** out)
 // Reads a 32-byte key record (include/key_record.h: the disc data a level names, such as its
 // commentary, its music or an event's voice) and gives a copy of it in front memory through *out,
 // or 0 when maskedSecond ^ maskB, the size of the data it names, is 0.
-void ReadOptionalKeyRecord(BufferedStream* self, u8** out)
+void ReadOptionalKeyRecord(BufferedStream* self, KeyRecord** out)
 {
     KeyRecord record;
     ReadBufferedStreamBytes(self, sizeof(record), &record);
     if (record.maskedSecond != record.maskB) {
-        *out = (u8*)CopyToFrontMemory(sizeof(record), &record);
+        *out = (KeyRecord*)CopyToFrontMemory(sizeof(record), &record);
     } else {
         *out = NULL;
     }

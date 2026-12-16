@@ -453,7 +453,7 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
     Vec4 local;
     // The heading in the player's frame: its y picks the half, unless the half is held the other
     // way, which drops the y
-    ComputePolarOffset((Vec3*)&local, heading - self->heading, speed, 0.0f);
+    ComputePolarOffset(&local, heading - self->heading, speed, 0.0f);
     f32 half;
     if (10.0f < local.y) {
         if (self->eightWayHalf == EIGHT_WAY_HALF_EVEN) {

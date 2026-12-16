@@ -103,7 +103,7 @@ struct Light : PlacedObject {
         LightListLink saved;   // kept through a copy
         Light* next;        // the next in the world's list (World::lights)
     };
-    u32 packetSize;         // DetachPacketBuffer's count for the packet below
+    s32 packetSize;         // DetachPacketBuffer's count for the packet below
     u8 reservedAfterPacketSize[4];
     Quad16 packet[0x20];    // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
                             // and the start of its kind's microprogram), which the lit draws reference

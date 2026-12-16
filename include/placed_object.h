@@ -240,8 +240,8 @@ struct PlacedObject : BaseObject {
     s32 visibilityMask;     // 0x0FFFFFFF at set-up
     FaceTreeNode* faceTree; // the face tree a point is tested against for being inside the object
                             // (TestPointAgainstObjectShape)
-    s32 savedLinearAnchorMode; // Collider::linearAnchorMode kept by SetColliderForcedState
-    s32 savedAngularAnchorMode; // Collider::angularAnchorMode kept by SetColliderForcedState
+    s32 savedLinearAnchorMode; // the kind of Collider::linearAnchor kept by SetColliderForcedState
+    s32 savedAngularAnchorMode; // the kind of Collider::angularAnchor kept by SetColliderForcedState
     Vec4 frozenVelocity;   // velocity kept while frozen (SetPlacedObjectFrozen, the freeze method), given
                             // back to the set-velocity method when unfrozen
     Vec4 frozenAngularVelocity; // angularVelocity kept while frozen, given back to the set-spin method

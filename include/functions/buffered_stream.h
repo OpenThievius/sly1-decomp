@@ -9,6 +9,7 @@
 struct BufferedStream;
 struct CollisionMesh;
 struct KeyId;
+struct KeyRecord;
 struct Mat3;
 struct Mat4A;
 struct MeshTree;
@@ -41,7 +42,7 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out);
 void ReadPlaneTree(BufferedStream* src, s32* count, PlaneNode** out);
 void ReadBufferedString(BufferedStream* self, u8** out);
 void SkipBufferedBlock(BufferedStream* self);
-void ReadOptionalKeyRecord(BufferedStream* self, u8** out);
+void ReadOptionalKeyRecord(BufferedStream* self, KeyRecord** out);
 
 #ifdef VERSION_EU
 void ReadBufferedWideString(BufferedStream* self, void** out);

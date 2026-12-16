@@ -914,8 +914,8 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 // records, then creates and loads each of its animations, outside any parent until it plays.
 void LoadLevelExit(LevelExit* self, BufferedStream* stream)
 {
-    ReadOptionalKeyRecord(stream, (u8**)&self->levelEntry);
-    ReadOptionalKeyRecord(stream, (u8**)&self->flaggedLevelEntry);
+    ReadOptionalKeyRecord(stream, (KeyRecord**)&self->levelEntry);
+    ReadOptionalKeyRecord(stream, (KeyRecord**)&self->flaggedLevelEntry);
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;

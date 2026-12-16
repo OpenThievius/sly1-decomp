@@ -59,12 +59,12 @@ void CreatePlayerClimbBlend(Player* self)
     f32 velocity[4];
     PlayerBlendEntry* entry = self->pathBlendEntries;
     for (s32 i = 0; i < PATH_BLEND_CLIP_COUNT; i++, entry++) {
-        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, NULL, NULL, (Vec4*)velocity, NULL);
+        SampleAnimationFrameChain(entry->anim, 0.0f, 1.0f, self->footB, self, 1, NULL, NULL, (Vec4*)velocity, NULL);
         entry->speed = velocity[2];
     }
     BuildCombinedBlendAnimation(self, sizeof(PlayerBlendEntry), PATH_BLEND_CLIP_COUNT, (u8*)self->pathBlendEntries, 0, NULL, NULL, &self->pathBlendItem);
-    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, NULL, NULL, NULL);
-    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->footB, (PlacedObject*)self, 1, &self->climbFootPoint, NULL, NULL, NULL);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->armPartA, self, 1, &self->climbHandPoint, NULL, NULL, NULL);
+    SampleAnimationFrameChain(self->pathIdleAnim, 0.0f, 1.0f, self->footB, self, 1, &self->climbFootPoint, NULL, NULL, NULL);
     f32 midX = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
     self->climbFootPoint.y = 0.0f;
     self->climbHandPoint.y = 0.0f;
@@ -259,8 +259,8 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     // The path's direction on screen, from the path itself or its steering guide's curve, to read
     // the stick against.
     if (path->steerGuide == NULL) {
-        ProjectPointToCamera(g_camera, &aheadPoint, (f32*)&aheadOnScreen);
-        ProjectPointToCamera(g_camera, &behindPoint, (f32*)&behindOnScreen);
+        ProjectPointToCamera(g_camera, &aheadPoint, &aheadOnScreen);
+        ProjectPointToCamera(g_camera, &behindPoint, &behindOnScreen);
     } else {
         Vec4 guidePoint;
         Vec4 worldPoint;
@@ -277,12 +277,12 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         // The guide's point is projected as it is, in the guide's frame; the world point is
         // computed and left unused, both times.
         TransformPointBetweenFrames(frame, NULL, &guidePoint, &worldPoint);
-        ProjectPointToCamera(g_camera, &guidePoint, (f32*)&aheadOnScreen);
+        ProjectPointToCamera(g_camera, &guidePoint, &aheadOnScreen);
         if (guide->vt->sampleAtLength) {
             guide->vt->sampleAtLength(guide, guideLength - g_pathProbeDistance, &guidePoint, NULL);
         }
         TransformPointBetweenFrames(frame, NULL, &guidePoint, &worldPoint);
-        ProjectPointToCamera(g_camera, &guidePoint, (f32*)&behindOnScreen);
+        ProjectPointToCamera(g_camera, &guidePoint, &behindOnScreen);
     }
     Vu0::Set(dir, Vu0::Sub(Vu0::Q(aheadOnScreen), Vu0::Q(behindOnScreen)));
     dir.z = 0.0f;

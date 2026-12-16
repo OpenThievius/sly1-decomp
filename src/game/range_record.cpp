@@ -386,7 +386,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             SubmitMeshQueueEntry(meshEntry);
             WriteVifMscal(&packet, g_rangeRecordProgram);
             WriteVifFlushE(&packet);
-            DetachPacketBuffer(&packet, (u32*)&self->packetQuads, NULL);
+            DetachPacketBuffer(&packet, &self->packetQuads, NULL);
             // The slab's camera: an orthographic box for equal ranges, else a perspective
             // from the apex
             axis = self->direction;

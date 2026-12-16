@@ -137,9 +137,9 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
                     }
                     break;
                 }
-                void* walker = FindObjectHandle(platform, -1);
+                StateWalker* walker = FindObjectHandle(platform, -1);
                 if (walker != NULL) {
-                    SetStateWalkerTarget((StateWalker*)walker, platformState);
+                    SetStateWalkerTarget(walker, platformState);
                 }
             }
         }
@@ -191,9 +191,9 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
             SetStateWalkerTarget(self->stateWalker, RALEIGH_PHASE_DEFEATED);
         }
         for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
-            void* walker = FindObjectHandle(self->platforms[i], -1);
+            StateWalker* walker = FindObjectHandle(self->platforms[i], -1);
             if (walker != NULL) {
-                SetStateWalkerTarget((StateWalker*)walker, RALEIGH_PLATFORM_RAISED);
+                SetStateWalkerTarget(walker, RALEIGH_PLATFORM_RAISED);
             }
         }
         self->phasesLeft = 0;
@@ -270,8 +270,8 @@ void LandRaleighBossLeap(RaleighBoss* self)
             if (bounces <= 0) bounces = 0;
             self->bouncesLeft = bounces;
             if (bounces > 0) {
-                void* walker = FindObjectHandle(platform, -1);
-                if (walker != NULL) SetStateWalkerTarget((StateWalker*)walker, RALEIGH_PLATFORM_SINKING);
+                StateWalker* walker = FindObjectHandle(platform, -1);
+                if (walker != NULL) SetStateWalkerTarget(walker, RALEIGH_PLATFORM_SINKING);
                 self->lastPlatform = platform;
             }
         }

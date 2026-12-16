@@ -15,7 +15,7 @@ void InitVisibilityAreaTree(VisibilityAreaTree* self);
 void LoadVisibilityAreaTree(VisibilityAreaTree* self, BufferedStream* stream);
 s32 ExpandMaskThroughTable(VisibilityAreaTree* self, s32 bits);
 void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f32 radius, s32* out);
-void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, u128* vec, s32* out);
+void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, Vec4* point, s32* out);
 void LookupVisibilityTreeLeaf(VisibilityAreaTree* self, Vec4* point, s32* out);
 
 #endif

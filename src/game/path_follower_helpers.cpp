@@ -258,11 +258,11 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
                     s32 lap = self->lap + 1;
                     self->lap = lap;
                     if (self->lapCount < lap) {
-                        void* walker = ((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self))->walkers.head;
+                        StateWalker* walker = (StateWalker*)((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self))->walkers.head;
                         s32 key;
-                        GetStateWalkerTargetKey((StateWalker*)walker, &key);
+                        GetStateWalkerTargetKey(walker, &key);
                         if (key == -1) {
-                            GetStateWalkerCurrentKey((StateWalker*)walker, &key);
+                            GetStateWalkerCurrentKey(walker, &key);
                         }
                         if (self == GetActiveSwitchedCollider()) {
                             self->lap = self->lapCount;
@@ -270,15 +270,15 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
                         switch (key) {
                         case RACE_KEY_RACING:
                             if (self == GetActiveSwitchedCollider()) {
-                                SetStateWalkerTarget((StateWalker*)walker, RACE_KEY_WON);
+                                SetStateWalkerTarget(walker, RACE_KEY_WON);
                                 ResetAssist(&g_assistController);
                             } else {
-                                SetStateWalkerTarget((StateWalker*)walker, RACE_KEY_RIVAL_FINISHED);
+                                SetStateWalkerTarget(walker, RACE_KEY_RIVAL_FINISHED);
                             }
                             break;
                         case RACE_KEY_RIVAL_FINISHED:
                             if (self == GetActiveSwitchedCollider()) {
-                                SetStateWalkerTarget((StateWalker*)walker, RACE_KEY_LOST);
+                                SetStateWalkerTarget(walker, RACE_KEY_LOST);
                                 RecordPathFollowerProgress(self);
                             }
                             break;

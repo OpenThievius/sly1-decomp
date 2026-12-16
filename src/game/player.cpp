@@ -437,7 +437,7 @@ void LoadPlayer(Player* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
     ResolveObjectLinks(self, sizeof(g_playerCharacterLinks) / sizeof(g_playerCharacterLinks[0]), g_playerCharacterLinks);
-    FindOrBuildMemberGroup((void**)&self->memberGroup, self);
+    FindOrBuildMemberGroup(&self->memberGroup, self);
     self->jumpPressTime = -1.0f;
     self->squarePressTime = -1.0f;
     g_player = self;
@@ -479,11 +479,11 @@ void StartPlayer(Player* self)
     sumSource->count = 2;
     InsertAttachment(self->rigObject, sumSource);
     self->rigSumPoseSource = sumSource;
-    AddMatrixAttachment(self->rigObject, 5, (Attachment**)&self->rigAttachment);
-    AddMatrixAttachment(self->armPartA, 5, (Attachment**)&self->armAttachmentA);
-    AddMatrixAttachment(self->armPartB, 5, (Attachment**)&self->armAttachmentB);
-    AddMatrixAttachment(self->footA, 7, (Attachment**)&self->footAttachmentA);
-    AddMatrixAttachment(self->footB, 7, (Attachment**)&self->footAttachmentB);
+    AddMatrixAttachment(self->rigObject, 5, &self->rigAttachment);
+    AddMatrixAttachment(self->armPartA, 5, &self->armAttachmentA);
+    AddMatrixAttachment(self->armPartB, 5, &self->armAttachmentB);
+    AddMatrixAttachment(self->footA, 7, &self->footAttachmentA);
+    AddMatrixAttachment(self->footB, 7, &self->footAttachmentB);
     self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, &g_snapshotPoseSourceMethods);
     self->rigPoseSource->key = 1;
     InsertAttachment(self->rigObject, self->rigPoseSource);
@@ -698,7 +698,7 @@ void StepPlayer(Player* self, f32 dt)
         case PLAYER_SUBSTATE_ROLL: {
             // Rolling: spin about the axis across the heading (a quarter turn from it) at the
             // rate that rolls the ball at the speed the stick asks for.
-            ComputePolarOffset((Vec3*)&frame.r[0], self->heading + HALF_PI, self->stickLevel * g_rollSpeed / self->sphereRadius, 0.0f);
+            ComputePolarOffset(&frame.r[0], self->heading + HALF_PI, self->stickLevel * g_rollSpeed / self->sphereRadius, 0.0f);
             f32* gainTable = g_rollSpinGain;
             StoreFloatAsQuadword((u128*)&levelWord, self->stickLevel);
             level = levelWord;
@@ -1412,11 +1412,11 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     ColliderSpan span;
     // Sample the foot, the probe origin and the leg at the marker time, then cast a vertical
     // segment through the foot point against the world.
-    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, footTip, (PlacedObject*)self, 1, &footPoint, NULL, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, footTip, self, 1, &footPoint, NULL, NULL, NULL);
     LinkRecord* legChain = leg->linkRecord;
     footPoint.z = footPoint.z - footLift;
-    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->linkParent, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
-    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, leg, (PlacedObject*)self, 1, &partPoint, &partRotation, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->linkParent, self, 1, &probeOrigin, NULL, NULL, NULL);
+    SampleAnimationFrameChain(node->anim, markerTime, 0.0f, leg, self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->linkRecord->chainTarget))).q;
     Vu0::V(rec->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     LinkRecord* chain = leg->linkRecord;
@@ -1454,7 +1454,7 @@ s32 ProbePlayerFootGround(Player* self, FootProbe* record, OwnerSnapshotAttachme
     PopBackMemoryMark();
     if (found != NULL) {
         Vu0::Q(span.q[0]) = Vu0::Sub(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector));
-        TransformPointBetweenFrames(NULL, (PlacedObject*)self, (Vec4*)&span, &hitPoint);
+        TransformPointBetweenFrames(NULL, self, (Vec4*)&span, &hitPoint);
         Vu0::Q(part->pos) = Vu0::Sub(Vu0::Q(hitPoint), Vu0::Q(probe->footPoint));
         return 1;
     }
@@ -1733,8 +1733,8 @@ void PrunePlayerContacts(Player* self)
                 do {
                     s32 side = (contact->end[0].body != self);
                     if (contact->end[side].part == self->heldObject) {
-                        void* other = contact->end[1 - side].body;
-                        if (other == NULL || !IsObjectOfKind((BaseObject*)other, CLASS_DART)) {
+                        Collider* other = contact->end[1 - side].body;
+                        if (other == NULL || !IsObjectOfKind(other, CLASS_DART)) {
                             *slot = contact->next;
                             contact->next = head;
                             head = contact;
@@ -3548,8 +3548,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* collider = (Collider*)self->swingHook->parent; collider != NULL; collider = (Collider*)collider->parent) {
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
-                    if ((collider->linearAnchorMode != ANCHOR_LOCKED && collider->positionAttachment != NULL && collider->positionAttachment->positionMode == POSE_SOURCE_MODE_SPRING) ||
-                        (collider->angularAnchorMode != ANCHOR_LOCKED && collider->orientationAttachment != NULL && collider->orientationAttachment->rotationMode == POSE_SOURCE_MODE_SPRING)) {
+                    if ((collider->linearAnchor.kind != ANCHOR_LOCKED && collider->positionAttachment != NULL && collider->positionAttachment->positionMode == POSE_SOURCE_MODE_SPRING) ||
+                        (collider->angularAnchor.kind != ANCHOR_LOCKED && collider->orientationAttachment != NULL && collider->orientationAttachment->rotationMode == POSE_SOURCE_MODE_SPRING)) {
                         ColliderAttachment* attachment = TakeAttachRecord(self->world);
                         attachment->owner = self;
                         attachment->target = collider;
@@ -3937,10 +3937,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 stateAnim = self->jumpAnimDefault;
             }
             if (self->jumpKind == PLAYER_JUMP_KIND_FROM_LEDGE && self->stickLevel == 0.0f) {
-                ComputePolarOffset((Vec3*)&velocity, self->heading, 100.0f, velocity.z);
+                ComputePolarOffset(&velocity, self->heading, 100.0f, velocity.z);
                 self->jumpStickPhase = JUMP_STICK_NONE;
             } else {
-                ComputePolarOffset((Vec3*)&velocity, self->stickHeading, self->airSteerSpeed * self->stickLevel, velocity.z);
+                ComputePolarOffset(&velocity, self->stickHeading, self->airSteerSpeed * self->stickLevel, velocity.z);
             }
             self->descriptor()->setVelocity(self, &velocity);
             break;
@@ -4380,7 +4380,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(velocity) = vel;
             s32 slow = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < g_rollHeadingStartSpeed[0];
             if (slow) {
-                ComputePolarOffset((Vec3*)&velocity, self->heading, most, 0.0f);
+                ComputePolarOffset(&velocity, self->heading, most, 0.0f);
             } else {
                 f32 len = Vu0::ToFloat(Vu0::Length(vel));
                 if (len < most) {

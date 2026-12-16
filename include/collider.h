@@ -356,7 +356,7 @@ enum ContactStateBit {
     CONTACT_STATE_SETTLED = 7,          // all set: nothing to redo for the body
 };
 
-// The modes of a collider's anchors (linearAnchorMode, angularAnchorMode; ConstrainVectorByAnchor):
+// The modes of a collider's anchors (linearAnchor.kind, angularAnchor.kind; ConstrainVectorByAnchor):
 // how a motion vector is limited against the anchor's axis.
 enum AnchorMode {
     ANCHOR_FREE = 0,        // kept as it is
@@ -409,17 +409,11 @@ struct Collider : PlacedObject {
     u8 updatedLinkReserved[4];
     Vec4 boundsMin;        // the low corner of its box on the sweep axes, tested against a query's (AddColliderToSweepAxes, GatherCollidersInBox)
     Vec4 boundsMax;        // the high corner
-    Vec4 linearAnchor;     // the axis of the constraint, with linearAnchorMode, on the linear vectors
-                            // (velocity, force, gravity: ConstrainColliderVector), in the parent's
-                            // frame (the reparent method carries it over); set by SetColliderAnchors
-    union {
-        s32 linearAnchorMode;        // a body sums up 3 and 3 in flag bit 54 (SetColliderAnchors)
-        Vec4 linearAnchorModeQuad;   // Submarine's ComputeSubmarineImpulseResponse keeps it as one quad
-    };
-    Vec4 angularAnchor;    // the same with angularAnchorMode on the angular ones (angular velocity,
-                            // torque); in the parent's frame; set by SetColliderAnchors
-    s32 angularAnchorMode;
-    u8 anchorReserved[12];
+    VectorConstraint linearAnchor;  // the constraint on the linear vectors (velocity, force,
+                            // gravity: ConstrainColliderVector), its axis in the parent's frame
+                            // (the reparent method carries it over); set by SetColliderAnchors; a
+                            // body sums up the kinds 3 and 3 in flag bit 54
+    VectorConstraint angularAnchor; // the same on the angular ones (angular velocity, torque)
     BodyContactTable* contacts;   // a body's contact table (the register and unregister methods)
     u8 contactsReserved[12];
     Vec4 pendingLinear;    // the queued linear move (ApplySolvedImpulsesToParts adds to it):

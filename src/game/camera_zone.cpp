@@ -317,7 +317,7 @@ void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* eye, Vec4* out, Ve
     } else if (self->orbitsPoint != 0) {
         // A circle round orbitCenter: the angle is an arc length, the tangent is across the radius.
         Vec4 radial;
-        ComputePolarOffset((Vec3*)&radial, self->orbitAngle / self->orbitRadius, self->orbitRadius, 0.0f);
+        ComputePolarOffset(&radial, self->orbitAngle / self->orbitRadius, self->orbitRadius, 0.0f);
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(self->orbitCenter), Vu0::Q(radial));
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(radial));
         Vu0::Q(*dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
@@ -376,7 +376,7 @@ void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f3
         railOffset.x = -railOffset.x;
     }
     if (self->usesCylindricalFrame != 0) {
-        ComputePolarOffset((Vec3*)&railOffset, railOffset.x, railOffset.y, railOffset.z);
+        ComputePolarOffset(&railOffset, railOffset.x, railOffset.y, railOffset.z);
     }
     // Placed on the rail at the angle moved by offset: in a curve's frame, round a circle, or in
     // the object's own frame.
@@ -392,7 +392,7 @@ void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f3
         f32 circumference = self->orbitRadius * TWO_PI;
         f32 sideAngle = SideRailAngle(angle, offset, mode);
         f32 wrapped = FloatRemainder(sideAngle, circumference);
-        ComputePolarOffset((Vec3*)&railPoint, wrapped / self->orbitRadius, self->orbitRadius, 0.0f);
+        ComputePolarOffset(&railPoint, wrapped / self->orbitRadius, self->orbitRadius, 0.0f);
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(railPoint));
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(railPoint), Vu0::Q(self->orbitCenter));
         Vu0::Q(dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
@@ -448,7 +448,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
     f32 height = self->height * scale;
     self->height = height;
     self->distance = distance;
-    ComputePolarOffset((Vec3*)&offset, self->angle, distance, height);
+    ComputePolarOffset(&offset, self->angle, distance, height);
     Vu0::Q(self->placedPosition) = Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset));
     // Reset the timers (as if the stick last turned the camera long ago) and take the object's
     // zoom over.
@@ -924,7 +924,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         self->distanceVelocity = self->heightVelocity = 0.0f;
     }
     Vec4 offset;
-    ComputePolarOffset((Vec3*)&offset, placeAngle, placeDist, placeHeight);
+    ComputePolarOffset(&offset, placeAngle, placeDist, placeHeight);
     Vec4 pos;
     Vu0::Set(pos, Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset)));
     // Keep the camera out of the geometry: on a snap find a free angle, otherwise push it out.
@@ -941,7 +941,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     // check the target stays in sight.
     ConvertOffsetToCylindrical(&pos, &lookPoint, &placeAngle, &placeDist, &placeHeight);
     self->placedPosition = pos;
-    ComputePolarOffset((Vec3*)&offset, placeAngle, placeDist, placeHeight);
+    ComputePolarOffset(&offset, placeAngle, placeDist, placeHeight);
     f32 length = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(lookPoint), Vu0::MulX(Vu0::Q(offset), Vu0::Scalar((length + cam->nearDistance) / length)));
     AimCameraAtPointWithSpring(cam, &lookPoint, &pos, aimX, aimY);
@@ -1004,7 +1004,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     // In sight while any probe has a free line to the camera's near plane; out of sight too long,
     // the camera snaps.
     for (i = 0; i < 5; i++) {
-        ProjectPointToCamera(cam, &probes[i], (f32*)&nearPoint);
+        ProjectPointToCamera(cam, &probes[i], &nearPoint);
         nearPoint.z = cam->nearDistance;
         UnprojectCameraPoint(cam, (f32*)&nearPoint, &nearPoint);
         if (FindFirstFreeSpan(count, list, &probes[i], &nearPoint, 0.0f, NULL, &spanEnd) != 0 && 1.0f <= spanEnd) {
@@ -1065,7 +1065,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
         // scored by its blocked part times its angle plus 0.15 pi (27 degrees); keep the free part
         // of the best line, and stop once no wider angle can score better.
         do {
-            ComputePolarOffset((Vec3*)&offset, wantedAngle + angle, wantedDistance, wantedHeight);
+            ComputePolarOffset(&offset, wantedAngle + angle, wantedDistance, wantedHeight);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
             FindFirstFreeSpan(count, list, &freePoint, &candidate, 0.0f, &spanLo, &spanHi);
             f32 score = (1.25f - spanHi) * (__builtin_fabsf(angle) + 0.47123894f);
