@@ -2260,11 +2260,8 @@ void DeliverAgentAttackHits(Agent* self)
         return;
     }
     // A spared player or decoy skips straight to freeing the contacts.
-    if (self->contactsDisabled == 0) {
+    if (self->contactsDisabled == 0 && self->attackContacts != NULL) {
         BodyContact* head = self->attackContacts;
-        if (head == NULL) {
-            goto freeContacts;
-        }
         // Spare the player (or the decoy) for AGENT_PLAYER_ATTACK_GRACE after it starts a cane
         // attack, a dive, a jump attack or a Dive Collection aimed at a part of this guard,
         // unless the guard sets ignoresAttackGrace, so a trade of blows goes to the player.

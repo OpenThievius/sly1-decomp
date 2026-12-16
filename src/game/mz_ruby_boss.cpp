@@ -487,24 +487,23 @@ s32 CanMzRubyBossAttackTarget(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_2:
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
-        if (self->castClip == NULL) goto refuse;
-    allow:
-        return 1;
+        if (self->castClip != NULL) return 1;
+        break;
     case MZ_RUBY_STAGE_SLAM_1:
     case MZ_RUBY_STAGE_SLAM_2:
     case MZ_RUBY_STAGE_SLAM_3:
     case MZ_RUBY_STAGE_SLAM_4:
-        if (self->slamGate == MZ_RUBY_SLAM_GATE_WAITING) goto refuse;
-        if (self->slamGate < MZ_RUBY_SLAM_GATE_OPEN) {
-            if (self->slamGate == MZ_RUBY_SLAM_GATE_CLOSED) goto arm;
-            return 0;
+        switch (self->slamGate) {
+        case MZ_RUBY_SLAM_GATE_WAITING:
+            break;
+        case MZ_RUBY_SLAM_GATE_CLOSED:
+            self->slamGate = MZ_RUBY_SLAM_GATE_WAITING;
+            break;
+        case MZ_RUBY_SLAM_GATE_OPEN:
+            return 1;
         }
-        if (self->slamGate == MZ_RUBY_SLAM_GATE_OPEN) goto allow;
-        return 0;
-    arm:
-        self->slamGate = MZ_RUBY_SLAM_GATE_WAITING;
+        break;
     }
-refuse:
     return 0;
 }
 
@@ -938,8 +937,6 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     Mat3 rotation;
     s32 stage;
     SwitchedCollider* collider;
-    f32 dirY;
-    f32 dirX;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
     case MZ_RUBY_STAGE_CAST_1:
@@ -949,9 +946,8 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         // Face the active collider.
         collider = GetActiveSwitchedCollider();
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->worldPos));
-        dirY = diff.y;
-        dirX = diff.x;
-        break;
+        SetAgentFacingAngles(self, ArctangentOfRatio(diff.y, diff.x), 0.0f);
+        return;
     case MZ_RUBY_STAGE_INTRO:
     case MZ_RUBY_STAGE_AFTER_HIT_1:
     case MZ_RUBY_STAGE_AFTER_HIT_2:
@@ -961,13 +957,12 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
             if (self->state >= AGENT_STATE_FACE_TARGET) {
                 if (self->faceObject != NULL) {
                     GetObjectWorldRotation(self->faceObject, &rotation);
-                    dirY = rotation.r[0].y;
-                    dirX = rotation.r[0].x;
-                    break;
+                    SetAgentFacingAngles(self, ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x), 0.0f);
+                    return;
                 }
             }
         }
-        goto noFacingRule;
+        break;
     case MZ_RUBY_STAGE_SLAM_1:
     case MZ_RUBY_STAGE_SLAM_2:
     case MZ_RUBY_STAGE_SLAM_3:
@@ -977,18 +972,12 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
             if (self->state >= AGENT_STATE_FACE_TARGET) {
                 collider = GetActiveSwitchedCollider();
                 Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collider->worldPos));
-                dirY = diff.y;
-                dirX = diff.x;
-                break;
+                SetAgentFacingAngles(self, ArctangentOfRatio(diff.y, diff.x), 0.0f);
+                return;
             }
         }
-        goto noFacingRule;
-    default:
-        goto noFacingRule;
+        break;
     }
-    SetAgentFacingAngles(self, ArctangentOfRatio(dirY, dirX), 0.0f);
-    return;
-noFacingRule:
     UpdateAgentState(self);
 }
 

@@ -201,23 +201,15 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     ListWalk frame(&self->children);
     BaseObject* head = *(BaseObject**)&self->children;
     frame.link = (u8*)((s32)head + frame.offset);
-    BaseObject* node = head;
-    if (node != NULL) {
-        do {
-            if (IsObjectOfKind(node, CLASS_ZONE_SHAPE)) {
-                self->triggers[self->triggerCount++] = node;
-            } else {
-                if (!IsObjectOfKind(node, CLASS_ANIMATION)) {
-                    goto nextChild;
-                }
-                self->animations[self->animationCount++] = node;
-            }
-            StartAndDetachObject(node);
-nextChild:
-            BaseObject* next = *(BaseObject**)frame.link;
-            frame.link = (u8*)((s32)next + frame.offset);
-            node = next;
-        } while (node != NULL);
+    for (BaseObject* node = head; node != NULL; node = (BaseObject*)frame.Next()) {
+        if (IsObjectOfKind(node, CLASS_ZONE_SHAPE)) {
+            self->triggers[self->triggerCount++] = node;
+        } else if (IsObjectOfKind(node, CLASS_ANIMATION)) {
+            self->animations[self->animationCount++] = node;
+        } else {
+            continue;
+        }
+        StartAndDetachObject(node);
     }
 }
 
