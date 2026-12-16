@@ -253,7 +253,9 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         break;
     }
     case PLAYER_CANE_MODE_ATTACK: {
-        // Each choice jumps into its attack's case below.
+        // Side A when forced, or when B is not forced and the midpoint of the cane's tip and arm B
+        // has a negative y. The standing attacks jump into their cases below; the others jump to
+        // ATTACK_B or fall through into ATTACK_A.
         Vec4 tip;
         self->foundNodeCount = 0;
         self->squarePressTime = -1.0f;
@@ -261,39 +263,21 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
         Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(self->armPartB->pos), half).q;
         if (self->state == PLAYER_STATE_STAND) {
-            if (g_forceAttackA != 0) {
-                mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
-                goto attackAStanding;
-            }
-            if (g_forceAttackB != 0) {
+            if (g_forceAttackA == 0 && (g_forceAttackB != 0 || !(tip.y < 0.0f))) {
                 mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
                 goto attackBStanding;
             }
-            if (tip.y < 0.0f) {
-                mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
-                goto attackAStanding;
-            }
-            mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
-            goto attackBStanding;
-        } else {
-            if (g_forceAttackA != 0) {
-                mode = PLAYER_CANE_MODE_ATTACK_A;
-                goto attackA;
-            }
-            if (g_forceAttackB != 0) {
-                mode = PLAYER_CANE_MODE_ATTACK_B;
-                goto attackB;
-            }
-            if (tip.y < 0.0f) {
-                mode = PLAYER_CANE_MODE_ATTACK_A;
-                goto attackA;
-            }
+            mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
+            goto attackAStanding;
+        }
+        if (g_forceAttackA == 0 && (g_forceAttackB != 0 || !(tip.y < 0.0f))) {
             mode = PLAYER_CANE_MODE_ATTACK_B;
             goto attackB;
         }
+        mode = PLAYER_CANE_MODE_ATTACK_A;
     }
+    // fall through
     case PLAYER_CANE_MODE_ATTACK_A:
-    attackA:
         self->foundNodeCount = 0;
         AimPlayerCaneAttackAhead(self, self->attackBlendA, self->attackAnimA);
         sound = SOUND_CANE_SWING;
