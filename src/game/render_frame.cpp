@@ -313,8 +313,8 @@ void ReleaseFrameNodes(RenderFrame* self)
     BaseObject* node;
     // Released objects go back to their owner's unregistered list.
     if (IsListEmpty(&self->releasedObjects) == 0) {
-        BeginListWalk::Of(&it, &self->releasedObjects);
-        while ((node = NextInList<BaseObject>::Of(&it)) != NULL) {
+        BeginListWalk(&it, &self->releasedObjects);
+        while ((node = NextInList<BaseObject>(&it)) != NULL) {
             RemoveFromList(&self->releasedObjects, node);
             AppendToList(&node->world->freeParticleSystems, node);
         }
@@ -323,9 +323,9 @@ void ReleaseFrameNodes(RenderFrame* self)
     }
     // Detached records and their render slots go back to the world's pools.
     if (IsListEmpty(&self->detachedRecords) == 0) {
-        BeginListWalk::Of(&it, &self->detachedRecords);
+        BeginListWalk(&it, &self->detachedRecords);
         ParticleChunk* chunk;
-        while ((chunk = NextInList<ParticleChunk>::Of(&it)) != NULL) {
+        while ((chunk = NextInList<ParticleChunk>(&it)) != NULL) {
             if (chunk->secondEnds != NULL) {
                 PushFreeSlot(&g_currentWorld->particleSecondEndPool, chunk->secondEnds);
             }
@@ -337,9 +337,9 @@ void ReleaseFrameNodes(RenderFrame* self)
     }
     // Deferred range records go back to their pool.
     if (IsListEmpty(&self->deferredReleases) == 0) {
-        BeginListWalk::Of(&it, &self->deferredReleases);
+        BeginListWalk(&it, &self->deferredReleases);
         RangeRecord* record;
-        while ((record = NextInList<RangeRecord>::Of(&it)) != NULL) {
+        while ((record = NextInList<RangeRecord>(&it)) != NULL) {
             RemoveFromList(&self->deferredReleases, record);
             PushFreeSlot(&g_currentWorld->rangeRecordPool, record);
         }

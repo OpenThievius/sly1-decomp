@@ -13,6 +13,7 @@
 #include "functions/switch.h"
 #include "math_constants.h"
 #include "mesh_collision.h"
+#include "scalar_math.h"
 
 // A span's endpoint as MergeOverlappingSpans sorts them.
 struct SpanEvent {
@@ -176,9 +177,6 @@ s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 
     return 1;
 }
 
-// Clamps of a root to the segment, the constant first.
-static inline f32 MaxF(f32 a, f32 b) { return a >? b; }
-static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 // Intersects the segment a to b with the sphere of the given radius at center: solves the quadratic for
 // the two times the line meets the sphere, clips them to the segment (0 to 1) and gives one span
 // (SPAN_KIND_SPHERE) with the entry and exit points and the outward normals, or 0 for a miss.
@@ -217,7 +215,7 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
         return 0;
     }
     roots[0] = MaxF(0.0f, roots[0]);
-    roots[1] = MinF(roots[1], 1.0f);
+    roots[1] = Lesser(roots[1], 1.0f);
     WriteSphereSpan(center, a, b, roots, out);
     return 1;
 }

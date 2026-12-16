@@ -11,6 +11,7 @@
 #include "common.h"
 #include "functions/command_channel.h"
 #include "runtime_float.h"
+#include "varargs.h"
 #include "functions/formatted_output.h"
 
 typedef void (*OutputCharFn)(s32 c);
@@ -406,7 +407,7 @@ void FormatOutput(const char* fmt, char* args)
 // print with it).
 void PrintToOutputHook(const char* fmt, ...)
 {
-    char* ap = (char*)__builtin_next_arg(fmt) - 56;
+    char* ap = VA_START(fmt);
     FormatOutput(fmt, ap);
 }
 
@@ -414,7 +415,7 @@ void PrintToOutputHook(const char* fmt, ...)
 // each finished line reaches PrintToDebugConsole, then puts the previous output hook back.
 extern "C" void PrintBuffered(const char* fmt, ...)
 {
-    char* ap = (char*)__builtin_next_arg(fmt) - 56;
+    char* ap = VA_START(fmt);
     OutputCharFn saved = g_outputHook;
     g_outputHook = BufferOutputChar;
     FormatOutput(fmt, ap);

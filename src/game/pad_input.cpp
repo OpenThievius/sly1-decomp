@@ -18,6 +18,7 @@
 #include "world_load_request.h"
 #include "fpu.h"
 #include "libm.h"
+#include "scalar_math.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/collectible.h"
@@ -390,14 +391,6 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
     self->connectionChangeTime = g_gameClock.elapsed;
 }
 
-// The stick's response clamp, 0 to 1.
-static inline f32 ClampStick(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) return lo;
-    if (hi < v) return hi;
-    return v;
-}
-
 // Reads one analog stick (raw bytes 0 to 255, 128 centered, y down) into a direction and a
 // response from 0 to 1, for PollPadInput. The stick counts once it has left the center or moved;
 // the response is how far it reaches toward the widest reach seen so far along four directions
@@ -447,7 +440,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     // Past the dead zone, doubled.
     f32 scaled = furthest - STICK_DEAD_ZONE;
     scaled = scaled + scaled;
-    response = ClampStick(scaled, 0.0f, 1.0f);
+    response = ClampBetween(scaled, 0.0f, 1.0f);
     *outMagnitude = response;
     // The direction at that response.
     length = Fpu::Sqrt(xSq + ySq);

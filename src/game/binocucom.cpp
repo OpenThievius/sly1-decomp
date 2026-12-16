@@ -40,7 +40,7 @@
 #include "camera.h"
 #include "point_object.h"
 #include "value_range.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "globals.h"
 #include "collider.h"
 #include "functions/effect.h"
@@ -55,6 +55,7 @@
 #include "sound_effect_id.h"
 #include "frame_style_box.h"
 #include "animation.h"
+#include "sound_effect.h"
 #ifdef VERSION_EU
 #include "debug_assert.h"
 #include "pal_text_reader.h"
@@ -1215,7 +1216,7 @@ struct FontVtableSlot {
     void (*drawFrame)(Font* self, FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
 };
 
-// FrameStyleBox::Draw as the point labels call it, reading DrawFrame from the font's vtable.
+// DrawFrameStyleBox as the point labels call it, reading DrawFrame from the font's vtable.
 static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* gs)
 {
     if (style->font != NULL) {
@@ -1322,7 +1323,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         style.color.a = (s32)(alpha * (f32)style.color.a);
         style.paddingX *= point->labelScale;
         style.paddingY *= point->labelScale;
-        FrameStyleBox::Draw(&style, &layout, gs);
+        DrawFrameStyleBox(&style, &layout, gs);
         layout.color.a = (s32)(alpha * (f32)layout.color.a);
         DrawWrappedAlignedText(&reader, &layout, NULL, gs);
         BeginGifTag(gs, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
@@ -1504,9 +1505,9 @@ static inline void SetFrozenAnimationsSpeed(f32 speed)
     Animation* group = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, NULL);
     if (group != NULL) {
         ListFrame frame;
-        ListWalkBegin::Of(&frame, &group->players);
+        BeginListWalk(&frame, &group->players);
         AnimationPlayer* player;
-        while ((player = NextInList<AnimationPlayer>::Of(&frame)) != NULL) {
+        while ((player = NextInList<AnimationPlayer>(&frame)) != NULL) {
             SetAnimationPlayerSpeed(player, speed);
         }
         g_activeListFrames = (ListFrame*)frame.prev;
@@ -1529,12 +1530,6 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
-// Plays one of them, not placed in the world (heard within 300 at full volume, fading out to 3000).
-static inline void PlayBinocucomSound(s32 sound)
-{
-    StartSoundEffect(sound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-}
-
 // Changes the Binocucom screen's state and stamps the time. Leaving state 0 clears the screen,
 // leaving state 1 plays the lowering sound and entering it the raising one, and entering state 4
 // hides the copied caption.
@@ -1551,12 +1546,12 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
             }
         }
     } else {
-        PlayBinocucomSound(SOUND_EFFECT_BINOCUCOM_LOWER);
+        PlaySoundEffect(SOUND_EFFECT_BINOCUCOM_LOWER);
     }
     // What entering the new one does.
     switch (state) {
     case BINOCUCOM_STATE_LOOK:
-        PlayBinocucomSound(SOUND_EFFECT_BINOCUCOM_RAISE);
+        PlaySoundEffect(SOUND_EFFECT_BINOCUCOM_RAISE);
         self->state = state;
         break;
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
@@ -1803,8 +1798,8 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         // (flipped by the invert option), each limited to -1 .. 1.
         AimRamp activeRamp = g_binocucomAimActiveRamp;
         AimRamp idleRamp = g_binocucomAimIdleRamp;
-        f32 sideways = ClampHelper::Of(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
-        f32 vertical = ClampHelper::Of(pad->stickY, -1.0f, 1.0f);
+        f32 sideways = ClampBetween(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
+        f32 vertical = ClampBetween(pad->stickY, -1.0f, 1.0f);
         if (g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) {
             vertical = -vertical;
         }
@@ -2169,7 +2164,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         FrameStyle* style = self->frame;
         Rgba saved = style->color;
         style->color = frameColor;
-        FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter);
+        DrawFrameStyleBox(self->frame, &box, &g_gsPacketWriter);
         self->frame->color = saved;
     }
     // The text typed so far, scrolling up a line as each new line is typed, with a cursor at its
@@ -2332,7 +2327,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         FrameStyle* style = self->frame;
         Rgba saved = style->color;
         style->color = frameColor;
-        FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter);
+        DrawFrameStyleBox(self->frame, &box, &g_gsPacketWriter);
         self->frame->color = saved;
     }
     // The text typed so far: its first `typed` characters, the time since it was set times the

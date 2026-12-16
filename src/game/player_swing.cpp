@@ -34,6 +34,8 @@
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
+#include "scalar_math.h"
+#include "mul_rotation.h"
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
 #define LINK_STICK_TOWARD_ANGLE 1.04719758f // 60 degrees either side of the heading: a push toward
@@ -167,10 +169,6 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     }
 }
 
-// The game clock as the link reads it.
-static inline const f32& ClockDt(const GameClock* c) { return c->dt; }
-static inline f32 ClockTime(const GameClock* c) { return c->time; }
-
 // v made unit length in place, or the fallback when it is shorter than 0.0001; its length.
 static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 {
@@ -303,22 +301,6 @@ void SwingPlayerOnHook(Player* self)
     }
 }
 
-// The product b a of two rotations: b's rows each rotated by a (b turns first, then a).
-static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    Mat3 r;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(x) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
-    r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
-    r.r[1] = y;
-    Vu0::Q(z) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
-    r.r[2] = z;
-    *out = r;
-}
-
 // Turns the player toward its bound object: adds the collider force, builds the rotation from the z
 // axis to the direction of the object and spins it by the player's heading, and turns the collider
 // toward it with the link turn ramp.
@@ -344,18 +326,6 @@ void ApplySwingToHookBody(Player* self)
 {
     AddColliderForce(self->hookAttachment->target, &self->linkForce);
     AddColliderTorque(self->hookAttachment->target, &self->linkTorque);
-}
-
-// v limited to lo..hi.
-static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
 }
 
 // Per-frame control of the player swinging on a hook: takes the hook's heading (reversed when

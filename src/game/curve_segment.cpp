@@ -13,6 +13,7 @@
 #include "runtime_float.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
+#include "varargs.h"
 
 // The points MeasureCurveSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
@@ -266,7 +267,7 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
 {
     f32 windows[40];
     f32* windowEnd = windows;
-    char* args = (char*)__builtin_next_arg(curveCount) - 56;
+    char* args = VA_START(curveCount);
     s32 i;
     s32 j;
     s32 count;

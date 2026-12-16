@@ -43,6 +43,7 @@
 #include "path_curve_object.h"
 #include "attachment.h"
 #include "cursor_animator.h"
+#include "scalar_math.h"
 
 // A laser's cut effect (an effect spawner) of this id is held at a beam's cut only by bodies
 // carrying COLLIDER_FLAG_LOCKED_TO_BODY; the others by any body that cuts the beam.
@@ -256,9 +257,9 @@ void PostLoadLaser(Laser* self)
     ListFrame frame;
     Vec4 point;
     PostLoadPlacedObject(self);
-    BeginListWalk::Of(&frame, &self->children);
+    BeginListWalk(&frame, &self->children);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>::Of(&frame)) != NULL) {
+    while ((child = NextInList<BaseObject>(&frame)) != NULL) {
         if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT) != 0) {
             if ((u32)self->beamCount < sizeof(self->beams) / sizeof(self->beams[0])) {
                 PathCurve* curve = ((PathCurveObject*)child)->curve;
@@ -382,18 +383,6 @@ static inline void ChooseNextDeviceState(SecurityDevice* self, s32* state)
     }
 }
 
-// Clamps a value to lo..hi.
-static inline f32 ClampRange(f32 value, f32 lo, f32 hi)
-{
-    if (value < lo) {
-        return lo;
-    }
-    if (hi < value) {
-        return hi;
-    }
-    return value;
-}
-
 // Laser's update method, every frame: moves the fade by its rate (within 0..1), re-staggers
 // the lasers when asked, and steps the state machine: begin turns armed after beginDuration,
 // tripped turns ending at once, ending turns off (or, once the alarm switched the laser to alarm
@@ -405,7 +394,7 @@ void UpdateLaser(Laser* self, f32 dt)
     s32 state;
 
     UpdateSecurityDevice(self, dt);
-    self->fade = ClampRange(self->fade + dt * self->fadeRate, 0.0f, 1.0f);
+    self->fade = ClampBetween(self->fade + dt * self->fadeRate, 0.0f, 1.0f);
     if (g_laserStaggerDirty)
         StaggerLaserSteps();
     state = self->state;
@@ -773,7 +762,7 @@ f32 ComputeLaserBeamReach(Laser* self, LaserBeam* beam)
         if (beginDuration == 0.0f) {
             fraction = self->fade;
         } else {
-            fraction = ClampRange((g_gameClock.time - self->stateStartTime) / beginDuration, 0.0f, self->fade);
+            fraction = ClampBetween((g_gameClock.time - self->stateStartTime) / beginDuration, 0.0f, self->fade);
         }
         break;
     }
@@ -789,7 +778,7 @@ f32 ComputeLaserBeamReach(Laser* self, LaserBeam* beam)
         if (endDuration == 0.0f) {
             fraction = 0.0f;
         } else {
-            fraction = ClampRange(1.0f - (g_gameClock.time - self->stateStartTime) / endDuration, 0.0f, self->fade);
+            fraction = ClampBetween(1.0f - (g_gameClock.time - self->stateStartTime) / endDuration, 0.0f, self->fade);
         }
         length = beam->drawnLength;
         break;
@@ -934,7 +923,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
             if (self->beginDuration == 0.0f) {
                 grown = 1.0f;
             } else {
-                grown = ClampRange((g_gameClock.time - self->stateStartTime) / self->beginDuration, 0.0f, 1.0f);
+                grown = ClampBetween((g_gameClock.time - self->stateStartTime) / self->beginDuration, 0.0f, 1.0f);
             }
             Vu0::Q(scale) = Vu0::Splat(grown);
             scale.x = 1.0f;
@@ -946,7 +935,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
             if (self->endDuration == 0.0f) {
                 left = 0.0f;
             } else {
-                left = ClampRange(1.0f - (g_gameClock.time - self->stateStartTime) / self->endDuration, 0.0f, 1.0f);
+                left = ClampBetween(1.0f - (g_gameClock.time - self->stateStartTime) / self->endDuration, 0.0f, 1.0f);
             }
             Vu0::Q(scale) = Vu0::Splat(left);
             scale.x = 1.0f;
@@ -972,7 +961,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
                         scale.z = scale.y = width;
                         break;
                     }
-                    width = ClampRange(width, SEARCHLIGHT_THINNEST, 1.0f);
+                    width = ClampBetween(width, SEARCHLIGHT_THINNEST, 1.0f);
                 }
                 scale.z = scale.y = width;
                 break;
@@ -983,7 +972,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
                     if (self->beamDuration == 0.0f) {
                         reached = 1.0f;
                     } else {
-                        reached = ClampRange((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
+                        reached = ClampBetween((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
                     }
                     Vec4 tail;
                     Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(reached));
@@ -997,7 +986,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
                     width = 1.0f;
                 } else {
                     width = (g_gameClock.time - self->zapStepStartTime) / self->growDuration;
-                    width = ClampRange(width, SEARCHLIGHT_THINNEST, 1.0f);
+                    width = ClampBetween(width, SEARCHLIGHT_THINNEST, 1.0f);
                 }
                 scale.z = scale.y = width;
                 break;

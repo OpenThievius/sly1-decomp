@@ -8,14 +8,12 @@
 #include "font.h"
 #include "font_frame.h"
 
-struct FrameStyleBox {
-    static void Draw(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer)
-    {
-        Font* font = style->font;
-        if (font != NULL) {
-            font->DrawFrame(style, layout, writer);
-        }
+inline void DrawFrameStyleBox(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer)
+{
+    Font* font = style->font;
+    if (font != NULL) {
+        font->DrawFrame(style, layout, writer);
     }
-};
+}
 
 #endif

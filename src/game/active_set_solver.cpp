@@ -52,12 +52,6 @@ enum ActiveSetStepStop {
 #define FRICTION_MIN_SLIDE_SQ 0.01f         // squared sliding speed a contact needs to get friction
 #define FRICTION_HANDLER_SLOT offsetof(ColliderDescriptor, clampContactLimit) // whose handler can clamp a friction item
 
-// The solver's item number index.
-static inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)
-{
-    return (ActiveSetItem*)self->items + index;
-}
-
 // The file's .data: the view matrix DrawPlacedObjectParts multiplies the object's transform by.
 Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { -1.0f, -1.0f, 0.0f, 1.0f } } };
 

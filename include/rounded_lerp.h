@@ -8,17 +8,15 @@
 
 #include "common.h"
 
-struct RoundedLerp {
-    static s32 Of(s32 from, s32 to, f32 t)
-    {
-        if (from == to) {
-            return to;
-        }
-        if (from < to) {
-            return from + (s32)(t * ((f32)to + 0.999f - (f32)from));
-        }
-        return to + (s32)((1.0f - t) * ((f32)from + 0.999f - (f32)to));
+inline s32 RoundedLerp(s32 from, s32 to, f32 t)
+{
+    if (from == to) {
+        return to;
     }
-};
+    if (from < to) {
+        return from + (s32)(t * ((f32)to + 0.999f - (f32)from));
+    }
+    return to + (s32)((1.0f - t) * ((f32)from + 0.999f - (f32)to));
+}
 
 #endif

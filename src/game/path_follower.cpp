@@ -38,8 +38,8 @@
 // A quadratic by its three coefficients (UpdatePathFollowerPace).
 #include "quadratic_curve.h"
 #include "math_constants.h"
-
-typedef int Quadword __attribute__((mode(TI)));
+#include "scalar_math.h"
+#include "scaled_quadword.h"
 
 float g_pathLookAhead = 850.0f;
 s32 g_pathFollowerTallyGoal = 60;
@@ -113,29 +113,6 @@ f32 g_cornerSpeedFactor[2] = { 1.0f, 0.0f };
 f32 g_steerAngleRamp[3] = { 8.0f, 0.0f, 0.25f };
 f32 g_steerAngleLimit = 0.7f;
 f32 g_steerAngleGain = 0.5f;
-
-// x limited to lo..hi.
-static inline f32 ClampFloat(f32 x, f32 lo, f32 hi)
-{
-    if (x < lo) {
-        return lo;
-    }
-    if (hi < x) {
-        return hi;
-    }
-    return x;
-}
-
-// scale times the vector at source, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(Vec4* dst, f32 scale, f32* source)
-{
-    Quadword scaleQuad;
-    StoreFloatAsQuadword((u128*)&scaleQuad, scale);
-    Quadword scaleArg = scaleQuad;
-    Quadword vector;
-    CopyQuadword((u128*)&vector, source);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleArg, vector));
-}
 
 // Initializes the switched collider and sets the follower's defaults (wheel radius 50, max speed
 // 3000, side limit 1300, grip 2, three laps, its pace curve and blend ends), then resets it.
@@ -289,7 +266,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         wheel->secondEmitterOwed += ((ValueRange*)g_wheelSlipRange)->Clamp(((QuadraticCurve*)g_wheelSlipCurve)->Eval(slip)) * dt;
         // How far along the strut the contact is, 0 to 1
         f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir))) / strutLength;
-        f32 compression = ClampFloat(compressionRaw, 0.0f, 1.0f);
+        f32 compression = ClampBetween(compressionRaw, 0.0f, 1.0f);
         f32 push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactVelocity), Vu0::Q(motion)), Vu0::Q(dir)))
                        * (g_suspensionDampingCurve[0] + compression * (g_suspensionDampingCurve[1] + compression * g_suspensionDampingCurve[2])) * g_suspensionDampingGain
                  + Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)))
@@ -317,7 +294,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, (f32*)&turn, dt);
     }
     // The drive: the support force as a fraction of full load
-    self->drive = ClampFloat(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
+    self->drive = ClampBetween(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
     f32 grip = self->activeZone != NULL ? self->activeZone->grip : self->grip;
     // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
     // the same progress).
@@ -336,7 +313,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     // Steering: a yaw torque toward the turn the steering angle asks for at this speed, at most
     // what the grip allows; the grip it uses is taken from what is left for acceleration
     f32 wheelbase = self->wheels[0].obj->initialPos.x - self->wheels[2].obj->initialPos.x;
-    f32 steerFactor = ClampFloat(self->targetSpeed / self->maxSpeed, 0.0f, 1.0f);
+    f32 steerFactor = ClampBetween(self->targetSpeed / self->maxSpeed, 0.0f, 1.0f);
     steerFactor *= g_unitRange.Clamp(((QuadraticCurve*)g_steerSpeedCurve)->Eval(localVelocity.x / self->maxSpeed));
     f32 yaw = (localVelocity.x <? g_steerSpeedCap) * self->steerAngle;
     f32 steerRate = steerFactor * self->steerAngle;
@@ -444,8 +421,8 @@ void UpdatePathFollowerPace(PathFollower* self)
         if (!(g_gameClock.time < self->paceChangeTime)) {
             // Progress: a tenth per marker passed, three markers a lap, 0 to 1
             s32 markersPassed = 3 * (self->lap - 1) + self->currentMarker->index;
-            f32 progress = ClampFloat((f32)markersPassed * 0.1f, 0.0f, 1.0f);
-            self->paceTarget = ClampFloat(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceRange.lo, self->paceRange.hi);
+            f32 progress = ClampBetween((f32)markersPassed * 0.1f, 0.0f, 1.0f);
+            self->paceTarget = ClampBetween(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceRange.lo, self->paceRange.hi);
             self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
             self->paceChangeTime = g_gameClock.time + RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
         }

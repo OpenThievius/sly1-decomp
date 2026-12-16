@@ -391,14 +391,12 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
 }
 
 // Draws a frame style's box through its font, when the style has a font.
-struct FrameFont {
-    static void Draw(FrameStyle* style, LayoutBuilder* layout, GifWriter* packet)
-    {
-        if (style->font != NULL) {
-            style->font->DrawFrame(style, layout, packet);
-        }
+static inline void DrawFrameStyleBox(FrameStyle* style, LayoutBuilder* layout, GifWriter* packet)
+{
+    if (style->font != NULL) {
+        style->font->DrawFrame(style, layout, packet);
     }
-};
+}
 
 // Scales a color's alpha by blend.
 static inline void FadeAlpha(Rgba* color, f32 blend)
@@ -438,7 +436,7 @@ void DrawSprintCaption(SprintCaption* self)
         if (frame != NULL) {
             savedColor = frame->color;
             FadeAlpha(&frame->color, self->blend);
-            FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = savedColor;
         }
         PalTextReader reader(self->wideText, self->font, 0);
@@ -472,7 +470,7 @@ void DrawSprintCaption(SprintCaption* self)
         if (frame != NULL) {
             savedColor = frame->color;
             FadeAlpha(&frame->color, self->blend);
-            FrameFont::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = savedColor;
         }
         TextReader reader(&self->text[0], self->font);

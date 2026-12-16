@@ -24,10 +24,10 @@ struct GsColor : Rgba
     static GsColor Blend(GsColor from, GsColor to, f32 t)
     {
         GsColor blended;
-        blended.r = RoundedLerp::Of(from.r, to.r, t);
-        blended.g = RoundedLerp::Of(from.g, to.g, t);
-        blended.b = RoundedLerp::Of(from.b, to.b, t);
-        blended.a = RoundedLerp::Of(from.a, to.a, t);
+        blended.r = RoundedLerp(from.r, to.r, t);
+        blended.g = RoundedLerp(from.g, to.g, t);
+        blended.b = RoundedLerp(from.b, to.b, t);
+        blended.a = RoundedLerp(from.a, to.a, t);
         return blended;
     }
 };

@@ -25,12 +25,10 @@
 #include "functions/memory_move.h"
 
 // Moves n bytes of the item list down over a removed item.
-struct MoveItemsDown {
-    static void Of(PatrolStop** dst, PatrolStop** src, s32 n)
-    {
-        MoveMemory(dst, src, n);
-    }
-};
+static inline void MovePatrolStops(PatrolStop** dst, PatrolStop** src, s32 n)
+{
+    MoveMemory(dst, src, n);
+}
 
 // The links StartPatrolStop resolves, one entry; the rest of the label, up to g_screenFade (the
 // next file's data), is zero words, 16 bytes more in PAL.
@@ -130,7 +128,7 @@ void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* value)
         if (self->items[i] == value) break;
     }
     if (i < self->count) {
-        MoveItemsDown::Of(&self->items[i], &self->items[i + 1], (self->count - i) * sizeof(PatrolStop*) - sizeof(PatrolStop*));
+        MovePatrolStops(&self->items[i], &self->items[i + 1], (self->count - i) * sizeof(PatrolStop*) - sizeof(PatrolStop*));
         self->count--;
     }
 }

@@ -27,15 +27,13 @@ struct IdentityKey {
 
 // Whether two keys are the same: one key, or two that both exist and whose words 2 and 6 fold
 // to the same value (ResumeAtSavedLevel, RunPendingWorldLoad, and FindKeyIndex and PlayMovie's movie keys).
-struct SameIdentityKey {
-    static s32 Of(const IdentityKey* a, const IdentityKey* b)
-    {
-        if (a == b) return 1;
-        if (!a) return 0;
-        if (!b) return 0;
-        return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
-    }
-};
+inline s32 SameIdentityKey(const IdentityKey* a, const IdentityKey* b)
+{
+    if (a == b) return 1;
+    if (!a) return 0;
+    if (!b) return 0;
+    return ((a->words[2] ^ a->words[6]) ^ (b->words[2] ^ b->words[6])) == 0;
+}
 
 typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 

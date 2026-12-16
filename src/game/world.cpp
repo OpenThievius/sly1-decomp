@@ -97,10 +97,10 @@
 #include "key_record.h"
 #include "scaled_transform.h"
 #include "list_walk.h"
+#include "scaled_quadword.h"
 
 struct ColoredTriangleSet;
 
-typedef int Quadword __attribute__((mode(TI)));
 typedef u64 UQuadword __attribute__((mode(TI)));
 
 // DrawProjectedCurve's frame: the ten samples and the color copied beside them.
@@ -1332,7 +1332,7 @@ PlacedObject* PopSpawnedClone(World* self, s32 index)
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
     s32 size = world->colliderCount * sizeof(Collider*);
-    ScopedListFrame walk(&world->updatedObjects);
+    ListWalk walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
     if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
@@ -1383,7 +1383,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
 void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
     s32 size = world->colliderCount * sizeof(Collider*);
-    ScopedListFrame walk(&world->updatedObjects);
+    ListWalk walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
     if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {

@@ -21,6 +21,8 @@
 #include "file_control.h"
 #include "command_channel.h"
 #include "ee_registers.h"
+#include "scalar_math.h"
+#include "varargs.h"
 #ifdef VERSION_EU
 #include "asm_functions.h"
 #endif
@@ -484,7 +486,7 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
     }
     // The request: the name (cut at 0x400 bytes), the flags without their top bits, the mode and
     // the handle's index, with a semaphore the reply posts.
-    mode = *(s32*)((char*)__builtin_next_arg(flags) - 48);
+    mode = *(s32*)VA_START(flags);
     for (i = 0; i < FILE_NAME_SIZE; i++) {
         if ((request->name[i] = name[i]) == 0) {
             break;
@@ -532,9 +534,6 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
 #else
 #endif
 
-// The smaller of two values.
-static inline s32 MinS32(s32 a, s32 b) { return a < b ? a : b; }
-
 // Sends the close request for a handle and waits for its reply (CloseStreamReader and
 // CloseBufferedStream call it).
 extern "C" s32 CloseFile(s32 fd)
@@ -581,7 +580,7 @@ extern "C" s32 CloseFile(s32 fd)
     AwaitSemaphore(sema);
     FreeSemaphore(sema);
     // The service's result, success read as 0.
-    return MinS32(closeResult, 0);
+    return MinInt(closeResult, 0);
 }
 
 // Sends a read request for a handle into a buffer and waits for its reply (StartChunkRead and

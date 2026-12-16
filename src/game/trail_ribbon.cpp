@@ -14,6 +14,7 @@
 #include "vu0.h"
 #include "trail_ring.h"
 #include "group_marker.h"
+#include "scalar_math.h"
 #include "functions/group_marker.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
@@ -46,9 +47,6 @@ struct TrailFrame { Mat3 rot; Vec4 pos; };
 // one point per this much of the turn.
 #define TRAIL_TURN_STEP 0.2f
 #define TRAIL_TURN_STEPS_PER_RADIAN 5.0f
-
-// The larger of two floats.
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // Stores a point (its two edges, its alpha and the time now) at point, the ring's next slot; when the
 // ring is full the oldest point is dropped.
@@ -99,7 +97,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
         if (self->edgeSpread == 0.0f)
             speed = 0.0f;
     } else {
-        speed = MaxF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[1]))));
+        speed = Greater(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[0]))), Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(edgeMotion[1]))));
     }
     if (scale != 0.0f) {
         f32 reach = 0.0f;

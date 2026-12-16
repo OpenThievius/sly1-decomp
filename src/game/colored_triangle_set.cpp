@@ -9,7 +9,7 @@
 #include "globals.h"
 #include "switched_collider.h"
 #include "object_finder.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
 #include "functions/base_object.h"
@@ -196,9 +196,9 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);
-        screenX = ClampHelper::Of(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
+        screenX = ClampBetween(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
         matrix.m[3][0] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
-        screenY = ClampHelper::Of(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
+        screenY = ClampBetween(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
         matrix.m[3][1] = (1.0f - progress) * SCREEN_CENTER_Y + progress * screenY;
     } else {
         matrix.m[3][0] = SCREEN_CENTER_X;

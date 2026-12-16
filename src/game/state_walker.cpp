@@ -26,6 +26,7 @@
 #include "object_finder.h"
 #include "point2.h"
 #include "model_part_request.h"
+#include "scalar_math.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
@@ -95,18 +96,6 @@ template <class T>
 static inline void DropFirst(T* window)
 {
     MoveMemory(window, window + 1, 2 * sizeof(T));
-}
-
-// value limited to low..high.
-static inline f32 ClampBetween(f32 value, f32 low, f32 high)
-{
-    if (value < low) {
-        return low;
-    }
-    if (high < value) {
-        return high;
-    }
-    return value;
 }
 
 // The triangle animator's followObject method (g_triangleAnimatorMethods): where the segment

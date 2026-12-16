@@ -37,6 +37,7 @@
 #include "effect_spawner.h"
 #include "camera.h"
 #include "object_message.h"
+#include "scalar_math.h"
 
 float g_charmPulseFadeCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
 float g_charmPulseWaveCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
@@ -46,18 +47,6 @@ float g_waterProbeBottom = -100.0f;
 float g_waterFeetLift = 50.0f;
 float g_swimDrag[2] = {-10.0f, 0.0f};
 float g_swimSurfaceRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
-
-// x limited to lo..hi.
-static inline f32 ClampFloat(f32 x, f32 lo, f32 hi)
-{
-    if (x < lo) {
-        return lo;
-    }
-    if (hi < x) {
-        return hi;
-    }
-    return x;
-}
 
 // While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred
 // draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
@@ -101,9 +90,9 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
             }
             f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
             f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
-            f32 fadeWeight = ClampFloat(fadeCurve, g_unitRange.lo, g_unitRange.hi);
+            f32 fadeWeight = ClampBetween(fadeCurve, g_unitRange.lo, g_unitRange.hi);
             f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
-            f32 waveWeight = ClampFloat(waveCurve, g_unitRange.lo, g_unitRange.hi);
+            f32 waveWeight = ClampBetween(waveCurve, g_unitRange.lo, g_unitRange.hi);
             f32 pulseWeight = fadeWeight * waveWeight;
             f32 baseWeight = 1.0f - pulseWeight;
             tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);

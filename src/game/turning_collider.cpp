@@ -30,6 +30,7 @@
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
+#include "normalize.h"
 
 s32 g_lastFootstepSoundId;
 
@@ -599,19 +600,6 @@ apply:
     // normal
     ContactEnd* end = &contact->end[side];
     Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
-}
-
-// v made unit length, or fallback when v is shorter than 0.0001.
-static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    Vu0::Vec r;
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
-        r = fallback;
-    } else {
-        r.q = Vu0::DivX(v.q, len);
-    }
-    return r;
 }
 
 // Looks through the collider's contacts for ground (the class's isGroundContact says which count)

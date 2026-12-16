@@ -57,6 +57,7 @@
 #include "functions/memory_set.h"
 #include "math_constants.h"
 #include "kernel_calls.h"
+#include "scalar_math.h"
 
 // An anchor preset (GetAnchorPreset): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
@@ -226,8 +227,8 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     }
     // Pass the move on to the child colliders, then let the class rebuild the frame.
     ListFrame it;
-    ListWalkSteps::Begin(&it, &self->children);
-    for (PlacedObject* c = (PlacedObject*)ListWalkSteps::Next(&it); c != NULL; c = (PlacedObject*)ListWalkSteps::Next(&it)) {
+    BeginListWalk(&it, &self->children);
+    for (PlacedObject* c = NextInList<PlacedObject>(&it); c != NULL; c = NextInList<PlacedObject>(&it)) {
         if (c->desc->flags & CLASS_FLAG_COLLIDER) {
             c->descriptor()->applyPendingMove(c, moved);
         }
@@ -235,7 +236,7 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     if (moved && !quiet && self->desc->recomputeFrame != NULL) {
         self->desc->recomputeFrame(self);
     }
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Folds the queued pendingLinear and pendingAngular into velocity and angularVelocity instead of the
@@ -263,13 +264,13 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
     }
     // Pass the change on to the child colliders.
     ListFrame it;
-    ListWalkSteps::Begin(&it, &self->children);
-    for (PlacedObject* c = (PlacedObject*)ListWalkSteps::Next(&it); c != NULL; c = (PlacedObject*)ListWalkSteps::Next(&it)) {
+    BeginListWalk(&it, &self->children);
+    for (PlacedObject* c = NextInList<PlacedObject>(&it); c != NULL; c = NextInList<PlacedObject>(&it)) {
         if (c->desc->flags & CLASS_FLAG_COLLIDER) {
             ((Collider*)c)->descriptor()->applyPendingImpulse((Collider*)c, moved);
         }
     }
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Like ApplyColliderPendingImpulse, but also advances the position and rotation by half a frame
@@ -304,9 +305,9 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     }
     // Pass the change on to the child colliders, then let the class rebuild the frame.
     ListFrame it;
-    ListWalkSteps::Begin(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     PlacedObject* c;
-    while ((c = (PlacedObject*)ListWalkSteps::Next(&it)) != NULL) {
+    while ((c = NextInList<PlacedObject>(&it)) != NULL) {
         if (c->desc->flags & CLASS_FLAG_COLLIDER) {
             ((Collider*)c)->descriptor()->applyPendingImpulseHalfStep((Collider*)c, moved);
         }
@@ -314,7 +315,7 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     if (moved != 0 && flag == 0 && self->desc->recomputeFrame != NULL) {
         self->desc->recomputeFrame(self);
     }
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Grows the collider's box and both bounding radii to take in the sphere at center. The outer
@@ -511,20 +512,6 @@ f32 ComputeSegmentParameter(const Vec4* start, const Vec4* end, const Vec4* poin
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(toPoint), Vu0::Q(toEnd))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(toEnd), Vu0::Q(toEnd)));
 }
 
-// v limited to lo..hi.
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    f32 r;
-    if (v < lo) {
-        r = lo;
-    } else if (hi < v) {
-        r = hi;
-    } else {
-        r = v;
-    }
-    return r;
-}
-
 // For a contact on a mesh that moves per vertex (hook, a MeshMotion), works out which vertex, edge
 // or face end endIndex of the contact touches, blends that feature's per-vertex velocities by the
 // contact point's barycentric weights and adds the result, brought into the world frame, to the
@@ -586,7 +573,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         break;
     case 2: {
         Vec4* verts = self->meshCopy.verts;
-        f32 along = ClampFloat(ComputeSegmentParameter(&verts[corners[0]], &verts[corners[1]], &end->point), 0.0f, 1.0f);
+        f32 along = ClampBetween(ComputeSegmentParameter(&verts[corners[0]], &verts[corners[1]], &end->point), 0.0f, 1.0f);
         weights[1] = along;
         weights[0] = 1.0f - along;
         break;
@@ -608,8 +595,8 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
             Vu0::Q(sum) = Vu0::MulXSum3(edgeStart, startWeight, edgeEnd, endWeight, corner, cornerWeight).q;
             weights[i] = ComputeSegmentParameter(&verts[corners[i]], &sum, &end->point); // sum is the apex
         }
-        weights[0] = ClampFloat(weights[0], 0.0f, 1.0f);
-        weights[1] = ClampFloat(weights[1], 0.0f, 1.0f - weights[0]);
+        weights[0] = ClampBetween(weights[0], 0.0f, 1.0f);
+        weights[1] = ClampBetween(weights[1], 0.0f, 1.0f - weights[0]);
         weights[2] = 1.0f - weights[0] - weights[1];
         break;
     }
@@ -2230,12 +2217,6 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
     }
 }
 
-// The solver item of contact i (SolveColliderGroupContacts makes them in the contacts' order).
-static inline ActiveSetItem* ContactSolverItem(ActiveSetSolver* solver, s32 i)
-{
-    return (ActiveSetItem*)solver->items + i;
-}
-
 // Hands a contact's solver item to the contact handler of each end that limits items
 // (ColliderDescriptor::clampContactLimit), with the pass's flags.
 static inline void LimitContactItemByHandlers(BodyContact* c, ActiveSetItem* item, s32 passFlags, f32 dt)
@@ -2324,7 +2305,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
     InitActiveSetSolver(&solver, n);
     for (i = 0; i < n; i++) {
         BodyContact* c = contacts[i];
-        ActiveSetItem* item = ContactSolverItem(&solver, i);
+        ActiveSetItem* item = SolverItem(&solver, i);
         item->contact = c;
         *(Vec4*)item->axis = c->normal;
         switch (c->kind) {
@@ -2348,7 +2329,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
     // its turn to 1.
     if (flags & SOLVE_DEPTH) {
         for (s32 j = 0; j < n; j++) {
-            ActiveSetItem* item = ContactSolverItem(&solver, j);
+            ActiveSetItem* item = SolverItem(&solver, j);
             BodyContact* c = contacts[j];
             if (item->kind == ACTIVE_SET_KIND_EQUALITY) {
                 item->residual = c->depth;
@@ -2374,7 +2355,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         RefreshContactEndPoints(world, n, contacts);
         NotifyContactEnds(world, n, contacts);
         for (s32 j = 0; j < n; j++) {
-            ActiveSetItem* item = ContactSolverItem(&solver, j);
+            ActiveSetItem* item = SolverItem(&solver, j);
             BodyContact* c = contacts[j];
             Vu0::StoreX(item->residual, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
             LimitContactItemByHandlers(c, item, SOLVE_HALF_STEP | SOLVE_ITEM_NORMAL, dt);
@@ -2385,7 +2366,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         // solve makes v + A x >= -e v, the speed the contact leaves at.
         for (s32 j = 0; j < n; j++) {
             BodyContact* c = contacts[j];
-            ActiveSetItem* item = ContactSolverItem(&solver, j);
+            ActiveSetItem* item = SolverItem(&solver, j);
             Vu0::StoreX(c->closingSpeed, Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)));
             f32 bounce = RandomFloatInRange(0.9f, 1.1f);
             item->residual = c->closingSpeed * (c->bounce * bounce + 1.0f);
@@ -2601,11 +2582,11 @@ void SortCollidersByContactCount(s32 n, Collider** bodies)
 // Locks (or unlocks) every part of a body for a solve (SetColliderForcedState).
 static inline void SetBodyPartsLocked(ListFrame* it, Collider* body, s32 locked)
 {
-    ListWalkSteps::Begin(it, &body->parts);
-    for (Collider* part = (Collider*)ListWalkSteps::Next(it); part; part = (Collider*)ListWalkSteps::Next(it)) {
+    BeginListWalk(it, &body->parts);
+    for (Collider* part = NextInList<Collider>(it); part; part = NextInList<Collider>(it)) {
         SetColliderForcedState(part, locked);
     }
-    ListWalkSteps::End(it);
+    EndListWalk(it);
 }
 
 // Solves one connected group of bodies (ProcessColliderGroups). With fewer than 64 contacts (or a
@@ -2663,15 +2644,15 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
     counts.flaggedCount = 0;
     SyncDataCache(0);
     if (flags & SOLVE_HALF_STEP) {
-        ListWalkSteps::Begin(&fr, &self->activeRoots);
-        for (Collider* node = (Collider*)ListWalkSteps::Next(&fr); node; node = (Collider*)ListWalkSteps::Next(&fr)) {
+        BeginListWalk(&fr, &self->activeRoots);
+        for (Collider* node = NextInList<Collider>(&fr); node; node = NextInList<Collider>(&fr)) {
             if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                 if (node->restFrames < 2) {
                     node->descriptor()->move(node, g_gameClock.dt, 0);
                 }
             }
         }
-        ListWalkSteps::End(&fr);
+        EndListWalk(&fr);
     }
     for (body = (Collider*)self->updatedObjects.head; body != NULL; body = (Collider*)body->updatedLink.next) {
         if (body->colliderFlags & COLLIDER_FLAG_SEEN) continue;

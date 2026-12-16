@@ -71,6 +71,7 @@
 #include "math_constants.h"
 #include "pad_pattern.h"
 #include "pickup.h"
+#include "scalar_math.h"
 
 // The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
 // The first three fields of RampProfile: ControlSubmarine copies only these 12 bytes.
@@ -712,9 +713,6 @@ s32 GetCurrentEntryVariant(void)
     return 2;
 }
 
-// The larger of two floats.
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched submarine, the chest and crab templates, an optional target) and tells each its
 // controller; makes copies of the two templates (enough for the larger pose count) onto spareChests and
@@ -739,7 +737,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         // Enough copies of each template (the template itself first) for the larger of the two
         // poses' counts
         s32 i;
-        for (i = 0; (f32)i < MaxF(self->poseA[1], self->poseB[1]); i++) {
+        for (i = 0; (f32)i < Greater(self->poseA[1], self->poseB[1]); i++) {
             void* copy;
             if (i == 0) {
                 copy = firstTemplate;
@@ -748,7 +746,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             }
             AppendToList(&self->spareChests, copy);
         }
-        for (i = 0; (f32)i < MaxF(self->poseA[9], self->poseB[9]); i++) {
+        for (i = 0; (f32)i < Greater(self->poseA[9], self->poseB[9]); i++) {
             void* copy;
             if (i == 0) {
                 copy = secondTemplate;
@@ -1560,9 +1558,6 @@ static inline u128 Normalized(Vec4 v)
 {
     return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));
 }
-
-// The smaller of two floats.
-static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
 // How far off its goal (3 degrees, in radians) a crab may face and still drive at it.
 #define CRAB_FACING_TOLERANCE 0.05235988f

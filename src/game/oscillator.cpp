@@ -63,7 +63,7 @@
 #include "functions/memory_set.h"
 #include "functions/object_list.h"
 #include "functions/screen_element_set.h"
-#include "min_of.h"
+#include "scalar_math.h"
 #include "mesh_collision.h"
 #include "math_constants.h"
 #ifdef VERSION_EU
@@ -137,10 +137,6 @@ void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* attachmen
 struct OscOut { f32 f[4]; };
 // A 4x4 matrix as four Vec4 rows (Mat4A holds them as f32[4][4]).
 struct Mat4R { Vec4 r[4]; };
-
-// The smaller and the larger of two floats (GCC's <? and >?, second operand first).
-static inline f32 Lesser(f32 a, f32 b) { return b <? a; }
-static inline f32 Greater(f32 a, f32 b) { return b >? a; }
 
 // The point halfway between a part's ramp ends along an axis.
 static inline u128 RampMiddleAlong(OscPart* part, const Vec4& axis)
@@ -702,7 +698,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
         fallback = NULL;
         mapArrival = NULL;
         count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, 0x100, points);
-        count = MinOf::Of(count, GATHER_CAPACITY);
+        count = MinInt(count, GATHER_CAPACITY);
         for (i = 0; i < count; i++) {
             TransformSet* point = points[i];
             if (id != -1 && id == point->arrivalId) {
@@ -821,7 +817,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     }
     // Every exit not finished goes back to its first state.
     s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, GATHER_CAPACITY, exits);
-    n = MinOf::Of(n, GATHER_CAPACITY);
+    n = MinInt(n, GATHER_CAPACITY);
     for (n = n - 1; n >= 0; n--) {
         if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
             SetLevelExitState(exits[n], LEVEL_EXIT_STATE_STARTED_INSIDE);
@@ -866,7 +862,7 @@ LevelExit* FindActiveLevelExit(void)
     void* found[GATHER_CAPACITY];
     LevelExit* active = NULL;
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, 0x100, found);
-    count = MinOf::Of(count, GATHER_CAPACITY);
+    count = MinInt(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         LevelExit* candidate = (LevelExit*)found[i];
         if (candidate->selected != 0) {
@@ -1401,8 +1397,8 @@ void FillTrackedNodes(HazardReturnPoints* self)
     BaseObject* node;
     s32 i;
 
-    BeginListWalk::Of(&walk, &self->owner->children);
-    while ((node = ListWalkNextBase::Of(&walk)) != NULL) {
+    BeginListWalk(&walk, &self->owner->children);
+    while ((node = NextInList<BaseObject>(&walk)) != NULL) {
         s32 classId = node->desc->head.id;
         if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
             if (self->found < RETURN_POINT_CAPACITY) {

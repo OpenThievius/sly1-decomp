@@ -936,12 +936,10 @@ void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, 
 }
 
 // Moves the entries from the given one on up by one, to open a slot for a new entry.
-struct MoveEntriesUp {
-    static void Of(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)
-    {
-        MoveMemory(dst, src, n);
-    }
-};
+static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)
+{
+    MoveMemory(dst, src, n);
+}
 
 // Inserts a controller into the stack, which is kept in descending key order, after the
 // entries whose key is at least its own. It tells the new controller it was pushed; when the
@@ -955,7 +953,7 @@ void PushCameraController(Camera* self, s32 key, CameraController* controller, v
             break;
         }
     }
-    MoveEntriesUp::Of(&self->stack[i + 1], &self->stack[i], (self->stackCount - i) * sizeof(CameraControllerEntry));
+    MoveControllerEntries(&self->stack[i + 1], &self->stack[i], (self->stackCount - i) * sizeof(CameraControllerEntry));
     self->stack[i].key = key;
     self->stack[i].ctl = controller;
     self->stack[i].target = (Collider*)target;

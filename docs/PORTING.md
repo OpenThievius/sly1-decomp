@@ -116,8 +116,9 @@ change:
   inline function's definition in every file that uses it, so a modern compiler may inline every
   call in the defining file, emit no copy, and leave the other files' calls unresolved. A port
   drops their `inline`.
-- **The old compiler's internals**: its variable-argument builtins (`__builtin_next_arg`) in the
-  formatted-output and script-argument code, the C++ runtime's exception records
+- **The old compiler's internals**: its variable-argument builtins (`__builtin_next_arg`,
+  `__builtin_args_info`) behind include/varargs.h's `VA_START`, which the formatted-output and
+  script-argument code use, the C++ runtime's exception records
   (src/sdk/exception.cpp, throw.c) and its three-argument `__builtin_eh_return`. A port uses its
   own compiler's `<stdarg.h>` and C++ runtime.
 - **The PS2-only helpers** (include/vu0.h, system.h, fpu.h, mul_wide.h), which a port replaces

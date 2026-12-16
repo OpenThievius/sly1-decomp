@@ -15,6 +15,7 @@
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
 #include "math_constants.h"
+#include "mul_rotation.h"
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
@@ -407,22 +408,6 @@ void VectorToAngles(const Vec4* v, f32* heading, f32* elevation)
 {
     *heading = ArctangentOfRatio(v->y, v->x);
     *elevation = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
-}
-
-// The rotation product b a into out: each row of b times a, so b turns first, then a.
-static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    Mat3 r;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(x) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
-    r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
-    r.r[1] = y;
-    Vu0::Q(z) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
-    r.r[2] = z;
-    *out = r;
 }
 
 // The frame whose x row points at heading yaw and elevation pitch (VectorToAngles' angles): the

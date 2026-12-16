@@ -41,6 +41,7 @@
 #include "gs_registers.h"
 #include "gs_display.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // The image masks: bits of AnimRecord::maskC and of the image records' flags.
 #define IMAGE_MASK_RESIDENT 0x10000000      // always in GS memory, uploaded once per level
@@ -713,25 +714,13 @@ void ResetScreenResources(void)
     InitMeshQueue();
 }
 
-// A value clamped to [low, high].
-static inline f32 ClampTo(f32 value, f32 low, f32 high)
-{
-    if (value < low) {
-        return low;
-    }
-    if (high < value) {
-        return high;
-    }
-    return value;
-}
-
 // Converts a color from red, green and blue (each clamped to 0 to 1) in rgb to hue (degrees, 0 to
 // 360, -1 for none), saturation and value (0 to 1) in hsv.
 void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv)
 {
-    f32 r = ClampTo(rgb->v[0], 0.0f, 1.0f);
-    f32 g = ClampTo(rgb->v[1], 0.0f, 1.0f);
-    f32 b = ClampTo(rgb->v[2], 0.0f, 1.0f);
+    f32 r = ClampBetween(rgb->v[0], 0.0f, 1.0f);
+    f32 g = ClampBetween(rgb->v[1], 0.0f, 1.0f);
+    f32 b = ClampBetween(rgb->v[2], 0.0f, 1.0f);
     f32 max = (r > g) ? (b >? r) : (b >? g);
     f32 min = (r < g) ? (b <? r) : (b <? g);
     f32 delta = max - min;
@@ -762,12 +751,12 @@ void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
 {
     f32 hue;
     if (0.0f <= hsv->v[0]) {
-        hue = ClampTo(hsv->v[0], 0.0f, 360.0f);
+        hue = ClampBetween(hsv->v[0], 0.0f, 360.0f);
     } else {
         hue = -1.0f;
     }
-    f32 saturation = ClampTo(hsv->v[1], 0.0f, 1.0f);
-    f32 value = ClampTo(hsv->v[2], 0.0f, 1.0f);
+    f32 saturation = ClampBetween(hsv->v[1], 0.0f, 1.0f);
+    f32 value = ClampBetween(hsv->v[2], 0.0f, 1.0f);
     if (saturation == 0.0f) {
         Vu0::Q(*rgb) = Vu0::FromFloats(value, value, value);
         return;

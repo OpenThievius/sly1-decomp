@@ -23,7 +23,7 @@
 #include "attachment.h"
 #include "ramp_profile.h"
 #include "path_curve.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "collider_pose.h"
 #include "value_range.h"
 #include "functions/camera.h"
@@ -315,9 +315,9 @@ void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transf
         }
         f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
         f32 fadeCurve = g_turretVanTintFadeCurve.x + fade * (g_turretVanTintFadeCurve.y + fade * g_turretVanTintFadeCurve.z);
-        f32 fadeWeight = ClampHelper::Of(fadeCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 fadeWeight = ClampBetween(fadeCurve, g_unitRange.lo, g_unitRange.hi);
         f32 waveCurve = g_turretVanTintPulseCurve.x + wave * (g_turretVanTintPulseCurve.y + wave * g_turretVanTintPulseCurve.z);
-        f32 waveWeight = ClampHelper::Of(waveCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 waveWeight = ClampBetween(waveCurve, g_unitRange.lo, g_unitRange.hi);
         f32 tintWeight = fadeWeight * waveWeight;
         f32 baseWeight = 1.0f - tintWeight;
         color.r = (u8)(baseWeight * g_defaultOutlineColor.r + tintWeight * tint[0]);

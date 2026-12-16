@@ -2266,9 +2266,9 @@ void FindOrBuildMemberGroup(void** out, void* self)
 void DispatchDelayedMessages(World* self)
 {
     ListFrame it;
-    BeginListWalk::Of(&it, &self->delayedMessages);
+    BeginListWalk(&it, &self->delayedMessages);
     DelayedMessage* node;
-    while ((node = NextInList<DelayedMessage>::Of(&it)) != NULL) {
+    while ((node = NextInList<DelayedMessage>(&it)) != NULL) {
         if (!(g_gameClock.time < node->due)) {
             HandleSpawnMessage(node->receiver, &node->body);
             RemoveFromList(&self->delayedMessages, node);

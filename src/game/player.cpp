@@ -119,6 +119,7 @@
 #include "step_sequence.h"
 #include "identity_key.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 #define KEY_EFFECT_KIND 0x1A           // the effect that flies between Sly and a key
 #define KEY_EFFECT_MIN_DISTANCE 300.0f // the shortest distance a key effect's flight time is based on
@@ -554,15 +555,6 @@ void StartPlayer(Player* self)
     }
 }
 
-// x + t (y + t z) of a curve's three coefficients.
-static inline f32 EvalCurve3(const f32* coeffs, f32 t) { return coeffs[0] + t * (coeffs[1] + t * coeffs[2]); }
-
-// a blended toward b by t.
-static inline f32 BlendRamp(f32 t, f32 a, f32 b)
-{
-    return (1.0f - t) * a + t * b;
-}
-
 // m turned so that its z axis lies along to: returns the angle between them, with the axis in
 // axis, the turn about it in turn, and m's rows each rotated by the turn into out.
 static inline f32 TiltRotation(Mat3* out, Mat3* turn, const Mat3& m, const Vec4& to, Vec4* axis)
@@ -611,12 +603,12 @@ void ApplyPlayerDefaultSteering(Player* self)
     // Running: blend the slow and fast steering ramps by ground speed, scaled by stick lean.
     if (self->state == PLAYER_STATE_RUN) {
         f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
-        f32 blend = g_unitRange.Limit(EvalCurve3(g_steeringBlendBySpeedCurve, groundSpeed));
-        ramp.maxSpeed = BlendRamp(blend, g_steeringRampProfileSlow.maxSpeed, g_steeringRampProfileFast.maxSpeed);
-        ramp.endSpeed = BlendRamp(blend, g_steeringRampProfileSlow.endSpeed, g_steeringRampProfileFast.endSpeed);
-        ramp.rampTime = BlendRamp(blend, g_steeringRampProfileSlow.rampTime, g_steeringRampProfileFast.rampTime);
-        ramp.maxAccel = BlendRamp(blend, g_steeringRampProfileSlow.maxAccel, g_steeringRampProfileFast.maxAccel);
-        blend = g_unitRange.Limit(EvalCurve3(g_steeringBlendByLeanCurve, self->stickLevel));
+        f32 blend = g_unitRange.Limit(EvaluateQuadratic(g_steeringBlendBySpeedCurve, groundSpeed));
+        ramp.maxSpeed = Lerp(blend, g_steeringRampProfileSlow.maxSpeed, g_steeringRampProfileFast.maxSpeed);
+        ramp.endSpeed = Lerp(blend, g_steeringRampProfileSlow.endSpeed, g_steeringRampProfileFast.endSpeed);
+        ramp.rampTime = Lerp(blend, g_steeringRampProfileSlow.rampTime, g_steeringRampProfileFast.rampTime);
+        ramp.maxAccel = Lerp(blend, g_steeringRampProfileSlow.maxAccel, g_steeringRampProfileFast.maxAccel);
+        blend = g_unitRange.Limit(EvaluateQuadratic(g_steeringBlendByLeanCurve, self->stickLevel));
         ramp.maxSpeed *= blend;
         ramp.endSpeed *= blend;
     } else {
@@ -896,12 +888,6 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
     }
 }
 
-// The smaller of two counts.
-static inline s32 MinOfCounts(s32 a, s32 b)
-{
-    return a < b ? a : b;
-}
-
 // The player's notification handler (Player), after the switched collider's: a finished
 // clip queues the state or cane mode that follows it, a looped one resets the eight-way blend's
 // half, a clip's markers set the spin rate, the focus hold, root motion, the key scene's effects
@@ -1029,7 +1015,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = self->keyLock->objectCount;
-            s32 keyCount = MinOfCounts(count, most);
+            s32 keyCount = MinInt(count, most);
             for (s32 i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->objects[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
@@ -1104,7 +1090,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = self->keyLock->objectCount;
-            s32 keyCount = MinOfCounts(count, most);
+            s32 keyCount = MinInt(count, most);
             for (i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->objects[i];
                 Effect* keyEffect = CreateEffect(KEY_EFFECT_KIND, NULL);
@@ -1216,21 +1202,6 @@ s32 AimPlayerAtTarget(Player* self)
     }
     self->heading = ArctangentOfRatio(y, x);
     return 1;
-}
-
-// The smaller of two floats.
-static inline f32 MinF(f32 a, f32 b) { return a <? b; }
-
-// value held within lo and hi.
-static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
-{
-    if (value < lo) {
-        return lo;
-    }
-    if (hi < value) {
-        return hi;
-    }
-    return value;
 }
 
 // The direction of a path curve at t (its sampleAtLength method, when it has one) turned from the
@@ -1370,15 +1341,15 @@ motion:
     Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::ScalarAt(g_motionLookaheadTime));
     f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
     if (0.0001f < dist) {
-        f32 pull = g_unitRange.Limit(EvalCurve3(g_followPullCurve, MinF(1.0f, dist / g_followPullRange)));
+        f32 pull = g_unitRange.Limit(EvaluateQuadratic(g_followPullCurve, MinF(1.0f, dist / g_followPullRange)));
         Vu0::Q(work) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(work));
         Vu0::Q(push) = Vu0::FromFloats(work.x * g_followPullOffset * pull / dist, work.y * g_followPullOffset * pull / dist, g_followPullDrop * pull);
     } else {
         Vu0::Q(push) = Vu0::Q(g_zeroVector);
     }
     Vu0::Q(self->rigAttachment->pos) = Vu0::Q(push);
-    f32 footLimitA = EvalCurve3(g_followPullFootCurve, self->footAttachmentA->pos.z);
-    f32 footLimitB = EvalCurve3(g_followPullFootCurve, self->footAttachmentB->pos.z);
+    f32 footLimitA = EvaluateQuadratic(g_followPullFootCurve, self->footAttachmentA->pos.z);
+    f32 footLimitB = EvaluateQuadratic(g_followPullFootCurve, self->footAttachmentB->pos.z);
     f32 height;
     if (push.z < footLimitA)
         height = footLimitB <? push.z;

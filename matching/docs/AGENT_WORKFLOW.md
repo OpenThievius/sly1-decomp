@@ -340,7 +340,7 @@ with a stray `addiu $sp, $sp, +N`), when it is hand-written (a bare busy-wait of
 a delay slot, a jump into another function), when it needs an instruction C cannot ask for and no
 shared helper gives it (`sqrt.s` is `Fpu::Sqrt`, matching/AGENTS.md, "Helpers"), when three different
 wordings give the same wrong bytes, or after about ten compiles without getting closer. A
-variadic function reads its arguments through `__builtin_next_arg` (src/sdk/formatted_output.cpp).
+variadic function reads its arguments from `VA_START(last)` (include/varargs.h; src/sdk/formatted_output.cpp).
 If `check.py` says "the C is N bytes, retail's function M", fix the size first: something is
 extra or missing. Put the attempt in `matching/nonmatching/func_XXXXXXXX.cpp` with a comment at
 the top saying what still differs, and move on.

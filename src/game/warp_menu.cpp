@@ -352,8 +352,8 @@ void PostLoadWarpPage(WarpPage* self)
 
     PostLoadPlacedObject(self);
     ResolveObjectLinks(self, sizeof(g_warpPageLinks) / sizeof(g_warpPageLinks[0]), g_warpPageLinks);
-    BeginListWalk::Of(&walk, &self->children);
-    while ((child = ListWalkNextBase::Of(&walk)) != NULL) {
+    BeginListWalk(&walk, &self->children);
+    while ((child = NextInList<BaseObject>(&walk)) != NULL) {
         StartAndDetachObject(child);
     }
     WarpEntry* entry = self->entries;

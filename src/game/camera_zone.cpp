@@ -1211,7 +1211,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             IdentityKey* currentKey = &self->current;
             // Read the new world under a load progress display (its four colors [inference]):
             // reset the old one, enter the level and load the world record.
-            s32 isNewLevel = !SameIdentityKey::Of(&requested, currentKey);
+            s32 isNewLevel = !SameIdentityKey(&requested, currentKey);
             progressColor1.word = 0x3F00;
             progressColor2.word = 0x3F3F3F;
             progressColor3.word = 0x3F3F;

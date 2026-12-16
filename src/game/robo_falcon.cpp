@@ -168,17 +168,17 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
         ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp, dt, &self->rot, &self->angularVelocity);
     }
     // Move the placed children with it, then let the class rebuild the frame.
-    ScopedListFrame frame(&self->children);
+    ListWalk frame(&self->children);
     void* head = *(void**)&self->children;
-    frame.cursor = (u8*)((s32)head + frame.next_off);
+    frame.link = (u8*)((s32)head + frame.offset);
     BaseObject* child = (BaseObject*)head;
     while (child != NULL) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             PlacedObject* placed = (PlacedObject*)child;
             placed->descriptor()->move(placed, dt, 1);
         }
-        void* next = *(void**)frame.cursor;
-        frame.cursor = (u8*)((s32)next + frame.next_off);
+        void* next = *(void**)frame.link;
+        frame.link = (u8*)((s32)next + frame.offset);
         child = (BaseObject*)next;
     }
     if (skipRecompute == 0) {

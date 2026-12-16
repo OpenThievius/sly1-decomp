@@ -765,7 +765,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         if (frame != NULL) {
             color = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
-            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = color;
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
@@ -806,7 +806,7 @@ void DrawHideoutCaption(HideoutCaption* self)
         if (frame != NULL) {
             color = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
-            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = color;
         }
         // The text, pulsing between 0.9 and 1 of its scale: pulse = sin(10 t) / 2 + 1/2, scale
@@ -981,7 +981,7 @@ void DrawMovieSelector(MovieSelector* self)
         if (frame != NULL) {
             slot = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
-            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = slot;
         }
     }
@@ -1055,7 +1055,7 @@ void DrawMovieSelector(MovieSelector* self)
         if (frame != NULL) {
             slot = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
-            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = slot;
         }
     }

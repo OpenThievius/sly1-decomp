@@ -69,6 +69,7 @@
 #include "functions/memory_copy.h"
 #include "functions/memory_set.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // PlacedObject::followState (flags bits 30 and 31) as ChooseAgentState tests it: ARRIVED (1) once
 // ComputeObjectSteeringHeading finds the guard within 25 of its patrol clip's point while that point
@@ -310,12 +311,6 @@ void UnregisterAgent(Agent* self)
     self->alertReactTime = TIME_NEVER;
     self->tauntTime = TIME_NEVER;
     self->loseTargetTime = TIME_NEVER;
-}
-
-// c[0] + t * (c[1] + t * c[2]): one of the file's PaddedQuadratic curves (or a field holding one).
-static inline f32 EvaluateQuadratic(const f32* c, f32 t)
-{
-    return c[0] + t * (c[1] + t * c[2]);
 }
 
 // value clamped to g_unitRange, 0 to 1.
@@ -867,9 +862,6 @@ static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
 {
     return Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(a, b), Vu0::Sub(a, b)))) < reach;
 }
-
-// The game clock's time (its second word), read through the clock's address.
-static inline f32 ClockTime(const GameClock* clock) { return clock->time; }
 
 // Builds the agent's path to its snapped goal point. A valid path is rebuilt only once
 // g_agentPathRebuildInterval (0.5 s) has passed since the last build, so a moving agent re-plans
@@ -1846,14 +1838,6 @@ s32 AnswerAgentSearchPoll(Agent* self)
     return AGENT_SEARCH_OVER_NOW;
 }
 
-// value clamped to lo to hi.
-static inline f32 Limit(f32 value, f32 lo, f32 hi)
-{
-    if (value < lo) return lo;
-    if (hi < value) return hi;
-    return value;
-}
-
 // The agent's canAttackTarget: whether it may attack its target now. It needs a target that is not
 // in a hit phase (only switched colliders have one), at a distance inside the attack range, with
 // its bearing (scaled by 0.005 per unit of distance, at most 1, so a close target may be further
@@ -1877,7 +1861,7 @@ s32 CanAgentAttackTarget(Agent* self)
     }
     f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
     f32 bearingScale = g_agentTargetRangeCoefficients.c[0] + dist * (g_agentTargetRangeCoefficients.c[1] + dist * g_agentTargetRangeCoefficients.c[2]);
-    bearingScale = Limit(bearingScale, g_unitRange.lo, g_unitRange.hi);
+    bearingScale = ClampBetween(bearingScale, g_unitRange.lo, g_unitRange.hi);
     if (self->attackAngleLimit < bearingScale * bearing) {
         return 0;
     }

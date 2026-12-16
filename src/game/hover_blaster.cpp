@@ -49,6 +49,7 @@
 #include "attachment.h"
 #include "object_link.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -174,8 +175,6 @@ void StartChainLink(ChainLink* self)
     step->length = step[-1].length;
 }
 
-// The clock's dt, read through the clock's address.
-static inline const f32& ClockDt(const GameClock* clock) { return clock->dt; }
 // The product b a of two rotations (b's rows each rotated by a), returned by value.
 static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
 {
@@ -495,12 +494,6 @@ void FinishHoverBlasterHit(HoverBlaster* self)
     SetHoverBlasterState(self, HOVER_BLASTER_STATE_STEERED);
 }
 
-// A tuning curve at z: poly[0] + poly[1] z + poly[2] z^2.
-static inline f32 Quadratic(const f32* poly, f32 z)
-{
-    return poly[0] + z * (poly[1] + z * poly[2]);
-}
-
 // The rows of m, each turned by r, returned by value.
 static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
 {
@@ -566,11 +559,11 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     }
     // The left stick: a reach behind it, and a lean about the horizontal axis across it.
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
-    f32 reach = ((ValueRange*)g_hoverBlasterReachRange)->Clamp(Quadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
+    f32 reach = ((ValueRange*)g_hoverBlasterReachRange)->Clamp(EvaluateQuadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&offset, stickHeading + PI, reach, 0.0f);
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
-    f32 leanAmount = g_unitRange.Limit(Quadratic(g_hoverBlasterLeanCurve, pad->stickMagnitude));
+    f32 leanAmount = g_unitRange.Limit(EvaluateQuadratic(g_hoverBlasterLeanCurve, pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanTiltFactor[0] * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
     // The heading matrix: the heading's turn, tilted.
@@ -582,7 +575,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
     partRot = lean;
     // The parts' own lean curve is evaluated and never used: they lean by the heading's amount.
-    f32 partLeanAmount = g_unitRange.Limit(Quadratic(g_hoverBlasterPartLeanCurve, pad->stickMagnitude));
+    f32 partLeanAmount = g_unitRange.Limit(EvaluateQuadratic(g_hoverBlasterPartLeanCurve, pad->stickMagnitude));
     // The parts lean the other way, in their frame's terms.
     BuildAxisAngleMatrix(&axis, g_hoverBlasterBodyLeanFactor[0] * leanAmount, &lean);
     PlacedObject* frame = (PlacedObject*)self->primaryPart->parent;
@@ -594,11 +587,11 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
     f32 speedWeight;
     if (0.0f < speed) {
-        speedWeight = g_hoverBlasterSpeedInfluenceGain * g_unitRange.Clamp(Quadratic(g_hoverBlasterSpeedInfluenceCurve, speed)) / speed;
+        speedWeight = g_hoverBlasterSpeedInfluenceGain * g_unitRange.Clamp(EvaluateQuadratic(g_hoverBlasterSpeedInfluenceCurve, speed)) / speed;
     } else {
         speedWeight = 0.0f;
     }
-    f32 stickWeight = g_hoverBlasterStickInfluenceGain * g_unitRange.Clamp(Quadratic(g_hoverBlasterStickInfluenceCurve, pad->stickMagnitude));
+    f32 stickWeight = g_hoverBlasterStickInfluenceGain * g_unitRange.Clamp(EvaluateQuadratic(g_hoverBlasterStickInfluenceCurve, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));

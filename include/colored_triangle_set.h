@@ -30,10 +30,10 @@ struct TriangleColor : Rgba {
     void Blend(const TriangleColor& from, const TriangleColor& to, f32 amount)
     {
         TriangleColor result;
-        result.r = RoundedLerp::Of(from.r, to.r, amount);
-        result.g = RoundedLerp::Of(from.g, to.g, amount);
-        result.b = RoundedLerp::Of(from.b, to.b, amount);
-        result.a = RoundedLerp::Of(from.a, to.a, amount);
+        result.r = RoundedLerp(from.r, to.r, amount);
+        result.g = RoundedLerp(from.g, to.g, amount);
+        result.b = RoundedLerp(from.b, to.b, amount);
+        result.a = RoundedLerp(from.a, to.a, amount);
         *this = result;
     }
 };

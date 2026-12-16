@@ -24,8 +24,12 @@ struct GameClock {
     s64 lastTick;           // the cycle count of the last step (AdvanceGameClock, AdvanceGameClockElapsed)
 };
 
-// The clock's time (g_gameClock.time) read as a variable of its own, a name the linker script
-// gives (link/aliases.ld): code that reads it so is scheduled as for a plain variable.
+// The clock's time as a variable of its own: link/aliases.ld gives g_gameTime the address of
+// g_gameClock.time.
 extern f32 g_gameTime;
+
+// The clock's step and time.
+inline const f32& ClockDt(const GameClock* c) { return c->dt; }
+inline f32 ClockTime(const GameClock* c) { return c->time; }
 
 #endif

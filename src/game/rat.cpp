@@ -193,9 +193,9 @@ void UpdateRat(Rat* self, f32 dt)
     // The collider comes near an idle or wandering rat: it and those near it flee.
     if (threat != NULL && (u32)state <= RAT_STATE_WANDER && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
-        BeginListWalk::Of(&frame, &self->world->rats);
+        BeginListWalk(&frame, &self->world->rats);
         Rat* other;
-        while ((other = NextInList<Rat>::Of(&frame)) != NULL) {
+        while ((other = NextInList<Rat>(&frame)) != NULL) {
             if (self != other) {
                 s32 near = RatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
@@ -267,8 +267,8 @@ void UpdateRat(Rat* self, f32 dt)
             if (self->stateEndTime < g_gameClock.time && threat != NULL && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
                 ListFrame frame;
                 s32 anyScared = 0;
-                BeginListWalk::Of(&frame, &self->world->rats);
-                while (NextInList<Rat>::Of(&frame) != NULL) {
+                BeginListWalk(&frame, &self->world->rats);
+                while (NextInList<Rat>(&frame) != NULL) {
                     if (RatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
@@ -452,9 +452,9 @@ void ChooseRatHole(Rat* self)
     }
     best = NULL;
     bestDist = 0.0f;
-    BeginListWalk::Of(&frame, &self->world->ratHoles);
+    BeginListWalk(&frame, &self->world->ratHoles);
     RatHole* place;
-    while ((place = NextInList<RatHole>::Of(&frame)) != NULL) {
+    while ((place = NextInList<RatHole>(&frame)) != NULL) {
         TransformPointBetweenFrames((PlacedObject*)place->parent, NULL, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;

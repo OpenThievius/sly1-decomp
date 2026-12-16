@@ -22,6 +22,7 @@
 #include "script_list.h"
 #include "ee_registers.h"
 #include "mark_stacks.h"
+#include "varargs.h"
 
 struct ScriptScope;
 
@@ -647,8 +648,7 @@ ScriptValue SetExtraObjectProperty(BaseObject* object, s32 key, ScriptValue* val
 ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const void* kinds, ...)
 {
     void* values[32];
-    // the variadic slots start 32 bytes (four 8-byte register slots) before the one after kinds
-    char* ap = (char*)__builtin_next_arg(kinds) - 32;
+    char* ap = VA_START(kinds);
     for (s32 i = 0; i < count; i++) {
         values[i] = VA_ARG_WORD(ap, void*);
     }
@@ -664,7 +664,7 @@ void StartToSprChain(s32 size, ...)
     char* ap;
     SprTransfer* transfer = &g_sprTransfers[1 - g_sprTransferIndex];
     s32 block = 0;
-    ap = (char*)__builtin_next_arg(size) - (8 - __builtin_args_info(0)) * 8;
+    ap = VA_START(size);
     u32 sprAddress = transfer->base;
     // Wait until this buffer's last copy out of the scratchpad is done
     if (transfer->state == SPR_TRANSFER_SENDING_BACK) {
@@ -711,9 +711,8 @@ void StartFromSprChain(void* first, ...)
     s32 dst = (s32)first;
     transfer->state = SPR_TRANSFER_SENDING_BACK;
     WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
-    // The destination addresses, up to the 0 that ends them (the variadic slots start 56 bytes,
-    // seven 8-byte register slots, before the one after first)
-    char* ap = (char*)__builtin_next_arg(first) - 56;
+    // The destination addresses, up to the 0 that ends them.
+    char* ap = VA_START(first);
     while (dst) {
         dsts[block] = dst;
         dst = VA_ARG_WORD(ap, s32);

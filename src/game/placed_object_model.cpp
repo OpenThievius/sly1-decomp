@@ -1468,7 +1468,7 @@ namespace VifPacketWriter {
     }
     static inline void Copy(VifWriter* w, void* src, s32 size)
     {
-        WordCopy::Words(w->cur, src, size >> 2);
+        CopyWords(w->cur, src, size >> 2);
         w->cur += size;
     }
     // Pads the packet with NOPs to a quadword.

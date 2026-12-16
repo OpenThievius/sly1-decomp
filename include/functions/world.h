@@ -5,6 +5,7 @@
 #define FUNCTIONS_WORLD_H
 
 #include "common.h"
+#include <scaled_quadword.h>
 
 struct BaseObject;
 struct BodyContact;
@@ -55,6 +56,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item);
 void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s32 b, s32 c);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 void ResetPathFollower(PathFollower* self);
+Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 void InitWorldHashLists(World* self);
 void InitWorldPools(World* self);
 void ResetWorldSubsystems(World* world);

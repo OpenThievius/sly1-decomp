@@ -57,6 +57,8 @@
 #include "functions/player_air.h"
 #include "functions/turning_collider.h"
 #include "math_constants.h"
+#include "scalar_math.h"
+#include "normalize.h"
 
 // Player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
 // list of the leap target points (LeapTargetPoint). Its globals: tuning floats the
@@ -133,18 +135,6 @@ ObjectList g_pointObjects = {NULL};
 #define LEAP_SEARCH_RADIUS 600.0f    // on the ground plane
 #define LEAP_MAX_COST 1500.0f        // the worst ScorePlayerTargetPlacement score taken
 #define LEAP_LOOKAHEAD_TIME 0.25f    // how far ahead Sly's own motion is followed
-
-// vec made a unit vector, or the fallback when shorter than 1e-4; its length.
-static inline u128 NormalizeVectorOr(Vec4& vec, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(vec));
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        vec = fallback;
-    } else {
-        Vu0::Q(vec) = Vu0::DivX(Vu0::Q(vec), len);
-    }
-    return len;
-}
 
 // The step of PLAYER_STATE_AIR (each frame): turns toward the heading matrix, then by sub-state:
 // LAUNCHED steers toward the stick's target position, DIVE_COLLECTION holds the player up against
@@ -270,9 +260,6 @@ static inline f32 GroundDistanceSquared(const Vec4& from, const Vec4& to)
     Vu0::Vec diff = Vu0::Sub(Vu0::Vec::Of(from), Vu0::Vec::Of(to));
     return Vu0::ToFloat(Vu0::DotXY(diff.q, diff.q));
 }
-
-// The smaller of two floats.
-static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 
 // The pad control of PLAYER_STATE_AIR: sets the heading velocity from the stick (heading, level, jump
 // speed), holding the current ground speed against a stick that asks for less unless
@@ -751,7 +738,7 @@ void SendDiveLandingEvents(Player* self)
     band[1] = self->groundContactPoint.z + g_diveLandingHeightBand[1];
     // Aim spots in range (a wider one for coins) within the height band of the landing.
     BeginListWalkFromFrame(&frame, &g_aimSpotList.list);
-    spot = NextInList<AimSpot>::Of(&frame);
+    spot = NextInList<AimSpot>(&frame);
     while (spot != NULL) {
         ObjectEvent ev;
         Vec4 pos;
@@ -788,7 +775,7 @@ void SendDiveLandingEvents(Player* self)
         }
         DeliverObjectEvent(&ev, 0, NULL);
     next:
-        spot = NextInList<AimSpot>::Of(&frame);
+        spot = NextInList<AimSpot>(&frame);
     }
     // The colliders in range whose sphere, or mesh, reaches the height band.
     for (i = 0; i < count; i++) {
@@ -1221,9 +1208,6 @@ s32 SolveArrivalTimeAtHeight(Player* self, Vec4* start, Vec4* velocity, Vec4* ta
     *time = roots[0];
     return 1;
 }
-
-// The larger of two floats.
-static inline f32 MaxF(f32 first, f32 second) { return first >? second; }
 
 // The jump's launch velocity: the current one with an upward speed by the jump kind (fixed
 // speeds scaled by gravity, or the speed that reaches the apex height above the ground), never

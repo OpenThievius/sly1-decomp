@@ -1,7 +1,7 @@
 # Where the matching build puts each assembly marker back into src/ (matching/tools/markers.py).
 file	anchor	occurrence	next	block	rest
 src/eu/only/sdk/system_configuration.c	}	9	const u8 g_daysPerMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };	\nLINKER_REMNANT(func_eu_0020A870);\n\n	\n
-src/game/anim_record.cpp	}	56	static inline f32 ClampTo(f32 value, f32 low, f32 high)	\nLINKER_REMNANT(func_001B4180);\n\n	\n
+src/game/anim_record.cpp	}	56	void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv)	\nLINKER_REMNANT(func_001B4180);\n\n	\n
 src/game/anim_record.cpp	}	69	AnimRecord* FindAnimRecord(s32 key)	\nLINKER_REMNANT(func_001B4670);\n\n	\n
 src/game/base_object.cpp	}	32	BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)	\nLINKER_REMNANT(func_00183050);\n\n	\n
 src/game/binocucom.cpp	}	119	void ReadMarkerTargetPosition(PlacedObject* self, Vec4* position, f32* radius)	\nLINKER_REMNANT(func_00135E20);\n\n	\n
@@ -12,7 +12,7 @@ src/game/buffered_stream.cpp	}	49	s32 ReadBufferedS8(BufferedStream* self)	\nLIN
 src/game/buffered_stream.cpp	}	55	f32 ReadBufferedFloat(BufferedStream* self)	\nLINKER_REMNANT(func_00137DF0);\n\n	\n
 src/game/buffered_stream.cpp	}	74	void SkipBufferedBlock(BufferedStream* self)	\nLINKER_REMNANT(func_00138510);\n\n	\n
 src/game/buffered_stream.cpp	}	76	#endif	\nLINKER_REMNANT(func_eu_00138840);\n	\n
-src/game/camera.cpp	}	94	struct MoveEntriesUp {	\nLINKER_REMNANT(func_00145080);\n\n	\n
+src/game/camera.cpp	}	94	static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)	\nLINKER_REMNANT(func_00145080);\n\n	\n
 src/game/camera_zone.cpp	#ifdef VERSION_EU	1	#endif	LINKER_REMNANT(func_eu_001E6350);\n	
 src/game/collider.cpp	}	87	void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)	\nLINKER_REMNANT(func_001B8FE0);\n\n	\n
 src/game/collider.cpp	}	133	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
@@ -24,7 +24,7 @@ src/game/collider_span.cpp	}	65	extern const f32 g_unusedSpanLimit = F32_MAX;	\n
 src/game/commentary_best_time.cpp	#endif	8	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
 src/game/commentary_best_time.cpp	}	52		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
 src/game/disc_access.cpp	}	32		\nLINKER_REMNANT(func_00140D88);\n	
-src/game/effect.cpp	}	149	static inline f32 ClampRange(f32 v, f32 lo, f32 hi)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
+src/game/effect.cpp	}	149	void MoveEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
 src/game/effect.cpp	}	254		\nLINKER_REMNANT(func_001A3AC8);\n	
 src/game/effect_spawner.cpp	}	196	void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
 src/game/effect_spawner.cpp	}	290	void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)	\nLINKER_REMNANT(func_00159668);\n\n	\n
