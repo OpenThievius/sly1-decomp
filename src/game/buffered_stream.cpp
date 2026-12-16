@@ -26,9 +26,6 @@ struct LoadProgress;
 #include "functions/cdvd.h"
 #include "functions/memory_copy.h"
 
-// DestroyBufferedStream's flags: free the stream's own memory too.
-#define BUFFERED_STREAM_DESTROY_FREE 1
-
 #define BUFFERED_STREAM_ALIGN 0x40          // the buffer's start alignment
 #define BUFFERED_STREAM_CHUNK_UNIT 0x100000 // a sector stream gets one ring chunk per MiB of buffer
 #define BUFFERED_STREAM_MIN_CHUNKS 2
@@ -57,30 +54,27 @@ static inline s32 SectorsFor(s32 bytes)
     return ((bytes + DISC_SECTOR_BYTES - 1) & -DISC_SECTOR_BYTES) / DISC_SECTOR_BYTES;
 }
 
-// Initializes a stream over a buffer of size bytes rounded up to a 0x40 boundary, with no
-// mode, no data and the given flags.
-BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags)
+// A stream over a buffer of size bytes rounded up to a 0x40 boundary, with no mode, no data and
+// the given flags.
+BufferedStream::BufferedStream(s32 size, u8* buffer, s32 flags)
 {
     sptr align = ((sptr)buffer + BUFFERED_STREAM_ALIGN - 1) & -BUFFERED_STREAM_ALIGN;
-    self->mode = BUFFERED_STREAM_MODE_CLOSED;
-    self->flags = flags;
-    self->nextPtr = 0;
-    self->ptr = 0;
-    self->nextCount = 0;
-    self->remaining = 0;
-    self->progress = NULL;
-    self->unpackFlags = 0;
-    self->unpackCarry = 0;
-    self->buffer = align;
-    self->bufferSize = size - (align - (sptr)buffer);
-    return self;
+    mode = BUFFERED_STREAM_MODE_CLOSED;
+    this->flags = flags;
+    nextPtr = 0;
+    ptr = 0;
+    nextCount = 0;
+    remaining = 0;
+    progress = NULL;
+    unpackFlags = 0;
+    unpackCarry = 0;
+    this->buffer = align;
+    bufferSize = size - (align - (sptr)buffer);
 }
 
-// Closes the stream and frees it when bit 0 of flags is set.
-void DestroyBufferedStream(BufferedStream* self, s32 flags)
+BufferedStream::~BufferedStream()
 {
-    CloseBufferedStream(self);
-    if (flags & BUFFERED_STREAM_DESTROY_FREE) FreeObjectMemory(self);
+    CloseBufferedStream(this);
 }
 
 // Sets the stream up to read size bytes from a disc sector: mode 1, nothing read yet, the reader at

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x1850-byte builder DrawTrailRibbon (trail_ribbon.cpp) keeps on its stack and hands to
-// InitVertexBatch, DestroyVertexBatch, SetVertexBatchTransform, SelectVertexBatchLights,
+// SetVertexBatchTransform, SelectVertexBatchLights,
 // SetVertexBatchMode, FlushVertexBatch, SetVertexPosition, SetVertexColor, SetVertexTexCoord and
 // AddVertex (game_progress.cpp). Only a few of its words are known; the frame gives the size, no
 // code checks it.
@@ -21,10 +21,12 @@ struct BatchVertex {
     u8 color[4];            // times the record's color
     f32 u, v;               // texture coordinates
     s32 flag;               // AddVertex's flag; nonzero puts 0x8000 over the fog base in the position's w
+
+    BatchVertex() {}
 };
 
 // The camera's four fog terms (Camera::fogTerms, ComputeCameraFogTerms' result for strength 1) as
-// InitVertexBatch copies them in: sixteen bytes, moved as bytes.
+// the batch's constructor copies them in: sixteen bytes, moved as bytes.
 struct FogTermBytes { u8 b[16]; };
 
 // The lighting mode of a draw's header (PartHeaderBatch::mode, VertexBatch::lightingMode, TOP+9.y),
@@ -50,7 +52,7 @@ struct VertexBatch {
     s32 lightingMode;       // the header's LightingMode: UNLIT, or GROUPED with lights
                             // collected for the sphere (SelectVertexBatchLights)
     s32 cullBackfaces;      // TOP+9.z: 1 drops the triangles facing away (B_CullBackface);
-                            // InitVertexBatch sets it, DrawTrailRibbon clears it
+                            // the constructor sets it, DrawTrailRibbon clears it
     s32 strongestLight;     // what CollectLightsForSphere gives: the highest LightShape among the lights
     u8 reserved[12];
     f32 worldValue;         // 1.0 at set-up; where a model part's header has the world's value
@@ -68,10 +70,10 @@ struct VertexBatch {
     U64P texCoord;          // SetVertexTexCoord (ldl/ldr; the pair of floats the caller copies in)
     s32 flag;               // the flag of the vertex being built (AddVertex)
     s32 vertexCount;        // the vertices in the area below
-    union {
-        u8 vertices[0x1728]; // the vertex area (0x1720 bytes) ResetVertexBatch clears
-        BatchVertex vertex[0x94]; // the vertices AddVertex has added
-    };
+    BatchVertex vertex[0x94]; // the vertices AddVertex has added; ResetVertexBatch clears them all
+
+    VertexBatch();
+    ~VertexBatch();
 };
 
 #endif

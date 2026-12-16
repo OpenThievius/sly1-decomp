@@ -331,8 +331,6 @@ s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key);
 void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which);
 void AddTeleportVolumeId(TeleportVolume* self, s32 id);
 void AddTeleportVolumeClassId(TeleportVolume* self, s32 classId);
-StreamReader* InitStreamReader(StreamReader* self, u8* memory);
-void DestroyStreamReader(StreamReader* self, s32 flags);
 s32 OpenSectorStreamRange(StreamReader* self, KeyId* pair);
 s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size);
 void CloseStreamReader(StreamReader* self);

@@ -122,3 +122,12 @@ src/game/packet_writer.cpp	Close__12PacketWriteri	func_001530D0
 src/game/game_progress.cpp	__9GifWriter	func_00161818
 src/game/game_progress.cpp	Close__9GifWriteri	func_001618D8
 src/game/vif_writer.cpp	__9VifWriter	func_001EF390
+src/game/buffered_stream.cpp	__14BufferedStreamiPUci	func_00137508
+src/game/buffered_stream.cpp	_$_14BufferedStream	func_00137558
+src/game/placed_object.cpp	__12StreamReaderPUc	func_0012FE20
+src/game/placed_object.cpp	_$_12StreamReader	func_0012FE60
+src/game/game_progress.cpp	__11VertexBatch	func_00162020
+src/game/game_progress.cpp	_$_11VertexBatch	func_001620E8
+src/game/output_buffer.cpp	__12OutputBufferi	func_001D7DE8
+src/game/output_buffer.cpp	__12OutputBufferPUci	func_001D7E08
+src/game/output_buffer.cpp	_$_12OutputBuffer	func_001D7E30

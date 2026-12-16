@@ -9572,7 +9572,7 @@
      "address": "51520",
      "metadata": {
       "virtual_address": "1244704",
-      "demangled_name": "InitStreamReader"
+      "demangled_name": "ConstructStreamReader"
      }
     },
     {
@@ -9582,7 +9582,7 @@
      "address": "51584",
      "metadata": {
       "virtual_address": "1244768",
-      "demangled_name": "DestroyStreamReader"
+      "demangled_name": "DestructStreamReader"
      }
     },
     {
@@ -10327,7 +10327,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1275144",
-      "demangled_name": "InitBufferedStream"
+      "demangled_name": "ConstructBufferedStream"
      }
     },
     {
@@ -10337,7 +10337,7 @@
      "address": "80",
      "metadata": {
       "virtual_address": "1275224",
-      "demangled_name": "DestroyBufferedStream"
+      "demangled_name": "DestructBufferedStream"
      }
     },
     {
@@ -19417,7 +19417,7 @@
      "address": "9440",
      "metadata": {
       "virtual_address": "1450016",
-      "demangled_name": "InitVertexBatch"
+      "demangled_name": "ConstructVertexBatch"
      }
     },
     {
@@ -19427,7 +19427,7 @@
      "address": "9640",
      "metadata": {
       "virtual_address": "1450216",
-      "demangled_name": "DestroyVertexBatch"
+      "demangled_name": "DestructVertexBatch"
      }
     },
     {
@@ -39739,7 +39739,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1932776",
-      "demangled_name": "InitOutputBuffer"
+      "demangled_name": "ConstructOutputBuffer"
      }
     },
     {
@@ -39749,7 +39749,7 @@
      "address": "32",
      "metadata": {
       "virtual_address": "1932808",
-      "demangled_name": "InitStringOutputBuffer"
+      "demangled_name": "ConstructStringOutputBuffer"
      }
     },
     {
@@ -39759,7 +39759,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1932848",
-      "demangled_name": "DestroyOutputBuffer"
+      "demangled_name": "DestructOutputBuffer"
      }
     },
     {

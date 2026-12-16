@@ -1460,37 +1460,25 @@ void AddGifImageTag(GifWriter* self, s32 count)
     tag[1] = 0;
 }
 
-// Clears a vertex batch, sets its defaults (alpha scale 1.0, no light selection, a copy of the camera's
-// fog terms) and resets it with ResetVertexBatch.
-u8* InitVertexBatch(VertexBatch* batch)
+// A cleared vertex batch with its defaults (alpha scale 1.0, no light selection, a copy of the
+// camera's fog terms), reset by ResetVertexBatch.
+VertexBatch::VertexBatch()
 {
-    // An empty count-down over the batch's 0x94 vertex records [inference: what is left of a
-    // constructor loop over them].
-    for (s32 i = 0x93; i != -1; i--) {
-    }
-    FillMemory(&batch->x, 0, 0x28);
-    FillMemory(batch, 0, 0xB0);
+    FillMemory(&x, 0, 0x28);
+    FillMemory(this, 0, 0xB0);
     Camera* camera = g_camera;
-    batch->cullBackfaces = 1;
-    batch->alphaScale = 1.0f;
-    batch->fogTerms = *(FogTermBytes*)camera->fogTerms;
-    batch->flaggedLightCount = 0;
-    batch->lightCount = 0;
-    batch->lightingMode = LIGHTING_MODE_UNLIT;
-    batch->worldValue = 1.0f;
-    ResetVertexBatch(batch);
-    return (u8*)batch;
+    cullBackfaces = 1;
+    alphaScale = 1.0f;
+    fogTerms = *(FogTermBytes*)camera->fogTerms;
+    flaggedLightCount = 0;
+    lightCount = 0;
+    lightingMode = LIGHTING_MODE_UNLIT;
+    worldValue = 1.0f;
+    ResetVertexBatch(this);
 }
 
-// DestroyVertexBatch's flag: the batch's memory is freed.
-#define VERTEX_BATCH_DESTROY_FREE 1
-
-// Frees the batch's memory when flag has VERTEX_BATCH_DESTROY_FREE.
-void DestroyVertexBatch(VertexBatch* self, s32 flag)
+VertexBatch::~VertexBatch()
 {
-    if (flag & VERTEX_BATCH_DESTROY_FREE) {
-        FreeObjectMemory(self);
-    }
 }
 
 // Flushes the batch, then sets its transform from a position and rotation and stores the
@@ -1532,7 +1520,7 @@ void ResetVertexBatch(VertexBatch* batch)
 {
     batch->record = NULL;
     batch->vertexCount = 0;
-    FillMemory(batch->vertices, 0, VERTEX_BATCH_CLEARED_BYTES);
+    FillMemory(batch->vertex, 0, VERTEX_BATCH_CLEARED_BYTES);
 }
 
 // Flushes the batch, sets the record it draws with and resets the vertex color to opaque white.

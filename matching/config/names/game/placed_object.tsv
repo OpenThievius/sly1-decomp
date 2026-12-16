@@ -283,8 +283,8 @@ func_0012FA88	TestTeleportVolumeIgnoresContact	slot 56 of class 0x34, its ignore
 func_0012FB68	HandleTeleportVolumeContact	slot in the TeleportVolume descriptor, called on a contact: fires script events 2 and 0x1D, and unless placedTarget is still within twice its outer radius of the place (pos or the found object's position), stores the table's other entry as pendingTarget
 func_0012FCB0	AddTeleportVolumeId	appends a value to the objectIds list
 func_0012FCD0	AddTeleportVolumeClassId	appends a value to the classIds list
-func_0012FCF0	InitStreamReader	aligns its buffer argument to 64 into 0x14, sets 0x04 to -1, clears every other field and returns the record
-func_0012FD30	DestroyStreamReader	calls CloseStreamReader to close the reader and, with bit 1 of its flags, calls FreeObjectMemory on it
+func_0012FCF0	ConstructStreamReader	the compiler's constructor of StreamReader: aligns its buffer argument to 64 into 0x14, sets 0x04 to -1, clears every other field and returns this (PlayMovie)
+func_0012FD30	DestructStreamReader	the compiler's destructor of StreamReader: closes the reader with CloseStreamReader and, with bit 0 of its in-charge flag, frees it with FreeObjectMemory (__builtin_delete); PlayMovie calls it with 2 at its end
 func_0012FD78	OpenSectorStreamRange	passes a pair's two words (first sector, byte count) to OpenSectorStream
 func_0012FDA0	OpenSectorStream	sets kind 1, stores the start sector at 0x08 and the byte count at 0x24 and 0x28, points the ready start at the buffer, then calls StartChunkRead to start the first read
 func_0012FDE8	CloseStreamReader	releases the file handle (CloseFile) of kind 0, or finishes the pending sector read of kind 1, and sets the kind to -1

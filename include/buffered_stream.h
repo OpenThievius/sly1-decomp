@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The reader InitBufferedStream(stream, size, buffer, flags) sets up over a buffer (it rounds the
-// buffer's start up to 64 bytes and returns the stream): DestroyBufferedStream,
-// OpenBufferedMemoryStream, OpenBufferedSectorStreamRange, CloseBufferedStream,
+// A reader over a buffer, whose constructor takes the buffer's size, the buffer (its start rounded
+// up to 64 bytes) and the flags, and whose destructor closes it: OpenBufferedMemoryStream,
+// OpenBufferedSectorStreamRange, CloseBufferedStream,
 // RefillBufferedStream, UnpackBufferedStream, ReadBufferedStreamBytes and the readers
 // ReadBufferedU8 .. ReadBufferedFloat (buffered_stream.cpp) work on it.
 //
@@ -38,30 +38,30 @@ enum BufferedStreamFlag {
 };
 
 struct BufferedStream {
-    s32 flags;              // BufferedStreamFlag bits (InitBufferedStream's last argument)
-    s32 mode;               // BufferedStreamMode; -1 while closed (InitBufferedStream, CloseBufferedStream)
+    s32 flags;              // BufferedStreamFlag bits (the constructor's last argument)
+    s32 mode;               // BufferedStreamMode; -1 while closed (the constructor, CloseBufferedStream)
     union {
-        sptr buffer;        // the buffer's start, rounded up to 64 (InitBufferedStream)
+        sptr buffer;        // the buffer's start, rounded up to 64 (the constructor)
         u8* bufferBytes;    // the same, as the ring of chunks a sector stream fills and the
                             //       block a file stream reads into (the refills)
     };
-    s32 bufferSize;         // the usable size of the buffer: the size given less the bytes the 64-byte alignment of buffer skips (InitBufferedStream); its megabytes set the chunk count
+    s32 bufferSize;         // the usable size of the buffer: the size given less the bytes the 64-byte alignment of buffer skips (the constructor); its megabytes set the chunk count
     s32 totalSize;          // the size of the whole sector range (OpenBufferedSectorStream); WriteMemoryCardKeyedFile copies that many bytes
     s32 bytesToRead;        // the bytes not yet handed to the reader: RefillBufferedStream counts it down and gives it to the load progress; ReadLevelFileHeader and ReadLevelImageData adjust it
     union {
         u8* cur;            // the readers (ReadBufferedU8 .. ReadBufferedFloat), UnpackBufferedStream
-        sptr ptr;           // InitBufferedStream, OpenBufferedMemoryStream, ReadBufferedStreamBytes
+        sptr ptr;           // the constructor, OpenBufferedMemoryStream, ReadBufferedStreamBytes
     };
     s32 remaining;          // the bytes left at cur; -1 once a read found the stream at its end
     union {
         u8* next;           // the block the last refill handed over (UnpackBufferedStream's input)
-        sptr nextPtr;       // InitBufferedStream, ReadBufferedStreamBytes
+        sptr nextPtr;       // the constructor, ReadBufferedStreamBytes
     };
     s32 nextCount;          // that block's bytes not yet taken
     s32 unpackFlags;        // the unpacker's flag byte, with the count of its items left above it
     s32 unpackCarry;        // the bytes a full window wrote past its end, moved to the next window's start
-    LoadProgress* progress; // the load progress RefillBufferedStream reports to, 0 for none (InitBufferedStream
-                            //       clears it; RunPendingWorldLoad sets its own)
+    LoadProgress* progress; // the load progress RefillBufferedStream reports to, 0 for none (the
+                            //       constructor clears it; RunPendingWorldLoad sets its own)
     s32 fileHandle;         // a file stream's IOP file (CloseBufferedStream closes it when >= 0)
     s32 readDone;           // the bytes of the disc read in flight that have arrived
     s32 readSize;           // the bytes of the disc read in flight (0: none; CloseBufferedStream stops the disc read while one is)
@@ -73,6 +73,10 @@ struct BufferedStream {
     s32 readChunk;          // the chunk the reader is in
     s32 writeChunk;         // the chunk being filled; chunkCount - 1 at the start, so the first read fills chunk 0
     u8 reserved[4];
+
+    BufferedStream(s32 size, u8* buffer, s32 flags);
+    ~BufferedStream();
+    void SetProgress(LoadProgress* p) { progress = p; }
 };
 
 #endif

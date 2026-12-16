@@ -203,14 +203,13 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
 // was added), and flushes the batch.
 void DrawTrailRibbon(DeferredRequest* self)
 {
-    VertexBatch batch;
-    Rgba color;
-    Rgba vertexColor;
     TrailRing* ring = self->trail;
     s32 firstVisible = -1;
     u32 stride = sizeof(TrailPoint);
     u32 index;
-    InitVertexBatch(&batch);
+    VertexBatch batch;
+    Rgba color;
+    Rgba vertexColor;
     color.word = 0xFFFFFFFF; // white
     BeginDmaTag(&g_vifPacketWriter);
     batch.cullBackfaces = 0;
@@ -259,5 +258,4 @@ void DrawTrailRibbon(DeferredRequest* self)
         ring->oldest = ring->next;
     FlushVertexBatch(&batch);
     CloseDmaTag(&g_vifPacketWriter);
-    DestroyVertexBatch(&batch, 2);
 }

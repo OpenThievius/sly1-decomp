@@ -81,11 +81,6 @@ struct MeshLink {
     MeshLink* next[2];
 };
 
-// The level stream RunPendingWorldLoad reads, given its load progress through a setter.
-struct ProgressStream : BufferedStream {
-    void SetProgress(LoadProgress* p) { progress = p; }
-};
-
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/float_remainder.h"
@@ -1202,7 +1197,6 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     IdentityKey requested;
     LoadProgress progress;
     Rgba progressColor1, progressColor2, progressColor3, progressColor4;
-    ProgressStream stream;
     SetScreenOwner(WORLD_LOAD_SCREEN_OWNER);
     if (self->key != NULL) {
         ClearKeyId(&key);
@@ -1223,14 +1217,11 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             progressColor3.word = 0x3F3F;
             progressColor4.word = 0x3F;
             InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
-            InitBufferedStream(&stream, sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
-                               BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
+            BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
+                                  BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
             stream.SetProgress(&progress);
             if (stream.progress != NULL) BeginLoadProgress(stream.progress);
-            if (OpenBufferedSectorStreamRange(&stream, &key) == 0) {
-                DestroyBufferedStream(&stream, 2);
-                goto end;
-            }
+            if (OpenBufferedSectorStreamRange(&stream, &key) == 0) goto end;
             ResetWorldSubsystems(g_currentWorld);
             g_currentWorld = NULL;
             ReadLevelFileHeader(isNewLevel, &stream);
@@ -1249,7 +1240,6 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
                 if (saved != NULL && (saved->data.episodeIndex != g_saveData->episodeIndex || saved->data.levelIndex != g_saveData->levelIndex))
                     StartMemoryCardSave(&g_memoryCard);
             }
-            DestroyBufferedStream(&stream, 2);
         }
     }
     // Settle the world: camera, sound, the arrival point, the assist controller, the captions and

@@ -1280,12 +1280,11 @@ void PlayQueuedMovies(MoviePlayer* self)
 // gives no data.
 void PlayMovie(MoviePlayer* self, const IdentityKey* key)
 {
-    StreamReader reader;
-    KeyId fileId;
     SetScreenOwner(MOVIE_SCREEN_OWNER);
     self->movieIndex = FindKeyIndex(key);
     // Open the movie's sectors and set up the decoder; a missing stream gives an error sound.
-    InitStreamReader(&reader, g_sharedBuffers.movie.streamBuffer);
+    StreamReader reader(g_sharedBuffers.movie.streamBuffer);
+    KeyId fileId;
     if (KeyIdOfMovie(&fileId, key) && OpenSectorStreamRange(&reader, &fileId)) {
         InitMoviePlayback(self, &reader);
         // Step the decoder a frame at a time; a movie watched before may be skipped.
@@ -1329,7 +1328,6 @@ void PlayMovie(MoviePlayer* self, const IdentityKey* key)
         StartSoundEffect(MOVIE_ERROR_SOUND, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     ClearScreenOwner(MOVIE_SCREEN_OWNER);
-    DestroyStreamReader(&reader, 2);
 }
 
 // Prepares the player to play from a stream reader (PlayMovie): buffers, the video ring

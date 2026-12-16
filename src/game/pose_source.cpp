@@ -425,7 +425,6 @@ void ReadSlotObjects(World* self, void* parent, void* stream)
 // default value through a memory stream over the descriptor's four value bytes.
 void ApplyObjectClassDefaults(BaseObject* self)
 {
-    BufferedStream stream;
     s32 classId = self->desc->head.id;
     s32 count = g_classPropertyLists.lists[classId].count;
     const PropertyEntry* entries = g_classPropertyLists.lists[classId].entries;
@@ -435,10 +434,9 @@ void ApplyObjectClassDefaults(BaseObject* self)
         do {
             PropertyDescriptor* prop = entry->prop;
             if (prop->flags & PROP_CLASS_DEFAULT) {
-                InitBufferedStream(&stream, 0, NULL, 0);
+                BufferedStream stream(0, NULL, 0);
                 OpenBufferedMemoryStream(&stream, 4, prop->value);
                 ApplyPropertyRecord(self, prop, &stream);
-                DestroyBufferedStream(&stream, 2);
             }
             entry++;
         } while (--left != 0);

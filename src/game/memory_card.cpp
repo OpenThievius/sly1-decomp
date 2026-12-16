@@ -1016,9 +1016,6 @@ s32 WriteMemoryCardIcon(void* self, const char* dir)
 s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, const char* name)
 {
     char path[0x50];
-    BufferedStream stream;
-    KeyIdFromRecord keyId;
-    u8 chunk[KEYED_COPY_CHUNK];
     s32 fd;
     s32 written;
     s32 status;
@@ -1026,7 +1023,9 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, 
     // Open the new card file and the keyed file, then copy a chunk at a time
     PushBackMemoryMark();
     fd = -1;
-    InitBufferedStream(&stream, 0x8040, (u8*)AllocateBackMemory(0x8040), 0);
+    BufferedStream stream(0x8040, (u8*)AllocateBackMemory(0x8040), 0);
+    KeyIdFromRecord keyId;
+    u8 chunk[KEYED_COPY_CHUNK];
     FormatToString(path, g_pathJoinFormat, dir, name);
     status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
@@ -1053,7 +1052,6 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, 
         if (status == MEMORY_CARD_OK) status = closeStatus;
         PopBackMemoryMark();
     }
-    DestroyBufferedStream(&stream, 2);
     return status;
 }
 

@@ -6240,31 +6240,25 @@ void AddTeleportVolumeClassId(TeleportVolume* self, s32 classId) { self->classId
 #define STREAM_CHUNK_SIZE 0x4000 // one half of the reader's double buffer
 #define DISC_SECTOR_SIZE 2048
 
-// Clears the reader and sets its buffer to the given memory rounded up to 64 bytes, with no file
-// handle (-1).
-StreamReader* InitStreamReader(StreamReader* self, u8* memory)
+// A cleared reader whose buffer is the given memory rounded up to 64 bytes, with no file handle
+// (-1).
+StreamReader::StreamReader(u8* memory)
 {
-    self->sector = 0;
-    self->buffer = ((sptr)memory + 0x3F) & -64;
-    self->fileHandle = -1;
-    self->pendingDest = 0;
-    self->readyStart = 0;
-    self->total = 0;
-    self->remaining = 0;
-    self->pendingLength = 0;
-    self->usedLength = 0;
-    self->readyLength = 0;
-    return self;
+    sector = 0;
+    buffer = ((sptr)memory + 0x3F) & -64;
+    fileHandle = -1;
+    pendingDest = 0;
+    readyStart = 0;
+    total = 0;
+    remaining = 0;
+    pendingLength = 0;
+    usedLength = 0;
+    readyLength = 0;
 }
 
-// DestroyStreamReader's flags: free the reader's own memory too.
-#define STREAM_READER_DESTROY_FREE 0x1
-
-// Closes the reader and, with STREAM_READER_DESTROY_FREE in flags, frees it.
-void DestroyStreamReader(StreamReader* self, s32 flags)
+StreamReader::~StreamReader()
 {
-    CloseStreamReader(self);
-    if (flags & STREAM_READER_DESTROY_FREE) FreeObjectMemory(self);
+    CloseStreamReader(this);
 }
 
 // Opens the sector stream from a pair of (first sector, byte count).

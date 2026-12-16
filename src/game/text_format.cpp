@@ -24,10 +24,8 @@
 #include "kernel_calls.h"
 #include "link_symbols.h"
 
-// InitOutputBuffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
+// An output buffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
 #define OUTPUT_BUFFER_NO_FILE -1
-// DestroyOutputBuffer's flags for a buffer on the stack: flush it, and leave bit 0 (free) clear.
-#define OUTPUT_BUFFER_DESTROY_KEEP 2
 
 // Whether the character is an upper-case letter.
 static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_UPPER; }
@@ -872,11 +870,8 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
 // Formats to the debug print (an output buffer with no file) and gives the character count.
 s32 PrintFormattedVa(const char* fmt, void* ap)
 {
-    OutputBuffer storage;
-    InitOutputBuffer(&storage, OUTPUT_BUFFER_NO_FILE);
-    s32 count = FormatToOutputBuffer(&storage, fmt, ap);
-    DestroyOutputBuffer(&storage, OUTPUT_BUFFER_DESTROY_KEEP);
-    return count;
+    OutputBuffer storage(OUTPUT_BUFFER_NO_FILE);
+    return FormatToOutputBuffer(&storage, fmt, ap);
 }
 
 // Prints with the arguments after fmt; rebuilds the register-saved argument list for
@@ -890,12 +885,10 @@ extern "C" s32 PrintFormatted(const char* fmt, ...)
 // Formats into dst (unbounded), terminates it and gives the length.
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap)
 {
-    OutputBuffer storage;
-    InitStringOutputBuffer(&storage, (u8*)dst, 0);
+    OutputBuffer storage((u8*)dst, 0);
     s32 length = FormatToOutputBuffer(&storage, fmt, ap);
     dst += length;
     *dst = 0;
-    DestroyOutputBuffer(&storage, OUTPUT_BUFFER_DESTROY_KEEP);
     return length;
 }
 
@@ -911,18 +904,14 @@ s32 FormatToString(char* dst, const char* fmt, ...)
 // output did not fit.
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
 {
-    OutputBuffer storage;
-    s32 length;
-
-    InitStringOutputBuffer(&storage, (u8*)dst, cap);
-    length = FormatToOutputBuffer(&storage, fmt, ap);
+    OutputBuffer storage((u8*)dst, cap);
+    s32 length = FormatToOutputBuffer(&storage, fmt, ap);
     if (length >= cap) {
         length = -1;
         dst[cap - 1] = 0;
     } else {
         dst[length] = 0;
     }
-    DestroyOutputBuffer(&storage, OUTPUT_BUFFER_DESTROY_KEEP);
     return length;
 }
 
