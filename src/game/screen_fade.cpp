@@ -28,20 +28,7 @@
 #include "functions/render_frame.h"
 #include "functions/screen_element_set.h"
 #include "screen_to_gs.h"
-
-// v clamped to [lo, hi].
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    f32 c;
-    if (v < lo) {
-        c = lo;
-    } else if (hi < v) {
-        c = hi;
-    } else {
-        c = v;
-    }
-    return c;
-}
+#include "scalar_math.h"
 
 // The screen fade element.
 ScreenFade g_screenFade = { 0 };
@@ -78,7 +65,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
                 mode = SCREEN_FADE_MODE_LOADING;
                 SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 0.0f);
             } else {
-                progress = ClampFloat(elapsed / duration, 0.0f, 1.0f);
+                progress = ClampBetween(elapsed / duration, 0.0f, 1.0f);
                 self->opacity = progress;
                 SetWorldFadeVolume((self->active.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0, 1.0f - progress);
             }
@@ -152,7 +139,7 @@ void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
                 PopActiveSequenceElement(g_currentWorld);
             }
         }
-        if (request->key == NULL || SameIdentityKey::Of(&g_worldLoadRequest.current, request->key)) {
+        if (request->key == NULL || SameIdentityKey(&g_worldLoadRequest.current, request->key)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -181,7 +168,7 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
         self->style = self->skipStyle;
         FadeRequest* request = &self->active;
         const IdentityKey* levelKey = request->key;
-        if (levelKey == NULL || SameIdentityKey::Of(&g_worldLoadRequest.current, levelKey)) {
+        if (levelKey == NULL || SameIdentityKey(&g_worldLoadRequest.current, levelKey)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
             request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;

@@ -90,8 +90,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
         }
         StartToSprChain(nextCount * sizeof(ModelPart), self->drawParts + nextStart,
                         nextCount * sizeof(ModelPartState), (ModelPartState*)self->partStates + nextStart, 0, 0);
-        ModelPart* parts = (ModelPart*)SprBlock::Of(0);
-        ModelPartState* states = (ModelPartState*)SprBlock::Of(1);
+        ModelPart* parts = (ModelPart*)CurrentSprTransferAddress(0);
+        ModelPartState* states = (ModelPartState*)CurrentSprTransferAddress(1);
         // Each part this view can see: inside the camera planes and not faded out.
         for (s32 j = 0; j < blockCount; j++) {
             ModelPartState* state = &states[j];

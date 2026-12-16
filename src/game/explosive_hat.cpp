@@ -9,6 +9,7 @@
 #include "object_message.h"
 #include "globals.h"
 #include "switched_collider.h"
+#include "scaled_quadword.h"
 #include "functions/base_object.h"
 #include "functions/explosive.h"
 #include "functions/collider.h"
@@ -20,8 +21,6 @@
 #include "functions/math_helpers.h"
 #include "functions/memory_set.h"
 #include "functions/player.h"
-
-typedef int Quadword __attribute__((mode(TI)));
 
 float g_explosiveHatSpinRate = 10.0f;
 float g_explosiveHatPushSpeed = 50.0f;
@@ -71,17 +70,6 @@ s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value)
         return 1;
     }
     return TestCollidersIgnoreContact(self, value);
-}
-
-// scale times the vector at source, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(Vec4* dst, f32 scale, f32* source)
-{
-    Quadword scaleQuad;
-    StoreFloatAsQuadword((u128*)&scaleQuad, scale);
-    Quadword scaleArg = scaleQuad;
-    Quadword vector;
-    CopyQuadword((u128*)&vector, source);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleArg, vector));
 }
 
 // Per-frame update of the explosive hat: steers it upright, and while running (from its drop until

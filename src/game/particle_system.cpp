@@ -455,7 +455,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         u128 dtScalar = Vu0::ScalarInGpr(dt);
         s32 mode;
         GetSpriteKind(self, &mode);
-        s32 dropped = FilterParticleVerticesVu0(&stepMatrix, dtScalar, (Vec4*)SprBlock::Of(0), (Vec4*)SprBlock::Of(1), (Vec4*)SprBlock::Of(2),
+        s32 dropped = FilterParticleVerticesVu0(&stepMatrix, dtScalar, (Vec4*)CurrentSprTransferAddress(0), (Vec4*)CurrentSprTransferAddress(1), (Vec4*)CurrentSprTransferAddress(2),
                                                 record->count, mode, &lo, &hi);
         s32 otherBank = (record->bank + 1) & 1;
         points = record->points[otherBank];

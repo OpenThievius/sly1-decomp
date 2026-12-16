@@ -235,12 +235,12 @@ void UploadLightVolumes(World* world)
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
             position.w = light->rangeMax;
-            WordCopy::Words(out, &position, sizeof(position) / 4);
+            CopyWords(out, &position, sizeof(position) / 4);
             out += sizeof(LightVector);
             break;
         case LIGHT_KIND_SPOT_SQUARE:
         case LIGHT_KIND_SPOT_ROUND:
-            WordCopy::Words(out, light->planes, sizeof(light->planes) / 4);
+            CopyWords(out, light->planes, sizeof(light->planes) / 4);
             out += sizeof(light->planes);
             break;
         }

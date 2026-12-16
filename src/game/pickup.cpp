@@ -417,17 +417,17 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         }
     }
     // Move the children with it, and recompute its frame unless quiet
-    ScopedListFrame frame(&self->children);
+    ListWalk frame(&self->children);
     PlacedObject* first = *(PlacedObject**)frame.list;
-    frame.cursor = (u8*)first + frame.next_off;
+    frame.link = (u8*)first + frame.offset;
     PlacedObject* child = first;
     if (child != NULL) {
         do {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 child->descriptor()->move(child, dt, 1);
             }
-            PlacedObject* next = *(PlacedObject**)frame.cursor;
-            frame.cursor = (u8*)next + frame.next_off;
+            PlacedObject* next = *(PlacedObject**)frame.link;
+            frame.link = (u8*)next + frame.offset;
             child = next;
         } while (child != NULL);
     }

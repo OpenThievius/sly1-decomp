@@ -49,6 +49,7 @@
 #include "sound_record.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"
+#include "scalar_math.h"
 
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
 #define EXPLOSIVE_NO_BLAST F32_MAX
@@ -398,9 +399,6 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     }
 }
 
-// The larger of two floats.
-static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
-
 // The update method's blast, once the explosive's time has come: from the state recorded when it
 // was hit, it takes the colliders touching the explosive (or those within the larger of its two
 // blast radii) and pushes each away, sets off the other explosives among them, puts itself back
@@ -434,7 +432,7 @@ void DetonateExplosive(Explosive* self)
             }
         }
     } else {
-        GatherCollidersInSphere(self->world, NULL, MaxF(self->blastRadius, self->playerBlastRadius), &self->hitPos, NULL, NULL, &count, &list);
+        GatherCollidersInSphere(self->world, NULL, Greater(self->blastRadius, self->playerBlastRadius), &self->hitPos, NULL, NULL, &count, &list);
     }
     pos = &self->hitPos;
     rot = &self->hitRot;

@@ -57,8 +57,8 @@ void ResetAssistForLevel(AssistController* self)
     SetAssistLevel(self, g_currentLevel->assistLevel);
     // Drops until the next coin bonus: a random count between bounds that move with the assist
     // level.
-    s32 intervalMin = RoundedLerp::Of(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
-    s32 intervalMax = RoundedLerp::Of(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
+    s32 intervalMin = RoundedLerp(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
+    s32 intervalMax = RoundedLerp(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
     s32 drops = RandomIntInRange(intervalMin, intervalMax);
     s32 i = 0;
     ThresholdRange* interval = NULL;
@@ -210,8 +210,8 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                 if (self->dropsUntilBonus < 0) {
                     minCoins = self->bonusCoinsMin;
                     maxCoins = self->bonusCoinsMax;
-                    s32 intervalMin = RoundedLerp::Of(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
-                    s32 intervalMax = RoundedLerp::Of(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
+                    s32 intervalMin = RoundedLerp(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
+                    s32 intervalMax = RoundedLerp(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
                     self->dropsUntilBonus = RandomIntInRange(intervalMin, intervalMax);
                 } else {
                     minCoins = self->coinsMin;

@@ -3,7 +3,7 @@
 #include "common.h"
 #include "class_id.h"
 #include "agent_state.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "oscillator.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -573,7 +573,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
 // much was missed, 1 - 0.8 * (torches lit / torches), the ratio clamped to 0..1.
 void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
 {
-    f32 litShare = ClampHelper::Of((f32)self->litTorchCount / (f32)self->torchCount, 0.0f, 1.0f);
+    f32 litShare = ClampBetween((f32)self->litTorchCount / (f32)self->torchCount, 0.0f, 1.0f);
     RaiseAssistForFailure(&g_assistController, 1.0f - litShare * 0.8f);
 }
 
@@ -1038,7 +1038,7 @@ void UpdatePiranhaState(Piranha* self)
     SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();
     u128 offset = Vu0::Sub(pos, Vu0::Q(skiff->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
-    f32 speed = ClampHelper::Of(curve[0] + dist * (curve[1] + dist * curve[2]), range[0], range[1]);
+    f32 speed = ClampBetween(curve[0] + dist * (curve[1] + dist * curve[2]), range[0], range[1]);
     SetAnimationPlayerSpeed(self->statePlayer, speed);
 }
 

@@ -54,6 +54,7 @@
 // A quadratic evaluated at t and clamped to a range (UpdateChestHuntTuning).
 #include "clamped_quadratic.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/sort.h"
@@ -261,9 +262,9 @@ void KeepEffectOwnerBounds(void) {}
 void UpdateEffectOwner(EffectOwner* self, f32 dt)
 {
     ListFrame walk;
-    BeginListWalk::Of(&walk, &self->effects);
+    BeginListWalk(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextInList<Effect>::Of(&walk)) != NULL) {
+    while ((effect = NextInList<Effect>(&walk)) != NULL) {
         if (effect->start >= g_gameClock.time) {
             continue;
         }
@@ -290,19 +291,19 @@ void CollideEffects(EffectOwner* self)
     ContactRow* contact;
     for (contact = self->contacts->head; contact != NULL; contact = contact->next) {
         ListFrame partWalk;
-        BeginListWalk::Of(&partWalk, &contact->other->parts);
+        BeginListWalk(&partWalk, &contact->other->parts);
         if (contact->other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
-            ListWalkSteps::End(&partWalk);
+            EndListWalk(&partWalk);
             continue;
         }
         Collider* part;
-        for (part = (Collider*)ListWalkNext::Of(&partWalk); part != NULL; part = (Collider*)ListWalkNext::Of(&partWalk)) {
+        for (part = NextInList<Collider>(&partWalk); part != NULL; part = NextInList<Collider>(&partWalk)) {
             ListFrame effectWalk;
             FaceTreeNode* nearNodes;
             ColliderSpan hits[4];
-            BeginListWalk::Of(&effectWalk, &self->effects);
+            BeginListWalk(&effectWalk, &self->effects);
             if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
-                ListWalkSteps::End(&effectWalk);
+                EndListWalk(&effectWalk);
                 continue;
             }
             // Narrow the part's tree to the nodes near the owner's sphere (the root of the cut tree
@@ -318,7 +319,7 @@ void CollideEffects(EffectOwner* self)
             // Sweep each started effect through the part; the first hit it accepts ends its tests.
             {
                 Effect* effect;
-                for (effect = (Effect*)ListWalkNext::Of(&effectWalk); effect != NULL; effect = (Effect*)ListWalkNext::Of(&effectWalk)) {
+                for (effect = NextInList<Effect>(&effectWalk); effect != NULL; effect = NextInList<Effect>(&effectWalk)) {
                     if (effect->start >= g_gameClock.time) continue;
                     s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
                     s32 i;
@@ -331,9 +332,9 @@ void CollideEffects(EffectOwner* self)
             }
         done:
             PopBackMemoryMark();
-            ListWalkSteps::End(&effectWalk);
+            EndListWalk(&effectWalk);
         }
-        ListWalkSteps::End(&partWalk);
+        EndListWalk(&partWalk);
     }
     if (IsListEmpty(&self->effects) != 0) {
         self->desc->removeFromParent(self);
@@ -345,9 +346,9 @@ void CollideEffects(EffectOwner* self)
 void DrawEffects(EffectOwner* self, Camera* camera, void* matrix)
 {
     ListFrame walk;
-    BeginListWalk::Of(&walk, &self->effects);
+    BeginListWalk(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextInList<Effect>::Of(&walk)) != NULL) {
+    while ((effect = NextInList<Effect>(&walk)) != NULL) {
         if (!(effect->start >= g_gameClock.time)) {
             effect->vt->draw(effect, camera);
         }
@@ -494,9 +495,6 @@ void ShortenEffectLife(Effect* self, f32 newRemaining)
     }
 }
 
-// The larger of two floats.
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-
 // The contact handler (handleContact) of most kinds, an effect's contact with a part (CollideEffects). Against a liquid volume
 // (CLASS_FLAG_LIQUID_VOLUME) it blends half way to the liquid's flow at the contact, keeps the rest
 // as an acceleration over 0.5 s, cuts its life to that and leaves an impact effect there. Otherwise it
@@ -564,7 +562,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     Vu0::Vec torque1 = Vu0::Cross(arm, dir1);
     Vec4 surfaceVel;
     ComputeObjectMotionInFrame(other, NULL, at, &surfaceVel, NULL, NULL, NULL);
-    radius = MaxF(radius, 10.0f);
+    radius = MaxF(10.0f, radius);
     Vu0::Vec turn = Vu0::Cross(Vu0::Vec::Of(self->spin), arm);
     Vu0::Vec rel = Vu0::Sub(Vu0::Add(Vu0::Vec::Of(self->velocity), turn), Vu0::Vec::Of(surfaceVel));
     Vu0::Vec w1 = Vu0::MulAddX(dir1, Vu0::Cross(torque1, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
@@ -597,7 +595,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
         ShortenEffectLife(self, g_effectFloorLife);
     }
     // Push it out of the surface, one unit past the contact point.
-    f32 depth = MaxF(0.0f, Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(*at), Vu0::Vec::Of(self->pos)), n))) + 1.0f;
+    f32 depth = MaxF(Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(*at), Vu0::Vec::Of(self->pos)), n)), 0.0f) + 1.0f;
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), n, Vu0::Vec::Scalar(depth)).q;
     return 1;
 }
@@ -1365,18 +1363,6 @@ void InitEmitterEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->life = 2.0f;
 }
 
-// v limited to lo..hi.
-static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
 // Move method of the emitter effect (kind 15): springs it toward a point on X and a turn rate
 // that both follow quadratics of its age (the y of its velocity is its turn rate about the
 // vertical, not a motion).
@@ -1386,7 +1372,7 @@ void MoveEmitterEffect(Effect* self, f32 dt)
     Quadratic16 pointCurve = { 125.0f, -25.0f, 0.0f };
     Quadratic16 rateCurve = { 20.0f, 20.0f, 0.0f };
     f32 age = (g_gameTime - self->start) / self->life;
-    f32 u = ClampRange(age, 0.0f, 1.0f);
+    f32 u = ClampBetween(age, 0.0f, 1.0f);
     Vu0::Q(targetPoint) = Vu0::FromFloats(pointCurve.x + u * (pointCurve.y + u * pointCurve.z), 0.0f, 0.0f);
     Vu0::Q(targetRate) = Vu0::FromFloats(0.0f, rateCurve.x + u * (rateCurve.y + u * rateCurve.z), 0.0f);
     // A spring toward the point (stiffness 25) damped toward the rate (10).
@@ -1519,7 +1505,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     Mat3 rot;
     Vec4 scale;
     // The piece size for the phase and the time into it.
-    f32 t = ClampRange((g_gameTime - self->start) / self->life, 0.0f, 1.0f);
+    f32 t = ClampBetween((g_gameTime - self->start) / self->life, 0.0f, 1.0f);
     f32 size;
     switch (self->mode) {
     case EFFECT_PHASE_FADE_IN:
@@ -1657,7 +1643,7 @@ void SetEffectPhase(Effect* self, s32 phase)
     if (phase == self->mode) {
         return;
     }
-    f32 t = ClampRange((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
+    f32 t = ClampBetween((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
     switch (phase) {
     case EFFECT_PHASE_FADE_IN:
         self->alphaCurve = g_phaseFadeInAlphaCurve;

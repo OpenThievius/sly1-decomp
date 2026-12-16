@@ -39,6 +39,7 @@
 
 #include "playing_sound.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // The two looping sound effects of the target camera (StartCameraSounds) and how they carry.
 #define CAMERA_SOUND_ZOOM 0x71          // heard while the zoom moves
@@ -207,18 +208,6 @@ void ActivateTargetCameraController(TargetCameraController* self, void* arg)
     SetCameraNearDistance(cam, TARGET_CAMERA_NEAR_DISTANCE);
 }
 
-// v limited to [lo, hi].
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
 // The fraction of the way v lies from r[0] to r[1], 0 when the two are equal.
 static inline f32 RangeFraction(const f32* r, f32 v)
 {
@@ -248,12 +237,6 @@ static inline Vu0::Vec ScalarHere(f32 f)
     Vu0::Vec r;
     r.q = *(u128*)&t;
     return r;
-}
-
-// a when t is 0, b when t is 1, linear between.
-static inline f32 Blend(f32 t, f32 a, f32 b)
-{
-    return (1.0f - t) * a + t * b;
 }
 
 // Per-frame update of the target camera controller. Its mode (from a value stack) picks how the
@@ -286,7 +269,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 fraction = self->zoomFraction;
         f32 speed = (g_cameraStickSpeedCurve[0] + fraction * (g_cameraStickSpeedCurve[1] + fraction * g_cameraStickSpeedCurve[2])) * pad->secondStickY * __builtin_fabsf(pad->secondStickY);
         self->zoomSpeed = speed;
-        self->zoomFraction = ClampFloat(fraction + speed * dt, 0.0f, 1.0f);
+        self->zoomFraction = ClampBetween(fraction + speed * dt, 0.0f, 1.0f);
         break;
     }
     // Modes 1 and 2: the zoom that keeps the kept object (as it will be in 0.1 s) in view; ease
@@ -328,7 +311,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             } else {
                 fit = self->fieldOfViewMax;
             }
-            zoom = ClampFloat(1.0f - RangeFraction(&self->fieldOfViewMin, fov >? fit), 0.0f, 1.0f);
+            zoom = ClampBetween(1.0f - RangeFraction(&self->fieldOfViewMin, fov >? fit), 0.0f, 1.0f);
             if (fov < fit && zoom < self->zoomFraction) {
                 mustZoomOut = 1;
             }
@@ -357,13 +340,13 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile, &self->zoomSpeed);
         } else {
             self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_cameraZoomSpeedDecayRamp, NULL);
-            self->zoomFraction = ClampFloat(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
+            self->zoomFraction = ClampBetween(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
         }
         break;
     }
     // Mode 3: ease toward the fixed zoom fraction g_binocucomScreen.targetZoom.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt, &g_cameraZoomFractionRamp, NULL), 0.0f, 1.0f);
+        f32 fraction = ClampBetween(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt, &g_cameraZoomFractionRamp, NULL), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -381,8 +364,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
                 ResumeIopVoice(sound->voice);
                 self->soundPaused = 0;
             }
-            SetSoundRecordPitch(self->zoomSound, ClampFloat(__builtin_fabsf(self->zoomSpeed), -1.0f, 1.0f));
-            SetSoundRecordVolume(self->zoomSound, ClampFloat(__builtin_fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
+            SetSoundRecordPitch(self->zoomSound, ClampBetween(__builtin_fabsf(self->zoomSpeed), -1.0f, 1.0f));
+            SetSoundRecordVolume(self->zoomSound, ClampBetween(__builtin_fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
         } else if (self->soundPaused == 0) {
             PauseIopVoice(sound->voice);
             self->soundPaused = 1;
@@ -432,11 +415,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         self->yawSpeed = ClampToMagnitude(self->yawSpeed + yawPush * dt, speedCap * 0.9f);
         self->pitchSpeed = ClampToMagnitude(self->pitchSpeed + pitchPush * dt, speedCap * 0.8f);
         self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);
-        self->pitch = ClampFloat(self->pitch + self->pitchSpeed * dt, g_cameraPitchMin, g_cameraPitchMax);
+        self->pitch = ClampBetween(self->pitch + self->pitchSpeed * dt, g_cameraPitchMin, g_cameraPitchMax);
         eye = GetTargetCameraControllerEyePoint(self);
         // Over half a second from the switch, from the default springs to the mode's.
         f32 sinceSwitch = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
-        blend = ClampFloat(sinceSwitch, 0.0f, 1.0f);
+        blend = ClampBetween(sinceSwitch, 0.0f, 1.0f);
         if (g_player != NULL && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             orbitFlags = 0;
             orbitDamping = 0.0f;
@@ -576,8 +559,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // Place the camera at the eye looking at the target point, with that point g_targetCameraScreenOffsetY
     // of the half-height above the center (but in mode 2); the blend takes the springs from the
     // defaults to the mode's (the third blended value goes to an argument the placement ignores).
-    UpdateOrbitCameraPlacement(cam, orbitFlags, &eye, &target, 0, Blend(blend, 20.0f, orbitStiffness), Blend(blend, -7.0f, orbitDamping),
-                  Blend(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
+    UpdateOrbitCameraPlacement(cam, orbitFlags, &eye, &target, 0, Lerp(blend, 20.0f, orbitStiffness), Lerp(blend, -7.0f, orbitDamping),
+                  Lerp(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
 }
 
 // Deactivation (deactivate): stops its two sounds (the second fades out), puts the camera at the
@@ -633,7 +616,7 @@ void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* p
     Vu0::Q(offset) = Vu0::Rotate(frame->worldRot, Vu0::Q(self->mountOffset));
     Vu0::Q(eye) = Vu0::Add(Vu0::Q(frame->worldPos), Vu0::Q(offset));
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset));
-    f32 blend = ClampFloat(g_gameClock.time - cam->controllerSwitchTime, 0.0f, 1.0f);
+    f32 blend = ClampBetween(g_gameClock.time - cam->controllerSwitchTime, 0.0f, 1.0f);
     f32 rest = 1.0f - blend;
     UpdateOrbitCameraPlacement(cam, 1, &eye, &lookPoint, 0, blend * 100.0f + rest * 20.0f, blend * -15.0f + rest * -7.0f, blend * 0.25f + rest, 0.0f, 0.0f, dt);
 }

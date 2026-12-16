@@ -66,6 +66,7 @@
 #include "functions/global_tables.h"
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // Jetpack, CLASS_CLOCKWERK_BOSS and ClockwerkHead (Clockwerk's head).
 
@@ -238,18 +239,6 @@ void MoveJetpack(Jetpack* self, f32 dt, s32 unused)
     MoveCollider(self, dt, 0);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
     if (recomputeFrame != NULL) recomputeFrame(self);
-}
-
-// The value held within lo and hi.
-static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
-{
-    if (value < lo) {
-        return lo;
-    }
-    if (hi < value) {
-        return hi;
-    }
-    return value;
 }
 
 // Speeds (relative to the anchor frame) at which the jetpack leans fully: sideways (y) and up or
@@ -771,10 +760,6 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
     SetClockwerkBossLookEnabled(self, 1);
 }
-
-// The larger and the smaller of two floats.
-static inline f32 MaxF(f32 first, f32 second) { return first >? second; }
-static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 
 // The flying Clockwerk's update: blends his flight or hover clips by where his motion is about
 // to take him, turns his head toward the active collider (Sly), and ends a finished hit clip.

@@ -9,7 +9,7 @@
 #include "placed_object.h"
 #include "collider.h"
 #include "mesh_collision.h"
-#include "min_of.h"
+#include "scalar_math.h"
 #include "plane_node.h"
 #include "key_record.h"
 #include "disc_sync.h"
@@ -182,7 +182,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
             s32 arrived;
             if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) arrived = GetDiscReadPosition();
             else arrived = 0;
-            arrived = MinOf::Of(arrived + self->readStart, self->readSize);
+            arrived = MinInt(arrived + self->readStart, self->readSize);
             if (self->readDone < arrived) {
                 self->readDone = arrived;
             } else {
@@ -214,7 +214,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
         s32 filledChunks = self->filledChunks;
         // A free chunk and data left: start reading into it.
         if (filledChunks < self->chunkCount && self->readSize == 0 && self->bytesLeft > 0) {
-            s32 readSize = MinOf::Of(self->bytesLeft, chunkBytes);
+            s32 readSize = MinInt(self->bytesLeft, chunkBytes);
             self->readDone = 0;
             self->readSize = readSize;
             s32 chunk = (self->writeChunk + 1) % self->chunkCount;
@@ -234,7 +234,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
             s32 limit = chunkBytes;
             if (self->filledChunks == singleBuffer) limit = self->readDone;
             s32 unread = limit - (self->next - (self->bufferBytes + self->readChunk * chunkBytes));
-            self->nextCount = MinOf::Of(unread, BUFFERED_STREAM_REFILL_MAX);
+            self->nextCount = MinInt(unread, BUFFERED_STREAM_REFILL_MAX);
         }
     } while (self->nextCount == 0 && self->bytesLeft > 0);
 }
@@ -246,7 +246,7 @@ void RefillBufferedStreamFromFile(BufferedStream* self)
     s32 size = self->bufferSize;
     s32 limit = self->bytesToRead;
     self->next = self->bufferBytes;
-    size = (size > BUFFERED_STREAM_REFILL_MAX) ? MinOf::Of(BUFFERED_STREAM_REFILL_MAX, limit) : MinOf::Of(size, limit);
+    size = (size > BUFFERED_STREAM_REFILL_MAX) ? MinInt(BUFFERED_STREAM_REFILL_MAX, limit) : MinInt(size, limit);
     self->nextCount = ReadFile(self->fileHandle, self->next, size);
 }
 

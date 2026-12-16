@@ -3,7 +3,7 @@
 // half circle, with its outline and ticks) and the gray color its static initializer builds
 // (g_arcGrayColor), with g_arcLightRange.
 #include "common.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "class_id.h"
 #include "world.h"
 #include "game_clock.h"
@@ -240,10 +240,10 @@ void WriteArcPointVertices(PortraitArc* self, GifWriter* buf)
             Rgba to = g_arcGrayColor[0];
             f32 amount = point->level;
             Rgba mixed;
-            mixed.r = RoundedLerp::Of(from.r, to.r, amount);
-            mixed.g = RoundedLerp::Of(from.g, to.g, amount);
-            mixed.b = RoundedLerp::Of(from.b, to.b, amount);
-            mixed.a = RoundedLerp::Of(from.a, to.a, amount);
+            mixed.r = RoundedLerp(from.r, to.r, amount);
+            mixed.g = RoundedLerp(from.g, to.g, amount);
+            mixed.b = RoundedLerp(from.b, to.b, amount);
+            mixed.a = RoundedLerp(from.a, to.a, amount);
             color = mixed;
         }
         AddGifRgbaEntry(buf, color.word);
@@ -306,10 +306,10 @@ void WriteArcTickVertices(PortraitArc* self, GifWriter* buf)
     f32 amount;
     switch (self->fade) {
     case ARC_FADE_DIMMED:
-        amount = ClampHelper::Of((g_gameClock.elapsed - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
+        amount = ClampBetween((g_gameClock.elapsed - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     case ARC_FADE_SPEAKING:
-        amount = ClampHelper::Of(1.0f - (g_gameClock.elapsed - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
+        amount = ClampBetween(1.0f - (g_gameClock.elapsed - self->fadeSince) * ARC_GROW_RATE, 0.0f, 1.0f);
         break;
     }
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
@@ -317,10 +317,10 @@ void WriteArcTickVertices(PortraitArc* self, GifWriter* buf)
         GsColor from = g_binocucomBlueColor;
         GsColor to = g_binocucomDarkBlue;
         GsColor mixed;
-        mixed.r = RoundedLerp::Of(from.r, to.r, amount);
-        mixed.g = RoundedLerp::Of(from.g, to.g, amount);
-        mixed.b = RoundedLerp::Of(from.b, to.b, amount);
-        mixed.a = RoundedLerp::Of(from.a, to.a, amount);
+        mixed.r = RoundedLerp(from.r, to.r, amount);
+        mixed.g = RoundedLerp(from.g, to.g, amount);
+        mixed.b = RoundedLerp(from.b, to.b, amount);
+        mixed.a = RoundedLerp(from.a, to.a, amount);
         tickColor = mixed;
     }
     AddGifRgbaEntry(buf, tickColor.word);
@@ -561,7 +561,7 @@ void UpdateArc(PortraitArc* self)
             {
                 boost = boost + boost;
             }
-            self->pts[pulsePoint].level = ClampHelper::Of(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
+            self->pts[pulsePoint].level = ClampBetween(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
             // Each point eases toward its target; one that got there picks new speeds and a new
             // faint target
             for (s32 i = 0; i < ARC_POINT_COUNT; i++)

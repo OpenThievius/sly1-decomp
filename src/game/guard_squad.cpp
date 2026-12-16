@@ -32,6 +32,7 @@
 #include "functions/arctangent_of_ratio.h"
 #include "functions/game_clock.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // What GatherAnimationEventObjects hands back for one agent: the objects and their count.
 struct GatheredPatrolStops {
@@ -403,12 +404,6 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     self->stateSince = g_gameClock.time;
 }
 
-// The smaller of two counts.
-static inline s32 MinOfCounts(s32 a, s32 b)
-{
-    return a < b ? a : b;
-}
-
 // Run on entering the search: sends the members to search spots. Each of the first members, as
 // many as there are spot objects, takes the free spot nearest where the target was last seen
 // (marked taken in a zeroed back-memory array) and faces along the spot's x axis; the rest stand
@@ -421,7 +416,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
     s32 i = 0;
     PushBackMemoryMark();
     s32* taken = (s32*)AllocateZeroedBackMemory(self->searchSpots.count * sizeof(s32));
-    while (i < MinOfCounts(self->members.count, self->searchSpots.count)) {
+    while (i < MinInt(self->members.count, self->searchSpots.count)) {
         Agent* member = self->members.found[i];
         s32 best = -1;
         f32 bestDist = F32_MAX;

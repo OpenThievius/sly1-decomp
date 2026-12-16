@@ -20,6 +20,7 @@
 #include "functions/memory_copy.h"
 #include "math_constants.h"
 #include "kernel_calls.h"
+#include "scalar_math.h"
 
 f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;
@@ -138,12 +139,10 @@ struct SegmentWalkEntry {
 };
 
 // The point at t along the segment from a to b.
-struct SegmentPoint {
-    static u128 At(const Vec4& a, const Vec4& b, f32 t)
-    {
-        return Vu0::MulXSum(Vu0::Q(a), Vu0::Scalar(1.0f - t), Vu0::Q(b), Vu0::Scalar(t));
-    }
-};
+static inline u128 SegmentPointAt(const Vec4& a, const Vec4& b, f32 t)
+{
+    return Vu0::MulXSum(Vu0::Q(a), Vu0::Scalar(1.0f - t), Vu0::Q(b), Vu0::Scalar(t));
+}
 
 // Walks a plane tree along the segment a to b and collects, up to max, the spans (entry and exit)
 // of the segment inside the tree's solid leaves into spans; returns how many. A 32-entry stack
@@ -171,7 +170,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         while (cur.node == NULL) {
             if (cur.leaf != 0) {
                 if (last != NULL && cur.t == last->time[1]) {
-                    Vu0::Q(last->q[1]) = SegmentPoint::At(*a, *b, top->t);
+                    Vu0::Q(last->q[1]) = SegmentPointAt(*a, *b, top->t);
                     last->time[1] = top->t;
                 } else {
                     if (span - spans >= max) {
@@ -179,8 +178,8 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                     }
                     last = span++;
                     last->spanKind = SPAN_KIND_GRAPH_AREA;
-                    Vu0::Q(last->q[0]) = SegmentPoint::At(*a, *b, cur.t);
-                    Vu0::Q(last->q[1]) = SegmentPoint::At(*a, *b, top->t);
+                    Vu0::Q(last->q[0]) = SegmentPointAt(*a, *b, cur.t);
+                    Vu0::Q(last->q[1]) = SegmentPointAt(*a, *b, top->t);
                     last->time[0] = cur.t;
                     last->time[1] = top->t;
                 }
@@ -424,12 +423,6 @@ void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
 // The most points a search's path holds.
 #define PATH_SEARCH_MAX 0x80
 
-// The smaller of two counts.
-static inline s32 MinOfCounts(s32 a, s32 b)
-{
-    return a < b ? a : b;
-}
-
 // A path from start to goal over the point graph, at most maxOut points written to out; its
 // count is returned. Each end is placed in its triangle (snapped onto the graph when outside
 // it); a shared triangle is the straight path. Otherwise the start becomes a temporary point
@@ -498,7 +491,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     if (count >= 3) {
         SimplifyPointPath(graph->faces, &count, (Vec4**)path);
     }
-    s32 written = MinOfCounts(maxOut, count);
+    s32 written = MinInt(maxOut, count);
     for (s32 i = 0; i < written; i++) {
         out[i] = path[i]->pos;
     }

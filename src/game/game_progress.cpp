@@ -226,8 +226,8 @@ void DissolveObjectLinkList(World* world, PlacedObject* owner)
 {
     ListFrame walk;
     PlacedObject* member;
-    BeginListWalk::Of(&walk, &owner->linkList);
-    while ((member = NextInList<PlacedObject>::Of(&walk)) != NULL) {
+    BeginListWalk(&walk, &owner->linkList);
+    while ((member = NextInList<PlacedObject>(&walk)) != NULL) {
         if (member != owner) {
             RemoveFromList(&owner->linkList, member);
             member->linkListOwner = member;
@@ -949,7 +949,7 @@ void ResumeAtSavedLevel(void)
 #endif
     }
     ClearTwoWords(&g_sprintSpeedUpCounter);
-    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SameIdentityKey::Of(key, &g_worldLoadRequest.current)) {
+    if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SameIdentityKey(key, &g_worldLoadRequest.current)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         // Already in the saved level with no time played: once no fade runs, restore the sound
@@ -959,7 +959,7 @@ void ResumeAtSavedLevel(void)
             ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
             if (animation != NULL) {
-                ScopedListFrame walk(&animation->players);
+                ListWalk walk(&animation->players);
                 for (void* player = walk.Next(); player != NULL; player = walk.Next()) {
                     StopAnimationPlayer((AnimationPlayer*)player);
                 }
@@ -1731,7 +1731,7 @@ void FlushVertexBatch(VertexBatch* batch)
         FlipVifBaseOffset();
         VifWriter* writer = &g_vifPacketWriter;
         s32 size = WriteVifUnpackHeader(writer, VIF_UNPACK_V4_32, VERTEX_BATCH_HEADER_QUADS, 0);
-        WordCopy::Words((s32*)writer->cur, (s32*)batch, size >> 2);
+        CopyWords((s32*)writer->cur, (s32*)batch, size >> 2);
         writer->cur += size;
         WriteVifMscal(&g_vifPacketWriter, g_flushBatchProgram);
         switch (batch->record->kind) {

@@ -25,6 +25,8 @@
 #include "functions/world.h"
 #include "functions/collider_contact.h"
 #include "class_id.h"
+#include "scalar_math.h"
+#include "normalize.h"
 
 // The two clips of the path blend: slow and fast (CreatePlayerClimbBlend).
 #define PATH_BLEND_CLIP_COUNT 2
@@ -68,19 +70,6 @@ void CreatePlayerClimbBlend(Player* self)
     self->climbHandPoint.y = 0.0f;
     self->climbFootPoint.x = midX;
     self->climbHandPoint.x = midX;
-}
-
-// v made unit length, or fallback when shorter than 0.0001.
-static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    Vu0::Vec r;
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
-        r = fallback;
-    } else {
-        r.q = Vu0::DivX(v.q, len);
-    }
-    return r;
 }
 
 // The player's frame on its path at a length (GrabClimbable, StepPlayerClimbing): its forward axis
@@ -203,30 +192,6 @@ void StepPlayerClimbing(Player* self)
     // The turn's angle over one frame, about its axis.
     Vu0::Q(angularSpeed) = Vu0::FromFloat(angle.x / g_gameClock.dt);
     Vu0::Q(self->angularVelocity) = Vu0::MulX(Vu0::Q(axis), Vu0::Q(angularSpeed));
-}
-
-// value clamped to low..high.
-static inline f32 ClampBetween(f32 value, f32 low, f32 high)
-{
-    if (value < low) {
-        return low;
-    }
-    if (high < value) {
-        return high;
-    }
-    return value;
-}
-
-// v made unit length, or fallback when shorter than 0.0001; returns its length.
-static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(v));
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        v = fallback;
-    } else {
-        Vu0::Set(v, Vu0::DivX(Vu0::Q(v), len));
-    }
-    return Vu0::ToFloatMoved(len);
 }
 
 // Per-frame control of the player on a path (PLAYER_STATE_CLIMB): turns the player round where the

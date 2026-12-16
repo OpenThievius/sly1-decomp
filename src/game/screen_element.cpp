@@ -60,6 +60,8 @@
 #include "functions/sine.h"
 #include "functions/string_compare.h"
 #include "screen_to_gs.h"
+#include "scalar_math.h"
+#include "sound_effect.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
@@ -112,10 +114,10 @@ static inline f32 ClampFloatSelect(f32 x, f32 lo, f32 hi)
 static inline void LerpRgba4(Rgba* out, Rgba* a, Rgba* b, f32 t)
 {
     Rgba r;
-    r.r = RoundedLerp::Of(a->r, b->r, t);
-    r.g = RoundedLerp::Of(a->g, b->g, t);
-    r.b = RoundedLerp::Of(a->b, b->b, t);
-    r.a = RoundedLerp::Of(a->a, b->a, t);
+    r.r = RoundedLerp(a->r, b->r, t);
+    r.g = RoundedLerp(a->g, b->g, t);
+    r.b = RoundedLerp(a->b, b->b, t);
+    r.a = RoundedLerp(a->a, b->a, t);
     *out = r;
 }
 
@@ -142,18 +144,6 @@ void SetupScreenElementText(ScreenElement* self)
 // (include/shapes.h) holds them.
 Quadratic16 g_slideEaseOutCoefficients = { { 0.0f }, 2.0f, -1.0f, 0.0f };
 
-// Clamps v to lo..hi, written with ifs (the slide-in's form; the slide-out's is ClampFloatSelect).
-static inline f32 ClampWithIfs(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
 // Per-frame slide of a screen element (its updateSlide method). Sliding in, the blend rises from 0
 // to 1 over the slide-in time (slideInTime); shown, the element starts sliding out once its hold
 // time (holdTime) has passed; sliding out, the blend falls back to 0 over the slide-out time
@@ -178,7 +168,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     case SCREEN_ELEMENT_MODE_SLIDING_IN: {
         f32 length = self->vt->slideInTime(self);
         if (length != 0.0f) {
-            self->blend = ClampWithIfs((now - self->since + self->offset) / length, 0.0f, 1.0f);
+            self->blend = ClampBetween((now - self->since + self->offset) / length, 0.0f, 1.0f);
         }
         if (self->blend >= 1.0f) {
             mode = SCREEN_ELEMENT_MODE_SHOWN;
@@ -1019,12 +1009,6 @@ f32 GetCaptionHoldTime(ScreenElement* self)
     return g_gameClock.running != 0 ? 2.5f : 0.0f;
 }
 
-// Plays one of the timer's sounds, unpositioned at full volume.
-static inline void PlayTimerSound(s32 sound)
-{
-    StartSoundEffect(sound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-}
-
 // Sets up a timer element (its init slot) in font 2 with no seconds or tenths shown yet, no
 // warning time, hiding when stopped and the stopped state.
 void InitTimerElement(TimerElement* self)
@@ -1216,14 +1200,14 @@ void StepTimer(TimerElement* self, f32 dt)
                 if (tenthOfSecond != self->lastTenth)
                 {
                     if (tenthOfSecond == 9)
-                        PlayTimerSound(TIMER_SOUND_COUNTDOWN_TICK);
+                        PlaySoundEffect(TIMER_SOUND_COUNTDOWN_TICK);
                     else if (tenthOfSecond == 4)
-                        PlayTimerSound(TIMER_SOUND_COUNTDOWN_TOCK);
+                        PlaySoundEffect(TIMER_SOUND_COUNTDOWN_TOCK);
                 }
             }
             else if (oldSecond != self->lastSecond)
             {
-                PlayTimerSound((oldSecond & 1) ? TIMER_SOUND_TICK_ODD : TIMER_SOUND_TICK_EVEN);
+                PlaySoundEffect((oldSecond & 1) ? TIMER_SOUND_TICK_ODD : TIMER_SOUND_TICK_EVEN);
             }
         }
     }
@@ -1260,7 +1244,7 @@ void StepTimer(TimerElement* self, f32 dt)
         if (end)
         {
             self->time = self->limit;
-            PlayTimerSound(TIMER_SOUND_END);
+            PlaySoundEffect(TIMER_SOUND_END);
             SetTimerState(self, TIMER_STATE_STOPPED);
             if (self->onEnd != NULL)
                 self->onEnd(self, TIMER_EVENT_EXPIRED);
@@ -1591,7 +1575,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         if (frame != NULL) {
             Rgba saved = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
-            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = saved;
         }
         scale = self->scale;
@@ -1625,7 +1609,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         if (frame != NULL) {
             colorWord = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
-            FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = colorWord;
         }
         PushFontScale(self->font, self->scale, self->scale);
@@ -2643,7 +2627,7 @@ void DrawPromptElement(PromptElement* self)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #endif
     if (self->frame != NULL) {
-        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU

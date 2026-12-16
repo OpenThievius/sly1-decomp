@@ -15,6 +15,7 @@
 #include "functions/tangent.h"
 #include "functions/world.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // What ComputeSinCos writes for ComputePolarOffset.
 struct SinCos { f32 sine; f32 cosine; };
@@ -175,20 +176,6 @@ void FindClosestLineParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* d
     Vu0::Q(*normal) = n.q;
 }
 
-// v clamped to [lo, hi].
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    f32 c;
-    if (v < lo) {
-        c = lo;
-    } else if (hi < v) {
-        c = hi;
-    } else {
-        c = v;
-    }
-    return c;
-}
-
 // The closest points of the segments p0-p1 and q0-q1: FindClosestLineParams's line parameters,
 // each clamped to 0..1 on its own (exact when neither needed clamping), give the points; the unit
 // direction from the first point to the second goes into dir (the x axis when they meet) and their
@@ -196,8 +183,8 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* st, f32* dist, Vec4* dir)
 {
     FindClosestLineParams((Vec4*)p0, (Vec4*)p1, (Vec4*)q0, (Vec4*)q1, st, dist, dir);
-    st[0] = ClampFloat(st[0], 0.0f, 1.0f);
-    st[1] = ClampFloat(st[1], 0.0f, 1.0f);
+    st[0] = ClampBetween(st[0], 0.0f, 1.0f);
+    st[1] = ClampBetween(st[1], 0.0f, 1.0f);
     Vu0::Vec w0 = Vu0::Vec::Scalar(st[0] - 1.0f);
     Vu0::Vec pointP0 = Vu0::Vec::Of(*p0);
     Vu0::Vec w1 = Vu0::Vec::Scalar(-st[0]);

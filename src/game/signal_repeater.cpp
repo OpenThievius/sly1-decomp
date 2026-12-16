@@ -197,9 +197,9 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, (ObjectLink*)g_signalRepeaterLinks);
 
     // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
-    ScopedListFrame frame(&self->children);
+    ListWalk frame(&self->children);
     void* head = *(void**)&self->children;
-    frame.cursor = (u8*)((s32)head + frame.next_off);
+    frame.link = (u8*)((s32)head + frame.offset);
     void* node = head;
     if (node != NULL) {
         do {
@@ -213,8 +213,8 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
             }
             StartAndDetachObject((BaseObject*)node);
 nextChild:
-            void* next = *(void**)frame.cursor;
-            frame.cursor = (u8*)((s32)next + frame.next_off);
+            void* next = *(void**)frame.link;
+            frame.link = (u8*)((s32)next + frame.offset);
             node = next;
         } while (node != NULL);
     }
@@ -255,8 +255,8 @@ void StartSignalRepeater(SignalRepeater* self)
     if (self->arrivalId == -1) {
         ListFrame it;
         u8* obj;
-        ListWalkBegin::Of(&it, &self->children);
-        while ((obj = ListWalkNext::Of(&it)) != NULL) {
+        BeginListWalk(&it, &self->children);
+        while ((obj = NextInList<u8>(&it)) != NULL) {
             if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT) != 0) {
                 self->arrivalId = GetAliasId((BaseObject*)obj);
                 if (self->arrivalId == -1)

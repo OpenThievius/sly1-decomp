@@ -18,7 +18,7 @@
 #include "mesh_feature.h"
 #include "vu0.h"
 #include "packet_writer.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "mark_stacks.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
@@ -933,8 +933,8 @@ void SetLightUpVector(Light* self, Vec4* src)
 // the outer; the half-angle tangents, the inner-to-outer ratio and its square root).
 void UpdateLightTangents(Light* self)
 {
-    f32 outer = ClampHelper::Of(self->outerAngle, 0.0f, 175.0f);
-    f32 inner = ClampHelper::Of(self->innerAngle, 0.0f, outer);
+    f32 outer = ClampBetween(self->outerAngle, 0.0f, 175.0f);
+    f32 inner = ClampBetween(self->innerAngle, 0.0f, outer);
     f32 outerTangent = Tangent(outer * HALF_RADIANS_PER_DEGREE);
     self->tangentY = outerTangent;
     self->tangentX = outerTangent;

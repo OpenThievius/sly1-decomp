@@ -5,7 +5,7 @@
 // object helpers.
 #include "common.h"
 #include "mark_stacks.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "crc32.h"
 #include "class_id.h"
 #include "player_state.h"
@@ -266,9 +266,9 @@ void StartAlarm(Alarm* self)
     ListFrame it;
     AppendQueuedCall(self->world, (void*)ResolveAlarmObjects, self, 0, 0);
     StartPlacedObject(self);
-    ListWalkBegin::Of(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     BaseObject* child;
-    while ((child = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it)) != NULL) {
         if (IsObjectOfKind(child, CLASS_STATE_GRAPH) != 0) {
             if (self->stateGraph == NULL) {
                 self->stateGraph = (StateGraph*)child;
@@ -598,10 +598,10 @@ void InitPlacedObject(PlacedObject* self)
 void AttachPlacedObject(PlacedObject* self)
 {
     ListFrame it;
-    ListWalkBegin::Of(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     self->desc->registerInWorld(self);
     BaseObject* child;
-    while ((child = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it)) != NULL) {
         child->desc->attach(child);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_ATTACHED, self);
@@ -665,10 +665,10 @@ void RegisterPlacedObject(PlacedObject* self)
 void DetachPlacedObject(PlacedObject* self)
 {
     ListFrame it;
-    ListWalkBegin::Of(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     self->desc->unregisterFromWorld(self);
     BaseObject* child;
-    while ((child = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it)) != NULL) {
         child->desc->detach(child);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_DETACHED, self);
@@ -859,7 +859,7 @@ void StartPlacedObject(PlacedObject* self)
     ListFrame it;
     StartRemovalNode* node;
     BaseObject* removed;
-    ListWalkBegin::Of(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     StartObject(self);
     if (self->animationStart != NULL) {
         if (self->animationStart->anim != NULL || self->animationStart->key != -1) {
@@ -911,7 +911,7 @@ void StartPlacedObject(PlacedObject* self)
     }
     self->removedAtStart = NULL;
     BaseObject* child;
-    while ((child = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it)) != NULL) {
         child->desc->start(child);
     }
     g_activeListFrames = it.prev;
@@ -933,7 +933,7 @@ void StartAnimationFromContext(PlacedObject* self)
         binding.startTime = start->value;
         break;
     case ANIMATION_START_AT_FRACTION:
-        binding.startTime = ClampHelper::Of(start->value, 0.0f, 1.0f) * anim->length;
+        binding.startTime = ClampBetween(start->value, 0.0f, 1.0f) * anim->length;
         break;
     case ANIMATION_START_AT_POSITION:
         FindNearestAnimationPathTime(anim, self, 0.0f, &self->pos, &binding.startTime, NULL, NULL);
@@ -993,9 +993,9 @@ void UpdateObjectTree(void* object, f32 dt)
     if (IsObjectAttached(self) == 0) {
         return;
     }
-    ListWalkBegin::Of(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     BaseObject* child;
-    while ((child = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it)) != NULL) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             UpdateObjectTree(child, dt);
         }
@@ -1016,9 +1016,9 @@ void UpdatePlacedObject(PlacedObject* self, f32 dt)
         ApplyPulsingColorToObjectTree(self, dt);
     }
     ListFrame it;
-    ListWalkBegin::Of(&it, &self->attachments);
+    BeginListWalk(&it, &self->attachments);
     Attachment* attachment;
-    while ((attachment = NextInList<Attachment>::Of(&it)) != NULL) {
+    while ((attachment = NextInList<Attachment>(&it)) != NULL) {
         if (attachment->vt->update != NULL) {
             attachment->vt->update(attachment, dt);
         }
@@ -1187,9 +1187,9 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     }
     // Move the placed children; anything moved recomputes the frame unless the caller will
     ListFrame it;
-    ListWalkBegin::Of(&it, &self->children);
+    BeginListWalk(&it, &self->children);
     BaseObject* child;
-    while ((child = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it)) != NULL) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             PlacedObject* placed = (PlacedObject*)child;
             placed->descriptor()->move(placed, dt, moved);
@@ -1833,12 +1833,12 @@ void BuildCameraFacingMatrix(void* object, Camera* cam, s32 facing, f32* pos, Ma
 void ClonePlacedObject(PlacedObject* self, PlacedObject* owner)
 {
     ListFrame it;
-    ListWalkBegin::Of(&it, &owner->children);
+    BeginListWalk(&it, &owner->children);
     self->desc->copyFrom(self, owner);
-    BaseObject* obj = ListWalkNextBase::Of(&it);
+    BaseObject* obj = NextInList<BaseObject>(&it);
     while (obj != NULL) {
         CreateObjectCopy(obj, self->world, self);
-        obj = ListWalkNextBase::Of(&it);
+        obj = NextInList<BaseObject>(&it);
     }
     if ((self->desc->flags & CLASS_FLAG_COLLIDER) && self->parent == NULL) {
         UpdateAnchorModeFlags((Collider*)self);
@@ -2500,7 +2500,7 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
     case FOLLOW_MOVING: {
         // speed = curve[0] + curve[1] offset + curve[2] offset^2, clamped
         if (0.0001f < distance) {
-            f32 pullSpeed = ClampHelper::Of(curve[0] + distance * (curve[1] + distance * curve[2]), limits[0], limits[1]);
+            f32 pullSpeed = ClampBetween(curve[0] + distance * (curve[1] + distance * curve[2]), limits[0], limits[1]);
             Vu0::Q(pull) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(pullSpeed / distance));
         } else {
             Vu0::Q(pull) = Vu0::Zero();
@@ -2529,9 +2529,9 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
 s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
 {
     ListFrame walk;
-    ListWalkBegin::Of(&walk, &self->children);
+    BeginListWalk(&walk, &self->children);
     PlacedObject* child;
-    for (child = NextInList<PlacedObject>::Of(&walk); child != NULL; child = NextInList<PlacedObject>::Of(&walk)) {
+    for (child = NextInList<PlacedObject>(&walk); child != NULL; child = NextInList<PlacedObject>(&walk)) {
         if (AppendPropertyToScriptList(builder, &child) == 0) {
             g_activeListFrames = (ListFrame*)walk.prev;
             return 0;
@@ -3059,8 +3059,8 @@ void SortAttachments(PlacedObject* self)
     s32 n = 0;
     Attachment* attachment;
     // Take every attachment out of the list...
-    ListWalkBegin::Of(&walk, &self->attachments);
-    for (attachment = NextInList<Attachment>::Of(&walk); attachment != NULL; attachment = NextInList<Attachment>::Of(&walk)) {
+    BeginListWalk(&walk, &self->attachments);
+    for (attachment = NextInList<Attachment>(&walk); attachment != NULL; attachment = NextInList<Attachment>(&walk)) {
         taken[n] = attachment;
         RemoveFromList(&self->attachments, attachment);
         n++;
@@ -5010,7 +5010,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     switch (event->kind) {
     case ANIM_EVENT_WAIT_FOR_VOICE:
         if (CheckStreamVoicePending() != 0) {
-            self->time = ClampHelper::Of(event->time.f, 0.0f, anim->length);
+            self->time = ClampBetween(event->time.f, 0.0f, anim->length);
             self->nextEventIndex--;
             *out = 1;
         }
@@ -5072,7 +5072,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         SilenceLevelMusic();
         break;
     case ANIM_EVENT_HOLD_AT_TIME:
-        self->time = ClampHelper::Of(event->time.f, 0.0f, anim->length);
+        self->time = ClampBetween(event->time.f, 0.0f, anim->length);
         self->speed = 0.0f;
         break;
     case ANIM_EVENT_SET_TIME_AND_SPEED:
@@ -5786,7 +5786,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
                 weight = scale;
             }
         }
-        weight = ClampHelper::Of(weight, 0.0f, 1.0f);
+        weight = ClampBetween(weight, 0.0f, 1.0f);
         if (weight < ANIM_TIME_EPSILON) {
             return;
         }
@@ -5958,7 +5958,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 step = -0.2f;
                 behind = 1;
             }
-            t = ClampHelper::Of(t + step, 0.0f, end);
+            t = ClampBetween(t + step, 0.0f, end);
             for (;;) {
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);
                 Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(pos));
@@ -5978,7 +5978,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                     Vu0::Q(hiDir) = Vu0::Q(dir);
                     break;
                 }
-                t = ClampHelper::Of(t + step, 0.0f, end);
+                t = ClampBetween(t + step, 0.0f, end);
             }
             // Halve the bracket down to 0.05
             while (0.05f < hiT - loT) {
@@ -6001,7 +6001,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             // Then a linear step between its ends
             f32 span = hiDot - loDot;
             if (ANIM_TIME_EPSILON < __builtin_fabsf(span)) {
-                f32 blend = ClampHelper::Of(hiDot / span, 0.0f, 1.0f);
+                f32 blend = ClampBetween(hiDot / span, 0.0f, 1.0f);
                 t = loT * blend + (1.0f - blend) * hiT;
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);
             } else {
@@ -6113,13 +6113,13 @@ void StartTeleportVolume(TeleportVolume* self)
         return;
     }
     ListFrame walk;
-    ListWalkBegin::Of(&walk, &self->children);
-    PlacedObject* child = NextInList<PlacedObject>::Of(&walk);
+    BeginListWalk(&walk, &self->children);
+    PlacedObject* child = NextInList<PlacedObject>(&walk);
     if (child == NULL || IsObjectOfKind(child, CLASS_POINT_OBJECT) == 0) {
         g_activeListFrames = (ListFrame*)walk.prev;
         return;
     }
-    if (NextInList<PlacedObject>::Of(&walk) != NULL) {
+    if (NextInList<PlacedObject>(&walk) != NULL) {
         g_activeListFrames = (ListFrame*)walk.prev; // more than one child
         return;
     }

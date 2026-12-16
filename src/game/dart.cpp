@@ -41,6 +41,7 @@
 #include "math_constants.h"
 #include "object_message.h"
 #include "rat.h"
+#include "sound_effect.h"
 
 // The keys of a dart shooter's state walker (DartShooter::walker).
 enum {
@@ -184,12 +185,6 @@ void LaunchObjectFromDart(PlacedObject* self, PlacedObject* other)
     }
 }
 
-// A dart's sounds, heard from 3000 units and at full volume within 300.
-static inline void StartDartSound(s32 sound)
-{
-    StartSoundEffect(sound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-}
-
 // UpdateDart's step while the object flies at its target. On contact: Sly (unless in a
 // barrel) takes a knockback hit; a barrel catches it and it comes to rest there; a resting
 // dart is knocked away while this one flies on; anything else is told it was struck.
@@ -209,7 +204,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
             // Caught: a sound (and a rumble when Sly carries the barrel), room made by fading
             // the earliest object it holds, then this one rests on it, playing its landing clip.
-            StartDartSound(DART_SOUND_CAUGHT);
+            PlaySoundEffect(DART_SOUND_CAUGHT);
             if (g_player != NULL && g_player->heldObject == touched) {
                 StartPadRecordPattern(&g_padRecord, DART_RUMBLE_CAUGHT, 0.25f);
             }
@@ -259,7 +254,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
         if (lands) {
             // Tell the member group where it landed (or the world's listener), then back to the
             // free queue.
-            StartDartSound(DART_SOUND_LAND);
+            PlaySoundEffect(DART_SOUND_LAND);
             BaseObject* group = (BaseObject*)self->memberGroup;
             if (group != NULL) {
                 SlotMessage ev;

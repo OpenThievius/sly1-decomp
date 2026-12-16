@@ -38,6 +38,7 @@
 #include "effect_spawner.h"
 #include "time_polynomial.h"
 #include "math_constants.h"
+#include "normalize.h"
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for
 #define OBJECT_POOL_MAX_REACH 20000.0f      // the default upper clamp of a shot's reach
@@ -355,15 +356,15 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
             break;
         }
         }
-        ListWalkBegin::Of(&it, sharers);
-        for (sharerShare = ListWalkNext::Of(&it); sharerShare != NULL; sharerShare = ListWalkNext::Of(&it)) {
+        BeginListWalk(&it, sharers);
+        for (sharerShare = NextInList<u8>(&it); sharerShare != NULL; sharerShare = NextInList<u8>(&it)) {
             ObjectPool* sharer = ((ObjectPoolShare*)sharerShare)->owner;
             if (sharer != skip && sharer->chosenObject == object) {
-                ListWalkSteps::End(&it);
+                EndListWalk(&it);
                 return 0;
             }
         }
-        ListWalkSteps::End(&it);
+        EndListWalk(&it);
     }
     // Nor is an object in the world, an unselectable explosive or a held masked collider
     if (IsObjectAttached(object) != 0) {
@@ -454,18 +455,6 @@ s32 HasObjectPoolChoice(ObjectPool* self)
     }
     ChooseObjectPoolItem(self);
     return self->chosenObject != NULL;
-}
-
-// v made a unit vector, or the fallback when shorter than 1e-4; its length.
-static inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(v));
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        v = fallback;
-    } else {
-        Vu0::Q(v) = Vu0::DivX(Vu0::Q(v), len);
-    }
-    return len;
 }
 
 // Launches the pool's chosen object (choosing one first if none is): places it at the launch

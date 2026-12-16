@@ -76,6 +76,7 @@
 #include "math_constants.h"
 #include "kernel_calls.h"
 #include "disc_sync.h"
+#include "scalar_math.h"
 
 // The states of the level music (LoadLevelMusic, StartLevelMusic).
 enum LevelMusicState {
@@ -596,14 +597,14 @@ void RemoveSoundLevelEntry(void* self)
 void ClearSoundLevels(void)
 {
     ListFrame it;
-    ListWalkSteps::Begin(&it, &g_currentWorld->soundLevelEntries);
+    BeginListWalk(&it, &g_currentWorld->soundLevelEntries);
     SoundLevelEntry* entry;
-    for (entry = (SoundLevelEntry*)ListWalkSteps::Next(&it); entry != NULL; entry = (SoundLevelEntry*)ListWalkSteps::Next(&it)) {
+    for (entry = NextInList<SoundLevelEntry>(&it); entry != NULL; entry = NextInList<SoundLevelEntry>(&it)) {
         RemoveSoundLevelEntry(entry);
     }
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     g_soundLevelBelowZero = 0;
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
     g_previousSoundLevel = 0;
     g_currentSoundLevel = 0;
 }
@@ -638,20 +639,20 @@ void RecomputeSoundLevel(SoundLevelEntry* removed)
 {
     ListFrame it;
     ObjectList* entries = &g_currentWorld->soundLevelEntries;
-    ListWalkSteps::Begin(&it, entries);
+    BeginListWalk(&it, entries);
     if (IsListEmpty(entries) != 0) {
         g_currentSoundLevel = 0;
     } else {
         g_currentSoundLevel = SOUND_LEVEL_MIN;
         SoundLevelEntry* entry;
-        for (entry = (SoundLevelEntry*)ListWalkSteps::Next(&it); entry != NULL; entry = (SoundLevelEntry*)ListWalkSteps::Next(&it)) {
+        for (entry = NextInList<SoundLevelEntry>(&it); entry != NULL; entry = NextInList<SoundLevelEntry>(&it)) {
             s32 level = entry->level;
             if (g_currentSoundLevel < level) {
                 g_currentSoundLevel = level;
             }
         }
     }
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Removes a sound level entry; if it held the current level, recomputes the level and sends it to
@@ -1092,20 +1093,6 @@ void SetWorldFadeVolume(s32 includeMusic, f32 factor)
     }
 }
 
-// v limited to lo..hi.
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    f32 r;
-    if (v < lo) {
-        r = lo;
-    } else if (hi < v) {
-        r = hi;
-    } else {
-        r = v;
-    }
-    return r;
-}
-
 // The sound system's per-frame update: lets go of a finished stream voice, steps the IOP sound
 // level one notch toward the wanted level, and walks the world's playing sounds: stops those whose
 // object is gone, schedules repeating ones, silences or stops those past their far range, and
@@ -1116,7 +1103,7 @@ void UpdateSoundEmitters(void)
     if (IsSoundEmitterUpdateDisabled() != 0) return;
     void* listener = GetSoundListenerPosition();
     ListenerDistanceFn measureDistance = ChooseSoundListenerFunction();
-    ListWalkSteps::Begin(&it, &g_currentWorld->soundRecords);
+    BeginListWalk(&it, &g_currentWorld->soundRecords);
     // A stream voice that has ended: let it go, and undo a locked one's ducking.
     if (g_streamVoice != 0 && IsVoiceBusy(g_streamVoice) == 0) {
         if (g_streamVoiceLocked != 0) {
@@ -1148,7 +1135,7 @@ void UpdateSoundEmitters(void)
                 SendIopSoundLevel(stepped + SOUND_LEVEL_IOP_BIAS);
                 if (g_previousSoundLevel < 0) {
                     // depth: 0 at level 0 to 1 at level -20; the music keeps 1 - depth / 3.
-                    f32 depth = ClampFloat((f32)g_previousSoundLevel * -0.05f, 0.0f, 1.0f);
+                    f32 depth = ClampBetween((f32)g_previousSoundLevel * -0.05f, 0.0f, 1.0f);
                     f32 kept = depth * 0.6666667f;
                     SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, (1.0f - depth) + kept);
                 }
@@ -1163,7 +1150,7 @@ void UpdateSoundEmitters(void)
         }
     }
     PlayingSound* sound;
-    while ((sound = NextInList<PlayingSound>::Of(&it)) != NULL) {
+    while ((sound = NextInList<PlayingSound>(&it)) != NULL) {
         void* soundPos;
         f32 distance;
         // A sound whose object has left the world stops.
@@ -1237,7 +1224,7 @@ void UpdateSoundEmitters(void)
         ApplySoundRecordVolumePan(sound);
     }
     PollIopCommands();
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Sets IOP volume channel 8 (16 in PAL), the master channel, to volume, scaled by 1024;
@@ -1255,7 +1242,7 @@ void ApplyVolumeChannelFactors(s32 column)
     for (s32 row = 0; row < VOLUME_ROW_COUNT; row++) {
         product = product * g_volumeChannelFactors[row][column];
     }
-    SetIopVolumeChannel(column, (s32)(ClampFloat(product, 0.0f, 1.0f) * VOICE_VOLUME_SCALE));
+    SetIopVolumeChannel(column, (s32)(ClampBetween(product, 0.0f, 1.0f) * VOICE_VOLUME_SCALE));
 }
 
 // Sets one factor and re-applies the channel it belongs to.
@@ -1312,11 +1299,11 @@ void StopWorldSoundRecords(s32 fadeTime)
     if (g_currentWorld) {
         ListFrame it;
         PlayingSound* record;
-        ListWalkSteps::Begin(&it, &g_currentWorld->soundRecords);
-        for (record = (PlayingSound*)ListWalkSteps::Next(&it); record; record = (PlayingSound*)ListWalkSteps::Next(&it)) {
+        BeginListWalk(&it, &g_currentWorld->soundRecords);
+        for (record = NextInList<PlayingSound>(&it); record; record = NextInList<PlayingSound>(&it)) {
             StopSoundRecord(record, fadeTime);
         }
-        ListWalkSteps::End(&it);
+        EndListWalk(&it);
     }
     PollIopCommands();
 }

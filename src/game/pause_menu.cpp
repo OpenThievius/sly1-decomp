@@ -51,7 +51,7 @@
 #include "background_job.h"
 #include "screen_fade.h"
 #include "object_finder.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "identity_key.h"
 #include "globals.h"
 #include "functions/display.h"
@@ -188,10 +188,10 @@ static inline void SetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s
 static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
 {
     Rgba r;
-    r.r = RoundedLerp::Of(a.r, b.r, t);
-    r.g = RoundedLerp::Of(a.g, b.g, t);
-    r.b = RoundedLerp::Of(a.b, b.b, t);
-    r.a = RoundedLerp::Of(a.a, b.a, t);
+    r.r = RoundedLerp(a.r, b.r, t);
+    r.g = RoundedLerp(a.g, b.g, t);
+    r.b = RoundedLerp(a.b, b.b, t);
+    r.a = RoundedLerp(a.a, b.a, t);
     *out = r;
 }
 
@@ -1362,8 +1362,8 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         if (moveX == 0.0f && moveY == 0.0f) {
             return;
         }
-        g_screenAdjustX = ClampHelper::Of(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X, SCREEN_ADJUST_MAX_X);
-        f32 newY = ClampHelper::Of(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
+        g_screenAdjustX = ClampBetween(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X, SCREEN_ADJUST_MAX_X);
+        f32 newY = ClampBetween(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
         g_screenAdjustY = newY;
         {
             DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
@@ -1756,7 +1756,7 @@ void DrawPauseMenu(PauseMenu* self)
             LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
             frame->color = pulsed;
         }
-        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         self->frame->color = savedColor;
     }
     // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
@@ -1926,7 +1926,7 @@ void DrawPauseMenu(PauseMenu* self)
             LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
             frame->color = pulsed;
         }
-        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
+        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         self->frame->color = savedColor;
     }
     // The title, centered at the top; the items start under it.

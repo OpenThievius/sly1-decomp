@@ -53,6 +53,7 @@
 #include "player_state.h"
 #include "pickup.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 #define MASKED_SLOT_CAPACITY 16
 #define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
@@ -285,9 +286,6 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     return 1;
 }
 
-// The larger of two floats.
-static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
-
 // Whether a slot's object is released at rest rather than flung (MASKED_SLOT_HIDDEN_AT_REST and
 // MASKED_SLOT_AT_REST, adjacent values).
 static inline bool IsReleasedAtRest(s32 kind)
@@ -387,10 +385,10 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             BaseObject* receiver;
             switch (self->radiusKind) {
             case MASKED_RADIUS_INNER:
-                radius = MaxF(self->extentRadius, self->sphereRadius);
+                radius = Greater(self->extentRadius, self->sphereRadius);
                 break;
             case MASKED_RADIUS_OUTER:
-                radius = MaxF(self->boundRadius, self->outerRadius);
+                radius = Greater(self->boundRadius, self->outerRadius);
                 break;
             }
             receiver = self->receiver;
@@ -1002,10 +1000,10 @@ void InitZoneRecord(TriggerZoneRecord* self)
 void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
 {
     ListFrame it;
-    ListWalkBegin::Of(&it, &collider->children);
+    BeginListWalk(&it, &collider->children);
     self->owner = collider;
     BaseObject* node;
-    while ((node = ListWalkNextBase::Of(&it)) != NULL) {
+    while ((node = NextInList<BaseObject>(&it)) != NULL) {
         if (node->desc->flags & CLASS_FLAG_ANIMATION) {
             if (IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node) == 0) {
                 if (IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node) == 0) {
@@ -1302,7 +1300,7 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
 // the rows of the first and last rotations across its hinge axis, facing away from each other.
 void StartSwitch(Switch* self)
 {
-    ScopedListFrame frame(&self->children);
+    ListWalk frame(&self->children);
     Vec4 work;
     StartPlacedObject(self);
     StartZoneRecord(&self->zone);

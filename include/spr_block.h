@@ -7,11 +7,10 @@
 #include "spr_transfer.h"
 #include "functions/object_properties.h"
 
-struct SprBlock {
-    static u32 Of(s32 n)
-    {
-        return g_sprTransfers[g_sprTransferIndex].addrs[n];
-    }
-};
+// The address of block n of the current scratchpad transfer.
+inline u32 CurrentSprTransferAddress(s32 n)
+{
+    return g_sprTransfers[g_sprTransferIndex].addrs[n];
+}
 
 #endif

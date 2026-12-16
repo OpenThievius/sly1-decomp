@@ -23,6 +23,7 @@
 #include "recursive_lock.h"
 #include "kernel_calls.h"
 #include "link_symbols.h"
+#include "varargs.h"
 
 // An output buffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
 #define OUTPUT_BUFFER_NO_FILE -1
@@ -874,11 +875,10 @@ s32 PrintFormattedVa(const char* fmt, void* ap)
     return FormatToOutputBuffer(&storage, fmt, ap);
 }
 
-// Prints with the arguments after fmt; rebuilds the register-saved argument list for
-// PrintFormattedVa.
+// Prints with the arguments after fmt, through PrintFormattedVa.
 extern "C" s32 PrintFormatted(const char* fmt, ...)
 {
-    void* ap = (char*)__builtin_next_arg(fmt) - 56;
+    void* ap = VA_START(fmt);
     return PrintFormattedVa(fmt, ap);
 }
 
@@ -892,11 +892,10 @@ s32 FormatToStringVa(char* dst, const char* fmt, void* ap)
     return length;
 }
 
-// Formats the arguments after fmt into dst; rebuilds the register-saved argument list for
-// FormatToStringVa.
+// Formats the arguments after fmt into dst, through FormatToStringVa.
 s32 FormatToString(char* dst, const char* fmt, ...)
 {
-    void* ap = (char*)__builtin_next_arg(fmt) - 48;
+    void* ap = VA_START(fmt);
     return FormatToStringVa(dst, fmt, ap);
 }
 
@@ -915,11 +914,10 @@ s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap)
     return length;
 }
 
-// Formats the arguments after fmt into dst, at most cap bytes; rebuilds the register-saved argument
-// list for FormatToStringBoundedVa.
+// Formats the arguments after fmt into dst, at most cap bytes, through FormatToStringBoundedVa.
 s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)
 {
-    void* ap = (char*)__builtin_next_arg(fmt) - 40;
+    void* ap = VA_START(fmt);
     return FormatToStringBoundedVa(dst, cap, fmt, ap);
 }
 

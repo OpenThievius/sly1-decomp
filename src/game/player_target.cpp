@@ -47,6 +47,8 @@
 #include "functions/curve_segment.h"
 #include "functions/collider.h"
 #include "math_constants.h"
+#include "scalar_math.h"
+#include "normalize.h"
 
 // What a target cost search (FindLocalMinimum) hands its scorer (ScoreRailAt, ScoreTargetPointAt,
 // ScoreTargetCurveAt): the player, the target, and the velocity the landing is scored with.
@@ -287,8 +289,6 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     return substate;
 }
 
-static inline f32 MinF(f32 a, f32 b) { return b <? a; }
-
 // Target costs past every real one: a reachable arc is capped at TARGET_COST_CAP, an unreachable
 // target costs TARGET_COST_UNREACHABLE plus its height miss (so the nearest miss still ranks).
 #define TARGET_COST_CAP 1000000.0f
@@ -351,7 +351,7 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Ve
     }
     // In reach: where the point will be (led by at most TARGET_MAX_LEAD_TIME of its motion), and
     // the arc's length as the cost.
-    Vu0::Set(lead, Vu0::FromFloat(MinF(arrival, TARGET_MAX_LEAD_TIME)));
+    Vu0::Set(lead, Vu0::FromFloat(Lesser(arrival, TARGET_MAX_LEAD_TIME)));
     Vu0::Set(reach, Vu0::MulAddX(Vu0::Q(*start), Vu0::Q(vel), Vu0::Q(lead)));
     if (extra != NULL) {
         *(Vu0::Vec*)&vel = Vu0::Add(Vu0::Vec::Of(vel), Vu0::Vec::Of(*extra));
@@ -373,18 +373,6 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Ve
     if (outVel != NULL) {
         *outVel = vel;
     }
-}
-
-// A value clamped to [lo, hi].
-static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
 }
 
 // Works out where the player is put on a rail at time t: the point (in outPoint, in the world)
@@ -452,18 +440,6 @@ f32 ScoreTargetCurveAt(void* context, f32 t)
     PlaceOnTargetCurve((TargetCurve*)self->target, &score.point, NULL, t);
     ScorePlayerTargetPlacement(self->player, &self->velocity, self->target->parent, &score.point, NULL, NULL, &score.result, NULL, NULL);
     return score.result;
-}
-
-// v made unit length, or fallback when shorter than 0.0001; returns its length.
-static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(v));
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        v = fallback;
-    } else {
-        Vu0::Set(v, Vu0::DivX(Vu0::Q(v), len));
-    }
-    return Vu0::ToFloatMoved(len);
 }
 
 // Scores a leap of time t to a point on an object (where it will be at t) against the player's
@@ -1026,19 +1002,6 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     LandingPose(self)->pos.z += LANDING_POSE_RISE;
     LandingPose(self)->vec = bestLandVel;
     return substate;
-}
-
-// v made unit length, or fallback when shorter than 0.0001 (as player_climb.cpp's).
-static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    Vu0::Vec r;
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
-        r = fallback;
-    } else {
-        r.q = Vu0::DivX(v.q, len);
-    }
-    return r;
 }
 
 // The player's control in state 6, by its context mode: sneaking (either way) eases the player

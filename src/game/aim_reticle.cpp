@@ -16,7 +16,7 @@
 #include "camera.h"
 #include "ramp_profile.h"
 #include "transform_object.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 #include "functions/matrix.h"
@@ -84,8 +84,8 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
         stickY = -stickY;
     }
     self->rate[1] = ApproachValueWithRamp(self->rate[1], stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
-    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rate[0] * g_turretVanAimRateScale, -1.0f, 1.0f);
-    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rate[1] * g_turretVanAimRateScale, -1.0f, 1.0f);
+    self->aim[0] = ClampBetween(self->aim[0] + g_gameClock.dt * self->rate[0] * g_turretVanAimRateScale, -1.0f, 1.0f);
+    self->aim[1] = ClampBetween(self->aim[1] - g_gameClock.dt * self->rate[1] * g_turretVanAimRateScale, -1.0f, 1.0f);
     f32 minDepth = 1000.0f;
     self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, NULL);
     self->target = chosen;

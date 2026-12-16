@@ -18,6 +18,8 @@
 #include "functions/collider_span.h"
 #include "functions/placed_object.h"
 #include "runtime_float.h"
+#include "scalar_math.h"
+#include "varargs.h"
 #include "functions/player_blend.h"
 
 s32 g_playerBlendMarkerIdsA[2] = {286, 287};
@@ -181,7 +183,7 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, 
 {
     f32 rows[16];
     f32 cols[16];
-    double* argument = (double*)((char*)__builtin_next_arg(out) - 32);
+    double* argument = (double*)VA_START(out);
     f32 sum = 0.0f;
     s32 i;
     s32 j;
@@ -444,10 +446,6 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar(scale));
     SetBlendItemWeights(blend, sizeof(BlendSlot), EIGHT_BLEND_SLOTS, slots);
 }
-// The smaller and the larger of two floats, by g++'s minimum and maximum operators.
-static inline f32 MinF(f32 a, f32 b) { return b <? a; }
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-
 // The velocity of a heading and speed, from six of the slots' velocities: forward (y) by the
 // heading's length ahead, and right or left by its side (x), the set picked by the walk mode.
 void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimation* blend, f32 heading, f32 speed)
@@ -479,13 +477,13 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
     // Ahead (y) and to each side (x) from the half's three slots
     if (half == 1.0f) {
         u128 forward = Vu0::Scalar(local.y);
-        u128 right = Vu0::Scalar(MaxF(local.x, 0.0f));
-        u128 left = Vu0::Scalar(-MinF(local.x, 0.0f));
+        u128 right = Vu0::Scalar(Greater(local.x, 0.0f));
+        u128 left = Vu0::Scalar(-Lesser(local.x, 0.0f));
         Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[1].velocity), forward, Vu0::Q(slots[3].velocity), right, Vu0::Q(slots[5].velocity), left);
     } else {
         u128 forward = Vu0::Scalar(-local.y);
-        u128 right = Vu0::Scalar(MaxF(local.x, 0.0f));
-        u128 left = Vu0::Scalar(-MinF(local.x, 0.0f));
+        u128 right = Vu0::Scalar(Greater(local.x, 0.0f));
+        u128 left = Vu0::Scalar(-Lesser(local.x, 0.0f));
         Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[0].velocity), forward, Vu0::Q(slots[2].velocity), right, Vu0::Q(slots[4].velocity), left);
     }
     self->headingVelocity.z = 0.0f;
