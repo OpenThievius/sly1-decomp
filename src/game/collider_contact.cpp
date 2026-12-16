@@ -931,7 +931,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
             hit->kind = CONTACT_KIND_SPHERE_VERTEX;
             hit->feature.vertex = &mesh->verts[vertexIndex];
             if (hitCount >= cap) {
-                goto clear;
+                break;
             }
         }
     nextv:;
