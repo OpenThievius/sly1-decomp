@@ -380,11 +380,11 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
 }
 
 // Reads property records from the stream and applies each to self until a negative index ends it.
-void ReadPropertyRecords(void* self, void* stream)
+void ReadPropertyRecords(void* self, BufferedStream* stream)
 {
     s32 index;
-    while ((index = ReadBufferedS16((BufferedStream*)stream)) >= 0) {
-        ApplyPropertyRecord(self, &g_objectPropertyDescriptors[index], (BufferedStream*)stream);
+    while ((index = ReadBufferedS16(stream)) >= 0) {
+        ApplyPropertyRecord(self, &g_objectPropertyDescriptors[index], stream);
     }
 }
 
@@ -400,13 +400,13 @@ s32 MapKeyToSlotIndex(s32 key)
 // Reads a level's objects (the world's load): a count, then for each a class index, a key and a
 // script id; creates the object with CreateTypedRecord and lets it read its own data, and an
 // object whose key maps to one of the world's slots is stored there and started.
-void ReadSlotObjects(World* self, PlacedObject* parent, void* stream)
+void ReadSlotObjects(World* self, PlacedObject* parent, BufferedStream* stream)
 {
-    s32 count = ReadBufferedS16((BufferedStream*)stream);
+    s32 count = ReadBufferedS16(stream);
     for (s32 i = 0; i < count; i++) {
-        s32 classIndex = ReadBufferedS16((BufferedStream*)stream);
-        s32 key = ReadBufferedS16((BufferedStream*)stream);
-        s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
+        s32 classIndex = ReadBufferedS16(stream);
+        s32 key = ReadBufferedS16(stream);
+        s32 scriptId = ReadBufferedS16(stream);
         BaseObject* obj = CreateTypedRecord(classIndex, self, parent, key, scriptId);
         obj->desc->load(obj, stream);
         s32 slot = MapKeyToSlotIndex(key);

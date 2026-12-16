@@ -994,7 +994,7 @@ s32 WriteMemoryCardSaveHeader(MemoryCard* owner, const char* dir, const char* ti
     header.ambientRed = 0.5f;
     header.ambientGreen = 0.5f;
     header.ambientBlue = 0.5f;
-    ConvertStringToCharCodes((u8*)title, header.title);
+    ConvertStringToCharCodes(title, header.title);
     header.listIconName = g_iconFileName;
     header.copyIconName = g_iconFileName;
     header.deleteIconName = g_iconFileName;

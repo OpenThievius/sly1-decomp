@@ -541,13 +541,12 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
 
 // Reads a point graph from the stream: the object properties, then the counts and arrays of its
 // points (0x20 bytes each), links (12 bytes), triangles (12 bytes) and their plane tree.
-void LoadPointGraph(PointGraphObject* self, Stream8A* in)
+void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
 {
     PointGraph* graph = &self->graph;
-    BufferedStream* stream = (BufferedStream*)in;
     s32 i;
     s32 j;
-    LoadObjectProperties(self, in);
+    LoadObjectProperties(self, stream);
     i = 0;
     self->graph.pointCount = ReadBufferedU16(stream);
     graph->points = (GraphPoint*)AllocateZeroedFrontMemory(self->graph.pointCount * sizeof(GraphPoint));

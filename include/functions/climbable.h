@@ -8,6 +8,7 @@
 
 struct BaseObject;
 struct BinocucomLabel;
+struct BufferedStream;
 struct Climbable;
 struct PlacedObject;
 struct PointObject;
@@ -20,11 +21,11 @@ void RegisterClimbable(Climbable* self);
 void UnregisterClimbable(Climbable* self);
 void StartClimbable(Climbable* self);
 void CopyClimbable(Climbable* self, Climbable* src);
-void LoadPointObject(PointObject* self, void* other);
+void LoadPointObject(PointObject* self, BufferedStream* stream);
 void ConvertPositionToWorld(BaseObject* self, Vec4* out);
 void ReparentPointObject(PointObject* self, BaseObject* value);
 void ConvertPointObjectPosition(PointObject* self, PlacedObject* other);
-void LoadBinocucomLabel(BinocucomLabel* self, void* other);
+void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream);
 void ResetBinocucomLabelToHalf(BinocucomLabel* self);
 
 #include <globals.h>

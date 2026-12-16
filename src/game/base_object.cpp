@@ -353,7 +353,7 @@ void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
 }
 
 // Reads the object's property records from the stream.
-void LoadObjectProperties(BaseObject* self, void* stream)
+void LoadObjectProperties(BaseObject* self, BufferedStream* stream)
 {
     ReadPropertyRecords(self, stream);
 }

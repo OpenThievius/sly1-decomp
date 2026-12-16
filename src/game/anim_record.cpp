@@ -955,9 +955,9 @@ const CursorAnimatorMethods* GetAnimatorMethods(s32 type)
 // Reads an animator from the level stream (LoadScreenResources, for each animated image record):
 // its type (ANIMATOR_NONE for none), then an animator of that type's size with its method table,
 // which loads itself (its load method) from the parameters that follow. Null for none.
-CursorAnimator* ReadAnimator(void* stream)
+CursorAnimator* ReadAnimator(BufferedStream* stream)
 {
-    s32 type = ReadBufferedU16((BufferedStream*)stream);
+    s32 type = ReadBufferedU16(stream);
     CursorAnimator* result = NULL;
     if (type != ANIMATOR_NONE) {
         CursorAnimator* animator = (CursorAnimator*)AllocateZeroedFrontMemory(GetAnimatorSize(type));
@@ -965,7 +965,7 @@ CursorAnimator* ReadAnimator(void* stream)
         animator->type = type;
         animator->methods = methods;
         AnimatorParams params;
-        ReadBufferedStreamBytes((BufferedStream*)stream, ANIMATOR_PARAMS_STREAM_SIZE, &params);
+        ReadBufferedStreamBytes(stream, ANIMATOR_PARAMS_STREAM_SIZE, &params);
         animator->methods->load(animator, &params);
         result = animator;
     }

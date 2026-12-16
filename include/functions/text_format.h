@@ -33,7 +33,7 @@ s32 FormatToString(char* dst, const char* fmt, ...);
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* fmt, void* ap);
 s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...);
 void* CopyString(void* dst, const char* src);
-void* AppendString(void* dst, const char* src);
+void* AppendString(char* dst, const char* src);
 char* FindCharInString(const char* s, s32 ch);
 void UppercaseString(char* text);
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
@@ -55,11 +55,11 @@ u32 GetWideStringLength(const u16* s);
 void* CopyWideString(void* dst, const u16* src);
 u16* AppendWideString(u16* dst, const u16* src);
 s32 CompareWideStrings(const u16* a, const u16* b);
-u16* CopyStringToWide(u16* dst, u8* src);
-u16* AppendStringToWide(u16* dst, const u8* src);
+u16* CopyStringToWide(u16* dst, const char* src);
+u16* AppendStringToWide(u16* dst, const char* src);
 s32 IsWideCharSpace(s32 wide);
 u32 IsWideCharDigit(s32 wide);
-void UppercaseByteString(u8* s);
+void UppercaseByteString(char* text);
 #endif
 #endif
 

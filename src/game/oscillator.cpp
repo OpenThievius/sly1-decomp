@@ -628,10 +628,10 @@ void InitTransformObject(TransformObject* self)
 
 // Reads a transform object from the level data: a rotation, a position, then the
 // property records.
-void ReadTransformObject(TransformObject* self, void* stream)
+void ReadTransformObject(TransformObject* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
-    ReadBufferedVector3((BufferedStream*)stream, &self->pos);
+    ReadBufferedRotation3(stream, &self->rot);
+    ReadBufferedVector3(stream, &self->pos);
     ReadPropertyRecords(self, stream);
 }
 
@@ -722,26 +722,26 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
 // Reads an arrival point from the level data (CLASS_ARRIVAL_POINT): rotation, position, its
 // property records, the animations it plays (each created from a class, an id and a script entry,
 // then loaded) and the ids of the objects it starts.
-void LoadArrivalPoint(TransformSet* self, void* stream)
+void LoadArrivalPoint(TransformSet* self, BufferedStream* stream)
 {
-    ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
-    ReadBufferedVector3((BufferedStream*)stream, &self->pos);
+    ReadBufferedRotation3(stream, &self->rot);
+    ReadBufferedVector3(stream, &self->pos);
     ReadPropertyRecords(self, stream);
-    self->count = ReadBufferedS16((BufferedStream*)stream);
+    self->count = ReadBufferedS16(stream);
     self->objects = (BaseObject**)AllocateFrontMemory(self->count << 2);
     for (s32 i = 0; i < self->count; i++) {
-        s32 classId = ReadBufferedS16((BufferedStream*)stream);
-        s32 id = ReadBufferedS16((BufferedStream*)stream);
-        s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
+        s32 classId = ReadBufferedS16(stream);
+        s32 id = ReadBufferedS16(stream);
+        s32 scriptId = ReadBufferedS16(stream);
         BaseObject* object = CreateTypedRecord(classId, self->world, NULL, id, scriptId);
         self->objects[i] = object;
         object->desc->load(object, stream);
     }
-    SkipBufferedBlock((BufferedStream*)stream);
-    self->idCount = ReadBufferedS16((BufferedStream*)stream);
+    SkipBufferedBlock(stream);
+    self->idCount = ReadBufferedS16(stream);
     self->ids = (s32*)AllocateFrontMemory(self->idCount << 2);
     for (s32 i = 0; i < self->idCount; i++) {
-        self->ids[i] = ReadBufferedS16((BufferedStream*)stream);
+        self->ids[i] = ReadBufferedS16(stream);
     }
 }
 

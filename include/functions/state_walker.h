@@ -22,7 +22,7 @@ void CopyVec3(Vec3* dst, Vec3* src);
 void CopyVec2(Point2* dst, Point2* src);
 void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn);
 u16 MapCharToCode(u8 ch);
-void ConvertStringToCharCodes(u8* src, u16* dst);
+void ConvertStringToCharCodes(const char* src, u16* dst);
 void StartSkyDome(SkyDome* self);
 void MoveObjectToCamera(SkyDome* self, f32 dt);
 void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count);

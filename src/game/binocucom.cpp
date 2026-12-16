@@ -765,7 +765,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 265.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, (u8*)glyph, &layout, NULL, gs);
+    DrawFontString(glyphFont, glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     FormatToString(glyph, g_characterFormat, GLYPH_RIGHT_STICK);
     glyphScale = 0.4f;
@@ -775,7 +775,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, GifWriter* gs)
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 375.0f;
     layout.y = rowY;
-    DrawFontString(glyphFont, (u8*)glyph, &layout, NULL, gs);
+    DrawFontString(glyphFont, glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
@@ -1410,7 +1410,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         // -1 to 1 across and up), its text wrapped to g_pointLabelWidth, all scaled.
         PushFontScale(self->font, point->labelScale, point->labelScale);
         ResetScreenLayout(&layout);
-        f32 height = MeasureFontStringHeight(self->font, (u8*)text, g_pointLabelWidth * point->labelScale);
+        f32 height = MeasureFontStringHeight(self->font, text, g_pointLabelWidth * point->labelScale);
         f32 x = projected.x * SCREEN_CENTER_X + SCREEN_CENTER_X + g_pointLabelOffsetX * point->labelScale;
         f32 y = projected.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y + g_pointLabelOffsetY * point->labelScale - height;
         layout.x = x;
@@ -2207,7 +2207,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
             cursor = (s32)(g_gameClock.time * 4.0f) & 1;
         }
         if (cursor != 0) {
-            AppendStringToWide(text, (const u8*)TEXT_CURSOR);
+            AppendStringToWide(text, TEXT_CURSOR);
         }
         f32 textHeight = ((f32)lines.count + lineTyped) * ((f32)self->font->height * self->font->sy);
         TextBoxLayout layout;
@@ -2238,7 +2238,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         TextBoxLayout* l = SetPalPlacedLayout(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;
         l->verticalPlacement = TEXT_ALIGN_CENTER;
-        DrawFontString(font, (u8*)glyph, l, NULL, &g_gsPacketWriter);
+        DrawFontString(font, glyph, l, NULL, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }

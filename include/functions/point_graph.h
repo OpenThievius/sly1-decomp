@@ -6,12 +6,12 @@
 
 #include "common.h"
 
+struct BufferedStream;
 struct ColliderSpan;
 struct GraphPoint;
 struct PlaneNode;
 struct PointGraph;
 struct PointGraphObject;
-struct Stream8A;
 struct Vec4;
 
 u32 GetNeighborFace(u32 child);
@@ -26,7 +26,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
 void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path);
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out);
-void LoadPointGraph(PointGraphObject* self, Stream8A* in);
+void LoadPointGraph(PointGraphObject* self, BufferedStream* stream);
 void MeasurePointGraphEdges(PointGraph* graph);
 s32 FindOwnerGraphPath(PointGraphObject* self, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
 void SnapPointToOwnerGraph(PointGraphObject* self, Vec4* p, Vec4* out);

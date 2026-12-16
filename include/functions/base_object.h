@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct BufferedStream;
 struct ColorQuad;
 struct Light;
 struct LightFalloff;
@@ -42,7 +43,7 @@ void RemoveObjectCallback(BaseObject* self, void* fn, void* ctx);
 void AddObjectListener(BaseObject* self, BaseObject* src);
 void RemoveObjectListener(BaseObject* self, BaseObject* src);
 void SendObjectNotification(BaseObject* self, s32 kind, void* payload);
-void LoadObjectProperties(BaseObject* self, void* stream);
+void LoadObjectProperties(BaseObject* self, BufferedStream* stream);
 s32 MatchesObjectId(BaseObject* self, s32 id);
 s32 GetAliasId(BaseObject* self);
 s32 GetEffectiveObjectId(BaseObject* self);

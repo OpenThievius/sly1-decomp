@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct Animation;
+struct BufferedStream;
 struct Camera;
 struct Collider;
 struct ColliderSpan;
@@ -17,7 +18,7 @@ struct ScaledTransform;
 struct Vec4;
 
 void InitMuggshotBoss(MuggshotBoss* self);
-void LoadMuggshotBoss(MuggshotBoss* self, void* reader);
+void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* reader);
 void StartMuggshotBoss(MuggshotBoss* self);
 void DrawMuggshotBossBurnRing(DeferredRequest* request);
 void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* transform);

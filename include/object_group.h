@@ -10,10 +10,7 @@
 #define OBJECT_GROUP_H
 
 #include "placed_object.h"
-struct LoadStream;
 struct ObjectGroup;
-
-struct LoadStream;  // the level stream an object is loaded from
 
 // A cell of ObjectGroup::cells (16 bytes from the front heap, linked at +8): the object it
 // stands for and the group's id; the object's alias (BaseObject::alias) points back at it.

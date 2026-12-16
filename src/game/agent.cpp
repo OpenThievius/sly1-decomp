@@ -162,9 +162,9 @@ void InitAgent(Agent* self)
 
 // The agent's load method: loads the collider, resolves its links and then the state and secondary
 // clips.
-void LoadAgent(Agent* self, void* stream)
+void LoadAgent(Agent* self, BufferedStream* stream)
 {
-    LoadCollider(self, (BufferedStream*)stream);
+    LoadCollider(self, stream);
     ResolveObjectLinks(self, 1, g_agentLoadLinks);
     ResolveAgentClips(self);
     ResolveAgentSecondaryClips(self);
