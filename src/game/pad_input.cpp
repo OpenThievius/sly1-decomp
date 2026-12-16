@@ -570,7 +570,6 @@ static inline u16 AxisPositiveButton(s32 vertical) { return vertical ? PAD_BUTTO
 static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
 {
     f32 delay;
-    f32 base;
     if (AxisStep(self, vertical) == 0) {
         // Not stepping: a fresh d-pad press, or the stick pushed fully and mostly along the axis.
         u16 pressed = self->pressed;
@@ -591,12 +590,11 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
                 }
             }
         }
-        if (AxisStep(self, vertical) == 0) {
-            goto done;
+        if (AxisStep(self, vertical) != 0) {
+            delay = STEP_FIRST_DELAY;
+            AxisStepDelay(self, vertical) = delay;
+            AxisNextStepTime(self, vertical) = g_gameClock.elapsed + delay;
         }
-        delay = STEP_FIRST_DELAY;
-        AxisStepDelay(self, vertical) = delay;
-        base = g_gameClock.elapsed;
     } else {
         // Stepping: still held the same way?
         s32 held = 0;
@@ -623,10 +621,8 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         }
         if (held == 0) {
             AxisStep(self, vertical) = 0;
-            goto done;
-        }
-        // Held: the next repeat, when its time has come, two thirds of the last delay later.
-        if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
+        } else if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
+            // Held: the next repeat, when its time has come, two thirds of the last delay later.
             f32 shorter = (AxisStepDelay(self, vertical) + AxisStepDelay(self, vertical)) * (1.0f / 3.0f);
             f32 shortest = STEP_MIN_DELAY;
             f32 longest = STEP_FIRST_DELAY;
@@ -638,13 +634,11 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
                 delay = shorter;
             }
             AxisStepDelay(self, vertical) = delay;
-            base = g_gameClock.elapsed;
+            AxisNextStepTime(self, vertical) = g_gameClock.elapsed + delay;
         } else {
             return 0;
         }
     }
-    AxisNextStepTime(self, vertical) = base + delay;
-done:
     return AxisStep(self, vertical);
 }
 
