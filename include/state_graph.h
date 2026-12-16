@@ -29,7 +29,7 @@ struct StateEdge {
 };
 
 struct StateGraph : BaseObject {
-    s32 stateCount;         // the entries at 0x38
+    s32 stateCount;         // the entries in states
     StateEntry* states;     // the state table
     s32 edgeCount;
     StateEdge* edges;

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game clock at g_gameClock (.data, game_clock.cpp defines it). AdvanceGameClock runs it (the
-// tick count at 0x18, the accumulators), AdvanceGameClockElapsed and SetGameClockTime read parts
-// of it, and the other readers take the time at 0x04, the step at 0x08 and the times at 0x10 and
-// 0x14.
-// No code shows its size: the views end at 0x20.
+// The game clock at g_gameClock (.data, game_clock.cpp defines it), 0x20 bytes. AdvanceGameClock
+// runs it (lastTick, the accumulators), AdvanceGameClockElapsed and SetGameClockTime read parts
+// of it, and the other readers take time, dt, elapsed and step.
 #ifndef GAME_CLOCK_H
 #define GAME_CLOCK_H
 

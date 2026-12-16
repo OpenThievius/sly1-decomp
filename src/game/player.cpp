@@ -126,8 +126,8 @@
 #define KEY_EFFECT_OUT_SPEED 1800.0f   // units a second, flying out (life = distance / speed)
 #define KEY_EFFECT_BACK_SPEED 600.0f   // units a second, flying back
 
-// The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
-// (UpdatePlayerSpin), followed by two link ids no code reads: those of Player::cane (0x16F)
+// The ramp ApproachValueWithRamp turns the player's spin angle (Player::spinAngle) back to zero
+// with (UpdatePlayerSpin), followed by two link ids no code reads: those of Player::cane (0x16F)
 // and Player::caneTip (0x170).
 struct SpinRamp { RampProfile ramp; s32 caneLinkId; s32 caneTipLinkId; };
 
@@ -2090,10 +2090,10 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
 #define SNEAK_END_PUSH_RAMP 300.0f
 #define SNEAK_END_PUSH_FORCE 150.0f
 
-// Fills the record the pose takes while the player is pushed along an object (state 6, mode 0): the
-// heading from the heading matrix's x axis and, by the sneak phase, the point cameraLookPoint the player is
-// pushed toward. It also eases the force (+0x300) of the player's camera zone, pushing back near
-// each end of the curve.
+// Fills the record the pose takes while the player is pushed along an object (state 6, mode 0):
+// the heading from the heading matrix's x axis and, by the sneak phase, the point cameraLookPoint
+// the player is pushed toward. It also eases the force (cameraSettings.orbitPoly[0]) of the
+// player's camera zone, pushing back near each end of the curve.
 void FillPlayerPushRecord(Player* self, ColliderPose* out)
 {
     out->heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);

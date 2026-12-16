@@ -12,7 +12,7 @@
 // Safety page or a Lucky Charm survives (he is put back at one of trackedNodes,
 // ReturnPlayerToTrackedNode) and which otherwise drowns him; swimming, a force holds him at the
 // surface. [inference: the game's deep water, and the swamp ooze and lava that act as it; the code
-// names none of these] Its list of the colliders floating in it (+0x550, each link also in the
+// names none of these] Its list of the colliders floating in it (floaters, each link also in the
 // floater's list at Collider::attached) and itself are registered with the world as one group
 // (RegisterLiquidVolumeGroup).
 #ifndef LIQUID_VOLUME_H

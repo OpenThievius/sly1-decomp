@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A buffered writer: AppendToOutputBuffer(w, text, n) writes into it, FlushOutputBuffer flushes the
-// 0x400-byte staging area at 0x18, and its destructor flushes it. It writes through a file handle
+// 0x400-byte staging area buf, and its destructor flushes it. It writes through a file handle
 // or into a memory target, one constructor each. FormatStringArg, FormatIntegerArg,
 // FormatFloatArg, FormatConversionArg and FormatToOutputBuffer (text_format.cpp) write through it.
 #ifndef OUTPUT_BUFFER_H

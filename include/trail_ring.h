@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The ring of points a trail ribbon keeps (trail_ribbon.cpp): the player's cane trail is one, at
-// 0x1520 of Player (switched_collider.h).
+// The ring of points a trail ribbon keeps (trail_ribbon.cpp): the player's cane trail is one,
+// Player::trail (switched_collider.h).
 #ifndef TRAIL_RING_H
 #define TRAIL_RING_H
 
@@ -12,12 +12,12 @@ struct AnimRecord;
 // The points a trail's ring holds (a power of two: the index wraps by masking).
 #define TRAIL_RING_SIZE 0x40
 
-// A point of the ring: the time it was added (0x00), its alpha (0x04), and the ribbon's two edges:
-// firstEdge (0x10) and secondEdge (0x20), the points AddTrailPoint stores and DrawTrailRibbon draws.
+// A point of the ring: the time it was added, its alpha, and the ribbon's two edges, firstEdge and
+// secondEdge, the points AddTrailPoint stores and DrawTrailRibbon draws.
 struct TrailPoint { f32 time; f32 alpha; u8 reserved[8]; f32 firstEdge[4]; f32 secondEdge[4]; };
 
-// The ring of up to 0x40 points a trail keeps: the placed object it follows (its 0x2A8 is read),
-// the oldest live one at +0x08, the next free at +0x0C (ResetTrailRing empties it), and the
+// The ring of up to 0x40 points a trail keeps: the placed object it follows (its boundRadius is
+// read), the oldest live one (oldest), the next free (next; ResetTrailRing empties it), and the
 // curves of a new point's alpha over the trail's speed and of a point's alpha over its age.
 // StartPlayer copies each curve as 16 bytes (sq): the polynomial and the 4 bytes after it, so
 // each is a TimePolynomial together with the whole vector it is set as.
@@ -27,7 +27,7 @@ struct TrailRing {
     s32 oldest;
     s32 next;
     f32 edgeAlphaScale;     // the alpha of a point's second edge, as a share of the first's (0.5 for the player)
-    f32 edgeSpread;         // when above 0, the two edges are pushed apart along the camera's 0xA0
+    f32 edgeSpread;         // when above 0, the two edges are pushed apart along the camera's rotationRow2
     s32 edgeCount;          // the edges in use (1 or 2)
     u8 edgeCountPadding[4]; // to the 16-aligned offsets
     Vec4 edgeOffsets[2];   // the edges' offsets in the object's frame (the player's first is the cane tip, pushed out by boundsRadius)

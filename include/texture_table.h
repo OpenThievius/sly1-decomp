@@ -15,8 +15,8 @@ struct PaletteRecord;      // font.h
 struct TextureTable {
     u8 reserved[2];
     u16 flags;              // SendTextureRegisters
-    u8 entryCount;          // the entries at 0x0C (ReadTextureTable)
-    u8 cellCount;           // the cells at 0x10 (ReadTextureTable)
+    u8 entryCount;          // the entries at `entries` (ReadTextureTable)
+    u8 cellCount;           // the cells at `cells` (ReadTextureTable)
     u8 reserved2[2];
     AnimRecord* record;     // the record it belongs to; of kind 0, three cells per entry, else one (GetTextureRegisterBits)
     ImageRecord** entries;  // entryCount image records of g_imageRecordsA (ReadTextureTable); GetTextureRegisterBits,

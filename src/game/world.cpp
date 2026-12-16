@@ -885,7 +885,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
     return Vu0::MulXSum(first, firstWeight, second, secondWeight);
 }
 
-// Sets up the world's 0x200 hash lists, each linked through its objects' word at 0xC (the world
+// Sets up the world's 0x200 hash lists, each linked through its objects' nextHashed (the world
 // class's set-up, through CreateTypedRecord in pose_source.cpp).
 void InitWorldHashLists(World* self)
 {

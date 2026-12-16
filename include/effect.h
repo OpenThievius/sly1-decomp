@@ -6,11 +6,11 @@
 // include/effect_owner.h) keeps a list of them, moves, updates and draws them, and for an exclusive
 // owner collides them with what it touches (CollideEffects).
 //
-// CreateEffect(kind, owner) takes a record from the world's pool at World+0x1B2C (0x180 records of
-// 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is
+// CreateEffect(kind, owner) takes a record from the world's pool World::effectPool (0x180 records
+// of 0x140 bytes), zeroes it, stores the kind's table (GetEffectKindTable: kind 0 is
 // g_basicEffectMethods, kind 2 on g_fallingEffectMethods and the next 26 tables, 0x20 bytes apart;
-// no kind 1) at +0, the kind at +4 and the 1E object at +0xC, links it into the list (link at
-// +0x10) and counts a use (+8). RemoveEffect takes it out again and, when the last use goes,
+// no kind 1) in vt, the kind in kind and the 1E object in owner, links it into the list (link at
+// next) and counts a use (uses). RemoveEffect takes it out again and, when the last use goes,
 // ReleaseEffect runs its end hooks and gives it back to the pool. They are made one at a time by
 // the code that needs them (pickups, the Binocucom, the key scene) or in numbers by an effect
 // spawner's record (SpawnRecordEffects, include/effect_spawner.h); particles are another system
@@ -106,16 +106,16 @@ struct EffectKindMethods {
     s32 (*handleContact)(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal); // contact (CollideEffects; HandleEffectContact)
 };
 
-// The parameter block a kind-16 effect (EFFECT_KIND_CAMERA_SPACE) points to (+0x130):
+// The parameter block a kind-16 effect (EFFECT_KIND_CAMERA_SPACE) points to (Effect::params):
 // g_coinCollectEffectParams, g_extraLifeCollectEffectParams and g_clueBottleEffectParams, 0x70
 // bytes each, const data of the three owners that create such an effect (SetCoinPickupState,
 // SetExtraLifePickupState, CollectClueBottle). Six rows of four floats, all in the camera's frame
 // but the last: rows[0..3] the point the flash ends at (its place on the screen), rows[4..7] its
 // velocity there, rows[8..11] and rows[12..15] the least and most of its random start velocity
 // (InitCameraSpaceEffect), rows[16..19] the axis it spins about (DrawCameraSpaceEffect) and
-// rows[20..23] its size curve; then the function run with its owner (+0x134) when it arrives
-// (RunEffectEndCallback). The block is 16-aligned: InitCameraSpaceEffect copies its sixth row
-// (+0x50) with one lq.
+// rows[20..23] its size curve; then the function run with its owner (Effect::source) when it
+// arrives (RunEffectEndCallback). The block is 16-aligned: InitCameraSpaceEffect copies its sixth
+// row (rows[20..23]) with one lq.
 struct __attribute__((aligned(16))) CollectFlightParams {
     f32 rows[24];
     void (*onArrive)(void* owner);  // hands the player what was collected
@@ -131,7 +131,7 @@ struct Effect {
     Effect* prev;
     f32 start;              // the time it began (g_gameTime)
     f32 life;               // how long it lasts (UpdateEffect)
-    BaseObject* object;     // the object it shows, one of the world's keyed objects (g_currentWorld + 0x1CEC ..): drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
+    BaseObject* object;     // the object it shows, one of the world's keyed objects (g_currentWorld->keyedObjects[1] ..): drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     Collider* target;       // the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 reserved0[8];
     union {
@@ -139,7 +139,7 @@ struct Effect {
         f32 scaleCurve[3];  // its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
     };
     Vec4 alphaCurve;          // its alpha, a quadratic of the fraction of its life gone (DrawEffectAt)
-    Mat3 rotation;            // the placement (DrawEffect reads it with the one at +0x80)
+    Mat3 rotation;            // the placement (DrawEffect reads it with pos)
     Vec4 pos;                 // the effect's current point
     Vec4 prevPos;             // the point it was at last frame
     Vec4 velocity;

@@ -78,7 +78,7 @@ struct ClueBottle : Collectible {
     f32 halfCycle;          // half the length of the cycle
     s32 keyframeCount;      // LoadClueBottle counts the keyframe objects it finds ...
     BaseObject** keyframes; // ... in this 0x80-byte array (FindFirstObjectById); the bob reads
-                            //        each as a TransformObject (pos at 0x40, rot at 0x50)
+                            //        each as a TransformObject (pos, rot)
     f32 spinSpeed;          // StartClueBottle
     f32 spinAngle;          // the angle round the z axis
     u8* anchorObject;       // the object CollectClueBottle (the collect method) was made for

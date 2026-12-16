@@ -25,7 +25,7 @@ enum ActiveSetItemKind {
 
 // An item (0x60 bytes) of the solver: an unknown x in [0, limit] (no upper bound unless
 // `bounded`), its residual and the rate that changes it, its row of the matrix, and the link
-// (+0x4C) of the list it is in. For a contact item x is the impulse (in the depth pass a
+// (next) of the list it is in. For a contact item x is the impulse (in the depth pass a
 // displacement) along axis, and the residual the contact's relative speed or depth along it: the solve
 // looks for residual + A x >= 0 with x >= 0, one of the two zero (BuildContactItemRows).
 // PivotActiveSet moves items between the lists. A body's clamp-contact-limit method

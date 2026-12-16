@@ -201,7 +201,7 @@ enum AnimationSeekMode {
 };
 
 // 0x83: an animation. LoadAnimation reads it: the id of its subject, the length in seconds, the
-// target ids, the tracks and the three event lists (counts and records at 0x54..0x68), then its
+// target ids, the tracks and the three event lists (startCount .. endList), then its
 // properties (object_host_functions.cpp's descriptors 178 to 189 set the fields from endMode on).
 struct Animation : BaseObject {
     f32 length;             // seconds (the stream's 1/60 s count times 1/60)
@@ -223,7 +223,7 @@ struct Animation : BaseObject {
     AnimEvent* timedList;
     s32 endCount;           // the list that runs when it ends
     AnimEvent* endList;
-    ObjectList players;     // the list of its animation players, linked at their +0x3C (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
+    ObjectList players;     // the list of its animation players, linked at AnimationPlayer::animNext (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
     s32 key;                // the sort key a player's track attachments are given (CreateAnimationPlayer):
                             // a higher key comes first in the owner's attachments, so its pose wins;
                             // StartAimBlendGrid makes its blend's 0 one 1

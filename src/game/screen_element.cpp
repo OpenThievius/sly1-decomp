@@ -221,7 +221,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
 
 #ifdef VERSION_EU
 // Only in PAL: sets the element's text from an 8-bit string: a string that is set and not empty is
-// widened into the text at +0x8, otherwise the text is cleared; then the element's setText method
+// widened into wideText, otherwise the text is cleared; then the element's setText method
 // is called with the 16-bit text.
 void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
@@ -234,8 +234,8 @@ void SetScreenElementByteText(ScreenElement* self, const char* s)
 }
 
 // Only in PAL: sets the element's 16-bit text: a string that is set and not empty (GetWideStringLength,
-// its length) is copied to the text at +0x8, laid out at the element's font scale into the line
-// record at +0x408, and the size taken from the record; otherwise the text is cleared and the
+// its length) is copied to wideText, laid out at the element's font scale into the line
+// record `lines`, and the size taken from the record; otherwise the text is cleared and the
 // size is zero.
 void SetScreenElementWideText(ScreenElement* self, const u16* s)
 {
@@ -356,7 +356,7 @@ void SetScreenElementScale(ScreenElement* self, f32 scale)
 // size, in its color and at its scale. An element with no text draws nothing.
 #ifdef VERSION_EU
 // PAL: the 16-bit text, drawn through PAL's reader into a layout linked to the element's line
-// record (0x408), with the layout's fourth word cleared (SetTextLayoutVerticalPlacement).
+// record (`lines`), with the layout's fourth word cleared (SetTextLayoutVerticalPlacement).
 
 // The layout and, after it, the word its color is passed through.
 struct PalElementTextLayout {
@@ -2540,7 +2540,7 @@ void SetElementModeRebuildingText(PromptElement* self, s32 mode)
 
 #ifdef VERSION_EU
 // Only in PAL (US RebuildPromptText): builds the prompt's 16-bit text on the stack from PAL's text
-// table (a line, a separator, an optional third), sets the color at +0x518 (gray with a
+// table (a line, a separator, an optional third), sets `color` (gray with a
 // controller, red without) and passes the text to the element's setText method.
 void RebuildPromptWideText(PromptElement* self)
 {

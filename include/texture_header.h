@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A texture's header as SetupTextureRenderTarget (texture_upload.cpp) and BuildTexturePackets
-// (texture_render_object.cpp) read it: the width and height, and a doubleword of GS bits at 0x18
+// (texture_render_object.cpp) read it: the width and height, and a doubleword of GS bits (tex0)
 // (the layout of the GS's TEX0 register: SetupTextureRenderTarget takes the width and height
 // exponents out of bits 26 to 33).
 #ifndef TEXTURE_HEADER_H

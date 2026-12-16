@@ -11,8 +11,7 @@
 // light the speaker it shows (CreateArcLight).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its offset. Its set-up also uses PlacedObject's flags word at 0x2C8
-// (include/placed_object.h).
+// field at its offset. Its set-up also uses PlacedObject::flags (include/placed_object.h).
 #ifndef LIGHT_H
 #define LIGHT_H
 

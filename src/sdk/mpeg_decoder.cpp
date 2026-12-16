@@ -255,14 +255,14 @@ void InitMpegRing(MpegRing* ring, u32 start, u32 size)
     ring->mark = start;
 }
 
-// Copies a ring buffer's allocation position (+8) into its mark (+0xC), which RewindMpegRingToMark
+// Copies a ring buffer's allocation position (cursor) into its mark, which RewindMpegRingToMark
 // returns to; CreateMpegDecoder sets it once the ring is made.
 void MarkMpegRing(MpegRing* ring)
 {
     ring->mark = ring->cursor;
 }
 
-// Copies a ring buffer's word at +0xC into its word at +8, going back to the mark MarkMpegRing took
+// Copies a ring buffer's mark into its cursor, going back to the mark MarkMpegRing took
 // (the picture buffer allocation calls it).
 s32 RewindMpegRingToMark(MpegRing* ring)
 {

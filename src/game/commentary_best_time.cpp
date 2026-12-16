@@ -131,8 +131,8 @@ void* FindLevelEntry(s32 levelKey)
 }
 
 // The commentary's voice key a level entry keeps at +8 (World::commentaryRecord points to it;
-// UpdateSprintCaption streams it with StartLockedStreamVoice): a KeyRecord, whose maskedSecond and maskB
-// (+4 and +0x1C) differ while it names a stream, as StartStreamVoice tests their XOR.
+// UpdateSprintCaption streams it with StartLockedStreamVoice): a KeyRecord, whose maskedSecond and
+// maskB differ while it names a stream, as StartStreamVoice tests their XOR.
 static inline s32 HasCommentaryVoice(const KeyRecord* record)
 {
     if (record == NULL) return 0;

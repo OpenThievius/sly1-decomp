@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library's signals: the table of 32 handlers a state record keeps at +0x1D4, made on
+/* The C library's signals: the table of 32 handlers a state record keeps (signalHandlers), made on
  * first use, and the raising of a signal through it (0 the default, which sends the signal to
  * this process; 1 ignored; -1 an error; else the handler, reset to the default before it is
  * called). C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */

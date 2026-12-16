@@ -20,7 +20,7 @@
 
 ClimbableList g_climbables = { NULL };
 
-// Sets the list's link offset to 0x38: the list's nodes are linked through that field.
+// Sets the list's link offset: the list's nodes are linked through Climbable::link.
 void SetClimbableListLinkOffset()
 {
     SetListLinkOffset(&g_climbables.list, offsetof(Climbable, link));
@@ -32,7 +32,7 @@ void ClearClimbableList(void)
     ClearList(&g_climbables.list);
 }
 
-// Initializes a climbable: the unit x vector at 0x40, its grab and release sounds, the
+// Initializes a climbable: the unit x vector in sideAxis, its grab and release sounds, the
 // climb's way chosen by the slope (-1), no height limit and no steering guide.
 void InitClimbable(Climbable* self)
 {
@@ -85,7 +85,7 @@ void LoadPointObject(PointObject* self, void* other)
     ReadPropertyRecords(self, other);
 }
 
-// Gives back the object's position (at 0x40) converted from its parent's frame to world space.
+// Gives back the object's position (pos) converted from its parent's frame to world space.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
     TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->pos, out);
@@ -117,7 +117,7 @@ void LoadBinocucomLabel(BinocucomLabel* self, void* other)
 #endif
 }
 
-// Sets the Binocucom label's alpha and label scale (0x54, 0x58) to 0.5.
+// Sets the Binocucom label's alpha and label scale (labelAlpha, labelScale) to 0.5.
 void ResetBinocucomLabelToHalf(BinocucomLabel* self)
 {
     self->labelAlpha = 0.5f;

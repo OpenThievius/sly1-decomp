@@ -1273,8 +1273,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
 
 // For a foot probe, finds where the foot meets the track the player rides: takes the track point at
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
-// between the probe point and it, and stores the span's far end relative to the probe at +0x20 of
-// out (zero for an inactive probe).
+// between the probe point and it, and stores the span's far end relative to the probe in
+// footPart->pos (zero for an inactive probe).
 void FitPlayerFootToRail(Player* self, FootProbe* probe, OwnerSnapshotAttachment* footPart)
 {
     Vec4 pos;

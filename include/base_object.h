@@ -36,8 +36,8 @@ struct ListLink {
     void* prev;     // the previous one
 };
 
-// An entry of an object's callback list (+0x28): the add-listener method (AddObjectListener) adds
-// one that calls the listener's notification handler with the listener as context; the
+// An entry of an object's callback list (callbacks): the add-listener method (AddObjectListener)
+// adds one that calls the listener's notification handler with the listener as context; the
 // send-notification method (SendObjectNotification) calls each. A function and its context, whose
 // types the function chooses: the context stays `void*`.
 struct ObjectCallback {
@@ -47,7 +47,7 @@ struct ObjectCallback {
     ObjectCallback* next;
 };
 
-// The record at +0x30, which only object groups (ObjectGroup) set: the GroupCell
+// The record at alias, which only object groups (ObjectGroup) set: the GroupCell
 // (include/object_group.h) of the group the object is a member of, its id the group's. The object
 // answers to that id too (MatchesObjectId, GetEffectiveObjectId), CopyObjectData copies the
 // pointer, and the finders treat the members of a group as one instance: GatherObjectsWithId finds

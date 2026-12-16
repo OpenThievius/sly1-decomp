@@ -419,10 +419,11 @@ void SetupBinocucomScreen(BinocucomScreen* self)
 // degrees apart) side by side, sliding with it, the middle one brightening as it comes to the
 // center.
 #ifdef VERSION_EU
-// PAL: the object's small font and tick scroll sit 0x28C later (0x59C, 0x5A0); each compass point
-// is a text id, read into a text reader (0xC0 bytes, InitTextReaderFromTextTable) that is measured
-// (SumTextWidth) and drawn (DrawWrappedAlignedText); the layout has a fourth word to clear
-// (SetTextLayoutVerticalPlacement) and the screen is PAL's 468.6 units (256 lines a field) high.
+// PAL: the object's small font and tick scroll sit 0x28C later (compassFont, compassScroll); each
+// compass point is a text id, read into a text reader (0xC0 bytes, InitTextReaderFromTextTable)
+// that is measured (SumTextWidth) and drawn (DrawWrappedAlignedText); the layout has a fourth word
+// to clear (SetTextLayoutVerticalPlacement) and the screen is PAL's 468.6 units (256 lines a field)
+// high.
 
 // The full-screen layout the compass points are drawn in: the screen's size, a color written into
 // a four-word buffer and passed by the buffer's address, and the other words cleared.
@@ -695,11 +696,12 @@ enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 // The Binocucom's zoom gauge: eight bands lit up to the camera's zoom; and in state 1 the two
 // stick glyphs (larger while pushed) with "Move" and "Zoom" beside them, its controls.
 #ifdef VERSION_EU
-// PAL: the Binocucom screen's open flag and state sit 0x310 later (0x56C, 0x570); the gauge's top and the
-// label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the layout
-// has a fourth word (0x1C, SetTextLayoutVerticalPlacement), and the words US writes at 0x14 and 0x18 are at 0x18
-// and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50) read into text readers (0xC0 bytes,
-// InitTextReaderFromTextTable) and drawn with DrawWrappedAlignedText, in the player's language.
+// PAL: the Binocucom screen's open flag and state sit 0x310 later (open, state); the gauge's top
+// and the label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the
+// layout has a fourth word (verticalPlacement, SetTextLayoutVerticalPlacement), and the words US
+// writes at 0x14 and 0x18 are at 0x18 and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50)
+// read into text readers (0xC0 bytes, InitTextReaderFromTextTable) and drawn with
+// DrawWrappedAlignedText, in the player's language.
 
 // The full-screen layout, its color written into a four-word buffer.
 static inline void ResetControlLabelsLayout(TextBoxLayout* l, s32 color)
@@ -1233,10 +1235,10 @@ static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifW
 // (ResetBinocucomLabelToHalf).
 #ifdef VERSION_EU
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, InitWideTextReader)
-// and laid out into the Binocucom screen's line record at 0x408 (BreakTextIntoLines), whose height (0x410)
+// and laid out into the Binocucom screen's line record lines (BreakTextIntoLines), whose height
 // places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
-// word to clear (SetTextLayoutVerticalPlacement); the reader is drawn (DrawWrappedAlignedText), and the screen is PAL's
-// 468.6 units (256 lines a field) high.
+// word to clear (SetTextLayoutVerticalPlacement); the reader is drawn (DrawWrappedAlignedText),
+// and the screen is PAL's 468.6 units (256 lines a field) high.
 
 static inline void ResetMarkerLabelLayout(TextBoxLayout* l)
 {
@@ -1892,8 +1894,8 @@ void ResetBinocucomScreen(BinocucomScreen* self)
 // to the text box's width, records the character index of each line break in lineBreaks and
 // stamps the time the text was set (the typing starts there).
 #ifdef VERSION_EU
-// PAL: 16-bit text (GetWideStringLength, CopyWideString), the line record at 0x408, state and textSince at
-// 0x570/0x578, line breaks laid out by BreakTextIntoLines, no line-start scan.
+// PAL: 16-bit text (GetWideStringLength, CopyWideString), the line record lines, state and
+// textSince where PAL has them, line breaks laid out by BreakTextIntoLines, no line-start scan.
 
 void SetBinocucomText(BinocucomScreen* self, const ElementChar* text)
 {
@@ -2058,13 +2060,14 @@ static inline TextBoxLayout* SetPlacedLayout(TextBoxLayout* l, f32 x, f32 y, f32
 // box, the text typed so far (a cursor blinking at its end) scrolled to the line being typed, and
 // the pulsing button glyph.
 #ifdef VERSION_EU
-// PAL's own definition: the Binocucom screen's fields sit later (state 0x570, frame 0x520, color 0x580, glyph
-// 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, InitWideTextReader, and PAL's copy
-// and append, CopyWideString, AppendStringToWide); the line breaks are a record of their own (0x408,
-// laid out by BreakTextIntoLines in SetBinocucomText), copied whole and cut at the line being typed
-// when the box is shorter than the Binocucom screen element (h, 0x548), as every state's box is;
-// the layout has a fourth word (SetTextLayoutVerticalPlacement), the text's layout takes the copied record in
-// its first word, and the screen is PAL's 468.6 units (256 lines a field) high.
+// PAL's own definition: the Binocucom screen's fields sit later (state, frame, textColor,
+// buttonGlyph, lensMaskQwc); its text is 16-bit (a reader of 0xC0 bytes, InitWideTextReader, and
+// PAL's copy and append, CopyWideString, AppendStringToWide); the line breaks are a record of
+// their own (lines, laid out by BreakTextIntoLines in SetBinocucomText), copied whole and cut at
+// the line being typed when the box is shorter than the Binocucom screen element (h), as every
+// state's box is; the layout has a fourth word (SetTextLayoutVerticalPlacement), the text's layout
+// takes the copied record in its first word, and the screen is PAL's 468.6 units (256 lines a
+// field) high.
 //
 // The record is copied first and its address taken after.
 
@@ -2484,8 +2487,8 @@ inline void TextBoxLayout::SetVerticalAlign(s32 value)
 }
 
 #ifdef VERSION_EU
-// Only in PAL: sets the vertical alignment of PAL's text layout, the word it adds at 0x1C
-// (text_box_layout.h). Inline, as the layout's setters are.
+// Only in PAL: sets the vertical alignment of PAL's text layout, the word it adds
+// (verticalPlacement, text_box_layout.h). Inline, as the layout's setters are.
 inline void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v)
 {
     self->verticalPlacement = v;

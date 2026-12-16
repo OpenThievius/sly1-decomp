@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // MaskedCollider (descriptor g_maskedColliderClass, 0x6C0 bytes) and the classes under it: 0x21
 // (0x22, 0x23, 0x24) and 0x25 (the contact breakable, and 0x26, the land mine, under it). A
-// collision object with a queue of commands (+0x550), a mask of the objects it reacts to (+0x63C,
-// with the lists it names) and a flag it sets while it is busy (+0x678). One struct per class, each
-// derived from its parent's.
+// collision object with a queue of commands (slotCount, slots), a mask of the objects it reacts to
+// (mask, with the lists it names) and a flag it sets while it is busy (busy). One struct per class,
+// each derived from its parent's.
 #ifndef MASKED_COLLIDER_H
 #define MASKED_COLLIDER_H
 
@@ -32,7 +32,7 @@ enum MaskedSlotKind {
     MASKED_SLOT_HIDDEN_FLUNG = 4,           // out of the world until release, then flung out (every unlisted child)
 };
 
-// An entry of the queue at 0x554 (AddIgnoredMaskedChild and its siblings append {kind, value}; the
+// An entry of the queue at slots (AddIgnoredMaskedChild and its siblings append {kind, value}; the
 // callback AttachMaskedColliderChildren fills `node` with the object it found for `key`).
 struct MaskedQueueEntry {
     s32 kind;               // a MaskedSlotKind
@@ -91,7 +91,7 @@ struct MaskedCollider : Collider {
     s32 eventKinds[3];      // class ids (a script's ARG_CLASS_KIND) whose objects' events it always takes (AddMaskedColliderListEntry appends, HandleMaskedColliderEvent)
     s32 busy;               // busy; the update method clears it and calls the activation handler
     s32 keep;               // set, the activation handler leaves it in its parent's list
-    s32 hold;               // SetObjectHold (an id of the table at g_flagTable is kept at 0x688)
+    s32 hold;               // SetObjectHold (an id of the table at g_flagTable is kept at flagIndex)
     s32 quiet;              // set, the activation handler only marks it done
     s32 flagIndex;          // TakeFlagTableIndex at set-up; the copy method keeps it
     s32 hitLimit;           // 1 at set-up

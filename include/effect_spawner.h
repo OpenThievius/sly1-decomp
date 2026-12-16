@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // EffectSpawner (descriptor 0x350 bytes, parent PlacedObject), the effect spawner: a placed object
 // that makes effects (include/effect.h) or particles (the particle system) from a 0x200-byte spawn
-// record (+0x2D0) shared with its copies, at a rate it paces by its mode (UpdateEffectSpawner), and
+// record (rec) shared with its copies, at a rate it paces by its mode (UpdateEffectSpawner), and
 // resolves the objects its ids name after loading.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every field at
-// its offset. ParticleSystem's add-listener method also copies PlacedObject's float at 0x80
+// its offset. ParticleSystem's add-listener method also copies PlacedObject::fadeDistanceFar
 // (include/placed_object.h) from it.
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H

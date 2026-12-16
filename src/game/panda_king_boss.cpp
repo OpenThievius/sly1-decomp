@@ -35,7 +35,7 @@ void StartPandaKingBoss(PandaKingBoss* self)
     SetWorldActiveFollower(self->world, self);
 }
 
-// The Panda King's sight test (AgentDescriptor slot at 0x16C): never while the pad-select hold is
+// The Panda King's sight test (AgentDescriptor::canSeeTarget): never while the pad-select hold is
 // set, else whatever his script last set (seesTarget).
 s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 {

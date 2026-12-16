@@ -62,7 +62,7 @@ struct RemoteCallPacket {
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
-// client words, which are the IOP's addresses. From 0x20 its words serve two commands: an IOP
+// client words, which are the IOP's addresses. From cmd on its words serve two commands: an IOP
 // call (REMOTE_CMD_IOP_CALL) names a block of this side's memory and where the IOP wants it, and
 // a lookup (REMOTE_CMD_BIND) names a service id, which the reply answers with three words. A
 // reply's cmd is the command it answers.
@@ -86,7 +86,7 @@ struct ServiceGroup;
 // writes g_remoteCallState.serviceGroups, so the list stays empty and every lookup is answered
 // with zeros. A record is also what a call from the IOP (REMOTE_CMD_CALL) is queued on: a lookup
 // reply gives the IOP the record's address (AnswerServiceLookup), and a call carries that address
-// in its word 0x34, as CallRemoteService sends the record its own lookup got. QueueServerRequest
+// in serverRecord, as CallRemoteService sends the record its own lookup got. QueueServerRequest
 // copies the call's words into the record and queues it on its group [inference: see ServiceGroup].
 struct ServiceRecord {
     u32 key;                // the service id a lookup asks for (FindRemoteService)
@@ -109,7 +109,7 @@ struct ServiceRecord {
 };
 
 // A group of service records and the thread that serves their calls. FindRemoteService reads its
-// records and its link; QueueServerRequest queues a call on the group a record's word 0x40 points
+// records and its link; QueueServerRequest queues a call on the group a record's group points
 // to and wakes its thread. [inference: that both are one record rests on their layout: the words
 // QueueServerRequest uses (0x00, 0x04, 0x0C, 0x10) and those FindRemoteService uses (0x08, 0x14)
 // fill 0x00 to 0x17 without overlapping, and no code of the game makes either.]
@@ -139,7 +139,7 @@ struct RemoteCallState {
 };
 
 // The request packet QueueServerRequest handles: RemoteCallPacket's layout, with the service
-// record it calls at 0x34.
+// record it calls in serverRecord.
 struct ServerRequestPacket {
     CommandPacketHeader header;
     s32 flags;

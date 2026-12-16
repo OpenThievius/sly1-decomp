@@ -19,7 +19,7 @@ struct Vault;
 struct KeyRecord;
 struct EffectOwner;
 struct BodyContactTable;
-struct QueuedCall;     // an entry of the callback list at 0x1EC8 (queued_call.h)
+struct QueuedCall;     // an entry of the callback list at World::queuedCallHead (queued_call.h)
 
 struct UpdatedObject;
 
@@ -115,13 +115,13 @@ enum WorldKeyedSlot {
 struct World : BaseObject {
     s32 colliderCount;      // the colliders in the world (RegisterCollider, UnregisterCollider)
     s32 bodyCount;          // the bodies among them (colliders without a parent)
-    ObjectList bodies;      // the bodies, linked at Collider::bodyLink (offset 0x2D0)
+    ObjectList bodies;      // the bodies, linked at Collider::bodyLink
     ObjectList rootObjects; // the objects without a parent (AddObjectToParentList)
     ObjectList rootPlacedObjects; // the placed objects without a parent (RegisterPlacedObject)
     ObjectList activeRoots; // the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame with game time
     ObjectList updatedObjects; // the objects updated every frame
-    ObjectList steppedRootObjects; // the placed objects without a parent that are on the frame step clock (+0x294 set)
-    ObjectList hashLists[0x200]; // the 0x200 hash lists (link offset 0xC, InitWorldHashLists)
+    ObjectList steppedRootObjects; // the placed objects without a parent that are on the frame step clock (PlacedObject::frameStepClock set)
+    ObjectList hashLists[0x200]; // the 0x200 hash lists (linked at BaseObject::nextHashed, InitWorldHashLists)
     BaseObject* objectsByClass[0x95]; // the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
     u8* sweepAxes;          // 0x4800 bytes, the three sweep axes (world_contacts.cpp)
     u8* tablePairFlags;     // 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
@@ -140,8 +140,8 @@ struct World : BaseObject {
     FreeListPool particleChunkPool; // the 0x10C0-byte particle chunks of the particle systems (AcquireParticleChunk)
     FreeListPool particleSecondEndPool; // 0x20 records of a curved particle system's second ends, 0x580 bytes each (AcquireParticleChunk; ReleaseFrameNodes returns them)
     FreeListPool animationPlayerPool; // the 0xEC-byte AnimationPlayer records (NewAnimationPlayer)
-    ObjectList animationPlayers; // the animation players (link offset 0x34)
-    ObjectList listedAnimationPlayers; // the animation players of listed objects (link offset 0x34)
+    ObjectList animationPlayers; // the animation players (linked at AnimationPlayer::next)
+    ObjectList listedAnimationPlayers; // the animation players of listed objects (linked at AnimationPlayer::next)
     ObjectList endedAnimationPlayers; // the players that ended, given back to animationPlayerPool after the update
     FreeListPool walkerHandlePool; // the 0x40-byte StateWalker handles (CreateStateWalker)
     ObjectList walkerHandles; // the handles in use (CreateStateWalker adds each)
@@ -150,7 +150,7 @@ struct World : BaseObject {
     FreeListPool soundLevelEntryPool; // the sound level entries (RemoveSoundLevelEntry gives one back)
     ObjectList soundLevelEntries; // the sound level entries in use (ClearSoundLevels walks them)
     FreeListPool delayedMessagePool; // the 0x70-byte delayed messages SendMessageAfterDelay queues in delayedMessages
-    ObjectList delayedMessages; // the queued delayed messages (link offset 0x64)
+    ObjectList delayedMessages; // the queued delayed messages (linked at DelayedMessage::link)
     ObjectList lights; // the lights (Light, linked by Light::next; AddLightToWorldList), which UploadLightVolumes sorts each frame
     FreeListPool rangeRecordPool; // the 0x2E0-byte records of PlacedObject::rangeRecord
     ObjectList rangeRecords; // the PlacedObject::rangeRecord records in use
@@ -159,22 +159,22 @@ struct World : BaseObject {
     ObjectList worldClockNodes; // the nodes of objects on the world clock
     ObjectList stepClockNodes; // the nodes of objects on the frame step clock
     ObjectList objectGroups; // ObjectGroup's objects
-    ObjectList bees; // the bees (Bee) in mode 0 (linked at 0x5DC); only appended to and removed from, never read
+    ObjectList bees; // the bees (Bee) in mode 0 (linked at Bee::beeLink); only appended to and removed from, never read
     ObjectList pickupList;  // the pickups (include/pickup.h)
-    ObjectList rats; // Rat's objects (offset 0x600)
+    ObjectList rats; // Rat's objects (linked at Rat::ratLink)
     ObjectList ratHoles; // RatHole's objects (RegisterRatHole, UnregisterRatHole)
     ObjectList darts; // Dart's objects (offset 0x56C)
     ObjectList spirePoints; // SpirePoint's objects
     ObjectList rails;       // the rails (Rail)
     ObjectList perchCurves; // PerchCurve's objects, the curves bees land on (FindBeeLandingPoint)
-    ObjectList lasers; // Laser's objects (offset 0xAF0)
+    ObjectList lasers; // Laser's objects (linked at Laser::listNext)
     ObjectList activeParticleSystems; // the particle systems in use (ParticleSystem), from their register method (RegisterParticleSystem)
     ObjectList freeParticleSystems; // the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
-    ObjectList chickenHuntAgents; // the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink (0xC10)
+    ObjectList chickenHuntAgents; // the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink
     ObjectList runningScreenFlashes; // the screen flashes that are running (StartScreenFlash), linked at +0x34
     Vault* vault;           // the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
-                                   //         [11] is Searchlight's default for its +0x5D4 (StartSearchlight),
+                                   //         [11] is Searchlight's default for its zapBeamObject (StartSearchlight),
                                    //         [30] is told (its message receiver) when a 0x55-family object ends
     union {
         struct {

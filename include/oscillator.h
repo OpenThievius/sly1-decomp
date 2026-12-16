@@ -45,7 +45,7 @@ struct NoiseOctave { f32 weight; f32 frequency; f32 offset; f32 damping; };
 // (EvaluateNoiseBlend; AppendNoiseOctave adds the octaves).
 struct NoiseBlend { f32 lo; f32 hi; f32 bias; s32 count; NoiseOctave octaves[NOISE_OCTAVE_CAPACITY]; };
 
-// An entry of the oscillator (0xD0 bytes at +0x50): a wave writes two rows of its frames A and
+// An entry of the oscillator (0xD0 bytes, in entries): a wave writes two rows of its frames A and
 // B, the offset and the rate of change at its phase; a wobble writes its frame A's matrix (less
 // the identity), a turn by one noisy angle about an axis tilted by another.
 struct OscillatorEntry {
@@ -76,11 +76,11 @@ struct OscillatorEntry {
 };
 typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 
-// A part an oscillator moves (the list at +0x8E0, AttachPartToOscillator): the object, its mesh, how
-// the vertices' weights are taken (mode: -1 all 1, 0 to 3 the distance from the part's frame with
-// an axis left out, 4 to 6 one axis), the distances between which the weight goes from
-// startWeight to endWeight, and the frame. A placed object an oscillator moves holds its
-// part at PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
+// A part an oscillator moves (the list at partList, AttachPartToOscillator): the object, its mesh,
+// how the vertices' weights are taken (mode: -1 all 1, 0 to 3 the distance from the part's frame
+// with an axis left out, 4 to 6 one axis), the distances between which the weight goes from
+// startWeight to endWeight, and the frame. A placed object an oscillator moves holds its part at
+// PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
 struct OscPart {
     PlacedObject* obj;
     ModelPart* mesh;        // the part it moves (ModelPart::link is this record)
@@ -100,7 +100,7 @@ struct OscPart {
     OscPart* next;          // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
 };
 
-// 0x8D: a mesh deformer. Its entries (0xD0 bytes each, at +0x50) are waves and wobbles; the level
+// 0x8D: a mesh deformer. Its entries (0xD0 bytes each) are waves and wobbles; the level
 // data adds them and sets their properties (AddOscillatorWave, AddOscillatorWobble and the
 // entry's property records, FillObjectPropertyTable). The model parts attached to it
 // (AttachPartToOscillator) draw their vertices displaced: each part's vertices get a weight and, per
@@ -119,7 +119,7 @@ struct Oscillator : BaseObject {
     OscillatorFrame framesA[4]; // per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
                             //        three-component offset and rate rows, a wobble's turn matrix less the identity
     OscillatorFrame framesB[4]; // a wave's second set of rows, two components each (the entry's pairs at
-                            //        +0x30 and +0x50 [inference: a texture-coordinate offset])
+                            //        cosineB and sineB [inference: a texture-coordinate offset])
     OscPart* partList;      // the parts the oscillator moves, linked by next (AttachPartToOscillator)
     s32 framesDirty;        // set when an entry changed (RefreshOscillatorFrames)
 };

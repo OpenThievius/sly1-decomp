@@ -4,9 +4,9 @@
 // FontBase holds what every font has, its metrics and a small stack of scales, and declares the
 // methods text is measured and drawn with; of those it defines only the clip rectangle's (Begin
 // sets it, End puts the full screen back). Font adds the font's images and glyph table and
-// defines the rest. FontBase's vtable pointer follows its own fields at 0x4C and Font's fields
-// follow it. src/game/font.cpp defines the methods and holds both vtables: Font's, then
-// FontBase's (g_fontMethods), whose abstract slots hold the runtime's pure-virtual handler
+// defines the rest. FontBase's vtable pointer follows its own fields and Font's fields follow it.
+// src/game/font.cpp defines the methods and holds both vtables: Font's, then FontBase's
+// (g_fontMethods), whose abstract slots hold the runtime's pure-virtual handler
 // (HandleAbstractCall).
 #ifndef FONT_H
 #define FONT_H
@@ -26,8 +26,8 @@ enum FontId {
     FONT_ID_FALLBACK_B = 4      // the same ("&4"); the gauge's and the movie selector's glyphs
 };
 
-// An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages
-// reads it and AddFontImagesToFrame sends the two words at +0x10 to the packet.
+// An image record (g_imageRecordsA holds them; a font points to one at Font::imgA):
+// UploadFontImages reads it and AddFontImagesToFrame sends data and blockCount to the packet.
 struct ImageRecord {
     u16 width;
     u16 height;
@@ -45,7 +45,7 @@ struct ImageRecord {
 };
 typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-byte records (g_imageRecordsA, LoadFont)
 
-// A palette record (g_imageRecordsB holds them; a font points to one at +0x58; same readers).
+// A palette record (g_imageRecordsB holds them; a font points to one at Font::imgB; same readers).
 struct PaletteRecord {
     u32 flags;
     u16 colorCount;
@@ -59,7 +59,7 @@ struct PaletteRecord {
 };
 typedef char check_PaletteRecord[sizeof(PaletteRecord) == 0x18 ? 1 : -1];   // 24-byte records (g_imageRecordsB, LoadFont)
 
-// A glyph of the table at +0x7C, 8 bytes, sorted by key (FindFontGlyph searches it).
+// A glyph of the table at Font::glyphs, 8 bytes, sorted by key (FindFontGlyph searches it).
 struct FontGlyph {
     u16 key;
     u16 u;

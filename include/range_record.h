@@ -18,7 +18,7 @@ struct AnimRecord;
 struct FrameTarget;
 
 struct RangeRecord {
-    AnimRecord* link;       // what FindAnimRecord finds for a key (LinkRangeRecord; 0x2C when -1); PrepareRangeRecord reads its word 0xC
+    AnimRecord* link;       // what FindAnimRecord finds for a key (LinkRangeRecord; 0x2C when -1); PrepareRangeRecord reads its maskC
     f32 nearRange;          // the slab's half-width at innerDistance (ScaleRangeRecordByAngle: tan(angle / 2) innerDistance); -1 at set-up (InitRangeRecord); HasRangeRecordRanges tests it, StoreRangeRecordNear sets it
     f32 farRange;           // its half-width at outerDistance; -1 at set-up; StoreRangeRecordNear copies nearRange into it while negative, StoreRangeRecordFar sets it
     Vec4 origin;            // the point the range is measured from (UpdateRangeRecordBounds)

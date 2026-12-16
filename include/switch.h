@@ -2,7 +2,7 @@
 // Switch (descriptor g_switchClass, 0x890 bytes), the switch: a collider that turns on and off
 // by kind (SwitchKind): slid between point markers, turned on a hinge between rotation markers (a
 // lever), pressed by an object touching it, struck by an attack, or pulled by Sly swinging on its
-// hook. Its zone record at +0x554 (TriggerZoneRecord) does what the switch drives: turning on plays
+// hook. Its zone record (zone, a TriggerZoneRecord) does what the switch drives: turning on plays
 // the clips it lists on their objects (a door's or gate's opening, for one [inference]), sends
 // state walkers to their on states and steps a step sequence; turning off plays the other side's
 // clips and sends the walkers to their off states. Four lists of ids and kinds say which objects
@@ -50,9 +50,9 @@ enum ZoneMode {
     ZONE_MODE_RESETTING = 4,                // goes back to off or on by where the zone stands
 };
 
-// The zone record (0x1CC bytes) the switch and the trigger volume embed, at +0x554 in 0x28 (and
-// +0x5C0 in 0x29): what turning on (side 0) and off (side 1) does. Its helpers take the record's
-// address.
+// The zone record (0x1CC bytes) the switch and the trigger volume embed (Switch::zone,
+// TriggerVolume::zone): what turning on (side 0) and off (side 1) does. Its helpers take the
+// record's address.
 struct TriggerZoneRecord {
     u8 reserved[4];
     Collider* owner;        // the switch or volume it is in (CollectZoneChildren)

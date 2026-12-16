@@ -8,7 +8,7 @@
 #include "shapes.h"
 #include "base_object.h"
 
-// A sound playing in the world: a 0x90-byte record of the pool at World 0x1BA0, kept on
+// A sound playing in the world: a 0x90-byte record of World::soundRecordPool, kept on
 // World::soundRecords. AllocateSoundRecord takes one, InitSoundRecord fills it, StartSoundRecordVoice starts its
 // voice, UpdateSoundEmitters updates each one every frame and FreeSoundRecord gives it back.
 struct PlayingSound {
@@ -21,7 +21,7 @@ struct PlayingSound {
     s32 voice;              // the IOP voice handle, 0 while silent
     u8 voicePadding[4]; // to the 16-aligned position
     Quad16 position;        // where it plays when it follows no object
-    BaseObject* object;     // the object it follows (its position at 0x140)
+    BaseObject* object;     // the object it follows (its PlacedObject::worldPos)
     f32 farRange;           // beyond it the sound is silenced or ended (UpdateSoundEmitters)
     f32 nearRange;
     s32 keepWhenFar;        // silenced instead of ended out of range

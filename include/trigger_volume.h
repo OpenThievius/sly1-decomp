@@ -4,7 +4,7 @@
 // plane tree) that is not solid and is on while one of the objects it watches (looked up by id, or
 // the active switched collider when it lists none) is inside it; like the switch it then plays its
 // clips and sends its walker targets. It embeds the same 0x1CC-byte zone record as Switch
-// (TriggerZoneRecord, include/switch.h), at +0x5C0 instead of +0x554.
+// (TriggerZoneRecord, include/switch.h), as its zone.
 #ifndef TRIGGER_VOLUME_H
 #define TRIGGER_VOLUME_H
 

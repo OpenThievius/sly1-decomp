@@ -78,8 +78,8 @@ struct MemberGroup : MemberObject {
 };
 
 // A spawn record's particle colors as ReadSpawnRecordColors fills them (LoadEffectSpawner,
-// LoadRecordMember), a view laid over the record at 0x130 (EffectSpawnerRecord's union): its three
-// words are the record's colorCount, colors and pairedColors (0x17C, 0x180, 0x184), which
+// LoadRecordMember), a view laid over the record's union (EffectSpawnerRecord::colorList): its
+// three words are the record's colorCount, colors and pairedColors, which
 // ApplySpawnRecordLook reads through LookSourceTail into the particle system (EmitParticleChunk
 // then picks from the system's copy).
 struct SpawnRecordColors {
@@ -114,7 +114,7 @@ struct HoldingMember : RecordMember {
     u8 reserved[8];
 };
 
-// The list link at 0x80 of an aim spot (g_aimSpotList links through it), an unaligned doubleword
+// The list link of an aim spot (AimSpot::link; g_aimSpotList links through it), an unaligned doubleword
 // that a copy keeps.
 struct AimSpot;
 struct __attribute__((packed)) AimSpotLink {
@@ -156,7 +156,7 @@ struct HookSpot : AimSpot {
     u8 reserved[4];
 };
 
-// The list every registered aim spot is on (InitAimSpotList links it through 0x80, RegisterAimSpot
+// The list every registered aim spot is on (InitAimSpotList links it through AimSpot::link, RegisterAimSpot
 // appends, UnregisterAimSpot removes): a list head, then the rest of its 16-byte label.
 struct AimSpotList {
     ObjectList list;

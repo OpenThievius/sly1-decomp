@@ -3299,10 +3299,10 @@ void SetRotationRamp(PlacedObject* self, RampProfile* src)
     *self->rotationRamp = *src;
 }
 
-// Stores the default position mode (byte at 0x2C9).
+// Stores the default position mode.
 void SetDefaultPositionMode(void* self, s8 value) { ((PlacedObject*)self)->defaultPositionMode = value; }
 
-// Stores the default orientation mode (byte at 0x2CA).
+// Stores the default orientation mode.
 void SetDefaultOrientationMode(void* self, s8 value) { ((PlacedObject*)self)->defaultOrientationMode = value; }
 
 // Sets the base attachment's position mode to spring when enabled is non-zero and to unset otherwise.
@@ -3629,7 +3629,7 @@ void SetSoundInnerRange(PlacedObject* self, f32 range)
     self->soundRecord->innerRange = range;
 }
 
-// Stores the pair of values at 0x14 of the object's sound record (made if needed).
+// Stores the interval pair of the object's sound record (made if needed).
 void SetSoundRecordPair(PlacedObject* self, ValueRange* pair)
 {
     EnsureSoundRecord(self);
@@ -3697,7 +3697,7 @@ void GetSoundStartPitch(PlacedObject* self, f32* out)
     *out = self->soundRecord != NULL ? self->soundRecord->pitch : 0.0f;
 }
 
-// Gives the pair at 0x14 of the sound record, or (-1, -1) when the object has none.
+// Gives the interval pair of the sound record, or (-1, -1) when the object has none.
 void GetSoundRecordPair(PlacedObject* self, ValueRange* out)
 {
     SoundRecord* record = self->soundRecord;
@@ -3709,8 +3709,8 @@ void GetSoundRecordPair(PlacedObject* self, ValueRange* out)
     }
 }
 
-// Sets the object's sound record (sound id, outer and inner range, base volume and the pair at
-// 0x14), stops any sound that is playing and starts it again with the new values.
+// Sets the object's sound record (sound id, outer and inner range, base volume and the interval
+// pair), stops any sound that is playing and starts it again with the new values.
 void StartSoundWithParams(PlacedObject* self, s32 soundId, ValueRange* pair, f32 outerRange, f32 innerRange, f32 volume)
 {
     EnsureSoundRecord(self);
@@ -4064,7 +4064,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
 // Empty: the module has no set-up of its own.
 void InitPlacedObjectModule(void) {}
 
-// Initializes an animation: the link offset of its player list (0x3C, AnimationPlayer::animNext)
+// Initializes an animation: the link offset of its player list (AnimationPlayer::animNext)
 // and an assist speed of 1 at every assist level (the quadratic 1, 0, 0, clamped to 0..1).
 void InitAnimation(Animation* self)
 {
@@ -4894,7 +4894,7 @@ void SkipBlendAnimationStart() {}
 void SkipBlendAnimationCopy(BlendAnimation* self, BlendAnimation* src) {}
 
 // Takes a cleared animation player from the world's pool and sets its methods, the link offset of
-// its list (0x20) and its roots pointer.
+// its followers list (TrackFollowAttachment::playerLink) and its roots pointer.
 AnimationPlayer* NewAnimationPlayer(World* world)
 {
     AnimationPlayer* player = (AnimationPlayer*)PopZeroedFreeSlot(&world->animationPlayerPool);

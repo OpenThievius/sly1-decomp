@@ -3,15 +3,15 @@
 // PlacedObject) that plays a scripted scene as a list of steps (docs/DISC.md, "Events"): the
 // Binocucom conversations, the framed captions and the in-engine cutscenes (its mode).
 // LoadStepSequence loads the common block, then the step list (ReadSequenceSteps reads the count
-// and the steps into 0x2DC and 0x2E0); the mode and the other settings come from its properties at
-// load. TriggerStepSequence triggers it; a state machine (UpdateStepSequence, every frame) takes it
-// from waiting to running, where RunStepSequence starts each step (StartSequenceStep) once the
-// previous one's waits are over (TestStepWaitConditions), and on to closing and idle. Pre-rendered
-// movies are not played here: a STEP_MOVIE step only queues one, which the main loop plays
-// (PlayQueuedMovies).
+// and the steps into stepCount and steps); the mode and the other settings come from its
+// properties at load. TriggerStepSequence triggers it; a state machine (UpdateStepSequence, every
+// frame) takes it from waiting to running, where RunStepSequence starts each step
+// (StartSequenceStep) once the previous one's waits are over (TestStepWaitConditions), and on to
+// closing and idle. Pre-rendered movies are not played here: a STEP_MOVIE step only queues one,
+// which the main loop plays (PlayQueuedMovies).
 //
-// Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h): the id at
-// 0x08 and the flags word at 0x2C8.
+// Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h):
+// BaseObject::id and PlacedObject::flags.
 #ifndef STEP_SEQUENCE_H
 #define STEP_SEQUENCE_H
 
@@ -67,8 +67,8 @@ struct KeyRecord;
 union SequenceStepArg { s32 i; f32 f; KeyRecord* key; void* p; };
 
 // A step (0x28 bytes): ReadSequenceSteps reads `type` and then, by type, the words after it
-// (0 and 7: an optional block at +4; 1, 2: two shorts; 3: two floats, two bytes, a string at
-// +0x14 and four shorts; 4: a short). StartSequenceStep and SkipRemainingSteps play them;
+// (0 and 7: an optional block in arg1; 1, 2: two shorts; 3: two floats, two bytes, a string
+// (text) and four shorts; 4: a short). StartSequenceStep and SkipRemainingSteps play them;
 // TestStepWaitConditions looks ahead.
 struct SequenceStep {
     s32 type;               // a SequenceStepType
@@ -140,10 +140,10 @@ struct StepSequence : PlacedObject {
 
 typedef char check_StepSequence[sizeof(StepSequence) == 0x340 ? 1 : -1];
 
-// A label at g_binocucomScreen's sequence word (+0x324, BinocucomScreen::sequence): the sequence whose
+// A label at g_binocucomScreen's sequence word (BinocucomScreen::sequence): the sequence whose
 // text the Binocucom screen shows, or none (ShowStepSequenceText sets it, leaving SEQUENCE_STATE_CLOSING
 // clears it). One sequence shows at a time.
-// A label at g_replayPromptElement's owner (+0x260, ReplayPromptElement::owner): the played sequence the
+// A label at g_replayPromptElement's owner (ReplayPromptElement::owner): the played sequence the
 // replay prompt offers (SEQUENCE_STATE_REPLAY_OFFERED), or none; L1 sets it waiting (ControlPlayer; L1 or R1
 // for the other controlled objects, HandleStepSequenceSkipButtons). No C defines it.
 

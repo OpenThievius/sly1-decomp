@@ -13,10 +13,11 @@
 struct Collider;   // collider.h
 
 // The record of the target in action (Camera::placement, 0x50 bytes), which the top controller's
-// update gets each frame: the target's capture-pose method (+0x124, TargetCaptureFn) captures the
-// pose (UpdateCamera, GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's
-// sprung look-ahead offset to its position. ComputeTargetLookAheadOffset reads pose.heading (the
-// heading pointing back from the target's facing) and pose.lookAheadDistance.
+// update gets each frame: the target's capture-pose method (ColliderDescriptor::capturePose,
+// TargetCaptureFn) captures the pose (UpdateCamera, GetCameraTargetPlacement), and
+// UpdateCameraTargetTracking adds the camera's sprung look-ahead offset to its position.
+// ComputeTargetLookAheadOffset reads pose.heading (the heading pointing back from the target's
+// facing) and pose.lookAheadDistance.
 struct CameraPlacement {
     ColliderPose pose;      // what the target's capture-pose method captures
     Vec4 lookAheadPosition; // pose.position plus the camera's look-ahead offset
@@ -62,8 +63,9 @@ enum CameraControllerKey {
                                     // (PushObjectCameraController)
 };
 
-// InitCamera (the init method) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
-// then five sub-objects at 0x454, 0x460, 0x4C0, 0x510 and 0x520.
+// InitCamera (the init method) fills the identity frame (rotationMatrix) and the settings from
+// distanceScale to fogTerms, then five sub-objects: baseController, targetController,
+// frameController, valueController and followController.
 //
 // The camera's frame: rotation's rows are its axes in world space, forward (the view
 // direction), left and up. ProjectPointToCamera and UnprojectCameraPoint map between that frame and
