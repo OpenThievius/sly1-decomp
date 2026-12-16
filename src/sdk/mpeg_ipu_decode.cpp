@@ -322,7 +322,7 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
         // Stop at the count; otherwise wait for the last block decode, and at a slice end (23
         // zero bits) or after an error go back for the next slice. pending counts the
         // macroblocks the last address increment covers: the skipped ones, then a coded one.
-        if (!(index < count)) return SLICE_STATUS_DONE;
+        if (index >= count) return SLICE_STATUS_DONE;
         self->macroblock[self->currentMacroblock].skipped = 0;
         if (WaitIpuDecodeDone(self) == 0) return SLICE_STATUS_ABORT;
         if (pending == 0) {
@@ -340,7 +340,7 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
                 return SLICE_STATUS_ERROR;
             }
         }
-        if (!(index < count)) {
+        if (index >= count) {
             ReportMpegError(self, "Too many macroblocks in picture");
             return SLICE_STATUS_ABORT;
         }

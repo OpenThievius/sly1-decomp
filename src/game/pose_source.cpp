@@ -1567,7 +1567,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     owner->descriptor()->chooseActiveAttachments(owner);
     if (self == positionSource && owner->positionAttachment == NULL && (flags & RELEASE_KEEP_VELOCITY) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, 0);
+            ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, NULL);
             owner->descriptor()->setVelocity(owner, &constrained);
         } else {
             SetPlacedObjectVelocity(owner, &g_zeroVector);
@@ -1575,7 +1575,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     }
     if (self == orientationSource && owner->orientationAttachment == NULL && (flags & RELEASE_KEEP_SPIN) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, 0);
+            ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, NULL);
             owner->descriptor()->setSpin(owner, &constrained);
         } else {
             SetPlacedObjectSpin(owner, &g_zeroVector);

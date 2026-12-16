@@ -1249,7 +1249,7 @@ ScriptValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
             ScriptValueNode* cells;
             if (argument->next != NULL) {
                 cells = NewScriptValueNode();
-                CopyScriptValueChain(argument->value.node, cells, 0);
+                CopyScriptValueChain(argument->value.node, cells, NULL);
             } else {
                 cells = argument->value.node;
             }

@@ -580,7 +580,7 @@ s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out)
 {
     KeyedScriptValue* copy = NewKeyedValue();
-    CopyKeyedValueChain(self->head, copy, 0);
+    CopyKeyedValueChain(self->head, copy, NULL);
     out->head = copy;
 }
 

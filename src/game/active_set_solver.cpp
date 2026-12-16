@@ -552,8 +552,8 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
                 Vu0::Q(ang) = Vu0::Sub(Vu0::Vec::Of(own->angular), Vu0::Vec::Of(up->angular)).q;
                 Vu0::Q(linLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(lin)).q;
                 Vu0::Q(angLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(ang)).q;
-                ConstrainColliderVector(body, &body->linearAnchor, &linLocal, &linLocal, 0);
-                ConstrainColliderVector(body, &body->angularAnchor, &angLocal, &angLocal, 0);
+                ConstrainColliderVector(body, &body->linearAnchor, &linLocal, &linLocal, NULL);
+                ConstrainColliderVector(body, &body->angularAnchor, &angLocal, &angLocal, NULL);
                 AddLimited(&body->pendingLinear, &linLocal, maxLinSq, maxLin);
                 AddLimited(&body->pendingAngular, &angLocal, maxAngSq, maxAng);
             } else {

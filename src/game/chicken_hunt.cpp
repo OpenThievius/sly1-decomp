@@ -699,7 +699,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         }
     }
     self->chickenCount = count;
-    if (!(count < self->chickenGoal)) {
+    if (count >= self->chickenGoal) {
         s32 roosters[CHICKEN_HUNT_GATHER_MAX];
         s32 currentKey;
         s32 targetKey;

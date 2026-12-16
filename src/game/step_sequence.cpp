@@ -338,7 +338,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         // Past the last step, or on a fade-out, the Binocucom screen is popped (which closes it);
         // a cutscene's is popped by SkipRemainingSteps at its end instead, and a fade does not end it.
         if (self->mode != SEQUENCE_MODE_CUTSCENE) {
-            if (!(self->stepIndex < self->stepCount) || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
+            if (self->stepIndex >= self->stepCount || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
                 nextState = self->state;
             }
@@ -707,7 +707,7 @@ void RunStepSequence(StepSequence* self)
                 self->animationPlayer = NULL;
             }
             s32 index = ++self->stepIndex;
-            if (!(index < self->stepCount)) {
+            if (index >= self->stepCount) {
                 break;
             }
             StartSequenceStep(self, &self->steps[index]);

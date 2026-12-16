@@ -786,7 +786,7 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
             } else {
                 high = mid - 1;
             }
-        } while (!(high < low));
+        } while (high >= low);
     }
     return NULL;
 }

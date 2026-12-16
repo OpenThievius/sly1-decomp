@@ -1143,7 +1143,7 @@ void UpdateSoundEmitters(void)
             }
         }
         // Reached (or passed) the wanted level: send it exactly and settle.
-        if (rising ? !(g_previousSoundLevel < g_currentSoundLevel) : !(g_previousSoundLevel > g_currentSoundLevel)) {
+        if (rising ? g_previousSoundLevel >= g_currentSoundLevel : g_previousSoundLevel <= g_currentSoundLevel) {
             g_soundLevelBelowZero = (u32)g_previousSoundLevel >> 31;
             SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
             g_previousSoundLevel = SOUND_LEVEL_SETTLED;

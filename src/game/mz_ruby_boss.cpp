@@ -1104,7 +1104,7 @@ void RunDueMzRubyTimelineEntries(MzRubyTimeline* self)
 {
     TimelineEntry* entry;
     s32 dueBar;
-    while (self->nextEntry < self->entryCount && (entry = self->Cur(), dueBar = entry->bar + self->barOffset, !(self->boss->bar < dueBar))) {
+    while (self->nextEntry < self->entryCount && (entry = self->Cur(), dueBar = entry->bar + self->barOffset, self->boss->bar >= dueBar)) {
         // On the entry's own bar, wait for its beat.
         if (dueBar == self->boss->bar && self->boss->barPosition < entry->beat) return;
         RunMzRubyTimelineEntry(self, entry);
