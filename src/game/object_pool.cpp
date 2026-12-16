@@ -495,7 +495,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             obj->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         obj->linkRecord->flags |= LINK_FOLLOWS_FRAME;
-        obj->linkRecord->followed = pool->launchFrame;
+        obj->linkRecord->followed = (PlacedObject*)pool->launchFrame;
     }
     // Put it in the world at the launch point
     obj->desc->addToParent(obj);

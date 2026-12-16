@@ -989,7 +989,7 @@ void UpdatePlayerInAir(Player* self)
         ContactEnd* hitEnd = &hit->end[1 - end];
         Collider* part = hitEnd->part;
         self->ledgeCollider = part;
-        TransformPointBetweenFrames(NULL, part, &hitEnd->point, (Vec4*)self->ledgeLocalPoint);
+        TransformPointBetweenFrames(NULL, part, &hitEnd->point, &self->ledgeLocalPoint);
         self->ledgeKind = hit->kind;
         MeshFeature feature;
         if (end == 0) {

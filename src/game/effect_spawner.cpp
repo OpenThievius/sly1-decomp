@@ -169,9 +169,8 @@ typedef char check_SpawnShapeDefaults[sizeof(SpawnShapeDefaults) == sizeof(Spawn
 // direction, the default spawn block and the default output (LoadEffectSpawner).
 // The shape and the spawn block are function-local statics with brace initializers, set up on the
 // first call (some of their vectors are copies of global vectors).
-void InitSpawnRecord(void* mem)
+void InitSpawnRecord(EffectSpawnerRecord* self)
 {
-    EffectSpawnerRecord* self = (EffectSpawnerRecord*)mem;
     static SpawnShapeDefaults shape = { {
         { { 0, 0, 0, 0 } }, *(Quad16*)&g_zeroVector, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } },
         *(Quad16*)&g_unitXVector, { { 0, 0, 0, 0 } }, { { 0, 0, 0, 0 } }, *(Quad16*)&g_zeroVector
@@ -248,9 +247,8 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
 
 // Reads the paired-colors byte and count four-byte colors from the stream, keeping the first 32 at
 // most.
-void ReadSpawnRecordColors(SpawnParticleParams* self, s32 count, void* owner, void* streamArg)
+void ReadSpawnRecordColors(SpawnParticleParams* self, s32 count, void* owner, BufferedStream* stream)
 {
-    BufferedStream* stream = (BufferedStream*)streamArg;
     // At most 32 are kept.
     s32 limit = 31;
     s32 cap = (limit < count) ? 32 : count;
@@ -271,8 +269,8 @@ void ReadSpawnRecordColors(SpawnParticleParams* self, s32 count, void* owner, vo
 // capped list of ids.
 void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
 {
-    void* mem = AllocateFrontMemory(sizeof(EffectSpawnerRecord));
-    self->rec = (EffectSpawnerRecord*)mem;
+    EffectSpawnerRecord* mem = (EffectSpawnerRecord*)AllocateFrontMemory(sizeof(EffectSpawnerRecord));
+    self->rec = mem;
     InitSpawnRecord(mem);
     LoadPlacedObject(self, stream);
     s32 curveIndex = ReadBufferedS8(stream);
@@ -519,7 +517,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     if (self->rec->output.effectMode != SPAWN_EFFECT_MODE_PARTICLES) {
         return;
     }
-    ParticleSystem* particles = (ParticleSystem*)self->particleOwner;
+    ParticleSystem* particles = self->particleOwner;
     if (particles == NULL) {
         return;
     }
@@ -784,7 +782,7 @@ void GetEffectSpawnerHeld(EffectSpawner* self, s32* out)
 void RandomizeEffectSpawnerRate(EffectSpawner* self)
 {
     self->changed = 0;
-    if (self->particleOwner) ApplySpawnRecordLook((ParticleSystem*)self->particleOwner, self->rec);
+    if (self->particleOwner) ApplySpawnRecordLook(self->particleOwner, self->rec);
     if (self->effectOwner) CopyEffectOwnerMargin((EffectOwner*)self->effectOwner, self->rec);
     f32 rate;
     if (self->mode == SPAWNER_BURST_RATE) rate = RandomFloatInRange(self->rateMin, self->rateMax) * 60.0f;
@@ -1263,9 +1261,9 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             }
             // A trail half the effect's size, anchored to it.
             if (output->effects.trailKind != -1) {
-                EffectOwner* trail = (EffectOwner*)CreateEffect(output->effects.trailKind, NULL);
+                Effect* trail = CreateEffect(output->effects.trailKind, NULL);
                 if (!trail) break;
-                ((Effect*)trail)->vt->init((Effect*)trail, &effect->pos, effect->scaleCurve[0] * 0.5f, NULL);
+                trail->vt->init(trail, &effect->pos, effect->scaleCurve[0] * 0.5f, NULL);
                 SetTrailSegmentAnchor(trail, TRAIL_ANCHOR_EFFECT, effect);
             }
             if (effect->vt->applySpawnerRecord) effect->vt->applySpawnerRecord(effect, self);
@@ -1364,9 +1362,8 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
 // holds (positions, directions, starts, ends; out[4] is SpawnSetup::flag, set to put the points in
 // the record's anchor space), moved to the followed object's frame. Runs for each spawn
 // (SpawnEffectsFromRecord) and for the second end of a setup pair (GenerateSpawnSetupPair).
-void GenerateSpawnArrays(s32 count, void* record, sptr* out)
+void GenerateSpawnArrays(s32 count, EffectSpawnerRecord* rec, sptr* out)
 {
-    EffectSpawnerRecord* rec = (EffectSpawnerRecord*)record;
     SpawnRing ring;
     Vec4 axis;
     out[0] = (sptr)AllocateBackMemory(count * sizeof(Vec4));
@@ -1800,25 +1797,25 @@ void InitRecordMember(RecordMember* self)
 // RecordMember's load method: allocates and initializes the member's spawn record, then reads the
 // transform, an optional path curve (index byte, -1 for none), a mesh for kind 4, and the list of
 // stream ids.
-void LoadRecordMember(RecordMember* self, void* stream)
+void LoadRecordMember(RecordMember* self, BufferedStream* stream)
 {
     EffectSpawnerRecord* fresh = (EffectSpawnerRecord*)AllocateZeroedFrontMemory(sizeof(EffectSpawnerRecord));
     self->rec = fresh;
     InitSpawnRecord(fresh);
     ReadTransformObject(self, stream);
-    s32 curveIndex = ReadBufferedS8((BufferedStream*)stream);
+    s32 curveIndex = ReadBufferedS8(stream);
     if (curveIndex != -1) {
         EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
         owned->shape.keyCurve = CreatePathCurve(curveIndex);
         if (owned->shape.keyCurve->vt->read != NULL) {
-            owned->shape.keyCurve->vt->read(owned->shape.keyCurve, (BufferedStream*)stream);
+            owned->shape.keyCurve->vt->read(owned->shape.keyCurve, stream);
         }
     }
     EffectSpawnerRecord* rec = self->rec;
     if (rec->shape.kind == SPAWN_SHAPE_MESH) {
-        ReadSpawnMesh(&rec->shape.mesh, (BufferedStream*)stream);
+        ReadSpawnMesh(&rec->shape.mesh, stream);
     }
-    s32 colorCount = ReadBufferedU16((BufferedStream*)stream);
+    s32 colorCount = ReadBufferedU16(stream);
     if (colorCount != 0) {
         EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
         ReadSpawnRecordColors(&owned->output.particles, colorCount, self, stream);
@@ -2097,19 +2094,18 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 #define SEARCH_MARK_SHIFT 42
 #define SEARCH_MARK_BITS ((u64)0xF << SEARCH_MARK_SHIFT)
 
-// Finds the member objects (MemberObject) among self's children: none gives *out = 0, one gives
+// Finds the member objects (MemberObject) among owner's children: none gives *out = 0, one gives
 // that one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object
-// (CLASS_GROUP_MEMBERS) made as a child of self.
-void FindOrBuildMemberGroup(void** out, void* self)
+// (CLASS_GROUP_MEMBERS) made as a child of owner.
+void FindOrBuildMemberGroup(void** out, BaseObject* owner)
 {
-    BaseObject* owner = (BaseObject*)self;
     void* found[32];
     s32 foundCount;
     s32 kept;
     s32 i;
     MemberGroup* group;
 
-    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, self, sizeof(found) / sizeof(found[0]), found);
+    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, owner, sizeof(found) / sizeof(found[0]), found);
     switch (foundCount) {
     case 0:
         *out = NULL;
@@ -2118,9 +2114,9 @@ void FindOrBuildMemberGroup(void** out, void* self)
         *out = found[0];
         return;
     }
-    // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under self and leave their
+    // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under owner and leave their
     // parents.
-    group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, (BaseObject*)self, 0x202, -1);
+    group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, owner, 0x202, -1);
     kept = MEMBER_GROUP_CAPACITY;
     if (foundCount < MEMBER_GROUP_CAPACITY) {
         kept = foundCount;

@@ -14,6 +14,7 @@ struct CameraZone;
 struct FaceTreeNode;
 struct FaceTreePlane;
 struct FollowCameraController;
+struct FollowCameraSettings;
 struct IdentityKey;
 struct MeshHitEntry;
 struct PadRecord;
@@ -21,8 +22,8 @@ struct ScaledTransform;
 struct Vec4;
 struct WorldLoadRequest;
 
-void* GetCameraZoneSettings(CameraZone* self);
-void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* out, CameraZone* object);
+FollowCameraSettings* GetCameraZoneSettings(CameraZone* self);
+void BlendFollowCameraLookPoint(FollowCameraSettings* cameraSettings, CameraPlacement* placement, Vec4* out, CameraZone* object);
 void InitCameraZone(CameraZone* self);
 void UnregisterCameraZone(CameraZone* self);
 void LoadCameraZone(CameraZone* self, BufferedStream* stream);

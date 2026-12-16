@@ -97,7 +97,7 @@ s32 ReadBufferedS8(BufferedStream* self);
 u32 ReadBufferedU32(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* r);
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-void ReadBufferedMatrix4(BufferedStream* self, void* out);
+void ReadBufferedMatrix4(BufferedStream* self, Mat4A* out);
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 void ReadBufferedVector4(BufferedStream* self, void* out);
 void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
@@ -148,9 +148,8 @@ s32 g_vu1BufferBase = 0x28;
 //  4. Then the part's outlines (32 bytes each; DISC.md's line meshes): vertices, edge records,
 //     bones, weights and morph weight indices, built by BuildOutlinePacket the same way.
 //  5. At the end CollectNonNullRefs gathers the parts' animators.
-void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObject* owner)
+void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, PlacedObject* owner)
 {
-    BufferedStream* stream = (BufferedStream*)streamArg;
 
     self->animatorCount = 0;
     s32 defaultSkinned = ReadBufferedU8(stream);
@@ -220,7 +219,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObjec
         }
         part->innerFadeDistance = part->outerFadeDistance <? part->innerFadeDistance;
         if (flags & MODEL_PART_HAS_ANIMATOR) {
-            part->animator = ReadAnimator(streamArg);
+            part->animator = ReadAnimator(stream);
             self->animatorCount++;
         }
         if (flags & MODEL_PART_HAS_ANGLE_FADE) {
@@ -1280,7 +1279,7 @@ void UpdateAttachments(PlacedObjectModel* self, PlacedObject* sub, f32 frameTime
 void UpdateLinkConstraint(PlacedObject* self)
 {
     LinkRecord* link = self->linkRecord;
-    if (link && (link->flags & LINK_FOLLOW) && link->second) SolveTwoBoneChain((PlacedObject*)link->followed);
+    if (link && (link->flags & LINK_FOLLOW) && link->second) SolveTwoBoneChain(link->followed);
 }
 
 // Updates the frames of the object's attachments: from the inverse of the object's own and its
@@ -1330,11 +1329,8 @@ struct GifAdWrite { u64 data; u64 address; };
 // For each of the two VU1 buffers the part's first batch can start in, a chain sends each strip's
 // packets (called when the part is linked) and each outline with the default color, every
 // batch after the first in the other buffer; a part of one batch uses the first chain for both.
-void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx)
+void BuildAttachmentDmaChain(PlacedObjectModel* model, ModelPart* part, ModelPartState* record, void* ctx)
 {
-    PlacedObjectModel* model = (PlacedObjectModel*)modelArg;
-    ModelPart* part = (ModelPart*)partArg;
-    ModelPartState* record = (ModelPartState*)recordArg;
     VifWriter writer;
     GifAdWrite colorWrite;
     s32 pass;

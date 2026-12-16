@@ -48,12 +48,10 @@ struct SegmentFraction { s32 idx; f32 t; };
 #define INTERPOLATE_KEYS(keys, segment, fraction) \
     ((1.0f - (fraction)) * (keys)[segment] + (fraction) * (keys)[(segment) + 1])
 
-// The length of the polyline through count points, giving the total and, when lengthData is not
+// The length of the polyline through count points, giving the total and, when lengths is not
 // null, writing the running length at each point there.
-f32 AccumulateSegmentLengths(s32 count, void* pointData, void* lengthData)
+f32 AccumulateSegmentLengths(s32 count, Vec4* points, f32* lengths)
 {
-    Vec4* points = (Vec4*)pointData;
-    f32* lengths = (f32*)lengthData;
     Vec4 step;
     f32 total = 0.0f;
     if (lengths != NULL) {
@@ -574,7 +572,7 @@ void SampleSplineSegment(SplinePathCurve* self, s32 segment)
     if (segment != self->sampledSegment) {
         f32 duration = self->times[segment + 1] - self->times[segment];
         const Vec4* points = (const Vec4*)self->points;
-        SampleCurvePoints(duration, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, (Vec4*)self->samples, 0.0f, duration);
+        SampleCurvePoints(duration, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, 0.0f, duration);
         AccumulateSegmentLengths(SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, self->sampleLengths);
         self->sampledSegment = segment;
     }

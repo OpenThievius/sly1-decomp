@@ -889,9 +889,8 @@ void StartMemoryCardSave(MemoryCard* self)
 // entries of the previous path's listing), at most maxCount of them, each converted into a record
 // at infos; *count gets their number. Gives MEMORY_CARD_TOO_MANY_ENTRIES for more entries than the
 // buffer holds and MEMORY_CARD_BAD_PATH for too long a path.
-s32 ListMemoryCardDirectory(void* owner, const char* path, s32 maxCount, CardFileInfo* infos, s32* count)
+s32 ListMemoryCardDirectory(MemoryCard* card, const char* path, s32 maxCount, CardFileInfo* infos, s32* count)
 {
-    MemoryCard* card = (MemoryCard*)owner;
     s32 continueListing;
     s32 result;
     CardFileInfo* info;
@@ -931,7 +930,7 @@ s32 ListMemoryCardDirectory(void* owner, const char* path, s32 maxCount, CardFil
 
 // Looks a file up by its path: MEMORY_CARD_OK when the listing finds exactly one entry (its record
 // goes to infoOut), else MEMORY_CARD_NOT_FOUND or the listing's error.
-s32 CheckMemoryCardFileExists(void* owner, const char* path, void* infoOut)
+s32 CheckMemoryCardFileExists(MemoryCard* owner, const char* path, void* infoOut)
 {
     s32 count;
     s32 result = ListMemoryCardDirectory(owner, path, 1, (CardFileInfo*)infoOut, &count);
@@ -950,7 +949,7 @@ extern const char g_iconSysFileName[24] = "icon.sys";
 // record with the title (in character codes, its second line starting at character 16), the
 // background colors and alpha, the three lights and the ambient color, and the icon file shown for
 // the save in the list, while copying and while deleting (one icon for all three).
-s32 WriteMemoryCardSaveHeader(void* owner, const char* dir, const char* title)
+s32 WriteMemoryCardSaveHeader(MemoryCard* owner, const char* dir, const char* title)
 {
     IconSysHeader header;
     CardFileName headerPath;
@@ -1004,7 +1003,7 @@ s32 WriteMemoryCardSaveHeader(void* owner, const char* dir, const char* title)
 }
 
 // Writes the icon file into the save directory, with the icon key and file name.
-s32 WriteMemoryCardIcon(void* self, const char* dir)
+s32 WriteMemoryCardIcon(MemoryCard* self, const char* dir)
 {
     return WriteMemoryCardKeyedFile(self, dir, &g_memoryCardIconKey, g_iconFileName.name);
 }
@@ -1013,7 +1012,7 @@ s32 WriteMemoryCardIcon(void* self, const char* dir)
 // memory, KEYED_COPY_CHUNK bytes at a time) into a new file called name in directory dir on the
 // card. Gives MEMORY_CARD_OK or the card error (MEMORY_CARD_KEY_NOT_OPENED when the keyed file
 // cannot be opened, MEMORY_CARD_SHORT_WRITE on a short write).
-s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, const char* name)
+s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord* key, const char* name)
 {
     char path[0x50];
     s32 fd;
@@ -1057,11 +1056,10 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, 
 
 // Reads one save slot file into *out (a game progress record, reset first): the file must exist, be
 // a plain file of exactly a slot's size, and hold a slot image (its type, size and checksum).
-// Gives MEMORY_CARD_OK or the error (not a save, bad save, bad checksum, short read); the file's
-// info goes to infoOut when given.
-s32 ReadMemoryCardSlotFile(void* owner, const char* path, GameProgress* out, void* infoOut)
+// Gives MEMORY_CARD_OK or the error (not a save, bad save, bad checksum, short read); its
+// file record goes to *info when given.
+s32 ReadMemoryCardSlotFile(MemoryCard* owner, const char* path, GameProgress* out, CardFileInfo* info)
 {
-    CardFileInfo* info = (CardFileInfo*)infoOut;
     CardFileInfo scratchInfo;
     GameProgress image;
     s32 fd = -1;
@@ -1098,7 +1096,7 @@ s32 ReadMemoryCardSlotFile(void* owner, const char* path, GameProgress* out, voi
 
 // Stamps the progress block as a slot image (its type, size and checksum) and writes it as the
 // card file name.
-s32 WriteMemoryCardSlotFile(void* owner, const char* name, GameProgress* header)
+s32 WriteMemoryCardSlotFile(MemoryCard* owner, const char* name, GameProgress* header)
 {
     header->type = GAME_PROGRESS_FORMAT;
     header->size = SAVE_SLOT_FILE_SIZE;
@@ -1109,7 +1107,7 @@ s32 WriteMemoryCardSlotFile(void* owner, const char* name, GameProgress* header)
 // Writes a fresh save into a slot: resets the game progress at progress, writes it as the slot
 // file and then checks that it is on the card (its record into infoOut, or a scratch one when
 // infoOut is 0); gives back the first error.
-s32 WriteMemoryCardSlot(void* owner, const char* path, GameProgress* progress, void* infoOut)
+s32 WriteMemoryCardSlot(MemoryCard* owner, const char* path, GameProgress* progress, void* infoOut)
 {
     u8 scratchInfo[0x60];
     ResetGameProgress(progress);
@@ -1185,33 +1183,32 @@ s32 CreateMemoryCardDirectory(MemoryCard* card, const char* path)
 }
 
 // Opens a file on the card's port and slot; the file handle goes to *fd.
-s32 OpenMemoryCardFile(void* owner, const char* name, s32 mode, s32* fd)
+s32 OpenMemoryCardFile(MemoryCard* card, const char* name, s32 mode, s32* fd)
 {
-    MemoryCard* card = (MemoryCard*)owner;
     return FinishMemoryCardCall(OpenCardFile(card->port, card->slot, name, mode), MEMORY_CARD_CALL_OPEN, fd);
 }
 
 // Closes an open file.
-s32 CloseMemoryCardFile(void* owner, s32 fd)
+s32 CloseMemoryCardFile(MemoryCard* owner, s32 fd)
 {
     return FinishMemoryCardCall(CloseCardFile(fd), MEMORY_CARD_CALL_CLOSE, NULL);
 }
 
 // Reads size bytes from an open file; *got is the count read.
-s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got)
+s32 ReadMemoryCardFile(MemoryCard* owner, s32 fd, void* buf, s32 size, s32* got)
 {
     return FinishMemoryCardCall(ReadCardFile(fd, buf, size), MEMORY_CARD_CALL_READ, got);
 }
 
 // Writes n bytes to an open file; *got is the count written.
-s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got)
+s32 WriteMemoryCardFile(MemoryCard* owner, s32 fd, const void* data, s32 n, s32* got)
 {
     return FinishMemoryCardCall(WriteCardFile(fd, data, n), MEMORY_CARD_CALL_WRITE, got);
 }
 
 // Creates a file on the card, writes size bytes of data to it and closes it; gives back the first
 // error, or MEMORY_CARD_SHORT_WRITE when fewer bytes than that were written.
-s32 CreateMemoryCardFile(void* self, const char* path, const void* data, s32 size)
+s32 CreateMemoryCardFile(MemoryCard* self, const char* path, const void* data, s32 size)
 {
     CardCallResult file;
     file.id = -1;

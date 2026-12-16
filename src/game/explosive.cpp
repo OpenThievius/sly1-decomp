@@ -517,7 +517,7 @@ void DetonateExplosive(Explosive* self)
     {
         PlacedObject* frame;
         if (self->linkRecord != NULL && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
-            frame = (PlacedObject*)self->linkRecord->followed;
+            frame = self->linkRecord->followed;
         else
             frame = (PlacedObject*)self->parent;
         TransformPointBetweenFrames(NULL, frame, pos, &at);

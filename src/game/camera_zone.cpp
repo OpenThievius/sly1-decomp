@@ -112,7 +112,7 @@ RampProfile g_followCameraAngleRamp = { 2.5f, 0.0f, 0.35f, 15.0f };
 Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
 
 // Gives the object's cameraSettings, or the default block when there is no object.
-void* GetCameraZoneSettings(CameraZone* self) { return self ? &self->cameraSettings : &g_cameraZoneSettingsDefaults; }
+FollowCameraSettings* GetCameraZoneSettings(CameraZone* self) { return self ? &self->cameraSettings : &g_cameraZoneSettingsDefaults; }
 
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.
 struct OrbitPoly {
@@ -123,9 +123,8 @@ struct OrbitPoly {
 // Gives the point the camera looks at: the placement's pose position and look-ahead position blended
 // by the block's lookAheadBlend and, when a camera zone is given, moved along the rail's frame by
 // the block's look scales times the point's own rail coordinates.
-void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* out, CameraZone* object)
+void BlendFollowCameraLookPoint(FollowCameraSettings* cameraSettings, CameraPlacement* placement, Vec4* out, CameraZone* object)
 {
-    FollowCameraSettings* cameraSettings = (FollowCameraSettings*)block;
     f32 lookAheadBlend = cameraSettings->lookAheadBlend;
     Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(placement->pose.position), Vu0::Scalar(1.0f - lookAheadBlend), Vu0::Q(placement->lookAheadPosition), Vu0::Scalar(lookAheadBlend));
     if (object != NULL) {
@@ -423,7 +422,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
     self->active = 1;
     self->ptr = object;
     void* target = cam->stack[0].target;
-    void* block = GetCameraZoneSettings(object);
+    FollowCameraSettings* block = GetCameraZoneSettings(object);
     GetCameraTargetPlacement(cam, target, &placement, 0.0f);
     BlendFollowCameraLookPoint(block, &placement, &blended, NULL);
     // Find the rail angle for the target's point, then blend the point again for that angle.
@@ -468,7 +467,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
             g_camera->fieldOfViewGoal = zoom;
         }
     }
-    SetCameraAimOffsetFromScreenPoint(cam, &lookPoint, ((FollowCameraSettings*)block)->screenOffsetX, ((FollowCameraSettings*)block)->screenOffsetY);
+    SetCameraAimOffsetFromScreenPoint(cam, &lookPoint, block->screenOffsetX, block->screenOffsetY);
 }
 
 // Restores the camera's zoom goal from the object it overrode (if it did) and forgets the object.
@@ -564,7 +563,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     // The rail angle and the point the camera looks at, its look offset sprung toward the
     // player's look point while only the player's look-ahead offset moves.
     UpdateCameraZoneRailPosition(self, placement);
-    FollowCameraSettings* block = (FollowCameraSettings*)GetCameraZoneSettings(object);
+    FollowCameraSettings* block = GetCameraZoneSettings(object);
     Vec4 blended;
     Vec4 lookPoint;
     BlendFollowCameraLookPoint(block, placement, &blended, object);

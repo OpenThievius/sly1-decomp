@@ -280,16 +280,16 @@ ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope)
     ScriptValueNode* params = expr->value.node->next;
     ScriptValueNode* body = params->next;
     ScriptFunctionRecord* function = NewScriptFunctionRecord();
-    function->scope = (s32)scope;
+    function->scope = scope;
     if (params->value.tag == SCRIPT_TAG_EMPTY_LIST)
-        function->params = 0;
+        function->params = NULL;
     else
-        function->params = (s32)params->value.node;
-    function->body = (s32)body;
+        function->params = params->value.node;
+    function->body = body;
     // Count the fixed parameters, up to a rest marker
     s32 takesRest = 0;
     s32 fixedCount = 0;
-    ScriptValueNode* param = (ScriptValueNode*)function->params;
+    ScriptValueNode* param = function->params;
     while (param != NULL) {
         if (param->value.tag == SCRIPT_FORM_REST) {
             takesRest = 1;
@@ -413,8 +413,8 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
     case SCRIPT_TAG_FUNCTION: {
         function = op.rec;
         ScriptScope* callScope = NewScriptScope();
-        SetScriptScopeParent(callScope, (ScriptScope*)function->scope);
-        ScriptValueNode* param = (ScriptValueNode*)function->params;
+        SetScriptScopeParent(callScope, function->scope);
+        ScriptValueNode* param = function->params;
         for (i = 0; i < paramTotal; i++) {
             ScriptValue bound;
             if (SCRIPT_FORM_REST == param->value.tag) {
@@ -423,7 +423,7 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
             bound = DefineScriptVariable(callScope, param->value.i, &args[i]);
             param = param->next;
         }
-        value = EvalScriptBody((ScriptValueNode*)function->body, callScope);
+        value = EvalScriptBody(function->body, callScope);
         break;
     }
     // A host function
@@ -593,7 +593,7 @@ void CopyScriptScope(ScriptScope* src, ScriptScope* dst)
     CopyMemory(dst->parents, src->parents, src->count * sizeof(ScriptScope*));
     if (src->head != NULL) {
         KeyedScriptValue* copy = NewKeyedValue();
-        CopyKeyedValueChain(src->head, copy, (s32)dst);
+        CopyKeyedValueChain(src->head, copy, dst);
         dst->head = copy;
     }
 }

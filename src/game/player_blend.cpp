@@ -114,14 +114,14 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
 }
 
 // Sums count blend items' vectors into *out: each item's velocity times its weight times its first
-// key span divided by scale[1].
-void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, f32* scale, Vec4* out)
+// key span divided by the length of range.
+void SumBlendEntryVectors(s32 count, PlayerBlendItem* items, BlendKeyRange* range, Vec4* out)
 {
     Vec4 splat;
     Vu0::Q(*out) = Vu0::Zero();
     if (count > 0) {
         do {
-            f32 weight = items->weight * (items->firstKeySpan / scale[1]);
+            f32 weight = items->weight * (items->firstKeySpan / range->length);
             Vu0::Q(splat) = Vu0::FromFloat(weight);
             Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*out), Vu0::Q(items->velocity), Vu0::Q(splat));
             items++;
@@ -294,7 +294,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     double columnArg = ConvertFloatToDouble(columnWeight);
     if (FillOuterProductTable(sizeof(PlayerBlendItem), SIX_BLEND_ROWS, SIX_BLEND_COLUMNS, (char*)items, middleRowArg, lastRowArg, columnArg)) {
         SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-        SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->ranges, &self->headingVelocity);
+        SumBlendEntryVectors(SIX_BLEND_ITEMS, items, blend->sequences->ranges, &self->headingVelocity);
     }
 }
 
@@ -320,7 +320,7 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
     items[3].weight = 0.0f;
     items[5].weight = 0.0f;
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-    SumBlendEntryVectors(SIX_BLEND_ITEMS, items, (f32*)blend->sequences->ranges, &self->headingVelocity);
+    SumBlendEntryVectors(SIX_BLEND_ITEMS, items, blend->sequences->ranges, &self->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's

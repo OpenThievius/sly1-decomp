@@ -9,6 +9,7 @@
 struct EntryPool;
 struct KeyedScriptValue;
 struct PoolEntryHeader;
+struct ScriptScope;
 
 void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount);
 void ShutDownEntryPool(EntryPool* pool);
@@ -22,7 +23,7 @@ void* GetPoolEntryPayload(PoolEntryHeader* entry);
 PoolEntryHeader* GetPoolEntryHeader(u8* base);
 s32 IsPoolEntryUnmarked(void* payload);
 void MarkPoolEntryUsed(void* payload);
-void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, s32 cloneMode);
+void CopyKeyedValueChain(KeyedScriptValue* source, KeyedScriptValue* dest, ScriptScope* scope);
 KeyedScriptValue* NewKeyedValue(void);
 void DestroyKeyedValue(KeyedScriptValue* node);
 f32* AcquireVectorPayload(void);

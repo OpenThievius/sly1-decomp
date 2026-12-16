@@ -7,11 +7,13 @@
 #include "common.h"
 
 struct AnimRecord;
+struct BufferedStream;
 struct MeshRangeCache;
 struct MeshUv;
 struct ModelOutline;
 struct ModelPart;
 struct ModelPartRequest;
+struct ModelPartState;
 struct ModelStrip;
 struct ParentFrame;
 struct PlacedObject;
@@ -21,7 +23,7 @@ struct VertexRefs;
 struct VifWriter;
 struct WeightIndices;
 
-void ReadPlacedObjectModel(PlacedObjectModel* self, void* streamArg, PlacedObject* owner);
+void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, PlacedObject* owner);
 void WriteStripMeshMscal(s32 batchIndex, VifWriter* writer);
 void WriteOutlineMscal(s32 batchIndex, VifWriter* writer);
 void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
@@ -35,7 +37,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
 void UpdateAttachments(PlacedObjectModel* self, PlacedObject* sub, f32 frameTime);
 void UpdateLinkConstraint(PlacedObject* self);
 void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent);
-void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx);
+void BuildAttachmentDmaChain(PlacedObjectModel* model, ModelPart* part, ModelPartState* record, void* ctx);
 void FlipVifBaseOffset(void);
 void DrawModelPart(ModelPartRequest* self);
 extern s32 g_unusedOutlineWord;

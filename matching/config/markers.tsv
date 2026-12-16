@@ -72,7 +72,7 @@ src/game/matrix.cpp	}	23	f32 GetMatrixRotationCosine(const Mat3* m)	\nLINKER_REM
 src/game/matrix.cpp	}	30	void MatrixToEulerAngles(const Mat3* self, Vec4* out)	\nLINKER_REMNANT(func_00188FD0);\n\n	\n
 src/game/matrix.cpp	}	42	s32 InvertSquareMatrix(s32 n, f32* a, f32* b)	\nLINKER_REMNANT(func_00189430);\n\n	\n
 src/game/memory_card.cpp	}	88	extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };	\nLINKER_REMNANT(func_0018C9F8);\n\n	\n
-src/game/memory_card.cpp	}	109	s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
+src/game/memory_card.cpp	}	109	s32 ReadMemoryCardFile(MemoryCard* owner, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
 src/game/memory_card.cpp	}	112		\nLINKER_REMNANT(func_0018D408);\n	
 src/game/movie_player.cpp	#endif	25		\nLINKER_REMNANT(func_0018F938);\n	
 src/game/mz_ruby_boss.cpp	}	127		\nLINKER_REMNANT(func_001ED638);\n	

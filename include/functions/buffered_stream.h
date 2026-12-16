@@ -9,6 +9,8 @@
 struct BufferedStream;
 struct CollisionMesh;
 struct KeyId;
+struct Mat3;
+struct Mat4A;
 struct MeshTree;
 struct PlaneNode;
 
@@ -32,8 +34,8 @@ s32 ReadBufferedS32(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* self);
 void ReadBufferedVector3(BufferedStream* self, void* out);
 void ReadBufferedVector4(BufferedStream* self, void* out);
-void ReadBufferedRotation3(BufferedStream* self, void* out);
-void ReadBufferedMatrix4(BufferedStream* self, void* out);
+void ReadBufferedRotation3(BufferedStream* self, Mat3* out);
+void ReadBufferedMatrix4(BufferedStream* self, Mat4A* out);
 void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh);
 void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out);
 void ReadPlaneTree(BufferedStream* src, s32* count, PlaneNode** out);

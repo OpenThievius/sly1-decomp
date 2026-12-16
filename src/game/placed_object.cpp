@@ -977,9 +977,8 @@ void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* links)
 
 // The per-frame update of an object and, while it stays attached, of each child of a
 // placed-object class, down the tree (the world's update of its root objects).
-void UpdateObjectTree(void* object, f32 dt)
+void UpdateObjectTree(PlacedObject* self, f32 dt)
 {
-    PlacedObject* self = (PlacedObject*)object;
     ListFrame it;
     void (*update)(BaseObject* self, f32 dt) = self->desc->update;
     if (update != NULL) {
@@ -992,7 +991,7 @@ void UpdateObjectTree(void* object, f32 dt)
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&it)) != NULL) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
-            UpdateObjectTree(child, dt);
+            UpdateObjectTree((PlacedObject*)child, dt);
         }
     }
     g_activeListFrames = it.prev;
@@ -1077,14 +1076,14 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     LinkRecord* link = self->linkRecord;
     PlacedObject* frame;
     if (link != NULL && (link->flags & LINK_FOLLOWS_FRAME) != 0) {
-        frame = (link->flags & LINK_FOLLOW_POSITION) ? (PlacedObject*)link->followed : (PlacedObject*)self->parent;
+        frame = (link->flags & LINK_FOLLOW_POSITION) ? link->followed : (PlacedObject*)self->parent;
         if (frame != NULL) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(frame->worldRot, Vu0::Q(self->pos)), Vu0::Q(frame->worldPos));
         } else {
             self->worldPos = self->pos;
         }
         link = self->linkRecord;
-        frame = (link->flags & LINK_FOLLOW_ROTATION) ? (PlacedObject*)link->followed : (PlacedObject*)self->parent;
+        frame = (link->flags & LINK_FOLLOW_ROTATION) ? link->followed : (PlacedObject*)self->parent;
         if (frame != NULL) {
             MulRotationIntoWorld(self, frame->worldRot, self->rot);
         } else {
@@ -1221,7 +1220,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         depth++;
         LinkRecord* rec = self->linkRecord;
         if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
-            self = (PlacedObject*)rec->followed;
+            self = rec->followed;
         } else {
             self = (PlacedObject*)self->parent;
         }
@@ -2087,7 +2086,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
         cursor++;
         LinkRecord* rec = link->linkRecord;
         if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
-            link = (PlacedObject*)rec->followed;
+            link = rec->followed;
         } else {
             link = (PlacedObject*)link->parent;
         }
@@ -2156,7 +2155,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
         depth++;
         LinkRecord* rec = self->linkRecord;
         if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
-            self = (PlacedObject*)rec->followed;
+            self = rec->followed;
         } else {
             self = (PlacedObject*)self->parent;
         }
@@ -2549,9 +2548,8 @@ Attachment* CreateTrackAttachment(BaseObject* item)
 // Reads the object's saved data (class load slot): rotation, position, three culling mode bytes,
 // visibility mask, far and near fade distances, bounding radius, property records, model, follow
 // record, per-id baked value rows and slot objects.
-void LoadPlacedObject(PlacedObject* self, void* r)
+void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
 {
-    BufferedStream* stream = (BufferedStream*)r;
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     self->visibilityMaskMode = ReadBufferedU8(stream);
@@ -2572,8 +2570,8 @@ void LoadPlacedObject(PlacedObject* self, void* r)
         self->fadeDistanceNear = near <? far;
     }
     ReadPropertyRecords((Animation*)self, stream);
-    ReadPlacedObjectModel(&self->model, r, self);
-    LoadFollowRecord(self, r);
+    ReadPlacedObjectModel(&self->model, stream, self);
+    LoadFollowRecord(self, stream);
     if (self->desc->recomputeFrame != NULL) {
         self->desc->recomputeFrame(self);
     }
@@ -2589,7 +2587,7 @@ void LoadPlacedObject(PlacedObject* self, void* r)
             row->values[j] = ReadBufferedFloat(stream);
         }
     }
-    ReadSlotObjects(self->world, self, r);
+    ReadSlotObjects(self->world, self, stream);
 }
 
 // Bytes LoadFollowRecord allocates for a LinkRecord (more than the record's own size).
@@ -2599,9 +2597,8 @@ void LoadPlacedObject(PlacedObject* self, void* r)
 // non-zero a zeroed record holding the two fixed rotations, the object followed (by id, or a raw
 // index ResolveFollowRecordObjects turns into the object) and the other values the flags say are
 // present.
-void LoadFollowRecord(PlacedObject* self, void* r)
+void LoadFollowRecord(PlacedObject* self, BufferedStream* stream)
 {
-    BufferedStream* stream = (BufferedStream*)r;
     s32 flags = ReadBufferedU32(stream);
     if (flags) {
         LinkRecord* record = (LinkRecord*)AllocateZeroedFrontMemory(LINK_RECORD_ALLOC_SIZE);
@@ -2616,11 +2613,11 @@ void LoadFollowRecord(PlacedObject* self, void* r)
         if (flags & LINK_FOLLOWS_FRAME) {
             s32 id = ReadBufferedS16(stream);
             if (id != -1) {
-                record->followed = FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
+                record->followed = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
             }
         }
         if (flags & LINK_FOLLOW) {
-            record->followed = (BaseObject*)ReadBufferedS16(stream);
+            record->followed = (PlacedObject*)ReadBufferedS16(stream);
         }
         if (flags & LINK_TWO_SEGMENT_CHAIN) {
             record->chainEnd = (PlacedObject*)ReadBufferedS16(stream);
@@ -2632,7 +2629,7 @@ void LoadFollowRecord(PlacedObject* self, void* r)
             record->angle = angle;
         }
         if (flags & LINK_PAIR) {
-            record->followed = (BaseObject*)ReadBufferedS16(stream);
+            record->followed = (PlacedObject*)ReadBufferedS16(stream);
             record->second = (BaseObject*)ReadBufferedS16(stream);
         }
         if (flags & LINK_OWN_DRAW_MATRIX) {
@@ -2651,7 +2648,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
     s32 flags = link->flags | LINK_RESOLVED;
     link->flags = flags;
     if (flags & LINK_FOLLOW) {
-        link->followed = FindNearestObjectById(self->world, (s32)link->followed, self);
+        link->followed = (PlacedObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
         link->second = (BaseObject*)1; // the link constraint is due
     }
     if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
@@ -2662,7 +2659,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
         link->chainTop = (PlacedObject*)FindCommonAncestor(self, chainParent);
     }
     if (link->flags & LINK_PAIR) {
-        link->followed = FindNearestObjectById(self->world, (s32)link->followed, self);
+        link->followed = (PlacedObject*)FindNearestObjectById(self->world, (s32)link->followed, self);
         link->second = FindNearestObjectById(self->world, (s32)link->second, self);
     }
 }
@@ -3977,13 +3974,13 @@ void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTa
         // but its own (& where & ~ was meant).
         LinkRecord* record = self->linkRecord;
         if (positionTarget != self->parent) {
-            record->followed = (BaseObject*)positionTarget;
+            record->followed = (PlacedObject*)positionTarget;
             record->flags = record->flags | LINK_FOLLOW_POSITION;
         } else {
             record->flags = record->flags & LINK_FOLLOW_POSITION;
         }
         if (rotationTarget != self->parent) {
-            record->followed = (BaseObject*)rotationTarget;
+            record->followed = (PlacedObject*)rotationTarget;
             record->flags = record->flags | LINK_FOLLOW_ROTATION;
         } else {
             record->flags = record->flags & LINK_FOLLOW_ROTATION;
@@ -4490,18 +4487,18 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
             while (root->parent != NULL) root = (PlacedObject*)root->parent;
         }
         if (!(root->flags & PLACED_FLAG_ROOT_TAKEN)) {
-            if ((u32)player->rootCount < ANIMATION_PLAYER_MAX_ROOTS) {
+            if ((u32)player->roots.count < ANIMATION_PLAYER_MAX_ROOTS) {
                 root->flags |= PLACED_FLAG_ROOT_TAKEN;
-                player->roots[player->rootCount++] = root;
+                player->roots.objects[player->roots.count++] = root;
             }
         }
     }
     PopBackMemoryMark();
     // Clear the marks, group the roots, run the start events and set the event cursor
-    for (s32 j = 0; j < player->rootCount; j++) {
-        player->roots[j]->flags &= ~PLACED_FLAG_ROOT_TAKEN;
+    for (s32 j = 0; j < player->roots.count; j++) {
+        player->roots.objects[j]->flags &= ~PLACED_FLAG_ROOT_TAKEN;
     }
-    RegisterObjectGroup(world, (FoundList*)player->rootGroup);
+    RegisterObjectGroup(world, &player->roots);
     if (self->padSelect != 0) SetAnimationPlayerPadSelect(player, 1);
     stopRequested = 0;
     for (s32 e = 0; e < self->startCount; e++) {
@@ -4896,7 +4893,7 @@ AnimationPlayer* NewAnimationPlayer(World* world)
 
     player->vt = &g_animationPlayerMethods;
     SetListLinkOffset(&player->followers, offsetof(TrackFollowAttachment, playerLink));
-    player->roots = player->rootStore;
+    player->roots.objects = player->rootStore;
 
     return player;
 }
@@ -5582,7 +5579,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_STOPPED, self);
     ReleaseCallRecords(world, self->callbacks);
     self->callbacks = NULL;
-    UnregisterObjectGroup(world, (FoundList*)self->rootGroup);
+    UnregisterObjectGroup(world, &self->roots);
     SetAnimationPlayerPadSelect(self, 0);
     RemoveQueuedCalls(world, QUEUED_CALL_MATCH_ARG, NULL, self, -1, 0);
     RemoveFromList(&anim->players, self);
@@ -5598,7 +5595,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     fr.link = list;
     fr.list = list;
     s32 link = ((ObjectList*)list)->offset;
-    fr.prev = (sptr)g_activeListFrames;
+    fr.prev = g_activeListFrames;
     g_activeListFrames = (ListFrame*)&fr;
     fr.offset = link;
     sptr head = *(sptr*)list;
@@ -5617,7 +5614,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
         ClearSoundRecordHandle((PlayingSound**)&self->soundHandle);
     locals.eventArg = objectSlot;
     TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &locals.eventArg);
-    g_activeListFrames = (ListFrame*)fr.prev;
+    g_activeListFrames = fr.prev;
 }
 
 // Releases the player's attachment of the given owner (with the given mode), if it has one.
@@ -5754,7 +5751,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     if (self->driven != NULL) {
         AnimEvent* near = self->positionFalloff;
         if (near != NULL) {
-            follower = (TrackFollowAttachment*)self->driven;
+            follower = self->driven;
             Vec4 pos;
             Vec4 offset;
             f32 scale;
@@ -5770,7 +5767,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         }
         AnimEvent* turn = self->rotationFalloff;
         if (turn != NULL) {
-            follower = (TrackFollowAttachment*)self->driven;
+            follower = self->driven;
             Mat3 rot;
             Mat3 rel;
             f32 scale;
@@ -5822,8 +5819,8 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         return;
     }
     // The roots may move again; a loop puts the followers of open curves back at their start
-    for (i = 0; i < self->rootCount; i++) {
-        ResetRootRestFrames(self->roots[i]);
+    for (i = 0; i < self->roots.count; i++) {
+        ResetRootRestFrames(self->roots.objects[i]);
     }
     if (looped != 0) {
         for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {

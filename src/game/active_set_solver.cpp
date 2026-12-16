@@ -92,7 +92,7 @@ void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
     s32 slots = count << 1;
     self->slots = slots;
     s32 itemBytes = sizeof(ActiveSetItem) * slots;
-    self->items = (u8*)AllocateBackMemory(itemBytes);
+    self->items = (ActiveSetItem*)AllocateBackMemory(itemBytes);
     FillMemory(self->items, 0, itemBytes);
     SetListLinkOffset(&self->active, ACTIVE_SET_ITEM_LINK);
     SetListLinkOffset(&self->atLow, ACTIVE_SET_ITEM_LINK);
@@ -161,7 +161,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
         }
     }
     Vec4* responses = (Vec4*)AllocateBackMemory(contactCount << 4);
-    item->responses = (u8(*)[16])responses;
+    item->responses = responses;
     Vec4 endVelocity[2];
     for (s32 i = 0; i < contactCount; i++, responses++) {
         ContactEnd* ends = contacts[i]->end;
@@ -185,7 +185,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
     item->row = row;
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* other = SolverItem(self, i);
-        *(u32*)row++ = Vu0::ToBits(Vu0::Dot(Vu0::Vec::Of(other->axis), Vu0::Vec::Of(((Vec4*)item->responses)[other->contact->groupIndex])).q);
+        *(u32*)row++ = Vu0::ToBits(Vu0::Dot(Vu0::Vec::Of(other->axis), Vu0::Vec::Of(item->responses[other->contact->groupIndex])).q);
     }
 }
 
@@ -213,7 +213,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             f32* out = self->matrix;
             for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
                 for (columnItem = (ActiveSetItem*)self->active.head; columnItem; columnItem = columnItem->next) {
-                    *out = rowItem->row[columnItem - (ActiveSetItem*)self->items];
+                    *out = rowItem->row[columnItem - self->items];
                     out++;
                 }
             }
@@ -236,7 +236,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
                 sum += *solved * rowItem->row[i];
                 solved++;
             }
-            ((ActiveSetItem*)self->items)[i].rate = sum;
+            self->items[i].rate = sum;
         }
 
         // The longest step (at most 1) before an active item's value reaches 0 or its limit, or
@@ -346,7 +346,7 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
     s32 pending = (s32)&self->pending;
     walk.link = pending;
     walk.list = pending;
-    s32 outerFrame = (s32)g_activeListFrames;
+    ListFrame* outerFrame = g_activeListFrames;
     s32 linkOffset = ((ObjectList*)pending)->offset;
     g_activeListFrames = (ListFrame*)&walk;
     walk.prev = outerFrame;
@@ -368,7 +368,7 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
         node = next;
     }
     PivotActiveSet(self, NULL);
-    g_activeListFrames = (ListFrame*)walk.prev;
+    g_activeListFrames = walk.prev;
     // Then pivot in the pending item with the most negative residual until none is low enough
     for (;;) {
         f32 lowest = ACTIVE_SET_ENTER_RESIDUAL;
@@ -423,7 +423,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
             for (s32 otherIndex = 0; otherIndex < self->count; otherIndex++) {
                 ActiveSetItem* other = SolverItem(self, otherIndex);
                 if (other->x != 0.0f) {
-                    Vu0::Q(velocity) = Vu0::MulAddX(Vu0::Q(velocity), Vu0::Q(((Vec4*)other->responses)[i]), Vu0::Scalar(other->x));
+                    Vu0::Q(velocity) = Vu0::MulAddX(Vu0::Q(velocity), Vu0::Q(other->responses[i]), Vu0::Scalar(other->x));
                 }
             }
             // Its part along the surface (the normal component removed)

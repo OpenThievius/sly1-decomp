@@ -15,9 +15,9 @@
 #define PATH_CURVE_H
 
 #include "common.h"
+#include "placed_object.h"   // Vec4
 
 struct PathCurve;
-struct Vec4;
 struct BufferedStream;
 struct Quad16;
 struct Mat4A;
@@ -75,7 +75,7 @@ struct SplinePathCurve : PathCurve {
     Vec4* inTan;            // count tangents of 16 bytes
     Vec4* outTan;
     u8 reservedAfterTangents[12];
-    f32 samples[SPLINE_SEGMENT_SAMPLE_COUNT][4];    // the samples of one segment
+    Vec4 samples[SPLINE_SEGMENT_SAMPLE_COUNT];      // the samples of one segment
     f32 sampleLengths[SPLINE_SEGMENT_SAMPLE_COUNT]; // their arc lengths
     s32 sampledSegment;       // the segment sampled, or -1
     u8 reservedTail[12];

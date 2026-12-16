@@ -18,6 +18,7 @@
 #include "common.h"
 
 struct ScriptValueNode;
+struct ScriptScope;
 struct ScriptFunctionRecord;
 struct ScriptHostCall;     // script_builtin.h
 struct BufferedStream;
@@ -142,15 +143,15 @@ struct KeyedScriptValueList {
 typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : -1];
 
 // The tag 0x1F payload, a function value: the 0x14-byte entries of g_functionRecordPool, made by NewScriptFunctionRecord
-// (cleared) and filled by EvalScriptLambda, copied by CopyScriptFunctionRecord (its first word given, or kept when 0).
+// (cleared) and filled by EvalScriptLambda, copied by CopyScriptFunctionRecord (its scope given, or kept when 0).
 // EvalScriptCall and RunScriptEventHandler run it; CompareScriptValues compares paramCount, takesRest, scope and body.
 struct ScriptFunctionRecord {
-    s32 scope;                     // the scope it was defined in (EvalScriptLambda)
-    s32 params;                    // the chain of its parameter nodes, symbols (tag 0x1C) whose word is the
+    ScriptScope* scope;            // the scope it was defined in (EvalScriptLambda)
+    ScriptValueNode* params;       // the chain of its parameter nodes, symbols (tag 0x1C) whose word is the
                                    //       parameter's key; RunScriptEventHandler binds the first to the object
     s32 paramCount;                // how many parameters
     s32 takesRest;                 // 1 when a tag-0x13 marker makes it take the rest of the arguments
-    s32 body;                      // its body (EvalScriptBody)
+    ScriptValueNode* body;         // its body (EvalScriptBody)
 };
 
 typedef char check_ScriptFunctionRecord[sizeof(ScriptFunctionRecord) == 0x14 ? 1 : -1];

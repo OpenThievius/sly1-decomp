@@ -57,8 +57,8 @@ struct WarpEntry {
     f32 availableLevel;     // 1 while the entry is available (IsWarpEntryAvailable), else 0
     PlacedObject* cursorObject; // a mark whose ramp level eases to cursorLevel
     f32 cursorLevel;        // 1 while the cursor (or the level being played) is on the entry
-    s32 firstAnchor;        // the object whose point the entry is drawn and selected at
-    s32 secondAnchor;       // another, which ProjectWarpEntryToScreen takes when asked (no caller does)
+    BaseObject* firstAnchor; // the object whose point the entry is drawn and selected at
+    BaseObject* secondAnchor; // another, which ProjectWarpEntryToScreen takes when asked (no caller does)
     s32 reachable;          // IsWarpEntryReachable's answer; MoveWarpCursor skips the entry while it is 0, DrawWarpMenu draws only these
     s32 brightColors;       // green rings (entries 0 and 2 to 7, an episode's intro and key levels) rather than gray
     f32 ringScale;          // the size of the entry's rings (and key glyph), eased to ringScaleTarget

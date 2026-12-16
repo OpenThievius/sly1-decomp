@@ -13,6 +13,7 @@
 #ifndef ATTACHMENT_H
 #define ATTACHMENT_H
 
+#include "activation_group.h"   // FoundList
 #include "placed_object.h"
 #include "shapes.h"   // Quad16
 #include "value_range.h"
@@ -111,7 +112,7 @@ struct LinkRecord {
             Vec4 chainEndOffset; // flag 0x20: the end's offset from the lower segment
         };
         struct {
-            BaseObject* followed; // the object followed (flags 4 and 8, 0x10, 0x40): the frame
+            PlacedObject* followed; // the object followed (flags 4 and 8, 0x10, 0x40): the frame
                                   // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
             BaseObject* second; // the second one (flag 0x40); with flag 0x10 a mark instead,
                                 // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
@@ -146,7 +147,8 @@ enum AnimationPlayerFlag {
 // (followers). ApplyAnimationLoopMode keeps time and speed within the length.
 // It is a 0xEC-byte record of the world's pool at World::animationPlayerPool (NewAnimationPlayer takes one,
 // stores the table g_animationPlayerMethods in vt, makes followers, linked through
-// TrackFollowAttachment::playerLink, and points roots at its own rootStore).
+// TrackFollowAttachment::playerLink, and points the roots' objects at its own rootStore).
+struct TrackFollowAttachment;
 struct AnimationPlayer {
     const ClassHead* vt;    // g_animationPlayerMethods
     u8 reservedHead[4];
@@ -158,7 +160,7 @@ struct AnimationPlayer {
     f32 speedScale;         // a scale of the speed (SetAnimationPlayerSpeed, SetAnimationPlayerSpeedScale; CreateAnimationPlayer sets it)
     s32 nextEventIndex;     // the next timed entry (RunSeekAnimationEvents, RunAnimationEvent)
     s8 padSelect;           // SetAnimationPlayerPadSelect
-    Attachment* driven;
+    TrackFollowAttachment* driven;
     AnimEvent* positionFalloff; // the drive event slowing the player by the driven object's distance (RunAnimationEvent)
     AnimEvent* rotationFalloff; // the drive event slowing it by the driven object's angle (RunAnimationEvent)
     AnimationPlayer* next;  // the link in World::animationPlayers or World::listedAnimationPlayers (QueuePlayerEffectRingDraw)
@@ -171,11 +173,9 @@ struct AnimationPlayer {
         PlayingSound* sound; // the PlayingSound its sound effect plays as (RunAnimationEvent starts it
                             // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord)
     };
-    u8 rootGroup[8];        // the head of a FoundList whose count and objects are rootCount and
-                            // roots: RegisterObjectGroup takes it (CreateAnimationPlayer), UnregisterObjectGroup
-                            // (UnregisterObjectGroup) gives it back (StopAnimationPlayer)
-    s32 rootCount;          // the number of roots entries (CreateAnimationPlayer)
-    PlacedObject** roots;   // rootStore at set-up (NewAnimationPlayer)
+    FoundList roots;        // the roots (CreateAnimationPlayer), their objects rootStore from set-up
+                            // (NewAnimationPlayer): RegisterObjectGroup takes them (CreateAnimationPlayer),
+                            // UnregisterObjectGroup gives them back (StopAnimationPlayer)
     PlacedObject* rootStore[32]; // the roots, one per object tree the player drives (CreateAnimationPlayer)
     QueuedCall* callbacks;  // its callbacks, records of World::queuedCallPool (NotifyAnimationPlayerCallbacks calls each, StopAnimationPlayer gives them back)
     s32 sortKey;            // the sort key the script property reads (its setter, SetAttachmentSortKeys, gives the key to the followers)
@@ -185,7 +185,6 @@ typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   
 
 // A follower's link in its player's list (AnimationPlayer::followers), kept across a copy as one
 // unaligned doubleword.
-struct TrackFollowAttachment;
 struct __attribute__((packed)) TrackFollowerLink {
     TrackFollowAttachment* next;
     TrackFollowAttachment* prev;

@@ -829,9 +829,9 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
     Vec4 point;
     BaseObject* anchor;
     if (useSecond != 0) {
-        anchor = (BaseObject*)self->entries[entry].secondAnchor;
+        anchor = self->entries[entry].secondAnchor;
     } else {
-        anchor = (BaseObject*)self->entries[entry].firstAnchor;
+        anchor = self->entries[entry].firstAnchor;
     }
     if (anchor != NULL) {
         TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, &((TransformObject*)anchor)->pos, &point);
@@ -856,7 +856,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
     if (self->selected == entry) {
         return;
     }
-    BaseObject* anchor = (BaseObject*)self->entries[entry].firstAnchor;
+    BaseObject* anchor = self->entries[entry].firstAnchor;
     if (anchor != NULL) {
         TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, &((TransformObject*)anchor)->pos, &self->targetPoint);
     } else {

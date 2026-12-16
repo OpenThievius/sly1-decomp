@@ -888,8 +888,8 @@ ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
                 ScriptValue body;
                 ScriptValue otherBody;
                 ScriptValue bodiesEqual;
-                SetScriptValueChain(&body, (ScriptValueNode*)functionA->body);
-                SetScriptValueChain(&otherBody, (ScriptValueNode*)functionB->body);
+                SetScriptValueChain(&body, functionA->body);
+                SetScriptValueChain(&otherBody, functionB->body);
                 bodiesEqual = CompareScriptValues(&body, &otherBody);
                 equal = bodiesEqual.i;
             }

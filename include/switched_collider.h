@@ -676,7 +676,7 @@ struct Player : TurningCollider {
     f32 airEntryMark;       // set to F32_MAX on entering PLAYER_STATE_AIR (SetPlayerState); never read
     Collider* ledgeCollider; // the collider whose ledge the player holds
     u8 reserved9[12];
-    u8 ledgeLocalPoint[0x10]; // filled by TransformPointBetweenFrames (PrunePlayerContacts)
+    Vec4 ledgeLocalPoint;   // filled by TransformPointBetweenFrames (PrunePlayerContacts)
     Vec4 ledgeOffset;       // the offset ComputeLedgeOffsetForContact gives
     Vec4 ledgeSlack;        // the difference that is eased back to zero
     Vec4 ledgeHandOffset;   // the offset subtracted after rotating by the pose matrix
@@ -1418,9 +1418,9 @@ struct PathFollower : SwitchedCollider {
     Collider* pushed[8];    // the objects its contacts pushed, each once (ProcessPathFollowerContacts)
     BodyContact* contacts;  // the contacts to process, given back to the world's pool (ProcessPathFollowerContacts)
     Agent* partner;         // the class 0x104 object it hands effects to
-    u8 slideSound[0x4];
-    u8 engineSoundB[0x4];
-    u8 engineSoundA[0x4];
+    PlayingSound* slideSound;
+    PlayingSound* engineSoundB;
+    PlayingSound* engineSoundA;
     u8 spareSound[4];
     f32 slidePitchOffset;
     f32 engineBPitchOffset;

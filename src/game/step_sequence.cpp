@@ -528,7 +528,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         }
         // What the Binocucom looks at, and what the camera is anchored to.
         if (msg->subjectId != -1) {
-            BaseObject* subject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
+            PlacedObject* subject = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (msg->anchorId != -1) {

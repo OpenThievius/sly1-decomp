@@ -38,23 +38,23 @@ s32 ApplyMemoryCardImage(MemoryCard* self);
 s32 SaveGameToMemoryCardSlot(MemoryCard* self);
 s32 WriteSelectedMemoryCardSlot(MemoryCard* self);
 void StartMemoryCardSave(MemoryCard* self);
-s32 ListMemoryCardDirectory(void* owner, const char* path, s32 maxCount, CardFileInfo* infos, s32* count);
-s32 CheckMemoryCardFileExists(void* owner, const char* path, void* infoOut);
-s32 WriteMemoryCardSaveHeader(void* owner, const char* dir, const char* title);
-s32 WriteMemoryCardIcon(void* self, const char* dir);
-s32 WriteMemoryCardKeyedFile(void* self, const char* dir, const KeyRecord* key, const char* name);
-s32 ReadMemoryCardSlotFile(void* owner, const char* path, GameProgress* out, void* infoOut);
-s32 WriteMemoryCardSlotFile(void* owner, const char* name, GameProgress* header);
-s32 WriteMemoryCardSlot(void* owner, const char* path, GameProgress* progress, void* infoOut);
+s32 ListMemoryCardDirectory(MemoryCard* card, const char* path, s32 maxCount, CardFileInfo* infos, s32* count);
+s32 CheckMemoryCardFileExists(MemoryCard* owner, const char* path, void* infoOut);
+s32 WriteMemoryCardSaveHeader(MemoryCard* owner, const char* dir, const char* title);
+s32 WriteMemoryCardIcon(MemoryCard* self, const char* dir);
+s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord* key, const char* name);
+s32 ReadMemoryCardSlotFile(MemoryCard* owner, const char* path, GameProgress* out, CardFileInfo* info);
+s32 WriteMemoryCardSlotFile(MemoryCard* owner, const char* name, GameProgress* header);
+s32 WriteMemoryCardSlot(MemoryCard* owner, const char* path, GameProgress* progress, void* infoOut);
 s32 PollMemoryCard(MemoryCard* self);
 s32 GetMemoryCardFreeBytes(MemoryCard* card, s32* bytesOut);
 s32 FormatMemoryCard(MemoryCard* card);
 s32 CreateMemoryCardDirectory(MemoryCard* card, const char* path);
-s32 OpenMemoryCardFile(void* owner, const char* name, s32 mode, s32* fd);
-s32 CloseMemoryCardFile(void* owner, s32 fd);
-s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got);
-s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got);
-s32 CreateMemoryCardFile(void* self, const char* path, const void* data, s32 size);
+s32 OpenMemoryCardFile(MemoryCard* card, const char* name, s32 mode, s32* fd);
+s32 CloseMemoryCardFile(MemoryCard* owner, s32 fd);
+s32 ReadMemoryCardFile(MemoryCard* owner, s32 fd, void* buf, s32 size, s32* got);
+s32 WriteMemoryCardFile(MemoryCard* owner, s32 fd, const void* data, s32 n, s32* got);
+s32 CreateMemoryCardFile(MemoryCard* self, const char* path, const void* data, s32 size);
 
 #include <background_job.h>
 #include <memory_card.h>
