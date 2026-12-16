@@ -7,6 +7,7 @@
 #define FLAG_TABLE_H
 
 #include "common.h"
+#include "placed_object.h"
 
 struct FlagBits {
     s32 count;              // the flags set (SetFlagTableBit, ClearFlagTableBit, ResetFlagTable); saved and
@@ -19,7 +20,7 @@ struct FlagTable {
     s32 nextIndex;          // the last index TakeFlagTableIndex gave out (RestoreFlagTableSnapshot clears it)
     FlagBits live;          // the flags (TestFlagTableBit reads bit n at 0xC + n / 8)
     s32 changed;            // set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
-    f32 point[4] __attribute__((aligned(16))); // where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
+    Vec4 point;             // where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
     FlagBits saved;         // the snapshot
     s32 checkpointArrivalKeyA; // the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
     s32 checkpointArrivalKeyB;

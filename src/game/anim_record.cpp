@@ -887,7 +887,7 @@ void FlushCursors(void)
     while (cursor != NULL) {
         for (FrameLink* link = cursor->links; link != NULL; link = link->next) {
             if (cursor->flags & ANIM_CURSOR_FRAMES) {
-                link->dst->value = (s32)link->src->frames + ((cursor->frame * link->src->stride) << 4);
+                link->dst->source = (u8*)link->src->frames + ((cursor->frame * link->src->stride) << 4);
             }
             SubmitMeshQueueEntry(link->dst);
         }

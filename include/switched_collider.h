@@ -516,6 +516,15 @@ enum EightWayHalf {
     EIGHT_WAY_HALF_ODD = 1,
 };
 
+// A walk clip's footstep cues (Player::footstepCues, PlayFootstepSound): the two points of the
+// clip's phase at which a step sounds, and each step's volume.
+struct FootstepCues {
+    f32 firstStep;
+    f32 secondStep;
+    f32 firstVolume;
+    f32 secondVolume;
+};
+
 struct Player : TurningCollider {
     PlayerBlendItem sixWayItems[6]; // the six items of state 1's blend (CreateSixEntryBlend)
     BlendAnimation* sixWayBlend; // the blend of state 1, six entries
@@ -669,7 +678,7 @@ struct Player : TurningCollider {
     f32 spinAngle;          // the spin angle
     Collider* containingCollider; // the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
     TextureRenderObject* textureObject;
-    Vec4U footstepCues[5];  // per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_runFootstepCues, g_eightWayFootstepCues, g_unreadFootstepCues, g_sneakFootstepCues and g_reversedSneakFootstepCues at set-up (InitPlayer)
+    FootstepCues footstepCues[5]; // per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_runFootstepCues, g_eightWayFootstepCues, g_unreadFootstepCues, g_sneakFootstepCues and g_reversedSneakFootstepCues at set-up (InitPlayer)
     ChainLink* tailChain;   // link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water): Sly's ringed tail, the chain links the levels hang under Sly (the developers name his tail's code as the fire slugs' and the van's raccoon tail's, the two other users of chain links)
     ChainLink* secondChain; // link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // set by a jump, cleared by the double jump and the air moves
@@ -859,7 +868,7 @@ struct Agent : TurningCollider {
     BaseObject* target;
     s32 coinDropCount;      // the coins it drops when defeated (CoinDropCount), COIN_DROP_ASSISTED at set-up, 0 none
     u8 reserved5[4];
-    u8 coinDropOffset[0x10]; // where they drop from, in its own frame
+    Vec4 coinDropOffset;    // where they drop from, in its own frame
     s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
     Agent* copySource;      // the object CopyAgent copied it from, where its clips are looked up
     s32 followsClipMotion;  // set while the clip's own motion moves it
@@ -1188,11 +1197,11 @@ struct Submarine : SwitchedCollider {
     Vec4 moveOffset;        // the offset ControlSubmarine computes from the heading (ComputePolarOffset)
     StateGraph* stateGraph; // the graph of the state walker
     StateWalker* stateWalker; // the walker that follows the state
-    s32* stateSound;        // the sound of the state
+    PlayingSound* stateSound; // the sound of the state
     PlacedObject* aimedPart; // link 0x291; ControlSubmarine turns it toward aimHeading
     StateGraph* aimStateGraph; // the graph of the aim state walker
     StateWalker* aimStateWalker; // the walker that follows the aim state
-    s32* aimStateSound;     // the sound of the aim state
+    PlayingSound* aimStateSound; // the sound of the aim state
     EffectSpawner* stopSpawnerA; // link 0x297; the effect spawner a message of code 0x295 turns off (with sound 0x152)
     EffectSpawner* stopSpawnerB; // link 0x298; the same for code 0x296
     BaseObject* spawnerScope; // link 0x299; the object StartSubmarine gathers the effect spawners (id 0x50) under
@@ -1228,7 +1237,7 @@ struct Turret : SwitchedCollider {
     StateGraph* stateGraph; // the graph of the walker
     StateWalker* stateWalker; // the walker on stateGraph (StartTurret)
     ObjectPool* pool;       // the pool it chooses from (IsTurretSightCandidate, FireTurret)
-    s32 cameraAnchor;       // the object the camera's target controller is anchored on while it is switched on (HandleTurretActivation)
+    BaseObject* cameraAnchor; // the object the camera's target controller is anchored on while it is switched on (HandleTurretActivation)
     SwitchedCollider* target; // the object this collider stands for
     Agent* agent;           // the agent found for it
     s32 pressArmed;         // set by message 0x15E of its agent's state player, cleared by 0x15F (HandleTurretNotification), as the other switched colliders' flag; never read
@@ -1268,7 +1277,7 @@ struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 // (VaultReward): the police file in Paris, the episode's blueprints for its third vault, else
 // the next Thievius Raccoonus page.
 struct Vault : SwitchedCollider {
-    s32 stateGraph;         // the graph of the walker
+    StateGraph* stateGraph; // the graph of the walker
     StateWalker* stateWalker; // a handle (CreateStateWalker)
     BaseObject* useObject;  // the object Sly uses the vault from (link 0x37C, vault.cpp; ChooseNearbyPlayerTarget)
     VaultDial dials[3];     // StartVaultDial sets each up

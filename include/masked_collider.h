@@ -37,7 +37,7 @@ enum MaskedSlotKind {
 struct MaskedQueueEntry {
     s32 kind;               // a MaskedSlotKind
     s32 key;
-    s32 node;
+    MaskedCollider* node;
 };
 
 // MaskedCollider::mask: which objects IsObjectAccepted lets set the collider off (0: any).

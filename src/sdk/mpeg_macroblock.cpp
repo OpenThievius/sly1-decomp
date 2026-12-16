@@ -202,7 +202,7 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     s32 chromaDx, chromaDy, chromaHeight, chromaDstY;
     s32 halfX, halfY;
 
-    dst = (u8*)self->scratchDestination;
+    dst = self->scratchDestination;
     part = self->macroblock[self->currentMacroblock].count;
     luma = &self->macroblock[self->currentMacroblock].lumaPart[part];
     chroma = &self->macroblock[self->currentMacroblock].chromaPart[part];
@@ -244,7 +244,7 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     }
     // The rows are read from the macroblock's work area; the routine is chosen by blending
     // (average) and the vector's half-pixel bits.
-    work = (u8*)self->macroblock[self->currentMacroblock].work + part * PREDICTION_WORK_BYTES;
+    work = self->macroblock[self->currentMacroblock].work + part * PREDICTION_WORK_BYTES;
     luma->src0 = work + (offsetY << 4);
     luma->src1 = work + ((offsetY << 4) + PREDICTION_COLUMN_BYTES);
     luma->stride = 16 << half;
@@ -319,11 +319,11 @@ void AddMacroblockResiduals(MpegDecoder* self, s32 index)
         ReportMpegError(self, "intra && skip MB");
     }
     if (self->macroblock[index].intra != 0) {
-        ClampMacroblock(self->macroblock[index].destination, (const u8*)self->macroblock[index].output);
+        ClampMacroblock(self->macroblock[index].destination, self->macroblock[index].output);
     } else if (self->macroblock[index].skipped != 0) {
-        ClampMacroblock(self->macroblock[index].destination, (const u8*)self->scratchDestination);
+        ClampMacroblock(self->macroblock[index].destination, self->scratchDestination);
     } else {
-        AddAndClampMacroblock(self->macroblock[index].destination, (const u8*)self->scratchDestination,
-                              (const u8*)self->macroblock[index].output);
+        AddAndClampMacroblock(self->macroblock[index].destination, self->scratchDestination,
+                              self->macroblock[index].output);
     }
 }

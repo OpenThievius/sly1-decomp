@@ -381,7 +381,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, NULL, (u8**)&uniforms);
             FrameSource* mesh = self->link->sources;
             ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->stride, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
-            meshEntry->value = (s32)mesh->frames;
+            meshEntry->source = (u8*)mesh->frames;
             meshEntry->flag = 0;
             SubmitMeshQueueEntry(meshEntry);
             WriteVifMscal(&packet, g_rangeRecordProgram);

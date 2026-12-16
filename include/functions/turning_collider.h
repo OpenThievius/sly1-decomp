@@ -12,6 +12,7 @@ struct Camera;
 struct Collider;
 struct FaceTreeNode;
 struct FootProbe;
+struct FootstepCues;
 struct ImpulseRow;
 struct Mat3;
 struct PadRecord;
@@ -29,7 +30,7 @@ void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* nod
 void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject* foot, FootProbe* probe);
 void DrawTurningCollider(TurningCollider* self, Camera* camera, ScaledTransform* transform);
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad);
-void PlayFootstepSound(Player* self, f32* cues, f32 phase);
+void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase);
 void TrackTargetShapeVertexVelocities(TurningCollider* self);
 void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 all);
 void UpdateTurningCollider(TurningCollider* self, f32 dt);

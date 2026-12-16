@@ -1014,7 +1014,7 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
         if (self->headerRing.space > 0) {
             return 1;
         }
-        if (InitIopRingSinkFromHeader(&self->sink, (PalMovieStreamHeader*)self->header) != 0) {
+        if (InitIopRingSinkFromHeader(&self->sink, &self->audioHeader) != 0) {
             self->state = MOVIE_STREAM_FILLING;
         } else {
             self->state = MOVIE_STREAM_CLOSED;

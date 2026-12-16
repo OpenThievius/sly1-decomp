@@ -1328,7 +1328,7 @@ void UpdatePlayerContextAnimation(Player* self)
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
         BlendSlot* slots;
         BlendAnimation* blend;
-        void* cues;
+        FootstepCues* cues;
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
             slots = self->sneakSlots;
@@ -1363,7 +1363,7 @@ void UpdatePlayerContextAnimation(Player* self)
                 }
             }
         }
-        PlayFootstepSound(self, (f32*)cues, phase);
+        PlayFootstepSound(self, cues, phase);
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_MOVE: {
@@ -1379,7 +1379,7 @@ void UpdatePlayerContextAnimation(Player* self)
             break;
         }
         f32 phase = StateClipPhase(self);
-        PlayFootstepSound(self, (f32*)self->footstepCues, phase);
+        PlayFootstepSound(self, self->footstepCues, phase);
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_IDLE:

@@ -1293,7 +1293,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         BaseObject** list;
         // Drop the coins, take the patrol's objects out of their groups, set the defeated flag, let
         // go of the target and fade out after the clip.
-        TransformPointBetweenFrames(self, NULL, (Vec4*)self->coinDropOffset, (Vec4*)&dropPoint);
+        TransformPointBetweenFrames(self, NULL, &self->coinDropOffset, (Vec4*)&dropPoint);
         DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropKeepsCountdowns);
         InitContactPairFlags(g_currentWorld, self);
         if (self->patrolClip != NULL) {

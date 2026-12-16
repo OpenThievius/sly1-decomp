@@ -9,6 +9,7 @@
 #include "shapes.h"          // Mat4
 #include "collider_pose.h"
 #include "ramp_profile.h"
+#include "vertex_batch.h"     // FogTermBytes
 
 struct Collider;   // collider.h
 
@@ -121,8 +122,11 @@ struct Camera : BaseObject {
     f32 fogStrength;        // the fog color's share at fogFar (0: no fog, 1: the fog color
                             //       alone); a model part's fogStrength scales it
     Rgba fogColor;          // BuildAnimRecordGifPackets writes its word to GIF register 0x3D (FOGCOL)
-    f32 fogTerms[4];        // ComputeCameraFogTerms' result for strength factor 1, the VU
+    union {
+        f32 fogTerms[4];    // ComputeCameraFogTerms' result for strength factor 1, the VU
                             //       programs' TOP+8 for a vertex batch (docs/VU_MICROCODE.md)
+        FogTermBytes fogTermBytes; // the same, as a vertex batch copies them
+    };
 
     f32 shakeStartTime;     // the game time the camera shake started (StartCameraShake)
     s32 areaMask;           // the visibility area tree's mask at the camera's position (UpdateCameraLocation); objects that cull by area are drawn only when their mask holds all of it

@@ -12,7 +12,7 @@ struct Oscillator;      // oscillator.h
 
 // A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.
 struct StripExtra {
-    s32 positions;
+    Vec4* positions;        // the strip's vertex positions in its packet (an oscillator reads them)
     s32 secondStreamTags[4]; // per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its framesA
     s32 firstStreamTags[4]; // the same for the first stream; an oscillator points it at its framesB
     s32 streamData[4];      // per extra stream, its unpacked vertex data (ReserveVifUnpack)

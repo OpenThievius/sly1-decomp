@@ -145,7 +145,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->maxOrder = -1;
     decoder->gopStart = 0;
     decoder->orderBase = 0;
-    decoder->scratchDestination = MPEG_SCRATCH_DESTINATION;
+    decoder->scratchDestination = (u8*)MPEG_SCRATCH_DESTINATION;
 }
 
 // Releases a decoder; it does nothing and always returns 1 (FinishMovie calls it).
@@ -494,7 +494,7 @@ void OutputPendingPicture(MpegDecoder *self)
 // each a work area and an output area (CreateMpegDecoder calls it).
 void SetUpMpegScratchpadBuffers(MpegDecoder* self)
 {
-    u32 spr = MPEG_SCRATCHPAD;
+    u8* spr = (u8*)MPEG_SCRATCHPAD;
     SetIpuMpeg1Mode(1);
     self->macroblock[0].work = spr;
     self->macroblock[0].output = spr + MPEG_SPR_WORK_BYTES;

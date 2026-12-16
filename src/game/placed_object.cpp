@@ -5610,8 +5610,8 @@ void StopAnimationPlayer(AnimationPlayer* self)
             follower = next;
         } while (follower != 0);
     }
-    if (self->soundHandle != 0)
-        ClearSoundRecordHandle((PlayingSound**)&self->soundHandle);
+    if (self->sound != NULL)
+        ClearSoundRecordHandle(&self->sound);
     locals.eventArg = objectSlot;
     TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &locals.eventArg);
     g_activeListFrames = fr.prev;
@@ -5738,7 +5738,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     if (anim->world->beatBossLoaded == 0) {
         for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
             if (follower->owner->flags & PLACED_FLAG_FROZEN) {
-                StopSoundRecord((PlayingSound*)self->soundHandle, 0);
+                StopSoundRecord(self->sound, 0);
                 return;
             }
         }

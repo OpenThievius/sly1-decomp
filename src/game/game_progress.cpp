@@ -1469,7 +1469,7 @@ VertexBatch::VertexBatch()
     Camera* camera = g_camera;
     cullBackfaces = 1;
     alphaScale = 1.0f;
-    fogTerms = *(FogTermBytes*)camera->fogTerms;
+    fogTerms = camera->fogTermBytes;
     flaggedLightCount = 0;
     lightCount = 0;
     lightingMode = LIGHTING_MODE_UNLIT;

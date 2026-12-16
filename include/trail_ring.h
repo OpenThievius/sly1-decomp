@@ -14,7 +14,7 @@ struct AnimRecord;
 
 // A point of the ring: the time it was added, its alpha, and the ribbon's two edges, firstEdge and
 // secondEdge, the points AddTrailPoint stores and DrawTrailRibbon draws.
-struct TrailPoint { f32 time; f32 alpha; u8 reserved[8]; f32 firstEdge[4]; f32 secondEdge[4]; };
+struct TrailPoint { f32 time; f32 alpha; u8 reserved[8]; Vec4 firstEdge; Vec4 secondEdge; };
 
 // The ring of up to 0x40 points a trail keeps: the placed object it follows (its boundRadius is
 // read), the oldest live one (oldest), the next free (next; ResetTrailRing empties it), and the

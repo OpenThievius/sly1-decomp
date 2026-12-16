@@ -843,7 +843,7 @@ PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(PAL_TEXT_
 // color, and rewinds it.
 TextReader::TextReader(char* string, Font* font)
 {
-    start = string;
+    text = string;
     defaultFont = font;
     inlineFontColor.word = TEXT_READER_START_COLOR;
     defaultColor.word = TEXT_READER_START_COLOR;
@@ -871,7 +871,7 @@ void RewindTextReader(PalTextReader* self)
 #else
 void RewindTextReader(TextReader* self)
 {
-    self->cur = (char*)self->text;
+    self->cur = self->text;
     self->font = self->defaultFont;
     self->baseColor = self->defaultColor;
     self->color = self->baseColor;
@@ -1407,9 +1407,8 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     s32 lineStart = 1;
     s32 pending = 1;
     s32 ch;
-    // The lines: the layout's record, or one line of the whole text (PAL's layout holds its line
-    // record in the base's horizontalAlign word)
-    PalTextLines* lineRecord = (PalTextLines*)box->horizontalAlign;
+    // The lines: the layout's record, or one line of the whole text
+    PalTextLines* lineRecord = box->lines;
     if (lineRecord != NULL) {
         s32 count = lineRecord->count;
         line = lineRecord->lines;
@@ -1497,7 +1496,7 @@ s32 WrapTextLines(TextReader* self, f32 limit)
         // Past the limit: break at the last space or tab of the line, or here when it has none
         if (limit != 0.0f && limit < width) {
             s8* scan = (s8*)self->cur - 1;
-            while (scan >= (s8*)self->start) {
+            while (scan >= (s8*)self->text) {
                 if (*scan == '\n') {
                     break;
                 }

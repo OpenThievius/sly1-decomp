@@ -1421,7 +1421,7 @@ void StartBlockChainToScratchpad(MpegDecoder* self)
     }
     DisableInterrupts();
     Sync();
-    EE_REGISTER(DMA_TO_SPR_SADR) = self->macroblock[self->currentMacroblock].work;
+    EE_REGISTER(DMA_TO_SPR_SADR) = (u32)self->macroblock[self->currentMacroblock].work;
     EE_REGISTER(DMA_TO_SPR_TADR) = (u32)g_blockChainTags;
     EE_REGISTER(DMA_TO_SPR_QWC) = 0;
     EE_REGISTER(DMA_TO_SPR_CHCR) = DMA_CHCR_STR | DMA_CHCR_CHAIN | DMA_CHCR_FROM_MEMORY;
@@ -1430,10 +1430,10 @@ void StartBlockChainToScratchpad(MpegDecoder* self)
 
 // With interrupts disabled, starts the IPU's output DMA channel 3 towards an address in the
 // scratchpad for a number of bytes.
-void StartIpuOutputDma(u32 address, s32 size)
+void StartIpuOutputDma(u8* address, s32 size)
 {
     DisableInterrupts();
-    EE_REGISTER(DMA_FROM_IPU_MADR) = (address & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
+    EE_REGISTER(DMA_FROM_IPU_MADR) = ((u32)address & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
     EE_REGISTER(DMA_FROM_IPU_QWC) = size >> 4;
     EE_REGISTER(DMA_FROM_IPU_CHCR) = DMA_CHCR_STR;
     EnableInterrupts();

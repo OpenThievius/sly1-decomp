@@ -89,7 +89,7 @@ struct RecordMember : MemberObject {
 
 // 0x7A: three more ids, a delay for messages, and two objects it holds.
 struct HoldingMember : RecordMember {
-    s32 soundParams;        // the sound record, made on first use
+    SoundRecord* soundParams; // the sound record, made on first use
     f32 countMin;           // the range the particle count of a spawn message is drawn from
     f32 countMax;
     s32 firstFoundId;       // -1 at set-up; the post-load method puts the object of this id in its spawn record's found[0]

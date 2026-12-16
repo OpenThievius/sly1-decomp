@@ -11,12 +11,12 @@
 // the ring buffer (its start, end and size).
 struct BitReader {
     u64 window;
-    u32 origin;
-    u32 next;
+    u8* origin;
+    u8* next;
     u32 loaded;
     u64 consumed;
-    u32 bufStart;
-    u32 bufEnd;
+    u8* bufStart;
+    u8* bufEnd;
     u32 bufSize;
 };
 

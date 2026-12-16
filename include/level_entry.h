@@ -8,6 +8,7 @@
 #define LEVEL_ENTRY_H
 
 #include "common.h"
+#include "key_record.h"
 
 struct LevelEntry {
     s32 levelId;            // FindLevelEntry's key, (episode << 8) | level
@@ -16,9 +17,9 @@ struct LevelEntry {
     // PAL has no record: FindLevelEntry steps 12 bytes up to +0x18C.
     const char* credits;
 #else
-    // the key record (KeyRecord's layout) of the level's commentary, streamed as a voice
-    // (World::commentaryRecord, StartLockedStreamVoice); its words 1 and 7 differ while there is one
-    u32 commentary[8];
+    // the key record of the level's commentary, streamed as a voice (World::commentaryRecord,
+    // StartLockedStreamVoice); its words 1 and 7 differ while there is one
+    KeyRecord commentary;
     const char* credits;    // World::creditsText where the world has none
 #endif
 };

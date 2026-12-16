@@ -89,6 +89,7 @@ void QueuePlayerSecondActivation(Player* self, Pickup* target);
 #include <placed_object.h>
 #include <ramp_profile.h>
 #include <shapes.h>
+#include <switched_collider.h>
 
 extern Player* g_player;
 extern f32 g_airSteerSpeed;
@@ -104,11 +105,11 @@ extern f32 g_rollContactBounce;
 extern f32 g_rollMinDuration;
 extern ObjectLink g_playerCharacterLinks[151];
 extern ObjectLink g_playerObjectLinks[27];
-extern Vec4U g_runFootstepCues;
-extern Vec4U g_eightWayFootstepCues;
-extern Vec4U g_unreadFootstepCues;
-extern Vec4U g_sneakFootstepCues;
-extern Vec4U g_reversedSneakFootstepCues;
+extern FootstepCues g_runFootstepCues;
+extern FootstepCues g_eightWayFootstepCues;
+extern FootstepCues g_unreadFootstepCues;
+extern FootstepCues g_sneakFootstepCues;
+extern FootstepCues g_reversedSneakFootstepCues;
 extern Vec4 g_ledgeHandOffsetInitial;
 extern f32 g_playerGravityScale;
 extern f32 g_playerMass;
