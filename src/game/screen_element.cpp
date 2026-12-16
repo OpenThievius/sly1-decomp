@@ -1444,7 +1444,7 @@ void DrawGauge(GaugeBar* self)
     }
     u32 gray = 0xFF808080;
     // The dark bar, then the fill rising from its bottom, flashing from red to gray
-    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, NULL);
+    self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp.ramp, NULL);
     f32 emptyHeight = self->barH;
     f32 fillHeight = self->fill * emptyHeight;
     emptyHeight -= fillHeight;

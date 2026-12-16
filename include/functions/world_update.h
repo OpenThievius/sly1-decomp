@@ -21,7 +21,7 @@ extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
 extern RampProfile g_worldValueFallRamp;
-extern f32 g_worldValueRiseRamp[3];
+extern RampProfileHead g_worldValueRiseRamp;
 extern s32 g_memoryChecksumFailed;
 
 #endif

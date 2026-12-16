@@ -88,8 +88,11 @@ enum AgentRequestBit {
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
 
 // The file's .data; its assembly reads the quadratics.
-s32 g_agentLoadLinks[4] = { OBJECT_LINK_UNREAD, 0x195, offsetof(Agent, secondaryClips[1].obj), 0 };
-s32 g_agentStartLinks[8] = { OBJECT_LINK_UNREAD, 0x194, offsetof(Agent, patrolClip), OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x50, offsetof(Agent, sightOrigin), 0, 0 };
+ObjectLink g_agentLoadLinks[1] = { { OBJECT_LINK_UNREAD, 0x195, offsetof(Agent, secondaryClips[1].obj) } };
+ObjectLink g_agentStartLinks[2] = {
+    { OBJECT_LINK_UNREAD, 0x194, offsetof(Agent, patrolClip) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x50, offsetof(Agent, sightOrigin) }
+};
 PaddedQuadratic g_agentTurnBlendCoefficients = { { 1.0f, -1.0f, 0.0f } };
 PaddedQuadratic g_agentSteerBlendCoefficients = { { 0.0f, 0.0f, 1.0f } };
 PaddedQuadratic g_agentSteerRatesA = { { 0.0f, 15.0f, 1.5f } };
@@ -162,7 +165,7 @@ void InitAgent(Agent* self)
 void LoadAgent(Agent* self, void* stream)
 {
     LoadCollider(self, (BufferedStream*)stream);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_agentLoadLinks);
+    ResolveObjectLinks(self, 1, g_agentLoadLinks);
     ResolveAgentClips(self);
     ResolveAgentSecondaryClips(self);
 }
@@ -213,7 +216,7 @@ void RemoveAgentFromParent(Agent* self)
 void StartAgent(Agent* self)
 {
     StartTurningCollider(self);
-    ResolveObjectLinks(self, 2, (ObjectLink*)g_agentStartLinks);
+    ResolveObjectLinks(self, 2, g_agentStartLinks);
     // A guard without a squad gets one of its own.
     if (self->squad == NULL) {
         self->squad = CreateGuardSquad(self->world);

@@ -62,14 +62,40 @@ RingAnchor g_playerRingAnchors[8] = {
     { 0x50, 60.0f, NULL }, { 0x58, 30.0f, NULL }, { 0x170, 30.0f, NULL }, { 0, 0.0f, NULL }
 };
 float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.01f, 0.0f};
-f32 g_knockbackTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
-f32 g_sinkVelocity[4] = { 0.0f, 0.0f, -1000.0f, 0.0f };
+RampProfile g_knockbackTurnAwayRamp = { 3.5f, 0.0f, 0.5f, 0.0f };
+Vec4 g_sinkVelocity = { 0.0f, 0.0f, -1000.0f, 0.0f };
 f32 g_knockbackLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
 f32 g_knockbackLandingVolumeRange[2] = { 0.0f, 0.7f };
 f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
-float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.7818315f, 0.6234898f, 0.9749279f, -0.22252093f, 0.43388373f, -0.90096885f, -0.43388373f, -0.90096885f, -0.9749279f, -0.22252093f, -0.7818315f, 0.6234898f};
-float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.9324722f, 0.36124167f, 0.7390089f, 0.6736956f, 0.44573835f, 0.8951633f, 0.09226836f, 0.99573416f, -0.27366298f, 0.96182567f, -0.6026346f, 0.7980172f, -0.85021716f, 0.52643216f, -0.9829731f, 0.18374951f, -0.9829731f, -0.18374951f, -0.85021716f, -0.52643216f, -0.6026346f, -0.7980172f, -0.27366298f, -0.96182567f, 0.09226836f, -0.99573416f, 0.44573835f, -0.8951633f, 0.7390089f, -0.6736956f, 0.9324722f, -0.36124167f};
+Point2 g_ringSevenPoints[7] = {
+    { 0.0f, 1.0f },
+    { 0.7818315f, 0.6234898f },
+    { 0.9749279f, -0.22252093f },
+    { 0.43388373f, -0.90096885f },
+    { -0.43388373f, -0.90096885f },
+    { -0.9749279f, -0.22252093f },
+    { -0.7818315f, 0.6234898f }
+};
+Point2 g_ringSeventeenPoints[17] = {
+    { 1.0f, 0.0f },
+    { 0.9324722f, 0.36124167f },
+    { 0.7390089f, 0.6736956f },
+    { 0.44573835f, 0.8951633f },
+    { 0.09226836f, 0.99573416f },
+    { -0.27366298f, 0.96182567f },
+    { -0.6026346f, 0.7980172f },
+    { -0.85021716f, 0.52643216f },
+    { -0.9829731f, 0.18374951f },
+    { -0.9829731f, -0.18374951f },
+    { -0.85021716f, -0.52643216f },
+    { -0.6026346f, -0.7980172f },
+    { -0.27366298f, -0.96182567f },
+    { 0.09226836f, -0.99573416f },
+    { 0.44573835f, -0.8951633f },
+    { 0.7390089f, -0.6736956f },
+    { 0.9324722f, -0.36124167f }
+};
 
 // The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points) and their
 // textures (animation records) [inference: the shock and burn effects].
@@ -144,7 +170,7 @@ void UpdatePlayerHurt(Player* self)
     // Turn away from the motion; once on the ground for a quarter second, continue
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_knockbackTurnAwayRamp, NULL);
+        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, &g_knockbackTurnAwayRamp.ramp, NULL);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
@@ -320,7 +346,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_SINK:
-        self->descriptor()->setVelocity(self, (Vec4*)g_sinkVelocity);
+        self->descriptor()->setVelocity(self, &g_sinkVelocity);
         if (HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -713,7 +739,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = NULL;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
 // The burn ring: the fire texture in both strips, its u from the angle's distance to upright,
@@ -732,7 +758,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
 // The electric ring of a Roll: the electric texture around the player alone (one anchor reaching
@@ -753,5 +779,5 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
     anchor.scale = 60.0f;
     anchor.obj = (PlacedObject*)player;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, (Point2*)g_ringSeventeenPoints, 1, &anchor, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, g_ringSeventeenPoints, 1, &anchor, &params, request);
 }

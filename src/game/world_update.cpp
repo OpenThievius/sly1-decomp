@@ -41,7 +41,7 @@ u32 g_memoryChecksumValue;
 #define MEMORY_CHECKSUM_WORDS_PER_FRAME 32
 
 RampProfile g_worldValueFallRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
-f32 g_worldValueRiseRamp[3] = { 1.0f, 0.0f, 0.1f };
+RampProfileHead g_worldValueRiseRamp = { 1.0f, 0.0f, 0.1f };
 s32 g_memoryChecksumFailed = 0;
 
 // Once a frame (from UpdateWorldDeltaLists): a little more of a background CRC-32 check of the
@@ -186,9 +186,9 @@ void StepWorldValueTowardTarget(World* self, f32 dt)
     f32 value = self->value;
     f32 target = self->valueTarget;
     if (target < value) {
-        self->value = ApproachValueWithRamp(value, target, dt, &g_worldValueFallRamp, NULL);
+        self->value = ApproachValueWithRamp(value, target, dt, &g_worldValueFallRamp.ramp, NULL);
     } else if (value < target) {
-        self->value = ApproachValueWithRamp(value, target, dt, (RampProfile*)g_worldValueRiseRamp, NULL);
+        self->value = ApproachValueWithRamp(value, target, dt, &g_worldValueRiseRamp, NULL);
     }
 }
 

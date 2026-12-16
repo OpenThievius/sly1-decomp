@@ -2031,7 +2031,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
             else count = (s32)((f32)count / scale);
             s32 least = (s32)member->countMax / 2;
             count = least < count ? count : least;
-            f32 ratio = ClampToRange((ValueRange*)g_spawnScaleRatioRange, scale);
+            f32 ratio = ClampToRange(&g_spawnScaleRatioRange, scale);
             rec.spawn.speed.lo = rec.spawn.speed.lo * ratio;
             rec.spawn.speed.hi = rec.spawn.speed.hi * ratio;
             f32 smallest = 0.5f;
@@ -2769,17 +2769,16 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other)
 }
 
 // The flashlight beam's init method: initializes the placed object with current and target scale
-// 1, and a scale ramp (the RampProfile's first three fields) of at most 1 a second, slowing to 0.2
-// over the last 0.1 seconds.
+// 1, and a scale ramp of at most 1 a second, slowing to 0.2 over the last 0.1 seconds.
 void InitFlashlightBeam(FlashlightBeam* self)
 {
     InitPlacedObject(self);
-    f32* ramp = self->v;
+    RampProfileHead* ramp = &self->scaleRamp;
     self->targetScale = 1.0f;
     self->currentScale = 1.0f;
-    ramp[0] = 1.0f;
-    ramp[1] = 0.2f;
-    ramp[2] = 0.1f;
+    ramp->maxSpeed = 1.0f;
+    ramp->endSpeed = 0.2f;
+    ramp->rampTime = 0.1f;
 }
 
 // Loads the placed object, then its mesh tables (the volume's points and its face tree).
@@ -2793,7 +2792,7 @@ void LoadFlashlightBeam(FlashlightBeam* self, BufferedStream* stream)
 void UpdateFlashlightBeam(FlashlightBeam* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
-    self->currentScale = ApproachValueWithRamp(self->currentScale, self->targetScale, g_gameClock.dt, (RampProfile*)self->v, NULL);
+    self->currentScale = ApproachValueWithRamp(self->currentScale, self->targetScale, g_gameClock.dt, &self->scaleRamp, NULL);
 }
 
 // Draws the placed object with its transform scaled uniformly by its current scale (currentScale).
@@ -2845,4 +2844,4 @@ SurfaceContactSounds g_surfaceContactSounds = {
     { 0, 50, { 0 }, { 20.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
       1, 0.0f, 0, 0, NULL, 0, -1, NULL, 0, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 }, 0, 0 },
 };
-f32 g_spawnScaleRatioRange[2] = { 0.5f, 2.0f };
+ValueRange g_spawnScaleRatioRange = { 0.5f, 2.0f };

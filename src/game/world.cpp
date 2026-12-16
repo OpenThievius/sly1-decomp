@@ -154,11 +154,11 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 #include "functions/value.h"
 #include "functions/world.h"
 
-f32 g_pushVelocity[4] = { 2000.0f, 0.0f, 2000.0f, 0.0f };
+Vec4 g_pushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
 f32 g_pushSpinScale = 0.002f;
 f32 g_pathFollowerGripMinSpeed = 800.0f;
-f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.15f, 0.0f };
+RampProfile g_wheelAttachRamp = { 2000.0f, 0.0f, 0.15f, 0.0f };
 #ifdef VERSION_EU
 // PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
 u16** g_textTableEntries = NULL;
@@ -174,10 +174,10 @@ f32 g_lightSecondAngle = 240.0f;
 f32 g_lightThirdLevel = 0;
 f32 g_lightThirdAngle = 180.0f;
 Vec4 g_lightDirection = { -0.2f, 0.3f, -1.0f, 0.0f };
-f32 g_lightPosition[4] = { 100.0f, -150.0f, 500.0f, 0.0f };
-f32 g_pointLightRange[2] = { 500.0f, 2500.0f };
-f32 g_squareSpotLightRange[2] = { 500.0f, 2500.0f };
-f32 g_roundSpotLightRange[2] = { 500.0f, 2500.0f };
+Vec4 g_lightPosition = { 100.0f, -150.0f, 500.0f, 0.0f };
+LightFalloff g_pointLightRange = { 500.0f, 2500.0f };
+LightFalloff g_squareSpotLightRange = { 500.0f, 2500.0f };
+LightFalloff g_roundSpotLightRange = { 500.0f, 2500.0f };
 #ifdef VERSION_EU
 // PAL only: the record GetLoadedKeyRecord returns for an id past the loaded ones.
 KeyRecord g_emptyKeyRecord = { 0 };
@@ -240,7 +240,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
         }
         // Push it: g_pushVelocity in the follower's frame plus a share of the follower's own
         // velocity, and a spin about the vertical
-        TransformDirectionBetweenFrames(self, NULL, (Vec4*)g_pushVelocity, &push);
+        TransformDirectionBetweenFrames(self, NULL, &g_pushVelocity, &push);
         Vu0::Q(push) = Vu0::MulAddX(Vu0::Q(push), Vu0::Q(self->velocity), Vu0::ScalarAtCall(g_pushVelocityShare));
         Vu0::Set(spin, Vu0::MulX(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(push)), Vu0::ScalarAtCall(g_pushSpinScale)));
         other->descriptor()->setVelocity(other, &push);
@@ -578,7 +578,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &wheel->placedPos);
             wheel->placedPos.z = wheel->placedPos.z + (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
-            Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->obj->initialPos), g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, NULL);
+            Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->obj->initialPos), g_gameClock.dt, &g_wheelAttachRamp.ramp, NULL);
         }
         // Its turn: the steering about the vertical (front pair) and the spin about its axle
         if ((s32)i < 2) {
@@ -1560,24 +1560,24 @@ void CreateLights(World* self)
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetLightKind(light, LIGHT_KIND_POINT);
         SetDefaultLightLook(light);
-        SetLightRange(light, (U64P*)g_pointLightRange);
-        light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
+        SetLightRange(light, &g_pointLightRange);
+        light->descriptor()->setPosition(light, &g_lightPosition);
     }
     if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
-        SetLightRange(light, (U64P*)g_squareSpotLightRange);
-        light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
+        SetLightRange(light, &g_squareSpotLightRange);
+        light->descriptor()->setPosition(light, &g_lightPosition);
     }
     if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
-        SetLightRange(light, (U64P*)g_roundSpotLightRange);
-        light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
+        SetLightRange(light, &g_roundSpotLightRange);
+        light->descriptor()->setPosition(light, &g_lightPosition);
     }
 }
 

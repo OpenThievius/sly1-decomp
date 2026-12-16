@@ -48,7 +48,7 @@ float g_linkRestAcrossDrag = -1.0f;
 float g_linkKickDuration = 0.25f;
 float g_linkKickAcceleration[4] = {5.0f, 0.0f, 0.0f, 0.0f};
 float g_linkKickCurve[4] = {0.5f, -0.01f, 0.0f, 0.0f};
-float g_linkLengthRamp[4] = {1000.0f, 0.0f, 0.25f, 5000.0f};
+RampProfile g_linkLengthRamp = { 1000.0f, 0.0f, 0.25f, 5000.0f };
 float g_linkLengthMin = 75.0f;
 float g_linkLengthMax = 230.0f;
 float g_linkTurnRamp[3] = {15.0f, 0.0f, 0.1f};
@@ -59,14 +59,14 @@ float g_linkAlignedAngle = 0.1f;
 float g_linkMisalignedAngle = 0.4f;
 float g_linkSlowSpeed = 80.0f;
 float g_linkFastSpeed = 120.0f;
-float g_linkWeightRamp[4] = {1.0f, 0.0f, 0.1f, 0.0f};
-float g_linkBlendRamp[3] = {4.0f, 0.0f, 0.1f};
+RampProfile g_linkWeightRamp = { 1.0f, 0.0f, 0.1f, 0.0f };
+RampProfileHead g_linkBlendRamp = { 4.0f, 0.0f, 0.1f };
 float g_linkAngleScale = 1.7f;
 float g_linkAngleRateLimit = 3.0f;
 float g_linkPoseTiltA = 3.5f;
 float g_linkPoseTiltB = -1.7f;
-float g_linkPoseOffsetRamp[3] = {3000.0f, 1000.0f, 0.15f};
-float g_linkPoseRotationRamp[3] = {30.0f, 10.0f, 0.15f};
+RampProfileHead g_linkPoseOffsetRamp = { 3000.0f, 1000.0f, 0.15f };
+RampProfileHead g_linkPoseRotationRamp = { 30.0f, 10.0f, 0.15f };
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *out if requested.
@@ -249,7 +249,7 @@ void SwingPlayerOnHook(Player* self)
     }
     // Keep the rope's length, easing it toward the hook's reach.
     f32 lengthRate;
-    f32 length = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->swingHook->linkOffset, ClockDt(&g_gameClock), g_linkLengthRamp, &lengthRate);
+    f32 length = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->swingHook->linkOffset, ClockDt(&g_gameClock), &g_linkLengthRamp, &lengthRate);
     Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar((g_linkLengthMax <? dist) / (g_linkLengthMin >? length)));
     // The anchor's velocity, with its springs' pull when it hangs from a link system.
     Vec4 anchorVel;
@@ -446,8 +446,8 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         towardTarget = (0.5f < self->linkTowardRamp) ? 1.0f : 0.0f;
         break;
     }
-    self->linkMoveRamp = ApproachValueWithRamp(self->linkMoveRamp, moveTarget, g_gameClock.dt, (RampProfile*)g_linkWeightRamp, NULL);
-    f32 towardWeight = ApproachValueWithRamp(self->linkTowardRamp, towardTarget, g_gameClock.dt, (RampProfile*)g_linkBlendRamp, NULL);
+    self->linkMoveRamp = ApproachValueWithRamp(self->linkMoveRamp, moveTarget, g_gameClock.dt, &g_linkWeightRamp.ramp, NULL);
+    f32 towardWeight = ApproachValueWithRamp(self->linkTowardRamp, towardTarget, g_gameClock.dt, &g_linkBlendRamp, NULL);
     self->linkTowardRamp = towardWeight;
     f32 moveWeight = self->linkMoveRamp;
     self->linkBlendItems[0].weight = moveWeight * towardWeight;
@@ -635,9 +635,9 @@ void UpdateHookArmPose(Player* self)
     Mat3 armRot;
     Mat3 caneRot;
     ComputeHookArmPose(self, &armPos, &armRot, &caneRot);
-    Vu0::Q(self->linkPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->linkPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, NULL);
-    ApproachRotationWithRamp(&self->linkArmRotation, &g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
-    ApproachRotationWithRamp(&self->linkCaneRotation, &g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
+    Vu0::Q(self->linkPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->linkPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_linkPoseOffsetRamp, NULL);
+    ApproachRotationWithRamp(&self->linkArmRotation, &g_identityMatrix, &g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, NULL);
+    ApproachRotationWithRamp(&self->linkCaneRotation, &g_identityMatrix, &g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, NULL);
     Vu0::Q(self->snapshotPoseFirst->pos) = Vu0::Add(Vu0::Q(armPos), Vu0::Q(self->linkPoseOffset));
     MulRotationInto(self->snapshotPoseFirst, self->linkArmRotation, armRot);
     MulRotationInto(self->snapshotPoseSecond, self->linkCaneRotation, caneRot);

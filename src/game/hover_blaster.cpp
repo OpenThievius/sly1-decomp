@@ -86,8 +86,8 @@ f32 g_hoverBlasterSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterPositionSpringScale[1] = { 6.0f };
 f32 g_hoverBlasterRotationSpringScale = 3.0f;
 Vec4 g_hoverBlasterReachCurve = { 0.0f, 0.0f, 800.0f, 0.0f };
-f32 g_hoverBlasterReachRange[4] = { 0.0f, 800.0f, 0.0f, 0.0f };
-f32 g_hoverBlasterLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+ValueRange g_hoverBlasterReachRange = { 0.0f, 800.0f };
+PaddedQuadratic g_hoverBlasterLeanCurve = { { 0.0f, 1.0f, 0.0f } };
 f32 g_hoverBlasterLeanTiltFactor[4] = { 0.15f, 0.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterPartLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_hoverBlasterBodyLeanFactor[4] = { -0.2f, 0.0f, 0.0f, 0.0f };
@@ -559,11 +559,11 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     }
     // The left stick: a reach behind it, and a lean about the horizontal axis across it.
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
-    f32 reach = ((ValueRange*)g_hoverBlasterReachRange)->Clamp(EvaluateQuadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
+    f32 reach = g_hoverBlasterReachRange.Clamp(EvaluateQuadratic(&g_hoverBlasterReachCurve.x, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&offset, stickHeading + PI, reach, 0.0f);
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
-    f32 leanAmount = g_unitRange.Limit(EvaluateQuadratic(g_hoverBlasterLeanCurve, pad->stickMagnitude));
+    f32 leanAmount = g_unitRange.Limit(EvaluateQuadratic(g_hoverBlasterLeanCurve.c, pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanTiltFactor[0] * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
     // The heading matrix: the heading's turn, tilted.

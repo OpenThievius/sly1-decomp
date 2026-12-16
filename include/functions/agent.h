@@ -96,10 +96,11 @@ s32 CanAgentSeeTarget(Agent* self);
 s32 IsPlayerHiddenFromAgent(Agent* self);
 s32 IsAgentFacingBlocked(Agent* self);
 
+#include <object_link.h>
 #include <shapes.h>
 
-extern s32 g_agentLoadLinks[4];
-extern s32 g_agentStartLinks[8];
+extern ObjectLink g_agentLoadLinks[1];
+extern ObjectLink g_agentStartLinks[2];
 extern PaddedQuadratic g_agentTurnBlendCoefficients;
 extern PaddedQuadratic g_agentSteerBlendCoefficients;
 extern PaddedQuadratic g_agentSteerRatesA;

@@ -217,9 +217,9 @@ f32 g_pointLabelNearestScale = 1.0f;
 f32 g_pointLabelOtherScale = 0.5f;
 f32 g_pointLabelFocusPoint[4] = { 0.0f, 0.3f, 0.0f, 0.0f };
 f32 g_pointLabelAlphaParabola[4] = { 1.5f, -1.5f, 0.0f, 0.0f };
-f32 g_pointLabelAlphaRamp[3] = { 5.0f, 0.0f, 0.1f };
+RampProfileHead g_pointLabelAlphaRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_pointLabelOtherAlpha = 0.5f;
-f32 g_pointLabelScaleRamp[3] = { 5.0f, 0.0f, 0.1f };
+RampProfileHead g_pointLabelScaleRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_pointLabelWidth = 250.0f;
 f32 g_pointLabelOffsetX = 40.0f;
 f32 g_pointLabelOffsetY = -20.0f;
@@ -238,7 +238,7 @@ f32 g_binocucomArrowCornersY[4][4] = {
     { 4.4f, 15.4f, 35.2f, 15.4f },
 };
 f32 g_binocucomArrowPulseRate[2] = { 8.0f, 0.0f };
-f32 g_binocucomArrowGlowRamp[3] = { 8.0f, 0.0f, 0.15f };
+RampProfileHead g_binocucomArrowGlowRamp = { 8.0f, 0.0f, 0.15f };
 f32 g_binocucomMarkerInterval = 0.25f;
 NotchedEdge g_binocucomTopEdge;
 NotchedEdge g_binocucomBottomEdge;
@@ -1300,8 +1300,8 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         if (point != nearest) {
             alpha *= g_pointLabelOtherAlpha;
         }
-        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, NULL);
-        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, NULL);
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, &g_pointLabelAlphaRamp, NULL);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, &g_pointLabelScaleRamp, NULL);
         PushFontScale(self->font, point->labelScale, point->labelScale);
         ResetMarkerLabelLayout(&layout);
         PalTextReader reader((u16*)point->text, self->font, 0);
@@ -1404,8 +1404,8 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         if (point != nearest) {
             alpha *= g_pointLabelOtherAlpha;
         }
-        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_pointLabelAlphaRamp, NULL);
-        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, (RampProfile*)g_pointLabelScaleRamp, NULL);
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, &g_pointLabelAlphaRamp, NULL);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_pointLabelNearestScale : g_pointLabelOtherScale, g_gameClock.step, &g_pointLabelScaleRamp, NULL);
         // The label sits up and to the right of the point's place on the screen (the projection's
         // -1 to 1 across and up), its text wrapped to g_pointLabelWidth, all scaled.
         PushFontScale(self->font, point->labelScale, point->labelScale);
@@ -1468,7 +1468,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
             f32 pulse = Cosine(g_gameClock.time * g_binocucomArrowPulseRate[0]) * 0.5f + 0.5f;
             for (u32 i = 0; i < 4; i++)
             {
-                f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)g_binocucomArrowGlowRamp, NULL);
+                f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, &g_binocucomArrowGlowRamp, NULL);
                 self->arrowGlow[i] = glow;
                 for (s32 channel = 0; channel < 4; channel++)
                 {
@@ -1808,7 +1808,7 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         target.y = vertical * AIM_REACH;
         target.z = 0;
         Vu0::Q(eased) = ApproachPointWithRamp(Vu0::Q(aim), Vu0::Q(target), g_gameClock.dt,
-                                       (RampProfile*)((0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp), NULL);
+                                       (0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp, NULL);
         // The compass turns with the sideways push.
         self->compassScroll += sideways * -0.08f;
         self->aimX = eased.x;

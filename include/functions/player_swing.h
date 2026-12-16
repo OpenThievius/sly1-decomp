@@ -31,13 +31,16 @@ void GetHookHeading(Player* self, f32* heading);
 void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot);
 void UpdateHookArmPose(Player* self);
 void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel);
+
+#include <ramp_profile.h>
+
 extern float g_linkAlongDrag;
 extern float g_linkSwingAcrossDrag;
 extern float g_linkRestAcrossDrag;
 extern float g_linkKickDuration;
 extern float g_linkKickAcceleration[4];
 extern float g_linkKickCurve[4];
-extern float g_linkLengthRamp[4];
+extern RampProfile g_linkLengthRamp;
 extern float g_linkLengthMin;
 extern float g_linkLengthMax;
 extern float g_linkTurnRamp[3];
@@ -48,13 +51,13 @@ extern float g_linkAlignedAngle;
 extern float g_linkMisalignedAngle;
 extern float g_linkSlowSpeed;
 extern float g_linkFastSpeed;
-extern float g_linkWeightRamp[4];
-extern float g_linkBlendRamp[3];
+extern RampProfile g_linkWeightRamp;
+extern RampProfileHead g_linkBlendRamp;
 extern float g_linkAngleScale;
 extern float g_linkAngleRateLimit;
 extern float g_linkPoseTiltA;
 extern float g_linkPoseTiltB;
-extern float g_linkPoseOffsetRamp[3];
-extern float g_linkPoseRotationRamp[3];
+extern RampProfileHead g_linkPoseOffsetRamp;
+extern RampProfileHead g_linkPoseRotationRamp;
 
 #endif

@@ -46,7 +46,7 @@ float g_waterProbeTop = 100.0f;
 float g_waterProbeBottom = -100.0f;
 float g_waterFeetLift = 50.0f;
 float g_swimDrag[2] = {-10.0f, 0.0f};
-float g_swimSurfaceRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
+RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
 // While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred
 // draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
@@ -300,7 +300,7 @@ void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
         Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
-        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, g_swimSurfaceRamp, &nextSpeedZ);
+        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, &g_swimSurfaceRamp, &nextSpeedZ);
         force.z = (nextSpeedZ - self->velocity.z) / dt - self->gravity.z >? force.z;
         AddColliderForce(self, &force);
         return;

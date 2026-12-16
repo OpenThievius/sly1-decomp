@@ -146,6 +146,9 @@ void GetTrackRotation(TrackFollowAttachment* self, f32 lead, Mat3* outRotation, 
 void GetTrackValue(TrackFollowAttachment* self, f32* outValue, f32* outSlope);
 void GetTrackScaleMatrix(TrackFollowAttachment* self, Mat3* out);
 f32 GetTrackIndexedValue(TrackFollowAttachment* self, s32 index);
-extern f32 g_valueRampProfile[4];
+
+#include <ramp_profile.h>
+
+extern RampProfile g_valueRampProfile;
 
 #endif

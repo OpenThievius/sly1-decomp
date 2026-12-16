@@ -38,7 +38,7 @@
 #include "functions/packet_writer.h"
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-f32 g_pointFadeRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
+RampProfile g_pointFadeRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 
 // Initializes the collider, sets flag bit 43 of its flags and locks both its anchors.
 void InitContactlessCollider(ContactlessCollider* self)
@@ -126,7 +126,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             }
             if (target != state->fade) {
                 ModelPartState* home = self->model.partStates + (j + blockStart);
-                f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, (RampProfile*)g_pointFadeRamp, NULL);
+                f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, &g_pointFadeRamp.ramp, NULL);
                 state->fade = fade;
                 home->fade = fade;
             }

@@ -353,7 +353,7 @@ extern SpringGains g_defaultRotationSpring;
 extern SpringGains g_defaultSpinSpring;
 extern RampProfile g_defaultPositionRamp;
 extern RampProfile g_defaultRotationRamp;
-extern f32 g_fadeRampProfile[4];
+extern RampProfile g_fadeRampProfile;
 extern f32 g_steeringHeadingCurve[4];
 extern f32 g_steeringHeadingLimits[4];
 extern s32 g_checksumMismatch[4];

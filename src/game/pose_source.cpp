@@ -137,7 +137,7 @@ typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 // (it loops back where it began).
 #define CURVE_CLOSED_ANGLE 0.01f
 
-f32 g_valueRampProfile[4] = { 3.0f, 1.0f, 0.1f, 0.0f };
+RampProfile g_valueRampProfile = { 3.0f, 1.0f, 0.1f, 0.0f };
 
 // Fills the object property table with the built-in entries.
 void InitObjectBuiltinTable(void)
@@ -1775,7 +1775,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         profile.ramp.maxSpeed = owner->positionRamp->ramp.maxSpeed + alongSpeed;
         profile.ramp.endSpeed = owner->positionRamp->ramp.endSpeed + alongSpeed;
         profile.ramp.rampTime = owner->positionRamp->ramp.rampTime;
-        f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &profile, &speed);
+        f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &profile.ramp, &speed);
         if (self->positionMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the distance that arrives on time.
             f32 end = self->endTime;
@@ -1919,7 +1919,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(accel), Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, owner->rotationRamp, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, &owner->rotationRamp->ramp, &owner->linkRecord->angleSlope);
         }
         break;
     }
@@ -1942,7 +1942,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         profile.ramp.maxSpeed = owner->rotationRamp->ramp.maxSpeed + alongRate;
         profile.ramp.endSpeed = owner->rotationRamp->ramp.endSpeed + alongRate;
         profile.ramp.rampTime = owner->rotationRamp->ramp.rampTime;
-        f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &profile, &rate);
+        f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &profile.ramp, &rate);
         if (self->rotationMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the angle that arrives on time.
             f32 end = ((TrackFollowAttachment*)self)->endTime;
@@ -1968,7 +1968,7 @@ void ApplyPoseSourceRotation(Attachment* self)
             Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::ScalarAt(rate));
         }
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, owner->rotationRamp, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, &owner->rotationRamp->ramp, &owner->linkRecord->angleSlope);
             if (owner->linkRecord->angle != value) {
                 settle = 0;
             }
@@ -2033,7 +2033,7 @@ void ApplyPoseSourceIndexedValue(Attachment* self, s32 index)
     case POSE_SOURCE_MODE_RAMP: {
         f32 current = self->owner->model.currentValues[index];
         f32 dt = self->owner->frameStepClock ? g_gameClock.step : g_gameClock.dt;
-        self->owner->model.currentValues[index] = ApproachValueWithRamp(current, target, dt, (RampProfile*)g_valueRampProfile, NULL);
+        self->owner->model.currentValues[index] = ApproachValueWithRamp(current, target, dt, &g_valueRampProfile.ramp, NULL);
         break;
     }
     }

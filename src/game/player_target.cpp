@@ -130,7 +130,7 @@ FollowCameraSettings g_playerCameraZoneSettings = {
     1.0f, 1.0f, 1.0f, {},
     1.0f, 1.0f, {},
 };
-float g_railSlideSpeedRamp[3] = {2500.0f, 0.0f, 1.0f};
+RampProfileHead g_railSlideSpeedRamp = { 2500.0f, 0.0f, 1.0f };
 
 // Circle held on the ground: chooses the move at hand. The nearest target curve, target point or
 // part within g_nearbyTargetRange of its line or ring; a hook or climbable within the cane's
@@ -404,8 +404,8 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outPoint, Vec4* outStep, f32 t)
     edgeRamp.ramp.endSpeed = -self->railItems[0].velocity.x;
     edgeRamp.ramp.maxSpeed = -self->railItems[1].velocity.x;
     edgeRamp.ramp.rampTime = g_railLandingRampTime;
-    ApproachValueWithRamp(distance, g_railEdgeInset, g_gameClock.dt, &edgeRamp, &lo);
-    ApproachValueWithRamp(distance, node->curve->vt->endLength(node->curve) - g_railEdgeInset, g_gameClock.dt, &edgeRamp, &hi);
+    ApproachValueWithRamp(distance, g_railEdgeInset, g_gameClock.dt, &edgeRamp.ramp, &lo);
+    ApproachValueWithRamp(distance, node->curve->vt->endLength(node->curve) - g_railEdgeInset, g_gameClock.dt, &edgeRamp.ramp, &hi);
     *outPoint = worldPoint;
     f32 clamped = ClampBetween(along, lo, hi);
     Vu0::Q(*outStep) = Vu0::MulX(Vu0::Q(worldDir), Vu0::Scalar(clamped));
@@ -1053,7 +1053,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         ramp.x = speed;
         ramp.y = 0.0f;
         ramp.z = g_sneakApproachRampTime;
-        ApproachPointWithRamp(Vu0::Q(self->pos), Vu0::Q(place), g_gameClock.dt, (RampProfile*)&ramp, &approach);
+        ApproachPointWithRamp(Vu0::Q(self->pos), Vu0::Q(place), g_gameClock.dt, (RampProfileHead*)&ramp, &approach);
         // Move sideways with the stick's part along the target (none below SNEAK_STICK_DEAD_ZONE),
         // within the speed the easing leaves, and short of an open curve's ends.
         f32 sideHeading;
@@ -1075,9 +1075,9 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         sideSpeed = Fpu::Sqrt(speed * speed - Vu0::ToFloat(Vu0::Dot(Vu0::Q(approach), Vu0::Q(approach)))) <? sideSpeed;
         f32 limitedSpeed;
         if (self->targetCurve != NULL && self->targetCurve->curve->wrap == 0) {
-            ApproachValueWithRamp(self->targetCurvePos, CURVE_EDGE_INSET, g_gameClock.dt, (RampProfile*)&ramp, &lo);
+            ApproachValueWithRamp(self->targetCurvePos, CURVE_EDGE_INSET, g_gameClock.dt, (RampProfileHead*)&ramp, &lo);
             PathCurve* shape = self->targetCurve->curve;
-            ApproachValueWithRamp(self->targetCurvePos, shape->lengths[shape->count - 1] - CURVE_EDGE_INSET, g_gameClock.dt, (RampProfile*)&ramp, &hi);
+            ApproachValueWithRamp(self->targetCurvePos, shape->lengths[shape->count - 1] - CURVE_EDGE_INSET, g_gameClock.dt, (RampProfileHead*)&ramp, &hi);
             limitedSpeed = ClampBetween(sideSpeed, lo, hi);
         } else {
             limitedSpeed = sideSpeed;
@@ -1239,10 +1239,10 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             if (shape->wrap != 0) {
                 end = guideProbe.x;
             } else if (self->railReversed != 0) {
-                ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_gameClock.dt, (RampProfile*)&guideProbe, &end);
+                ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_gameClock.dt, (RampProfileHead*)&guideProbe, &end);
                 end = -end;
             } else {
-                ApproachValueWithRamp(self->railDistance, shape->vt->endLength(shape) - g_railEdgeInset, g_gameClock.dt, (RampProfile*)&guideProbe, &end);
+                ApproachValueWithRamp(self->railDistance, shape->vt->endLength(shape) - g_railEdgeInset, g_gameClock.dt, (RampProfileHead*)&guideProbe, &end);
             }
             // The stick level that gives that speed between the end and full speeds.
             f32 levelLimit = (end - guideProbe.y) / (guideProbe.x - guideProbe.y);
@@ -1531,8 +1531,8 @@ void StepPlayerInContext(Player* self)
             // the part of it gravity applies already.
             f32 down = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
             f32 along = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->velocity)));
-            ApproachValueWithRamp(along, rail->slideSpeedLimit, g_gameClock.dt, (RampProfile*)g_railSlideSpeedRamp, &bounds[0]);
-            ApproachValueWithRamp(along, -rail->slideSpeedLimit, g_gameClock.dt, (RampProfile*)g_railSlideSpeedRamp, &bounds[1]);
+            ApproachValueWithRamp(along, rail->slideSpeedLimit, g_gameClock.dt, &g_railSlideSpeedRamp, &bounds[0]);
+            ApproachValueWithRamp(along, -rail->slideSpeedLimit, g_gameClock.dt, &g_railSlideSpeedRamp, &bounds[1]);
             f32 push = ClampBetween(rail->slideGravityScale * down, bounds[1], bounds[0]);
             Vu0::Q(scaleSlot) = Vu0::FromFloat(push - down);
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(dir), Vu0::Q(scaleSlot));

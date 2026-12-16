@@ -51,6 +51,7 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
 #include <object_link.h>
 #include <ramp_profile.h>
+#include <shapes.h>
 
 extern f32 g_clockwerkFourthBlendWeight;
 extern ObjectLink g_jetpackLinks[26];
@@ -74,8 +75,8 @@ extern f32 g_jetpackPitchCoefficients[4];
 extern f32 g_jetpackTiltCoefficients[4];
 extern f32 g_jetpackTiltLimits[2];
 extern RampProfile g_jetpackPartRotationRamp;
-extern f32 g_jetpackAimRotationRamp[6];
-extern f32 g_jetpackHurtTintFadeCurve[4];
+extern RampProfile g_jetpackAimRotationRamp;
+extern PaddedQuadratic g_jetpackHurtTintFadeCurve;
 extern f32 g_jetpackHurtTintPulseCurve[6];
 extern ObjectLink g_clockwerkBossLinks[13];
 extern f32 g_clockwerkBlendLookaheadTime;

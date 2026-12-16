@@ -36,9 +36,12 @@ void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
 void InitCarmelitaPerchZone(CarmelitaPerchZone* self);
 void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self);
 void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg);
+
+#include <object_link.h>
+
 extern Carmelita* g_currentCarmelita;
-extern s32 g_carmelitaLoadLinks[16];
-extern s32 g_carmelitaResolveLinks[6];
+extern ObjectLink g_carmelitaLoadLinks[5];
+extern ObjectLink g_carmelitaResolveLinks[2];
 extern f32 g_followerLaunchLifetimeScale[2];
 
 #endif

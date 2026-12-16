@@ -31,9 +31,10 @@ void ResetArc(PortraitArc* self);
 void ConstructGrayColor(s32 initialize, u32 priority);
 void ConstructGrayColorAtStartup(void);
 
+#include <light.h>
 #include <shapes.h>
 
 extern Rgba g_arcGrayColor[2];
-extern f32 g_arcLightRange[2];
+extern LightFalloff g_arcLightRange;
 
 #endif

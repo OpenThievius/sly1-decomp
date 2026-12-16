@@ -368,11 +368,11 @@ f32 g_railSlideAttackRigAngles[4] = { 0.0f, -0.6f, 0.5f, 0.0f };
 Vec4 g_railWalkAttackRigPivot = { 0.0f, 0.0f, -100.0f, 0.0f };
 f32 g_railWalkAttackTiltScale = -0.5f;
 f32 g_railWalkFootSpan = 100.0f;
-f32 g_hookTurnRamp[6] = { 4.0f, 0.0f, 0.5f, 10.0f, 0.0f, 0.0f };
-f32 g_followPullFootCurve[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
+RampProfile g_hookTurnRamp = { 4.0f, 0.0f, 0.5f, 10.0f };
+PaddedQuadratic g_followPullFootCurve = { { 0.0f, 0.5f, 0.0f } };
 f32 g_footProbeTopOffset = 50.0f;
 f32 g_footProbeBottomOffset = -50.0f;
-f32 g_playerFadeScaleRamp[3] = { 5.0f, 0.0f, 0.1f };
+RampProfileHead g_playerFadeScaleRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_invisibleOuterFadeScale = 0.35f;
 f32 g_invisibleInnerFadeScale = 0.0f;
 SpinRamp g_spinRampParams = { { 50.0f, 0.0f, 0.25f, 0.0f }, 0x16F, 0x170 };
@@ -386,7 +386,7 @@ RampProfile g_pivotApproachRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 RampProfile g_heightApproachRamp = { 4000.0f, 0.0f, 4.0f, 0.0f };
 RampProfile g_forceApproachRamp = { 600.0f, 300.0f, 0.1f, 50.0f };
 f32 g_hurtRecoverPressWindow[2] = { 0.15f, 0.25f };
-f32 g_positionApproachRamp[3] = { 1000.0f, 0.0f, 0.25f };
+RampProfileHead g_positionApproachRamp = { 1000.0f, 0.0f, 0.25f };
 f32 g_uprightThreshold = 0.9f;
 f32 g_rollEndSpinThreshold[2] = { 8.0f, 0.0f };
 
@@ -1312,7 +1312,7 @@ void PosePlayerTargetPart(Player* self)
                         f32 turn = ClampBetween(SplitVectorAlongAxis(&turnDelta, &work, NULL, &turnDelta) / g_followPullRange, -1.0f, 1.0f);
                         if (self->railReversed != 0)
                             turn = -turn;
-                        f32 lean = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - __builtin_fabsf(turn)), g_gameClock.dt, g_hookTurnRamp, &self->pathLeanRate);
+                        f32 lean = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - __builtin_fabsf(turn)), g_gameClock.dt, &g_hookTurnRamp, &self->pathLeanRate);
                         self->pathLean = lean;
                         f32 right = lean >? 0.0f;
                         f32 left = -lean >? 0.0f;
@@ -1348,8 +1348,8 @@ motion:
         Vu0::Q(push) = Vu0::Q(g_zeroVector);
     }
     Vu0::Q(self->rigAttachment->pos) = Vu0::Q(push);
-    f32 footLimitA = EvaluateQuadratic(g_followPullFootCurve, self->footAttachmentA->pos.z);
-    f32 footLimitB = EvaluateQuadratic(g_followPullFootCurve, self->footAttachmentB->pos.z);
+    f32 footLimitA = EvaluateQuadratic(g_followPullFootCurve.c, self->footAttachmentA->pos.z);
+    f32 footLimitB = EvaluateQuadratic(g_followPullFootCurve.c, self->footAttachmentB->pos.z);
     f32 height;
     if (push.z < footLimitA)
         height = footLimitB <? push.z;
@@ -1586,10 +1586,10 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
         target = g_invisibleInnerFadeScale;
         self->outerFadeScale = blend * g_invisibleOuterFadeScale + (1.0f - blend) * outer;
     } else {
-        self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, 1.0f, g_gameClock.dt, (RampProfile*)g_playerFadeScaleRamp, NULL);
+        self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, 1.0f, g_gameClock.dt, &g_playerFadeScaleRamp, NULL);
         target = 1.0f;
     }
-    f32 inner = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, (RampProfile*)g_playerFadeScaleRamp, NULL);
+    f32 inner = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, &g_playerFadeScaleRamp, NULL);
     self->innerFadeScale = inner;
     if (self->outerFadeScale < 1.0f || inner < 1.0f) {
         BuildPlacedObjectTransform(self, transform, &out);
@@ -1704,7 +1704,7 @@ void UpdatePlayerSpin(Player* self)
         if (self->spinAngle == 0.0f) {
             return;
         }
-        self->spinAngle = ApproachValueWithRamp(self->spinAngle, TWO_PI, g_gameClock.dt, &g_spinRampParams.ramp, &self->spinRate);
+        self->spinAngle = ApproachValueWithRamp(self->spinAngle, TWO_PI, g_gameClock.dt, &g_spinRampParams.ramp.ramp, &self->spinRate);
         if (self->spinAngle == TWO_PI) {
             self->spinAngle = 0.0f;
         }
@@ -1976,7 +1976,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             if (g_camera->snapping != 0) {
                 pose->position.z = focusHeight;
             } else {
-                f32 eased = ApproachValueWithRamp(last.z, focusHeight, g_gameClock.dt, &g_heightApproachRamp, NULL);
+                f32 eased = ApproachValueWithRamp(last.z, focusHeight, g_gameClock.dt, &g_heightApproachRamp.ramp, NULL);
                 pose->position.z = eased;
                 pose->position.z = ClampBetween(eased, self->pos.z + g_cameraPoseMinOffset, self->pos.z + g_cameraPoseMaxOffset);
             }
@@ -1984,7 +1984,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
             FillPlayerPushRecord(self, pose);
         }
-        u128 offset = ApproachPointWithRamp(Vu0::Q(self->poseOffset), Vu0::Q(g_zeroVector), dt, &g_pivotApproachRamp, NULL);
+        u128 offset = ApproachPointWithRamp(Vu0::Q(self->poseOffset), Vu0::Q(g_zeroVector), dt, &g_pivotApproachRamp.ramp, NULL);
         Vu0::Q(self->poseOffset) = offset;
         Vu0::Q(pose->position) = Vu0::Add(Vu0::Q(pose->position), offset);
     }
@@ -2182,7 +2182,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
         force = 0.0f;
     }
     // Ease the camera zone's push toward that force.
-    self->ownCameraZone->cameraSettings.orbitPoly[0] = ApproachValueWithRamp(self->ownCameraZone->cameraSettings.orbitPoly[0], force, g_gameClock.dt, &g_forceApproachRamp, NULL);
+    self->ownCameraZone->cameraSettings.orbitPoly[0] = ApproachValueWithRamp(self->ownCameraZone->cameraSettings.orbitPoly[0], force, g_gameClock.dt, &g_forceApproachRamp.ramp, NULL);
 }
 
 // Does the switched collider's activation and selects again the power-up the save remembers
@@ -2809,7 +2809,7 @@ void UpdatePlayer(Player* self, f32 dt)
         break;
     case PLAYER_STATE_LEDGE_HANG: {
         Vec4 ledgePoint;
-        Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt, (RampProfile*)g_positionApproachRamp, NULL);
+        Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt, &g_positionApproachRamp, NULL);
         TransformPointBetweenFrames(self->ledgeCollider, NULL, (Vec4*)self->ledgeLocalPoint, &ledgePoint);
         if (ComputeLedgeOffsetForContact(self, self->ledgeCollider, &ledgePoint, self->ledgeKind, self->ledgeFeature, &self->ledgeOffset) == 0) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);

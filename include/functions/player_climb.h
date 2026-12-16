@@ -18,6 +18,9 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad);
 void PinPlayerToClimbable(Player* self);
 void SetPlayerPadSelectMode(Player* self, s32 mode);
 void GrabClimbable(Player* self, Climbable* path);
+
+#include <ramp_profile.h>
+
 extern float g_pathFinishMargin;
 extern float g_pathStartMargin;
 extern float g_steepSlopeThreshold;
@@ -27,6 +30,6 @@ extern float g_pathProbeDistance;
 extern float g_pathSpeedEaseRate;
 extern float g_pathTurnThreshold;
 extern float g_pathPlaceStep[2];
-extern float g_pathVelocityRamp[4];
+extern RampProfile g_pathVelocityRamp;
 
 #endif

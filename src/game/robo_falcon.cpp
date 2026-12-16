@@ -165,7 +165,7 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
         self->pos = pos;
         self->velocity = vel;
-        ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp, dt, &self->rot, &self->angularVelocity);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp.ramp, dt, &self->rot, &self->angularVelocity);
     }
     // Move the placed children with it, then let the class rebuild the frame.
     ListWalk frame(&self->children);
@@ -220,7 +220,7 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
         }
         f32 chord = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
         speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / chord);
-        ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp, &rampSpeed);
+        ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp.ramp, &rampSpeed);
         speeds[i] = rampSpeed <? speeds[i];
     }
     // A key per node: the time to reach it at those speeds (trapezoids: distance over the mean

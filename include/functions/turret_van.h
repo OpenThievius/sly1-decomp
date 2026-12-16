@@ -35,10 +35,11 @@ void SetTurretVanMode(TurretVan* self, s32 mode);
 
 #include <object_link.h>
 #include <placed_object.h>
+#include <ramp_profile.h>
 
 extern ObjectLink g_turretVanLinks[10];
 extern f32 g_turretVanRecoverPressWindow;
-extern f32 g_turretVanRotationRamp[3];
+extern RampProfileHead g_turretVanRotationRamp;
 extern f32 g_turretVanAimShare;
 extern f32 g_turretVanSpringRampCurve[4];
 extern f32 g_turretVanPositionSpring;

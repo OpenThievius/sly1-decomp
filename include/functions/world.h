@@ -133,13 +133,15 @@ void DisallowWorldVaultRewardBit(World* self, s32 bit);
 void GetSavedLuckyCharms(void* unused, s32* out);
 void GetSavedLives(void* unused, s32* out);
 
+#include <light.h>
 #include <placed_object.h>
+#include <ramp_profile.h>
 
-extern f32 g_pushVelocity[4];
+extern Vec4 g_pushVelocity;
 extern f32 g_pushVelocityShare;
 extern f32 g_pushSpinScale;
 extern f32 g_pathFollowerGripMinSpeed;
-extern f32 g_wheelAttachRamp[4];
+extern RampProfile g_wheelAttachRamp;
 extern s32 g_lightMask;
 extern Vec4 g_lightColor;
 extern f32 g_lightFirstAngle;
@@ -148,10 +150,10 @@ extern f32 g_lightSecondAngle;
 extern f32 g_lightThirdLevel;
 extern f32 g_lightThirdAngle;
 extern Vec4 g_lightDirection;
-extern f32 g_lightPosition[4];
-extern f32 g_pointLightRange[2];
-extern f32 g_squareSpotLightRange[2];
-extern f32 g_roundSpotLightRange[2];
+extern Vec4 g_lightPosition;
+extern LightFalloff g_pointLightRange;
+extern LightFalloff g_squareSpotLightRange;
+extern LightFalloff g_roundSpotLightRange;
 extern Vec4 g_clipVolumePlanes[6];
 extern World* g_currentWorld;
 extern u32 g_scriptStreamExtras;

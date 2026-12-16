@@ -67,7 +67,7 @@ RampProfile g_cameraZoomRampFar = { 0.2f, 0.0f, 0.5f, 1.0f };
 RampProfile g_cameraZoomRampNear = { 0.25f, 0.0f, 0.75f, 2.25f };
 RampProfile g_cameraZoomSpeedDecayRamp = { 10.0f, 0.0f, 0.1f, 0.0f };
 RampProfile g_cameraZoomFractionRamp = { 1.0f, 0.4f, 1.5f, 0.0f };
-f32 g_cameraTurnSpeedDecayRamp[3] = { 5.0f, 0.0f, 0.5f };
+RampProfileHead g_cameraTurnSpeedDecayRamp = { 5.0f, 0.0f, 0.5f };
 f32 g_cameraAimPushSpeed = 24.0f;
 
 // Sets the camera the controller works for.
@@ -339,14 +339,14 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             }
             self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile, &self->zoomSpeed);
         } else {
-            self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_cameraZoomSpeedDecayRamp, NULL);
+            self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_cameraZoomSpeedDecayRamp.ramp, NULL);
             self->zoomFraction = ClampBetween(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
         }
         break;
     }
     // Mode 3: ease toward the fixed zoom fraction g_binocucomScreen.targetZoom.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampBetween(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt, &g_cameraZoomFractionRamp, NULL), 0.0f, 1.0f);
+        f32 fraction = ClampBetween(ApproachValueWithRamp(self->zoomFraction, g_binocucomScreen.targetZoom, dt, &g_cameraZoomFractionRamp.ramp, NULL), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -410,8 +410,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (pitchPush * self->pitchSpeed <= 0.0f) {
             self->pitchSpeed = 0.0f;
         }
-        self->yawSpeed = ApproachValueWithRamp(self->yawSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, NULL);
-        self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, NULL);
+        self->yawSpeed = ApproachValueWithRamp(self->yawSpeed, 0.0f, dt, &g_cameraTurnSpeedDecayRamp, NULL);
+        self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, 0.0f, dt, &g_cameraTurnSpeedDecayRamp, NULL);
         self->yawSpeed = ClampToMagnitude(self->yawSpeed + yawPush * dt, speedCap * 0.9f);
         self->pitchSpeed = ClampToMagnitude(self->pitchSpeed + pitchPush * dt, speedCap * 0.8f);
         self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);

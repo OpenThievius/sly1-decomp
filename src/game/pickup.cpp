@@ -97,10 +97,14 @@ f32 g_pickupAimZScale = 0.25f;
 f32 g_pickupGrowTime = 1.0f;
 f32 g_pickupArriveTime = 0.25f;
 f32 g_pickupFallTimeout = 5.0f;
-f32 g_pickupFallAcceleration[4] = { 0.0f, 0.0f, -2250.0f, 0.0f };
-f32 g_pickupOrbitTarget[4] = { 0.0f, 75.0f, 85.0f, 0.0f };
-f32 g_pickupRollRamp[4] = { 10.0f, 0.0f, 0.25f, 0.0f };
-f32 g_pickupOrbitRamps[12] = { 20.0f, 5.0f, 0.15f, 120.0f, 800.0f, 50.0f, 0.25f, 4500.0f, 800.0f, 50.0f, 0.25f, 4500.0f };
+Vec4 g_pickupFallAcceleration = { 0.0f, 0.0f, -2250.0f, 0.0f };
+Vec4 g_pickupOrbitTarget = { 0.0f, 75.0f, 85.0f, 0.0f };
+RampProfile g_pickupRollRamp = { 10.0f, 0.0f, 0.25f, 0.0f };
+RampProfile g_pickupOrbitRamps[3] = {
+    { 20.0f, 5.0f, 0.15f, 120.0f },
+    { 800.0f, 50.0f, 0.25f, 4500.0f },
+    { 800.0f, 50.0f, 0.25f, 4500.0f }
+};
 f32 g_pickupTouchRadius = 300.0f;
 f32 g_pickupGlintInterval = 1.0f;
 // The direction UpdatePickup converts out of the object's frame (TransformDirectionBetweenFrames
@@ -109,7 +113,7 @@ Vec4 g_pickupFacingDirection = { 1.0f, 1.0f, 0.0f, 0.0f };
 f32 g_charmPushOffOffset[4] = { -250.0f, 0.0f, 600.0f, 0.0f };
 f32 g_pickupGrowScaleCurve[4] = { 1.0f, -0.3f, 0.0f, 0.0f };
 f32 g_pickupArriveScaleCurve[4] = { 0.7f, -0.4f, 0.0f, 0.0f };
-f32 g_awardedCharmStartVelocity[4] = { 0.0f, 800.0f, 1200.0f, 0.0f };
+Vec4 g_awardedCharmStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
 f32 g_awardedCharmScreenPoint[4] = { -0.6f, 0.85f, 300.0f, 0.0f };
 Vec4 g_awardedCharmVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
 CollectFlightParams g_coinCollectEffectParams = { { -0.85f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectCoin };
@@ -308,7 +312,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         Mat3 tilt;
         Mat3 roll;
         SwitchedColliderData* lead = GetActiveSwitchedColliderData();
-        orbitTarget = *(Vec4*)g_pickupOrbitTarget;
+        orbitTarget = g_pickupOrbitTarget;
         PlacedObject* reachObject = lead->pickupReachObject;
         // Behind the object's heading: 5 pi, half a turn plus two whole turns
         f32 targetAngle = WrapAngle(ArctangentOfRatio(reachObject->worldRot.r[0].y, reachObject->worldRot.r[0].x)) + 5.0f * PI;
@@ -320,7 +324,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         f32* velocities = &self->motionVel.x;
         f32* positions = &self->motionPos.x;
         for (s32 i = 0; i < 3; i++) {
-            positions[i] = ApproachValueClampingVelocity(positions[i], velocities[i], (&orbitTarget.x)[i], dt, &g_pickupOrbitRamps[i * 4], &velocities[i]);
+            positions[i] = ApproachValueClampingVelocity(positions[i], velocities[i], (&orbitTarget.x)[i], dt, &g_pickupOrbitRamps[i], &velocities[i]);
         }
         u128 target = Vu0::Q(orbitTarget);
         u128 current = Vu0::Q(self->motionPos);
@@ -339,7 +343,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         BuildBasisFromX(&offset, &facing);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &tilt);
         MulRotation(&facing, facing, tilt);
-        f32 rollAngle = ApproachAngleWithRamp(self->spinAngle, 0.0f, dt, g_pickupRollRamp, NULL);
+        f32 rollAngle = ApproachAngleWithRamp(self->spinAngle, 0.0f, dt, &g_pickupRollRamp.ramp, NULL);
         self->spinAngle = rollAngle;
         BuildAxisAngleMatrix((const Vec4*)&self->spinAxis.x, rollAngle, &roll);
         SetRotationProduct(self, roll, facing);
@@ -787,7 +791,7 @@ void SetPickupState(Pickup* self, s32 state)
         break;
     case PICKUP_STATE_FALLING:
         event = PICKUP_KEY_FALLING;
-        self->motionAccel = *(Vec4*)g_pickupFallAcceleration;
+        self->motionAccel = g_pickupFallAcceleration;
         break;
     // Back to the pool when dropped, and out of the world
     case PICKUP_STATE_GONE:
@@ -803,7 +807,7 @@ void SetPickupState(Pickup* self, s32 state)
         Mat3 basis;
         Mat3 turned;
         ConvertOffsetToCylindrical(&self->worldPos, &active->charmAnchor->worldPos, &self->motionPos.x, &self->motionPos.y, &self->motionPos.z);
-        self->motionVel = *(Vec4*)g_awardedCharmStartVelocity;
+        self->motionVel = g_awardedCharmStartVelocity;
         self->motionAccel = g_zeroVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(active->charmAnchor->worldPos), Vu0::Q(self->worldPos));
         dir.z = dir.z * g_pickupAimZScale;

@@ -11,10 +11,13 @@ struct PadRecord;
 
 void SteerTurretVanReticle(AimReticle* self, PadRecord* pad);
 void DrawSpinningSpriteElement(AimReticle* self);
-extern f32 g_turretVanAimRateRamp[3];
+
+#include <ramp_profile.h>
+
+extern RampProfileHead g_turretVanAimRateRamp;
 extern f32 g_turretVanAimRateScale;
-extern f32 g_turretVanAimDistanceRamp[4];
-extern f32 g_turretVanReticleAlphaRamp[3];
+extern RampProfile g_turretVanAimDistanceRamp;
+extern RampProfileHead g_turretVanReticleAlphaRamp;
 extern f32 g_turretVanReticleSpinRate;
 extern f32 g_turretVanReticleTexCoords[10];
 extern f32 g_turretVanReticleCorners[16];

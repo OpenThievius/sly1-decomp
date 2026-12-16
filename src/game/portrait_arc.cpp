@@ -156,7 +156,7 @@ void CreateArcLight(PortraitArc* self)
     SetLightSecondAngle(self->light, g_lightSecondAngle);
     SetLightThirdLevel(self->light, g_lightThirdLevel);
     SetLightThirdAngle(self->light, g_lightThirdAngle);
-    SetLightRange(self->light, (U64P*)g_arcLightRange);
+    SetLightRange(self->light, &g_arcLightRange);
     SetLightValue(self->light, 1);
     self->light->desc->removeFromParent(self->light);
 }
@@ -537,7 +537,7 @@ void UpdateArc(PortraitArc* self)
         {
             // The pulse eases from 1 down to its target (pulseTarget, never written, so 0); there it
             // starts again at 1 with new speeds
-            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, NULL);
+            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfileHead*)&self->pulseA, NULL);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
                 self->pulse = 1.0f;
@@ -585,7 +585,7 @@ void UpdateArc(PortraitArc* self)
                 }
                 else
                 {
-                    point->level = ApproachValueWithRamp(point->level, point->target, g_gameClock.step, (RampProfile*)&point->rateA, NULL);
+                    point->level = ApproachValueWithRamp(point->level, point->target, g_gameClock.step, (RampProfileHead*)&point->rateA, NULL);
                 }
             }
         }
@@ -924,4 +924,4 @@ void ConstructGrayColorAtStartup(void)
 }
 
 Rgba g_arcGrayColor[2] = { 0 };
-f32 g_arcLightRange[2] = { 500.0f, 2500.0f };
+LightFalloff g_arcLightRange = { 500.0f, 2500.0f };

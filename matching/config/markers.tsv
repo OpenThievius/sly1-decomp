@@ -64,7 +64,7 @@ src/game/iop_commands.cpp	}	93	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8)
 src/game/iop_commands.cpp	}	96	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
 src/game/iop_commands.cpp	}	101	#else	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
 src/game/iop_commands.cpp	#else	8	#endif	\nLINKER_REMNANT(func_0011E520);\n	\n
-src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, void* profile, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
+src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
 src/game/math_helpers.cpp	}	69		\nLINKER_REMNANT(func_001EB458);\n	
 src/game/matrix.cpp	}	6	void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out)	\nLINKER_REMNANT(func_001886F8);\n\n	\n
 src/game/matrix.cpp	}	12	void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)	\nLINKER_REMNANT(func_00188848);\n\n	\n

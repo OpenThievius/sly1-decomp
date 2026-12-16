@@ -63,7 +63,7 @@ RampProfileHead g_turningColliderSinkRamp = { 3000.0f, 0.0f, 0.25f };
 f32 g_previousStickLevel = 0;
 f32 g_footstepSoundMinInterval[1] = { 0.1f };
 f32 g_phaseTimeOffset = -0.033f;
-f32 g_turningColliderHookRamp[3] = { 300.0f, 0.0f, 0.25f };
+RampProfileHead g_turningColliderHookRamp = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;
 f32 g_turningColliderUnusedFloat1 = 2.0f;
 f32 g_turningColliderUnusedFloat2 = 0.033333335f;
@@ -283,7 +283,7 @@ void TrackTargetShapeVertexVelocities(TurningCollider* self)
             Vec4 world;
             Vu0::Q(world) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*src)));
             for (s32 axis = 0; axis < 3; axis++) {
-                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt, (RampProfile*)g_turningColliderHookRamp, NULL);
+                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt, &g_turningColliderHookRamp, NULL);
                 (&dst->x)[axis] = (approached - (&cur->x)[axis]) / g_gameClock.dt;
             }
             src++;
@@ -589,8 +589,8 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     sinkCopy = self->sinkRamp;
     restCopy.maxSpeed = restCopy.maxSpeed * self->gravityScale;
     sinkCopy.maxSpeed = sinkCopy.maxSpeed * self->gravityScale;
-    ApproachValueWithRamp(cur, 0.0f, g_gameClock.dt, (RampProfile*)&restCopy, &out1);
-    ApproachValueWithRamp(cur, -self->probeDepth, g_gameClock.dt, (RampProfile*)&sinkCopy, &out2);
+    ApproachValueWithRamp(cur, 0.0f, g_gameClock.dt, &restCopy, &out1);
+    ApproachValueWithRamp(cur, -self->probeDepth, g_gameClock.dt, &sinkCopy, &out2);
     if (push < out2) {
         push = out2;
     }

@@ -95,8 +95,8 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
                    f32 unusedFloat, f32 screenOffsetX, f32 screenOffsetY, f32 dt);
 
 // The defaults and tuning values of the camera.
-f32 g_cameraResetPosition[4] = { 0.0f, -2000.0f, 500.0f, 0.0f };
-f32 g_cameraResetTarget[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+Vec4 g_cameraResetPosition = { 0.0f, -2000.0f, 500.0f, 0.0f };
+Vec4 g_cameraResetTarget = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 5e+02f;
 f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
@@ -107,10 +107,10 @@ RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraShakeDuration = 0.5f;
 f32 g_cameraShakeAngularFrequency = 50.0f;
 f32 g_cameraShakeFalloffCurve[4] = { 1.0f, -2.0f, 1.0f, 0.0f };
-s32 g_cameraShakeOffset[4] = {0};
-f32 g_cameraShakeRotation[4] = { 0.05f, 0.0f, 0.0f, 0.0f };
-s32 g_cameraShakeProjectionScale[4] = {0};
-s32 g_cameraShakeProjectionShift[4] = {0};
+Vec4 g_cameraShakeOffset = { 0.0f, 0.0f, 0.0f, 0.0f };
+Vec4 g_cameraShakeRotation = { 0.05f, 0.0f, 0.0f, 0.0f };
+Vec4 g_cameraShakeProjectionScale = { 0.0f, 0.0f, 0.0f, 0.0f };
+Vec4 g_cameraShakeProjectionShift = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraAimSpringStiffness = 15.0f;
 f32 g_cameraAimSpringDamping = -8.0f;
 f32 g_freePointRingSamples[9] = { 1.0f, 5.0f, 10.0f, 12.0f, 15.0f, 12.0f, 10.0f, 5.0f, 1.0f };
@@ -391,7 +391,7 @@ void SetCameraDistanceScale(Camera* self, f32 value)
 void ResetCamera(Camera* self, s32 placeAtStart)
 {
     if (placeAtStart != 0) {
-        PlaceCameraLookingAt(self, (const Vec4*)g_cameraResetPosition, (const Vec4*)g_cameraResetTarget);
+        PlaceCameraLookingAt(self, &g_cameraResetPosition, &g_cameraResetTarget);
     }
     self->stackCount = 0;
     SetCameraControllerValue(&self->baseController, 0);
@@ -677,16 +677,16 @@ void UpdateCameraMatrices(Camera* self)
         f32 progress = elapsed / g_cameraShakeDuration;
         f32 amount = g_unitRange.Limit(g_cameraShakeFalloffCurve[0] + progress * (g_cameraShakeFalloffCurve[1] + progress * g_cameraShakeFalloffCurve[2]));
         f32 shake = Sine(elapsed * g_cameraShakeAngularFrequency) * amount;
-        u128 turn = Vu0::Rotate(self->rotationMatrix, Vu0::Q(*(Vec4*)g_cameraShakeOffset));
+        u128 turn = Vu0::Rotate(self->rotationMatrix, Vu0::Q(g_cameraShakeOffset));
         Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->position), turn, Vu0::Scalar(shake));
-        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraShakeRotation), Vu0::Scalar(shake));
+        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(g_cameraShakeRotation), Vu0::Scalar(shake));
         BuildRotationFromVector(&dir, &rotation);
         MulRotationRowsX(&rotation, self->rotationMatrix, rotation);
         Vec4 corner;
         Vec4 tilt;
         Mat4A proj;
-        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraShakeProjectionScale), Vu0::Scalar(shake));
-        Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraShakeProjectionShift), Vu0::Scalar(shake));
+        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(g_cameraShakeProjectionScale), Vu0::Scalar(shake));
+        Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(g_cameraShakeProjectionShift), Vu0::Scalar(shake));
         BuildProjectionMatrix(&proj, corner.x * GS_FIELD_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT), corner.y * GS_FIELD_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), tilt.x, tilt.y, self->nearDistance, self->farDistance);
         BuildViewProjectionMatrix(&pos, &rotation, &proj, &self->viewProjection);
     }
@@ -1291,7 +1291,7 @@ s32 HasColliderSecondTree(void* context, Collider* collider)
 f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitEntry* hit)
 {
     f32 clearance;
-    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step, &g_cameraClearanceRamp, &clearance);
+    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step, &g_cameraClearanceRamp.ramp, &clearance);
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*step), Vu0::Q(hit->normal))) - clearance;
 }
 

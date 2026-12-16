@@ -69,7 +69,7 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
     return v;
 }
 
-f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
+RampProfileHead g_followZRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
 SpawnEffectParams g_switchedEffectParams = { EFFECT_KIND_SPINNING, -1, { 0 }, { 1.0f, 2.0f, 0.0f }, { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
 
@@ -169,7 +169,7 @@ void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt)
         return;
     }
     if (g_camera->snapping == 0) {
-        pose->position.z = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, dt, (RampProfile*)g_followZRamp, NULL);
+        pose->position.z = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, dt, &g_followZRamp, NULL);
     }
     self->focusPoint = pose->position;
 }

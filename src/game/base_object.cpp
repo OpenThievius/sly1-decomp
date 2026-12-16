@@ -892,10 +892,10 @@ void SetLightValue(Light* self, s32 value)
     }
 }
 
-// Copies the 8-byte range (minimum and maximum) in and rebuilds the shape and bounds.
-void SetLightRange(Light* self, U64P* src)
+// Copies the falloff range in, as one unaligned doubleword, and rebuilds the shape and bounds.
+void SetLightRange(Light* self, LightFalloff* src)
 {
-    *(U64P*)&self->range = *src;
+    *(U64P*)&self->range = *(U64P*)src;
     RefreshLightShape(self);
     UpdateLightBounds(self);
 }

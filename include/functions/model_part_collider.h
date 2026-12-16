@@ -13,6 +13,9 @@ struct ScaledTransform;
 
 void InitContactlessCollider(ContactlessCollider* self);
 void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unused);
-extern f32 g_pointFadeRamp[4];
+
+#include <ramp_profile.h>
+
+extern RampProfile g_pointFadeRamp;
 
 #endif

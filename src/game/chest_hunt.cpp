@@ -336,7 +336,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             profile.ramp.maxSpeed = limits->ramp.maxSpeed + along;
             profile.ramp.endSpeed = limits->ramp.endSpeed + along;
             profile.ramp.rampTime = limits->ramp.rampTime;
-            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile, &rampSpeed);
+            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile.ramp, &rampSpeed);
             u128 coveredQ = Vu0::Scalar(covered);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), coveredQ);
             Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::ScalarAt(rampSpeed));
@@ -2115,7 +2115,7 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
         SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->key->worldPos)), g_unitXVector);
         f32 currentSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->key->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
-        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp, NULL);
+        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp.ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
         self->key->descriptor()->setVelocity(self->key, &vel);
         Mat3 basis;

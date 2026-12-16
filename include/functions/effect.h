@@ -117,8 +117,10 @@ void ResolveEffectTarget(Effect* self, EffectSpawnerRecord* src);
 void SendEffectMessagesAtRate(Effect* self, f32 dt);
 
 #include <placed_object.h>
+#include <shapes.h>
+#include <value_range.h>
 
-extern f32 g_defaultEffectAlphaCurve[4];
+extern Vec4 g_defaultEffectAlphaCurve;
 extern f32 g_liquidHitDuration;
 extern f32 g_liquidHitBlend;
 extern f32 g_liquidHitImpactScale;
@@ -138,12 +140,12 @@ extern f32 g_phaseFadeInSpeedCurve[4];
 extern f32 g_phaseSpeedCurve[4];
 extern f32 g_phaseFadeInSizeCurve[4];
 extern f32 g_phaseSizeCurve[4];
-extern f32 g_phaseScaleDistanceCurve[4];
-extern f32 g_phaseScaleDistanceRange[4];
-extern f32 g_phaseAlphaDistanceCurve[4];
-extern f32 g_phaseAlphaDistanceRange[4];
-extern f32 g_phaseDashCountCurve[4];
-extern f32 g_phaseDashCountRange[4];
+extern PaddedQuadratic g_phaseScaleDistanceCurve;
+extern ValueRange g_phaseScaleDistanceRange;
+extern PaddedQuadratic g_phaseAlphaDistanceCurve;
+extern ValueRange g_phaseAlphaDistanceRange;
+extern PaddedQuadratic g_phaseDashCountCurve;
+extern ValueRange g_phaseDashCountRange;
 extern Vec4 g_phaseFadeInAlphaCurve;
 extern Vec4 g_phaseFadeOutAlphaCurve;
 extern s32 g_effectImpactIgnoredKinds[4];
@@ -152,13 +154,13 @@ extern f32 g_tumbleSpinRange[2];
 extern f32 g_tumbleAlongDrag;
 extern f32 g_tumbleTargetSpeed;
 extern f32 g_spinLifeScaleRange[4];
-extern f32 g_spinSpeedCurve[4];
+extern PaddedQuadratic g_spinSpeedCurve;
 extern Vec4 g_facingEffectAlphaCurve;
 extern Vec4 g_facingEffectSizeCurve;
-extern f32 g_facingEffectRollCurve[4];
-extern f32 g_facingEffectNearCurve[4];
-extern f32 g_facingEffectNearRange[4];
-extern f32 g_facingEffectFadeCurve[4];
-extern f32 g_facingEffectFadeRange[2];
+extern PaddedQuadratic g_facingEffectRollCurve;
+extern PaddedQuadratic g_facingEffectNearCurve;
+extern ValueRange g_facingEffectNearRange;
+extern PaddedQuadratic g_facingEffectFadeCurve;
+extern ValueRange g_facingEffectFadeRange;
 
 #endif

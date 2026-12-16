@@ -12,6 +12,7 @@
 #define FLASHLIGHT_BEAM_H
 
 #include "placed_object.h"
+#include "ramp_profile.h"
 struct BufferedStream;
 struct FaceTreePlane;  // collider.h
 struct FlashlightBeam;
@@ -21,7 +22,7 @@ struct FlashlightBeam : PlacedObject {
     FaceTreePlane* points;  // the planes (ReadMeshTables), which no code reads but through the links,
     s32 linkCount;          // the link count
     FaceTreeNode* links;    // and the links (the face tree IsPointInsideFaceTree walks)
-    f32 v[3];               // 1.0, 0.2, 0.1 at setup
+    RampProfileHead scaleRamp; // the ramp currentScale eases to targetScale by: 1.0, 0.2, 0.1 at setup
     f32 currentScale;       // 1.0 at setup; read by the update and draw methods
     f32 targetScale;        // 1.0 at setup; read by the update method
     u8 reserved[12];
