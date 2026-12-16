@@ -286,7 +286,7 @@ void PostLoadLaser(Laser* self)
         } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER)) {
             if ((u32)self->beams[0].cutEffectCount < 4) {
                 LaserCutEffect* entry = &self->beams[0].cutEffects[self->beams[0].cutEffectCount++];
-                entry->spawner = child;
+                entry->spawner = (EffectSpawner*)child;
                 entry->needsLockedBody = child->id == LASER_LOCKED_BODY_SPAWNER_ID;
                 StopEffectSpawner((EffectSpawner*)child);
             }
@@ -301,7 +301,7 @@ void PostLoadLaser(Laser* self)
     if (object->parent != NULL) {
         do {
             f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Q(object->pos))) + object->boundRadius;
-            PlacedObject* parent = (PlacedObject*)object->parent;
+            PlacedObject* parent = object->parent;
             if (reach <= parent->boundRadius) {
                 break;
             }
@@ -309,7 +309,7 @@ void PostLoadLaser(Laser* self)
             if (parent->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
                 QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, (u128*)&parent->worldPos, &parent->visibilityMask);
             }
-            object = (PlacedObject*)object->parent;
+            object = object->parent;
         } while (object->parent != NULL);
     }
     g_activeListFrames = frame.prev;
@@ -332,7 +332,7 @@ void StartLaser(Laser* self)
                 LaserCutEffect* source = first->cutEffects + j;
                 LaserCutEffect* copy = beam->cutEffects + j;
                 BaseObject* spawner = CreateObjectCopy(source->spawner, self->world, self);
-                copy->spawner = spawner;
+                copy->spawner = (EffectSpawner*)spawner;
                 if (spawner->desc->postLoad != NULL) {
                     spawner->desc->postLoad(spawner);
                 }
@@ -660,14 +660,14 @@ void TraceLaserBeams(Laser* self, s32* state)
             Collider* hit;
             if (holdSpawners && (hit = beam->cutBy) != NULL && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
                 // the record's direction takes the surface normal at the cut
-                EffectSpawnerRecord* record = GetOwnSpawnRecord((EffectSpawner*)entry->spawner, 1);
+                EffectSpawnerRecord* record = GetOwnSpawnRecord(entry->spawner, 1);
                 record->shape.direction = span.q[2];
                 TransformPointBetweenFrames(NULL, self, &span.q[0], &start);
-                PlacedObject* spawner = (PlacedObject*)entry->spawner;
+                PlacedObject* spawner = entry->spawner;
                 spawner->descriptor()->setPosition(spawner, &start);
-                ResumeEffectSpawner((EffectSpawner*)entry->spawner);
+                ResumeEffectSpawner(entry->spawner);
             } else {
-                StopEffectSpawner((EffectSpawner*)entry->spawner);
+                StopEffectSpawner(entry->spawner);
             }
         }
     }
@@ -728,7 +728,7 @@ void EnterLaserState(Laser* self, s32 state)
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         for (s32 i = 0; i < self->beamCount; i++) {
             LaserBeam* beam = &self->beams[i];
-            for (s32 j = 0; j < beam->cutEffectCount; j++) StopEffectSpawner((EffectSpawner*)beam->cutEffects[j].spawner);
+            for (s32 j = 0; j < beam->cutEffectCount; j++) StopEffectSpawner(beam->cutEffects[j].spawner);
         }
         break;
     case SECURITY_DEVICE_STATE_OFF: {

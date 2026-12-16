@@ -20,6 +20,8 @@
 
 struct Collider;   // collider.h
 struct Camera;     // the camera (include/camera.h), the owner of its controllers
+struct CameraShot; // camera_shot.h
+struct CameraZone; // camera_zone.h
 struct CameraController;
 struct CameraPlacement;    // the target's placement record (include/camera.h)
 struct PadRecord;
@@ -38,16 +40,17 @@ struct CameraControllerVt {
     void* reserved;                 // 0 in all five tables; no code calls it
 };
 
-// The base: the table, the camera, and a word that ActivateValueCameraController sets
-// (g_valueCameraControllerMethods) and a controller of g_followCameraControllerMethods uses as a
-// pointer (its target, a CLASS_CAMERA_ZONE object).
+// The base: the table, the camera, and a word that the value controller
+// (g_valueCameraControllerMethods) and a controller of g_followCameraControllerMethods use as a
+// pointer: the camera shot that pushed it, and its target, a CLASS_CAMERA_ZONE object.
 struct CameraController {
     const CameraControllerVt* vt;
     Camera* owner;                      // SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
     union {
         s32 value;          // SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
         f32 yaw;            // as a float: a TargetCameraController's yaw
-        PlacedObject* ptr;  // g_followCameraControllerMethods's target (DeactivateFollowCameraController clears it)
+        CameraShot* shot;   // g_valueCameraControllerMethods's: the camera shot that pushed it (ActivateValueCameraController), placing the camera (UpdateValueCameraController)
+        CameraZone* zone;   // g_followCameraControllerMethods's target (DeactivateFollowCameraController clears it)
     };
 };
 
@@ -111,7 +114,7 @@ struct FrameCameraController : CameraController {
 typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
 
 // g_followCameraControllerMethods's, 0x70 bytes (up to the end of Camera): its value word is a
-// pointer (CameraController::ptr). ActivateFollowCameraController sets it up and
+// pointer (CameraController::zone). ActivateFollowCameraController sets it up and
 // UpdateFollowCameraController (camera_zone.cpp) moves the camera with it.
 struct FollowCameraController : CameraController {
     f32 angle;              // the camera's angle around the point it looks at

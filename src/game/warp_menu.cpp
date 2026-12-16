@@ -834,7 +834,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
         anchor = self->entries[entry].firstAnchor;
     }
     if (anchor != NULL) {
-        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, &((TransformObject*)anchor)->pos, &point);
+        TransformPointBetweenFrames(anchor->parent, self, &((TransformObject*)anchor)->pos, &point);
         Camera* camera = g_camera;
         Vu0::Q(point) = Vu0::Rotate(camera->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
@@ -858,7 +858,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
     }
     BaseObject* anchor = self->entries[entry].firstAnchor;
     if (anchor != NULL) {
-        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, &((TransformObject*)anchor)->pos, &self->targetPoint);
+        TransformPointBetweenFrames(anchor->parent, self, &((TransformObject*)anchor)->pos, &self->targetPoint);
     } else {
         self->targetPoint = g_zeroVector;
     }
@@ -1032,7 +1032,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* 
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, *c1);
     AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(cx),
-                  (u32)ScreenToGs::Y(cy), 0, 0);
+                  ScreenToGs::Y(cy), 0, 0);
     rim.k = 0;
     for (i = 0; i < n + 1; i++) {
         ComputeSinCos(WrapAngle(angle), &rim.x, &rim.y);
@@ -1045,7 +1045,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* 
         }
         angle += step;
         AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(rim.x),
-                      (u32)ScreenToGs::Y(rim.y), 0, 0);
+                      ScreenToGs::Y(rim.y), 0, 0);
     }
 }
 

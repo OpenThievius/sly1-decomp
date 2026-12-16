@@ -255,7 +255,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             // Tell the member group where it landed (or the world's listener), then back to the
             // free queue.
             PlaySoundEffect(DART_SOUND_LAND);
-            BaseObject* group = (BaseObject*)self->memberGroup;
+            BaseObject* group = self->memberGroup;
             if (group != NULL) {
                 SlotMessage ev;
                 ev.flags = SPAWN_MESSAGE_POINT;

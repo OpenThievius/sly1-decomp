@@ -193,7 +193,7 @@ struct ContactBreakable : MaskedCollider {
     f32 scale;              // the factor its mass is multiplied by when touched (1.0 at set-up)
     s32 linearAnchorPreset;   // the linear anchor preset applied when touched; -1 (none) at set-up
     s32 angularAnchorPreset;   // the angular anchor preset applied when touched; -1 (none) at set-up
-    BaseObject* cur;        // the body that touched it: the other end of the first accepted contact (LatchContactObject), or the path follower
+    Collider* cur;          // the body that touched it: the other end of the first accepted contact (LatchContactObject), or the path follower
 };
 
 typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];

@@ -517,7 +517,7 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
     Mat4A newFrame;
     PathCurve* curve;
     if (self->parent) {
-        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->parent)->worldPos, &((PlacedObject*)self->parent)->worldRot, &oldFrame);
+        BuildMatrixFromRotationAndTranslation(&self->parent->worldPos, &self->parent->worldRot, &oldFrame);
     } else {
         oldFrame = g_identityMatrix4.m;
     }

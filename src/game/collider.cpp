@@ -968,8 +968,8 @@ void ReparentCollider(Collider* self, BaseObject* parent)
         return;
     }
     Collider* oldRoot = self->body();
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &self->linearAnchor, &linearWorld);
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &self->angularAnchor, &angularWorld);
+    TransformDirectionBetweenFrames(self->parent, NULL, &self->linearAnchor, &linearWorld);
+    TransformDirectionBetweenFrames(self->parent, NULL, &self->angularAnchor, &angularWorld);
     ReparentPlacedObject(self, parent);
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &linearWorld, &self->linearAnchor);
     TransformDirectionBetweenFrames(NULL, (PlacedObject*)parent, &angularWorld, &self->angularAnchor);
@@ -1151,7 +1151,7 @@ void ConstrainVectorByParentAnchor(Collider* self, VectorConstraint* c, Vec4* in
     // Along the axis only (the axis turned with the parent).
     case ANCHOR_ON_AXIS: {
         Vec4* a;
-        PlacedObject* parent = (PlacedObject*)self->parent;
+        PlacedObject* parent = self->parent;
         if (parent != NULL) {
             Vu0::Q(axis) = Vu0::Rotate(parent->worldRot, Vu0::Q(c->axis));
             a = &axis;
@@ -1164,7 +1164,7 @@ void ConstrainVectorByParentAnchor(Collider* self, VectorConstraint* c, Vec4* in
     // Everything but the part along the axis.
     case ANCHOR_OFF_AXIS: {
         Vec4* a;
-        PlacedObject* parent = (PlacedObject*)self->parent;
+        PlacedObject* parent = self->parent;
         if (parent != NULL) {
             Vu0::Q(axis) = Vu0::Rotate(parent->worldRot, Vu0::Q(c->axis));
             a = &axis;

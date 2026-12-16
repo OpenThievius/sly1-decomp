@@ -636,7 +636,7 @@ void InitContactBreakable(ContactBreakable* self)
 // (UpdateMaskedCollider).
 void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
 {
-    BaseObject* other;
+    Collider* other;
 
     if (self->hold != 0) return;
     other = ((BodyContact*)table)->end[1 - index].body;
@@ -1287,11 +1287,11 @@ void StartSwitch(Switch* self)
     s32 kind = self->kind;
     for (PlacedObject* node = (PlacedObject*)frame.Next(); node != NULL; node = (PlacedObject*)frame.Next()) {
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(node, CLASS_POINT_OBJECT)) {
-            TransformPointBetweenFrames(self, (PlacedObject*)self->parent, &((TransformObject*)node)->pos, &work);
+            TransformPointBetweenFrames(self, self->parent, &((TransformObject*)node)->pos, &work);
             AddSwitchSlidePoint(self, node, (SwitchSlidePoint*)&work);
         } else if (kind == SWITCH_KIND_LEVER && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(node, CLASS_AIM_SPOT)) {
             Mat3 rotation;
-            TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, &((TransformObject*)node)->rot, &rotation);
+            TransformRotationBetweenFrames(self, self->parent, &((TransformObject*)node)->rot, &rotation);
             AddSwitchLeverRotation(self, node, &rotation);
             node->desc->removeFromParent(node);
         }
@@ -1319,7 +1319,7 @@ void StartSwitch(Switch* self)
         Vec4 lastTip;
         Vec4 axis;
         s32 lastIndex = self->leverRotationCount - 1;
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, self, &self->angularAnchor, &axis);
+        TransformDirectionBetweenFrames(self->parent, self, &self->angularAnchor, &axis);
         Vec4* side;
         Vec4* last;
         const Vec4* up;
@@ -1541,9 +1541,9 @@ void RebuildSwitchLimitContacts(Switch* self)
     }
     for (i = 0; i < 2; i++) {
         if (i < self->slidePointCount) {
-            TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, (Vec4*)&self->slidePoints[i], &limitPoints[i]);
+            TransformPointBetweenFrames(self->parent, NULL, (Vec4*)&self->slidePoints[i], &limitPoints[i]);
         }
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &(&self->firstLimitNormal)[i], &limitNormals[i]);
+        TransformDirectionBetweenFrames(self->parent, NULL, &(&self->firstLimitNormal)[i], &limitNormals[i]);
     }
     if (self->kind == SWITCH_KIND_SLIDER) {
         // Sliding: the zone's own position against the two end points (the normals opposite).

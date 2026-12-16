@@ -87,7 +87,7 @@ static inline void AddRatContact(ContactHazard* self, Rat* rat, Vec4* point, Vec
         if (rat->state != RAT_STATE_CAUGHT) {
             HeldContact* slot = &self->slots[count];
             self->count = count + 1;
-            slot->obj = (Collider*)rat;
+            slot->obj = rat;
             slot->point = *point;
             slot->normal = *normal;
         }
@@ -639,8 +639,8 @@ void ReadTransformObject(TransformObject* self, void* stream)
 // parent's frame to the new one's so that it stays where it is.
 void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)newParent, &self->pos, &self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)newParent, &self->rot, &self->rot);
+    TransformPointBetweenFrames(self->parent, (PlacedObject*)newParent, &self->pos, &self->pos);
+    TransformRotationBetweenFrames(self->parent, (PlacedObject*)newParent, &self->rot, &self->rot);
     ReparentObject(self, newParent);
 }
 
@@ -657,7 +657,7 @@ void TransformObjectIntoFrame(TransformObject* self, BaseObject* frame)
 void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
 {
     Vec4 inParent;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, point, &inParent);
+    TransformPointBetweenFrames(NULL, self->parent, point, &inParent);
     Vu0::Q(inParent) = Vu0::Sub(Vu0::Q(inParent), Vu0::Q(self->pos));
     Vu0::Q(*out) = Vu0::RotateTransposed(self->rot, Vu0::Q(inParent));
 }
@@ -665,13 +665,13 @@ void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
 // The transform object's position in world coordinates.
 void GetObjectWorldPosition(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames(self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
 // The transform object's rotation in world coordinates.
 void GetObjectWorldRotation(BaseObject* self, Mat3* out)
 {
-    TransformRotationBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->rot, out);
+    TransformRotationBetweenFrames(self->parent, NULL, &((TransformObject*)self)->rot, out);
 }
 
 // The arrival point where a level loaded by a screen fade puts the player (its arrival keys):
@@ -1242,7 +1242,7 @@ void CollectTouchingObjects(ContactHazard* self, f32 dt)
     FillMemory(&event, 0, sizeof(event));
     for (s32 i = 0; i < self->count; i++) {
         HeldContact* held = &self->slots[i];
-        rat = (Rat*)held->obj;
+        rat = held->obj;
         event.source = self;
         event.target = rat;
         event.pos = rat->worldPos;

@@ -211,7 +211,7 @@ void UpdatePlayerWaterContact(Player* self)
             // The member's span: from where it is to where it will be this frame
             GetObjectWorldPosition(member, &lo);
             hi = member->pos;
-            TransformPointAtTime((PlacedObject*)struck->parent, NULL, g_gameClock.dt, &hi, NULL, NULL, NULL);
+            TransformPointAtTime(struck->parent, NULL, g_gameClock.dt, &hi, NULL, NULL, NULL);
             if (surface.z <= lo.z) {
                 if (hi.z <= surface.z) {
                     inSpan = 1;

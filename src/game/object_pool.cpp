@@ -486,8 +486,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatFromGpr(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
     // An explosive shot launched by a collider ignores that collider as its allowed contact
-    if (pool->parent != NULL && ((PlacedObject*)pool->parent)->root != NULL && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
-        ((ExplosiveShot*)obj)->allowedContact = ((PlacedObject*)pool->parent)->root;
+    if (pool->parent != NULL && pool->parent->root != NULL && (pool->parent->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
+        ((ExplosiveShot*)obj)->allowedContact = pool->parent->root;
     }
     // Launched in a moving frame: the object's position and rotation follow that frame
     if (pool->launchFrame != NULL) {
@@ -601,7 +601,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             if (frame != NULL || pool->target.aimSpot == NULL) {
                 point = &pool->target.point;
             } else {
-                frame = (PlacedObject*)pool->target.aimSpot->parent;
+                frame = pool->target.aimSpot->parent;
                 point = &pool->target.aimSpot->pos;
             }
             ((ExplosiveShot*)obj)->descriptor()->launch((ExplosiveShot*)obj, frame, point);

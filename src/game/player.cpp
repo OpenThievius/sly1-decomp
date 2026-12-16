@@ -1105,7 +1105,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
                     f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
                     keyEffect->life = life;
                     keyEffect->acceleration = g_currentWorld->gravity;
-                    keyEffect->source = (BaseObject*)padlock->keyTarget;
+                    keyEffect->source = padlock->keyTarget;
                     keyEffect->start = g_gameClock.time + (timeLeft - life);
                 }
             }
@@ -1193,7 +1193,7 @@ s32 AimPlayerAtTarget(Player* self)
         if (curve->vt->sampleAtLength != NULL) {
             curve->vt->sampleAtLength(curve, self->climbablePos, &pos, NULL);
         }
-        TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &pos, &delta);
+        TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &delta);
         Vu0::Q(curveDelta) = Vu0::Sub(Vu0::Q(delta), Vu0::Q(self->worldPos));
         y = curveDelta.y;
         x = curveDelta.x;
@@ -1275,7 +1275,7 @@ void PosePlayerTargetPart(Player* self)
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SPIRE: {
                 SpirePoint* target = self->spire;
-                frame = (PlacedObject*)target->parent;
+                frame = target->parent;
                 ConvertPositionToWorld(target, &pos);
                 contactPoint = &pos;
                 break;
@@ -1283,7 +1283,7 @@ void PosePlayerTargetPart(Player* self)
             case PLAYER_CONTEXT_MODE_RAIL: {
                 Rail* target = self->rail;
                 PathCurve* curve = target->curve;
-                frame = (PlacedObject*)target->parent;
+                frame = target->parent;
                 if (curve->vt->sampleAtTime != NULL)
                     ((void (*)(PathCurve*, f32, Vec4*, Vec4*))curve->vt->sampleAtTime)(curve, self->railTime, &pos, &vel);
                 TransformPointBetweenFrames(frame, NULL, &pos, &pos);
@@ -1950,9 +1950,9 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             if (curve->vt->sampleAtLength != NULL) {
                 curve->vt->sampleAtLength(curve, self->pathPos, &pos, &dir);
             }
-            TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &pos, &pos);
+            TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &pos);
             Vu0::Q(pose->position) = Vu0::Q(pos);
-            TransformDirectionBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &dir, &dir);
+            TransformDirectionBetweenFrames(self->climbable->parent, NULL, &dir, &dir);
             u128 unitDir = Vu0::Q(dir);
             unitDir = Vu0::NormalizeOr(unitDir, Vu0::Q(g_zeroVector));
             Vu0::Q(pose->dir) = Vu0::MulX(unitDir, Vu0::ScalarAt(self->pathSpeed));
@@ -2129,7 +2129,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
             if (curve->vt->sampleAtLength != NULL) {
                 curve->vt->sampleAtLength(curve, lookLength, &point, NULL);
             }
-            TransformPointBetweenFrames((PlacedObject*)self->targetCurve->parent, NULL, &point, &self->cameraLookPoint);
+            TransformPointBetweenFrames(self->targetCurve->parent, NULL, &point, &self->cameraLookPoint);
             self->cameraLookPoint.z = self->cameraLookPoint.z + SNEAK_PEEK_LOOK_HEIGHT;
         } else {
             // No curve: peek along the facing's y axis.
@@ -2877,7 +2877,7 @@ void UpdatePlayer(Player* self, f32 dt)
         } else if (self->climbable != NULL) {
             s32 i;
             for (i = 0; i < self->boundsPointCount; i++) {
-                TransformPointBetweenFrames(NULL, (PlacedObject*)self->climbable->parent, &self->boundsPoints[i], &pts[i]);
+                TransformPointBetweenFrames(NULL, self->climbable->parent, &self->boundsPoints[i], &pts[i]);
                 PathCurve* curve = self->climbable->curve;
                 if (curve->vt->findNearestNearLength != NULL) {
                     curve->vt->findNearestNearLength(curve, self->climbablePos, &pts[i], NULL, &dirs[i], NULL, NULL, NULL);
@@ -3588,8 +3588,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         curve->vt->sampleAtLength(curve, self->pathPos - g_pathProbeDistance, &refPoint, NULL);
                     }
                 }
-                TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &pathPoint, &pathPoint);
-                TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &refPoint, &refPoint);
+                TransformPointBetweenFrames(self->climbable->parent, NULL, &pathPoint, &pathPoint);
+                TransformPointBetweenFrames(self->climbable->parent, NULL, &refPoint, &refPoint);
                 Vec4 dir;
                 Vu0::Set(dir, NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q);
                 self->pathFlipped = dir.z < -g_steepSlopeThreshold;
@@ -3608,7 +3608,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (curve->vt->sampleAtLength != NULL) {
                 curve->vt->sampleAtLength(curve, self->pathPos, &pathPoint, NULL);
             }
-            TransformPointBetweenFrames((PlacedObject*)self->climbable->parent, NULL, &pathPoint, &pathPoint);
+            TransformPointBetweenFrames(self->climbable->parent, NULL, &pathPoint, &pathPoint);
             TransformPointBetweenFrames(self, NULL, &self->climbHandPoint, &refPoint);
             Vu0::Q(self->pathPoseOffset) = Vu0::Sub(Vu0::Q(pathPoint), Vu0::Q(refPoint));
             entrySound = self->climbable->grabSound;
@@ -3674,7 +3674,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 if (curve->vt->sampleAtTime != NULL) {
                     curve->vt->sampleAtTime(curve, self->railTime, NULL, &tan);
                 }
-                TransformDirectionBetweenFrames((PlacedObject*)track->parent, NULL, &tan, &dir);
+                TransformDirectionBetweenFrames(track->parent, NULL, &tan, &dir);
                 dir.z = 0.0f;
                 AsStoredVec(dir) = NormalizeOrFallback(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 self->railReversed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
@@ -4483,9 +4483,9 @@ PlacedObject* DeliverObjectEvent(ObjectEvent* event, s32 excludedCount, PlacedOb
     if (event->target->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
         node = (PlacedObject*)event->target;
     } else {
-        node = (PlacedObject*)event->target->parent;
+        node = event->target->parent;
     }
-    for (; node != NULL; node = (PlacedObject*)node->parent) {
+    for (; node != NULL; node = node->parent) {
         s32 i;
         for (i = 0; i < excludedCount; i++) {
             if (node == excluded[i]) return NULL;
@@ -4573,8 +4573,8 @@ void ApplyPlayerAttackHits(Player* self)
             FillMemory(event, 0, sizeof(ObjectEvent));
             count++;
             // The spot's motion is computed twice; the second result is not used.
-            ComputeObjectMotionInFrame((PlacedObject*)spot->parent, NULL, &pos, &event->velocity, NULL, NULL, NULL);
-            ComputeObjectMotionInFrame((PlacedObject*)spot->parent, NULL, &pos, &motion, NULL, NULL, NULL);
+            ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &event->velocity, NULL, NULL, NULL);
+            ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &motion, NULL, NULL, NULL);
             event->source = self;
             event->target = spot;
             event->pos = pos;
@@ -4603,7 +4603,7 @@ void ApplyPlayerAttackHits(Player* self)
         event->pos = contact->end[1 - side].point;
         event->attackMask = attackKind;
         event->strength = self->mass * 1000.0f;
-        ComputeObjectMotionInFrame((PlacedObject*)contact->end[side].part, NULL, &event->pos, &event->velocity, NULL, NULL, NULL);
+        ComputeObjectMotionInFrame(contact->end[side].part, NULL, &event->pos, &event->velocity, NULL, NULL, NULL);
         Vu0::StoreX(event->sortKey, Vu0::Dot(Vu0::Q(volume->worldRot.r[0]), Vu0::Q(event->pos)));
     }
     // Deliver the events in order along the volume's axis.

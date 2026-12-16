@@ -272,7 +272,7 @@ void SimulateChain(ChainLink* self)
         if (self->headSwings != 0) {
             Vu0::Set(bendFrom, Vu0::RotateUntied(self->initialRot, Vec::Of(self->steps[0].restOffset)));
             if (self->parent != NULL) {
-                Vu0::Set(bendFrom, Vu0::RotateUntied(((PlacedObject*)self->parent)->worldRot, Vec::Of(bendFrom)));
+                Vu0::Set(bendFrom, Vu0::RotateUntied(self->parent->worldRot, Vec::Of(bendFrom)));
             }
         } else {
             Vu0::Set(bendFrom, Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos)));
@@ -325,7 +325,7 @@ void SimulateChain(ChainLink* self)
     // so that its rest offset points along the segment.
     if (self->headSwings != 0) {
         if (self->parent != NULL) {
-            frameRot = ((PlacedObject*)self->parent)->worldRot;
+            frameRot = self->parent->worldRot;
         } else {
             frameRot = g_identityMatrix;
         }
@@ -578,7 +578,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     f32 partLeanAmount = g_unitRange.Limit(EvaluateQuadratic(g_hoverBlasterPartLeanCurve, pad->stickMagnitude));
     // The parts lean the other way, in their frame's terms.
     BuildAxisAngleMatrix(&axis, g_hoverBlasterBodyLeanFactor[0] * leanAmount, &lean);
-    PlacedObject* frame = (PlacedObject*)self->primaryPart->parent;
+    PlacedObject* frame = self->primaryPart->parent;
     partRot = MultiplyByTransposedMatrix3x3(frame->worldRot, RotatedRows(lean, frame->worldRot));
     self->primaryPartAttachment->rot = partRot;
     self->secondaryPartAttachment->rot = partRot;
@@ -595,7 +595,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));
-    Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedVecRows(((PlacedObject*)self->primaryPart->parent)->worldRot, Vu0::Q(vel));
+    Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedVecRows(self->primaryPart->parent->worldRot, Vu0::Q(vel));
     if (self->parkable != 0 && g_player != NULL && (pad->pressed & PAD_BUTTON_CROSS)) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_PARKED);
@@ -658,7 +658,7 @@ void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved)
     Vec4 scaleVec;
     u128 scale = Vu0::FromFloatAt(g_hoverBlasterImpulseScale);
     PlacedObject* part = self->primaryPart;
-    Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)part->parent)->worldRot, Vu0::Q(self->pendingLinear));
+    Vu0::Q(local) = Vu0::RotateTransposed(part->parent->worldRot, Vu0::Q(self->pendingLinear));
     u128 velocity = Vu0::Q(part->velocity);
     Vu0::Q(scaleVec) = scale;
     Vu0::Q(part->velocity) = Vu0::Sub(velocity, Vu0::MulX(Vu0::Q(local), scale));
@@ -735,11 +735,11 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         // axis across the heading.
         Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterBodyPushSpeed)));
         push.z = g_hoverBlasterBodyPushLift;
-        TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->primaryPart->parent, &push, &push);
+        TransformDirectionBetweenFrames(NULL, self->primaryPart->parent, &push, &push);
         self->primaryPart->descriptor()->setVelocity(self->primaryPart, &push);
         Vu0::Set(dir, Vu0::FromFloats(-dir.y, dir.x, 0.0f));
         Vu0::Set(spin, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_hoverBlasterBodySpinSpeed)));
-        TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->primaryPart->parent, &spin, &spin);
+        TransformDirectionBetweenFrames(NULL, self->primaryPart->parent, &spin, &spin);
         self->primaryPart->descriptor()->setSpin(self->primaryPart, &spin);
     }
     HitRequestOrNotice msg;

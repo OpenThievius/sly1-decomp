@@ -447,7 +447,7 @@ void SetSubmarineState(Submarine* self, s32 state)
         self->stateSound = NULL;
     }
     if (loopSound != -1) {
-        StartSoundEffect(loopSound, &self->stateSound, (BaseObject*)self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(loopSound, &self->stateSound, self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
@@ -1096,7 +1096,7 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
             f32* attachDelay = &self->crabDelayMin;
             self->nextCrabTime = g_gameClock.time + RandomFloatInRange(self->crabDelayMin, attachDelay[1]);
             StartSoundEffect(-1, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-            StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, NULL, (BaseObject*)tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
     }
 }

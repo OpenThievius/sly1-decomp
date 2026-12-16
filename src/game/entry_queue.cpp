@@ -94,14 +94,14 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor
         Vec4 local;
         Vec4 tangent;
         Vec4 worldTangent;
-        TransformPointBetweenFrames(NULL, (PlacedObject*)node->parent, &player->pos, &local);
+        TransformPointBetweenFrames(NULL, node->parent, &player->pos, &local);
         PathCurve* curve = ((PathCurveObject*)node)->curve;
         if (curve->vt->findNearestPoint)
         {
             curve->vt->findNearestPoint(curve, &local, NULL, &local, &tangent, NULL, NULL);
         }
-        TransformPointBetweenFrames((PlacedObject*)node->parent, NULL, &local, &anchor);
-        TransformDirectionBetweenFrames((PlacedObject*)node->parent, NULL, &tangent, &worldTangent);
+        TransformPointBetweenFrames(node->parent, NULL, &local, &anchor);
+        TransformDirectionBetweenFrames(node->parent, NULL, &tangent, &worldTangent);
         heading = ArctangentOfRatio(worldTangent.y, worldTangent.x);
     }
     // A placed object: its position and the heading of its world x axis.
@@ -233,7 +233,7 @@ void StartNextQueueEntry(EntryQueue* self)
         if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             Vec4 pos;
             GetNodeAnchorAndHeading(self, node, &pos, NULL);
-            TransformPointBetweenFrames(NULL, (PlacedObject*)player->rail->parent, &pos, &pos);
+            TransformPointBetweenFrames(NULL, player->rail->parent, &pos, &pos);
             PathCurve* rail = player->rail->curve;
             if (rail->vt->findNearestPoint != NULL) {
                 rail->vt->findNearestPoint(rail, &pos, NULL, NULL, NULL, &self->targetTrackPos, NULL);
@@ -246,7 +246,7 @@ void StartNextQueueEntry(EntryQueue* self)
         Vec4 pos;
         self->pendingEntry = entry;
         GetNodeAnchorAndHeading(self, node, &pos, NULL);
-        TransformPointBetweenFrames(NULL, (PlacedObject*)player->climbable->parent, &pos, &pos);
+        TransformPointBetweenFrames(NULL, player->climbable->parent, &pos, &pos);
         PathCurve* curve = player->climbable->curve;
         if (curve->vt->findNearestPoint != NULL) {
             curve->vt->findNearestPoint(curve, &pos, NULL, NULL, NULL, NULL, &self->targetPathPos);
@@ -316,7 +316,7 @@ void StartNextQueueEntry(EntryQueue* self)
         // The node's anchor once the rise is over, carried by its frame's motion; a hook is
         // aimed below its anchor, to be caught with the cane.
         GetNodeAnchorAndHeading(self, node, &goal, NULL);
-        ComputeObjectMotionInFrame((PlacedObject*)node->parent, NULL, &goal, &drift, NULL, NULL, NULL);
+        ComputeObjectMotionInFrame(node->parent, NULL, &goal, &drift, NULL, NULL, NULL);
         Vu0::Q(goal) = Vu0::MulAddX(Vu0::Vec::Of(goal), Vu0::Vec::Of(drift), Vu0::Vec::Scalar(rise)).q;
         if (IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             goal.z += g_queueHookGoalDrop;
@@ -541,12 +541,12 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                 if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                     Rail* rail = player->rail;
                     PathCurve* curve = rail->curve;
-                    BaseObject* frame = rail->parent;
+                    PlacedObject* frame = rail->parent;
                     if (curve->vt->sampleAtTime != NULL) {
                         curve->vt->sampleAtTime(curve, player->railTime, &pos, &dir);
                     }
-                    TransformPointBetweenFrames((PlacedObject*)frame, NULL, &pos, &worldPos);
-                    TransformDirectionBetweenFrames((PlacedObject*)frame, NULL, &dir, &worldDir);
+                    TransformPointBetweenFrames(frame, NULL, &pos, &worldPos);
+                    TransformDirectionBetweenFrames(frame, NULL, &dir, &worldDir);
                     worldDir.z = 0.0f;
                     Vu0::Set(worldDir, Vu0::NormalizeOr(Vu0::Q(worldDir), Vu0::Q(g_unitXVector)));
                     player->stickHeading = ArctangentOfRatio(worldDir.y, worldDir.x);
@@ -595,8 +595,8 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     curve->vt->sampleAtLength(curve, player->pathPos - g_pathProbeDistance, &dir, NULL);
                 }
             }
-            TransformPointBetweenFrames((PlacedObject*)player->climbable->parent, NULL, &pos, &pos);
-            TransformPointBetweenFrames((PlacedObject*)player->climbable->parent, NULL, &dir, &dir);
+            TransformPointBetweenFrames(player->climbable->parent, NULL, &pos, &pos);
+            TransformPointBetweenFrames(player->climbable->parent, NULL, &dir, &dir);
             ProjectPointToCamera(g_camera, &pos, (f32*)&worldPos);
             ProjectPointToCamera(g_camera, &dir, (f32*)&worldDir);
             Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));

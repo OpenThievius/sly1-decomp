@@ -12,6 +12,7 @@ struct KeyedScriptValueList; // script_value.h
 struct ScriptScope;     // script_builtin.h
 
 struct BaseObject;
+struct PlacedObject; // placed_object.h: the class that holds a list of children, so every parent is one
 struct World;     // the world (include/world.h): the level every object lives in
 
 // A list (SetListLinkOffset sets the offset, AppendToList appends, RemoveFromList removes): the
@@ -125,7 +126,7 @@ struct BaseObject {
     BaseObject* nextHashed; // the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
     BaseObject* prevHashed; // appends it there (InitWorldHashLists sets the lists' link offset 0xC), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
     World* world;
-    BaseObject* parent;
+    PlacedObject* parent;   // the object whose list of children (PlacedObject::children) holds it; 0 at the top, in the world's list
     BaseObject* next;       // the link in the parent's list of children (PlacedObject::children)
     BaseObject* prev;
     BaseObject* nextOfClass; // the next object of its class in World::objectsByClass (CreateTypedRecord pushes it; GatherObjectsOfClass walks them)

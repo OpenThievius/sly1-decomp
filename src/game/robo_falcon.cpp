@@ -156,7 +156,7 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
         }
         u128 speedVector = Vu0::FromFloatAt(speed);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), speedVector);
-        PlacedObject* pathParent = (PlacedObject*)self->path->parent;
+        PlacedObject* pathParent = self->path->parent;
         Vu0::Set(upHint, speedVector);
         TransformStateToAncestorFrame(pathParent, NULL, &pos, NULL, &vel, NULL);
         // Face the velocity, banked by the acceleration against gravity.

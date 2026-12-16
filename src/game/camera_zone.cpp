@@ -420,7 +420,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
     Vec4 offset;
     Camera* cam = self->owner;
     self->active = 1;
-    self->ptr = object;
+    self->zone = object;
     void* target = cam->stack[0].target;
     FollowCameraSettings* block = GetCameraZoneSettings(object);
     GetCameraTargetPlacement(cam, target, &placement, 0.0f);
@@ -473,13 +473,13 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
 // Restores the camera's zoom goal from the object it overrode (if it did) and forgets the object.
 void DeactivateFollowCameraController(FollowCameraController* self, void* arg)
 {
-    CameraZone* object = (CameraZone*)self->ptr;
+    CameraZone* object = self->zone;
     if (object != NULL) {
         if (object->zoomOverride != 0.0f) {
             g_camera->fieldOfViewGoal = object->savedZoom;
         }
     }
-    self->ptr = NULL;
+    self->zone = NULL;
 }
 
 // Does nothing.
@@ -498,7 +498,7 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraPlacement*
     Vec4 blended;
     Vec4 localPoint;
     Vec4 delta;
-    CameraZone* object = (CameraZone*)self->ptr;
+    CameraZone* object = self->zone;
     if (!object)
         return;
     if (!object->curve && !object->orbitsPoint)
@@ -544,7 +544,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         step = g_gameClock.step;
     }
     Camera* cam = self->owner;
-    CameraZone* object = (CameraZone*)self->ptr;
+    CameraZone* object = self->zone;
     Player* target = (Player*)cam->stack[0].target;
     s32 allowedModes;
     s32 holdEnabled;
@@ -977,7 +977,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
         controller->lastMoveTime = g_gameTime;
         return;
     }
-    if (self->ptr != NULL && ((CameraZone*)self->ptr)->skipsGeometryPush != 0) {
+    if (self->zone != NULL && (self->zone)->skipsGeometryPush != 0) {
         return;
     }
     if (g_followCameraPushDisabled != 0) {

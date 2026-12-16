@@ -338,7 +338,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         if (self->linkSourceId != -1) {
             LinkSourceObject* source = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkSourceId, self);
             own->shape.linkCount = source->linkCount;
-            own->shape.target = (PlacedObject*)source->parent;
+            own->shape.target = source->parent;
         }
     }
     ResolveSpawnRecordTargets(self->rec, self);
@@ -707,12 +707,12 @@ void InheritFlaggedAncestorValue(EffectSpawner* self)
     if (self->areaCullMode == PLACED_AREA_CULL_WHOLE) {
         return;
     }
-    PlacedObject* ancestor = (PlacedObject*)self->parent;
+    PlacedObject* ancestor = self->parent;
     while (ancestor != NULL) {
         if (ancestor->areaCullMode == PLACED_AREA_CULL_WHOLE) {
             break;
         }
-        ancestor = (PlacedObject*)ancestor->parent;
+        ancestor = ancestor->parent;
     }
     if (ancestor != NULL) {
         self->visibilityMask = ancestor->visibilityMask;
@@ -784,7 +784,7 @@ void RandomizeEffectSpawnerRate(EffectSpawner* self)
 {
     self->changed = 0;
     if (self->particleOwner) ApplySpawnRecordLook(self->particleOwner, self->rec);
-    if (self->effectOwner) CopyEffectOwnerMargin((EffectOwner*)self->effectOwner, self->rec);
+    if (self->effectOwner) CopyEffectOwnerMargin(self->effectOwner, self->rec);
     f32 rate;
     if (self->mode == SPAWNER_BURST_RATE) rate = RandomFloatInRange(self->rateMin, self->rateMax) * 60.0f;
     else rate = RandomFloatInRange(self->rateMin, self->rateMax);
@@ -883,7 +883,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             if (sound != NULL) {
                 sound->baseVolume = volume;
             } else {
-                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, 3)], &collider->playingSound, (BaseObject*)collider, NULL, 10.0f, 1.0f, volume,
+                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, 3)], &collider->playingSound, collider, NULL, 10.0f, 1.0f, volume,
                                  0.0f, 0.0f, NULL, NULL);
             }
         }
@@ -1412,7 +1412,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
     // The second set comes from the member's record, at the member's parent's frame.
     void* saved = sub->shape.target;
     if (member->targetId == -1) {
-        sub->shape.target = (PlacedObject*)member->parent;
+        sub->shape.target = member->parent;
     }
     if (member->rec->shape.target == member->parent) {
         ComputeChainedWorldFrame(member, &frame.pos, &frame.rot);
@@ -1632,7 +1632,7 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out)
     if (step->swirlRate != 0.0f) {
         Vec4 axis;
         if (step->swirlMode == 1 && step->swirlFrame != NULL) {
-            TransformDirectionBetweenFrames((PlacedObject*)step->swirlFrame, NULL, &step->swirlAxis, &axis);
+            TransformDirectionBetweenFrames(step->swirlFrame, NULL, &step->swirlAxis, &axis);
         } else {
             axis = step->swirlAxis;
         }
@@ -1682,7 +1682,7 @@ void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* first
 {
     SlotMessage message;
     message.kind = kind;
-    message.owner = (BaseObject*)owner;
+    message.owner = (PlacedObject*)owner;
     Vu0::Q(message.va) = Vu0::Q(*firstVector);
     Vu0::Q(message.vb) = Vu0::Q(*secondVector);
     message.scale = scale;
@@ -1856,7 +1856,7 @@ void ResolveRecordMemberTargets(RecordMember* self)
     if (self->memberTargetId != -1) {
         LinkSourceObject* memberTarget = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->memberTargetId, self);
         owned->shape.linkCount = memberTarget->linkCount;
-        owned->shape.target = (PlacedObject*)memberTarget->parent;
+        owned->shape.target = memberTarget->parent;
     }
 
 reload:
@@ -1991,7 +1991,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
     } else {
         count = (s32)RandomFloatInRange(member->countMin, member->countMax);
     }
-    if (message->flags & SPAWN_MESSAGE_TARGET) rec.shape.target = (PlacedObject*)message->owner;
+    if (message->flags & SPAWN_MESSAGE_TARGET) rec.shape.target = message->owner;
     if (message->flags & SPAWN_MESSAGE_DIRECTION) rec.shape.direction = message->va;
     // The points: the message's single point, its frame in the member's parent, or the member's
     // own world frame.
@@ -2000,12 +2000,12 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
         rec.shape.point = message->vb;
     } else if (message->flags & SPAWN_MESSAGE_FRAME) {
         rec.shape.frame = message->frame;
-        rec.shape.target = (PlacedObject*)member->parent;
+        rec.shape.target = member->parent;
     } else {
         frame.Clear();
         ComputeChainedWorldFrame((MemberObject*)member, &frame.pos, &frame.rot);
         rec.shape.frame = &frame;
-        if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.shape.target = (PlacedObject*)member->parent;
+        if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.shape.target = member->parent;
     }
     // A scale (or a percent when it is 0) changes the spawn: fewer particles either way (count times
     // the scale below 1, over it above 1, never under half the member's most), the speed scaled by
@@ -2089,7 +2089,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 // Finds the member objects (MemberObject) among owner's children: none gives *out = 0, one gives
 // that one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object
 // (CLASS_GROUP_MEMBERS) made as a child of owner.
-void FindOrBuildMemberGroup(void** out, BaseObject* owner)
+void FindOrBuildMemberGroup(void** out, PlacedObject* owner)
 {
     void* found[32];
     s32 foundCount;
@@ -2459,7 +2459,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     // The nearest marked ancestor must be root's own level (mark 1), with no alias on the way.
     case OBJECT_SEARCH_DESCENDANTS:
         if (self->alias != NULL && fromGroup == 0) return;
-        up = (PlacedObject*)self->parent;
+        up = self->parent;
         if (up == NULL) return;
         do {
             u64 mark = up->mark;
@@ -2468,7 +2468,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
                 return;
             }
             if (up->alias != NULL) return;
-            up = (PlacedObject*)up->parent;
+            up = up->parent;
         } while (up != NULL);
         return;
     // root or one of its ancestors: the candidate carries a mark itself.
@@ -2483,7 +2483,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     case OBJECT_SEARCH_NEAREST:
         stop = NULL;
         up = self;
-        if ((self->desc->flags & CLASS_FLAG_PLACED_OBJECT) == 0) up = (PlacedObject*)self->parent;
+        if ((self->desc->flags & CLASS_FLAG_PLACED_OBJECT) == 0) up = self->parent;
         while (up != NULL) {
             u64 upFlags = up->flags;
             if (upFlags & SEARCH_MARK_BITS) {
@@ -2502,14 +2502,14 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
                 // The alias must be the one nearest root; the walk then stops at its parent.
                 s32 rootAlias = -1;
                 if (root != NULL) {
-                    for (PlacedObject* chain = root; chain; chain = (PlacedObject*)chain->parent) {
+                    for (PlacedObject* chain = root; chain; chain = chain->parent) {
                         if (chain->alias != NULL) { rootAlias = chain->alias->id; break; }
                     }
                 }
                 if (up->alias->id != rootAlias) return;
-                stop = (PlacedObject*)up->parent;
+                stop = up->parent;
             }
-            up = (PlacedObject*)up->parent;
+            up = up->parent;
         }
         if (*nearestLevel != SEARCH_NO_LEVEL) return;
         goto add;
@@ -2550,14 +2550,14 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
     case OBJECT_SEARCH_NEAREST: {
         chainStart = (PlacedObject*)root;
         if (chainStart != NULL && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
-            chainStart = (PlacedObject*)chainStart->parent;
+            chainStart = chainStart->parent;
         }
         chain = chainStart;
         s32 depth = 0;
         while (chain != NULL) {
             depth++;
             chain->mark = depth;
-            chain = (PlacedObject*)chain->parent;
+            chain = chain->parent;
         }
         nearestLevel = SEARCH_NO_LEVEL;
         if (root == NULL) {
@@ -2587,7 +2587,7 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
         }
     }
     // Clear the marks again.
-    for (chain = chainStart; chain != NULL; chain = (PlacedObject*)chain->parent) {
+    for (chain = chainStart; chain != NULL; chain = chain->parent) {
         chain->mark = 0;
     }
     if (!(flags & OBJECT_SEARCH_TRUE_COUNT) && max < count) {
@@ -2671,9 +2671,9 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
     if (kind == OBJECT_SEARCH_ANCESTORS) {
         // obj is read here before anything sets it: the walk starts from whatever it holds.
         if (!(obj->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
-            obj = (PlacedObject*)obj->parent;
+            obj = obj->parent;
         }
-        for (; obj != NULL; obj = (PlacedObject*)obj->parent) {
+        for (; obj != NULL; obj = obj->parent) {
             if (IsObjectOfKind(obj, id) && ((flags & OBJECT_SEARCH_UNATTACHED) || IsObjectAttached(obj))) {
                 if (count < max) {
                     found[count] = obj;
@@ -2705,14 +2705,14 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
         case OBJECT_SEARCH_NEAREST:
             chainStart = root;
             if (chainStart != NULL && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
-                chainStart = (PlacedObject*)chainStart->parent;
+                chainStart = chainStart->parent;
             }
             chain = chainStart;
             depth = 0;
             while (chain != NULL) {
                 depth++;
                 chain->mark = depth;
-                chain = (PlacedObject*)chain->parent;
+                chain = chain->parent;
             }
             nearestLevel = SEARCH_NO_LEVEL;
             break;
@@ -2725,7 +2725,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
                 CollectObjectInSearchScope(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
             }
         }
-        for (chain = chainStart; chain != NULL; chain = (PlacedObject*)chain->parent) {
+        for (chain = chainStart; chain != NULL; chain = chain->parent) {
             chain->mark = 0;
         }
     }

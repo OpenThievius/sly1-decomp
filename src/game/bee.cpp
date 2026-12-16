@@ -550,7 +550,7 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
     for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != NULL; entry = *(PerchCurve**)&entry->link) {
         Vec4 from;
         Vec4 nearest;
-        TransformPointBetweenFrames(NULL, (PlacedObject*)entry->parent, &self->worldPos, &from);
+        TransformPointBetweenFrames(NULL, entry->parent, &self->worldPos, &from);
         PathCurve* curve = entry->curve;
         if (curve->vt->findNearestPoint != NULL) {
             curve->vt->findNearestPoint(curve, &from, NULL, &nearest, NULL, NULL, NULL);
@@ -558,7 +558,7 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
         f32 distance = Vu0::Distance(from, nearest);
         if (distance < best) {
             best = distance;
-            TransformPointBetweenFrames((PlacedObject*)entry->parent, NULL, &nearest, &hit);
+            TransformPointBetweenFrames(entry->parent, NULL, &nearest, &hit);
         }
     }
     if (best < g_beeNoLandingDistance[0]) {

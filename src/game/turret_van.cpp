@@ -180,14 +180,14 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
-            TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
+            TransformRotationBetweenFrames(NULL, self->sidePart->parent, &rot, &rot);
             ApproachRotationWithRamp(&self->sidePart->rot, &rot, &g_turretVanRotationRamp, dt, &rot, NULL);
             self->sidePart->descriptor()->setRotation(self->sidePart, &rot);
             // Point the aim part at the reticle's place in the world
             UnprojectCameraPoint(g_camera, (f32*)g_spinningSpriteElement.aim, &aimPoint);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->aimPart->worldPos));
             BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
-            TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->aimPart->parent), &rot, &rot);
+            TransformRotationBetweenFrames(NULL, self->aimPart->parent, &rot, &rot);
             self->aimPart->descriptor()->setRotation(self->aimPart, &rot);
             // The follow part takes a share of the aim's turn and of its offset
             u128 restOffset = Vu0::Q(self->followOffset);
@@ -195,9 +195,9 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::ScalarAt(g_turretVanAimShare));
             Mat3 turn;
             Vec4 axis;
-            TransformDirectionBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &offset, &self->followAttachment->pos);
+            TransformDirectionBetweenFrames(self->aimPart->parent, self->followPart->parent, &offset, &self->followAttachment->pos);
             MultiplyTransposedByMatrix3x3(&self->aimPart->initialRot, &rot, &turn);
-            TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &turn, &turn);
+            TransformRotationBetweenFrames(self->aimPart->parent, self->followPart->parent, &turn, &turn);
             MatrixToAxisAngle(&turn, &angle, &axis);
             BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->followAttachment->rot);
             ResetRootRestFrames(self);

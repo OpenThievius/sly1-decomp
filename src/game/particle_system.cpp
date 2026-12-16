@@ -613,7 +613,7 @@ void WriteParticlePacket(DeferredRequest* request)
                 } else {
                     pos = part->worldPos;
                     if (part->parent != NULL)
-                        rot = ((PlacedObject*)part->parent)->worldRot;
+                        rot = part->parent->worldRot;
                     else
                         rot = g_identityMatrix;
                 }

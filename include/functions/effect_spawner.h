@@ -116,7 +116,7 @@ void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other);
 void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message);
 SoundRecord* GetOrCreateSoundParams(HoldingMember* self);
 void HandleSpawnMessage(HoldingMember* member, SlotMessage* message);
-void FindOrBuildMemberGroup(void** out, BaseObject* owner);
+void FindOrBuildMemberGroup(void** out, PlacedObject* owner);
 void DispatchDelayedMessages(World* self);
 void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src);
 void BindCrossfadeAnimator(CrossfadeAnimator* self);

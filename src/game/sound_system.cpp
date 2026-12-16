@@ -125,7 +125,7 @@ s32 g_musicParams[0x60 / sizeof(s32)];
 extern SoundEntry g_soundEntries[];
 
 // This file's functions, named before their definitions.
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 s32 g_levelMusicPlayState = 0;
@@ -395,7 +395,7 @@ void ApplySoundRecordVolumePan(PlayingSound* self)
 // Gives the stream voice a playing-sound record placed at an object with the given ranges and
 // applies its volume and pan at once; the record is detached again (left to play out) when the
 // caller gave no slot for its handle. Carmelita places its random voice line so.
-void PlaceStreamVoiceAtObject(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
+void PlaceStreamVoiceAtObject(PlacedObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
 {
     s32 releaseHandle = 0;
     PlayingSound* ownHandle;
@@ -789,7 +789,7 @@ void* GetSoundListenerPosition(void)
 // the sound's Doppler scale; 0 without a source object or listener, or with a scale near 0.
 void ComputeSoundRecordDoppler(PlayingSound* self)
 {
-    PlacedObject* source = (PlacedObject*)self->object;
+    PlacedObject* source = self->object;
     if (source == NULL || self->dopplerScale <= 0.0001f) {
         self->pitchOffset = 0;
         return;
@@ -932,7 +932,7 @@ void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 // far and near range, base volume, pitch and Doppler scale, a serial number, a random poll tick,
 // the optional repeat interval and range (-1 when none), and whether it is positional; then its
 // first volume, pan and Doppler offset.
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance)
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance)
 {
     // Clear the record but keep its list link; an object's position overrides the one given.
     U64P keep = self->link;
@@ -1017,7 +1017,7 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
 // With an object, a position or an out slot it makes a playing-sound record (far and near range,
 // base volume, pitch, Doppler scale, and a repeat interval and distance range for an ambient
 // sound), with *out set to it; otherwise it is a one-shot voice at that volume and pitch.
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance) {
     PlayingSound* record;
     s32 loops;
@@ -1197,7 +1197,7 @@ void UpdateSoundEmitters(void)
         // its volume and pan follow the distance.
         if (sound->positional == 0) continue;
         soundPos = &sound->position;
-        if (sound->object != NULL) soundPos = &((PlacedObject*)sound->object)->worldPos;
+        if (sound->object != NULL) soundPos = &sound->object->worldPos;
         distance = measureDistance(listener, soundPos);
         if (sound->farRange < distance) {
             if (0.0f <= sound->interval.value) continue;

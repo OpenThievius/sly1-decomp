@@ -81,7 +81,7 @@ struct ClueBottle : Collectible {
                             //        each as a TransformObject (pos, rot)
     f32 spinSpeed;          // StartClueBottle
     f32 spinAngle;          // the angle round the z axis
-    u8* anchorObject;       // the object CollectClueBottle (the collect method) was made for
+    PlacedObject* anchorObject; // the object CollectClueBottle (the collect method) was made for
 };
 
 typedef char check_ClueBottle[sizeof(ClueBottle) == 0x5C0 ? 1 : -1];

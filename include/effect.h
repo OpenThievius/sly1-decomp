@@ -180,7 +180,7 @@ struct Effect {
         f32 friction;       // kind 24's friction at a contact (HandleEffectContact; 0.8 for the others)
         f32 messageCarry;   // kind 27's fraction of a message carried to the next update (SendEffectMessagesAtRate)
         s32 pieceCount;
-        Effect* anchorObject; // a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor), held under the effect's type as SplitTrailSegment passes either anchor on
+        PlacedObject* anchorObject; // a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor)
     };
     s32 startPointId;               // kind 18's point the strip starts at (DrawPhasedEffect)
     union {

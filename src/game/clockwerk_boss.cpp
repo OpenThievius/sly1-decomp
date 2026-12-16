@@ -428,7 +428,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             Vec4 toReticle;
             Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->turnedParts[i]->worldPos)).q;
             BuildBasisFromXAndZHint(&toReticle, &g_unitZVector, &partAims[i]);
-            TransformRotationBetweenFrames(NULL, (PlacedObject*)self->turnedParts[i]->parent, &partAims[i], &partAims[i]);
+            TransformRotationBetweenFrames(NULL, self->turnedParts[i]->parent, &partAims[i], &partAims[i]);
         }
         // The steer values: from the stick while flying (stick up, steerY up, flies down unless
         // GAME_OPTION_INVERT_JET_PACK turns the stick's y round); through the hit or fall clip,

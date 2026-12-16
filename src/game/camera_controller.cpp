@@ -622,7 +622,7 @@ void UpdateFrameCameraController(FrameCameraController* self, CameraPlacement* p
 }
 
 // The value controller's activate: keeps the object that pushed it.
-void ActivateValueCameraController(ValueCameraController* self, void* target) { self->ptr = (PlacedObject*)target; }
+void ActivateValueCameraController(ValueCameraController* self, void* target) { self->shot = (CameraShot*)target; }
 
 // The value controller's deactivate: clears its value word.
 void DeactivateValueCameraController(ValueCameraController* self, void* arg) { self->value = 0; }
@@ -639,7 +639,7 @@ void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* p
     Vec4 lookDirection;
     Mat3 rotatedCopy;
     Mat3 rotatedSecondCopy;
-    CameraShot* shot = (CameraShot*)self->ptr;
+    CameraShot* shot = self->shot;
     Camera* cam = self->owner;
     // The look vector starts at the shot's anchor and ends at what it looks at; else the basis is
     // the shot's stored forward and up turned by its matrix.

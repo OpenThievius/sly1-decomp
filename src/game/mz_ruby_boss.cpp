@@ -384,7 +384,7 @@ void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* po
     Mat3 parentRot;
     Vec4 parentVel;
     Vec4 parentSpin;
-    ComputeObjectFrameAtTime((PlacedObject*)self->frameAnchor->parent, NULL, t, &parentPos, &parentRot, &parentVel, &parentSpin);
+    ComputeObjectFrameAtTime(self->frameAnchor->parent, NULL, t, &parentPos, &parentRot, &parentVel, &parentSpin);
     // The anchor point carried by the parent: rotated offset, and the spin's velocity at it.
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(parentPos), Vu0::Rotate(parentRot, Vu0::Q(self->frameAnchor->pos)));
     Vu0::Q(*vel) = Vu0::Add(Vu0::Q(parentVel), Vu0::Cross(Vu0::Q(parentSpin), Vu0::Q(self->frameAnchor->pos)));
@@ -401,7 +401,7 @@ void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* ro
     }
     Mat3 parentRot;
     Vec4 parentSpin;
-    ComputeObjectFrameAtTime((PlacedObject*)self->frameAnchor->parent, NULL, t, NULL, &parentRot, NULL, &parentSpin);
+    ComputeObjectFrameAtTime(self->frameAnchor->parent, NULL, t, NULL, &parentRot, NULL, &parentSpin);
     MulRotationRowsIndexed(rot, parentRot, self->frameAnchor->rot);
     *spin = parentSpin;
 }
@@ -760,7 +760,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
             // Where the target will be when the note arrives.
-            ComputeObjectFrameAtTime((PlacedObject*)target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
+            ComputeObjectFrameAtTime(target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
             Vu0::Q(pool->target.point) = Vu0::Add(Vu0::Q(targetPos), Vu0::Rotate(targetRot, Vu0::Q(target->pos)));
             f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(pool->target.point)))) / flightTime;
             note->initialSpeed = speed;

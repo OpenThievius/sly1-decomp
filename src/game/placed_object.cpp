@@ -633,8 +633,8 @@ void RegisterPlacedObject(PlacedObject* self)
             for (; group >= 0; group--) MergeObjectGroupMembers(world, self->linkGroups[group]);
         }
     } else {
-        self->root = ((PlacedObject*)self->parent)->root;
-        if (((PlacedObject*)self->parent)->flags & PLACED_FLAG_FROZEN) {
+        self->root = self->parent->root;
+        if (self->parent->flags & PLACED_FLAG_FROZEN) {
             if (self->desc->setFrozen) self->desc->setFrozen(self, 1);
         }
     }
@@ -787,7 +787,7 @@ void ReparentPlacedObject(PlacedObject* self, BaseObject* parent)
         }
     }
     SavePlacedObjectInitialFrame(self);
-    self->parent = parent;
+    self->parent = (PlacedObject*)parent;
     self->desc->addToParent(self);
 }
 
@@ -807,7 +807,7 @@ void ReframePlacedObject(PlacedObject* self, BaseObject* frame)
     self->descriptor()->setPosition(self, &pos);
     TransformRotationBetweenFrames((PlacedObject*)frame, NULL, &self->rot, &rot);
     self->descriptor()->setRotation(self, &rot);
-    ComputeObjectMotionInFrame((PlacedObject*)frame->parent, NULL, &pos, &frameVel, &frameSpin, NULL, NULL);
+    ComputeObjectMotionInFrame(frame->parent, NULL, &pos, &frameVel, &frameSpin, NULL, NULL);
     TransformDirectionBetweenFrames((PlacedObject*)frame, NULL, &self->velocity, &vel);
     TransformDirectionBetweenFrames((PlacedObject*)frame, NULL, &self->angularVelocity, &spin);
     Vu0::Set(sums[0], Vu0::Add(Vu0::Q(frameVel), Vu0::Q(vel)));
@@ -1076,21 +1076,21 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     LinkRecord* link = self->linkRecord;
     PlacedObject* frame;
     if (link != NULL && (link->flags & LINK_FOLLOWS_FRAME) != 0) {
-        frame = (link->flags & LINK_FOLLOW_POSITION) ? link->followed : (PlacedObject*)self->parent;
+        frame = (link->flags & LINK_FOLLOW_POSITION) ? link->followed : self->parent;
         if (frame != NULL) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(frame->worldRot, Vu0::Q(self->pos)), Vu0::Q(frame->worldPos));
         } else {
             self->worldPos = self->pos;
         }
         link = self->linkRecord;
-        frame = (link->flags & LINK_FOLLOW_ROTATION) ? link->followed : (PlacedObject*)self->parent;
+        frame = (link->flags & LINK_FOLLOW_ROTATION) ? link->followed : self->parent;
         if (frame != NULL) {
             MulRotationIntoWorld(self, frame->worldRot, self->rot);
         } else {
             self->worldRot = self->rot;
         }
     } else {
-        PlacedObject* parent = (PlacedObject*)self->parent;
+        PlacedObject* parent = self->parent;
         if (parent != NULL) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(parent->worldRot, Vu0::Q(self->pos)), Vu0::Q(parent->worldPos));
             MulRotationCopied(&self->worldRot, parent->worldRot, self->rot);
@@ -1222,7 +1222,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
             self = rec->followed;
         } else {
-            self = (PlacedObject*)self->parent;
+            self = self->parent;
         }
     }
     sumRot = g_identityMatrix;
@@ -1407,7 +1407,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
     if (xf != NULL) {
         LinkRecord* rec = self->linkRecord;
         if (rec != NULL && (rec->flags & LINK_OWN_DRAW_MATRIX) && rec->unscaleByParent != 0) {
-            PlacedObject* parent = (PlacedObject*)self->parent;
+            PlacedObject* parent = self->parent;
             if (parent != NULL) {
                 Attachment* attachment = parent->matrixAttachment;
                 if (attachment != NULL && parent->linkRecord != NULL && (parent->linkRecord->flags & LINK_OWN_DRAW_MATRIX)) {
@@ -2021,8 +2021,8 @@ void GetPlacedObjectLocalVelocity(PlacedObject* self, Vec4* out)
 void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
 {
     TakeFrameLocals frame;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &other->worldPos, &frame.pos);
-    TransformRotationBetweenFrames(NULL, (PlacedObject*)self->parent, &other->worldRot, &frame.rot);
+    TransformPointBetweenFrames(NULL, self->parent, &other->worldPos, &frame.pos);
+    TransformRotationBetweenFrames(NULL, self->parent, &other->worldRot, &frame.rot);
     ConvertVectorsBetweenObjectFrames(other->parent, self->parent, &other->worldPos, &other->velocity, &other->angularVelocity, NULL, NULL, &frame.vel, &frame.spin, NULL, NULL);
     self->descriptor()->setPosition(self, &frame.pos);
     self->descriptor()->setRotation(self, &frame.rot);
@@ -2088,7 +2088,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
         if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
             link = rec->followed;
         } else {
-            link = (PlacedObject*)link->parent;
+            link = link->parent;
         }
     }
     PlacedObject* prev = NULL;
@@ -2157,7 +2157,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
         if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
             self = rec->followed;
         } else {
-            self = (PlacedObject*)self->parent;
+            self = self->parent;
         }
     }
     sumPos = g_zeroVector;
@@ -2654,7 +2654,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
     if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
         PlacedObject* chainEnd = (PlacedObject*)FindNearestObjectById(self->world, (s32)link->chainEnd, self);
         link->chainEnd = chainEnd;
-        PlacedObject* chainParent = (PlacedObject*)chainEnd->parent;
+        PlacedObject* chainParent = chainEnd->parent;
         link->linkParent = chainParent;
         link->chainTop = (PlacedObject*)FindCommonAncestor(self, chainParent);
     }
@@ -3094,7 +3094,7 @@ StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
     while (walker != NULL) {
         if (walker->object == self) {
             if (key == -1) return walker;
-            if (MatchesObjectId((BaseObject*)walker->owner, key) != 0) return walker;
+            if (MatchesObjectId(walker->owner, key) != 0) return walker;
         }
         walker = walker->worldNext;
     }
@@ -3114,7 +3114,7 @@ AnimationPlayer* FindTrackPlayer(PlacedObject* node)
         if (source != NULL && source->vt == &g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
-        node = (PlacedObject*)node->parent;
+        node = node->parent;
     }
     return NULL;
 }
@@ -4484,7 +4484,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         PlacedObject* root = target->root;
         if (root == NULL) {
             root = target;
-            while (root->parent != NULL) root = (PlacedObject*)root->parent;
+            while (root->parent != NULL) root = root->parent;
         }
         if (!(root->flags & PLACED_FLAG_ROOT_TAKEN)) {
             if ((u32)player->roots.count < ANIMATION_PLAYER_MAX_ROOTS) {
@@ -4711,7 +4711,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
         if (object->linkRecord == NULL || (object->linkRecord->flags & (LINK_FOLLOW_POSITION | LINK_FOLLOW_ROTATION)) == 0) {
             chain[depth++] = object;
         }
-        object = (PlacedObject*)object->parent;
+        object = object->parent;
     }
     // The depths above the chain get top's own frame
     framePos = g_zeroVector;
@@ -6137,7 +6137,7 @@ void UpdateTeleportVolume(TeleportVolume* self, f32 dt)
             break;
         case TELEPORT_AT_FOUND: {
             PlacedObject* found = self->found;
-            TransformPointBetweenFrames((PlacedObject*)found->parent, NULL, (Vec4*)&found->activeRootLink, &location);
+            TransformPointBetweenFrames(found->parent, NULL, (Vec4*)&found->activeRootLink, &location);
             self->pendingTarget->descriptor()->setPosition(self->pendingTarget, &location);
             break;
         }
@@ -6204,7 +6204,7 @@ void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
                     break;
                 case TELEPORT_AT_FOUND: {
                     PlacedObject* node = self->found;
-                    TransformPointBetweenFrames((PlacedObject*)node->parent, NULL, (Vec4*)&node->activeRootLink, &loc);
+                    TransformPointBetweenFrames(node->parent, NULL, (Vec4*)&node->activeRootLink, &loc);
                     break;
                 }
                 }

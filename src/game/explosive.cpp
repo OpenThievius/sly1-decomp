@@ -209,7 +209,7 @@ void RecordExplosiveAimSpotHits(Explosive* self)
         }
         PlacedObject* owner = (PlacedObject*)spot;
         while (owner != NULL && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
-            owner = (PlacedObject*)owner->parent;
+            owner = owner->parent;
         }
         if (owner == NULL) {
             continue;
@@ -519,7 +519,7 @@ void DetonateExplosive(Explosive* self)
         if (self->linkRecord != NULL && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
             frame = self->linkRecord->followed;
         else
-            frame = (PlacedObject*)self->parent;
+            frame = self->parent;
         TransformPointBetweenFrames(NULL, frame, pos, &at);
         self->descriptor()->setPosition(self, &at);
     }

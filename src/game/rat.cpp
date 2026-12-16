@@ -125,7 +125,7 @@ void CopyRat(Rat* self, Rat* src)
 static inline void GetRatHolePoint(Rat* self, Vec4* out)
 {
     RatHole* place = self->hole;
-    TransformPointBetweenFrames((PlacedObject*)place->parent, NULL, &place->pos, out);
+    TransformPointBetweenFrames(place->parent, NULL, &place->pos, out);
 }
 
 // Physics step of the rat: after the collider step it turns, in the horizontal plane, toward
@@ -455,7 +455,7 @@ void ChooseRatHole(Rat* self)
     BeginListWalk(&frame, &self->world->ratHoles);
     RatHole* place;
     while ((place = NextInList<RatHole>(&frame)) != NULL) {
-        TransformPointBetweenFrames((PlacedObject*)place->parent, NULL, &place->pos, &point);
+        TransformPointBetweenFrames(place->parent, NULL, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
         u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));

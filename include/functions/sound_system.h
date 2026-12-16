@@ -6,9 +6,9 @@
 
 #include "common.h"
 
-struct BaseObject;
 struct CaptionSpeaker;
 struct KeyRecord;
+struct PlacedObject;
 struct PlayingSound;
 struct Point2;
 struct Quad16;
@@ -31,7 +31,7 @@ void StopLockedStreamVoice(void);
 void StartStreamVoice(const KeyRecord* self);
 s32 CheckStreamVoicePending(void);
 void ApplySoundRecordVolumePan(PlayingSound* self);
-void PlaceStreamVoiceAtObject(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange);
+void PlaceStreamVoiceAtObject(PlacedObject* object, PlayingSound** handle, f32 farRange, f32 nearRange);
 s32 HasStreamVoice(void);
 void StopStreamVoice(void);
 void PauseStreamVoice(void);
@@ -66,10 +66,10 @@ void FreeSoundRecord(PlayingSound* self);
 void StopSoundRecord(PlayingSound* self, s32 fadeTime);
 void SetSoundRecordPitch(PlayingSound* self, f32 pitch);
 void SetSoundRecordVolume(PlayingSound* self, f32 volume);
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance);
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance);
 void StartSoundRecordVoice(PlayingSound* self, s32 entry);
 void ScheduleAmbientSoundRecord(PlayingSound* self);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 void MarkSoundRecordFinished(s32 reply, s64 callbackArg);
 void SetWorldFadeVolume(s32 includeMusic, f32 factor);
 void UpdateSoundEmitters(void);

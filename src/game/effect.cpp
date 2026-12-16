@@ -1028,13 +1028,13 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         self->mode = anchor;
         break;
     case TRAIL_ANCHOR_OBJECT: {
-        BaseObject* object = (BaseObject*)self->anchorObject;
+        PlacedObject* object = self->anchorObject;
         object->desc->removeCallback(object, (void*)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
             if (target != NULL) {
                 Vu0::Q(self->prevPos) = Vu0::Q(*(Vec4*)target);
             } else {
-                Vu0::Q(self->prevPos) = Vu0::Q(((PlacedObject*)self->anchorObject)->worldPos);
+                Vu0::Q(self->prevPos) = Vu0::Q(self->anchorObject->worldPos);
             }
         }
         self->mode = anchor;
@@ -1058,7 +1058,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         PlacedObject* object = (PlacedObject*)target;
         Vu0::Q(self->pos) = Vu0::Q(object->worldPos);
         Vu0::Q(self->velocity) = Vu0::Q(object->velocity);
-        self->anchorObject = (Effect*)object;
+        self->anchorObject = object;
         object->desc->addCallback(object, (void*)OnTrailAnchorEnded, self);
         break;
     }
@@ -1096,7 +1096,7 @@ void SplitTrailSegment(Effect* self)
             next->scaleCurve[1] = -width;
         } else {
             next->scaleCurveQuad = self->scaleCurveQuad;
-            anchor = self->anchorObject;
+            anchor = (Effect*)self->anchorObject;
         }
         SetTrailSegmentAnchor(next, self->mode, anchor);
         SetTrailSegmentAnchor(self, TRAIL_ANCHOR_NEXT_SEGMENT, next);
@@ -1124,7 +1124,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
         anchorVel = &self->anchorEffect->velocity;
         break;
     case TRAIL_ANCHOR_OBJECT: {
-        PlacedObject* object = (PlacedObject*)self->anchorObject;
+        PlacedObject* object = self->anchorObject;
         if (object->flags & PLACED_FLAG_IN_LIQUID) {
             SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, NULL);
             return;
@@ -1183,7 +1183,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
             farEnd = &self->anchorEffect->pos;
             break;
         case TRAIL_ANCHOR_OBJECT:
-            farEnd = &((PlacedObject*)self->anchorObject)->worldPos;
+            farEnd = &self->anchorObject->worldPos;
             break;
         case TRAIL_ANCHOR_FIXED:
             farEnd = &self->prevPos;
@@ -2365,7 +2365,7 @@ void SendEffectMessagesAtRate(Effect* self, f32 dt)
         SlotMessage message;
         message.flags = SPAWN_MESSAGE_POINT;
         message.vb = self->pos;
-        BaseObject* host = (BaseObject*)self->host;
+        BaseObject* host = self->host;
         host->desc->receiveMessage(host, &message);
         left = self->messageCarry - 1.0f;
         self->messageCarry = left;
