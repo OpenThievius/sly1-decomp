@@ -368,7 +368,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(pos, self->worldPos)) {
                 continue;
             }
-            ScorePlayerTargetPlacement(self, (Vec4*)&self->velocity, point->parent, &pos, NULL, &time, &cost, &aim, &land);
+            ScorePlayerTargetPlacement(self, &self->velocity, point->parent, &pos, NULL, &time, &cost, &aim, &land);
             if (bestCost < cost) {
                 continue;
             }

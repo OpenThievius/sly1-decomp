@@ -80,7 +80,7 @@
 // Starts the loop it flies with, at the bee, keeping its handle.
 static inline void StartBeeLoopSound(Bee* self)
 {
-    StartSoundEffect(BEE_SOUND_LOOP, (PlayingSound**)&self->handle, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(BEE_SOUND_LOOP, &self->handle, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Bee's init method: initializes the collider part, sets no state, points the bee's

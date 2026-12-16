@@ -364,7 +364,7 @@ void StartSwampSkiff(SwampSkiff* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0xD, g_swampSkiffStartLinks);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    self->carryWalker = (StateWalker*)CreateStateWalker(self->carryGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+    self->carryWalker = CreateStateWalker(self->carryGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
 
     // The flamethrower's aim: a pose source on the pose object, aimed at the rest target
     self->poseSource = (AimAttachment*)CreatePoseSource(self->world, self->poseObject, &g_aimSwitchPoseSourceMethods);

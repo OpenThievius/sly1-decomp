@@ -89,7 +89,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             nextCount = rest;
         }
         StartToSprChain(nextCount * sizeof(ModelPart), self->model.parts + nextStart,
-                        nextCount * sizeof(ModelPartState), (ModelPartState*)self->model.partStates + nextStart, 0, 0);
+                        nextCount * sizeof(ModelPartState), self->model.partStates + nextStart, 0, 0);
         ModelPart* parts = (ModelPart*)CurrentSprTransferAddress(0);
         ModelPartState* states = (ModelPartState*)CurrentSprTransferAddress(1);
         // Each part this view can see: inside the camera planes and not faded out.
@@ -135,7 +135,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                 continue;
             }
             request.part = self->model.parts + (j + blockStart);
-            request.state = (ModelPartState*)self->model.partStates + (j + blockStart);
+            request.state = self->model.partStates + (j + blockStart);
             request.pos = part->pos;
             if (part->dist != PART_DIST_FROM_CAMERA) {
                 request.dist = part->dist;

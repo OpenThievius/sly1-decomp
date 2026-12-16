@@ -13,6 +13,6 @@ s64 MultiplySigned64(s64 a, s64 b)
     aHalves.all = a;
     bHalves.all = b;
     MUL_WIDE(product.h.hi, product.h.lo, aHalves.h.lo, bHalves.h.lo);
-    product.h.hi += (u32)aHalves.h.lo * (u32)bHalves.h.hi + (u32)aHalves.h.hi * (u32)bHalves.h.lo;
+    product.h.hi += aHalves.h.lo * (u32)bHalves.h.hi + (u32)aHalves.h.hi * bHalves.h.lo;
     return product.all;
 }

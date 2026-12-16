@@ -850,7 +850,7 @@ void CollectScriptPools(MarkStacks* self)
             }
         }
     }
-    for (QueuedCall* call = (QueuedCall*)g_currentWorld->queuedCallHead; call; call = call->next) {
+    for (QueuedCall* call = g_currentWorld->queuedCallHead; call; call = call->next) {
         if ((void*)call->fn == (void*)RunScriptEventHandler) {
             MarkEntry* handlerArgs = (MarkEntry*)call->eventArg;
             if (handlerArgs && IsPoolEntryUnmarked(handlerArgs)) {

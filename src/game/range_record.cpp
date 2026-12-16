@@ -328,11 +328,11 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
         Collider* collider = list[i];
         if (CollectTreeNodeSpans(collider->tree.nodes, &innerPoint, &outerPoint, NULL, 1, (ColliderSpan*)&hit) != 0) {
             if (hit.entryFace != NULL) {
-                s32 face = hit.entryFace - (MeshFace*)collider->meshCopy.faces;
+                s32 face = hit.entryFace - collider->meshCopy.faces;
                 s32 end = collider->faceStarts[face + 1];
                 for (s32 j = collider->faceStarts[face]; j < end; j++) {
                     CollisionRefPair* pair = collider->refs + j;
-                    ModelPart* part = (ModelPart*)collider->model.parts + pair->a;
+                    ModelPart* part = collider->model.parts + pair->a;
                     if (RangeRecordMatchesKinds(self, part->flags) != 0) {
                         ModelPartState* state = collider->model.partStates + pair->a;
                         MeshRangeCache* slot = state->strips + pair->b;

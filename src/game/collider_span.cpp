@@ -504,7 +504,7 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
                     MeshFace* neighbor = &mesh->faces[edge->face[1]];
                     if ((neighbor->flags & SPAN_OBJECT_REACHED) != 0) {
                         ColliderSpan* edgeSpans = out + total;
-                        s32 got = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->x], &((Vec4*)mesh->verts)[edge->y], radius, max - total, edgeSpans);
+                        s32 got = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->x], &mesh->verts[edge->y], radius, max - total, edgeSpans);
                         if (got > 0) {
                             // Give the edge spans their times along from-to (their param), in order.
                             ColliderSpan* span = edgeSpans;

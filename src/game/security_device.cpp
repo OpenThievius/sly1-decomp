@@ -331,7 +331,7 @@ void StartLaser(Laser* self)
             for (s32 j = 0; j < first->cutEffectCount; j++) {
                 LaserCutEffect* source = first->cutEffects + j;
                 LaserCutEffect* copy = beam->cutEffects + j;
-                BaseObject* spawner = (BaseObject*)CreateObjectCopy(source->spawner, self->world, self);
+                BaseObject* spawner = CreateObjectCopy(source->spawner, self->world, self);
                 copy->spawner = spawner;
                 if (spawner->desc->postLoad != NULL) {
                     spawner->desc->postLoad(spawner);
@@ -601,7 +601,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 searchAround = outside == 0;
                 if (searchAround && g_player != NULL && self->sensesPlayer == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
-                        hit = (Collider*)FindNearestSpanObject(0, &start, &end, 1, (Collider**)&g_player, &span);
+                        hit = FindNearestSpanObject(0, &start, &end, 1, (Collider**)&g_player, &span);
                         searchAround = 0;
                     }
                 }
@@ -611,7 +611,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 Collider** list;
                 PushBackMemoryMark();
                 GatherCollidersInSphere(self->world, NULL, radius, &middle, (s32 (*)(void*, Collider*))CanColliderCutLaser, self, &count, &list);
-                hit = (Collider*)FindNearestSpanObject(0, &start, &end, count, list, &span);
+                hit = FindNearestSpanObject(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
             if (hit != NULL) {
@@ -721,7 +721,7 @@ void EnterLaserState(Laser* self, s32 state)
     s32 oldState = self->state;
     if (oldState == state) return;
     if (oldState == SECURITY_DEVICE_STATE_NONE || oldState == SECURITY_DEVICE_STATE_OFF) {
-        StartSoundEffect(LASER_HUM_SOUND, (PlayingSound**)&self->sound, self, NULL, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(LASER_HUM_SOUND, &self->sound, self, NULL, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, NULL, NULL);
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ENDING:
@@ -1171,7 +1171,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         }
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:
-        StartSoundEffect(SEARCHLIGHT_ZAP_SOUND, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SEARCHLIGHT_ZAP_SOUND, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
         if (self->aimAttachment != NULL) {
@@ -1399,7 +1399,7 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ARMED:
-        StartSoundEffect(FLOOR_SENSOR_ARMED_SOUND, (PlayingSound**)&self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(FLOOR_SENSOR_ARMED_SOUND, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case SECURITY_DEVICE_STATE_TRIPPED:
     case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
@@ -1410,7 +1410,7 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        StartSoundEffect(FLOOR_SENSOR_ALARM_ARMED_SOUND, (PlayingSound**)&self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(FLOOR_SENSOR_ALARM_ARMED_SOUND, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     }
     EnterSecurityDeviceState(self, state);

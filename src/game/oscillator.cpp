@@ -665,7 +665,7 @@ void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
 // The transform object's position in world coordinates.
 void GetObjectWorldPosition(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, (Vec4*)&((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
 // The transform object's rotation in world coordinates.
@@ -733,7 +733,7 @@ void LoadArrivalPoint(TransformSet* self, void* stream)
         s32 classId = ReadBufferedS16((BufferedStream*)stream);
         s32 id = ReadBufferedS16((BufferedStream*)stream);
         s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
-        BaseObject* object = (BaseObject*)CreateTypedRecord(classId, self->world, NULL, id, scriptId);
+        BaseObject* object = CreateTypedRecord(classId, self->world, NULL, id, scriptId);
         self->objects[i] = object;
         object->desc->load(object, stream);
     }
@@ -932,7 +932,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
         s32 classId = ReadBufferedS16(stream);
         s32 id = ReadBufferedS16(stream);
         s32 scriptId = ReadBufferedS16(stream);
-        BaseObject* item = (BaseObject*)CreateTypedRecord(classId, self->world, self->parent, id, scriptId);
+        BaseObject* item = CreateTypedRecord(classId, self->world, self->parent, id, scriptId);
         self->items[i] = item;
         item->desc->load(item, stream);
         item->desc->removeFromParent(item);
@@ -1322,7 +1322,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         if (0.0f < player->velocity.z) {
             return;
         }
-        if (FindPlaneTreeNodeForPoint((Vec4*)playerPos, self->tree.nodes) == 0) {
+        if (FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes) == 0) {
             return;
         }
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
@@ -1354,7 +1354,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 inside = 0;
             }
         } else {
-            inside = FindPlaneTreeNodeForPoint((Vec4*)playerPos, self->tree.nodes);
+            inside = FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes);
         }
         if (inside == 0) {
             if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
@@ -1380,7 +1380,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, contacts, (HitRequest*)&hit);
     ((SwitchedCollider*)player)->descriptor()->applyHit((SwitchedCollider*)player, &hit);
-    FreePooledContactChain((World*)self->world, contacts);
+    FreePooledContactChain(self->world, contacts);
 }
 
 // Sets up a hazard's return-point record: its owner, a knockback hit kind and 150 in its unused property.

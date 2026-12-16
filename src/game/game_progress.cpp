@@ -236,7 +236,7 @@ void DissolveObjectLinkList(World* world, PlacedObject* owner)
         }
         QueueObjectForRegroup(world, member);
     }
-    g_activeListFrames = (ListFrame*)walk.prev;
+    g_activeListFrames = walk.prev;
 }
 
 // Joins the link lists of the group's attached objects into one: starting from the first

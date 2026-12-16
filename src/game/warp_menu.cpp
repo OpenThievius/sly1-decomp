@@ -424,7 +424,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     if (animation != NULL) {
         f32 startTime = 0.0f;
         if (g_pendingWarpEntryReversed == 0) startTime = animation->length;
-        ReplaceAnimationPlayer(animation, self, 0, (AnimationPlayer**)&self->entryPlayer, startTime, 0.0f);
+        ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, startTime, 0.0f);
     }
     if (self->closeAnimation != NULL) {
         for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
@@ -509,7 +509,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 if (reverse != 0) {
                     rate = -1.0f;
                 }
-                ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, (AnimationPlayer**)&self->entryPlayer, start, rate);
+                ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->entryPlayer, start, rate);
                 SetPendingWarpEntry((s32)self, target, reverse);
             }
             self->warpChosen = 0;
@@ -666,19 +666,19 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                 if (awayFromHub) {
                     startTime = animation->length;
                 }
-                ReplaceAnimationPlayer(animation, self, 0, (AnimationPlayer**)&self->entryPlayer, startTime, 0.0f);
+                ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, startTime, 0.0f);
             }
         } else {
             Animation* animation = self->entries[WARP_ENTRY_HUB].animation;
             if (animation) {
-                ReplaceAnimationPlayer(animation, self, 0, (AnimationPlayer**)&self->entryPlayer, 0.0f, 0.0f);
+                ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, 0.0f, 0.0f);
             }
             SetWarpPageSelectedEntry(self, self->cursor);
             self->smoothPoint = self->targetPoint;
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
             g_copiedTextCaption.vt->show(&g_copiedTextCaption);
-            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             // Entries 0 and 2 to 7 get the bright rings.
             for (i = 0; i < WARP_ENTRY_COUNT; i++) {
                 WarpEntry* entry = &self->entries[i];
@@ -705,7 +705,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         if (self->warpChosen == 0) {
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             if (self->openKind == WARP_OPEN_FROM_MENU) {
-                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
         AnnouncePendingWarpEntry(self);
@@ -834,7 +834,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
         anchor = (BaseObject*)self->entries[entry].firstAnchor;
     }
     if (anchor != NULL) {
-        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, (Vec4*)&((TransformObject*)anchor)->pos, &point);
+        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, &((TransformObject*)anchor)->pos, &point);
         Camera* camera = g_camera;
         Vu0::Q(point) = Vu0::Rotate(camera->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
@@ -858,7 +858,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
     }
     BaseObject* anchor = (BaseObject*)self->entries[entry].firstAnchor;
     if (anchor != NULL) {
-        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, (Vec4*)&((TransformObject*)anchor)->pos, &self->targetPoint);
+        TransformPointBetweenFrames((PlacedObject*)anchor->parent, self, &((TransformObject*)anchor)->pos, &self->targetPoint);
     } else {
         self->targetPoint = g_zeroVector;
     }

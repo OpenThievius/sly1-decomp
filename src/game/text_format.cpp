@@ -490,7 +490,7 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
         s32 negative = ExtractIntegerSign(spec, &value);
         zeros = spec->prec;
         prefix[0] = 0;
-        switch ((u8)spec->conv) {
+        switch (spec->conv) {
         case 'd':
         case 'i':
             if (negative) {

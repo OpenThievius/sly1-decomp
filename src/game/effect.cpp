@@ -540,7 +540,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
         Vec4 localNormal;
         Vu0::Q(localNormal) = Vu0::RotateTransposed(self->rotation, n).q;
         Vec4 vertex;
-        Vec4* end = (Vec4*)shape->mesh.verts + shape->mesh.vertCount;
+        Vec4* end = shape->mesh.verts + shape->mesh.vertCount;
         Vec4 deepest;
         Vu0::Q(deepest) = Vu0::Q(g_zeroVector);
         f32 deepestDot = F32_MAX;
@@ -2259,7 +2259,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
     } else {
         self->turnAngle = self->turnAngle - TWO_PI;
     }
-    self->source->desc->removeFromParent((BaseObject*)self->source);
+    self->source->desc->removeFromParent(self->source);
     self->source = NULL;
 }
 

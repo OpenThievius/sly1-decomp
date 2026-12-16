@@ -238,7 +238,7 @@ void GetObjectAttached(BaseObject* self, s32* attached)
 // data (method 8).
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
 {
-    BaseObject* copy = (BaseObject*)CreateTypedRecord(self->desc->head.id, world, parent, self->id, -1);
+    BaseObject* copy = CreateTypedRecord(self->desc->head.id, world, parent, self->id, -1);
     copy->desc->cloneFrom(copy, self);
     return copy;
 }

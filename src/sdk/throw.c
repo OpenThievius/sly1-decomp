@@ -202,7 +202,7 @@ static inline void RunCleanupList(void*** cleanups)
 /* Throws: runs the cleanups registered in the top handler, then jumps to that handler. */
 void ThrowToTopHandler(void)
 {
-    EhContext* ctx = (EhContext*)(*g_exceptionContextGetter)();
+    EhContext* ctx = (*g_exceptionContextGetter)();
     void*** chain = &ctx->chain;
     void*** cleanups = (void***)&(*chain)[1];
     void* buf;
@@ -237,7 +237,7 @@ void ThrowToTopHandler(void)
 /* Pops the top handler after running its cleanups, then throws again. */
 void PopHandlerAndThrow(void)
 {
-    EhContext* ctx = (EhContext*)(*g_exceptionContextGetter)();
+    EhContext* ctx = (*g_exceptionContextGetter)();
     void*** chain = &ctx->chain;
     void*** cleanups = (void***)&(*chain)[1];
 

@@ -264,13 +264,13 @@ void StartSignalRepeater(SignalRepeater* self)
                 self->arrivalPoint = (BaseObject*)obj;
             }
         }
-        g_activeListFrames = (ListFrame*)it.prev;
+        g_activeListFrames = it.prev;
     } else {
         self->arrivalPoint = FindNearestObjectById(self->world, self->arrivalId, self);
     }
     // The state walker starts inactive, or goes straight to active-before when the flag is set
     if (self->stateGraph != NULL) {
-        self->walker = (StateWalker*)CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
+        self->walker = CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
 
         if (TestFlagTableBit(&g_flagTable, self->flagIndex) != 0)
             SetStateWalkerTarget(self->walker, SIGNAL_REPEATER_STATE_ACTIVE_BEFORE);

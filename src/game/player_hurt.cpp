@@ -181,7 +181,7 @@ void UpdatePlayerHurt(Player* self)
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
         if (self->selfPoseSource->time < g_gameClock.time) {
             RunPlayerCallback(self);
-        } else if (self->touchedObject != NULL && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
+        } else if (self->touchedObject != NULL && self->selfPoseSource->time < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) ||
                     IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) ||
                     IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
@@ -194,7 +194,7 @@ void UpdatePlayerHurt(Player* self)
                 SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
+            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, self->selfPoseSource->time - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
         }
         break;
     }
@@ -285,7 +285,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     case HIT_KIND_KNOCKBACK:
         StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
+            PlayerRequestFn fn = self->lastHit.onPlayerHit;
             if (fn != NULL) {
                 self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
@@ -298,7 +298,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     // Knocked down: the same, with a sound when thrown up fast, then ContinueAfterPlayerKnockdown
     case HIT_KIND_KNOCKDOWN:
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
+            PlayerRequestFn fn = self->lastHit.onPlayerHit;
             if (fn != NULL) {
                 self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
@@ -492,7 +492,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
             }
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
-            return self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld((World*)self->world) != 0;
+            return self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld(self->world) != 0;
         }
         case PLAYER_STATE_SWING:
         case PLAYER_STATE_CLIMB:
@@ -504,7 +504,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
     // or while the pad select is held
     state = self->state;
     if (state == PLAYER_STATE_HURT || state == PLAYER_STATE_SCRIPTED || self->pulseActive != 0 ||
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld((World*)self->world) != 0) {
+        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld(self->world) != 0) {
         return 1;
     }
     return 0;

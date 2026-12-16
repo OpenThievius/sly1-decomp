@@ -175,14 +175,14 @@ void StartVault(Vault* self)
         return;
     // The reward's row in g_vaultRewardTable (its label and sequence), -1 when none.
     self->rewardIndex = 0;
-    if (g_vaultRewardTable[0] != (s32)self->reward) {
+    if (g_vaultRewardTable[0] != self->reward) {
         do {
             self->rewardIndex++;
             if (self->rewardIndex >= (s32)(sizeof(g_vaultRewardTable) / sizeof(g_vaultRewardTable[0]))) {
                 self->rewardIndex = -1;
                 return;
             }
-        } while (g_vaultRewardTable[self->rewardIndex] != (s32)self->reward);
+        } while (g_vaultRewardTable[self->rewardIndex] != self->reward);
     }
     if (self->rewardIndex >= (s32)(sizeof(g_vaultRewardTable) / sizeof(g_vaultRewardTable[0])))
         self->rewardIndex = -1;
@@ -506,7 +506,7 @@ void OpenVault(Vault* self)
             StartMemoryCardSave(&g_memoryCard);
         }
 
-        BaseObject* sequence = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, sequenceId, self);
+        BaseObject* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, sequenceId, self);
         if (sequence != NULL) {
             sequence->desc->addToParent(sequence);
         }

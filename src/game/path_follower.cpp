@@ -145,7 +145,7 @@ void StartPathFollower(PathFollower* self)
     // Face along its placed forward axis
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     if (self->walkerGraph != NULL) {
-        StateWalker* walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
+        StateWalker* walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
         self->walker = walker;
         SetStateWalkerTarget(walker, self->kind == PATH_FOLLOWER_KIND_TALLY ? 0x484 : 0x384);
     }

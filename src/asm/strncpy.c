@@ -46,7 +46,7 @@ char* CopyStringBounded(char* dst, const char* src, u32 n)
     const u8* s = (const u8*)src;
     u64 ones, x, zeros;
 
-    if ((u32)((uptr)d - (uptr)s) - 1 < 7) {
+    if ((uptr)d - (uptr)s - 1 < 7) {
         goto bytes;
     }
     for (; ((uptr)s & 7) != 0; n--) {

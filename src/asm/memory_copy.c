@@ -28,7 +28,7 @@ void* CopyBytes(void* dst, const void* src, u32 n)
     const u8* s = (const u8*)src;
     u32 blocks;
 
-    if ((u32)((uptr)d - (uptr)s) < n) {
+    if ((uptr)d - (uptr)s < n) {
         goto overlapping;   /* dst inside the source range (or the same address) */
     }
     if (n < 16) {

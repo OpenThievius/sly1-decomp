@@ -285,7 +285,7 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
     self->anchorObject = anchor;
     self->anchorOffset = *offset;
     if (self->animation != NULL) {
-        CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->animationPlayer);
+        CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
     }
     if (self->ready != 0) {
         if (!IsNearlyZeroVector(self->velocity)) {

@@ -132,7 +132,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
             ConstrainVectorByParentAnchor((Collider*)body, (VectorConstraint*)&((Collider*)body)->linearAnchor, &linearResponse, &responses[bodyIndex][axisIndex].linear, NULL);
             ApplyColliderInverseInertia((Collider*)body, &torqueArm, &angularResponse);
             ConstrainVectorByParentAnchor((Collider*)body, (VectorConstraint*)&((Collider*)body)->angularAnchor, &angularResponse, &responses[bodyIndex][axisIndex].angular, NULL);
-            ComputeColliderPointVelocity((Collider*)body, point, (ImpulseRow*)&responses[bodyIndex][axisIndex], &pointVelocity[bodyIndex]);
+            ComputeColliderPointVelocity((Collider*)body, point, &responses[bodyIndex][axisIndex], &pointVelocity[bodyIndex]);
         }
         Vu0::Vec vel0 = Vu0::Vec::Of(pointVelocity[0]);
         Vu0::Vec vel1 = Vu0::Vec::Of(pointVelocity[1]);
@@ -468,13 +468,13 @@ void ForgetReleasedGrabTargets(Player* self)
     HookSpot* hook = self->releasedHook;
     if (hook != NULL) {
         TransformPointBetweenFrames((PlacedObject*)hook->parent, NULL, &hook->pos, &hookPos);
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)self->caneTip)->worldPos), Vu0::Q(hookPos)))) > 50.0f) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->caneTip->worldPos), Vu0::Q(hookPos)))) > 50.0f) {
             self->releasedHook = NULL;
             self->stateBits = 0;
         }
     } else {
         if (self->releasedClimbable != NULL) {
-            TransformPointBetweenFrames(NULL, (PlacedObject*)self->releasedClimbable->parent, &((PlacedObject*)self->caneTip)->worldPos, &hookPos);
+            TransformPointBetweenFrames(NULL, (PlacedObject*)self->releasedClimbable->parent, &self->caneTip->worldPos, &hookPos);
             PathCurve* curve = self->releasedClimbable->curve;
             void (*findNearest)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestNearLength;
             if (findNearest != NULL) {
@@ -589,7 +589,7 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Mat3 tilt;
     Vec4 lastPoint;     // the reach, then the cane tip's position; nothing reads it
     HookSpot* source = self->swingHook;
-    PlacedObject* held = ((PlacedObject*)self->armPartB)->linkRecord->linkParent;
+    PlacedObject* held = self->armPartB->linkRecord->linkParent;
     TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &hookPoint);
     TransformPointBetweenFrames(NULL, self, &held->worldPos, &heldPoint);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(heldPoint));
@@ -601,10 +601,10 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltA, &tilt);
     MulRotation(armRot, arc, tilt);
     BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltB, caneRot);
-    u128 turned = Vu0::Rotate(*caneRot, Vu0::Q(((PlacedObject*)self->caneTip)->pos));
-    u128 caneTipInArm = Vu0::Add(Vu0::Q(((PlacedObject*)self->cane)->pos), turned);
+    u128 turned = Vu0::Rotate(*caneRot, Vu0::Q(self->caneTip->pos));
+    u128 caneTipInArm = Vu0::Add(Vu0::Q(self->cane->pos), turned);
     u128 tipFromArm = Vu0::Rotate(*armRot, caneTipInArm);
-    PlacedObject* arm = (PlacedObject*)self->armPartB;
+    PlacedObject* arm = self->armPartB;
     u128 tipPos = Vu0::Add(Vu0::Q(arm->pos), tipFromArm);
     Vu0::Q(lastPoint) = tipPos;
     Vu0::Q(*armPos) = Vu0::Add(Vu0::Q(arm->pos), Vu0::Sub(Vu0::Q(hookPoint), tipPos));

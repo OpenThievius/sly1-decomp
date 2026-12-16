@@ -223,7 +223,7 @@ void StartObjectPool(ObjectPool* self)
     self->idsResolved = 1;
     // The launch source: a point, a frame or a placed object
     if (self->launchSourceId != -1) {
-        BaseObject* found = (BaseObject*)FindNearestObjectById(self->world, self->launchSourceId, self);
+        BaseObject* found = FindNearestObjectById(self->world, self->launchSourceId, self);
         if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_POINT_OBJECT) != 0) {
                 self->launch.pointObject = (PointObject*)found;
@@ -236,7 +236,7 @@ void StartObjectPool(ObjectPool* self)
     }
     // The target: a placed object or an aim spot
     if (self->targetId != -1) {
-        BaseObject* found = (BaseObject*)FindNearestObjectById(self->world, self->targetId, self);
+        BaseObject* found = FindNearestObjectById(self->world, self->targetId, self);
         if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
                 self->target.frameObject = (PlacedObject*)found;
@@ -247,7 +247,7 @@ void StartObjectPool(ObjectPool* self)
     }
     // The heading source: a frame or a placed object
     if (self->headingSourceId != -1) {
-        BaseObject* found = (BaseObject*)FindNearestObjectById(self->world, self->headingSourceId, self);
+        BaseObject* found = FindNearestObjectById(self->world, self->headingSourceId, self);
         if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
                 self->heading.object = (TransformObject*)found;
@@ -495,7 +495,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             obj->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         obj->linkRecord->flags |= LINK_FOLLOWS_FRAME;
-        obj->linkRecord->followed = (BaseObject*)pool->launchFrame;
+        obj->linkRecord->followed = pool->launchFrame;
     }
     // Put it in the world at the launch point
     obj->desc->addToParent(obj);

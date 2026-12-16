@@ -365,7 +365,7 @@ void StartDartShooter(DartShooter* self)
     self->savedRot = original->initialRot;
     self->savedParent = original->parent;
     for (s32 made = 1; made < self->objectCount; made++) {
-        BaseObject* copy = (BaseObject*)CreateObjectCopy(original, original->world, NULL);
+        BaseObject* copy = CreateObjectCopy(original, original->world, NULL);
         if (copy->desc->postLoad != NULL) {
             copy->desc->postLoad(copy);
         }
@@ -508,7 +508,7 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
     if (self->targetObject == NULL) {
         return;
     }
-    AssignAimTarget((AimAttachment*)self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
+    AssignAimTarget(self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
     if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
         if (AcquireDart(self)) {
             *key = SHOOTER_KEY_THROW_AT_RAT;

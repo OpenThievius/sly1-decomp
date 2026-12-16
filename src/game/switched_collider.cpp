@@ -223,7 +223,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
         if (self->data.keyAnimation == NULL)
             return;
         {
-            Effect* effect = (Effect*)CreateEffect(EFFECT_KIND_DELAYED, NULL);
+            Effect* effect = CreateEffect(EFFECT_KIND_DELAYED, NULL);
             self->data.effects[0] = effect;
             self->data.effectCount = 1;
             if (effect != NULL) {

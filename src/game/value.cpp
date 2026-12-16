@@ -470,7 +470,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     // Vector, matrix, quadratic, pair and triple: their floats in a new pooled payload.
     case SCRIPT_TAG_VECTOR: {
-        f32* floats = (f32*)AcquireVectorPayload();
+        f32* floats = AcquireVectorPayload();
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
@@ -488,7 +488,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_QUADRATIC: {
-        f32* floats = (f32*)AcquireQuadraticPayload();
+        f32* floats = AcquireQuadraticPayload();
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
@@ -497,7 +497,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
-        f32* floats = (f32*)AcquirePairPayload();
+        f32* floats = AcquirePairPayload();
         floats[0] = ReadBufferedFloat(stream);
         floats[1] = ReadBufferedFloat(stream);
         node->value.tag = SCRIPT_TAG_UNSET;
@@ -505,7 +505,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
-        f32* floats = (f32*)AcquireTriplePayload();
+        f32* floats = AcquireTriplePayload();
         floats[0] = ReadBufferedFloat(stream);
         floats[1] = ReadBufferedFloat(stream);
         floats[2] = ReadBufferedFloat(stream);

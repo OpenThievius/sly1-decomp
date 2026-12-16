@@ -1693,11 +1693,11 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 2. The camera and the pooled helper records
     g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, NULL, 4, -1);
     for (i = 0; i < 10; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, 0xA, -1);
+        BaseObject* pooled = CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, 0xA, -1);
         pooled->desc->removeFromParent(pooled);
     }
     for (i = 0; i < 0x28; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, 0xB, -1);
+        BaseObject* pooled = CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // 3. The world's data

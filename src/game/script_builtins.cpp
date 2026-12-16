@@ -1983,7 +1983,7 @@ ScriptValue MakeScriptDirectionMatrix(s32 count, ScriptValue* args, ScriptScope*
     }
     direction = Vu0::Sub(Vu0::Q(*(Vec4*)args[1].v), Vu0::Q(*(Vec4*)args[0].v));
     f32* matrix = AcquireMatrixPayload();
-    BuildBasisFromXAndZHint((const Vec4*)&direction, (const Vec4*)up, (Mat3*)matrix);
+    BuildBasisFromXAndZHint((const Vec4*)&direction, up, (Mat3*)matrix);
     ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
@@ -2825,7 +2825,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
 // Writes a float into out as a 128-bit value (the float in the low word).
 u128* StoreFloatAsQuadword(u128* out, f32 f)
 {
-    *out = (u128)Vu0::ScalarInGpr(f);
+    *out = Vu0::ScalarInGpr(f);
     return out;
 }
 
