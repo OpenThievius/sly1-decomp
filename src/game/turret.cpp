@@ -140,7 +140,7 @@ void StartTurret(Turret* self)
 // pickup reach is off; otherwise the reach is on.
 void UpdateTurret(Turret* self, f32 dt)
 {
-    void* guards[8];
+    Agent* guards[8];
     s32 found;
     s32 i;
 
@@ -150,9 +150,9 @@ void UpdateTurret(Turret* self, f32 dt)
         if (target->descriptor()->getHitPhase(target)) {
             found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 8, guards);
             for (i = 0; i < found; i++) {
-                void* guard = guards[i];
-                if (guard != self->target && ((Agent*)guard)->state != AGENT_STATE_DEFEATED) {
-                    ChangeAgentState((Agent*)guard, AGENT_STATE_TAUNT, NULL);
+                Agent* guard = guards[i];
+                if (guard != self->target && guard->state != AGENT_STATE_DEFEATED) {
+                    ChangeAgentState(guard, AGENT_STATE_TAUNT, NULL);
                 }
             }
             self->data.pickupReachActive = 0;

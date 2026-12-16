@@ -8,6 +8,7 @@
 
 struct DeferredRequest;
 struct GifWriter;
+struct PlacedObject;
 struct PortraitArc;
 
 void InitArcPoints(PortraitArc* self, s32 kind);
@@ -26,7 +27,7 @@ void QueueArcDraw(PortraitArc* self);
 void DrawArcOutlinePacket(DeferredRequest* request);
 void EndArcMaskPacket(DeferredRequest* request);
 void SetArcTarget(PortraitArc* self, void* target);
-void SetArcSpecialObject(PortraitArc* self, void* special);
+void SetArcSpecialObject(PortraitArc* self, PlacedObject* special);
 void ResetArc(PortraitArc* self);
 void ConstructGrayColor(s32 initialize, u32 priority);
 void ConstructGrayColorAtStartup(void);

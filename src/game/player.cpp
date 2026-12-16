@@ -882,7 +882,7 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
     } else if (self->state != PLAYER_STATE_ROLL) {
         if (self->descriptor()->isGroundContact(self, contact, side)) {
             ResolveTurningColliderGroundContact(self, contact, side);
-        } else if (end->part == (Collider*)self) {
+        } else if (end->part == self) {
             Vu0::Q(end->velocity) = Vu0::Sub(Vu0::Q(end->velocity), Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Sub(Vu0::Q(end->point), Vu0::Q(self->worldPos))));
         }
     }
@@ -893,20 +893,20 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
 // half, a clip's markers set the spin rate, the focus hold, root motion, the key scene's effects
 // and flags, entering or leaving a collider sets or clears the containing collider, and the
 // object Sly holds going away drops him.
-void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
+void HandlePlayerNotification(Player* self, s32 kind, void* arg)
 {
-    HandleSwitchedColliderNotification(self, kind, msg);
+    HandleSwitchedColliderNotification(self, kind, arg);
     switch (kind) {
     // An animation player ended: queue the state that follows the finished clip.
     case OBJECT_NOTIFY_ANIMATION_ENDED:
-        if ((void*)msg == self->caneAnimPlayer) {
+        if (arg == self->caneAnimPlayer) {
             self->pendingFlags |= PLAYER_PENDING_CANE_MODE;
             if (self->caneMode == PLAYER_CANE_MODE_CLIMB_GRAB) {
                 self->pendingCaneMode = PLAYER_CANE_MODE_CLIMB;
             } else {
                 self->pendingCaneMode = PLAYER_CANE_MODE_NONE;
             }
-        } else if ((void*)msg == self->stateAnimPlayer) {
+        } else if (arg == self->stateAnimPlayer) {
             switch (self->state) {
             case PLAYER_STATE_CLIMB:
                 if (self->subState == PLAYER_SUBSTATE_CLIMB_TURN || self->subState == PLAYER_SUBSTATE_CLIMB_GRAB) {
@@ -952,7 +952,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
         break;
     // Kind 7 from the state clip [inference: it looped]: the eight-way blend picks its half again.
     case OBJECT_NOTIFY_ANIMATION_LOOPED:
-        if ((void*)msg == self->stateAnimPlayer) {
+        if (arg == self->stateAnimPlayer) {
             switch (self->state) {
             case PLAYER_STATE_WALK_EIGHT_WAY:
             case PLAYER_STATE_CONTEXT:
@@ -963,14 +963,15 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
         break;
     // An animation marker of one of Sly's clips.
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        AnimationPlayer* animPlayer = msg->player;
+        ObjectNotice* notice = (ObjectNotice*)arg;
+        AnimationPlayer* animPlayer = notice->player;
         if (animPlayer != self->stateAnimPlayer && animPlayer != self->caneAnimPlayer) {
             StateWalker* walker = self->stateWalker;
             if (walker == NULL || animPlayer != (void*)walker->player) {
                 break;
             }
         }
-        switch (msg->code) {
+        switch (notice->code) {
         // Root motion: set the velocity from the clip's moved track.
         case ANIMATION_MARKER_ROOT_MOTION: {
             Vec4 velocity;
@@ -1011,7 +1012,7 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
         // Key scene: a key effect (0x1A) flies from Sly to the keyTarget of each of the key lock's
         // padlocks, one for each key found in the episode.
         case ANIMATION_MARKER_KEYS_FLY_OUT: {
-            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - msg->time;
+            f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - notice->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = self->keyLock->objectCount;
@@ -1127,30 +1128,34 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
         break;
     }
     // Entered or left a containing collider.
-    case OBJECT_NOTIFY_CONTACT_BEGAN:
-        if (msg->object == self) {
-            self->containingCollider = msg->source;
+    case OBJECT_NOTIFY_CONTACT_BEGAN: {
+        ObjectNotice* notice = (ObjectNotice*)arg;
+        if (notice->object == self) {
+            self->containingCollider = notice->source;
             for (u32 slot = 0; slot < 8; slot++) {
                 self->hitStamps[slot].time = 0;
             }
         }
         break;
-    case OBJECT_NOTIFY_CONTACT_ENDED:
-        if (msg->object == self && msg->source == self->containingCollider) {
+    }
+    case OBJECT_NOTIFY_CONTACT_ENDED: {
+        ObjectNotice* notice = (ObjectNotice*)arg;
+        if (notice->object == self && notice->source == self->containingCollider) {
             self->containingCollider = NULL;
         }
         break;
+    }
     // The object Sly holds (hook, path, spire or rail) goes away: drop him.
     case OBJECT_NOTIFY_DETACHED: {
         // Each hold has its own object; on a rail, the track is the object that goes away.
         switch (self->state) {
         case PLAYER_STATE_SWING:
-            if (self->swingHook == (void*)msg) {
+            if (self->swingHook == arg) {
                 DropPlayerFromHold(self);
             }
             break;
         case PLAYER_STATE_CLIMB:
-            if (self->climbable == (void*)msg) {
+            if (self->climbable == arg) {
                 DropPlayerFromHold(self);
             }
             break;
@@ -1159,12 +1164,12 @@ void HandlePlayerNotification(Player* self, s32 kind, ObjectNotice* msg)
                 if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                     break;
                 }
-                if (self->spire == (void*)msg) {
+                if (self->spire == arg) {
                     DropPlayerFromHold(self);
                 }
                 break;
             }
-            if (self->rail == (void*)msg) {
+            if (self->rail == arg) {
                 DropPlayerFromHold(self);
             }
             break;
@@ -4588,7 +4593,7 @@ void ApplyPlayerAttackHits(Player* self)
     }
     // The objects the volume touched this frame: the contact's other end is the target.
     for (BodyContact* contact = self->queryContacts; contact != NULL; contact = contact->next) {
-        s32 side = (Collider*)self != contact->end[0].body;
+        s32 side = self != contact->end[0].body;
         if (contact->end[side].part != volume) {
             continue;
         }

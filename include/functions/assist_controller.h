@@ -8,6 +8,7 @@
 
 struct AssistController;
 struct SignalRepeater;
+struct Vec4;
 
 void* GetAssistController(void);
 void ClearAssistController(void* controller);
@@ -17,7 +18,7 @@ void NotifyAssistControllerLoaded(void* self);
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint);
 void ResetAssist(AssistController* self);
-void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCountdowns);
+void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCountdowns);
 void SetAssistLevel(AssistController* self, f32 level);
 
 #include <assist_controller.h>

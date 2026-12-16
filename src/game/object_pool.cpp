@@ -619,7 +619,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     }
     // The script event, with the launched object as its argument
     PlacedObject** launched = &obj;
-    TriggerScriptEvent((BaseObject*)pool, SCRIPT_EVENT_LAUNCHED, 1, &launched);
+    TriggerScriptEvent(pool, SCRIPT_EVENT_LAUNCHED, 1, &launched);
     ClearObjectPoolChoice(pool);
     return 1;
 }

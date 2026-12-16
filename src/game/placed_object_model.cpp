@@ -1553,8 +1553,8 @@ static inline u8 LimitModelAlpha(u8 a)
 void DrawModelPart(ModelPartRequest* self)
 {
     PartHeaderBatch header;
-    void* lights[128];
-    void* rangeRecords[16];
+    Light* lights[128];
+    RangeRecord* rangeRecords[16];
     GifAdWrite quad; // the strip's center in view space, then the outlines' color
     s32 staticLightCount;
     s32 lightCount;
@@ -1588,15 +1588,15 @@ void DrawModelPart(ModelPartRequest* self)
             header.mode = LIGHTING_MODE_GROUPED;
             header.strongestLight = LIGHT_SHAPE_FIRST;
         } else if (part->skinned != 0) {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, 0x80, &staticLightCount, &lightCount, (Light**)lights);
+            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, 0x80, &staticLightCount, &lightCount, lights);
             header.center = self->center;
             header.mode = LIGHTING_MODE_GROUPED;
         } else if (cache == NULL) {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED, 0x80, &staticLightCount, &lightCount, (Light**)lights);
+            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED, 0x80, &staticLightCount, &lightCount, lights);
             header.mode = LIGHTING_MODE_COLLECTED;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_KEYED, 0x80, NULL, &lightCount, (Light**)lights);
+                header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_KEYED, 0x80, NULL, &lightCount, lights);
             }
             if (lightCount != 0) {
                 header.mode = LIGHTING_MODE_CACHED_AND_DYNAMIC;
@@ -1608,7 +1608,7 @@ void DrawModelPart(ModelPartRequest* self)
                 header.strongestLight = cache->strongestLight;
             }
         } else {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED | LIGHT_GROUP_FROZEN, 0x80, &staticLightCount, &lightCount, (Light**)lights);
+            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED | LIGHT_GROUP_FROZEN, 0x80, &staticLightCount, &lightCount, lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.mode = LIGHTING_MODE_COLLECTED;
             } else {
@@ -1626,7 +1626,7 @@ void DrawModelPart(ModelPartRequest* self)
     useCache = cache != NULL && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts != NULL;
     rangeRecordCount = 0;
     if (!useCache && (part->flags & (MODEL_PART_RANGE_BLENDED | MODEL_PART_RANGE_BRIGHTENED))) {
-        CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, (RangeRecord**)rangeRecords, part->radius);
+        CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, rangeRecords, part->radius);
     }
     header.alphaScale = self->block.outerFade;
     header.cullBackfaces = 1;
@@ -1721,7 +1721,7 @@ slow:
                 VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->secondQwc, stripCache->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < lightCount; k++) {
-                    Light* light = (Light*)lights[k];
+                    Light* light = lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
@@ -1737,7 +1737,7 @@ slow:
             case LIGHTING_MODE_GROUPED:
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < lightCount; k++) {
-                    Light* light = (Light*)lights[k];
+                    Light* light = lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
@@ -1754,7 +1754,7 @@ slow:
             case LIGHTING_MODE_RECOLLECTED: {
                 VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                 for (k = 0; k < staticLightCount; k++) {
-                    Light* light = (Light*)lights[k];
+                    Light* light = lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
@@ -1769,7 +1769,7 @@ slow:
                 if (k < lightCount) {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                     for (k = 0; k < lightCount; k++) {
-                        Light* light = (Light*)lights[k];
+                        Light* light = lights[k];
                         VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                     }
                     VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, 0);
@@ -1827,17 +1827,17 @@ slow:
             stripRadius = strip->radius * part->radiusScale;
         }
         for (j = 0; j < rangeRecordCount; j++) {
-            void* record;
+            RangeRecord* record;
             if (useCache) {
                 record = stripCache->nodes[j];
             } else {
                 record = rangeRecords[j];
-                if (RangeRecordMatchesKinds((RangeRecord*)record, part->flags) == 0) {
+                if (RangeRecordMatchesKinds(record, part->flags) == 0) {
                     continue;
                 }
             }
-            if (RangeRecordReachesSphere((RangeRecord*)record, &quad, stripRadius) != 0) {
-                QueueRangeRecordPacket((RangeRecord*)record);
+            if (RangeRecordReachesSphere(record, &quad, stripRadius) != 0) {
+                QueueRangeRecordPacket(record);
             }
         }
     }

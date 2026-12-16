@@ -181,7 +181,7 @@ void InitSprintCaption(SprintCaption* self)
     if (g_currentLevel->bits & LEVEL_FLAG_SPRINT) {
         if (HasCommentaryVoice(g_currentWorld->commentaryRecord)) {
 #ifdef VERSION_EU
-            self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
+            self->vt->setText(self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else
             self->vt->setText(self, "Press &2L&. for Bonus Commentary");
 #endif
@@ -320,10 +320,10 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
             CopyWideString(text, GetTextTableEntry(PAL_TEXT_BEST_TIME));
             AppendStringToWide(text, time);
             SetScreenElementHoldTime(self, 0.0f);
-            self->vt->setText((ScreenElement*)self, text);
+            self->vt->setText(self, text);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->setText((ScreenElement*)self, GetTextTableEntry(PAL_TEXT_SPRINT_BEGINNING));
+            self->vt->setText(self, GetTextTableEntry(PAL_TEXT_SPRINT_BEGINNING));
         }
 #else
         if (level->flags & LEVEL_FLAG_SPRINT) {

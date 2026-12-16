@@ -1063,7 +1063,7 @@ ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 coun
     Quad16 firstVector;
     Quad16 secondVector;
     s32 kind;
-    s32 owner;
+    PlacedObject* owner;
     f32 scale;
     f32 radius;
 
@@ -1094,7 +1094,7 @@ ScriptValue SendScriptMemberGroupTwoVectorMessage(MemberGroup* obj, s32 count, S
     Quad16 firstVector;
     Quad16 secondVector;
     s32 kind;
-    s32 owner;
+    PlacedObject* owner;
     f32 scale;
     f32 radius;
 
@@ -2324,7 +2324,7 @@ ScriptValue AddScriptPathFollowerEntry(PathFollower* obj, s32 count, ScriptValue
 {
     ScriptValue result;
     s32 kinds;
-    BaseObject* marker;
+    PlacedObject* marker;
     kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &marker);
     AddPathFollowerEntry(obj, marker);

@@ -707,9 +707,9 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
     if (self->entryVariant == GetCurrentEntryVariant()) {
         // The watched submarine, the chest and crab templates and the optional
         // target, each told its controller
-        void* watched = FindNearestObjectById(g_currentWorld, self->submarineId, self);
-        self->submarine = (Submarine*)watched;
-        ((Submarine*)watched)->controller = self;
+        Submarine* watched = (Submarine*)FindNearestObjectById(g_currentWorld, self->submarineId, self);
+        self->submarine = watched;
+        watched->controller = self;
         Crab* firstTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->chestTemplateId, self);
         firstTemplate->controller = self;
         Crab* secondTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->crabTemplateId, self);
@@ -889,10 +889,10 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
 // as the controller's link.
 static inline void ShowChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
 {
-    void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
-    self->link = (StepSequence*)sequence;
+    StepSequence* sequence = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
+    self->link = sequence;
     if (sequence) {
-        g_binocucomScreen.sequence = (StepSequence*)sequence;
+        g_binocucomScreen.sequence = sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }

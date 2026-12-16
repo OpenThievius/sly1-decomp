@@ -118,7 +118,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     points[1] = *point;
     for (axisIndex = 0; axisIndex < 3; axisIndex++) {
         for (bodyIndex = 0; bodyIndex < 2; bodyIndex++) {
-            PlacedObject* body = bodies[bodyIndex];
+            Collider* body = (Collider*)bodies[bodyIndex];
             axis = g_identityMatrix.r[axisIndex];
             if (bodyIndex == flipped) {
                 Vu0::Q(axis) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
@@ -127,12 +127,12 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
             Vu0::Vec center = Vu0::Vec::Of(body->worldPos);
             Vu0::Vec arm = Vu0::Sub(pointPos, center);
             Vu0::Set(torqueArm, Vu0::Cross(arm, Vu0::Vec::Of(axis)).q);
-            Vu0::Vec mass = Vu0::Vec::ScalarAtValue(((Collider*)body)->mass);
+            Vu0::Vec mass = Vu0::Vec::ScalarAtValue(body->mass);
             Vu0::Set(linearResponse, Vu0::DivX(Vu0::Vec::Of(axis), mass).q);
-            ConstrainVectorByParentAnchor((Collider*)body, &((Collider*)body)->linearAnchor, &linearResponse, &responses[bodyIndex][axisIndex].linear, NULL);
-            ApplyColliderInverseInertia((Collider*)body, &torqueArm, &angularResponse);
-            ConstrainVectorByParentAnchor((Collider*)body, &((Collider*)body)->angularAnchor, &angularResponse, &responses[bodyIndex][axisIndex].angular, NULL);
-            ComputeColliderPointVelocity((Collider*)body, point, &responses[bodyIndex][axisIndex], &pointVelocity[bodyIndex]);
+            ConstrainVectorByParentAnchor(body, &body->linearAnchor, &linearResponse, &responses[bodyIndex][axisIndex].linear, NULL);
+            ApplyColliderInverseInertia(body, &torqueArm, &angularResponse);
+            ConstrainVectorByParentAnchor(body, &body->angularAnchor, &angularResponse, &responses[bodyIndex][axisIndex].angular, NULL);
+            ComputeColliderPointVelocity(body, point, &responses[bodyIndex][axisIndex], &pointVelocity[bodyIndex]);
         }
         Vu0::Vec vel0 = Vu0::Vec::Of(pointVelocity[0]);
         Vu0::Vec vel1 = Vu0::Vec::Of(pointVelocity[1]);

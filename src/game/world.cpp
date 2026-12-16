@@ -226,7 +226,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
         return;
     }
     for (BodyContact* contact = self->contacts; contact != NULL; contact = contact->next) {
-        s32 otherEnd = contact->end[0].body == (Collider*)self;
+        s32 otherEnd = contact->end[0].body == self;
         Collider* other = contact->end[otherEnd].body;
         s32 i;
         // Skip a body it has pushed already
@@ -770,7 +770,7 @@ void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path)
 // Adds an object as a passive marker (kind 0, at most 16) to the follower's circular marker
 // list; with a path set, also asks the path's curve for the object's position along it (stored
 // in the marker's pathLength).
-void AddPathFollowerEntry(PathFollower* self, void* item)
+void AddPathFollowerEntry(PathFollower* self, PlacedObject* item)
 {
     if (item == NULL) {
         return;
@@ -781,7 +781,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
     }
     self->markerCount = index + 1;
     PathMarker* marker = &self->markers[index];
-    marker->item = (PlacedObject*)item;
+    marker->item = item;
     marker->kind = PATH_MARKER_KIND_LAP;
     // Link it into the circular list after the first marker
     if (self->firstMarker == NULL) {
@@ -796,7 +796,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
     // Its distance along the path
     if (self->path != NULL) {
         Vec4 at;
-        GetObjectWorldPosition((BaseObject*)item, &at);
+        GetObjectWorldPosition(item, &at);
         PathCurve* curve = self->path->curve;
         if (curve->vt->findNearestPoint != NULL) {
             curve->vt->findNearestPoint(curve, &at, NULL, NULL, NULL, NULL, &marker->pathLength);
@@ -1450,9 +1450,9 @@ void UnlinkContactTable(BodyContactTable* table, BodyContactTable** head)
 #define WORLD_CONTACT_TABLE_COUNT 0x100
 void InitContactTables(World* self)
 {
-    void* tables = AllocateZeroedFrontMemory(WORLD_CONTACT_TABLE_COUNT * sizeof(BodyContactTable));
-    self->tables = (BodyContactTable*)tables;
-    self->freeTables = (BodyContactTable*)tables;
+    BodyContactTable* tables = (BodyContactTable*)AllocateZeroedFrontMemory(WORLD_CONTACT_TABLE_COUNT * sizeof(BodyContactTable));
+    self->tables = tables;
+    self->freeTables = tables;
     for (s32 i = 0; i < WORLD_CONTACT_TABLE_COUNT; i++) {
         BodyContactTable* table = &self->tables[i];
         table->prev = (i < 1) ? NULL : table - 1;

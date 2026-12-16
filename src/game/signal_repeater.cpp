@@ -199,22 +199,22 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
 
     // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
     ListWalk frame(&self->children);
-    void* head = *(void**)&self->children;
+    BaseObject* head = *(BaseObject**)&self->children;
     frame.link = (u8*)((s32)head + frame.offset);
-    void* node = head;
+    BaseObject* node = head;
     if (node != NULL) {
         do {
-            if (IsObjectOfKind((BaseObject*)node, CLASS_ZONE_SHAPE)) {
-                self->triggers[self->triggerCount++] = (BaseObject*)node;
+            if (IsObjectOfKind(node, CLASS_ZONE_SHAPE)) {
+                self->triggers[self->triggerCount++] = node;
             } else {
-                if (!IsObjectOfKind((BaseObject*)node, CLASS_ANIMATION)) {
+                if (!IsObjectOfKind(node, CLASS_ANIMATION)) {
                     goto nextChild;
                 }
-                self->animations[self->animationCount++] = (BaseObject*)node;
+                self->animations[self->animationCount++] = node;
             }
-            StartAndDetachObject((BaseObject*)node);
+            StartAndDetachObject(node);
 nextChild:
-            void* next = *(void**)frame.link;
+            BaseObject* next = *(BaseObject**)frame.link;
             frame.link = (u8*)((s32)next + frame.offset);
             node = next;
         } while (node != NULL);
@@ -228,15 +228,15 @@ void ResolveSignalRepeaterIds(SignalRepeater* self)
     PostLoadPlacedObject(self);
     s32 i;
     for (i = 0; i < self->animationIdCount; i++) {
-        void* found = FindNearestObjectById(self->world, self->animationIds[i], self);
+        BaseObject* found = FindNearestObjectById(self->world, self->animationIds[i], self);
         if (found != NULL) {
-            self->animations[self->animationCount++] = (BaseObject*)found;
+            self->animations[self->animationCount++] = found;
         }
     }
     for (i = 0; i < self->triggerIdCount; i++) {
-        void* found = FindNearestObjectById(self->world, self->triggerIds[i], self);
+        BaseObject* found = FindNearestObjectById(self->world, self->triggerIds[i], self);
         if (found != NULL) {
-            self->triggers[self->triggerCount++] = (BaseObject*)found;
+            self->triggers[self->triggerCount++] = found;
         }
     }
 }
@@ -255,14 +255,14 @@ void StartSignalRepeater(SignalRepeater* self)
     // id or its own id
     if (self->arrivalId == -1) {
         ListFrame it;
-        u8* obj;
+        BaseObject* obj;
         BeginListWalk(&it, &self->children);
-        while ((obj = NextInList<u8>(&it)) != NULL) {
-            if (IsObjectOfKind((BaseObject*)obj, CLASS_ARRIVAL_POINT)) {
-                self->arrivalId = GetAliasId((BaseObject*)obj);
+        while ((obj = NextInList<BaseObject>(&it)) != NULL) {
+            if (IsObjectOfKind(obj, CLASS_ARRIVAL_POINT)) {
+                self->arrivalId = GetAliasId(obj);
                 if (self->arrivalId == -1)
-                    self->arrivalId = ((BaseObject*)obj)->id;
-                self->arrivalPoint = (BaseObject*)obj;
+                    self->arrivalId = obj->id;
+                self->arrivalPoint = obj;
             }
         }
         g_activeListFrames = it.prev;
@@ -326,9 +326,9 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     }
     // The player inside one of the trigger shapes activates it at that shape's position
     for (s32 i = 0; i < self->triggerCount; i++) {
-        void* shape = self->triggers[i];
+        BaseObject* shape = self->triggers[i];
         if (TestPointAgainstObjectShape((PlacedObject*)shape, &player->worldPos)) {
-            GetObjectWorldPosition((BaseObject*)shape, &g_flagTable.point);
+            GetObjectWorldPosition(shape, &g_flagTable.point);
             ActivateSignalRepeater(self);
             break;
         }

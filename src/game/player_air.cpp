@@ -608,7 +608,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
     BodyContact* best = NULL;
     for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
         for (contact = row->head; contact != NULL; contact = contact->next) {
-            s32 side = (Collider*)self != contact->end[0].body;
+            s32 side = self != contact->end[0].body;
             Collider* other = contact->end[1 - side].part;
             Collider* owner = other;
             // Skip objects whose nearest owner with a ledge class refuses hanging.
@@ -834,7 +834,7 @@ void SendDiveLandingEvents(Player* self)
 static inline Vu0::Vec ContactNormalFrom(Player* body, BodyContact* contact)
 {
     Vu0::Vec normal = Vu0::Vec::Of(contact->normal);
-    if (contact->end[0].body != (Collider*)body) {
+    if (contact->end[0].body != body) {
         normal = Vu0::MulX(normal, Vu0::Vec::Scalar(-1.0f));
     }
     return normal;

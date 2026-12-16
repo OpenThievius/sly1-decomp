@@ -938,7 +938,7 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     U64P keep = self->link;
     FillMemory(self, 0, sizeof(PlayingSound));
     self->link = keep;
-    if (object) position = (Quad16*)&((PlacedObject*)object)->worldPos;
+    if (object) position = (Quad16*)&object->worldPos;
     self->owner = owner;
     if (owner) *owner = self;
     self->pitch = pitch;

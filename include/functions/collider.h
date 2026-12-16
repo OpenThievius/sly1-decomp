@@ -72,7 +72,7 @@ Collider* FindContactingPart(Collider* self);
 void CopyCollider(Collider* self, Collider* other);
 void ConstrainVectorByParentAnchor(Collider* self, VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem);
 void ConstrainVectorByAnchor(VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem);
-void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, s32 rem);
+void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, Vec4* rem);
 void AddColliderAttachment(Collider* self, ColliderAttachment* node);
 void RemoveColliderAttachment(Collider* self, ColliderAttachment* node);
 void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt);

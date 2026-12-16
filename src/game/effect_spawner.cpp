@@ -1486,7 +1486,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
 // Spawns count effects at point without a spawner: builds a temporary spawn record of effects
 // from the point, direction, spawn block and effect parameters, and calls SpawnEffectsFromRecord
 // with it.
-void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, s32 effectOwnerCache, s32 ownerArgument)
+void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, s32* effectOwnerCache, void* ownerArgument)
 {
     EffectSpawnerRecord record;
     InitSpawnRecord(&record);
@@ -1494,8 +1494,8 @@ void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEf
     record.shape.point = *point;
     record.shape.direction = *direction;
     record.spawn = *spawn;
-    slot.effectOwnerCache = (s32*)effectOwnerCache;
-    slot.ownerArgument = (void*)ownerArgument;
+    slot.effectOwnerCache = effectOwnerCache;
+    slot.ownerArgument = ownerArgument;
     record.output.effectMode = SPAWN_EFFECT_MODE_EFFECTS;
     record.output.effects = *effects;
     SpawnEffectsFromRecord(count, &record, &slot);
@@ -1678,11 +1678,11 @@ void SendEmptyMessage(MemberObject* self)
 
 // Sends a message carrying two words, two vectors and two floats through the
 // message receiver (receiveMessage).
-void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius)
+void SendTwoVectorMessage(MemberObject* self, s32 kind, PlacedObject* owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius)
 {
     SlotMessage message;
     message.kind = kind;
-    message.owner = (PlacedObject*)owner;
+    message.owner = owner;
     Vu0::Q(message.va) = Vu0::Q(*firstVector);
     Vu0::Q(message.vb) = Vu0::Q(*secondVector);
     message.scale = scale;
@@ -2003,7 +2003,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
         rec.shape.target = member->parent;
     } else {
         frame.Clear();
-        ComputeChainedWorldFrame((MemberObject*)member, &frame.pos, &frame.rot);
+        ComputeChainedWorldFrame(member, &frame.pos, &frame.rot);
         rec.shape.frame = &frame;
         if (!(message->flags & SPAWN_MESSAGE_TARGET)) rec.shape.target = member->parent;
     }

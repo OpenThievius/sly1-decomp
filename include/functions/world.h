@@ -52,7 +52,7 @@ void HandlePathFollowerActivation(PathFollower* self, void* active);
 void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg);
 void SetPathFollowerPath(PathFollower* self, PathCurveObject* path);
 void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path);
-void AddPathFollowerEntry(PathFollower* self, void* item);
+void AddPathFollowerEntry(PathFollower* self, PlacedObject* item);
 void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s32 b, s32 c);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 void ResetPathFollower(PathFollower* self);

@@ -26,7 +26,7 @@ void ClearAimSpotList()
 // the hook and the landing, with a radius of 25.
 void InitAimSpot(AimSpot* self)
 {
-    InitTransformObject((TransformObject*)self);
+    InitTransformObject(self);
     self->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
     self->radius = 25.0f;
 }

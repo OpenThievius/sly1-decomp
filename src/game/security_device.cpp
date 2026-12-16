@@ -634,7 +634,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                         case SECURITY_DEVICE_STATE_ALARM_BEGIN:
                         case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
                         case SECURITY_DEVICE_STATE_ALARM_ENDING:
-                            if (*state == SECURITY_DEVICE_STATE_ALARM_TRIPPED && hit == (Collider*)g_player) {
+                            if (*state == SECURITY_DEVICE_STATE_ALARM_TRIPPED && hit == g_player) {
                                 HitRequest burn;
                                 InitHitRequest(&burn, HIT_KIND_BURN, self);
                                 if (g_player->descriptor()->applyHit(g_player, &burn) != 0) {
@@ -975,7 +975,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
                         reached = ClampBetween((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
                     }
                     Vec4 tail;
-                    Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(reached));
+                    Vu0::Q(tail) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - reached), Vu0::Q(g_player->worldPos), Vu0::Scalar(reached));
                     DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &(g_player)->worldPos, SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
                 }
                 width = SEARCHLIGHT_THINNEST;

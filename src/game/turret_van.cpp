@@ -335,7 +335,7 @@ void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transf
 void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose)
 {
     Vec4* position = &(pose)->position;
-    CapturePathFollowerPose((PathFollower*)self, pose);
+    CapturePathFollowerPose(self, pose);
     *position = self->aimPart->worldPos;
 }
 
@@ -398,7 +398,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         g_player->desc->addToParent(g_player);
         g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
-        SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
+        SetSwitchedColliderEnabled(g_player, 1);
         SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         ActivateSwitchedCollider((void*)g_player);
         SetTurretVanMode(self, TURRET_VAN_MODE_THROWN);
