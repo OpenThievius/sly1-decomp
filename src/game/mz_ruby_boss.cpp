@@ -439,7 +439,7 @@ void LoadMzRubyBoss(MzRubyBoss* self, void* reader)
 {
     LoadAgent(self, reader);
     for (s32 i = 0; i < 4; i++) {
-        self->noteClips[i] = (Animation*)ResolveAgentClip(self, g_mzRubyBossNoteClipIds[i]);
+        self->noteClips[i] = ResolveAgentClip(self, g_mzRubyBossNoteClipIds[i]);
     }
 }
 
@@ -947,7 +947,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
         // Face the active collider.
-        collider = (SwitchedCollider*)GetActiveSwitchedCollider();
+        collider = GetActiveSwitchedCollider();
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->worldPos));
         dirY = diff.y;
         dirX = diff.x;
@@ -975,7 +975,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         // Face away from the active collider.
         if (self->state <= AGENT_STATE_ATTACK) {
             if (self->state >= AGENT_STATE_FACE_TARGET) {
-                collider = (SwitchedCollider*)GetActiveSwitchedCollider();
+                collider = GetActiveSwitchedCollider();
                 Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collider->worldPos));
                 dirY = diff.y;
                 dirX = diff.x;

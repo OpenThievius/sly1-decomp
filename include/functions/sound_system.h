@@ -56,7 +56,7 @@ s32 IsSoundEmitterUpdateDisabled(void);
 void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);
 f32 MeasureCameraWeightedDistance(void* listener, void* position);
 f32 MeasureListenerDistance(void* listener, void* position);
-void* GetSoundListenerPosition(void);
+Vec4* GetSoundListenerPosition(void);
 void ComputeSoundRecordDoppler(PlayingSound* self);
 f32 MeasureSoundListenerDistance(void* position);
 void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);

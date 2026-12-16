@@ -6,9 +6,10 @@
 
 #include "common.h"
 
+struct LevelEntry;
 struct SprintCaption;
 
-void* FindLevelEntry(s32 levelKey);
+const LevelEntry* FindLevelEntry(s32 levelKey);
 void InitSprintCaption(SprintCaption* self);
 void UpdateSprintCaption(SprintCaption* self);
 void SetSprintCaptionState(SprintCaption* self, s32 newState);

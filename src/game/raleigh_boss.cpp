@@ -112,7 +112,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
             SetStateWalkerTarget(self->stateWalker, self->phase);
             // Raise or sink the six platforms for the phase; where they sink, the one nearest
             // Sly stays up.
-            PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
+            PlacedObject* target = self->descriptor()->selectTarget(self);
             if (target != NULL) {
                 spared = FindNearestRaleighPlatform(self, &target->worldPos);
             } else {
@@ -295,7 +295,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
         }
         break;
     case AGENT_STATE_LOSE_TARGET: {
-        PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
+        PlacedObject* target = self->descriptor()->selectTarget(self);
         if (target != NULL) SetAgentGoalPoint(self, &target->worldPos);
         break;
     }

@@ -90,7 +90,7 @@ void StepMemoryChecksum(void)
 void UpdateWorldDeltaLists(World* self, f32 dt)
 {
     StepMemoryChecksum();
-    SwitchedCollider* controlled = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* controlled = GetActiveSwitchedCollider();
     if (controlled != NULL) {
         const SwitchedColliderDescriptor* desc = controlled->descriptor();
         if (desc->control != NULL) {

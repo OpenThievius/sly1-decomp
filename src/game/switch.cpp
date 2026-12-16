@@ -1772,7 +1772,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     s32 foundCount = 0;
     s32 anyInside = 0;
     if (self->testsActiveCollider != 0) {
-        candidate = (PlacedObject*)GetActiveSwitchedCollider();
+        candidate = GetActiveSwitchedCollider();
         if (candidate != NULL) {
             self->objs[0] = (s32)candidate;
             self->countObjs = 1;

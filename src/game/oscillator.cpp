@@ -548,7 +548,7 @@ void AddOscillatorWobble(Oscillator* self)
 
 // The oscillator's current entry (0 when it has none). forWrite 1 means the caller will change
 // it, so the per-vertex tables are rebuilt at the next evaluation.
-void* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
+OscillatorEntry* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
 {
     if (self->entryCount == 0) {
         return NULL;
@@ -560,13 +560,13 @@ void* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 unused)
 }
 
 // The current entry, for the wavelength's property functions.
-void* GetCurrentOscillatorWave(Oscillator* self, s32 forWrite)
+OscillatorEntry* GetCurrentOscillatorWave(Oscillator* self, s32 forWrite)
 {
     return GetOscillatorCurrentEntry(self, forWrite, 0);
 }
 
 // The current entry, for the noise blends' octave functions.
-void* GetCurrentOscillatorWobble(void* self, s32 forWrite)
+OscillatorEntry* GetCurrentOscillatorWobble(void* self, s32 forWrite)
 {
     return GetOscillatorCurrentEntry((Oscillator*)self, forWrite, 1);
 }
@@ -575,7 +575,7 @@ void* GetCurrentOscillatorWobble(void* self, s32 forWrite)
 // wavelength (0 for 0).
 void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
 {
-    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWave(self, 1);
+    OscillatorEntry* entry = GetCurrentOscillatorWave(self, 1);
     if (wavelength == 0.0f) entry->waveNumber = 0.0f;
     else entry->waveNumber = 1.0f / wavelength;
 }
@@ -583,7 +583,7 @@ void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
 // The getter of the current entry's wavelength property: the reciprocal of its wave number (0 for 0).
 void GetOscillatorWavelength(Oscillator* self, f32* out)
 {
-    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWave(self, 1);
+    OscillatorEntry* entry = GetCurrentOscillatorWave(self, 1);
     f32 waveNumber = entry->waveNumber;
     if (waveNumber == 0.0f) *out = 0.0f;
     else *out = 1.0f / waveNumber;
@@ -607,14 +607,14 @@ void AppendNoiseOctave(NoiseBlend* blend, f32 weight, f32 frequency, f32 offset,
 // Adds an octave to the current wobble entry's turn-angle noise (a script call).
 void AddWobbleTurnOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWobble(self, 1);
+    OscillatorEntry* entry = GetCurrentOscillatorWobble(self, 1);
     AppendNoiseOctave(&entry->angleNoise, weight, frequency, offset, damping);
 }
 
 // Adds an octave to the current wobble entry's tilt-angle noise (a script call).
 void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
-    OscillatorEntry* entry = (OscillatorEntry*)GetCurrentOscillatorWobble(self, 1);
+    OscillatorEntry* entry = GetCurrentOscillatorWobble(self, 1);
     AppendNoiseOctave(&entry->tiltNoise, weight, frequency, offset, damping);
 }
 
@@ -785,7 +785,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     Vec4 distance;
     LevelExit* exits[GATHER_CAPACITY];
     f32 heading;
-    Collider* player = (Collider*)GetCurrentSwitchedCollider();
+    Collider* player = GetCurrentSwitchedCollider();
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
     // No player: only the camera goes there, behind the point and looking along it.
@@ -989,7 +989,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
 // its animations and times the fade (the leaving state). Sends the exit's activated event.
 void StartLevelExitFinish(LevelExit* self)
 {
-    BaseObject* player = (BaseObject*)GetActiveSwitchedCollider();
+    BaseObject* player = GetActiveSwitchedCollider();
     s32 fadeByEvent = 0;
     if (g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING
         && (self->finishesTimedRun != 0 || self->requiresKey != 0
@@ -1120,7 +1120,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         return;
     }
     // Where the player is, in the exit's frame: inside the zone, or near it.
-    Collider* player = (Collider*)GetActiveSwitchedCollider();
+    Collider* player = GetActiveSwitchedCollider();
     if (player == NULL) {
         return;
     }
@@ -1292,7 +1292,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     HazardZoneHit hit;
     BodyContact* contacts;
     UpdateCollider(self, dt);
-    Collider* player = (Collider*)GetActiveSwitchedCollider();
+    Collider* player = GetActiveSwitchedCollider();
     if (player == NULL) {
         return;
     }

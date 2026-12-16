@@ -19,7 +19,7 @@ void UpdateLoadProgress(LoadProgress* self, s32 remaining);
 void EndLoadProgress(LoadProgress* progress);
 void DrawLoadProgressBar(LoadProgress* progress);
 #ifdef VERSION_EU
-void* GetMenuChoiceLabel(s32 page, s32 choice);
+u16* GetMenuChoiceLabel(s32 page, s32 choice);
 #else
 char* GetMenuChoiceLabel(s32 index);
 #endif

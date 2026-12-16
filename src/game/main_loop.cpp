@@ -2,6 +2,7 @@
 // An object sort, the aim helpers, the main loop with the IOP modules it loads and the startup
 // initializers it runs.
 #include "common.h"
+#include "switched_collider.h"
 #include "sort_compare_fn.h"
 #include "functions/collider.h"
 #include "world_load_request.h"
@@ -348,12 +349,12 @@ void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 }
 
 // Gives the aim target, or the active switched collider when none was assigned.
-void* ResolveAimTarget(AimAttachment* self)
+PlacedObject* ResolveAimTarget(AimAttachment* self)
 {
     if (self->hasTarget == 0) {
         return GetActiveSwitchedCollider();
     }
-    return self->target;
+    return (PlacedObject*)self->target;
 }
 
 // The aim attachment's key from the owner's distance to the target: the far key beyond the aim
@@ -362,7 +363,7 @@ void* ResolveAimTarget(AimAttachment* self)
 void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
-    PlacedObject* target = (PlacedObject*)ResolveAimTarget(self);
+    PlacedObject* target = ResolveAimTarget(self);
     if (target != NULL) {
         u128 offset = Vu0::Sub(Vu0::Q(owner->worldPos), Vu0::Q(target->worldPos));
         s32 key;
@@ -395,7 +396,7 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
         return;
     }
     // The aimed point at time dt, in the owner's parent's frame.
-    ComputeObjectFrameAtTime((PlacedObject*)(ResolveAimTarget(self)), NULL, dt, &pos, &targetRot, NULL, NULL);
+    ComputeObjectFrameAtTime(ResolveAimTarget(self), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
     TransformPointBetweenFrames(NULL, self->owner->parent, &pos, &pos);
     u128 delta = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));

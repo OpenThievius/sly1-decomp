@@ -174,7 +174,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) || self->blinded != 0) return 0;
     if (self->alwaysSees != 0) return 1;
-    PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
+    PlacedObject* target = self->descriptor()->selectTarget(self);
     if (target != NULL) {
         if (self->beam == NULL || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
         // The point looked at: a player's ground contact (or 70 below its center), else the

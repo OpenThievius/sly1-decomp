@@ -582,11 +582,11 @@ void FormatGameSummary(GameProgress* self, u16* dst)
 // PAL: the text lookup grew a switch: each row of g_choiceTextIds holds a count and two text
 // ids, and a count of 2 picks one by the setting the choice shows before the id is turned into
 // text.
-void* GetMenuChoiceLabel(s32 page, s32 choice)
+u16* GetMenuChoiceLabel(s32 page, s32 choice)
 {
     s32 textId = -1;
     MenuChoiceTexts* texts;
-    void* label = NULL;
+    u16* label = NULL;
     texts = &g_choiceTextIds[choice];
 
     switch (texts->count) {
@@ -625,7 +625,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
         CardSlot* slot = &g_memoryCard.slots[slotIndex];
         if (slot->data.totalTime != 0.0f) {
             label = g_wideSaveSlotLabels[slotIndex];
-            FormatGameSummary(&slot->data, (u16*)label);
+            FormatGameSummary(&slot->data, label);
         } else {
             textId = PAL_TEXT_EMPTY_SLOT;
             if (page <= PAUSE_MENU_PAGE_LOAD_GAME) {
@@ -638,7 +638,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     }
     }
     if (textId != -1) {
-        label = (void*)GetTextTableEntry(textId);
+        label = GetTextTableEntry(textId);
     }
     return label;
 }
@@ -824,7 +824,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 labelWidth = SumTextWidth(&reader) >? labelWidth;
             }
         } else {
-            PalTextReader reader((u16*)GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
+            PalTextReader reader(GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {

@@ -3,6 +3,7 @@
 // copy, start, step, update, draw, events, states and the ground and support tests. Its constants
 // (ranges, link tables and vectors) are read by its functions only.
 #include "common.h"
+#include "switched_collider.h"
 #include "path_curve_object.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -618,7 +619,7 @@ static inline f32 LengthSquared(u128 vec)
 s32 IsActiveColliderNearBee(Bee* self)
 {
     Vec4 point;
-    PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* active = GetActiveSwitchedCollider();
     if (active != NULL) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(BEE_APPROACH_LOOKAHEAD));

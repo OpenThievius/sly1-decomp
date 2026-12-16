@@ -116,7 +116,7 @@ u16 g_emptyText[4] = { 0 };
 #endif
 
 // The entry of g_levelEntries whose level id is levelKey (CurrentLevelKey), or null.
-void* FindLevelEntry(s32 levelKey)
+const LevelEntry* FindLevelEntry(s32 levelKey)
 {
     const LevelEntry* entry = g_levelEntries;
     const LevelEntry* end = g_levelEntries + LEVEL_ENTRY_COUNT;
@@ -124,7 +124,7 @@ void* FindLevelEntry(s32 levelKey)
         if (levelKey != entry->levelId) {
             entry++;
         } else {
-            return (void*)entry;
+            return entry;
         }
     } while (entry < end);
     return NULL;
@@ -150,7 +150,7 @@ void InitSprintCaption(SprintCaption* self)
     SetupScreenElementText(self);
     // The level's entry supplies the sprint time, the commentary and the credits when the world
     // has none of its own.
-    entry = (const LevelEntry*)FindLevelEntry(CurrentLevelKey());
+    entry = FindLevelEntry(CurrentLevelKey());
     if (entry) {
         if (entry->timerDuration != 0.0f) {
             g_currentWorld->timerDuration = entry->timerDuration;

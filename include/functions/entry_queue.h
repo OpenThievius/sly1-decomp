@@ -26,7 +26,7 @@ s32 IsEntryQueueRunning(EntryQueue* self);
 void ResetEntryQueue(EntryQueue* self);
 void BindEntryQueueToObject(EntryQueue* self, Player* player);
 void UnbindEntryQueue(EntryQueue* self);
-void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait);
+QueueEntry* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait);
 void* AddQueueFindObjectEntry(EntryQueue* self, s32 id);
 void* AddQueuePlacePlayerEntry(EntryQueue* self, s32 id);
 void* AddQueueLookAtNodeEntry(EntryQueue* self, s32 id);

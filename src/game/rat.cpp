@@ -175,7 +175,7 @@ void UpdateRat(Rat* self, f32 dt)
 {
     Vec4 dir;
     Vec4 threatPos;
-    SwitchedCollider* threat = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* threat = GetActiveSwitchedCollider();
     UpdateCollider(self, dt);
     s32 state = self->state;
     // Where the active collider will be in half a second.
@@ -462,7 +462,7 @@ void ChooseRatHole(Rat* self)
         s32 far = reachSquared < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset));
         if (!far) {
             // How far the collider is from the segment rat -> place, and where along it.
-            MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &along, &dist);
+            MeasurePointToSegment(&GetActiveSwitchedCollider()->worldPos, &self->worldPos, &point, &along, &dist);
             f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
             if (bestDist < dist || (along < 0.0001f && bestAlong < 0.0001f && len < bestLen)) {
                 bestAlong = along;

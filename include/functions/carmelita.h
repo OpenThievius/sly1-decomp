@@ -11,6 +11,7 @@ struct Carmelita;
 struct CarmelitaAttackPattern;
 struct CarmelitaPerchZone;
 struct ObjectNotice;
+struct TransformObject;
 
 void InitCarmelita(Carmelita* self);
 void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream);
@@ -32,7 +33,7 @@ void ClearCurrentCarmelita(Carmelita* follower);
 void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self);
 void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream);
 void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self);
-void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
+TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
 void InitCarmelitaPerchZone(CarmelitaPerchZone* self);
 void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self);
 void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg);

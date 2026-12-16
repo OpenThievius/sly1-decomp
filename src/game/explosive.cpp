@@ -275,7 +275,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
     case EXPLOSIVE_CONTACT_NEVER:
         return;
     case EXPLOSIVE_CONTACT_PLAYER: {
-        Collider* active = (Collider*)GetActiveSwitchedCollider();
+        Collider* active = GetActiveSwitchedCollider();
         if (active == NULL || !IsObjectDescendantOf(hitter, active)) {
             return;
         }
@@ -413,7 +413,7 @@ void DetonateExplosive(Explosive* self)
     Vec4* vel;
     Vec4* spin;
     RecordExplosiveHitPose(self, NULL, NULL, NULL);
-    player = (Collider*)GetActiveSwitchedCollider();
+    player = GetActiveSwitchedCollider();
     PushBackMemoryMark();
     // Who the blast reaches: the parts in contact (and the hitter), or everything in its radius.
     if (self->contactBlast != 0) {

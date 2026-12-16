@@ -199,7 +199,7 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
         break;
     case FOLLOWER_MODE_ATTACK:
     case FOLLOWER_MODE_IDLE:
-        Collider* player = (Collider*)GetActiveSwitchedCollider();
+        Collider* player = GetActiveSwitchedCollider();
         if (player == NULL) {
             return;
         }
@@ -249,7 +249,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
             SetFollowedObject(self, newest);
         }
         // It attacks only while the player can be hit.
-        player = (Collider*)GetActiveSwitchedCollider();
+        player = GetActiveSwitchedCollider();
         if (player != NULL && player == (Collider*)g_player) {
             if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
                 if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
@@ -551,7 +551,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
             trail->rot.r[2] = g_identityMatrix.r[2];
             self->trailCountdown = RandomIntInRange(1, 3);
         } else {
-            self->lookTarget = (BaseObject*)ChooseAttackPatternTarget(tune);
+            self->lookTarget = ChooseAttackPatternTarget(tune);
             self->trailCountdown--;
         }
         switch (tune->followerMode) {
@@ -649,7 +649,7 @@ void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 
 // Picks a target point of the attack pattern by its pickMode: a random one, or the one nearest the
 // active switched collider (the player); any other mode, or no target points, gives 0.
-void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
+TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
 {
     if (self->entryCount > 0) {
         if (self->pickMode != ENTRY_PICK_NEAREST) {
@@ -660,8 +660,8 @@ void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
             return self->entries[pick];
         }
         f32 nearest = F32_MAX;
-        void* found = NULL;
-        Collider* player = (Collider*)GetActiveSwitchedCollider();
+        TransformObject* found = NULL;
+        Collider* player = GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
             TransformObject* candidate = self->entries[i];
             Vec4 candidatePos;

@@ -958,7 +958,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick)
     switch (self->state) {
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET: {
-        SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();
+        SwitchedCollider* skiff = GetActiveSwitchedCollider();
         Vu0::Q(step) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(skiff->worldPos));
         step.z = 0.0f;
         Vu0::Q(fleeDistance) = Vu0::FromFloat(800.0f);
@@ -1035,7 +1035,7 @@ void UpdatePiranhaState(Piranha* self)
         range[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i] + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedRange[i];
     }
     u128 pos = Vu0::Q(self->worldPos);
-    SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* skiff = GetActiveSwitchedCollider();
     u128 offset = Vu0::Sub(pos, Vu0::Q(skiff->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
     f32 speed = ClampBetween(curve[0] + dist * (curve[1] + dist * curve[2]), range[0], range[1]);
@@ -1093,7 +1093,7 @@ u32 CanPiranhaAttackTarget(void) { return 0; }
 // lose-sight distance.
 s32 CanPiranhaSeeTarget(Piranha* self)
 {
-    SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* skiff = GetActiveSwitchedCollider();
     if (skiff == NULL || !IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF)) {
         return 0;
     }

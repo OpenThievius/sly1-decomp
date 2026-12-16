@@ -702,7 +702,7 @@ static QueueEntry g_queueOverflowEntry;
 
 // Adds a cleared entry with its kind, object id and noWait at the end of the queue and gives it
 // back; once the queue is full it hands out the spare entry instead.
-void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait)
+QueueEntry* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait)
 {
     if (queue->entryCount >= ENTRY_QUEUE_CAPACITY) {
         return &g_queueOverflowEntry;
@@ -741,7 +741,7 @@ void* AddQueueLookAtNodeEntry(EntryQueue* self, s32 id)
 // Adds a QUEUE_ENTRY_SCRIPT_EVENT entry, which sends SCRIPT_EVENT_QUEUE_SIGNAL with the value.
 void AddQueueScriptEventEntry(EntryQueue* self, s32 value)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_SCRIPT_EVENT, -1, 1);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_SCRIPT_EVENT, -1, 1);
     entry->value = value;
 }
 
@@ -754,7 +754,7 @@ void* AddQueueForceCameraZoneEntry(EntryQueue* self, s32 id)
 // Adds a QUEUE_ENTRY_WAIT entry of the given seconds, facing the node with the id.
 void AddQueueWaitEntry(EntryQueue* self, s32 id, f32 time)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_WAIT, id, 0);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_WAIT, id, 0);
     entry->valueF = time;
 }
 
@@ -768,7 +768,7 @@ void* AddQueuePlayAnimationEntry(EntryQueue* self, s32 id, s32 noWait)
 // (QueueJumpVelocity) and the player's landHard.
 void AddQueueJumpEntry(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_JUMP, id, noWait);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_JUMP, id, noWait);
     entry->value = velocityMode;
     entry->landHard = landHard;
 }
@@ -776,28 +776,28 @@ void AddQueueJumpEntry(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard,
 // Adds a QUEUE_ENTRY_WALK_TO_NODE entry toward the node with the id, at the stick level given.
 void AddQueueWalkToNodeEntry(EntryQueue* self, s32 id, s32 noWait, f32 stickLevel)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_WALK_TO_NODE, id, noWait);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_WALK_TO_NODE, id, noWait);
     entry->valueF = stickLevel;
 }
 
 // Adds a QUEUE_ENTRY_FOLLOW_AIM_CURVE entry toward the node with the id (the value is not read).
 void AddQueueFollowAimCurveEntry(EntryQueue* self, s32 id, s32 noWait, f32 value)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_FOLLOW_AIM_CURVE, id, noWait);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_FOLLOW_AIM_CURVE, id, noWait);
     entry->valueF = value;
 }
 
 // Adds a QUEUE_ENTRY_MOVE entry making the move given (QueueMove).
 void AddQueueMoveEntry(EntryQueue* self, s32 id, s32 move, s32 noWait)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_MOVE, id, noWait);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_MOVE, id, noWait);
     entry->value = move;
 }
 
 // Adds a QUEUE_ENTRY_CLOCK_SCALE entry, setting the game clock's speed to the given scale.
 void AddQueueClockScaleEntry(EntryQueue* self, f32 scale)
 {
-    QueueEntry* entry = (QueueEntry*)AddQueueEntry(self, QUEUE_ENTRY_CLOCK_SCALE, -1, 1);
+    QueueEntry* entry = AddQueueEntry(self, QUEUE_ENTRY_CLOCK_SCALE, -1, 1);
     entry->valueF = scale;
 }
 

@@ -1119,7 +1119,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
 #endif
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
-        SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
+        SwitchedCollider* player = GetActiveSwitchedCollider();
         if (player != NULL) {
             player->descriptor()->startEffect(player, 0, self);
         }
@@ -1223,7 +1223,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
         return 0;
     }
     PushBackMemoryMark();
-    SwitchedCollider* viewer = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* viewer = GetActiveSwitchedCollider();
     Vec4* src;
     if (viewer != NULL) {
         src = &viewer->worldPos;
@@ -1454,7 +1454,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             continue;
         }
         // The player's vehicle counts one more
-        if ((void*)vehicle == GetActiveSwitchedCollider()) {
+        if (vehicle == GetActiveSwitchedCollider()) {
             s32 nitros = vehicle->nitros + 1;
             s32 capped = PICKUP_MAX_NITROS;
             if (nitros < PICKUP_MAX_NITROS) {

@@ -138,7 +138,7 @@ void SetPlacedObjectScaleXY(PlacedObject* self, f32 percent);
 void GetPlacedObjectScaleXY(PlacedObject* self, f32* out);
 void SetPlacedObjectScaleZ(PlacedObject* self, f32 percent);
 void GetPlacedObjectScaleZ(PlacedObject* self, f32* out);
-void* EnsureRangeRecord(PlacedObject* self);
+RangeRecord* EnsureRangeRecord(PlacedObject* self);
 void SetRangeRecordPresent(PlacedObject* self, s32 present);
 void SetRangeRecordKey(PlacedObject* self, s32 key);
 void SetRangeRecordNear(PlacedObject* self, f32 range);

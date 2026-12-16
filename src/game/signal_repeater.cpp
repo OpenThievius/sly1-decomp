@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "switched_collider.h"
 #include "world_load_request.h"
 #include "assist_controller.h"
 #include "screen_element.h"
@@ -306,7 +307,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
         self->desc->removeFromParent(self);
         return;
     }
-    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveSwitchedCollider();
     if (player == NULL) {
         return;
     }

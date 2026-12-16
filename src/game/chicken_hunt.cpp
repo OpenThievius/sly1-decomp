@@ -228,7 +228,7 @@ s32 CanChickenSeeTarget(Chicken* self)
     case AGENT_STATE_HURT:
         return 0;
     }
-    PlacedObject* target = (PlacedObject*)self->descriptor()->selectTarget(self);
+    PlacedObject* target = self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0;
     }
@@ -303,7 +303,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
 {
     s32 next = ChooseAgentState(self);
     if (next == AGENT_STATE_DEFEATED) return next;
-    SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* player = GetActiveSwitchedCollider();
     if (player != NULL && IsContactBetweenParts(self, player)) {
         HitRequestBuffer hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
@@ -335,7 +335,7 @@ s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
 {
     if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) return 1;
     if (HandleAgentObjectEvent(self, ev) == 0) return 0;
-    SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
+    SwitchedCollider* player = GetActiveSwitchedCollider();
     SwitchedCollider* source = (SwitchedCollider*)ev->source;
     if (source == player) {
         HitRequest hit;
@@ -500,7 +500,7 @@ void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
         if (self->nextChickenTime < g_gameClock.time) {
             ReleaseChickenAtRandomSpawn(self);
         }
-        SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
+        SwitchedCollider* player = GetActiveSwitchedCollider();
         player->descriptor()->getHitPhase(player);
     }
 }
@@ -569,7 +569,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         if (self->bombRoosterPool->chosenObject == NULL) {
             return;
         }
-        player = (PlacedObject*)GetActiveSwitchedCollider();
+        player = GetActiveSwitchedCollider();
         best = -1;
         bestDist = 0.0f;
         pass = 0;
@@ -705,7 +705,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         s32 targetKey;
         GetStateWalkerCurrentKey(self->stageWalker, &currentKey);
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
-        SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
+        SwitchedCollider* player = GetActiveSwitchedCollider();
         s32 hitPhase = player->descriptor()->getHitPhase(player);
         if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);

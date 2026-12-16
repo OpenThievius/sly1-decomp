@@ -191,7 +191,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
     // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
-    collider = (SwitchedCollider*)GetActiveSwitchedCollider();
+    collider = GetActiveSwitchedCollider();
     if (collider != NULL && (collider = collider->descriptor()->getTarget(collider)) != NULL && collider->descriptor()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;

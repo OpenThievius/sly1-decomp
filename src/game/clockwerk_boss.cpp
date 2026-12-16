@@ -815,7 +815,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     // Look toward Sly: the four look clips by the pitch and yaw to him. The turn from his x axis to
     // Sly is about lookAxis: its y part is the pitch (Sly above gives -y, so a positive pitch), its
     // z part the yaw (Sly toward +y gives +z).
-    PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* active = GetActiveSwitchedCollider();
     if (active != NULL) {
         TransformPointBetweenFrames(NULL, self, &active->worldPos, &frameMotion);
         f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &frameMotion, &lookAxis);

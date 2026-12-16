@@ -281,7 +281,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     // Nothing while the base camera controller is on top; without Sly it may start.
     FillMemory(interact, 0, sizeof(interact));
-    host = (SwitchedCollider*)GetActiveSwitchedCollider();
+    host = GetActiveSwitchedCollider();
     if (IsTopCameraController(&g_camera->baseController)) {
         interact[1] = 0;
         interact[0] = 0;
