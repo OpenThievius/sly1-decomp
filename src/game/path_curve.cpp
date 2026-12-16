@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by CreatePathCurve,
-// with the method tables g_pathCurveKind0Methods and g_pathCurveKind1Methods), and the segment-length and lookup helpers.
+// with the method tables g_polylinePathCurveMethods and g_splinePathCurveMethods), and the
+// segment-length and lookup helpers.
 #include "common.h"
 #include "functions/math_helpers.h"
 #include "vu0.h"
@@ -31,7 +32,7 @@ struct NearestTimeQuery {
 
 // The findNearestNearTime method (slot 11) as ProjectOntoSplinePathNearLength calls it: the point,
 // then the time timeAtLength returns, then the anchor and the four outputs.
-typedef void (*SplineSlot11Fn)(PathCurve* self, Vec4* pos, f32 t, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+typedef void (*FindNearestNearTimeFn)(PathCurve* self, Vec4* pos, f32 t, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 // A segment index and the fraction along it (FindNearestPathCurveSegment's two outputs).
 struct SegmentFraction { s32 idx; f32 t; };
@@ -296,11 +297,11 @@ PathCurve* CreatePathCurve(s32 kind)
     switch (kind) {
     case PATH_CURVE_KIND_POLYLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(PathCurve));
-        curve->vt = &g_pathCurveKind0Methods;
+        curve->vt = &g_polylinePathCurveMethods;
         break;
     case PATH_CURVE_KIND_SPLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(SplinePathCurve));
-        curve->vt = &g_pathCurveKind1Methods;
+        curve->vt = &g_splinePathCurveMethods;
         break;
     default:
         curve = NULL;
@@ -745,7 +746,7 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 startTime, Vec4* pos, 
 void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     f32 time = self->vt->timeAtLength(self, length);
-    SplineSlot11Fn fn = (SplineSlot11Fn)self->vt->findNearestNearTime;
+    FindNearestNearTimeFn fn = (FindNearestNearTimeFn)self->vt->findNearestNearTime;
     if (fn != NULL) {
         fn(self, pos, time, anchor, outPos, outDir, outTime, outLength);
     }

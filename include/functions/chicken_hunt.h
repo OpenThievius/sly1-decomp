@@ -25,7 +25,7 @@ void InitChickenHuntManager(ChickenHuntManager* self);
 void StartChickenHuntManager(ChickenHuntManager* self);
 void ComputeChickenHuntRates(ChickenHuntManager* self);
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
-void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
+void EndChickenHuntOnTimeout(TimerElement* timer, s32 event);
 void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);
 void ShowChickenHuntDisplays(ChickenHuntManager* self);
 void* GetChickenHuntParams(ChickenHuntManager* self);

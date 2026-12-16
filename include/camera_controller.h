@@ -35,7 +35,7 @@ struct CameraControllerVt {
     CameraControllerFn pushed;      // it was pushed (PushCameraController)
     CameraControllerFn removed;     // it was removed (RemoveCameraControllers)
     CameraControllerUpdateFn update; // every frame, the top one
-    void* m05;                      // 0 in all five tables; no code calls it
+    void* reserved;                 // 0 in all five tables; no code calls it
 };
 
 // The base: the table, the camera, and a word that ActivateValueCameraController sets (g_valueCameraControllerMethods) and a
@@ -59,7 +59,7 @@ struct ValueCameraController : CameraController {
 enum TargetCameraMode {
     TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms
     TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view, Up by the Turrets option; the zoom keeps the kept object in view (a turret's camera mode at set-up)
-    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider (a turret) within its ranges, Up by the Turrets option, zoom as mode 1
+    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider (a turret) within its ranges, Up by the Turrets option, zoom as TARGET_CAMERA_MODE_KEEP_IN_VIEW
     TARGET_CAMERA_MODE_LOOK_AT = 3,     // look at g_binocucomScreen.subject, zoom to g_binocucomScreen.targetZoom (a step sequence's subject and zoom)
     TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of the line's subject, else the talking arc's partner, placed by the talking speaker's close-up settings (an in-engine cutscene, SEQUENCE_MODE_CUTSCENE)
 };
@@ -118,19 +118,19 @@ struct FollowCameraController : CameraController {
     f32 height;             // and its height above it
     s32 turningToGoal;      // set while the angle turns to goalAngle
     f32 goalAngle;
-    s32 mode;               // the view's mode: 0 at start, 1 or 2 the orbit side, 4 free;
-                            // set to 4 when no free span is found
+    s32 mode;               // the view's mode, a FollowCameraMode (camera_zone.h); set to
+                            // FOLLOW_CAMERA_MODE_FREE when no free span is found
     s32 active;             // ActivateFollowCameraController sets it to 1
     s32 userTurned;         // set when the stick turned the camera
     f32 angleVelocity;
     f32 lastTurnTime;       // the game time the stick last turned it
     f32 frameAngle;
-    f32 lastAngle1;
-    f32 lastAngle2;
+    f32 lastAngle1;         // the angle of orbit side FOLLOW_CAMERA_MODE_SIDE_1 last frame
+    f32 lastAngle2;         // and of FOLLOW_CAMERA_MODE_SIDE_2
     f32 holdStartTime;      // the latest of the start, a snap and the target pose's stamp time;
                             // the limit branch ramps in from 0.75 s after it
     f32 turnScale;          // the free turn's scale, eased toward the settings' turnRate, or 0
-                            // while the target's pose sets flag 1
+                            // while the target's pose sets COLLIDER_POSE_FLAG_NO_CAMERA_TURN
     f32 distanceVelocity;
     f32 heightVelocity;
     Vec4 placedPosition;    // where the camera was placed last, from which it is pushed out

@@ -78,8 +78,6 @@ static inline f32 LerpChickenHuntRate(f32 s, f32 a, f32 b) { return (1.0f - s) *
 #define CHICKEN_HUNT_PARAM_FLOATS 44            // the floats of one ChickenHuntParams
 #define CHICKEN_HUNT_MAX_BOMB_ROOSTERS 2        // roosters out at once (and released together)
 #define CHICKEN_HUNT_GATHER_MAX 0x20            // the bomb roosters CountWhackedChicken blows up at most
-#define COLLIDER_HIT_PHASE_DOWN 2               // getHitPhase's answer while the player goes down
-#define TIMER_END_EXPIRED 1                     // the onEnd mode of a timer that ran out
 
 // The file's statics.
 static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)
@@ -87,7 +85,7 @@ static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, s
 s32 g_chickenGoalPeriod = 4;
 f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
-ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, offsetof(ChickenHuntManager, bombRoosterPool) }, { 5, 0x3F9, offsetof(ChickenHuntManager, chickenPool) }, { 1, 0x3FA, offsetof(ChickenHuntManager, stageGraph) } };
+ObjectLink g_chickenHuntManagerLinks[3] = { { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x3F8, offsetof(ChickenHuntManager, bombRoosterPool) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x3F9, offsetof(ChickenHuntManager, chickenPool) }, { OBJECT_LINK_SEARCH_WORLD, 0x3FA, offsetof(ChickenHuntManager, stageGraph) } };
 
 // Goal update of a chicken (class 0x11), each frame. While it runs from Sly (chase and face
 // states), every few frames (staggered by its number so the flock spreads the work) it tries 16
@@ -477,9 +475,9 @@ void RaiseAssistForChickenHuntResult(ChickenHuntManager* self)
 // The timer's end callback: when the time runs out and the stage walker is neither heading to
 // nor already in CHICKEN_HUNT_STAGE_WON, the hunt is lost (CHICKEN_HUNT_STAGE_TIMED_OUT) and the
 // assist level rises by how many chickens were missed.
-void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode)
+void EndChickenHuntOnTimeout(TimerElement* timer, s32 event)
 {
-    if (mode == TIMER_END_EXPIRED) {
+    if (event == TIMER_EVENT_EXPIRED) {
         s32 targetKey;
         s32 currentKey;
         GetStateWalkerTargetKey(g_chickenHuntManager->stageWalker, &targetKey);
@@ -713,7 +711,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
         SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
         s32 hitPhase = player->descriptor()->getHitPhase(player);
-        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != COLLIDER_HIT_PHASE_DOWN) {
+        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != HIT_PHASE_DOWN) {
             SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
             s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL, CHICKEN_HUNT_GATHER_MAX, roosters);
             for (s32 i = 0; i < roosterCount; i++) {

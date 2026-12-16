@@ -21,7 +21,7 @@
 #include "common.h"
 
 struct ObjectLink {
-    u32 flags;              // 1, 4, 8, 0x10, 0x20 (above)
+    u32 flags;              // ObjectLinkFlag bits
     u32 id;                 // the id of the object to find
     u32 offset;             // where in the object the found one goes
 };
@@ -29,6 +29,7 @@ struct ObjectLink {
 // ObjectLink::flags (not LinkRecord's: a separate field with its own bits).
 enum ObjectLinkFlag {
     OBJECT_LINK_SEARCH_WORLD = 0x1,     // searched with OBJECT_SEARCH_WORLD instead of OBJECT_SEARCH_DESCENDANTS
+    OBJECT_LINK_UNREAD = 0x2,           // set by many tables (clips, state graphs, other objects alike), read by nothing
     OBJECT_LINK_NO_START = 0x4,         // the object found is not started
     OBJECT_LINK_NO_STORE = 0x8,         // the object found is not stored at offset
     OBJECT_LINK_LISTEN = 0x10,          // the linking object becomes its listener

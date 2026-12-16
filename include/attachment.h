@@ -50,6 +50,15 @@ typedef void (*AttachGetValue)(Attachment* self, f32* value, f32* slope);
 typedef void (*AttachGetMatrix)(Attachment* self, Mat3* out);
 typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 
+// The release method's flags (AttachRelease; ReleasePoseSource): what the owner keeps of the motion
+// the attachment gave it, constrained by its anchors.
+enum ReleaseFlag {
+    RELEASE_KEEP_VELOCITY = 0x1,
+    RELEASE_KEEP_SPIN = 0x2,
+    RELEASE_UNREAD = 0x4,       // passed with the other two, read by no release method
+    RELEASE_KEEP_ALL = RELEASE_KEEP_VELOCITY | RELEASE_KEEP_SPIN | RELEASE_UNREAD,
+};
+
 // The link in the owner's list (an unaligned doubleword, as PlacedObject::activeRootLink and the others).
 struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;
@@ -121,6 +130,14 @@ struct LinkRecord {
     s32 hasDrawMatrix;       // whether drawMatrix is set (DrawPlacedObject)
     u8 reserved[8];
     s32 flags;              // the flags; bit 0x20 gives the value at +0x8C
+};
+
+// The flags of a new animation player (CreateAnimationPlayer and the functions that create one
+// through it).
+enum AnimationPlayerFlag {
+    ANIMATION_PLAYER_FOLLOW_CURVES = 0x1, // the track attachments take POSE_SOURCE_MODE_RAMP instead of choosing theirs
+    ANIMATION_PLAYER_SEEK_EVENTS = 0x2,   // run the timed events up to startTime (RunSeekAnimationEvents)
+    ANIMATION_PLAYER_SETTLE_POSES = 0x4,  // ApplyListedPoseSources's flag
 };
 
 // The player an animation track attachment follows (g_trackPoseSourceMethods): it holds the animation, a

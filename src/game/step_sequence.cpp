@@ -262,7 +262,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 
 // Class 0x65's update method, every frame: moves the sequence through its states by what Sly (the
 // active switched collider) allows, then runs its steps while it is running. A Master Thief Sprint
-// under way (the sprint caption's state 2 or more, or its press), a locked voice or a fade-out
+// under way (the sprint caption at SPRINT_CAPTION_STATE_RUNNING or beyond, or its press), a locked voice or a fade-out
 // sends a waiting sequence or an offered replay back to idle.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
@@ -271,7 +271,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
-    if (!(g_sprintCaption.state < 2 && g_sprintCaption.commentaryPrompt == 0 && IsStreamVoiceLocked() == 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
+    if (!(g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING && g_sprintCaption.commentaryPrompt == 0 && IsStreamVoiceLocked() == 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 state = self->state;
         switch (state) {
         case SEQUENCE_STATE_WAITING:
@@ -480,7 +480,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             }
         }
         if (animation) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, (BaseObject*)speaker, 0.0f, 1.0f, 1, &self->animationPlayer);
+            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, (BaseObject*)speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);
             AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
         }
         // The caption, typed in the speaker's color so that it ends with the clip or the duration.
@@ -733,14 +733,14 @@ void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 }
 
 // Triggers a step sequence (scripts, the vault and clue bottles, zones and touched objects call it): not during a
-// Master Thief Sprint (the sprint caption's state 2 or more, or its commentary prompt), while a voice is
+// Master Thief Sprint (the sprint caption at SPRINT_CAPTION_STATE_RUNNING or beyond, or its commentary prompt), while a voice is
 // locked, while the screen fades out or while it shows its text already. A sequence not played yet
 // starts waiting; one played before is offered as a replay (the replay prompt), except that a
 // cutscene whose own played flag is set keeps its state and so never plays again; one of the
 // extra played flags set offers the replay too.
 void TriggerStepSequence(StepSequence* self)
 {
-    if (g_sprintCaption.state >= 2 || g_sprintCaption.commentaryPrompt != 0)
+    if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0)
         return;
     if (IsStreamVoiceLocked() != 0)
         return;
@@ -788,8 +788,15 @@ void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
 }
 
 // The globals the file's functions read.
-u16 g_stepWaitButtonMasks[16] = {0x40,0x40,0x80,0x20,0x10,4,1,8,2,0,0,0,0,0,0,0};
-u8 g_stepWaitButtonGlyphs[16] = {0x58,0x58,0x53,0x4F,0x54,0x4C,0x6C,0x52,0x72,0x28,0x29,0x28,0x28,0x58,0,0};
+// The button each wait key 0 to 8 waits for; the conditions (StepWaitKey) have none.
+u16 g_stepWaitButtonMasks[16] = {
+    PAD_BUTTON_CROSS, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE, PAD_BUTTON_CIRCLE, PAD_BUTTON_TRIANGLE,
+    PAD_BUTTON_L1, PAD_BUTTON_L2, PAD_BUTTON_R1, PAD_BUTTON_R2, 0, 0, 0, 0, 0, 0, 0
+};
+// The letter of the button font drawn for each wait key: the face buttons by their initials,
+// 'L'/'l' and 'R'/'r' the shoulder buttons 1 and 2, '(' and ')' the left and right sticks, and
+// 'X' (Cross) for the double jump.
+u8 g_stepWaitButtonGlyphs[16] = {'X', 'X', 'S', 'O', 'T', 'L', 'l', 'R', 'r', '(', ')', '(', '(', 'X', 0, 0};
 // The number of step sequences other than framed captions waiting to show (SetStepSequenceState);
 // ControlPlayer blanks Sly's pad while it is above 0.
 s32 g_waitingSequenceCount = 0;

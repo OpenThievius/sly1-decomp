@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The stream reader ApplyPropertyRecord, the keyed curves (method tables g_scalarCurveKind0Methods
-// to g_scaleCurveKind1Methods) and the attachments that give a placed object its position and
+// The stream reader ApplyPropertyRecord, the keyed curves (method tables g_hermiteScalarCurveMethods
+// to g_keyedScaleCurveMethods) and the attachments that give a placed object its position and
 // orientation (method tables g_ownerPoseSourceMethods to g_aimPoseSourceBases and
 // g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and
 // GetPlacedObjectRotationAt that read them.
@@ -1273,11 +1273,6 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
         ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
 }
 
-// ReleasePoseSource flags: hand the owner the constrained current velocity / spin.
-enum {
-    RELEASE_KEEP_VELOCITY = 1,
-    RELEASE_KEEP_SPIN = 2,
-};
 // Below this length a vector (or angle) counts as zero.
 #define POSE_EPSILON 1e-4f
 
@@ -1443,17 +1438,17 @@ PositionCurve* CreatePositionCurve(s32 kind)
 {
     PositionCurve* curve;
     switch (kind) {
-    case 0:
+    case POSITION_CURVE_KIND_AXIS:
         curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(AxisPositionCurve));
-        curve->vt = &g_positionCurveKind0Methods;
+        curve->vt = &g_axisPositionCurveMethods;
         break;
-    case 1:
+    case POSITION_CURVE_KIND_KEYED:
         curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(VectorKeyPositionCurve));
-        curve->vt = &g_positionCurveKind1Methods;
+        curve->vt = &g_vectorKeyPositionCurveMethods;
         break;
-    case 2:
+    case POSITION_CURVE_KIND_BLEND:
         curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(BlendedPositionCurve));
-        curve->vt = &g_positionCurveKind2Methods;
+        curve->vt = &g_blendedPositionCurveMethods;
         break;
     default:
         curve = NULL;
@@ -1471,17 +1466,17 @@ RotationCurve* CreateRotationCurve(s32 kind)
 {
     RotationCurve* curve;
     switch (kind) {
-    case 0:
+    case ROTATION_CURVE_KIND_AXIS:
         curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(AxisRotationCurve));
-        curve->vt = &g_rotationCurveKind0Methods;
+        curve->vt = &g_axisRotationCurveMethods;
         break;
-    case 1:
+    case ROTATION_CURVE_KIND_KEYED:
         curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(KeyedRotationCurve));
-        curve->vt = &g_rotationCurveKind1Methods;
+        curve->vt = &g_keyedRotationCurveMethods;
         break;
-    case 2:
+    case ROTATION_CURVE_KIND_BLEND:
         curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(BlendedRotationCurve));
-        curve->vt = &g_rotationCurveKind2Methods;
+        curve->vt = &g_blendedRotationCurveMethods;
         break;
     default:
         curve = NULL;
@@ -1499,13 +1494,13 @@ ScaleCurve* CreateScaleCurve(s32 kind)
 {
     ScaleCurve* curve;
     switch (kind) {
-    case 0:
+    case SCALE_CURVE_KIND_AXIS:
         curve = (ScaleCurve*)AllocateZeroedFrontMemory(sizeof(AxisScaleCurve));
-        curve->vt = &g_scaleCurveKind0Methods;
+        curve->vt = &g_axisScaleCurveMethods;
         break;
-    case 1:
+    case SCALE_CURVE_KIND_KEYED:
         curve = (ScaleCurve*)AllocateZeroedFrontMemory(sizeof(KeyedScaleCurve));
-        curve->vt = &g_scaleCurveKind1Methods;
+        curve->vt = &g_keyedScaleCurveMethods;
         break;
     default:
         curve = NULL;
@@ -1523,25 +1518,25 @@ ScalarCurve* CreateScalarCurve(u32 kind)
 {
     ScalarCurve* curve;
     switch (kind) {
-    case 0:
+    case SCALAR_CURVE_KIND_HERMITE:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(HermiteScalarCurve));
-        curve->vt = &g_scalarCurveKind0Methods;
+        curve->vt = &g_hermiteScalarCurveMethods;
         break;
-    case 1:
+    case SCALAR_CURVE_KIND_BEZIER:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(BezierScalarCurve));
-        curve->vt = &g_scalarCurveKind1Methods;
+        curve->vt = &g_bezierScalarCurveMethods;
         break;
-    case 3:
+    case SCALAR_CURVE_KIND_ANGLE_BLEND:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(AngleBlendScalarCurve));
-        curve->vt = &g_scalarCurveKind3Methods;
+        curve->vt = &g_angleBlendScalarCurveMethods;
         break;
-    case 4:
+    case SCALAR_CURVE_KIND_VALUE_BLEND:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(ValueBlendScalarCurve));
-        curve->vt = &g_scalarCurveKind4Methods;
+        curve->vt = &g_valueBlendScalarCurveMethods;
         break;
-    case 2:
+    case SCALAR_CURVE_KIND_LINEAR:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(LinearScalarCurve));
-        curve->vt = &g_scalarCurveKind2Methods;
+        curve->vt = &g_linearScalarCurveMethods;
         break;
     default:
         curve = NULL;

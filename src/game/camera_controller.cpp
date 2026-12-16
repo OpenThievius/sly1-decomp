@@ -269,7 +269,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     s32 mode;
     // What UpdateOrbitCameraPlacement gets: its easing flag, and the blend from the default spring
     // (stiffness 20, damping -7) toward the mode's stiffness and damping.
-    s32 orbitFlag;
+    s32 orbitFlags;
     f32 blend;
     f32 orbitStiffness;
     f32 orbitDamping;
@@ -438,13 +438,13 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 sinceSwitch = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
         blend = ClampFloat(sinceSwitch, 0.0f, 1.0f);
         if (g_player != NULL && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
-            orbitFlag = 0;
+            orbitFlags = 0;
             orbitDamping = 0.0f;
             orbitStiffness = 0.0f;
         } else {
             orbitDamping = -50.0f;
             orbitStiffness = 400.0f;
-            orbitFlag = 1;
+            orbitFlags = CAMERA_ORBIT_EASED;
         }
         break;
     }
@@ -487,7 +487,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 yaw;
         f32 pitch;
         VectorToAngles(&basis.r[0], &yaw, &pitch);
-        orbitFlag = 1;
+        orbitFlags = CAMERA_ORBIT_EASED;
         orbitStiffness = 20.0f;
         orbitDamping = -7.0f;
         blend = 0.0f;
@@ -512,7 +512,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         blend = 0.5f;
         orbitDamping = -7.0f;
         orbitStiffness = 20.0f;
-        orbitFlag = 1;
+        orbitFlags = CAMERA_ORBIT_EASED;
         break;
     }
     // Mode 4: a close-up for the portrait arc whose speaker is talking (ARC_FADE_SPEAKING): of the
@@ -576,7 +576,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // Place the camera at the eye looking at the target point, with that point g_targetCameraScreenOffsetY
     // of the half-height above the center (but in mode 2); the blend takes the springs from the
     // defaults to the mode's (the third blended value goes to an argument the placement ignores).
-    UpdateOrbitCameraPlacement(cam, orbitFlag, &eye, &target, 0, Blend(blend, 20.0f, orbitStiffness), Blend(blend, -7.0f, orbitDamping),
+    UpdateOrbitCameraPlacement(cam, orbitFlags, &eye, &target, 0, Blend(blend, 20.0f, orbitStiffness), Blend(blend, -7.0f, orbitDamping),
                   Blend(blend, 1.0f, 0.25f), 0.0f, screenOffsetY, dt);
 }
 

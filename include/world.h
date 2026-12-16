@@ -83,6 +83,35 @@ struct CloneBatch { s32 count; PlacedObject** values; };
 // evaluated in (0 until EvalScriptEntry evaluates it).
 struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
 
+// The slots of World::keyedObjects the code reads, each the object a level stores under that key
+// (ReadSlotObjects): most draw a kind of effect (the effect's object, effect.cpp) or are told of
+// something (their receiveMessage method).
+enum WorldKeyedSlot {
+    WORLD_KEYED_SPLASH_SPAWNERS = 0,    // a group of effect spawner records, each sent a spawn message where a
+                                        // fast collider enters a splashing liquid (BroadcastSpawnAtPoint)
+    WORLD_KEYED_FALLING_EFFECT = 1,
+    WORLD_KEYED_IMPACT_EFFECT = 2,
+    WORLD_KEYED_GROWING_EFFECT = 3,
+    WORLD_KEYED_STREAK_EFFECT = 4,
+    WORLD_KEYED_SCALED_EFFECT = 5,
+    WORLD_KEYED_DROPPING_EFFECT = 6,
+    WORLD_KEYED_BEAM_EFFECT = 7,        // the beam of trail segments and of a dropping effect's streak
+    WORLD_KEYED_SPAWNING_EFFECT = 8,
+    WORLD_KEYED_FOLLOW_UP_EFFECT = 9,   // also sent the effect spawners' point events (SendPointEventToWorldListener)
+    WORLD_KEYED_WIDE_TRAIL_EFFECT = 10,
+    WORLD_KEYED_DEFAULT_BEAM = 11,      // draws the beams of a streaked effect and a security device that name none
+                                        // of their own (DrawStreakedEffect, StartSearchlight)
+    WORLD_KEYED_STRIP_EFFECT = 16,      // the long streak's and the phased effect's
+    WORLD_KEYED_SCALED_DRAW = 17,       // queues the model parts of an object with a positive xyScale, given its
+                                        // scaled transform (SubmitScaledPlacedObjectTransform)
+    WORLD_KEYED_FACING_EFFECT = 18,
+    WORLD_KEYED_CLUE_BOTTLE_MARKER = 23, // the marker the Binocucom shows on a clue bottle
+    WORLD_KEYED_BREAKABLE_MARKER = 27,  // the marker the Binocucom shows on a breakable
+    WORLD_KEYED_TRAIL_SINK = 29,        // sent the points of a switched collider's trail [inference]
+                                        // (EmitSwitchedColliderTrailPoints)
+    WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected (its message: kind 1, the pickup)
+};
+
 struct World : BaseObject {
     s32 colliderCount;      // the 0x03 objects in the world (RegisterCollider, UnregisterCollider)
     s32 bodyCount;          // the bodies among them (0x03 objects without a parent)

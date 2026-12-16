@@ -9,6 +9,7 @@
 #define DMA_CHANNEL_H
 
 #include "common.h"
+#include "dma_mode.h"
 
 struct DmaChannel {
     s32 chcr;               // its control register (bit 6 cleared or set)

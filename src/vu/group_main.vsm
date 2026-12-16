@@ -8,7 +8,7 @@
 ;   8       fog terms (Camera::fogTerms: x: 2^23 plus the fog's constant term, the integer base;
 ;           y: the fog's term in z / depth; z: the fog's near distance, the largest w the
 ;           tails use; w: the integer base of a vertex that needs clipping)
-;   9       alpha scale, lighting mode (y), backface flag (z), light count
+;   9       alpha scale, lighting mode (y), backface flag (z), strongest light (w, a LightShape)
 ;   10      the world value (the object's position for the lights)
 ;   11      x: first vertex array, y: its end, z: bone matrices, w: weights / extra stream
 ;   12      w: the light accumulator array (one quadword a vertex)
@@ -68,13 +68,13 @@ g_flushBatchProgram:
         nop                             | nop
 
 ; ------------------------------------------------------------------------------------------
-; g_stripMeshMode1Program: the prologue of mode 1. The other batch buffer (BASE alternates
-; between 0x28 and 0x214, so it is at 0x23C - TOP) already holds a header and a combined
+; g_batchHeaderCopyProgram: the prologue of a part's second batch. The other batch buffer (BASE
+; alternates between 0x28 and 0x214, so it is at 0x23C - TOP) already holds a header and a combined
 ; transform; copy its quadwords 14..21 and 0..10 into this buffer (four in flight, so no
 ; store waits for its load). Quadwords 18 to 21 go last, so that vf2 to vf5 hold them
 ; afterwards (a later program reads vf2.w before writing it).
 ; ------------------------------------------------------------------------------------------
-g_stripMeshMode1Program:
+g_batchHeaderCopyProgram:
         nop                             | xtop vi4
         nop                             | iaddiu vi5, vi0, 0x23C
         nop                             | isub vi5, vi5, vi4
@@ -505,9 +505,10 @@ A_StreamDone:
 ; clear they start from the world's terms (absolute 3, its y raised by TOP+13.y) and zero.
 ; ------------------------------------------------------------------------------------------
 
-; g_litBatchProgram: starts the lighting by the lighting mode (TOP+9.y): modes 2 and 3 start
-; the terms and the accumulator; mode 1 makes them from the vertex colors; each of these marks
-; TOP+13.w. Any other mode (4: the lights come next; -1) clears the mark.
+; g_litBatchProgram: starts the lighting by the LightingMode (TOP+9.y): COLLECTED (2) and
+; RECOLLECTED (3) start the terms and the accumulator; CACHED_AND_DYNAMIC (1) makes them from the
+; vertex colors; each of these marks TOP+13.w. Any other mode (GROUPED, 4: the lights come next;
+; UNLIT, -1) clears the mark.
 g_litBatchProgram:
         nop                             | xtop vi4
         nop                             | ilw.y vi2, 9(vi4)
@@ -515,14 +516,14 @@ g_litBatchProgram:
         nop                             | isubiu vi8, vi2, 2
         nop                             | iaddi vi1, vi2, -1
         nop                             | iand vi8, vi8, vi9
-        nop                             | ibeq vi1, vi0, A_Mode1
+        nop                             | ibeq vi1, vi0, A_TermsFromColors
         nop                             | iaddiu vi3, vi0, 1
         nop                             | ibeq vi8, vi0, A_Ambient
         nop                             | isw.w vi0, 13(vi4)
         nop[e]                          | nop
         nop                             | nop
 
-; A_Ambient (modes 2 and 3): every vertex's terms become the world's (x, y + TOP+13.y), z and
+; A_Ambient (COLLECTED and RECOLLECTED): every vertex's terms become the world's (x, y + TOP+13.y), z and
 ; w zero; its accumulator, zero.
 A_Ambient:
         nop                             | isw.w vi3, 13(vi4)
@@ -544,10 +545,10 @@ A_AmbientNext:
         nop[e]                          | nop
         nop                             | nop
 
-; A_Mode1 (mode 1): per vertex, with c the color and a the accumulator (both integers):
+; A_TermsFromColors (CACHED_AND_DYNAMIC): per vertex, with c the color and a the accumulator (both integers):
 ; terms.x = a.w / 255, terms.y = terms.w / 255, a.xyz = a.xyz * 3 / (c.x + c.y + c.z).
 ; The sum and the division of the next vertex run while this one is finished.
-A_Mode1:
+A_TermsFromColors:
         nop                             | ilw.x vi5, 11(vi4)
         nop                             | ilw.y vi6, 11(vi4)
         nop                             | ilw.w vi7, 12(vi4)
@@ -565,7 +566,7 @@ A_Mode1:
         adday.x acc, vf13, vf13         | nop
         maddz.x vf13, vf1, vf13         | nop
         nop                             | div q, vf20.x, vf13.x
-A_Mode1Next:
+A_TermsFromColorsNext:
         itof0.w vf16, vf21              | iaddiu vi5, vi5, 4
         itof0.xyzw vf17, vf15           | lq.w vf21, 2(vi5)
         itof0.xyz vf13, vf12            | lq.xyzw vf15, 1(vi7)
@@ -577,7 +578,7 @@ A_Mode1Next:
         maddz.x vf13, vf1, vf13         | nop
         nop                             | sq.xy vf18, -2(vi5)
         nop                             | sqi.xyz vf17, (vi7++)
-        nop                             | ibne vi5, vi6, A_Mode1Next
+        nop                             | ibne vi5, vi6, A_TermsFromColorsNext
         nop                             | div q, vf20.x, vf13.x
         nop[e]                          | nop
         nop                             | nop
@@ -585,16 +586,16 @@ A_Mode1Next:
 ; ------------------------------------------------------------------------------------------
 ; The lights. Each light's packet sends its color (TOP+22), two lines (TOP+23 the slope,
 ; TOP+24 the offset of the light's ramp, per color channel) and its kind's data, then starts
-; its kind's program. In lighting mode 4 the normals are rearranged (four x, y, z) and every
+; its kind's program. In the grouped lighting mode the normals are rearranged (four x, y, z) and every
 ; kind is applied as a direction (A_LightGroups); otherwise per vertex.
 ; With d the dot product of the normal and the light direction, the ramp is
 ;   t = clamp(offset + slope * (d + d^3), 0, 1)
 ; and a light adds t.xy to the terms and color * t.z to the accumulator.
 ; ------------------------------------------------------------------------------------------
 
-; g_coneProgramMode0: a directional light; its direction (TOP+25) is in world space and is
+; g_directionalLightProgram: a directional light; its direction (TOP+25) is in world space and is
 ; turned into the object's by the rigid inverse (TOP+4..6), then normalized.
-g_coneProgramMode0:
+g_directionalLightProgram:
         nop                             | iaddiu vi2, vi0, 4
         nop                             | xtop vi4
         nop                             | ilw.y vi1, 9(vi4)
@@ -676,11 +677,11 @@ A_LightDirection:
         addy.x vf3, vf0, vf2            | jr vi15
         addz.x vf4, vf0, vf2            | nop
 
-; g_coneProgramMode1: a point light at TOP+26 (in world space), its strength falling with the
+; g_pointLightProgram: a point light at TOP+26 (in world space), its strength falling with the
 ; distance r as clamp(TOP+25.x + TOP+25.y / r, 0, 1). Per vertex the normal and the position
-; are taken to world space by the batch's transform (TOP+0..3). In lighting mode 4 the light is
+; are taken to world space by the batch's transform (TOP+0..3). In the grouped lighting mode the light is
 ; taken as a direction, from the object's position (TOP+10), for the whole batch.
-g_coneProgramMode1:
+g_pointLightProgram:
         nop                             | iaddiu vi2, vi0, 4
         nop                             | xtop vi4
         nop                             | ilw.y vi1, 9(vi4)
@@ -770,7 +771,7 @@ A_PointDone:
         nop[e]                          | nop
         nop                             | nop
 
-; A_PointAsDirection (lighting mode 4): the direction from the object to the light, and the
+; A_PointAsDirection (LIGHTING_MODE_GROUPED): the direction from the object to the light, and the
 ; light's strength there folded into its two lines; then the light is applied as a direction.
 A_PointAsDirection:
         nop                             | lq.xyz vf2, 10(vi4)
@@ -794,13 +795,13 @@ A_PointAsDirection:
         nop                             | b A_LightGroups
         nop                             | sq.xyz vf10, 24(vi4)
 
-; g_coneProgramMode23: a spot light seen through its view (TOP+28..31, world space; it is first
+; g_spotLightProgram: a spot light seen through its view (TOP+28..31, world space; it is first
 ; combined with the batch's transform). A vertex outside the view gets nothing; inside, the
 ; light's direction (TOP+27) gives the ramp as for a directional light, scaled by the product
 ; of the four ramps clamp(TOP+25 + TOP+26 * (|x|, |y|, x^2 + y^2, w), 0, 1) of its position
-; in the view (x and y divided by w). In lighting mode 4 the object's position (TOP+10) stands
+; in the view (x and y divided by w). In the grouped lighting mode the object's position (TOP+10) stands
 ; for every vertex: outside, the light's slope is set to 23 for the batch.
-g_coneProgramMode23:
+g_spotLightProgram:
         nop                             | iaddiu vi2, vi0, 4
         nop                             | xtop vi4
         nop                             | ilw.y vi1, 9(vi4)
@@ -898,7 +899,7 @@ A_SpotRamp:
         nop                             | jr vi15
         nop                             | nop
 
-; A_SpotAsDirection (lighting mode 4).
+; A_SpotAsDirection (LIGHTING_MODE_GROUPED).
 A_SpotAsDirection:
         nop                             | lq.xyz vf7, 10(vi4)
         nop                             | lq.xyzw vf3, 28(vi4)
@@ -934,7 +935,7 @@ A_SpotAllOutside:
         nop[e]                          | nop
         nop                             | nop
 
-; A_LightGroups (lighting mode 4): applies the light of direction TOP+25 to four vertices at a
+; A_LightGroups (LIGHTING_MODE_GROUPED): applies the light of direction TOP+25 to four vertices at a
 ; time, their normals' x, y and z in the group's first, second and third vertices. A first
 ; light finds the terms and accumulators unset (TOP+13.w clear) and sets them first, for the
 ; whole groups. A pass finishes group g (its four ramps, the terms and the accumulators) and
@@ -1140,7 +1141,7 @@ A_ColorsAhead:
 ;   see TOP+8) becomes fog.x + 32768 (not drawn) when it starts a new strip or the triangle is
 ;   wholly outside one plane, else fog.w (clip it), and TOP+13.z is set;
 ; - when the triangle's screen winding is negative, TOP+9.z set adds 16384 to its w.
-; g_unlitKind4BatchProgram drops a triangle only behind the near plane.
+; g_unlitFourPassBatchProgram drops a triangle only behind the near plane.
 ;
 ; Each vertex has a block of 13 pairs: block k transforms vertex k, projects vertex k - 1, makes
 ; the edge into vertex k - 2 and the winding of the triangle ending there (the strip alternates
@@ -1156,7 +1157,7 @@ g_unlitBatchProgram:
         nop                             | xtop vi4
         nop                             | b A_UnlitTail
         nop                             | iaddiu vi3, vi0, A_DropIfOutside / 8
-g_unlitKind4BatchProgram:
+g_unlitFourPassBatchProgram:
         nop                             | xtop vi4
         nop                             | iaddiu vi3, vi0, A_DropIfBehind / 8
 A_UnlitTail:

@@ -5,6 +5,7 @@
  * controller's priority codes and the last settings, and the one message of its three waits. */
 #include "common.h"
 #include "ee_registers.h"
+#include "dma_mode.h"
 
 #define DMA_CTRL_ENABLE 0x1           /* D_CTRL's DMAE: the controller runs */
 #define DMA_STAT_STATUS_BITS 0xFF1F   /* D_STAT's interrupt status bits (write 1 to clear) */
@@ -100,7 +101,7 @@ DmaChannel* GetDmaChannel(u32 index)
 
 /* Resets the DMA controller: zeroes the registers of each channel marked in g_dmaChannelsToReset
  * (channels 0 to 4, 8 and 9), clears the controller's pending interrupt bits in D_STAT, sets
- * its settings to zero with SetDmaSettings and, when mode is 1, enables it (D_CTRL's bit 0).
+ * its settings to zero with SetDmaSettings and, in mode DMA_RESET_ENABLE, enables it.
  * Returns whether it was enabled before. InitDmaChannels calls it. */
 s32 ResetDmaController(s32 mode)
 {
@@ -126,7 +127,7 @@ s32 ResetDmaController(s32 mode)
     *(u32*)DMA_STAT = EE_REGISTER(DMA_STAT) & DMA_STAT_MASK_BITS;
     ClearBytes((u8*)&settings, sizeof(settings));
     SetDmaSettings(&settings);
-    if (mode == 1) {
+    if (mode == DMA_RESET_ENABLE) {
         EE_REGISTER(DMA_CTRL) |= DMA_CTRL_ENABLE;
     }
     return wasEnabled;
@@ -217,15 +218,15 @@ void StartDmaChainToMemory(DmaChannel* channel)
     channel->chcr = ((((channel->chcr & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_CHAIN) & ~DMA_CHCR_FROM_MEMORY) | DMA_CHCR_STR);
 }
 
-/* Waits for the channel's transfer to end (mode 0, with timeout polls, DMA_SYNC_TIMEOUT when 0;
- * returns 0), or in mode 1 just returns whether it is still running (1) or not (0).
+/* Waits for the channel's transfer to end (DMA_WAIT_BLOCK, with timeout polls, DMA_SYNC_TIMEOUT
+ * when 0; returns 0), or in DMA_WAIT_POLL just returns whether it is still running (1) or not (0).
  * RunRenderThread calls it. */
 s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)
 {
     s32 control;
     s32 stopped;
 
-    if (mode == 1) {
+    if (mode == DMA_WAIT_POLL) {
         return ((u32)channel->chcr >> DMA_CHCR_STR_SHIFT) & 1;
     }
     if (timeout == 0) {

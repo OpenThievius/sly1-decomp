@@ -46,29 +46,10 @@
 #include "math_constants.h"
 #include "look_source.h"
 
-// How a particle system's particles move each frame (ParticleSystem::motionMode).
-enum ParticleMotionMode {
-    PARTICLE_MOTION_MOVING = 0,     // their velocities turned, dragged and accelerated by the system's
-                                    // velocity step, then the positions moved (StepMovingParticles)
-    PARTICLE_MOTION_STILL = 1,      // each moves by its own velocity, which never changes
-    PARTICLE_MOTION_CURVED = 2,     // each follows a Hermite segment to the second end its chunk's extra
-                                    // record keeps (GenerateSpawnSetupPair), reached at its end time
-};
-
 // The velocities and looks of a bank of a particle chunk (ParticleBank, particle_chunk.h) as
 // indexes into ParticleChunk::points.
 #define PARTICLE_CHUNK_VELOCITIES PARTICLE_CHUNK_CAPACITY
 #define PARTICLE_CHUNK_LOOKS (2 * PARTICLE_CHUNK_CAPACITY)
-
-// How a particle system's particles are drawn (ParticleSystem::spriteKind, from the spawn
-// record): which of the three microprograms (src/vu/alternate.vsm) turns each into a sprite.
-enum ParticleSpriteKind {
-    PARTICLE_SPRITE_PLAIN = 0,      // a square facing the screen (g_plainParticleProgram)
-    PARTICLE_SPRITE_STRETCHED = 1,  // drawn along its velocity, stretchScale times a frame's travel long
-                                    // (the velocities are sent too; g_stretchedParticleProgram)
-    PARTICLE_SPRITE_SPINNING = 2,   // a square turned by its angle, which turns by its rate every step
-                                    // (g_spinningParticleProgram)
-};
 
 // The size of the extra record a curved system's chunk carries (World::particleSecondEndPool): the two
 // vectors of each particle's second end.
@@ -79,8 +60,13 @@ enum ParticleSpriteKind {
 #define PARTICLE_TEXTURE_FRAME_LIMIT 0x20
 
 // The draw settings at PARTICLE_VU_DRAW.
+// ParticleDrawParams::flags.
+enum ParticleDrawFlag {
+    PARTICLE_DRAW_PAIRED_COLORS = 0x1,  // the colors are paired
+};
+
 struct ParticleDrawParams {
-    s32 flags;              // 1: the colors are paired
+    s32 flags;              // ParticleDrawFlag bits
     s32 colorCount;
     s32 frameCount;         // texture frames
     f32 frameStep;          // the clock's step
@@ -110,22 +96,22 @@ enum ParticleVuAddress {
 #include "vu_programs.h"
 
 // The file's globals: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket.
-s32 g_alphaStatePacket1 = 0;
-s32 g_alphaStatePacket2 = 0;
+s32 g_blendStatePacket = 0;
+s32 g_additiveStatePacket = 0;
 
 // Builds one of the two GS state packets the particle packets start with: an alpha test that
 // keeps pixels of alpha 0x80 and up (the others still write the frame), a depth test, and the
-// blend (source - B) * source alpha + destination, B the destination for index 1 (ordinary
-// blending) or zero for index 2 (additive). It reserves a textured four-vertex strip after them
-// and hands the buffer over through outPacket.
-void BuildAlphaStatePacket(s32 index, void* outPacket)
+// blend (source - subtracted) * source alpha + destination, subtracted the destination
+// (GS_BLEND_DEST: ordinary blending) or zero (GS_BLEND_ZERO: additive). It reserves a textured
+// four-vertex strip after them and hands the buffer over through outPacket.
+void BuildAlphaStatePacket(s32 subtracted, void* outPacket)
 {
     GifWriter writer;
 
     AllocatePacketBuffer(&writer, 4);
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_TEST_1, GS_TEST(1, GS_ATEST_GEQUAL, 0x80, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
-    AddGifRegisterWrite(&writer, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, (u64)index, GS_BLEND_SOURCE, GS_BLEND_DEST));
+    AddGifRegisterWrite(&writer, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, (u64)subtracted, GS_BLEND_SOURCE, GS_BLEND_DEST));
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND, 0, 10,
                          GIF_REGS10(GIF_REG_AD, GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_ST, GIF_REG_XYZF2,
                                     GIF_REG_ST, GIF_REG_XYZF2, GIF_REG_ST, GIF_REG_XYZF2), NULL);
@@ -133,11 +119,11 @@ void BuildAlphaStatePacket(s32 index, void* outPacket)
     DetachPacketBuffer(&writer, NULL, (u8**)outPacket);
 }
 
-// Startup entry: builds the two alpha state packets (indices 1 and 2).
+// Startup entry: builds the two alpha state packets, ordinary and additive.
 void InitAlphaStatePackets(void)
 {
-    BuildAlphaStatePacket(1, &g_alphaStatePacket1);
-    BuildAlphaStatePacket(2, &g_alphaStatePacket2);
+    BuildAlphaStatePacket(GS_BLEND_DEST, &g_blendStatePacket);
+    BuildAlphaStatePacket(GS_BLEND_ZERO, &g_additiveStatePacket);
 }
 
 // Takes a cleared particle chunk from the world's pool for the system (plus a cleared extra record
@@ -176,14 +162,14 @@ void DetachParticleChunk(ParticleChunk* record)
 }
 
 // Takes the world's first free particle system (of the 0x28 LoadWorld makes) into use: no spawner,
-// no particles, never faded, culled by area and by fade distance (both cull modes 2), and adds it to
+// no particles, never faded, culled whole by area and by fade distance, and adds it to
 // its parent (addToParent). Returns it, or 0 when none is free.
 ParticleSystem* AcquireParticleSystem(World* self)
 {
     ParticleSystem* object = (ParticleSystem*)self->freeParticleSystems.head;
     if (object != NULL) {
-        object->areaCullMode = 2;
-        object->fadeCullMode = 2;
+        object->areaCullMode = PLACED_AREA_CULL_WHOLE;
+        object->fadeCullMode = PLACED_FADE_CULL_WHOLE;
         object->spawner = NULL;
         object->fadeDistanceFar = PARTICLE_FADE_DISTANCE_NONE;
         object->particleCount = 0;
@@ -193,17 +179,17 @@ ParticleSystem* AcquireParticleSystem(World* self)
 }
 
 // The particle system's init method: puts itself on the world's free list, sets up as a placed
-// object, links its chunks through ParticleChunk::next, and is never faded: fade cull mode 2 and
-// the 2-bit field at flag bit 40 set to 1 [inference: an unnamed placed-object mode].
+// object, links its chunks through ParticleChunk::next, and is never faded: culled whole by its
+// far distance (none), its group kept active.
 void InitParticleSystem(ParticleSystem* self)
 {
     AppendToList(&self->world->freeParticleSystems, self);
     InitPlacedObject(self);
     SetListLinkOffset(&self->chunks, offsetof(ParticleChunk, next));
-    // Fade cull mode 2 and the field at bit 40 to 1, set together in a copy of the flags.
+    // The fade cull mode and the group mode, set together in a copy of the flags.
     u64 flags = self->flags;
-    flags &= ~(3ULL << 28);
-    flags |= 2ULL << 28;
+    flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
+    flags |= PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE;
     flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     self->fadeDistanceFar = PARTICLE_FADE_DISTANCE_NONE;
     flags |= PLACED_FLAG_GROUP_FORCE_ON;
@@ -457,7 +443,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     while (record != NULL) {
         // Wait for this record's transfer, and start the next record's into the other half.
         DmaChannel* channel = g_toSprChannel;
-        WaitDmaChannel(channel, 0, 0);
+        WaitDmaChannel(channel, DMA_WAIT_BLOCK, 0);
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
         transfer->state = SPR_TRANSFER_WORKING;
@@ -638,7 +624,7 @@ void WriteParticlePacket(DeferredRequest* request)
                 u128 toCenter = Vu0::Sub(Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(owner->pos)), Vu0::Vec::Of(pos)), Vu0::Vec::Of(camera->position)).q;
                 // Drawn when the bounding sphere is inside the three side planes and not faded out.
                 u128 ones = Vu0::Ones();
-                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toCenter, ones, Vu0::Scalar(radius)) ^ 0xF0) == 0) {
+                if ((Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), toCenter, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
                     if (ComputeCameraDistanceFade(camera, toCenter, &out->fade, radius, part->fadeDistanceFar) != 0) {
                         BuildMatrixFromRotationAndTranslation(&pos, &rot, &out->m);
                         out++;
@@ -677,7 +663,7 @@ void WriteParticlePacket(DeferredRequest* request)
             ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, PARTICLE_VU_DRAW, NULL, (u8**)&drawParams);
             drawParams->flags = 0;
             if (owner->pairedColors != 0)
-                drawParams->flags |= 1;
+                drawParams->flags |= PARTICLE_DRAW_PAIRED_COLORS;
             drawParams->colorCount = owner->colorCount;
             drawParams->frameCount = owner->frameCount;
             drawParams->frameStep = g_gameClock.step;
@@ -688,7 +674,7 @@ void WriteParticlePacket(DeferredRequest* request)
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->frameCurve, PARTICLE_VU_CURVES + 2);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->colorWeightCurve, PARTICLE_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1), PARTICLE_VU_GS_STATE);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_additiveStatePacket : g_blendStatePacket), PARTICLE_VU_GS_STATE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->frameCount, owner->frames, PARTICLE_VU_TEXTURE_FRAMES, NULL);
         }
         // The record's layout in VU memory: where its points start, where the microprogram's

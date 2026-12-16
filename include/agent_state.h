@@ -25,6 +25,9 @@ enum AgentState {
     AGENT_STATE_CHASE = 12,         // runs at the target along its path
     AGENT_STATE_FACE_TARGET = 13,   // at the path's end, faces the target
     AGENT_STATE_ATTACK = 14,        // CanAgentAttackTarget passed; a cooldown follows
+    AGENT_STATE_SCRIPTED = 15,      // no code of the agent's enters it; only a script's forced state
+                                    // (ForceAgentState) does: it plays the state's clip, and a flying
+                                    // agent aims higher in it as in the alert states (FaceAgentAlongPath)
     AGENT_STATE_HURT = 16,          // hit with hits left
 };
 

@@ -15,37 +15,37 @@ func_001F69C0	EnableDmaInterruptSyscall	system call stub 0x16; only the wrapper 
 func_001F69D0	DisableDmaInterruptSyscall	system call stub 0x17; only the wrapper DisableDmaInterrupt calls it
 func_001F69E0	ScheduleAlarm	system call stub 0xFC, which arms a timed callback; the CD/DVD library's WaitDiscTicks and the memory card library's WaitCardTicks call it with a delay and a handler that wakes them
 func_001F69F0	SyscallFromInterrupt1A	system call stub -0x1A, the interrupt-time form of call 0x1A; nothing in retail calls it
-func_001F6A00	SyscallFromInterruptFE	system call stub -0xFE, the interrupt-time form of call 0xFE; nothing in retail calls it
+func_001F6A00	CancelAlarmFromInterrupt	system call stub -0xFE, the interrupt-time form of call 0xFE, which the kernel's alarm patch makes the call that cancels an alarm (public EE kernel documentation, ps2tek, "BIOS EE Patches"); nothing in retail calls it
 func_001F6A10	MakeThread	system call stub 0x20; StartBackgroundJob, CreateMovieDecodeThread, CreateRenderThread and StartRequestThread pass it a record of entry point, stack, stack size and priority and keep the id it returns
 func_001F6A20	RunThread	system call stub 0x22; the same callers start the thread they made with it, passing its argument
 func_001F6A30	EndOwnThread	system call stub 0x24; RunBackgroundJob ends its own thread with it when the job is done
-func_001F6A40	SyscallFromInterrupt26	system call stub -0x26, the interrupt-time form of call 0x26; nothing in retail calls it
+func_001F6A40	StopThreadFromInterrupt	system call stub -0x26, the interrupt-time call that stops a thread and makes it dormant without rescheduling (public EE kernel documentation, ps2tek, "List of EE Syscalls"); nothing in retail calls it
 func_001F6A50	SetThreadPriority	system call stub 0x29; CreateRenderThread and StartRequestThread change a thread's priority with it
-func_001F6A60	SyscallFromInterrupt2A	system call stub -0x2A, the interrupt-time form of call 0x2A; nothing in retail calls it
+func_001F6A60	SetThreadPriorityFromInterrupt	system call stub -0x2A, the interrupt-time form of SetThreadPriority's call 0x29: it changes a thread's priority without rescheduling (public EE kernel documentation, ps2tek); nothing in retail calls it
 func_001F6A70	RotateReadyThreads	system call stub 0x2B; RunRequestThread carries out a request of kind 1 with it
-func_001F6A80	SyscallFromInterrupt2E	system call stub -0x2E, the interrupt-time form of call 0x2E; nothing in retail calls it
+func_001F6A80	EndThreadWaitFromInterrupt	system call stub -0x2E, the interrupt-time call that releases a waiting thread from its wait without rescheduling (public EE kernel documentation, ps2tek); nothing in retail calls it
 func_001F6A90	GetCurrentThreadId	system call stub 0x2F; EnterRecursiveLock compares its result with the lock's last owner
 func_001F6AA0	QueryThreadStatus	system call stub 0x30; the CD/DVD library's BeginDiscNCommand and BeginDiscSCommand read their thread's status into a record with it
 func_001F6AB0	SleepCurrentThread	system call stub 0x32; the memory card library's WaitCardTicks sleeps on it until its alarm wakes it
 func_001F6AC0	WakeThread	system call stub 0x33; RunRequestThread carries out a request of kind 0 with it
 func_001F6AD0	WakeThreadFromInterrupt	system call stub -0x34, the interrupt-time form of 0x33; WakeThreadOrQueueWake calls it
-func_001F6AE0	SyscallFromInterrupt36	system call stub -0x36, the interrupt-time form of call 0x36; nothing in retail calls it
+func_001F6AE0	ClearThreadWakeupsFromInterrupt	system call stub -0x36, the interrupt-time call that resets a thread's count of pending wake-ups to zero and returns the old count (public EE kernel documentation, ps2tek); nothing in retail calls it
 func_001F6AF0	PauseThread	system call stub 0x37; RunRequestThread carries out a request of kind 2 with it
-func_001F6B00	SyscallFromInterrupt3A	system call stub -0x3A, the interrupt-time form of call 0x3A; nothing in retail calls it
-func_001F6B10	Syscall3E	system call stub 0x3E; nothing in retail calls it, so the name is its number
+func_001F6B00	UnpauseThreadFromInterrupt	system call stub -0x3A, the interrupt-time call that undoes PauseThread's call 0x37, making a suspended thread ready again without rescheduling (public EE kernel documentation, ps2tek); nothing in retail calls it
+func_001F6B10	GetThreadHeapBase	system call stub 0x3E, the call that returns the current thread's heap base (public EE kernel documentation, ps2tek); nothing in retail calls it
 func_001F6B20	NewSemaphore	system call stub 0x40; CreateLockSemaphore and every IOP client pass it a record of count, maximum and initial count and keep the id it returns
 func_001F6B30	FreeSemaphore	system call stub 0x41; BindRemoteService and the file client delete the semaphores they made for one request with it
 func_001F6B40	PostSemaphore	system call stub 0x42; LeaveRecursiveLock and SubmitRenderFrame signal a semaphore with it
 func_001F6B50	PostSemaphoreFromInterrupt	system call stub -0x43, the interrupt-time form of 0x42; the reply handlers HandleRemoteCallReply and HandleFileReply wake their waiter with it
 func_001F6B60	AwaitSemaphore	system call stub 0x44; BeginRenderFrame, EnterRecursiveLock and RunRequestThread wait on a semaphore with it
 func_001F6B70	TrySemaphore	system call stub 0x45; the CD/DVD and memory card libraries take their command semaphores with it without waiting
-func_001F6B80	SyscallFromInterrupt46	system call stub -0x46, the interrupt-time form of call 0x46; nothing in retail calls it
+func_001F6B80	TrySemaphoreFromInterrupt	system call stub -0x46, the interrupt-time form of TrySemaphore's call 0x45: it takes a semaphore's count without waiting (public EE kernel documentation, ps2tek); nothing in retail calls it
 func_001F6B90	WriteSystemConfig	system call stub 0x4A; IsSecondKernelPatchNeeded writes back the kernel word it read with ReadSystemConfig
 func_001F6BA0	ReadSystemConfig	system call stub 0x4B; IsSecondKernelPatchNeeded reads a kernel word with it and checks a field
 func_001F6BB0	Syscall4E	system call stub 0x4E; nothing in retail calls it, so the name is its number
 func_001F6BC0	Syscall52	system call stub 0x52; nothing in retail calls it, so the name is its number
 func_001F6BD0	WriteTlbEntrySyscall	system call stub 0x56, the public copy of the call the TLB set-up's SetUpTlbEntries makes through its file-local copy with an index, a page mask, EntryHi and two EntryLo words
-func_001F6BE0	SyscallFromInterrupt5A	system call stub -0x5A, the interrupt-time form of call 0x5A; nothing in retail calls it
+func_001F6BE0	CopyKernelWordsFromInterrupt	system call stub -0x5A, the interrupt-time form of call 0x5A, which the three patch installers make their kernel word copy (SYSCALL_COPY_KERNEL_WORDS, CopyKernelWords) before copying their code through it; nothing in retail calls this stub
 func_001F6BF0	Syscall5D	system call stub 0x5D; nothing in retail calls it, so the name is its number
 func_001F6C00	Syscall5F	system call stub 0x5F; nothing in retail calls it, so the name is its number
 func_001F6C10	Syscall62	system call stub 0x62; nothing in retail calls it, so the name is its number
@@ -63,7 +63,7 @@ func_001F6CC0	ArmIopDmaChain	system call stub 0x78; InitCommandChannel calls it 
 func_001F6CD0	ArmIopDmaChainFromInterrupt	system call stub -0x78; the command channel's interrupt handler HandleCommandInterrupt re-arms the receive chain with it
 func_001F6CE0	WriteIopRegister	system call stub 0x79; InitCommandChannel and SendIopReset write a register shared with the IOP (0x80000000, 0x80000001, ...) with it
 func_001F6CF0	ReadIopRegister	system call stub 0x7A; InitCommandChannel, SendIopReset and IsIopResetDone read a register shared with the IOP with it
-func_001F6D00	Syscall7B	system call stub 0x7B; nothing in retail calls it, so the name is its number
+func_001F6D00	LaunchSystemMenu	system call stub 0x7B, the call that leaves the program for the console's system menu, passing it an argument list (public EE kernel documentation, ps2tek); nothing in retail calls it
 func_001F6D10	CallDebugService	system call stub 0x7C; PrintToDebugConsole passes it request 0x10 and a pointer to the line
 func_001F6D20	QueryMemorySize	system call stub 0x7F; SetUpTlbForMemory compares its result with 0x2000000
 func_001F6D30	SetUpTlbSyscall	system call stub 0x82; SetUpTlbForMemory calls it instead of the C TLB set-up when QueryMemorySize does not report 0x2000000

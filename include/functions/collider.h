@@ -85,7 +85,7 @@ void SetColliderLinearAnchorPreset(Collider* self, s32 index);
 void SetColliderAngularAnchorPreset(Collider* self, s32 index);
 void SetColliderCameraClass(Collider* self, u32 value);
 void SetColliderIgnoresLocked(Collider* self, u32 value);
-void SetColliderFlagBit48(Collider* self, s32 flag);
+void SetColliderLoadedOption(Collider* self, s32 flag);
 void SetColliderSurfaceKind(Collider* self, u8 kind);
 void SetColliderLedgeClass(Collider* self, u32 value);
 void SendColliderNotification(Collider* self, s32 kind, void* data);

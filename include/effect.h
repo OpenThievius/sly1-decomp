@@ -85,6 +85,14 @@ enum EffectKind {
     EFFECT_KIND_MESSAGE = 27,           // sends its host its position at a rate (SendEffectMessagesAtRate)
 };
 
+// What a trail segment's far end follows (Effect::mode).
+enum TrailAnchor {
+    TRAIL_ANCHOR_FIXED = 0,             // its own point prevPos, carried by the velocity
+    TRAIL_ANCHOR_EFFECT = 1,            // another effect (anchorEffect)
+    TRAIL_ANCHOR_OBJECT = 2,            // a placed object (anchorObject)
+    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment split off after it (anchorEffect)
+};
+
 // The 8 slots of a kind's table. The init method is the kind's set-up (the creator calls it right
 // after CreateEffect with the place); move, update, draw, end and handleContact are mostly the
 // shared MoveEffect, UpdateEffect, DrawEffect, EndEffect and HandleEffectContact.
@@ -157,7 +165,7 @@ struct Effect {
         f32 tailTime;       // kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
         f32 cameraPoint;    // kind 16: its point in the camera's frame, four floats to 0x12C (InitCameraSpaceEffect, MoveCameraSpaceEffect)
         f32 turnAxis;       // kind 26: the axis it turns about, four floats to 0x12C, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
-        s32 mode;           // kind 18's EffectPhase (SetEffectPhase); the trail segments' anchor (SetTrailSegmentAnchor)
+        s32 mode;           // kind 18's EffectPhase (SetEffectPhase); the trail segments' TrailAnchor (SetTrailSegmentAnchor)
         PlacedObject* host; // the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
     };
     union {

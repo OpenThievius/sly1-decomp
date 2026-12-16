@@ -46,9 +46,8 @@
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
 
-// The key effect StartSwitchedColliderEffect makes in mode 0: its class, and the marker of the
-// key animation that gives its life.
-#define SWITCHED_KEY_EFFECT_CLASS 0x1A
+// The marker of the key animation that gives the life of the key effect (EFFECT_KIND_DELAYED)
+// StartSwitchedColliderEffect makes for KEY_EFFECT_MODE_COLLECTED.
 #define SWITCHED_KEY_EFFECT_MARKER 0x13F
 
 // The animation of charmLossObject that FinishSwitchedCollider plays (its id).
@@ -58,9 +57,8 @@
 // skip reads the live pad.
 #define STEP_SKIP_BUTTONS (PAD_BUTTON_L1 | PAD_BUTTON_R1)
 
-// Where EmitSwitchedColliderTrailPoints sends its points (the world's slot object 29, the trail
-// sink [inference]), how far apart along a segment, and the message kind it sends them as.
-#define WORLD_SLOT_TRAIL_SINK 29
+// How far apart along a segment EmitSwitchedColliderTrailPoints sends its points to the world's
+// trail sink (WORLD_KEYED_TRAIL_SINK [inference]), and the message kind it sends them as.
 #define TRAIL_POINT_SPACING 5.0f
 #define TRAIL_POINT_MESSAGE_KIND 4
 
@@ -73,7 +71,7 @@ static inline s32 ClampInt(s32 v, s32 lo, s32 hi)
 
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
-SpawnTail g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, NULL, NULL, NULL, 1, 0, 0 };
+SpawnTail g_switchedEffectParams = { EFFECT_KIND_SPINNING, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, NULL, NULL, NULL, 1, 0, 0 };
 // Built by the file's static initializer (ConstructSwitchedColliderDefaults, made from these two
 // brace initializers, as each copies a vector from a global). The default one is a
 // SwitchedColliderData built through its first member, an EffectSpawnData.
@@ -82,7 +80,7 @@ static SwitchedColliderData g_defaultSwitchedColliderData = { { {
     { 0.0f, 0.0f, 0.0f }, *(Quad16*)&g_zeroVector, { 0.0f, 0.0f, 0.0f }
 } } };
 // The spawn block of the Lucky Charm a hit costs when the collider has no charm-loss object
-// (FinishSwitchedCollider): one spinning effect (g_switchedEffectParams, kind 24) at a speed of 1000
+// (FinishSwitchedCollider): one spinning effect (g_switchedEffectParams, EFFECT_KIND_SPINNING) at a speed of 1000
 // to 1200 on a ring of one direction at angle 0 about the z axis, with jitter 0.5, accelerated by
 // (0, 0, -1750) a second and dragged by -0.5, living 2 s and fading out (opacity 1 - t).
 EffectSpawnData g_switchedEffectBlock = {
@@ -193,10 +191,10 @@ s32 ApplyHitToSwitchedCollider(SwitchedCollider* self, void* hit)
     return 0;
 }
 
-// Always 0 in the base class.
+// Always HIT_PHASE_NONE in the base class.
 s32 HasSwitchedColliderAcceptedRequest(SwitchedCollider* self)
 {
-    return 0;
+    return HIT_PHASE_NONE;
 }
 
 // Stores the collider's hit phase (its getHitPhase method, called with out) in *out.
@@ -205,18 +203,19 @@ void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out)
     *out = ((s32 (*)(SwitchedCollider*, s32*))self->descriptor()->getHitPhase)(self, out);
 }
 
-// The startEffect method: starts the collider's key effect for a mode. In mode 0 (with a key
-// animation) it creates the key effect at the other object, listens to it, gives it the animation's
-// marker time as its life, the first trail source, the other's world gravity and the other as its
-// source, and goes to mode 1; mode 1 goes to mode 2.
+// The startEffect method: starts the collider's key scene for a KeyEffectMode. For
+// KEY_EFFECT_MODE_COLLECTED (with a key animation) it creates the key effect at the other object,
+// listens to it, gives it the animation's marker time as its life, the first trail source, the
+// other's world gravity and the other as its source, and goes to KEY_SCENE_MODE_COLLECTING;
+// KEY_EFFECT_MODE_KEY_EFFECT goes to KEY_SCENE_MODE_KEY_EFFECT.
 void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject* other)
 {
     switch (mode) {
-    case 0:
+    case KEY_EFFECT_MODE_COLLECTED:
         if (self->data.keyAnimation == NULL)
             return;
         {
-            Effect* effect = (Effect*)CreateEffect(SWITCHED_KEY_EFFECT_CLASS, NULL);
+            Effect* effect = (Effect*)CreateEffect(EFFECT_KIND_DELAYED, NULL);
             self->data.effects[0] = effect;
             self->data.effectCount = 1;
             if (effect != NULL) {
@@ -228,21 +227,21 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 effect->source = other;
             }
         }
-        self->descriptor()->setMode(self, 1);
+        self->descriptor()->setMode(self, KEY_SCENE_MODE_COLLECTING);
         break;
-    case 1:
-        self->descriptor()->setMode(self, 2);
+    case KEY_EFFECT_MODE_KEY_EFFECT:
+        self->descriptor()->setMode(self, KEY_SCENE_MODE_KEY_EFFECT);
         break;
     }
 }
 
-// The setMode method: sets the key scene's mode; entering
-// mode 1 or 3 clears the key trail's last point.
+// The setMode method: sets the key scene's mode (a KeySceneMode); entering
+// KEY_SCENE_MODE_COLLECTING or KEY_SCENE_MODE_UNLOCKING clears the key trail's last point.
 void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode)
 {
     if (self->keySceneMode != mode) {
         self->keySceneMode = mode;
-        if (mode == 1 || mode == 3) {
+        if (mode == KEY_SCENE_MODE_COLLECTING || mode == KEY_SCENE_MODE_UNLOCKING) {
             Vu0::Q(self->data.keyTrailPoint) = Vu0::Zero();
         }
     }
@@ -415,8 +414,8 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
 
 // Per-frame update of a switched collider: updates it as a collider, then shows the charm display
 // for the save's lucky charm count (0 to 2; addToParent) unless the collider is hidden, and
-// takes the others away (removeFromParent); in key scene modes 1 and 3 it emits trail
-// points.
+// takes the others away (removeFromParent); in KEY_SCENE_MODE_COLLECTING and
+// KEY_SCENE_MODE_UNLOCKING it emits trail points.
 void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -436,7 +435,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
         }
     }
 
-    if (self->keySceneMode == 1 || self->keySceneMode == 3) {
+    if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING || self->keySceneMode == KEY_SCENE_MODE_UNLOCKING) {
         EmitSwitchedColliderTrailPoints(self);
     }
 }
@@ -487,7 +486,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
     SlotMessage msg;
     Vec4 segmentStart;
     Vec4 segmentEnd;
-    BaseObject* sink = self->world->keyedObjects[WORLD_SLOT_TRAIL_SINK];
+    BaseObject* sink = self->world->keyedObjects[WORLD_KEYED_TRAIL_SINK];
     s32 count;
     if (sink != NULL) {
         // The points come from the first attached trail source (from the last point sent), or

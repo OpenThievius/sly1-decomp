@@ -26,6 +26,14 @@ enum LevelExitState {
     LEVEL_EXIT_STATE_ANNOUNCING = 4,      // the destination's caption shows
     LEVEL_EXIT_STATE_LEAVING = 5          // the exit's animations play, then the fade
 };
+
+// LevelExit::flagSource: whose treasure key decides between the exit's two destinations
+// (StartLevelExitFade).
+enum LevelExitKeySource {
+    LEVEL_EXIT_KEY_OF_DESTINATION = 0,    // the key of the level it leads to
+    LEVEL_EXIT_KEY_OF_CURRENT_LEVEL = 1,  // the key of the level being left
+};
+
 // 0x7D: its own fields are read in two places only, the child table and what LoadLevelExit
 // reads from the stream.
 struct LevelExit : PlacedObject {
@@ -44,7 +52,7 @@ struct LevelExit : PlacedObject {
     FaceTreeNode* faceTree; // and the links (the face tree UpdateLevelExit tests the player against)
     IdentityKey* levelEntry; // the key of the level it leads to (GetLevelIdByKey; read by ReadOptionalKeyRecord)
     s32 defaultFadeValue;
-    s32 flagSource;         // which entry word holds the flag
+    s32 flagSource;         // LevelExitKeySource: whose key picks the flagged entry
     IdentityKey* flaggedLevelEntry; // the level it leads to once the level's treasure key is found (ReadOptionalKeyRecord)
     s32 flaggedFadeValue;
     s32 count;              // how many children

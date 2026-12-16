@@ -56,9 +56,14 @@
 #include "functions/buffered_stream.h"
 #include "math_constants.h"
 #include "world_load_request.h"
+#include "queued_call.h"
 
 // The forced state's value when the state follows the switched collider.
 #define CAMERA_ZONE_NOT_FORCED (-1)
+
+// The sound the follow camera plays when the second stick starts turning it [inference: the
+// camera turn sound].
+#define FOLLOW_CAMERA_SOUND_TURN 3
 
 // The seconds after the stick last turned the camera before the limit drift ramps in; a fresh
 // start or a snap sets the last turn this long ago.
@@ -167,7 +172,7 @@ void InitCameraZone(CameraZone* self)
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->holdRampTime = 2.0f;
     self->holdSpeed = 1.0f;
-    self->axisMode = -1;
+    self->axisMode = CAMERA_TURN_AXIS_FROM_POSE;
     self->leadCurve = *(CameraZoneQuadratic*)g_cameraZoneLeadCurveDefault;
     self->leadRange = g_cameraZoneLeadRangeDefault;
     self->forcedState = CAMERA_ZONE_NOT_FORCED;
@@ -179,7 +184,7 @@ void UnregisterCameraZone(CameraZone* self)
 {
     UnregisterPlacedObject(self);
     SetCameraZoneState(self, CAMERA_ZONE_STATE_OFF);
-    RemoveQueuedCalls(self->world, 2, NULL, self, -1, 0);
+    RemoveQueuedCalls(self->world, QUEUED_CALL_MATCH_ARG, NULL, self, -1, 0);
 }
 
 // Reads a camera zone: rotation, position, its mesh tables, then either a rail curve (created
@@ -583,8 +588,8 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         SpringCameraVector(g_camera, &g_camera->lookOffset, &g_camera->lookVelocity, &goal, 8.0f, -6.0f, dt);
     }
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
-    // The free turn fades out while the placement's flag 1 is set.
-    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & 1) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp, NULL);
+    // The free turn fades out while the placement's pose asks it to.
+    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & COLLIDER_POSE_FLAG_NO_CAMERA_TURN) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp, NULL);
     self->holdStartTime = placement->pose.stampTime >? self->holdStartTime;
     Vec4 frame;
     Vec4 dir;
@@ -671,11 +676,11 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     }
     f32 angle = self->angle;
     // The second stick: its button (R3) turns the camera to the target's heading; moving it
-    // turns the camera by hand (or carries on a turn to that heading). Both play sound 3 [inference:
-    // the camera turn sound] and skip the drift.
+    // turns the camera by hand (or carries on a turn to that heading). Both play
+    // FOLLOW_CAMERA_SOUND_TURN and skip the drift.
     if ((pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE)) {
         ClearPadPressedBits(pad, PAD_BUTTON_R3);
-        StartSoundEffect(3, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(FOLLOW_CAMERA_SOUND_TURN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         self->turningToGoal = 1;
         self->goalAngle = WrapAngle(placement->pose.heading);
         self->lastTurnTime = g_gameClock.time;
@@ -683,7 +688,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     } else if (!(pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE) &&
                (0.0f < pad->secondStickMagnitude || self->angleVelocity != 0.0f || self->turningToGoal != 0)) {
         if (self->mode != FOLLOW_CAMERA_MODE_FREE) {
-            StartSoundEffect(3, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(FOLLOW_CAMERA_SOUND_TURN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         if (0.0f < pad->secondStickMagnitude) {
             self->turningToGoal = 0;
@@ -732,16 +737,15 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         }
         f32 camDistance = Vu0::ToFloat(length);
         s32 turnAxis;
-        if (object == NULL || (turnAxis = object->axisMode) == -1) {
+        if (object == NULL || (turnAxis = object->axisMode) == CAMERA_TURN_AXIS_FROM_POSE) {
             turnAxis = placement->pose.turnAxis;
         }
-        // Axis 0: across the view; axis 1: along it.
         Vec4 axis;
         switch (turnAxis) {
-        case 0:
+        case CAMERA_TURN_AXIS_ACROSS:
             Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(toCam));
             break;
-        case 1:
+        case CAMERA_TURN_AXIS_ALONG:
             axis = toCam;
             break;
         }
@@ -1271,24 +1275,23 @@ end:
 }
 
 // Reloads the level loaded last, at its default arrival point, after muting the master volume.
-// The mode picks what EnterLevel does on arrival: 0 keeps lives and charms, 2 resets
-// them, 3 resets the whole session. Mode 1 restarts from the last checkpoint instead
-// (StartScreenFadeFromFlagTable).
+// The mode (a ReloadLevelMode) picks what EnterLevel does on arrival, or restarts from the last
+// checkpoint instead (StartScreenFadeFromFlagTable).
 void ReloadLevel(s32 mode)
 {
     s32 loadFlags;
     SetMasterVolume(0.0f);
     switch (mode) {
-    case 0:
+    case RELOAD_LEVEL_KEEP_LIVES:
         loadFlags = 0;
         break;
-    case 1:
+    case RELOAD_LEVEL_FROM_CHECKPOINT:
         StartScreenFadeFromFlagTable(&g_flagTable);
         return;
-    case 2:
+    case RELOAD_LEVEL_RESET_LIVES:
         loadFlags = WORLD_LOAD_FLAG_RESET_LIVES;
         break;
-    case 3:
+    case RELOAD_LEVEL_NEW_SESSION:
         loadFlags = WORLD_LOAD_FLAG_NEW_SESSION;
         break;
     }

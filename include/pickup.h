@@ -34,13 +34,14 @@ enum PickupWalkerKey {
 };
 
 // The 0x50-byte message a pickup sends its listener's message receiver (receiveMessage: SetCoinPickupState,
-// SetSprintHourglassState, SetExtraLifePickupState): the new state and the sender, or 0x81 and the whole units counted while
-// pulled (UpdatePickup).
+// SetSprintHourglassState, SetExtraLifePickupState): the new state and the sender, or
+// PICKUP_MESSAGE_COUNTED and the whole units counted while pulled (UpdatePickup).
+#define PICKUP_MESSAGE_COUNTED 0x81
 struct PickupListenerMessage {
     s32 state;
     Pickup* sender;         // the pickup
     u8 reserved[56];
-    s32 units;              // the whole units counted so far (message 0x81, PICKUP_STATE_PULLED)
+    s32 units;              // the whole units counted so far (PICKUP_MESSAGE_COUNTED, PICKUP_STATE_PULLED)
     u8 reservedEnd[12];
 };
 

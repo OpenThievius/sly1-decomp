@@ -76,6 +76,7 @@
 #include "sound_volume_channel.h"
 #include "math_constants.h"
 #include "kernel_calls.h"
+#include "disc_sync.h"
 
 // The states of the level music (LoadLevelMusic, StartLevelMusic).
 enum LevelMusicState {
@@ -223,7 +224,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
     if (hasLocation) {
         while (WaitDiscReady(0) != DISC_READY) {
         }
-        SyncDiscRead(0);
+        SyncDiscRead(DISC_SYNC_WAIT);
         s32 loaded = LoadSoundBankAtLocation(location.first, 0);
         g_soundBankHandles[bank] = loaded;
         // The first load of a bank records which of its sounds loop.
@@ -527,7 +528,7 @@ void LoadLevelMusic(KeyRecord* self)
     }
     if (hasLocation != 0) {
         g_levelMusicPlayState = LEVEL_MUSIC_LOADING;
-        SyncDiscRead(0);
+        SyncDiscRead(DISC_SYNC_WAIT);
         StartSoundBankLoad(location.first, 0, StoreLevelMusicBank, 0);
     }
 }
@@ -696,7 +697,7 @@ void InitSoundSystem(void)
 {
     FillMemory(g_soundBankHandles, 0, sizeof(g_soundBankHandles));
 #ifdef VERSION_EU
-    InitIopCommandChannels(2);  // PAL's debug prints off (bit 1)
+    InitIopCommandChannels(IOP_CHANNELS_DEBUG_PRINTS_OFF);
 #else
     InitIopCommandChannels();
 #endif
@@ -813,13 +814,14 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
 }
 
 // The distance function used for sounds: the camera-weighted one while the target camera
-// controller is on top with 1 or 2 on its stack, otherwise the plain distance.
+// controller is on top in TARGET_CAMERA_MODE_KEEP_IN_VIEW or TARGET_CAMERA_MODE_AIM, otherwise the
+// plain distance.
 ListenerDistanceFn ChooseSoundListenerFunction(void)
 {
     if (IsTopCameraController(&g_camera->targetController) == 0) return MeasureListenerDistance;
     s32 mode = PeekStackValue(&g_camera->targetController);
-    if (mode >= 3) return MeasureListenerDistance;
-    if (mode <= 0) return MeasureListenerDistance;
+    if (mode >= TARGET_CAMERA_MODE_LOOK_AT) return MeasureListenerDistance;
+    if (mode <= TARGET_CAMERA_MODE_FREE_LOOK) return MeasureListenerDistance;
     return MeasureCameraWeightedDistance;
 }
 
@@ -1301,7 +1303,7 @@ void StopAllSoundsAndWait(void)
     while (PollIopCommands() != 0) {
     }
     WaitForIopSoundStop(1);
-    SyncDiscRead(0);
+    SyncDiscRead(DISC_SYNC_WAIT);
 }
 
 // Stops every sound record of the current world (with a fade when fadeTime is not 0) and

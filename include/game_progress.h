@@ -88,6 +88,17 @@ enum VaultReward {
 // A level's key: its episode and its index in the episode, one byte each.
 #define LEVEL_KEY(episode, level) (((episode) << 8) | (level))
 
+// Levels the code tells apart by their key, named by their titles in g_levelInfos.
+#define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // "At the Dog Track": the two race levels (FindRaceStateWalker)
+#define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)        // "A Desperate Race"
+#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // "A Deadly Dance": its level music pauses with the pause menu
+#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // "Treasure in the Depths": leaving it from the pause menu goes through its chest hunt manager
+#define LEVEL_KEY_PIRANHA_LAKE LEVEL_KEY(3, 4)  // "Piranha Lake", "Down Home Cooking" and "Burning Rubber": they offer
+#define LEVEL_KEY_DOWN_HOME_COOKING LEVEL_KEY(3, 7) // Restart Level and show no counters with the pause menu
+#define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
+#define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the pause menu
+#define LEVEL_KEY_HIDEOUT LEVEL_KEY(0, 4)       // "The Hideout": a shorter letterbox after a warp (AnnouncePendingWarpEntry)
+
 // EpisodeRecord::flags.
 enum EpisodeFlag {
     EPISODE_FLAG_VISITED = 0x1,         // set on entering one of its levels (EnterLevel)

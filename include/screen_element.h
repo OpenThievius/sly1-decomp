@@ -178,7 +178,7 @@ struct ScreenElementMethods {
     void (*setMode)(ScreenElement* self, s32 mode);                // SetScreenElementMode
     void (*setClock)(ScreenElement* self, f32* clock);             // use another clock (SetScreenElementClock)
     s32 (*isOnScreenWith)(ScreenElement* self, ScreenElement* other); // both on screen together (AreScreenElementsTogether)
-    void (*m19)(ScreenElement* self);                              // unused, 0 in every table
+    void (*reserved)(ScreenElement* self);                         // unused, 0 in every table
 };
 
 // The types of the table's slots, to define a table with.
@@ -263,7 +263,12 @@ enum TimerState {
 #define TIMER_SOUND_COUNTDOWN_TOCK 0x7F
 
 struct TimerElement;
-typedef void (*TimerElementFn)(TimerElement* self, s32 arg);
+// What a timer's callback (TimerElementFn) is called for: the argument StepTimer passes.
+enum TimerEvent {
+    TIMER_EVENT_WARNED = 0,     // the time passed warnAt (onWarn)
+    TIMER_EVENT_EXPIRED = 1,    // the time reached the limit (onEnd)
+};
+typedef void (*TimerElementFn)(TimerElement* self, s32 event);
 
 // The timer (g_timerElementMethods): counts up or down and shows minutes and seconds.
 struct TimerElement : ScreenElement {
@@ -275,10 +280,10 @@ struct TimerElement : ScreenElement {
     s32 lastTenth;              // the tenth of that second last seen (the countdown's two ticks a second), -1 at the start
     f32 warnAt;                 // the time to warn at, FLT_MAX for none
     Rgba warnColor;             // the color shown once warned
-    TimerElementFn onWarn;      // called once (with 0) when the time passes warnAt
+    TimerElementFn onWarn;      // called once (with TIMER_EVENT_WARNED) when the time passes warnAt
     s32 warned;                 // 1 once warnAt is passed: the time is drawn in warnColor
     f32 limit;                  // the time it stops at
-    TimerElementFn onEnd;       // called (with 1) when the time reaches the limit
+    TimerElementFn onEnd;       // called (with TIMER_EVENT_EXPIRED) when the time reaches the limit
     s32 hideWhenStopped;        // set by InitTimerElement and StopTimer, 0 by StartTimer
 };
 

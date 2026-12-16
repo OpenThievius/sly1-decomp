@@ -7,6 +7,7 @@
 #define PLAYER_STATE_H
 
 enum PlayerState {
+    PLAYER_STATE_NONE = -1,         // set up, before the first SetPlayerState (InitPlayer)
     PLAYER_STATE_STAND = 0,
     PLAYER_STATE_RUN = 1,
     PLAYER_STATE_AIR = 2,           // jumping, falling, the air moves and the leaps
@@ -64,7 +65,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_KEY_UNLOCK = 30,
     // PLAYER_STATE_DIVE
     PLAYER_SUBSTATE_DIVE = 31,
-    PLAYER_SUBSTATE_DIVE_32 = 32,           // nothing sets it; its clip is Player::diveAnim32 [inference: unused]
+    PLAYER_SUBSTATE_UNUSED_DIVE = 32,       // nothing sets it; its clip is Player::unusedDiveAnim [inference: unused]
     // PLAYER_STATE_BINOCUCOM
     PLAYER_SUBSTATE_BINOCUCOM_RAISE = 33,
     PLAYER_SUBSTATE_BINOCUCOM_LOOK = 34,

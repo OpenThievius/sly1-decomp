@@ -103,6 +103,14 @@ enum ModelPartReadFlag {
     MODEL_PART_HAS_RADIUS_SCALE = 0x200,
 };
 
+// ModelPart::flags, a byte of the stream: the kinds of range records that reach the part
+// (RangeRecordMatchesKinds), and where its draw header's last word comes from (DrawModelPart).
+enum ModelPartFlag {
+    MODEL_PART_RANGE_BLENDED = 0x1,     // range records linking a blended record (ANIM_RECORD_BLENDED)
+    MODEL_PART_RANGE_BRIGHTENED = 0x2,  // range records linking a brightening record (ANIM_RECORD_BRIGHTENED)
+    MODEL_PART_UNIT_WORLD_VALUE = 0x4,  // the header's last word is 1.0, not the world's value
+};
+
 struct ModelPart {
     Vec4 pos;               // the part's point in the object
     f32 radius;
@@ -116,7 +124,7 @@ struct ModelPart {
                             //       (2000 by default; at most the outer)
     f32 dist;               // the squared depth it is sorted at; FLT_MAX for its distance to the camera
     s32 skinned;            // the model's first byte; set by the lit builder for a strip with bones
-    u32 flags;              // 1 and 2 the range records' kinds that reach it; 4 puts 1 in the draw header's last word, not the world's value
+    u32 flags;              // ModelPartFlag bits: the range records' kinds that reach it, and the draw header's last word
     ModelPartFade* fade;    // a fade by how squarely the camera sees it, or 0
     s32 cameraFacing;       // nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
     CursorAnimator* animator; // read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
@@ -164,7 +172,7 @@ struct ModelPartState {
     s32 lightFrame;         // the frame the part's lights were last collected by DrawModelPart:
                             // it collects them again when this is below g_lightingChangeFrame; -1
                             // (ClearObjectRecordValues) forces that
-    s32 lightCount;         // how many lights DrawModelPart collected then
+    s32 strongestLight;     // the highest LightShape among the lights DrawModelPart collected then
     f32 fade;               // the part's own fade, 1 when read in; eased to 1, or 0.5 until
                             // `until`, and the part's outer fade is scaled by it
     f32 until;

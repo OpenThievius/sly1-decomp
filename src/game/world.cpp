@@ -130,6 +130,10 @@ struct ClassCopyCount { s32 classId; s32 count; };
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 0xF7
 
+// The four World::allowedVaultRewards bits above VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no reward
+// uses; a new world allows them too.
+#define VAULT_REWARD_SPARE_BITS 0x3C0000
+
 #include "functions/sound_system.h"
 Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 #include "functions/pause_menu.h"
@@ -160,8 +164,10 @@ f32 g_wheelAttachRamp[4] = { 2000.0f, 0.0f, 0.150000006f, 0.0f };
 // PAL only: the text table, a wide string per entry (LoadTextTable, GetTextTableEntry).
 u16** g_textTableEntries = NULL;
 #endif
+// g_lightMask's bit for a light kind: CreateLights makes a default light of each kind set.
+#define LIGHT_KIND_BIT(kind) (1 << (kind))
 // One word: PAL puts g_textTableEntries just before it and the next vector's alignment after it.
-s32 g_lightMask = 1;
+s32 g_lightMask = LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL);
 Vec4 g_lightColor = { 0.0f, 255.0f, 255.0f, 0.0f };
 f32 g_lightFirstAngle = 0;
 f32 g_lightSecondLevel = 255.0f;
@@ -170,9 +176,9 @@ f32 g_lightThirdLevel = 0;
 f32 g_lightThirdAngle = 180.0f;
 Vec4 g_lightDirection = { -0.2f, 0.3f, -1.0f, 0.0f };
 f32 g_lightPosition[4] = { 100.0f, -150.0f, 500.0f, 0.0f };
-f32 g_lightMode1Range[2] = { 500.0f, 2500.0f };
-f32 g_lightMode2Range[2] = { 500.0f, 2500.0f };
-f32 g_lightMode3Range[2] = { 500.0f, 2500.0f };
+f32 g_pointLightRange[2] = { 500.0f, 2500.0f };
+f32 g_squareSpotLightRange[2] = { 500.0f, 2500.0f };
+f32 g_roundSpotLightRange[2] = { 500.0f, 2500.0f };
 #ifdef VERSION_EU
 // PAL only: the record GetLoadedKeyRecord returns for an id past the loaded ones.
 KeyRecord g_emptyKeyRecord = { 0 };
@@ -253,10 +259,10 @@ void ProcessPathFollowerContacts(PathFollower* self)
     self->contacts = NULL;
 }
 
-// Class 0x19's per-frame update: updates it as a switched collider; following its path (mode 1)
-// it sets its pace, moves along the path and aims its heading, idle (mode 0) it wants no speed;
-// in every mode its sound, steering, wheel particles, markers and contacts. Notes when it is
-// upright, and outside idle clears its root's rest count.
+// Class 0x19's per-frame update: updates it as a switched collider; following its path
+// (PATH_FOLLOWER_MODE_PATH) it sets its pace, moves along the path and aims its heading, idle it
+// wants no speed; in every mode its sound, steering, wheel particles, markers and contacts. Notes
+// when it is upright, and outside idle clears its root's rest count.
 void UpdatePathFollower(PathFollower* self, f32 dt)
 {
     s32 markerPassed = 0;
@@ -286,16 +292,16 @@ void UpdatePathFollower(PathFollower* self, f32 dt)
     }
 }
 
-// Class 0x19's pad control: the heading from the stick, and driven by the pad (mode 2) the
-// speed from the stick and Square's action by kind; a zone's speed limit; then the contest by
-// kind: a race's place among the vehicles, or a tally contest's end.
+// Class 0x19's pad control: the heading from the stick, and driven by the pad
+// (PATH_FOLLOWER_MODE_PAD) the speed from the stick and Square's action by kind; a zone's speed
+// limit; then the contest by kind: a race's place among the vehicles, or a tally contest's end.
 void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
 {
     // The heading: toward the stick (camera-relative), or kept as it is; the path drives it in
-    // mode 1
+    // PATH_FOLLOWER_MODE_PATH
     if (self->mode != PATH_FOLLOWER_MODE_PATH) {
         if (0.0f < pad->stickMagnitude) {
-            ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->targetHeading);
+            ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->targetHeading);
         } else {
             self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
         }
@@ -583,10 +589,10 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         }
         BuildAxisAngleMatrix(&g_unitYVector, wheel->turnAngle, &turn);
         MulMatInto(&world, tilt, turn);
-        if (wheel->obj2 != NULL) {
+        if (wheel->unturnedPart != NULL) {
             Vec4 moved;
-            TransformPointBetweenFrames((PlacedObject*)wheel->obj->parent, (PlacedObject*)wheel->obj2->parent, &wheel->placedPos, &moved);
-            wheel->obj2->descriptor()->setPosition(wheel->obj2, &moved);
+            TransformPointBetweenFrames((PlacedObject*)wheel->obj->parent, (PlacedObject*)wheel->unturnedPart->parent, &wheel->placedPos, &moved);
+            wheel->unturnedPart->descriptor()->setPosition(wheel->unturnedPart, &moved);
         }
         wheel->obj->descriptor()->setPosition(wheel->obj, &wheel->placedPos);
         wheel->obj->descriptor()->setRotation(wheel->obj, &world);
@@ -741,7 +747,7 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
     self->pathLength = self->path->curve->vt->endLength(self->path->curve);
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* marker = &self->markers[i];
-        if (marker->kind == 0) {
+        if (marker->kind == PATH_MARKER_KIND_LAP) {
             Vec4 loc;
             GetObjectWorldPosition(marker->item, &loc);
             PathCurve* itemCurve = self->path->curve;
@@ -808,15 +814,15 @@ void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s3
         self->markerCount++;
         marker->item = (PlacedObject*)item;
         marker->kind = PATH_MARKER_KIND_ZONE;
-        marker->x = x;
-        marker->y = y;
-        marker->b = b;
-        marker->c = c;
+        marker->grip = x;
+        marker->maxSpeed = y;
+        marker->firstEmitter = b;
+        marker->secondEmitter = c;
     }
 }
 
-// Changes the follower's mode (recording the time of the change); mode 2 also makes it the
-// active switched collider.
+// Changes the follower's mode (recording the time of the change); PATH_FOLLOWER_MODE_PAD also makes
+// it the active switched collider.
 void SetPathFollowerMode(PathFollower* self, s32 mode)
 {
     if (mode != self->mode) {
@@ -964,7 +970,7 @@ void InitWorldPools(World* self)
     self->valueTarget = 1.0f;
     self->coinsEnabled = 1;
     // Every vault reward usable until the level's script takes one out
-    self->allowedVaultRewards = 0xF03FFFFF;
+    self->allowedVaultRewards = VAULT_REWARD_ALL | VAULT_REWARD_INVISIBILITY | VAULT_REWARD_CLUE_BOTTLE_MAGNET | VAULT_REWARD_SPARE_BITS;
 }
 
 // Tears down the world's global state before another one loads: switched colliders, the player and
@@ -1330,7 +1336,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
     ScopedListFrame walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
-    if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
+    if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
         Vec4 lo;
         Vec4 hi;
         ScopeMarker scope;
@@ -1346,7 +1352,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                 body->boundsMin.z > hi.z || body->boundsMax.z < lo.z) {
                 continue;
             }
-            if (body->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+            if (body->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
             if (skip != NULL) {
@@ -1381,7 +1387,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
     ScopedListFrame walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     // Nothing when the querying collider is itself untouchable
-    if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
+    if (skip == NULL || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0 && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
         Collider* body;
         // Each body whose sphere meets the sphere and that may touch skip both ways: its queried
         // parts
@@ -1397,7 +1403,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             if (reach * reach < distanceSquared) {
                 continue;
             }
-            if (body->root03()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+            if (body->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
             if (skip != NULL) {
@@ -1538,40 +1544,40 @@ static inline void SetDefaultLightLook(Light* light)
     SetLightThirdAngle(light, g_lightThirdAngle);
 }
 
-// Creates the world's default lights when its stream has none (LoadWorld): one for each bit
-// of g_lightMask, the bit's number as its mode (0 to 3), with the shared color, angles and
-// levels; modes 0, 2 and 3 take the shared direction, and from mode 1 on each takes a range of
-// its own and the shared position.
+// Creates the world's default lights when its stream has none (LoadWorld): one of each kind whose
+// bit g_lightMask sets, with the shared color, angles and levels; the directional and spot lights
+// take the shared direction, and the point and spot lights each a range of their own and the
+// shared position.
 void CreateLights(World* self)
 {
     Light* light;
 
-    if (g_lightMask & 1) {
+    if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL)) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
     }
-    if (g_lightMask & 2) {
+    if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_POINT)) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
-        SetLightKind(light, 1);
+        SetLightKind(light, LIGHT_KIND_POINT);
         SetDefaultLightLook(light);
-        SetLightRange(light, (U64P*)g_lightMode1Range);
+        SetLightRange(light, (U64P*)g_pointLightRange);
         light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
     }
-    if (g_lightMask & 4) {
+    if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
-        SetLightKind(light, 2);
+        SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
-        SetLightRange(light, (U64P*)g_lightMode2Range);
+        SetLightRange(light, (U64P*)g_squareSpotLightRange);
         light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
     }
-    if (g_lightMask & 8) {
+    if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
         light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
-        SetLightKind(light, 3);
+        SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
-        SetLightRange(light, (U64P*)g_lightMode3Range);
+        SetLightRange(light, (U64P*)g_roundSpotLightRange);
         light->descriptor()->setPosition(light, (Vec4*)g_lightPosition);
     }
 }
@@ -1862,7 +1868,7 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, u8* camera, s32 
 
 // Draws a curve (two points and their tangents, SampleCurvePoints over duration) as 9 projected
 // line segments through 10 samples, in the color color (path debug drawing, path_curve.cpp).
-void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color, u8* camera, s32 unused6, f32 duration)
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color, u8* camera, s32 unused, f32 duration)
 {
     CurveFrame frame;
 

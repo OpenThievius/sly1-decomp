@@ -19,6 +19,13 @@
 struct MemberObject;    // transform_object.h
 struct Collectible;
 
+// What the activation-state method (CollectibleDescriptor::getActivationState) gives.
+enum CollectibleActivationState {
+    COLLECTIBLE_DETACHED = 0,
+    COLLECTIBLE_ACTIVE = 1,
+    COLLECTIBLE_INACTIVE = 2,
+};
+
 typedef s32 (*CollectibleStateFn)(Collectible* self);
 typedef void (*CollectibleFn)(Collectible* self);
 
@@ -30,10 +37,10 @@ struct CollectibleDescriptor {
     OBJECT_DESCRIPTOR_SLOTS
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
-    CollectibleStateFn getActivationState; // slot 72, 0 detached, 1 active, 2 inactive (GetCollectibleActivationState, GetPersistentCollectibleActivationState)
+    CollectibleStateFn getActivationState; // slot 72, a CollectibleActivationState (GetCollectibleActivationState, GetPersistentCollectibleActivationState)
     CollectibleFn collect;          // slot 73, play the member animations and notify the member group (CollectCollectible, CollectPersistentCollectible, CollectClueBottle)
     CollectibleFn notifyTarget;     // slot 74, send the member group its message (NotifyCollectibleTarget)
-    void* m4B;                      // slot 75, 0 in all three classes; nothing calls it
+    void* reservedSlot;             // slot 75, 0 in all three classes; nothing calls it
 };
 
 struct Collectible : Collider {

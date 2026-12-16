@@ -21,7 +21,7 @@ struct BufferedStream;
 // A quadratic of the blast radius the scatter of an explosive's debris follows, on 16 bytes.
 struct __attribute__((aligned(16))) ExplosiveCurve {
     TimePolynomial poly;
-    f32 unused0C;
+    f32 unused;
 };
 
 typedef char check_ExplosiveCurve[sizeof(ExplosiveCurve) == 0x10 ? 1 : -1];
@@ -102,7 +102,7 @@ struct ExplosiveShotDescriptor {
     PLACED_OBJECT_DESCRIPTOR_SLOTS
     COLLIDER_DESCRIPTOR_SLOTS
     ExplosiveShotLaunchFn launch;   // slot 72, head for a point in an object's frame (LaunchExplosiveShot, LaunchStraightShot, LaunchHomingShot)
-    void* m49;                      // slot 73, 0 in this class and its two subclasses; nothing calls it
+    void* reservedSlot;             // slot 73, 0 in this class and its two subclasses; nothing calls it
 };
 
 // Class 0x3C, the explosive shot: an explosive an object pool fires (LaunchChosenPoolObject). The

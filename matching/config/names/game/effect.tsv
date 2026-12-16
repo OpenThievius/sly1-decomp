@@ -83,7 +83,7 @@ func_001A2D30	PlaceEffectAtSource	slot 1 of the kind-23 table g_streakedEffectMe
 func_001A2D88	DrawStreakedEffect	slot 5 of the kind-23 table: draws a streak from +0x90 to +0x80 with the world's template slot 11 (DrawBeamBetweenPoints), then the effect itself with DrawEffectAt
 func_001A2E68	HandleStreakedEffectImpact	slot 7 (contact) of the kind-23 table: sends the object it hit an event of ATTACK_KIND_PROJECTILE (DeliverObjectEvent) and on a hit throws it with a random turn and removes the effect
 func_001A3008	RandomizeEffectSpin	slot 1 of the kind-24 table g_spinningEffectMethods: random spin rates in +0x120 and +0x128 from g_spinLifeScaleRange and a random size from g_spinSpeedCurve
-func_001A3128	HandleEffectContactUnlessKind6	slot 7 (contact) of the kind-24 table: ignores an owner of kind 6, else HandleEffectContact
+func_001A3128	HandleSpinningEffectContact	slot 7 (contact) of the spinning effect's table (effect kind 24, g_spinningEffectMethods): gives 0 for an object hit whose root is a turning collider (CLASS_TURNING_COLLIDER), else HandleEffectContact
 func_001A31A0	DrawSpinningEffect	slot 5 of the kind-24 table: turns the placement by the rates of RandomizeEffectSpin and draws it with DrawEffectAt
 func_001A31F0	InitFacingEffect	slot 0 of the kind-25 table g_facingEffectMethods: InitEffect, a life of 0.5, the world's template slot 18, the fade g_facingEffectAlphaCurve and the size g_facingEffectSizeCurve
 func_001A3250	DrawFacingEffect	slot 5 of the kind-25 table: removes the effect when its object is gone, else draws it turned to the camera (BuildBasisFromXAndZHint) with sizes and turns from the curves g_facingEffectRollCurve to g_facingEffectFadeRange

@@ -67,65 +67,65 @@ f32 g_warpMenuUnavailableScale = 0.5f;
 // page's links: the open and close animations, and each entry's animation, marks and anchors.
 s32 g_warpHubGateFlags[6] = { 0, 2, 4, 4, 4, 0 };
 ObjectLink g_warpPageLinks[52] = {
-    { 0x2, 0x1CB, offsetof(WarpPage, openAnimation) },
-    { 0x2, 0x1CC, offsetof(WarpPage, closeAnimation) },
-    { 0x2, 0x1CD, offsetof(WarpPage, entries[0].animation) },
-    { 0x2, 0x1CE, offsetof(WarpPage, entries[1].animation) },
-    { 0x2, 0x1CF, offsetof(WarpPage, entries[2].animation) },
-    { 0x2, 0x1D0, offsetof(WarpPage, entries[3].animation) },
-    { 0x2, 0x1D1, offsetof(WarpPage, entries[4].animation) },
-    { 0x2, 0x1D2, offsetof(WarpPage, entries[5].animation) },
-    { 0x2, 0x1D3, offsetof(WarpPage, entries[6].animation) },
-    { 0x2, 0x1D4, offsetof(WarpPage, entries[7].animation) },
-    { 0x2, 0x1D5, offsetof(WarpPage, entries[8].animation) },
-    { 0x2, 0x1D6, offsetof(WarpPage, entries[10].animation) },
-    { 0x2, 0x1E2, offsetof(WarpPage, entries[0].cursorObject) },
-    { 0x2, 0x1E3, offsetof(WarpPage, entries[1].cursorObject) },
-    { 0x2, 0x1E4, offsetof(WarpPage, entries[2].cursorObject) },
-    { 0x2, 0x1E5, offsetof(WarpPage, entries[3].cursorObject) },
-    { 0x2, 0x1E6, offsetof(WarpPage, entries[4].cursorObject) },
-    { 0x2, 0x1E7, offsetof(WarpPage, entries[5].cursorObject) },
-    { 0x2, 0x1E8, offsetof(WarpPage, entries[6].cursorObject) },
-    { 0x2, 0x1E9, offsetof(WarpPage, entries[7].cursorObject) },
-    { 0x2, 0x1EA, offsetof(WarpPage, entries[8].cursorObject) },
-    { 0x2, 0x1EC, offsetof(WarpPage, entries[10].cursorObject) },
-    { 0x2, 0x1EB, offsetof(WarpPage, entries[9].cursorObject) },
-    { 0x2, 0x1D7, offsetof(WarpPage, entries[0].availableObject) },
-    { 0x2, 0x1D8, offsetof(WarpPage, entries[1].availableObject) },
-    { 0x2, 0x1D9, offsetof(WarpPage, entries[2].availableObject) },
-    { 0x2, 0x1DA, offsetof(WarpPage, entries[3].availableObject) },
-    { 0x2, 0x1DB, offsetof(WarpPage, entries[4].availableObject) },
-    { 0x2, 0x1DC, offsetof(WarpPage, entries[5].availableObject) },
-    { 0x2, 0x1DD, offsetof(WarpPage, entries[6].availableObject) },
-    { 0x2, 0x1DE, offsetof(WarpPage, entries[7].availableObject) },
-    { 0x2, 0x1DF, offsetof(WarpPage, entries[8].availableObject) },
-    { 0x2, 0x1E1, offsetof(WarpPage, entries[10].availableObject) },
-    { 0x2, 0x1E0, offsetof(WarpPage, entries[9].availableObject) },
-    { 0x2, 0x1F8, offsetof(WarpPage, entries[0].secondAnchor) },
-    { 0x2, 0x1F9, offsetof(WarpPage, entries[2].secondAnchor) },
-    { 0x2, 0x1FA, offsetof(WarpPage, entries[3].secondAnchor) },
-    { 0x2, 0x1FB, offsetof(WarpPage, entries[4].secondAnchor) },
-    { 0x2, 0x1FC, offsetof(WarpPage, entries[5].secondAnchor) },
-    { 0x2, 0x1FD, offsetof(WarpPage, entries[6].secondAnchor) },
-    { 0x2, 0x1FE, offsetof(WarpPage, entries[7].secondAnchor) },
-    { 0x2, 0x1FF, offsetof(WarpPage, entries[8].secondAnchor) },
-    { 0x2, 0x1ED, offsetof(WarpPage, entries[0].firstAnchor) },
-    { 0x2, 0x1EE, offsetof(WarpPage, entries[1].firstAnchor) },
-    { 0x2, 0x1EF, offsetof(WarpPage, entries[2].firstAnchor) },
-    { 0x2, 0x1F0, offsetof(WarpPage, entries[3].firstAnchor) },
-    { 0x2, 0x1F1, offsetof(WarpPage, entries[4].firstAnchor) },
-    { 0x2, 0x1F2, offsetof(WarpPage, entries[5].firstAnchor) },
-    { 0x2, 0x1F3, offsetof(WarpPage, entries[6].firstAnchor) },
-    { 0x2, 0x1F4, offsetof(WarpPage, entries[7].firstAnchor) },
-    { 0x2, 0x1F5, offsetof(WarpPage, entries[8].firstAnchor) },
-    { 0x2, 0x1F7, offsetof(WarpPage, entries[10].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1CB, offsetof(WarpPage, openAnimation) },
+    { OBJECT_LINK_UNREAD, 0x1CC, offsetof(WarpPage, closeAnimation) },
+    { OBJECT_LINK_UNREAD, 0x1CD, offsetof(WarpPage, entries[0].animation) },
+    { OBJECT_LINK_UNREAD, 0x1CE, offsetof(WarpPage, entries[1].animation) },
+    { OBJECT_LINK_UNREAD, 0x1CF, offsetof(WarpPage, entries[2].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D0, offsetof(WarpPage, entries[3].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D1, offsetof(WarpPage, entries[4].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D2, offsetof(WarpPage, entries[5].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D3, offsetof(WarpPage, entries[6].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D4, offsetof(WarpPage, entries[7].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D5, offsetof(WarpPage, entries[8].animation) },
+    { OBJECT_LINK_UNREAD, 0x1D6, offsetof(WarpPage, entries[10].animation) },
+    { OBJECT_LINK_UNREAD, 0x1E2, offsetof(WarpPage, entries[0].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E3, offsetof(WarpPage, entries[1].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E4, offsetof(WarpPage, entries[2].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E5, offsetof(WarpPage, entries[3].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E6, offsetof(WarpPage, entries[4].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E7, offsetof(WarpPage, entries[5].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E8, offsetof(WarpPage, entries[6].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1E9, offsetof(WarpPage, entries[7].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1EA, offsetof(WarpPage, entries[8].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1EC, offsetof(WarpPage, entries[10].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1EB, offsetof(WarpPage, entries[9].cursorObject) },
+    { OBJECT_LINK_UNREAD, 0x1D7, offsetof(WarpPage, entries[0].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1D8, offsetof(WarpPage, entries[1].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1D9, offsetof(WarpPage, entries[2].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1DA, offsetof(WarpPage, entries[3].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1DB, offsetof(WarpPage, entries[4].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1DC, offsetof(WarpPage, entries[5].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1DD, offsetof(WarpPage, entries[6].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1DE, offsetof(WarpPage, entries[7].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1DF, offsetof(WarpPage, entries[8].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1E1, offsetof(WarpPage, entries[10].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1E0, offsetof(WarpPage, entries[9].availableObject) },
+    { OBJECT_LINK_UNREAD, 0x1F8, offsetof(WarpPage, entries[0].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F9, offsetof(WarpPage, entries[2].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1FA, offsetof(WarpPage, entries[3].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1FB, offsetof(WarpPage, entries[4].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1FC, offsetof(WarpPage, entries[5].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1FD, offsetof(WarpPage, entries[6].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1FE, offsetof(WarpPage, entries[7].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1FF, offsetof(WarpPage, entries[8].secondAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1ED, offsetof(WarpPage, entries[0].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1EE, offsetof(WarpPage, entries[1].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1EF, offsetof(WarpPage, entries[2].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F0, offsetof(WarpPage, entries[3].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F1, offsetof(WarpPage, entries[4].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F2, offsetof(WarpPage, entries[5].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F3, offsetof(WarpPage, entries[6].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F4, offsetof(WarpPage, entries[7].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F5, offsetof(WarpPage, entries[8].firstAnchor) },
+    { OBJECT_LINK_UNREAD, 0x1F7, offsetof(WarpPage, entries[10].firstAnchor) },
 };
 s32 g_pendingWarpEntry = -1;
 f32 g_warpPointRamp[4] = { 600.0f, 0.0f, 0.25f, 0.0f };
 f32 g_warpRingScaleRamp[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_warpMarkRampFromMenu[4] = { 2.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_warpMarkRamp[4] = { 1.0f, 0.0f, 0.200000003f, 0.0f };
-s32 g_warpCursorTable1[11][4] = {
+s32 g_tideOfTerrorWarpCursors[11][4] = {
     { 1, 10, 10, 5 },
     { 2, 0, 3, 5 },
     { -1, 1, 3, 5 },
@@ -138,7 +138,7 @@ s32 g_warpCursorTable1[11][4] = {
     { -1, -1, -1, -1 },
     { 0, -1, -1, 0 }
 };
-s32 g_warpCursorTable2[11][4] = {
+s32 g_sunsetSnakeEyesWarpCursors[11][4] = {
     { 4, 10, 4, 10 },
     { 8, 0, 4, 3 },
     { 5, 3, 1, -1 },
@@ -151,7 +151,7 @@ s32 g_warpCursorTable2[11][4] = {
     { -1, -1, -1, -1 },
     { 3, -1, 0, -1 }
 };
-s32 g_warpCursorTable3[11][4] = {
+s32 g_viciousVoodooWarpCursors[11][4] = {
     { 1, 10, 10, 1 },
     { 3, 0, 7, 2 },
     { 4, 0, 1, -1 },
@@ -164,7 +164,7 @@ s32 g_warpCursorTable3[11][4] = {
     { -1, -1, -1, -1 },
     { 5, -1, -1, 0 }
 };
-s32 g_warpCursorTable4[11][4] = {
+s32 g_fireInTheSkyWarpCursors[11][4] = {
     { 1, 10, 10, 2 },
     { 7, 0, 4, 2 },
     { 5, 0, 1, 5 },
@@ -177,7 +177,7 @@ s32 g_warpCursorTable4[11][4] = {
     { -1, -1, -1, -1 },
     { 4, -1, -1, 0 }
 };
-s32 g_warpCursorTable5[11][4] = {
+s32 g_coldHeartOfHateWarpCursors[11][4] = {
     { 2, 10, 2, 4 },
     { -1, -1, -1, -1 },
     { 3, 0, -1, 3 },
@@ -190,7 +190,7 @@ s32 g_warpCursorTable5[11][4] = {
     { -1, -1, -1, -1 },
     { 0, -1, -1, 0 }
 };
-s32 (*g_warpCursorTables[6])[4] = { NULL, (s32(*)[4])g_warpCursorTable1, (s32(*)[4])g_warpCursorTable2, (s32(*)[4])g_warpCursorTable3, (s32(*)[4])g_warpCursorTable4, (s32(*)[4])g_warpCursorTable5 };
+s32 (*g_warpCursorTables[6])[4] = { NULL, (s32(*)[4])g_tideOfTerrorWarpCursors, (s32(*)[4])g_sunsetSnakeEyesWarpCursors, (s32(*)[4])g_viciousVoodooWarpCursors, (s32(*)[4])g_fireInTheSkyWarpCursors, (s32(*)[4])g_coldHeartOfHateWarpCursors };
 #ifndef VERSION_EU
 // PAL has no style here (its InitWarpMenu draws without one): its static initializer only
 // sets g_warpInnerCircleScale.
@@ -401,17 +401,17 @@ void SetPendingWarpEntry(s32 unused, s32 entry, s32 reversed)
 
 // When the page closes after a warp (SetWarpPageMode, CLOSING) and a warp entry is pending: shows
 // the letterbox and the title caption of the level now being played, holds the entry's animation
-// where the warp left it (at its start after a reverse play, at its end otherwise), wakes the
-// objects the page's close animation starts, and clears the pending entry.
+// where the warp left it (at its start after a reverse play, at its end otherwise), gives back to
+// their parents the objects the page's close animation hides, and clears the pending entry.
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
     // The letterbox (shorter in the hideout, level 4 of episode 0) and the level's title caption.
-    SetScreenElementHoldTime(&g_letterboxElement, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
-    g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
+    SetScreenElementHoldTime(&g_letterboxElement, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_KEY_HIDEOUT ? 0.5f : 2.0f);
+    g_letterboxElement.vt->setMode(&g_letterboxElement, SCREEN_ELEMENT_MODE_SHOWN);
     CopiedTextCaption* caption = &g_copiedTextCaption;
     caption->pending = 0;
-    caption->vt->setMode(caption, 0);
+    caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
 #ifdef VERSION_EU
     SetElementWideTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
 #else
@@ -419,8 +419,8 @@ void AnnouncePendingWarpEntry(WarpPage* self)
 #endif
     caption->announce = 1;
     SetScreenElementHoldTime(caption, 0.0f);
-    caption->vt->setMode(caption, 2);
-    // Hold the entry's animation where the warp left it (rate 0), and wake what the close starts.
+    caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
+    // Hold the entry's animation where the warp left it (rate 0), and bring back what the close hides.
     Animation* animation = self->entries[g_pendingWarpEntry].animation;
     if (animation != NULL) {
         f32 startTime = 0.0f;
@@ -430,7 +430,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     if (self->closeAnimation != NULL) {
         for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
             AnimEvent* event = &self->closeAnimation->startList[i];
-            if (event->kind == 10) {
+            if (event->kind == ANIM_EVENT_HIDE_OBJECT) {
                 BaseObject* object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self);
                 if (object != NULL) object->desc->addToParent(object);
             }
@@ -510,7 +510,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 if (reverse != 0) {
                     rate = -1.0f;
                 }
-                ReplaceAnimationPlayer(animation, self, 1, (AnimationPlayer**)&self->entryPlayer, start, rate);
+                ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, (AnimationPlayer**)&self->entryPlayer, start, rate);
                 SetPendingWarpEntry((s32)self, target, reverse);
             }
             self->warpChosen = 0;
@@ -679,7 +679,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
             g_copiedTextCaption.vt->show(&g_copiedTextCaption);
-            StartSoundEffect(0x8A, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             // Entries 0 and 2 to 7 get the bright rings.
             for (i = 0; i < WARP_ENTRY_COUNT; i++) {
                 WarpEntry* entry = &self->entries[i];
@@ -706,7 +706,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         if (self->warpChosen == 0) {
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             if (self->openKind == WARP_OPEN_FROM_MENU) {
-                StartSoundEffect(0x8B, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, (PlayingSound**)&self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
         AnnouncePendingWarpEntry(self);
@@ -942,7 +942,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_CROSS);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (available != 0) {
-                const IdentityKey* levelKey = LookupLevelInfo((place[0] << 8) | place[1]);
+                const IdentityKey* levelKey = LookupLevelInfo(LEVEL_KEY(place[0], place[1]));
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
                 StartLevelFade(levelKey, -1, SCREEN_FADE_STYLE_MAP);
@@ -964,9 +964,9 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 
 // Its top-of-stack notice (setTopOfStack): opening hides the other elements, puts the cursor on the
 // player's level (from the hideout: the hub's entry, or 0 while the hub is not entered) and stops
-// the game clock (element stack state 7); closing, unless a warp was chosen, plays the page's close
-// and resumes play (state 3, which in the hideout stands for the hideout's state). The level music
-// of A Deadly Dance (0x308, episode 3, level 8) pauses meanwhile.
+// the game clock (ELEMENT_STACK_WARP_MENU); closing, unless a warp was chosen, plays the page's
+// close and resumes play (ELEMENT_STACK_PLAY, which in the hideout stands for the hideout's state).
+// The level music of A Deadly Dance (LEVEL_KEY_DEADLY_DANCE) pauses meanwhile.
 void SetWarpMenuOpen(WarpPageList* self, s32 open)
 {
     if ((open != 0) != (self->open == 0)) return;
@@ -984,7 +984,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             SetScreenElementSlideInTime(self, animation->length);
         }
         GameProgress* progress = g_saveData;
-        if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == 0x308) {
+        if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == LEVEL_KEY_DEADLY_DANCE) {
             PauseLevelMusic();
         }
         self->vt->show(self);
@@ -1002,7 +1002,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             ClearPadSelectFlags(PAD_SELECT_MENU);
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
             GameProgress* progress = g_saveData;
-            if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == 0x308) {
+            if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == LEVEL_KEY_DEADLY_DANCE) {
                 ResumeLevelMusic();
             }
         }
@@ -1010,8 +1010,14 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
     self->open = open;
 }
 
+// DrawColoredCircle's flags.
+enum CircleFlag {
+    CIRCLE_ADDITIVE = 0x1,              // added to the frame instead of blended over it
+    CIRCLE_CLEAR_ALTERNATE_RIM = 0x2,   // every other rim point transparent black
+};
+
 // Draws a filled circle as a triangle fan of n segments from angle on: c1 at the center, c2 on the
-// rim (flags 2: every other rim point transparent; flags 1 picks the other blend setting).
+// rim (CircleFlag bits).
 void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* c1, const u32* c2, s32 flags)
 {
     FanPoint rim;   // the rim point, and the transparent black of the alternate rim points
@@ -1021,7 +1027,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* 
     // passes; normal or additive blend.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, (flags & 1) ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST) : GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, (flags & CIRCLE_ADDITIVE) ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST) : GS_ALPHA_NORMAL);
     // The fan: the center, then n + 1 rim points (the last closes it). Screen pixels go to GS
     // coordinates (x + 2048 - 320, y / 2.2 + 2048 - 112, in 1/16 pixel; PAL's y * 0.546 + 2048 - 128).
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
@@ -1033,7 +1039,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* 
         ComputeSinCos(WrapAngle(angle), &rim.x, &rim.y);
         rim.x = rim.x * radius + cx;
         rim.y = rim.y * radius + cy;
-        if ((i & 1) && (flags & 2)) {
+        if ((i & 1) && (flags & CIRCLE_CLEAR_ALTERNATE_RIM)) {
             AddGifRgbaEntry(&g_gsPacketWriter, rim.k);
         } else {
             AddGifRgbaEntry(&g_gsPacketWriter, *c2);
@@ -1093,7 +1099,7 @@ void DrawWarpMenu(WarpPageList* self)
         outer.g = 0;
         outer.b = 0;
         outer.a = 0;
-        DrawColoredCircle(out[0], out[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, &inner.word, &outer.word, 2);
+        DrawColoredCircle(out[0], out[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, &inner.word, &outer.word, CIRCLE_CLEAR_ALTERNATE_RIM);
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
         DrawTriangleGroups(g_coloredTriangleSet, out[0], out[1], pulse * 0.2f + 1.0f, fade);
     }
@@ -1119,20 +1125,20 @@ void DrawWarpMenu(WarpPageList* self)
         // Full-size rings of a key level whose key is not found yet pulse.
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
-            if ((GetLevelFlags((slot << 8) | i) & LEVEL_FLAG_KEY)
+            if ((GetLevelFlags(LEVEL_KEY(slot, i)) & LEVEL_FLAG_KEY)
                 && !(g_saveData->episodes[slot].levels[i].flags & LEVEL_FLAG_KEY)) {
                 size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
             }
         }
         Rgba a = c0;
         Rgba b = c1;
-        DrawColoredCircle(pos[0], pos[1], size * g_warpCircleScale, entry->phase, 14, &a.word, &b.word, 3);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpCircleScale, entry->phase, 14, &a.word, &b.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
         b = c0;
         a = c1;
-        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, &b.word, &a.word, 3);
+        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -entry->phase, 10, &b.word, &a.word, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 slot = self->current->slot;
-            if (GetLevelFlags((slot << 8) | i) & LEVEL_FLAG_KEY) {
+            if (GetLevelFlags(LEVEL_KEY(slot, i)) & LEVEL_FLAG_KEY) {
                 f32 scale = entry->ringScale;
                 s32 flags = g_saveData->episodes[slot].levels[i].flags;
                 Font* font = GetFontById(FONT_ID_FALLBACK_A);

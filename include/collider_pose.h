@@ -7,8 +7,21 @@
 #include "common.h"
 #include "placed_object.h"
 
+// ColliderPose::flags.
+enum ColliderPoseFlag {
+    COLLIDER_POSE_FLAG_NO_CAMERA_TURN = 0x1,    // the follow camera's free turn fades out (set in some of the player's states)
+};
+
+// The axis the follow camera turns about to keep its target in view (ColliderPose::turnAxis,
+// CameraZone::axisMode; UpdateFollowCameraController).
+enum CameraTurnAxis {
+    CAMERA_TURN_AXIS_FROM_POSE = -1,    // CameraZone::axisMode only: the pose's turnAxis is taken
+    CAMERA_TURN_AXIS_ACROSS = 0,        // across the view
+    CAMERA_TURN_AXIS_ALONG = 1,         // along the view
+};
+
 struct ColliderPose {
-    s32 flags;              // bit 0 set in the player's grounded states
+    s32 flags;              // ColliderPoseFlag bits
     Vec4 position;          // where the camera looks
     Vec4 dir;               // the path's direction times the speed along it
     f32 heading;            // the heading pointing back from the collider's facing (the
@@ -20,9 +33,9 @@ struct ColliderPose {
                             //       climbs or rolls: the camera looks this far in front of the collider
                             //       (ComputeTargetLookAheadOffset)
     f32 stampTime;          // the time it was last stamped
-    s32 turnAxis;           // the follow camera's turn axis when its object gives none
-                            //       (UpdateFollowCameraController: 0 across the view, 1 along it);
-                            //       1 while the player sneaks (CapturePlayerPose)
+    s32 turnAxis;           // a CameraTurnAxis, the follow camera's when its object gives none
+                            //       (UpdateFollowCameraController); CAMERA_TURN_AXIS_ALONG while
+                            //       the player sneaks (CapturePlayerPose)
 };
 
 #endif

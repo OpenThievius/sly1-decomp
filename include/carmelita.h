@@ -50,7 +50,7 @@ struct Carmelita : Collider {
     BaseObject* heightObject; // loaded (id 0x2F7)
     f32 heightOffset;       // the object's z less that of heightObject
     ObjectPool* launchPool; // the object pool (class 0x8C) it launches from (the start method)
-    f32 nextLaunchTime;     // a time (SetCarmelitaMode, mode 1)
+    f32 nextLaunchTime;     // a time (SetCarmelitaMode, FOLLOWER_MODE_LEAP)
     s32 followedObjectId;   // -1 at set-up
     // Objects found by id (ResolveObjectLinks), each started and taken out of the tree
     // (StartAndDetachObject), so never drawn, updated or collided with; nothing in US or PAL reads
@@ -62,13 +62,13 @@ struct Carmelita : Collider {
     BaseObject* handPoint;          // id 0x2FA, at start (g_carmelitaResolveLinks): a point on the hand bone that also holds the point launchPool fires from; out of the tree it stays where the hand was at start
     BaseObject* shortPropAnimation; // id 0x2FB, at load: a 24-frame animation of 0x2F8 and its two animated pieces, ending with an event that stops it
     BaseObject* longPropAnimation;  // id 0x2FC, at load: a 60-frame animation of the same pieces
-    BaseObject* lookTarget; // the object it looks at (SetCarmelitaMode, mode 3)
+    BaseObject* lookTarget; // the object it looks at (SetCarmelitaMode, FOLLOWER_MODE_LAUNCH)
     TransformObject* trailObject; // CreateTypedRecord(0x73, ...)
     s32 mode;               // a CarmelitaMode; -1 at set-up
     f32 modeStartTime;      // the clock's time when the mode changed (SetCarmelitaMode); never read
     f32 heading;            // read by the step method (BuildAxisAngleMatrix)
     f32 leadTime;           // the load method takes the length of the turn-to-leap edge's animation
-    f32 phaseOneEndTime;    // FLT_MAX in mode 0
+    f32 phaseOneEndTime;    // FLT_MAX in FOLLOWER_MODE_TURN
     f32 arrivalTime;
     union {
         u8 tuningBytes[0x28];    // handed whole to TurnColliderTowardRotation by the step method

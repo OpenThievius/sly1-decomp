@@ -428,7 +428,8 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         ReadBufferedU16(stream);
     }
     switch (node->value.tag) {
-    // Tags 0 to 19 carry no payload.
+    // The tags below SCRIPT_TAG_INT (the empty list and the operator nodes, ScriptFormKind) carry
+    // no payload.
     case 0:
     case 1:
     case 2:

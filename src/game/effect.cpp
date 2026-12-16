@@ -10,6 +10,7 @@
 #include "list_iter.h"
 #include "effect_owner.h"
 #include "effect_spawner.h"
+#include "trigger_volume.h"
 #include "world.h"
 #include "camera.h"
 #include "switched_collider.h"
@@ -53,29 +54,6 @@
 // A quadratic evaluated at t and clamped to a range (UpdateChestHuntTuning).
 #include "clamped_quadratic.h"
 #include "math_constants.h"
-
-// What a trail segment's far end follows (Effect::mode).
-enum TrailAnchor {
-    TRAIL_ANCHOR_FIXED = 0,             // its own point prevPos, carried by the velocity
-    TRAIL_ANCHOR_EFFECT = 1,            // another effect (anchorEffect)
-    TRAIL_ANCHOR_OBJECT = 2,            // a placed object (anchorObject)
-    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment split off after it (anchorEffect)
-};
-
-// The world's keyed objects (World::keyedObjects) the effects show.
-#define KEYED_FALLING_EFFECT_OBJECT 1
-#define KEYED_IMPACT_EFFECT_OBJECT 2
-#define KEYED_GROWING_EFFECT_OBJECT 3
-#define KEYED_STREAK_EFFECT_OBJECT 4
-#define KEYED_SCALED_EFFECT_OBJECT 5
-#define KEYED_DROPPING_EFFECT_OBJECT 6
-#define KEYED_BEAM_EFFECT_OBJECT 7      // the beam of trail segments and of a dropping effect's streak
-#define KEYED_SPAWNING_EFFECT_OBJECT 8
-#define KEYED_FOLLOW_UP_EFFECT_OBJECT 9
-#define KEYED_WIDE_TRAIL_EFFECT_OBJECT 10
-#define KEYED_STREAKED_BEAM_OBJECT 11   // DrawStreakedEffect's beam when the effect has no object
-#define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
-#define KEYED_FACING_EFFECT_OBJECT 18
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/sort.h"
@@ -332,7 +310,7 @@ void CollideEffects(EffectOwner* self)
             PushBackMemoryMark();
             if (part->tree.count > 0) {
                 nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
-                if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != 2) goto done;
+                if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != PLANE_TREE_CUT) goto done;
                 nearNodes = nearNodes - 1;
             } else {
                 nearNodes = NULL;
@@ -717,8 +695,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     f32 fade;
     u128 fromCamera = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(cam->position));
     u128 ones = Vu0::Ones();
-    // 0xF0: the sphere is inside every plane.
-    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ 0xF0) != 0) {
+    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
         return 1;
     }
     if (ComputeCameraDistanceFade(cam, fromCamera, &fade, radius, object->fadeDistanceFar) == 0) {
@@ -797,7 +774,7 @@ void InitFallingEffect(Effect* self, void* pos, f32 scale, Collider* target)
     InitEffect(self, pos, scale, target);
     self->life = 5.0f;
     World* world = g_currentWorld;
-    self->object = world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
+    self->object = world->keyedObjects[WORLD_KEYED_FALLING_EFFECT];
     self->acceleration = world->gravity;
 }
 
@@ -886,7 +863,7 @@ void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
     InitEffect(self, pos, size, target);
     f32 maxSize = 200.0f;
     f32 capped = maxSize <? size;
-    self->object = g_currentWorld->keyedObjects[KEYED_IMPACT_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_IMPACT_EFFECT];
     self->scaleCurve[0] = capped;
     self->scaleCurve[1] = capped * 0.6f;
 }
@@ -896,7 +873,7 @@ void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 3.0f;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_GROWING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_GROWING_EFFECT];
     self->scaleCurve[1] = 0.6f;
     self->object = object;
 }
@@ -915,7 +892,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* targe
 void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_DROPPING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_DROPPING_EFFECT];
     self->life = 0.5f;
     self->object = object;
 }
@@ -947,7 +924,7 @@ void DrawDroppingEffect(Effect* self, Camera* camera)
         f32 lifeFraction = (g_gameTime - self->start) / self->life;
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
-        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT], camera, &self->prevPos, &self->pos, 0.1f, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT], camera, &self->prevPos, &self->pos, 0.1f, alpha);
     }
 }
 
@@ -975,7 +952,7 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 0.25f;
-    self->object = g_currentWorld->keyedObjects[KEYED_STREAK_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_STREAK_EFFECT];
     self->alphaCurve = g_unitXQuad;
     self->tailTime = 0.05f;
 }
@@ -1009,7 +986,7 @@ void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     self->life = 0.5f;
-    self->object = g_currentWorld->keyedObjects[KEYED_SCALED_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_SCALED_EFFECT];
     ScaleCurveInto(&self->scaleCurveQuad, size, &g_scaledEffectSizeCurve);
 }
 
@@ -1020,7 +997,7 @@ void InitTrailSegment(Effect* self, void* pos, f32 width, Collider* target)
     InitEffect(self, pos, width, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_trailSegmentSizeCurve;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT];
     self->drag = -15.0f;
     self->object = object;
     self->alphaCurve = g_trailSegmentAlphaCurve;
@@ -1191,8 +1168,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     u128 fromCamera = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(cam->position));
     u128 ones = Vu0::Ones();
     Vu0::Q(radiusQuad) = Vu0::FromFloat(radius);
-    // 0xF0: the sphere is inside every plane.
-    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Q(radiusQuad)) ^ 0xF0) == 0) {
+    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Q(radiusQuad)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
         visible = ComputeCameraDistanceFade(cam, fromCamera, &fade, radius, object->fadeDistanceFar) != 0;
     }
     if (visible == 0) {
@@ -1247,7 +1223,7 @@ void InitSpawningEffect(Effect* self, void* pos, f32 size, Collider* target)
     InitEffect(self, pos, size, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_spawningEffectSizeCurve;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_SPAWNING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_SPAWNING_EFFECT];
     self->life = 0.25f;
     self->object = object;
     ScaleCurveInto(sizeCurve, size, curve);
@@ -1274,7 +1250,7 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
 void InitFollowUpEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
-    self->object = g_currentWorld->keyedObjects[KEYED_FOLLOW_UP_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_FOLLOW_UP_EFFECT];
     self->life = 3.0f;
     self->alphaCurve = g_followUpEffectAlphaCurve;
     self->scaleCurve[1] = self->scaleCurve[0] * 0.25f;
@@ -1289,7 +1265,7 @@ void InitWideTrailSegment(Effect* self, void* pos, f32 size, Collider* target)
     InitTrailSegment(self, pos, size, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_wideTrailSizeCurve;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_WIDE_TRAIL_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_WIDE_TRAIL_EFFECT];
     self->drag = -15.0f;
     self->object = object;
     self->alphaCurve = g_wideTrailAlphaCurve;
@@ -1301,7 +1277,7 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, Collider* target
 {
     InitEffect(self, pos, scale, target);
     World* world = g_currentWorld;
-    BaseObject* object = world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
+    BaseObject* object = world->keyedObjects[WORLD_KEYED_FALLING_EFFECT];
     self->life = 0.5f;
     self->object = object;
     self->acceleration = world->gravity;
@@ -1474,7 +1450,7 @@ void DrawEmitterEffect(Effect* self, Camera* camera)
 void InitLongStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitStreakEffect(self, pos, scale, target);
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_STRIP_EFFECT];
     self->tailTime = 0.15f;
     self->object = object;
 }
@@ -1484,7 +1460,7 @@ void InitLongStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 void InitPhasedEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_STRIP_EFFECT];
     self->mode = EFFECT_PHASE_NONE;
     self->object = object;
     self->pieceCount = -1;
@@ -2083,7 +2059,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(*from), Vu0::Q(self->velocity), Vu0::Scalar(reach * 100.0f));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, from, &end, (s32 (*)(void*, Collider*))IsEffectAimCandidate, src, &count, &list);
-    if (FindNearestSpanObject(1, from, &end, count, list, &span) != NULL) {
+    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, from, &end, count, list, &span) != NULL) {
         speed = speed * span.time[0];
     }
     PopBackMemoryMark();
@@ -2105,12 +2081,12 @@ void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 }
 
 // Draw method of the streaked effect (kind 23): without an object of its own, a beam 100 long
-// trailing behind it along its velocity (the world's KEYED_STREAKED_BEAM_OBJECT); otherwise its
+// trailing behind it along its velocity (the world's WORLD_KEYED_DEFAULT_BEAM); otherwise its
 // object, pointing along its velocity.
 void DrawStreakedEffect(Effect* self, Camera* camera)
 {
     if (self->object == NULL) {
-        BaseObject* beam = g_currentWorld->keyedObjects[KEYED_STREAKED_BEAM_OBJECT];
+        BaseObject* beam = g_currentWorld->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
         Vec4 dir;
         Vec4 tail;
         u128 velocity = Vu0::Q(self->velocity);
@@ -2183,7 +2159,7 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 
 // Contact method of the spinning effect: passes through objects whose root is of class 6 (gives
 // 0), otherwise bounces off like any effect (HandleEffectContact).
-s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
+s32 HandleSpinningEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
     if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
@@ -2208,7 +2184,7 @@ void InitFacingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 0.5f;
-    self->object = g_currentWorld->keyedObjects[KEYED_FACING_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_FACING_EFFECT];
     self->alphaCurve = g_facingEffectAlphaCurve;
     self->scaleCurveQuad = g_facingEffectSizeCurve;
 }
@@ -2233,7 +2209,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         u128 radius = Vu0::ScalarAt(model->boundRadius);
         u128 ones = Vu0::Ones();
         u128 fromEye = Vu0::Sub(Vu0::Q(pos), Vu0::Q(cam->position));
-        if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromEye, ones, radius) ^ 0xF0) != 0) {
+        if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromEye, ones, radius) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
             RemoveEffect(self);
             return;
         }
@@ -2390,7 +2366,7 @@ void ResolveEffectTarget(Effect* self, EffectSpawnerRecord* src)
 }
 
 // Update method of the message effect: sends its host a message carrying the effect's position
-// (flag 4: the vb field) messageRate times per second, keeping the fraction of a message left
+// (SPAWN_MESSAGE_POINT: the vb field) messageRate times per second, keeping the fraction of a message left
 // over for the next update.
 void SendEffectMessagesAtRate(Effect* self, f32 dt)
 {
@@ -2402,7 +2378,7 @@ void SendEffectMessagesAtRate(Effect* self, f32 dt)
     f32 left;
     do {
         SlotMessage message;
-        message.kind = 4;
+        message.flags = SPAWN_MESSAGE_POINT;
         message.vb = self->pos;
         BaseObject* host = (BaseObject*)self->host;
         host->desc->receiveMessage(host, &message);

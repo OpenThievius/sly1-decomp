@@ -19,6 +19,7 @@
 #include "functions/packet_writer.h"
 #include "functions/display.h"
 #include "functions/dma.h"
+#include "dma_mode.h"
 #include "functions/graph.h"
 #include "screen_to_gs.h"
 #include "kernel_calls.h"
@@ -351,7 +352,7 @@ void SendPacketToBothBuffers(void* chain)
         i++;
         StartDmaChain(g_gifChannel, chain);
     } while (i < 2);
-    WaitDmaChannel(g_gifChannel, 0, 0);
+    WaitDmaChannel(g_gifChannel, DMA_WAIT_BLOCK, 0);
 }
 
 // Clears both frame buffers to black: a DMA chain that refers to the screen-clear packet

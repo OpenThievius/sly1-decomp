@@ -42,6 +42,10 @@
 #define MPEG_STREAM_ID_KINDS 10      // entries of g_streamIds
 #define MPEG_STREAM_TABLE_SIZE 0x40  // entries of the decoder's streamTable
 
+// A PES header's PTS_DTS_flags (ISO/IEC 13818-1): which time stamps follow.
+#define MPEG_PTS_PRESENT 0x2        // a presentation time stamp
+#define MPEG_PTS_AND_DTS 0x3        // a presentation and then a decoding time stamp
+
 // A stream id and the mask of its significant bits.
 struct StreamIdMask { u64 id; u64 mask; };
 
@@ -355,12 +359,12 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
         hasExtension = ReadBits(bs, 1);
         headerDataLength = ReadBits(bs, 8);
         headerDataStart = bs->consumed;
-        // The presentation time stamp (flags 2), then the decoding time stamp (flags 3)
-        if (timeStampFlags & 2)
+        // The presentation time stamp, then the decoding time stamp
+        if (timeStampFlags & MPEG_PTS_PRESENT)
         {
             hdr->pts = ReadTimeStamp(bs);
         }
-        if (timeStampFlags == 3)
+        if (timeStampFlags == MPEG_PTS_AND_DTS)
         {
             hdr->dts = ReadTimeStamp(bs);
         }

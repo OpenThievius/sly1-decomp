@@ -99,7 +99,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     // An aim pose source turns the beam.
     if (self->beam != NULL) {
         self->beamAim = (AimAttachment*)CreatePoseSource(self->world, self->beam, &g_aimSwitchPoseSourceMethods);
-        self->beamAim->rotationMode = 2;
+        self->beamAim->rotationMode = POSE_SOURCE_MODE_SNAP;
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
         InsertAttachment(self->beam, self->beamAim);

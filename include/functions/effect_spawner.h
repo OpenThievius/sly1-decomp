@@ -55,7 +55,7 @@ void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src);
 void ReparentEffectSpawnerToSource(EffectSpawner* self);
 void ResolveEffectSpawnerLinks(EffectSpawner* self);
 void StartEffectSpawner(EffectSpawner* self);
-void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* other);
+void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 kind, BaseObject* other);
 EffectSpawnerRecord* CloneSharedSpawnRecord(EffectSpawnerRecord* self);
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 EffectSpawner* MarkEffectSpawnerChanged(EffectSpawner* self, s32 value);

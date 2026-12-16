@@ -1272,7 +1272,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         }
         u128 ones = Vu0::Ones();
         Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
-        if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ 0xF0) != 0) {
+        if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
             ResetBinocucomLabelToHalf(point);
         } else {
             points[shown++] = point;
@@ -1359,7 +1359,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         }
         u128 ones = Vu0::Ones();
         Vu0::Vec zero = Vu0::Vec::Scalar(0.0f);
-        if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ 0xF0) != 0) {
+        if ((Vu0::PlaneSigns(Vu0::Vec::Of(camera->planes[0]).q, Vu0::Vec::Of(camera->planes[1]).q, Vu0::Vec::Of(camera->planes[2]).q, fromCamera.q, ones, zero.q) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
             ResetBinocucomLabelToHalf(point);
         } else {
             points[shown++] = point;
@@ -1670,7 +1670,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         Camera* camera = g_camera;
         u128 ones = Vu0::Ones();
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(candidate->position), Vu0::Q(camera->position));
-        u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), Vu0::Q(offset), ones, Vu0::ScalarAt(candidate->radius)) ^ 0xF0;
+        u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), Vu0::Q(offset), ones, Vu0::ScalarAt(candidate->radius)) ^ CAMERA_ALL_PLANES_INSIDE;
         s32 inView = outside == 0;
         // A wanted object off screen lights the arrow of the side it lies on: its heading and
         // elevation from the camera's, against the view's half width (0.45 of the zoom, times the
@@ -1763,8 +1763,6 @@ void ReleaseBinocucomMarkers(BinocucomScreen* self, s32 markersOn, s32 removeNow
 
 enum {
     MARKERS_PER_KIND = 5,           // the nearest objects of each kind that get a marker
-    KEYED_CLUE_BOTTLE_MARKER = 23,  // the world's keyed objects a clue bottle's marker and a
-    KEYED_BREAKABLE_MARKER = 27,    // breakable's show (World::keyedObjects)
 };
 
 // Updates the Binocucom's markers: ends them all when the episode's blueprints are not usable,
@@ -1781,9 +1779,9 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
     ReleaseBinocucomMarkers(self, 1, 0);
     if (self->markersOn == 1) {
         UpdateBinocucomMarkersOfKind(self, CLASS_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
-                                     MARKERS_PER_KIND, g_currentWorld->keyedObjects[KEYED_CLUE_BOTTLE_MARKER], F32_MAX);
+                                     MARKERS_PER_KIND, g_currentWorld->keyedObjects[WORLD_KEYED_CLUE_BOTTLE_MARKER], F32_MAX);
         UpdateBinocucomMarkersOfKind(self, CLASS_PLAYER_FLAGGED_COLLIDER, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
-                                     MARKERS_PER_KIND, g_currentWorld->keyedObjects[KEYED_BREAKABLE_MARKER], F32_MAX);
+                                     MARKERS_PER_KIND, g_currentWorld->keyedObjects[WORLD_KEYED_BREAKABLE_MARKER], F32_MAX);
     }
 }
 

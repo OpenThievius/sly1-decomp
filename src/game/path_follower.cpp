@@ -17,6 +17,7 @@
 #include "path_curve_object.h"
 #include "fpu.h"
 #include "object_finder.h"
+#include "path_race.h"
 #include "functions/collider.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -58,26 +59,26 @@ f32 g_pathFollowerDefaultBlendEnds[16] = {
 };
 Vec4 g_pathFollowerDefaultPaceBlendCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ObjectLink g_pathFollowerLinks[20] = {
-    { 4, 0x416, offsetof(PathFollower, wheels[0].obj) },
-    { 4, 0x417, offsetof(PathFollower, wheels[1].obj) },
-    { 4, 0x418, offsetof(PathFollower, wheels[2].obj) },
-    { 4, 0x419, offsetof(PathFollower, wheels[3].obj) },
+    { OBJECT_LINK_NO_START, 0x416, offsetof(PathFollower, wheels[0].obj) },
+    { OBJECT_LINK_NO_START, 0x417, offsetof(PathFollower, wheels[1].obj) },
+    { OBJECT_LINK_NO_START, 0x418, offsetof(PathFollower, wheels[2].obj) },
+    { OBJECT_LINK_NO_START, 0x419, offsetof(PathFollower, wheels[3].obj) },
     { 0, 0x41A, offsetof(PathFollower, wheels[0].startPoint) },
     { 0, 0x41B, offsetof(PathFollower, wheels[1].startPoint) },
     { 0, 0x41C, offsetof(PathFollower, wheels[2].startPoint) },
     { 0, 0x41D, offsetof(PathFollower, wheels[3].startPoint) },
-    { 6, 0x41E, offsetof(PathFollower, wheels[0].obj2) },
-    { 6, 0x41F, offsetof(PathFollower, wheels[1].obj2) },
-    { 6, 0x420, offsetof(PathFollower, wheels[2].obj2) },
-    { 6, 0x421, offsetof(PathFollower, wheels[3].obj2) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_UNREAD, 0x41E, offsetof(PathFollower, wheels[0].unturnedPart) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_UNREAD, 0x41F, offsetof(PathFollower, wheels[1].unturnedPart) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_UNREAD, 0x420, offsetof(PathFollower, wheels[2].unturnedPart) },
+    { OBJECT_LINK_NO_START | OBJECT_LINK_UNREAD, 0x421, offsetof(PathFollower, wheels[3].unturnedPart) },
     { 0, 0x422, offsetof(PathFollower, bodyObject) },
-    { 2, 0x428, offsetof(PathFollower, frontBeam) },
-    { 2, 0x429, offsetof(PathFollower, rearBeam) },
-    { 2, 0x42A, offsetof(PathFollower, walkerGraph) },
-    { 2, 0x42B, offsetof(PathFollower, contactMesh) },
-    { 0x22, 0x423, offsetof(PathFollower, nitroEffect) },
-    { 0x20, 0x424, offsetof(PathFollower, firstEmitter) },
-    { 0x20, 0x425, offsetof(PathFollower, secondEmitter) }
+    { OBJECT_LINK_UNREAD, 0x428, offsetof(PathFollower, frontBeam) },
+    { OBJECT_LINK_UNREAD, 0x429, offsetof(PathFollower, rearBeam) },
+    { OBJECT_LINK_UNREAD, 0x42A, offsetof(PathFollower, walkerGraph) },
+    { OBJECT_LINK_UNREAD, 0x42B, offsetof(PathFollower, contactMesh) },
+    { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_UNREAD, 0x423, offsetof(PathFollower, nitroEffect) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x424, offsetof(PathFollower, firstEmitter) },
+    { OBJECT_LINK_SEARCH_UNATTACHED, 0x425, offsetof(PathFollower, secondEmitter) }
 };
 float g_uprightSteerDelay = 1.0f;
 f32 g_uprightRampTime = 2.0f;
@@ -155,7 +156,7 @@ void InitPathFollower(PathFollower* self)
 
 // Starts a path follower: links its objects, creates its state walker, starts three looping
 // sounds (engine, second engine, slide) with ids picked by the world's sound bank, finds its
-// partner object (id 7), for kind 1 resets two tally captions and tells the objects of mode
+// partner object (id 7), for the tally kind resets two tally captions and tells the objects of id
 // 0x426, notes the wheels' rest positions and resets it.
 void StartPathFollower(PathFollower* self)
 {
@@ -170,7 +171,7 @@ void StartPathFollower(PathFollower* self)
     if (self->walkerGraph != NULL) {
         StateWalker* walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
         self->walker = walker;
-        SetStateWalkerTarget(walker, self->kind == 1 ? 0x484 : 0x384);
+        SetStateWalkerTarget(walker, self->kind == PATH_FOLLOWER_KIND_TALLY ? 0x484 : 0x384);
     }
     // The engine and slide loops of the level's sound bank (the first engine's by `enabled`),
     // each at a slightly different pitch; the banks share the code that starts them.
@@ -211,8 +212,8 @@ void StartPathFollower(PathFollower* self)
             self->data.pickupReachObject = (PlacedObject*)partner;
         }
     }
-    // Kind 1 counts on the tally captions and hears the objects of mode 0x426.
-    if (self->kind == 1) {
+    // The tally kind counts on the tally captions and hears the objects of id 0x426.
+    if (self->kind == PATH_FOLLOWER_KIND_TALLY) {
         s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, 0x426, NULL, 0x10, listeners);
         for (s32 i = 0; i < count; i++) {
             listeners[i]->desc->addListener(listeners[i], self);
@@ -379,7 +380,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     Vu0::Q(delta) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(wantedVelocity), Vu0::Vec::Of(localVelocity)), Vu0::Vec::ScalarInGpr(dt)).q;
     delta.z = 0.0f;
     ClampVectorLength(&delta, &localAccel, gripLimit >? maxAccel);
-    if (self->targetSpeed != 0.0f && self->kind == 0) {
+    if (self->targetSpeed != 0.0f && self->kind == PATH_FOLLOWER_KIND_RACE) {
         f32 rampAccel;
         if (localVelocity.x < self->targetSpeed) {
             ApproachValueWithRamp(localVelocity.x, self->targetSpeed, dt, (RampProfile*)g_speedRampBelow, &rampAccel);

@@ -19,8 +19,7 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 reserved14; /* cleared by ResetPadModule; nothing reads them */
-    s32 reserved18;
+    s32 reservedAfterOpen[2]; /* cleared by ResetPadModule; nothing reads them */
 } PadSlot;
 
 /* One of the two frames of a slot's buffer, 0x80 bytes, which the IOP's pad module writes: the
@@ -28,15 +27,15 @@ typedef struct PadSlot {
  * button mask), the slot's state and its last request's. */
 typedef struct PadFrame {
     u8 report[0x20];          /* the controller's report (ReadPadFrame copies it out) */
-    u8 head20[0x10];
+    u8 reservedAfterReport[0x10];
     u8 actuators[8][4];       /* four bytes for each actuator (pad_input.cpp's PadActuatorInfo) */
     u16 modeIds[4];           /* the ids of the controller's modes */
     s32 count;                /* bumped each time the module rewrites the frame */
     u8 reservedAfterCount[4];
     s32 size;                 /* the report's size, in bytes */
-    u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
+    u8 infoLevel;             /* how much of the controller is known: a PadInfoLevel */
     u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
-    u8 maskLevel;             /* 2 and more: the button mask is known */
+    u8 maskLevel;             /* PAD_INFO_LEVEL_FULL and more: the button mask is known */
     u8 openCleared;           /* cleared by OpenPadPort before the module writes the frame; never read */
     u8 modeCount;             /* the entries of modeIds */
     u8 currentMode;           /* the index of the mode the controller is in */
@@ -53,6 +52,12 @@ typedef struct PadFrame {
     u8 reservedAfterMask[3];
 } PadFrame;
 typedef char check_PadFrame[sizeof(PadFrame) == 0x80 ? 1 : -1];
+
+/* PadFrame::infoLevel and maskLevel: how much the pad module has learned of the controller. */
+enum PadInfoLevel {
+    PAD_INFO_LEVEL_TYPE = 1,  /* only its type: its modes are 0 */
+    PAD_INFO_LEVEL_FULL = 2,  /* and more: its modes and actuators too */
+};
 
 /* The commands of the IOP's pad module. */
 enum PadModuleCommand {
@@ -236,11 +241,11 @@ s32 ResetPadModule(s32 mode)
 
     for (i = 0; i < 4; i++) {
         g_padSlots[0][i].open = 0;
-        g_padSlots[0][i].reserved18 = 0;
-        g_padSlots[0][i].reserved14 = 0;
+        g_padSlots[0][i].reservedAfterOpen[1] = 0;
+        g_padSlots[0][i].reservedAfterOpen[0] = 0;
         g_padSlots[1][i].open = 0;
-        g_padSlots[1][i].reserved18 = 0;
-        g_padSlots[1][i].reserved14 = 0;
+        g_padSlots[1][i].reservedAfterOpen[1] = 0;
+        g_padSlots[1][i].reservedAfterOpen[0] = 0;
     }
     ((PadRequest*)g_padRequest)->command = PAD_COMMAND_RESET;
     ((PadRequest*)g_padRequest)->buffer = NULL;
@@ -369,7 +374,7 @@ s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
     frame = GetNewerPadFrame(port, slot);
     if (frame->valid != 1)
         return 0;
-    if (frame->infoLevel < 2)
+    if (frame->infoLevel < PAD_INFO_LEVEL_FULL)
         return 0;
     count = frame->actuatorCount;
     if (index >= count)
@@ -410,15 +415,15 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
             return 0;
         return frame->typeByte >> 4;
     case PAD_INFO_CURRENT_MODE_ID:
-        if (frame->infoLevel == 1)
+        if (frame->infoLevel == PAD_INFO_LEVEL_TYPE)
             return 0;
         return frame->modeIds[frame->currentMode];
     case PAD_INFO_MODE_INDEX:
-        if (frame->infoLevel == 1)
+        if (frame->infoLevel == PAD_INFO_LEVEL_TYPE)
             return 0;
         return frame->currentMode;
     case PAD_INFO_MODE_ID:
-        if (frame->infoLevel == 1)
+        if (frame->infoLevel == PAD_INFO_LEVEL_TYPE)
             return 0;
         if (index == -1)
             return frame->modeCount;
@@ -504,9 +509,9 @@ s32 GetPadButtonMask(s32 port, s32 slot)
     frame = GetNewerPadFrame(port, slot);
     if (frame->valid != 1)
         return 0;
-    if (frame->infoLevel < 2)
+    if (frame->infoLevel < PAD_INFO_LEVEL_FULL)
         return 0;
-    if (frame->maskLevel < 2)
+    if (frame->maskLevel < PAD_INFO_LEVEL_FULL)
         return 0;
     return frame->maskByte0 + ((u64)frame->maskByte1 << 8) + ((u64)frame->maskByte2 << 16) + ((u64)frame->maskByte3 << 24);
 }

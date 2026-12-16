@@ -22,8 +22,8 @@ struct Crab : Collider {
     SpawnPoint* tube; // the tube (spawn point, class 0x44) it came out of, then the one it carries its chest to
     f32 maxSpeed;   // the fastest it steers (SteerCrabWithinArea)
     f32 maxTurn;    // the fastest it turns, in radians a second (SteerCrabWithinArea)
-    Vec4 steerTarget;  // the offset state 2 steers to (UpdateCrab); its y (0x574) is scaled by the controller's
-    f32 nextOffsetTime; // the clock time after which state 2 moves the offset on (UpdateCrab)
+    Vec4 steerTarget;  // the offset CRAB_WANDERING steers to (UpdateCrab); its y (0x574) is scaled by the controller's
+    f32 nextOffsetTime; // the clock time after which CRAB_WANDERING moves the offset on (UpdateCrab)
     f32 offsetWaitMin; // 1.0 at set-up
     f32 offsetWaitMax; // 2.5 at set-up
     Animation* roamAnimation; // the animations SetCrabState starts by state (roamAnimation to removeAnimation)
@@ -32,11 +32,11 @@ struct Crab : Collider {
     Animation* removeAnimation;
     AnimationPlayer* activeHandle; // the one started last (stopped on the next change)
     union {
-        StateGraph* graphState7; // the state graph SetCrabState runs in state 7
+        StateGraph* failureGraph; // the state graph SetCrabState runs in CRAB_GRAPH_UNPAIRED, where a failed hunt sends the crabs not holding their chest
         Crab* nextFree;  // the link of the controller's free and paired lists
     };
-    StateGraph* graphState8; // the one it runs in state 8
-    StateWalker* graphWalker; // the walker running graphState7 or graphState8 (CreateStateWalker)
+    StateGraph* successGraph; // the one it runs in CRAB_GRAPH_ALL, where a won hunt sends every active crab
+    StateWalker* graphWalker; // the walker running failureGraph or successGraph (CreateStateWalker)
     MemberObject* notifyRecord; // the member object (class 0x77) or member group (class 0x78) under it, or 0
                             //        (FindOrBuildMemberGroup, the load method); HandleCrabHit sends it a message
     union {

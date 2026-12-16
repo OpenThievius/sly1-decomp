@@ -592,7 +592,7 @@ void SetExtraObjectPropertyVector(BaseObject* self, s32 key, void* src)
 void InitLight(Light* self)
 {
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-    self->mode = 0;
+    self->mode = LIGHT_KIND_DIRECTIONAL;
     self->direction = g_unitZVector;
     self->upVector = g_unitYVector;
     self->rangeMin = 200.0f;
@@ -740,28 +740,28 @@ void RefreshLightShape(Light* self)
     } else {
         Vu0::Q(color) = Vu0::Zero();
     }
-    CopyWordsToWriter(&writer, 0xC, 1, (u32*)&color, 0x16);
+    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 1, (u32*)&color, 0x16);
     f32 fit[2][4];
     FitLineThroughAngleSamples(self->firstAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
     FitLineThroughAngleSamples(self->secondAngle, 0.0f, 0.0f, self->secondLevel, &fit[1][1], &fit[0][1]);
     FitLineThroughAngleSamples(360.0f - self->thirdAngle, 0.0f, 360.0f, self->thirdLevel, &fit[1][0], &fit[0][0]);
-    CopyWordsToWriter(&writer, 0xC, 2, (u32*)fit, 0x17);
+    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)fit, 0x17);
     switch (self->mode) {
     // Mode 0 [inference: a directional light]: its direction.
     case LIGHT_KIND_DIRECTIONAL: {
         Vec4 dir;
         TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
-        CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x19);
-        WriteVifMscal(&writer, g_coneProgramMode0);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, 0x19);
+        WriteVifMscal(&writer, g_directionalLightProgram);
         break;
     }
     // Mode 1 [inference: a point light]: falloff over its range, and its position.
     case LIGHT_KIND_POINT: {
         f32 reciprocal[4];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
-        CopyWordsToWriter(&writer, 4, 1, (u32*)reciprocal, 0x19);
-        CopyWordsToWriter(&writer, 8, 1, (u32*)&self->worldPos, 0x1A);
-        WriteVifMscal(&writer, g_coneProgramMode1);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V2_32, 1, (u32*)reciprocal, 0x19);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&self->worldPos, 0x1A);
+        WriteVifMscal(&writer, g_pointLightProgram);
         break;
     }
     // Modes 2 and 3 [inference: spot lights]: the cone's frame, side, near and far planes, its
@@ -803,10 +803,10 @@ void RefreshLightShape(Light* self)
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
         }
         FitUnitRampBetweenPair((LinePoints*)&self->rangeMin, &ramp[0][3], &ramp[1][3]);
-        CopyWordsToWriter(&writer, 0xC, 2, (u32*)ramp, 0x19);
-        CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x1B);
-        CopyWordsToWriter(&writer, 0xC, 4, (u32*)&view, 0x1C);
-        WriteVifMscal(&writer, g_coneProgramMode23);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)ramp, 0x19);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, 0x1B);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 4, (u32*)&view, 0x1C);
+        WriteVifMscal(&writer, g_spotLightProgram);
         break;
     }
     }
@@ -819,7 +819,7 @@ void RefreshLightShape(Light* self)
 void SetLightKind(Light* self, s32 mode)
 {
     self->mode = mode;
-    if (mode == 0) {
+    if (mode == LIGHT_KIND_DIRECTIONAL) {
         self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     } else {
         self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK;

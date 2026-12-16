@@ -10,17 +10,23 @@
 #include "font.h"
 #include "shapes.h"
 
+// PalTextReader::kind: the width of the text's characters.
+enum PalTextKind {
+    PAL_TEXT_KIND_BYTES = 0,    // byte characters
+    PAL_TEXT_KIND_WIDE = 1,     // 16-bit characters
+};
+
 // The reader (US TextReader), 0xC0 bytes: built on a byte string (InitByteTextReader), a 16-bit
 // string (InitWideTextReader) or a text id (InitTextReaderFromTextTable), then measured or drawn.
 struct PalTextReader {
     // Each sets the reader up with the default font, every color at the starting color and
-    // the plain flag, and rewinds it: on a string of bytes (kind 0), of 16-bit characters (kind
-    // 1), or on the text of an id (GetTextTableEntry, kind 1).
+    // the plain flag, and rewinds it: on a string of bytes (PAL_TEXT_KIND_BYTES), of 16-bit characters
+    // (PAL_TEXT_KIND_WIDE), or on the text of an id (GetTextTableEntry, PAL_TEXT_KIND_WIDE).
     PalTextReader(u8* string, Font* font, s32 plainText);
     PalTextReader(u16* string, Font* font, s32 plainText);
     PalTextReader(s32 id, Font* font, s32 plainText);
 
-    s32 kind;                   // 0 byte characters, 1 16-bit (PeekTextReaderChar)
+    s32 kind;                   // a PalTextKind (PeekTextReaderChar)
     u8* start;                  // the text's start
     u8* cur;                    // the next character (RewindTextReader, AdvanceTextReader)
     Font* font;                 // the font the characters are drawn in

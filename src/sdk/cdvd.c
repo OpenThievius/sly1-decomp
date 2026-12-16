@@ -10,6 +10,7 @@
 #include "semaphore_params.h"
 #include "read_head_tail.h"
 #include "disc_read_mode.h"
+#include "disc_sync.h"
 #include "command_channel.h"
 #include "system.h"
 #include "ee_registers.h"
@@ -36,7 +37,6 @@ static inline void SpinBeforeRebind(void)
 
 /* The ticks between two polls of a pending command (one second). */
 #define DISC_POLL_TICKS 60
-
 /* The library's result word: a read is running, a stop is running, and the end status that only
  * clears the busy flag [inference: a callback-less end]. */
 #define DISC_RESULT_READ 1
@@ -67,10 +67,12 @@ static inline void SpinBeforeRebind(void)
 /* CallRemoteService's mode for the read: return once sent, the callback running on the reply. */
 #define DISC_CALL_NO_WAIT 1
 
-/* InitDiscLibrary's mode that closes the library; its reply's status words. */
+/* InitDiscLibrary's mode that closes the library; its reply's status words; and its answer for an
+ * IOP module older than version 2 [inference]. */
 #define DISC_INIT_MODE_EXIT 5
 #define DISC_INIT_STATUS_PLAIN 0xFF
 #define DISC_INIT_STATUS_MESSAGES 0xFE
+#define DISC_INIT_OLD_MODULE 2
 
 /* g_discReadFlags: skip the drive-state check, skip writing the buffer back from the cache. */
 #define DISC_READ_FLAG_NO_STATE_CHECK 1
@@ -296,7 +298,7 @@ s32 BeginDiscNCommand(s32 command)
     g_discNLastCommand = command;
     /* Give the semaphore back while the previous command still runs */
     QueryThreadStatus(g_discThreadId, g_discThreadStatus);
-    if (SyncDiscNCommand(1)) {
+    if (SyncDiscNCommand(DISC_SYNC_POLL)) {
         PostSemaphore(*(volatile s32*)&g_discNSemaphore);
         return 0;
     }
@@ -340,12 +342,12 @@ s32 GetDiscDriveState(void)
     return recv;
 }
 
-/* Waits for the first client's command to end (mode 0: polls every 60 ticks) or, in mode 1,
- * returns 1 while one is still running and 0 when it is not. Prints "N cmd wait" when messages
- * are enabled. */
+/* Waits for the first client's command to end (DISC_SYNC_WAIT: polls every 60 ticks) or, with
+ * DISC_SYNC_POLL, returns 1 while one is still running and 0 when it is not. Prints "N cmd wait"
+ * when messages are enabled. */
 s32 SyncDiscNCommand(s32 mode)
 {
-    if (mode == 0) {
+    if (mode == DISC_SYNC_WAIT) {
         if (g_discMessagesEnabled > 0) {
             PrintBuffered("N cmd wait\n");
         }
@@ -360,11 +362,11 @@ s32 SyncDiscNCommand(s32 mode)
     return 0;
 }
 
-/* The same for the second client's commands (mode 0 waits, polling every 60 ticks; mode 1 returns
- * whether one is pending). Prints "S cmd wait" when messages are enabled. */
+/* The same for the second client's commands (DISC_SYNC_WAIT waits, polling every 60 ticks;
+ * DISC_SYNC_POLL returns whether one is pending). Prints "S cmd wait" when messages are enabled. */
 s32 SyncDiscSCommand(s32 mode)
 {
-    if (mode == 0) {
+    if (mode == DISC_SYNC_WAIT) {
         if (g_discMessagesEnabled > 0) {
             PrintBuffered("S cmd wait\n");
         }
@@ -391,7 +393,7 @@ s32 BeginDiscSCommand(s32 command)
     g_discSLastCommand = command;
     /* Give the semaphore back while the previous command still runs */
     QueryThreadStatus(g_discThreadId, g_discThreadStatus);
-    if (SyncDiscSCommand(1)) {
+    if (SyncDiscSCommand(DISC_SYNC_POLL)) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return 0;
     }
@@ -415,10 +417,10 @@ s32 BeginDiscSCommand(s32 command)
     return 1;
 }
 
-/* Binds the first client to the IOP's disc service and sends it the mode; mode 5 ends the library
- * (its semaphores and handler), the others set them up. The callback's busy flag, which the
- * interrupt's callback reads, and the semaphore ids, which the end callback posts in the
- * interrupt, are written as volatile, as CreateDiscSemaphores writes them. */
+/* Binds the first client to the IOP's disc service and sends it the mode; DISC_INIT_MODE_EXIT
+ * ends the library (its semaphores and handler), the others set them up. The callback's busy
+ * flag, which the interrupt's callback reads, and the semaphore ids, which the end callback posts
+ * in the interrupt, are written as volatile, as CreateDiscSemaphores writes them. */
 s32 InitDiscLibrary(s32 mode)
 {
     s32 bindResult;
@@ -428,7 +430,7 @@ s32 InitDiscLibrary(s32 mode)
     s32 secondReply;
     u32 recv;
 
-    if (SyncDiscSCommand(1) != 0) {
+    if (SyncDiscSCommand(DISC_SYNC_POLL) != 0) {
         return 0;
     }
     /* Mark every client unbound, so each binds again on its next command */
@@ -476,11 +478,11 @@ s32 InitDiscLibrary(s32 mode)
         if (status == DISC_INIT_STATUS_MESSAGES) {
             g_discMessagesEnabled = 1;
         } else if (firstReply / 256 < 2 || secondReply / 256 < 2) {
-            result = 2;
+            result = DISC_INIT_OLD_MODULE;
         }
     }
     *(volatile s32*)&g_discCallbackSuppressed = 0;
-    /* Mode 5 tears the library down; every other mode sets it up */
+    /* DISC_INIT_MODE_EXIT tears the library down; every other mode sets it up */
     switch (mode) {
     case DISC_INIT_MODE_EXIT:
         if (g_discMessagesEnabled > 0) {
@@ -517,7 +519,7 @@ s32 WaitDiscReady(s32 mode)
     if (*(volatile s32*)&g_discSSemaphore != TrySemaphore(*(volatile s32*)&g_discSSemaphore)) {
         return DISC_NOT_READY;
     }
-    if (SyncDiscSCommand(1)) {
+    if (SyncDiscSCommand(DISC_SYNC_POLL)) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return mode != DISC_READY_MODE_NONBLOCKING ? DISC_NOT_READY : -1;
     }

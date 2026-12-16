@@ -25,6 +25,12 @@
 struct ScreenFlash;
 typedef void (*DrawHook)(ScreenFlash* self, void* camera, s32 transform);
 
+// Where a screen flash's full-screen fill is drawn (ScreenFlash::mode, UpdateScreenFlash).
+enum ScreenFlashMode {
+    SCREEN_FLASH_BACKGROUND = 0,    // behind the scene, in DRAW_GROUP_BACKGROUND
+    SCREEN_FLASH_OVERLAY = 1,       // over the scene, in DRAW_GROUP_OVERLAY
+};
+
 struct ScreenFlash {
     DrawHook* methods;      // its method table (RunWorldFrameLists calls slot DRAW_HOOK_SLOT to draw it)
     u8 reserved[56];
@@ -35,7 +41,7 @@ struct ScreenFlash {
     f32 holdTime;
     f32 fadeOutTime;        // holdColor to endColor
     f32 startTime;          // UpdateScreenFlash subtracts it from the clock; StartScreenFlash sets it
-    s32 mode;               // 0 or 1; picks the request's mode (1 or 0x10)
+    s32 mode;               // a ScreenFlashMode: the draw group of its fill
     s32 running;            // StartScreenFlash sets 1, UpdateScreenFlash clears it at the end
 };
 

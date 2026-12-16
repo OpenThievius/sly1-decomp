@@ -78,7 +78,7 @@ struct TextBoxLayout;
 
 // The metrics every font has and the methods a font draws text with.
 struct FontBase {
-    s32 headerTag;          // byte 4 of the font's header (LoadFont); never read
+    s32 headerTag;          // FontHeader::headerTag (LoadFont); never read
     s32 advance;            // width of a character the table lacks (Width, Draw)
     s32 height;             // line height in texels
     s32 depth;              // how many scales the stack holds

@@ -38,7 +38,7 @@
 struct FontHeader {
     u16 imageIndex;      // the entry of g_imageRecordsA
     u16 paletteIndex;    // the entry of g_imageRecordsB, 0xFFFF for none
-    u8 b4;               // copied to the font's f00
+    u8 headerTag;        // copied to the font's headerTag, which nothing reads
     u8 advance;
     u8 height;
     u8 id;               // the index in g_fonts
@@ -699,11 +699,11 @@ void LoadFont(Font* font, BufferedStream* stream)
     font->imgA = &g_imageRecordsA[header.imageIndex];
     font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_imageRecordsB[header.paletteIndex] : NULL;
     s32 glyphCount = header.glyphCount;
-    s32 b4 = header.b4;
+    s32 headerTag = header.headerTag;
     s32 advance = header.advance;
     s32 height = header.height;
     f32 scale = header.scale;
-    font->headerTag = b4;
+    font->headerTag = headerTag;
     font->sx = scale;
     font->glyphCount = glyphCount;
     font->height = height;
@@ -797,9 +797,9 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
 // PAL's reader (pal_text_reader.h) reads a text of bytes or of 16-bit characters, and is set up in
 // place of US's constructor on either, or on the text of an id.
 
-// Sets a text reader up on a byte string: kind 0, the text, the default font, every color
-// 0xFF808080 and the plain flag; then rewinds it.
-PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(0)
+// Sets a text reader up on a byte string: PAL_TEXT_KIND_BYTES, the text, the default font,
+// every color TEXT_READER_START_COLOR and the plain flag; then rewinds it.
+PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(PAL_TEXT_KIND_BYTES)
 {
     start = string;
     defaultFont = font;
@@ -811,11 +811,11 @@ PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(0)
     RewindTextReader(this);
 }
 
-// Sets a text reader up on a 16-bit string: kind 1, the text, the default font, every color
-// 0xFF808080 and the plain flag; then rewinds it.
+// Sets a text reader up on a 16-bit string: PAL_TEXT_KIND_WIDE, the text, the default font,
+// every color TEXT_READER_START_COLOR and the plain flag; then rewinds it.
 PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
 {
-    kind = 1;
+    kind = PAL_TEXT_KIND_WIDE;
     start = (u8*)string;
     defaultFont = font;
     inlineFontColor.word = TEXT_READER_START_COLOR;
@@ -826,9 +826,9 @@ PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
     RewindTextReader(this);
 }
 
-// Sets a text reader up on the text of an id (GetTextTableEntry): kind 1, the default font, the
-// plain flag and every color 0xFF808080; then rewinds it.
-PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(1)
+// Sets a text reader up on the text of an id (GetTextTableEntry): PAL_TEXT_KIND_WIDE, the
+// default font, the plain flag and every color TEXT_READER_START_COLOR; then rewinds it.
+PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(PAL_TEXT_KIND_WIDE)
 {
     start = (u8*)GetTextTableEntry(id);
     defaultFont = font;
@@ -859,9 +859,9 @@ TextReader::TextReader(char* string, Font* font)
 // PAL: the cursor goes back to the start for either kind of text.
 void RewindTextReader(PalTextReader* self)
 {
-    if (self->kind == 0) {
+    if (self->kind == PAL_TEXT_KIND_BYTES) {
         self->cur = self->start;
-    } else if (self->kind == 1) {
+    } else if (self->kind == PAL_TEXT_KIND_WIDE) {
         self->cur = self->start;
     }
     self->font = self->defaultFont;
@@ -900,14 +900,14 @@ void SetTextDefaultColor(TextReader* self, const Rgba* color)
 // PAL reads its reader's text through the functions below, in place of US's ReadTextChar, for
 // either kind of text.
 
-// The reader's position in characters: the bytes read for kind 0, half of them for kind 1, and 0
-// for other kinds.
+// The reader's position in characters: the bytes read for PAL_TEXT_KIND_BYTES, half of them for
+// PAL_TEXT_KIND_WIDE, and 0 for other kinds.
 s32 GetTextReaderOffset(PalTextReader* self)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         return self->cur - self->start;
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         return (self->cur - self->start) >> 1;
     }
     return 0;
@@ -917,22 +917,22 @@ s32 GetTextReaderOffset(PalTextReader* self)
 s32 GetTextReaderLength(PalTextReader* self)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         return GetStringLength((const char*)self->start);
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         return GetWideStringLength((const u16*)self->start);
     }
     return 0;
 }
 
-// The character i places from the reader's cursor: a byte for kind 0, a halfword for kind 1, 0
-// otherwise.
+// The character i places from the reader's cursor: a byte for PAL_TEXT_KIND_BYTES, a halfword for
+// PAL_TEXT_KIND_WIDE, 0 otherwise.
 s32 PeekTextReaderChar(PalTextReader* self, s32 i)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         return self->cur[i];
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         return ((u16*)self->cur)[i];
     }
     return 0;
@@ -942,25 +942,25 @@ s32 PeekTextReaderChar(PalTextReader* self, s32 i)
 void StoreTextReaderChar(PalTextReader* self, u16 ch)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         *self->cur = (u8)ch;
         break;
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         *(u16*)self->cur = ch;
         break;
     }
 }
 
-// Moves the reader's cursor n characters (n bytes for kind 0, 2n for kind 1) and returns it; any
-// other kind returns 1.
+// Moves the reader's cursor n characters (n bytes for PAL_TEXT_KIND_BYTES, 2n for
+// PAL_TEXT_KIND_WIDE) and returns it; any other kind returns 1.
 u8* AdvanceTextReader(PalTextReader* self, s32 n)
 {
     u8* cursor = (u8*)1;
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         cursor = self->cur += n;
         break;
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         cursor = self->cur += n * 2;
         break;
     }

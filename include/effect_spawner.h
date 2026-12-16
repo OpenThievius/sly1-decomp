@@ -143,8 +143,7 @@ enum SpawnerMode {
 // The flags of a spawn message (the first word of the message a member object's receive-message
 // method takes, HandleSpawnMessage): which of its fields replace the spawner's record. Senders
 // outside effect_spawner.cpp: agent.cpp, rat.cpp, panda_king_boss.cpp, bee.cpp,
-// path_follower_helpers.cpp, chest_hunt.cpp and effect.cpp (the last three still write the flags
-// as numbers).
+// path_follower_helpers.cpp, chest_hunt.cpp, collectible.cpp, dart.cpp and effect.cpp.
 enum SpawnMessageFlag {
     SPAWN_MESSAGE_TARGET = 0x01,    // the object whose frame the points are in
     SPAWN_MESSAGE_DIRECTION = 0x02, // the spawn direction
@@ -154,6 +153,13 @@ enum SpawnMessageFlag {
     SPAWN_MESSAGE_FOUND = 0x20,     // the collider each effect is tested against (found[2], effect mode 1)
     SPAWN_MESSAGE_FRAME = 0x40,     // a frame the points are placed in
     SPAWN_MESSAGE_COUNT = 0x80      // the number of effects
+};
+
+// What a spawn record spawns (EffectSpawnerRecord::effectMode).
+enum SpawnEffectMode {
+    SPAWN_EFFECT_MODE_PARTICLES = 0,    // particles, in a particle system (EmitParticleChunk)
+    SPAWN_EFFECT_MODE_EFFECTS = 1,      // individual effects of effectKind (SpawnRecordEffects); starting
+                                        // a spawner with an effectKind sets it
 };
 
 // The spawn record the spawner points to (LoadEffectSpawner makes it, GetOwnSpawnRecord makes it
@@ -195,13 +201,13 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 spawnBlockRest[104]; // the rest of the spawn block (EffectSpawnData from the flatten on),
                             // read through SpawnPlacement, LookSource and SpawnRecordParts
     Quad16 effectAlphaCurve; // the opacity over the fraction of life: each effect's alpha curve (SpawnRecordEffects), a particle's opacity (the particle system's first curve)
-    s32 effectMode;         // 1 when the record spawns individual effects
+    s32 effectMode;         // what the record spawns (SpawnEffectMode)
     u8 effectModePadding[12];
     union {
         struct {
-            s32 motionMode;         // how its particles move (the particle system's motionMode, ApplySpawnRecordLook):
-                                    // 0 by the velocity step, 1 still, 2 each along a curve to a second end
-                                    // (GenerateSpawnSetupPair), which needs an extra record (EmitParticleChunk)
+            s32 motionMode;         // how its particles move (ParticleMotionMode, the particle system's motionMode,
+                                    // ApplySpawnRecordLook); PARTICLE_MOTION_CURVED needs the second ends
+                                    // (GenerateSpawnSetupPair) and an extra record (EmitParticleChunk)
             s32 textureKey;         // the key of the particles' texture record (SetParticleTextureRecord)
             u8 textureKeyPadding[8];
             f32 sizeCurve[4];       // a particle's size over the fraction of its life (LookSourceTail::sizeCurve)
@@ -213,7 +219,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
             s32 colorCount;
             u8* colors;             // four bytes each; each particle takes one at random
             s32 pairedColors;       // the colors go in pairs (ParticleSystem::pairedColors)
-            s32 memberId;           // the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is 0; -1 for none
+            s32 memberId;           // the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is SPAWN_EFFECT_MODE_PARTICLES; -1 for none
         };
         SpawnRecordColors colorList; // colorCount, colors and pairedColors as ReadSpawnRecordColors fills them
     };

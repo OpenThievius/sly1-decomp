@@ -232,7 +232,7 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 {
     g_previousStickLevel = (g_previousStickLevel - 0.25f >? 0.0f);
     if (g_previousStickLevel < pad->stickMagnitude) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->stickHeading);
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->stickHeading);
     } else {
         self->stickHeading = self->heading;
     }

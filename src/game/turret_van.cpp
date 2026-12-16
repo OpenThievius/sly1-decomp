@@ -78,8 +78,16 @@ enum TurretVanKey {
 // The walker's links and tuning values. The words after g_turretVanRecoverPressWindow and
 // g_turretVanRotationSpring are padding, and the three vectors are aligned to 16 (Vec4).
 ObjectLink g_turretVanLinks[10] = {
-    { 0, 0x35D, 0xBB8 }, { 4, 0x363, 0xBC0 }, { 4, 0x364, 0xBC4 }, { 4, 0x60, 0xBCC }, { 4, 0x365, 0xBC8 },
-    { 2, 0x161, 0x588 }, { 2, 0x162, 0x58C }, { 2, 0x163, 0x590 }, { 4, 0x160, 0x584 }, { 7, 0x366, 0xC08 }
+    { 0, 0x35D, offsetof(TurretVan, stateGraph) },
+    { OBJECT_LINK_NO_START, 0x363, offsetof(TurretVan, aimPart) },
+    { OBJECT_LINK_NO_START, 0x364, offsetof(TurretVan, sidePart) },
+    { OBJECT_LINK_NO_START, 0x60, offsetof(TurretVan, followPart) },
+    { OBJECT_LINK_NO_START, 0x365, offsetof(TurretVan, playerFrameObject) },
+    { OBJECT_LINK_UNREAD, 0x161, offsetof(TurretVan, data.charmDisplays[0]) },
+    { OBJECT_LINK_UNREAD, 0x162, offsetof(TurretVan, data.charmDisplays[1]) },
+    { OBJECT_LINK_UNREAD, 0x163, offsetof(TurretVan, data.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, 0x160, offsetof(TurretVan, data.charmAnchor) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x366, offsetof(TurretVan, pathFrameObject) }
 };
 f32 g_turretVanRecoverPressWindow = 0.150000006f;
 f32 g_turretVanRotationRamp[3] = { 30.0f, 0.0f, 0.5f };
@@ -108,8 +116,8 @@ void StartTurretVan(TurretVan* self)
     ResolveObjectLinks(self, 0xA, g_turretVanLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 0);
     AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
-    self->followAttachment->positionMode = 9;
-    self->followAttachment->rotationMode = 9;
+    self->followAttachment->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
+    self->followAttachment->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
     self->followPart->descriptor()->chooseActiveAttachments(self->followPart);
     TransformPointBetweenFrames(NULL, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
@@ -210,8 +218,8 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
         do {
             s32 selfIsSecond = (contact->end[0].body != self);
             Collider* part = contact->end[1 - selfIsSecond].part;
-            while (part != NULL && part->partMode == 0) part = (Collider*)part->parent;
-            if (part != NULL && (part->partMode == 1 || part->partMode == 4)) {
+            while (part != NULL && part->partMode == PART_MODE_NONE) part = (Collider*)part->parent;
+            if (part != NULL && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
                 InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
                 while (part != NULL) {
                     if (part->descriptor()->prepareHit(part, contact, &request) != 0) break;
@@ -446,7 +454,7 @@ void SetTurretVanMode(TurretVan* self, s32 mode)
     }
     oldMode = self->walkerMode;
     // Leaving a hit or a throw
-    if (oldMode < 4) {
+    if (oldMode <= TURRET_VAN_MODE_THROWN) {
         if (oldMode >= TURRET_VAN_MODE_HIT) {
             self->pulseFadeStart = g_gameClock.time;
         }

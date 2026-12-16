@@ -215,22 +215,22 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
     s32* kind = g_muggshotBossBlockerKinds;
     u32 i;
     for (i = 0; i < MUGGSHOT_BLOCKER_KINDS; kind++, i++) {
-        if (IsObjectOfKind(node->root03(), *kind) != 0) {
+        if (IsObjectOfKind(node->body(), *kind) != 0) {
             break;
         }
     }
     if (i < MUGGSHOT_BLOCKER_KINDS) {
         return 0;
     }
-    if (node->root03()->desc->head.id == CLASS_COLLIDER) {
+    if (node->body()->desc->head.id == CLASS_COLLIDER) {
         return 0;
     }
-    if (IsObjectOfKind(node->root03(), CLASS_TELEPORT_VOLUME) != 0) {
-        if (node->root03()->descriptor()->ignoresContact(node->root03(), (Collider*)boss) == 0) {
+    if (IsObjectOfKind(node->body(), CLASS_TELEPORT_VOLUME) != 0) {
+        if (node->body()->descriptor()->ignoresContact(node->body(), (Collider*)boss) == 0) {
             return 0;
         }
     }
-    if (MatchesObjectId(node->root03(), MUGGSHOT_SEE_THROUGH_ID_A) != 0 || MatchesObjectId(node->root03(), MUGGSHOT_SEE_THROUGH_ID_B) != 0) {
+    if (MatchesObjectId(node->body(), MUGGSHOT_SEE_THROUGH_ID_A) != 0 || MatchesObjectId(node->body(), MUGGSHOT_SEE_THROUGH_ID_B) != 0) {
         return 0;
     }
     return 1;

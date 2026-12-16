@@ -33,16 +33,16 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
     } else if (segmentLength - time < 0.0001f) {
         param = 1.0f;
     } else {
-        f32 endHandle3 = (segmentLength - endHandleTime) * 3.0f;
-        f32 startHandle3 = startHandleTime * 3.0f;
+        f32 endTimeTangent = (segmentLength - endHandleTime) * 3.0f;
+        f32 startTimeTangent = startHandleTime * 3.0f;
         f32 lo = 0.0f;
         f32 hi = 1.0f;
         s32 step;
-        coeff[2] = startHandle3;
+        coeff[2] = startTimeTangent;
         coeff[3] = -time;
-        f32 leading = startHandle3 - endHandle3;
-        f32 quadratic = endHandle3 - startHandle3;
-        quadratic = quadratic - startHandle3;
+        f32 leading = startTimeTangent - endTimeTangent;
+        f32 quadratic = endTimeTangent - startTimeTangent;
+        quadratic = quadratic - startTimeTangent;
         leading = leading + segmentLength;
         coeff[1] = quadratic;
         coeff[0] = leading;
@@ -61,12 +61,12 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
     }
     // The value: the cubic of the value handles at the parameter.
     if (outValue != NULL) {
-        f32 startValueHandle3 = startHandleValue * 3.0f;
-        f32 endValueHandle3 = endHandleValue * 3.0f;
+        f32 startHandleTerm = startHandleValue * 3.0f;
+        f32 endHandleTerm = endHandleValue * 3.0f;
         coeff[3] = startValue;
-        coeff[0] = startValueHandle3 - startValue - endValueHandle3 + endValue;
-        coeff[1] = startValue * 3.0f - startHandleValue * 6.0f + endValueHandle3;
-        coeff[2] = startValue * -3.0f + startValueHandle3;
+        coeff[0] = startHandleTerm - startValue - endHandleTerm + endValue;
+        coeff[1] = startValue * 3.0f - startHandleValue * 6.0f + endHandleTerm;
+        coeff[2] = startValue * -3.0f + startHandleTerm;
         *outValue = param * (param * (param * coeff[0] + coeff[1]) + coeff[2]) + startValue;
     }
     // The slope: the value's derivative over the param's, scaled.
@@ -75,11 +75,11 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         coeff[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
         coeff[2] = startValue * -3.0f + startHandleValue * 3.0f;
         f32 valueRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
-        f32 endHandle3 = (segmentLength - endHandleTime) * 3.0f;
-        f32 startHandle3 = startHandleTime * 3.0f;
-        coeff[2] = startHandle3;
-        coeff[0] = startHandle3 * 3.0f - endHandle3 * 3.0f + segmentLength * 3.0f;
-        coeff[1] = startHandle3 * -4.0f + (endHandle3 + endHandle3);
+        f32 endTimeTangent = (segmentLength - endHandleTime) * 3.0f;
+        f32 startTimeTangent = startHandleTime * 3.0f;
+        coeff[2] = startTimeTangent;
+        coeff[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + segmentLength * 3.0f;
+        coeff[1] = startTimeTangent * -4.0f + (endTimeTangent + endTimeTangent);
         f32 timeRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
         *outSlope = valueRate * scale / timeRate;
     }

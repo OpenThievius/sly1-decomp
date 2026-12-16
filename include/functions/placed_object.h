@@ -103,7 +103,7 @@ void SetObjectTreeRecordsValue(PlacedObject* object, void* arc);
 void EnsureObjectWorldNode(PlacedObject* self);
 void FadeInPlacedObject(Collider* self, f32 time);
 void FadeOutPlacedObject(Collider* self, f32 time);
-void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* matrix);
+void BuildCameraFacingMatrix(void* object, Camera* cam, s32 facing, f32* pos, Mat4A* matrix);
 void ClonePlacedObject(PlacedObject* self, PlacedObject* owner);
 void CopyPlacedObject(PlacedObject* self, PlacedObject* src);
 void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg);

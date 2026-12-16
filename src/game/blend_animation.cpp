@@ -15,12 +15,6 @@
 #include "functions/pose_source.h"
 #include "functions/math_helpers.h"
 
-// The curve kinds a blend's combined tracks use: kind 2 position and rotation curves, and the
-// two blended scalar curves (AngleBlendScalarCurve, ValueBlendScalarCurve).
-#define CURVE_KIND_BLEND 2
-#define SCALAR_CURVE_KIND_ANGLE_BLEND 3
-#define SCALAR_CURVE_KIND_VALUE_BLEND 4
-
 // Loops min(countA, countB) times doing nothing. BuildCombinedBlendAnimation calls it, when it has no
 // sequences, with the combined blend's timed list and the first source's, which it has just made the same list.
 void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void* listB)
@@ -98,7 +92,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
         haveCombined:
             if (source->pos != NULL) {
                 if (combined->pos == NULL) {
-                    BlendedPositionCurve* curve = (BlendedPositionCurve*)CreatePositionCurve(CURVE_KIND_BLEND);
+                    BlendedPositionCurve* curve = (BlendedPositionCurve*)CreatePositionCurve(POSITION_CURVE_KIND_BLEND);
                     curve->blend = blend;
                     curve->sequence = blend->sequences;
                     curve->targets = (PositionCurve**)AllocateZeroedFrontMemory(count * sizeof(PositionCurve*));
@@ -110,7 +104,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
             }
             if (source->rot != NULL) {
                 if (combined->rot == NULL) {
-                    BlendedRotationCurve* curve = (BlendedRotationCurve*)CreateRotationCurve(CURVE_KIND_BLEND);
+                    BlendedRotationCurve* curve = (BlendedRotationCurve*)CreateRotationCurve(ROTATION_CURVE_KIND_BLEND);
                     curve->blend = blend;
                     curve->sequence = blend->sequences;
                     curve->targets = (RotationCurve**)AllocateZeroedFrontMemory(count * sizeof(RotationCurve*));

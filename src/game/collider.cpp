@@ -58,33 +58,33 @@
 #include "math_constants.h"
 #include "kernel_calls.h"
 
-// The modes of a collider's anchors (linearAnchorMode, angularAnchorMode; ConstrainVectorByAnchor):
-// how a motion vector is limited against the anchor's axis.
-enum AnchorMode {
-    ANCHOR_FREE = 0,        // kept as it is
-    ANCHOR_OFF_AXIS = 1,    // its part along the axis removed
-    ANCHOR_ON_AXIS = 2,     // only its part along the axis kept
-    ANCHOR_LOCKED = 3,      // zero: no motion of its own
-};
-
 // An anchor preset (GetAnchorPreset): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
 
 // The two counts CollectConnectedColliders fills, kept together.
 struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 
+// The contacts DropColliderContacts removes from the collider's body, by the part at the body's
+// own end of each.
+enum ContactDropMode {
+    CONTACT_DROP_NONE = 0,  // none (the body's state bits are still cleared)
+    CONTACT_DROP_TREE = 1,  // the collider's or one of its descendants'
+    CONTACT_DROP_PART = 2,  // exactly the collider's
+    CONTACT_DROP_SWEPT = 3, // the swept contacts the collider is end 0 of
+};
+
 // The file's globals.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
 f32 g_colliderRotationGains[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
 AnchorPreset g_anchorPresets[8] = {
-    { &g_zeroVector, 0 },
-    { &g_zeroVector, 3 },
-    { &g_unitXVector, 2 },
-    { &g_unitYVector, 2 },
-    { &g_unitZVector, 2 },
-    { &g_unitZVector, 1 },
-    { &g_unitYVector, 1 },
-    { &g_unitXVector, 1 },
+    { &g_zeroVector, ANCHOR_FREE },
+    { &g_zeroVector, ANCHOR_LOCKED },
+    { &g_unitXVector, ANCHOR_ON_AXIS },
+    { &g_unitYVector, ANCHOR_ON_AXIS },
+    { &g_unitZVector, ANCHOR_ON_AXIS },
+    { &g_unitZVector, ANCHOR_OFF_AXIS },
+    { &g_unitYVector, ANCHOR_OFF_AXIS },
+    { &g_unitXVector, ANCHOR_OFF_AXIS },
 };
 
 // Whether each of v's x, y and z is smaller than eps in size.
@@ -147,7 +147,7 @@ void RegisterCollider(Collider* self)
     SetColliderPartListed(self, 1);
     self->descriptor()->savePreviousPosition(self);
     if (!(self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED)) {
-        UpdateAnchorModeFlags(self->root03());
+        UpdateAnchorModeFlags(self->body());
     } else {
         UpdateAnchorModeFlags(self);
     }
@@ -159,7 +159,7 @@ void RegisterCollider(Collider* self)
 // entry; frees its touch nodes and refreshes the anchor flags of its old root.
 void UnregisterCollider(Collider* self)
 {
-    Collider* oldRoot = self->root03();
+    Collider* oldRoot = self->body();
     World* world = self->world;
     SetColliderPartListed(self, 0);
     UnregisterPlacedObject(self);
@@ -186,13 +186,13 @@ void SetColliderPartListed(Collider* self, s32 flag)
         return;
     }
     if (flag != 0) {
-        AppendToList(&self->root03()->parts, self);
+        AppendToList(&self->body()->parts, self);
     } else {
-        RemoveFromList(&self->root03()->parts, self);
+        RemoveFromList(&self->body()->parts, self);
     }
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | ((u64)(flag & 1) << COLLIDER_FLAG_PART_LISTED_BIT);
     ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
-    Collider* sub = self->root03();
+    Collider* sub = self->body();
     sub->descriptor()->updateBounds(sub);
 }
 
@@ -360,9 +360,9 @@ void UpdateColliderBounds(Collider* self)
                 lo = Vu0::Min(lo, Vu0::Vec::Of(part->meshCopy.verts[i]));
                 hi = Vu0::Max(hi, Vu0::Vec::Of(part->meshCopy.verts[i]));
             }
-            for (s32 i = 0; i < part->mesh2Copy.vertCount; i++) {
-                lo = Vu0::Min(lo, Vu0::Vec::Of(part->mesh2Copy.verts[i]));
-                hi = Vu0::Max(hi, Vu0::Vec::Of(part->mesh2Copy.verts[i]));
+            for (s32 i = 0; i < part->cameraMeshCopy.vertCount; i++) {
+                lo = Vu0::Min(lo, Vu0::Vec::Of(part->cameraMeshCopy.verts[i]));
+                hi = Vu0::Max(hi, Vu0::Vec::Of(part->cameraMeshCopy.verts[i]));
             }
         }
         if (!(part->colliderFlags & COLLIDER_FLAG_NO_SWEEP)) {
@@ -446,7 +446,7 @@ void ComputeColliderWorldFrame(Collider* self)
 {
     ComputePlacedObjectWorldFrame(self);
     TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Vec::Of(self->worldPos), &self->worldRot);
-    TransformMeshToWorld(&self->mesh2, &self->mesh2Copy, Vu0::Vec::Of(self->worldPos), &self->worldRot);
+    TransformMeshToWorld(&self->cameraMesh, &self->cameraMeshCopy, Vu0::Vec::Of(self->worldPos), &self->worldRot);
 }
 
 // Recomputes the placed object's frame, calls the root's method 0x32, clears its state bits and
@@ -454,7 +454,7 @@ void ComputeColliderWorldFrame(Collider* self)
 void RecomputeColliderFrame(Collider* self)
 {
     RecomputePlacedObjectFrame(self);
-    self->root03()->descriptor()->updateBounds(self->root03());
+    self->body()->descriptor()->updateBounds(self->body());
     ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     MarkSweepAxesUnsorted(self->world);
 }
@@ -544,12 +544,12 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
     s32 cornerCount = 0;
     if (endIndex == 0) {
         switch (contact->kind) {
-        case 1:
+        case CONTACT_KIND_VERTEX_FACE:
             cornerCount = 1;
             corners[0] = contact->featureEnd0.vertex - (Vec4*)self->meshCopy.verts;
             break;
-        case 2:
-        case 3:
+        case CONTACT_KIND_EDGE_FACE:
+        case CONTACT_KIND_EDGE_EDGE:
             cornerCount = 2;
             corners[0] = contact->featureEnd0.edge->v[0];
             corners[1] = contact->featureEnd0.edge->v[1];
@@ -557,20 +557,20 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* contact, s32 end
         }
     } else {
         switch (contact->kind) {
-        case 4:
+        case CONTACT_KIND_SPHERE_VERTEX:
             cornerCount = 1;
             corners[0] = contact->featureEnd1.vertex - (Vec4*)self->meshCopy.verts;
             break;
-        case 3:
-        case 5:
+        case CONTACT_KIND_EDGE_EDGE:
+        case CONTACT_KIND_SPHERE_EDGE:
             cornerCount = 2;
             corners[0] = contact->featureEnd1.edge->v[0];
             corners[1] = contact->featureEnd1.edge->v[1];
             break;
-        case 1:
-        case 2:
-        case 6:
-        case 8:
+        case CONTACT_KIND_VERTEX_FACE:
+        case CONTACT_KIND_EDGE_FACE:
+        case CONTACT_KIND_SPHERE_FACE:
+        case CONTACT_KIND_SWEPT_MESH:
             cornerCount = 3;
             // The face's index picks its row of vertex indices.
             CopyMemory(corners, self->hook->tris[contact->featureEnd1.face - self->meshCopy.faces].i, sizeof(corners));
@@ -766,16 +766,15 @@ void ComputeColliderInverseInertia(Collider* self, f32 scale)
     }
 }
 
-// Removes contacts from the collider's body by the part at the body's own end of each: mode 1
-// the collider or one of its descendants, mode 2 exactly the collider, mode 3 the collider as end
-// 0 of a contact of kind 8 or 9. Frees them, and clears the body's state bits.
+// Removes contacts from the collider's body by the part at the body's own end of each, as the
+// ContactDropMode mode says. Frees them, and clears the body's state bits.
 void DropColliderContacts(Collider* self, s32 mode)
 {
-    Collider* body = self->root03();
+    Collider* body = self->body();
     if (body == NULL) {
         return;
     }
-    if (mode != 0) {
+    if (mode != CONTACT_DROP_NONE) {
         BodyContact* freed = NULL;
         // Unlink each matching contact from its row onto a free chain; give the chain back to the
         // world's pool at the end.
@@ -787,16 +786,16 @@ void DropColliderContacts(Collider* self, s32 mode)
                 ContactEnd* end = &contact->end[nearEnd];
                 s32 drop;
                 switch (mode) {
-                case 1:
+                case CONTACT_DROP_TREE:
                     drop = IsObjectDescendantOf(end->part, self);
                     break;
-                case 2:
+                case CONTACT_DROP_PART:
                     drop = end->part == self;
                     break;
-                case 3:
+                case CONTACT_DROP_SWEPT:
                     drop = 0;
                     if (end->part == self && nearEnd == 0) {
-                        if (contact->kind >= 8 && contact->kind <= 9) {
+                        if (contact->kind >= CONTACT_KIND_SWEPT_MESH && contact->kind <= CONTACT_KIND_SWEPT_SPHERE) {
                             drop = 1;
                         }
                     }
@@ -959,7 +958,7 @@ void SetColliderAnchors(Collider* self, s32 linearMode, const Vec4* linearAnchor
     if (angularAnchor != NULL) {
         self->angularAnchor = *angularAnchor;
     }
-    Collider* sub = self->root03();
+    Collider* sub = self->body();
     if (sub != NULL) {
         s32 bothLocked = 0;
         if (linearMode == ANCHOR_LOCKED) {
@@ -981,7 +980,7 @@ void ReparentCollider(Collider* self, BaseObject* parent)
     if (self->parent == parent) {
         return;
     }
-    Collider* oldRoot = self->root03();
+    Collider* oldRoot = self->body();
     TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &self->linearAnchor, &linearWorld);
     TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &self->angularAnchor, &angularWorld);
     ReparentPlacedObject(self, parent);
@@ -991,7 +990,7 @@ void ReparentCollider(Collider* self, BaseObject* parent)
         if ((self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) != 0 && oldRoot != NULL) {
             UpdateAnchorModeFlags(oldRoot);
         }
-        Collider* newRoot = self->root03();
+        Collider* newRoot = self->body();
         if ((newRoot->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0) {
             UpdateAnchorModeFlags(newRoot);
         } else {
@@ -1071,7 +1070,7 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
     out->lookAheadDistance = 100.0f;
     out->flags = 0;
     out->stampTime = g_gameClock.time;
-    out->turnAxis = 0;
+    out->turnAxis = CAMERA_TURN_AXIS_ACROSS;
 }
 
 // Whether there is a contact between a descendant of this collider and a descendant of other.
@@ -1095,7 +1094,7 @@ s32 IsContactBetweenParts(Collider* self, void* other)
 // whose near end is the collider or one of its descendants; 0 if none.
 void* FindContactingPart(Collider* self)
 {
-    Collider* root = self->root03();
+    Collider* root = self->body();
     ContactRow* row = root->contacts->head;
     for (; row != NULL; row = row->next) {
         BodyContact* contact = row->head;
@@ -1139,8 +1138,8 @@ void CopyCollider(Collider* self, Collider* other)
     // Rebuild the meshes and plane trees from the other's into this collider's own storage.
     if (self->meshCopy.vertCount) CopyMeshTransformed(&other->meshCopy, NULL, &self->meshCopy);
     if (self->tree.nodes) CloneTreeNodes(&other->meshCopy, &other->tree, &self->meshCopy, &self->tree);
-    if (self->mesh2Copy.vertCount) CopyMeshTransformed(&other->mesh2Copy, NULL, &self->mesh2Copy);
-    if (self->tree2.nodes) CloneTreeNodes(&other->mesh2Copy, &other->tree2, &self->mesh2Copy, &self->tree2);
+    if (self->cameraMeshCopy.vertCount) CopyMeshTransformed(&other->cameraMeshCopy, NULL, &self->cameraMeshCopy);
+    if (self->cameraTree.nodes) CloneTreeNodes(&other->cameraMeshCopy, &other->cameraTree, &self->cameraMeshCopy, &self->cameraTree);
     self->touching = NULL;
     self->colliderFlags |= COLLIDER_FLAG_COPIED;
 }
@@ -1447,14 +1446,14 @@ void LoadCollider(Collider* self, BufferedStream* in)
             self->faceStarts[j] = ReadBufferedS16(in);
         }
     }
-    // The second mesh and its face tree, then the placed object's own part.
-    ReadMeshFromStream(in, &self->mesh2);
+    // The camera's mesh and its face tree, then the placed object's own part.
+    ReadMeshFromStream(in, &self->cameraMesh);
     if (self->flags & PLACED_FLAG_MESH_SHARED) {
-        self->mesh2Copy = self->mesh2;
+        self->cameraMeshCopy = self->cameraMesh;
     } else {
-        CopyMeshTransformed(&self->mesh2, NULL, &self->mesh2Copy);
+        CopyMeshTransformed(&self->cameraMesh, NULL, &self->cameraMeshCopy);
     }
-    ReadFaceTree(in, &self->mesh2Copy, &self->tree2);
+    ReadFaceTree(in, &self->cameraMeshCopy, &self->cameraTree);
     LoadPlacedObject(self, in);
     SetColliderPartListed(self, 1);
     self->descriptor()->savePreviousPosition(self);
@@ -1518,7 +1517,7 @@ void SetColliderCameraClass(Collider* self, u32 value) { self->colliderFlags = (
 void SetColliderIgnoresLocked(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_IGNORES_LOCKED) | ((u64)(value & 1) << COLLIDER_FLAG_IGNORES_LOCKED_BIT); }
 
 // Property load: stores the low bit of flag in COLLIDER_FLAG_LOADED_OPTION, which nothing reads.
-void SetColliderFlagBit48(Collider* self, s32 flag)
+void SetColliderLoadedOption(Collider* self, s32 flag)
 {
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LOADED_OPTION) | ((u64)(flag & 1) << COLLIDER_FLAG_LOADED_OPTION_BIT);
 }
@@ -1601,30 +1600,30 @@ void SetColliderGravityDisabled(Collider* self, s32 flag)
 }
 
 // Property setter and load: stores COLLIDER_FLAG_BODY_UNTOUCHABLE and, when set, drops the body's
-// contacts with the collider or any of its descendants (DropColliderContacts mode 1).
+// contacts with the collider or any of its descendants (CONTACT_DROP_TREE).
 void SetColliderTreeContactsDropped(Collider* self, s32 value)
 {
     u64 bit = (u64)(value & 1) << COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT;
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BODY_UNTOUCHABLE) | bit;
-    DropColliderContacts(self, value != 0);
+    DropColliderContacts(self, value != 0 ? CONTACT_DROP_TREE : CONTACT_DROP_NONE);
 }
 
 // Property setter and load: stores COLLIDER_FLAG_PART_UNTOUCHABLE and, when set, drops the body's contacts
-// with exactly this collider (DropColliderContacts mode 2).
+// with exactly this collider (CONTACT_DROP_PART).
 void SetColliderContactsDropped(Collider* self, s32 value)
 {
     u64 bit = (u64)(value & 1) << COLLIDER_FLAG_PART_UNTOUCHABLE_BIT;
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_UNTOUCHABLE) | bit;
-    DropColliderContacts(self, value != 0 ? 2 : 0);
+    DropColliderContacts(self, value != 0 ? CONTACT_DROP_PART : CONTACT_DROP_NONE);
 }
 
-// Property setter and load: stores COLLIDER_FLAG_NO_SWEEP and, when set, drops the contacts of
-// kind 8 or 9 the collider is end 0 of (DropColliderContacts mode 3).
+// Property setter and load: stores COLLIDER_FLAG_NO_SWEEP and, when set, drops the swept contacts
+// the collider is end 0 of (CONTACT_DROP_SWEPT).
 void SetColliderKindContactsDropped(Collider* self, s32 value)
 {
     u64 bit = (u64)(value & 1) << COLLIDER_FLAG_NO_SWEEP_BIT;
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_NO_SWEEP) | bit;
-    DropColliderContacts(self, value != 0 ? 3 : 0);
+    DropColliderContacts(self, value != 0 ? CONTACT_DROP_SWEPT : CONTACT_DROP_NONE);
 }
 
 // Works out which collider handles this one's contacts: itself when its class has a contact method
@@ -1707,7 +1706,7 @@ void UpdateAnchorModeFlags(Collider* self)
 // gives 1 when all fit and 0 when appending fails.
 s32 CollectContactingPartsToScriptList(Collider* self, void* list)
 {
-    Collider* body = self->root03();
+    Collider* body = self->body();
     for (ContactRow* row = body->contacts->head; row != NULL; row = row->next) {
         for (BodyContact* contact = row->head; contact != NULL; contact = contact->next) {
             s32 ownEnd = contact->end[0].body != body;
@@ -1726,7 +1725,7 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* list)
 // collider or its descendants.
 s32 CollectContactingParts(Collider* obj, s32* outCount, void*** outArr)
 {
-    Collider* body = obj->root03();
+    Collider* body = obj->body();
     ContactRow* row;
     BodyContact* contact;
     s32 count = 0;
@@ -1777,7 +1776,7 @@ s32 IsInTouchingList(TouchedObjectLink* node, Collider* obj)
 // list from the contacts.
 void UpdateTouchingParts(Collider* self)
 {
-    Collider* body = self->root03();
+    Collider* body = self->body();
     ContactRow* row;
     BodyContact* contact;
     TouchedObjectLink* link;
@@ -1948,22 +1947,6 @@ void MoveCollider(Collider* self, f32 dt, s32 flag)
     MovePlacedObject(self, dt, flag);
 }
 
-// Contact kinds (BodyContact::kind) the group solve treats apart: a two-sided contact holds both
-// ways (its solver item enters the active list at once), a bounded one pushes no more than its
-// limit.
-#define CONTACT_KIND_TWO_SIDED 11
-#define CONTACT_KIND_BOUNDED 12
-
-// The passes of SolveColliderGroupContacts (its flags). UpdateWorld runs ProcessColliderGroups
-// twice a frame: SOLVE_HALF_STEP before the objects' updates (it also steps the bodies), then
-// SOLVE_DEPTH | SOLVE_VELOCITY after them.
-#define SOLVE_HALF_STEP 1   // the half-step integration's solve; stores each contact's push
-#define SOLVE_VELOCITY 2    // the velocity solve; stores each contact's impulse
-#define SOLVE_DEPTH 4       // the position correction of the contacts' depths
-// Added to a pass's flags when a contact's solver item along its normal is handed to the contact
-// handlers (ColliderDescriptor::clampContactLimit; the friction items get 0x10).
-#define SOLVE_ITEM_NORMAL 8
-
 // Knocks the collider (HandleObjectEvent): makes a bounded contact at the event's position whose
 // far end moves at the event's velocity, pushing along the difference between that velocity and
 // the collider's own there (up when they agree), at most strength; solves it as a velocity pass
@@ -2041,14 +2024,9 @@ void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
     CopyMeshTransformed(&self->mesh, &frame, &self->meshCopy);
     self->stateBits = 0;
     CloneTreeNodes(&src->meshCopy, &src->tree, &self->meshCopy, &self->tree);
-    CloneTreeNodes(&src->mesh2Copy, &src->tree2, &self->mesh2Copy, &self->tree2);
+    CloneTreeNodes(&src->cameraMeshCopy, &src->cameraTree, &self->cameraMeshCopy, &self->cameraTree);
     InitColliderMeshMotion(self);
 }
-
-// Collider::partMode values ExtractContactsByPartMode acts on (0: look at the parent instead).
-#define PART_MODE_COPY 1   // keep the contact and hand out a copy of it
-#define PART_MODE_DROP 3   // free the contact
-#define PART_MODE_MOVE 4   // take the contact out and hand it out
 
 // For a body, goes through its contacts by the part at their far end (or that part's nearest
 // ancestor with a part mode): PART_MODE_COPY copies the contact to *out, PART_MODE_MOVE moves it

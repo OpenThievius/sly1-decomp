@@ -29,6 +29,25 @@ struct __attribute__((aligned(16))) TextureRegWrite {
     s32 reserved;
 };
 
+// How a particle system's particles move each frame (ParticleSystem::motionMode).
+enum ParticleMotionMode {
+    PARTICLE_MOTION_MOVING = 0,     // their velocities turned, dragged and accelerated by the system's
+                                    // velocity step, then the positions moved (StepMovingParticles)
+    PARTICLE_MOTION_STILL = 1,      // each moves by its own velocity, which never changes
+    PARTICLE_MOTION_CURVED = 2,     // each follows a Hermite segment to the second end its chunk's extra
+                                    // record keeps (GenerateSpawnSetupPair), reached at its end time
+};
+
+// How a particle system's particles are drawn (ParticleSystem::spriteKind, from the spawn
+// record): which of the three microprograms (src/vu/alternate.vsm) turns each into a sprite.
+enum ParticleSpriteKind {
+    PARTICLE_SPRITE_PLAIN = 0,      // a square facing the screen (g_plainParticleProgram)
+    PARTICLE_SPRITE_STRETCHED = 1,  // drawn along its velocity, stretchScale times a frame's travel long
+                                    // (the velocities are sent too; g_stretchedParticleProgram)
+    PARTICLE_SPRITE_SPINNING = 2,   // a square turned by its angle, which turns by its rate every step
+                                    // (g_spinningParticleProgram)
+};
+
 struct ParticleSystem : PlacedObject {
     EffectSpawner* spawner; // the spawner it was copied from (AddParticleSystemListener); drawn at each of its feeders
     u8 spawnerPadding[12];
@@ -43,8 +62,9 @@ struct ParticleSystem : PlacedObject {
         };
     };
     u8 colorWeightCurve[0x10]; // the weight of a particle's color with pairedColors (+0x160, remapped)
-    s32 motionMode;         // how its particles move (ParticleMotionMode): 2 gives each chunk an extra record
-                            // (AcquireParticleChunk); 1 when the record's motion is still
+    s32 motionMode;         // how its particles move (ParticleMotionMode): PARTICLE_MOTION_CURVED gives each
+                            // chunk an extra record (AcquireParticleChunk); PARTICLE_MOTION_STILL when the
+                            // record's motion is still
     u8 motionModePadding[12];
     VelocityStep velocityStep; // the velocity step its moving particles take each step: zeroed, then filled from
                             // the record (FillVelocityStep) for PARTICLE_MOTION_MOVING

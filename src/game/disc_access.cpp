@@ -10,6 +10,7 @@
 #include "pause_menu_page.h"
 #include "key_id.h"
 #include "screen_element.h"
+#include "disc_sync.h"
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
 
@@ -251,7 +252,7 @@ void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
     do {
         result = StartDiscRead(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
-        if (result != 1) { SyncDiscRead(0); g_discReadErrors[0] = GetDiscReadError(); }
+        if (result != 1) { SyncDiscRead(DISC_SYNC_WAIT); g_discReadErrors[0] = GetDiscReadError(); }
     } while (result != 1);
 }
 
@@ -262,7 +263,7 @@ void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
     do {
         result = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
-        if (result != 1) { SyncDiscNCommand(0); g_discReadErrors[0] = GetDiscError(); }
+        if (result != 1) { SyncDiscNCommand(DISC_SYNC_WAIT); g_discReadErrors[0] = GetDiscError(); }
     } while (result != 1);
 }
 

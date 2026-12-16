@@ -33,7 +33,7 @@
 // The marker of Murray's state player's clip that costs the player a life.
 #define SEEK_MARKER_LOSE_LIFE 0x53A
 
-ObjectLink g_murrayStartLinks[2] = { { 0x20, 0x167, 0x59C }, { 0x20, 0x168, 0x5A0 } };
+ObjectLink g_murrayStartLinks[2] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, 0x59C }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, 0x5A0 } };
 
 // Murray's init method: the agent's set-up, but it does not fade out when defeated
 // (fadesOut) and does not turn with a hit's push (pushTurnFraction 0).
@@ -100,7 +100,7 @@ void EnterMurrayState(Murray* self, s32 evt, Animation* clipOverride)
 // Murray's leave-state method: after the agent's own leave handling, leaving HURT lets
 // the turret that covers it recover from the hit (its hit recovery, finishHit), and leaving
 // LOSE_TARGET (the key scene StartMurrayEffect started) ends the key scene (its setMode
-// method, mode 0) when it is in mode 1.
+// method) while it is collecting.
 void LeaveMurrayState(Murray* self, s32 mode)
 {
     LeaveAgentState(self, mode);
@@ -113,8 +113,8 @@ void LeaveMurrayState(Murray* self, s32 mode)
             }
         }
     } else {
-        if (self->keySceneMode == 1) {
-            self->descriptor()->setMode(self, 0);
+        if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING) {
+            self->descriptor()->setMode(self, KEY_SCENE_MODE_NONE);
         }
     }
 }
@@ -359,24 +359,24 @@ void SetMurrayTarget(Murray* self, BaseObject* value)
     self->walkTarget = value;
 }
 
-// Murray's startEffect method: starts the switched collider's effect; mode 0 also
-// changes it to LOSE_TARGET with the key scene's clip (keyAnimation).
+// Murray's startEffect method: starts the switched collider's effect; once collected it also
+// changes to LOSE_TARGET with the key scene's clip (keyAnimation).
 void StartMurrayEffect(Murray* self, s32 flag, PlacedObject* extra)
 {
     StartSwitchedColliderEffect(self, flag, extra);
-    if (flag == 0) {
+    if (flag == KEY_EFFECT_MODE_COLLECTED) {
         ChangeAgentState(self, AGENT_STATE_LOSE_TARGET, self->data.keyAnimation);
     }
 }
 
-// Murray's hit phase (class 0x0E): 1 while hurt, 2 once defeated, else 0.
+// Murray's hit phase (class 0x0E): hurt while hurt, down once defeated, else none.
 s32 GetMurrayStateKind(Murray* self)
 {
     switch (self->state) {
-    case AGENT_STATE_HURT: return 1;
-    case AGENT_STATE_DEFEATED: return 2;
+    case AGENT_STATE_HURT: return HIT_PHASE_HURT;
+    case AGENT_STATE_DEFEATED: return HIT_PHASE_DOWN;
     }
-    return 0;
+    return HIT_PHASE_NONE;
 }
 
 // Murray's notification handler: the agent's handling, then a SEEK_MARKER_LOSE_LIFE

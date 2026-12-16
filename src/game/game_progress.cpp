@@ -34,6 +34,7 @@
 #include "object_finder.h"
 #include "element_stack.h"
 #include "mesh_collision.h"
+#include "trigger_volume.h"
 #include "screen_element.h"
 #include "globals.h"
 #include "functions/base_object.h"
@@ -80,7 +81,7 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 reserved0[4]
 
 // The lit header as VU1 reads it (TOP+0x0B..0x0D, docs/VU_MICROCODE.md): arraysEnd (0x0B.y) is where
 // the lit programs' per-vertex loops stop, lightAccumulators (0x0C.w) the quadword per vertex of light
-// (group_main.vsm: A_Ambient clears it, A_Mode1 sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
+// (group_main.vsm: A_Ambient clears it, A_TermsFromColors sets it, the cone light programs add into it, g_litBatchSecondProgram reads it).
 struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 frameOffsets[3]; u16 lightAccumulators; u16 arrayCount; u8 reserved1[6]; };
 
 #include "functions/pause_menu.h"
@@ -392,7 +393,7 @@ void SetColliderFrozen(Collider* self, s32 frozen)
     if (frozen != 0) {
         self->savedLinearAnchorMode = self->linearAnchorMode;
         self->savedAngularAnchorMode = self->angularAnchorMode;
-        SetColliderAnchors(self, 3, NULL, 3, NULL);
+        SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         Vu0::Q(self->acceleration) = Vu0::Zero();
         Vu0::Q(self->angularAcceleration) = Vu0::Zero();
         FreeTouchNodes(self->world, self->touching);
@@ -1186,7 +1187,7 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
     PushBackMemoryMark();
     FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
     hitsEnd = hits;
-    if (QueryPlaneTreePoint(tree->nodes, &mesh->verts[key], 1.0f, &hitsEnd) != 2) {
+    if (QueryPlaneTreePoint(tree->nodes, &mesh->verts[key], 1.0f, &hitsEnd) != PLANE_TREE_CUT) {
         PopBackMemoryMark();
         return 0;
     }
@@ -1477,16 +1478,19 @@ u8* InitVertexBatch(VertexBatch* batch)
     batch->fogTerms = *(FogTermBytes*)camera->fogTerms;
     batch->flaggedLightCount = 0;
     batch->lightCount = 0;
-    batch->lightingMode = -1;
+    batch->lightingMode = LIGHTING_MODE_UNLIT;
     batch->worldValue = 1.0f;
     ResetVertexBatch(batch);
     return (u8*)batch;
 }
 
-// Frees the batch's memory when bit 0 of flag is set.
+// DestroyVertexBatch's flag: the batch's memory is freed.
+#define VERTEX_BATCH_DESTROY_FREE 1
+
+// Frees the batch's memory when flag has VERTEX_BATCH_DESTROY_FREE.
 void DestroyVertexBatch(VertexBatch* self, s32 flag)
 {
-    if (flag & 1) {
+    if (flag & VERTEX_BATCH_DESTROY_FREE) {
         FreeObjectMemory(self);
     }
 }
@@ -1506,19 +1510,19 @@ void SetVertexBatchTransform(VertexBatch* batch, const Vec4* pos, const Mat3* ro
 #define VERTEX_BATCH_MODE_LIT ANIM_RECORD_LAYERED
 
 // Chooses the lights for a vertex batch around a sphere (center, radius) with
-// CollectLightsForSphere (up to 16 lights, mask 1), or clears the selection when the batch's record
+// CollectLightsForSphere (up to 16 lights, static groups only), or clears the selection when the batch's record
 // is not of kind 0 (VERTEX_BATCH_MODE_LIT). The caller, trail_ribbon.cpp's builder, sets the center
 // and radius.
 void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
 {
     if (batch->record->kind != VERTEX_BATCH_MODE_LIT) {
         batch->lightCount = 0;
-        batch->lightingMode = -1;
+        batch->lightingMode = LIGHTING_MODE_UNLIT;
         batch->flaggedLightCount = 0;
     } else {
-        batch->strongestLight = CollectLightsForSphere(g_currentWorld, center, radius, 1, 0x10,
+        batch->strongestLight = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC, 0x10,
                                                        &batch->flaggedLightCount, &batch->lightCount, batch->lights);
-        batch->lightingMode = 4;
+        batch->lightingMode = LIGHTING_MODE_GROUPED;
     }
 }
 

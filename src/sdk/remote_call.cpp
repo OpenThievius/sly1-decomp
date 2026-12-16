@@ -128,8 +128,7 @@ struct RemoteCallState {
     s32 nextId;
     RemoteCallPacket* packets;
     s32 packetCount;
-    s32 reserved0C;         // cleared by InitRemoteCalls, never read
-    s32 reserved10;         // the same
+    s32 reservedAfterPackets[2]; // cleared by InitRemoteCalls, never read
     IopCallPacket* replies;
     s32 replyCount;
     RemoteCallPacket* thirdPool;
@@ -179,8 +178,8 @@ extern "C" void InitRemoteCalls(s32 mode)
     RemoteCallState* state = &g_remoteCallState;
     state->packets = (RemoteCallPacket*)((u32)g_remoteRequestPackets | EE_UNCACHED);
     state->packetCount = REMOTE_POOL_PACKETS;
-    state->reserved0C = 0;
-    state->reserved10 = 0;
+    state->reservedAfterPackets[0] = 0;
+    state->reservedAfterPackets[1] = 0;
     state->replies = (IopCallPacket*)((u32)g_remoteReplyPackets | EE_UNCACHED);
     state->replyCount = REMOTE_POOL_PACKETS;
     state->thirdPool = (RemoteCallPacket*)((u32)g_remoteThirdPackets | EE_UNCACHED);

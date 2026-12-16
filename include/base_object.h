@@ -92,8 +92,7 @@ typedef void (*ObjectMessageFn)(BaseObject* self, void* message);
     ObjectPairFn cloneFrom;         /* slot 8, copy other through slot 9 (CloneObject; ClonePlacedObject clones the children too); CreateObjectCopy calls it */ \
     ObjectPairFn copyFrom;          /* slot 9, copy other's data (CopyObjectData, CopyPlacedObject and 39 overrides) */ \
     ObjectLoadFn load;              /* slot 10, load from the level stream (LoadObjectProperties, LoadPlacedObject and 54 overrides) */ \
-    void* m0B;                      /* slot 11, 0 in all 145 classes; nothing calls it */ \
-    void* m0C;                      /* slot 12, 0 in all 145 classes; nothing calls it */ \
+    void* reserved[2];              /* slots 11 and 12, 0 in all 145 classes; nothing calls them */ \
     ObjectNotificationFn handleNotification; /* slot 13, told of something, ObjectNotification kind (HandlePlacedObjectNotification and 35 overrides; class 0x7A: ReleaseHeldObject); 0 in class 0x01 and most classes not placed */ \
     ObjectNotificationFn sendNotification; /* slot 14, run its own slot 13, then the callbacks and listeners (SendObjectNotification, SendColliderNotification) */ \
     ObjectFn postLoad;              /* slot 15, after loading: resolve ids to objects (PostLoadPlacedObject, Resolve*Links); may be 0 */ \

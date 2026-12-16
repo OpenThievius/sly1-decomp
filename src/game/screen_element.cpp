@@ -388,8 +388,8 @@ void DrawScreenElementText(ScreenElement* self)
         layout.color.word = color;
         layout.box.Color(&layout.color);
         layout.box.SetHorizontalAlign((s32)lines);
-        layout.box.SetVerticalAlign(0);
-        SetTextLayoutVerticalPlacement((TextBoxLayout*)&layout, 0);
+        layout.box.SetVerticalAlign(TEXT_ALIGN_START);
+        SetTextLayoutVerticalPlacement((TextBoxLayout*)&layout, TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
             Font* frameFont = frame->font;
@@ -810,8 +810,8 @@ void DrawCounterCaption(CounterCaption* self)
     color.word = colorWord;
     layout.Color(&color);
     layout.SetHorizontalAlign((s32)(uptr)lines);
-    layout.SetVerticalAlign(0);
-    SetTextLayoutVerticalPlacement(&layout, 0);
+    layout.SetVerticalAlign(TEXT_ALIGN_START);
+    SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
     PushFontScale(self->font, self->scale, self->scale);
     PalTextReader reader(self->wideText, self->font, 0);
     DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -1084,8 +1084,8 @@ void DrawTimerElement(TimerElement* self)
         scratch.color.word = color;
         layout.Color(&scratch.color);
         layout.SetHorizontalAlign(0);
-        layout.SetVerticalAlign(0);
-        SetTextLayoutVerticalPlacement(&layout, 0);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
         if (frame != NULL && frame->font != NULL) {
             frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
@@ -1256,7 +1256,7 @@ void StepTimer(TimerElement* self, f32 dt)
         {
             self->warned = 1;
             if (self->onWarn != NULL)
-                self->onWarn(self, 0);
+                self->onWarn(self, TIMER_EVENT_WARNED);
         }
         if (end)
         {
@@ -1264,7 +1264,7 @@ void StepTimer(TimerElement* self, f32 dt)
             PlayTimerSound(TIMER_SOUND_END);
             SetTimerState(self, TIMER_STATE_STOPPED);
             if (self->onEnd != NULL)
-                self->onEnd(self, 1);
+                self->onEnd(self, TIMER_EVENT_EXPIRED);
         }
         shownTime = __builtin_fabsf(self->time);
     }
@@ -1476,7 +1476,7 @@ void DrawGauge(GaugeBar* self)
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
-    SetTextLayoutVerticalPlacement(&layout, 0);
+    SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
     {
         // The fill's color starts as the dark bar's
@@ -1585,8 +1585,8 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
             layout.Color(&colorWord);
         }
         layout.SetLines(lines);
-        layout.SetVerticalAlign(0);
-        layout.SetVerticalPlacement(0);
+        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        layout.SetVerticalPlacement(TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
         f32 scale;
         if (frame != NULL) {
@@ -1786,7 +1786,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
-        SetTextLayoutVerticalPlacement(&layout, 0);
+        SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
         Font* frameFont = self->frame->font;
         if (frameFont != NULL) {
@@ -1959,7 +1959,7 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 {
     char glyphs[64];
     char text[64];
-    s32 levelId = (episode << 8) | level;
+    s32 levelId = LEVEL_KEY(episode, level);
 
     FormatFlagGlyphs(glyphs, &g_saveData->episodes[episode].levels[level], GetLevelFlags(levelId));
     if (GetStringLength(glyphs)) {
@@ -1985,7 +1985,7 @@ struct LevelEntryText {
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 {
     LevelEntryText buffers;
-    s32 levelId = (episode << 8) | level;
+    s32 levelId = LEVEL_KEY(episode, level);
     LevelRecord* record = &g_saveData->episodes[episode].levels[level];
     u32 levelHas = GetLevelFlags(levelId);
     CopyWideString(buffers.name, GetLevelName(levelId));
@@ -2137,7 +2137,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     }
     // Hidden under the Binocucom's view
     BinocucomScreen* binocucom = &g_binocucomScreen;
-    if (binocucom->mode != 0) {
+    if (binocucom->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         if ((u32)(binocucom->state - BINOCUCOM_STATE_LOOK) < 2) {
             return;
         }
@@ -2162,14 +2162,14 @@ void DrawMessageElement(CopiedTextCaption* self)
     layout.Color(&color);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
-    layout.SetVerticalPlacement(0);
+    layout.SetVerticalPlacement(TEXT_ALIGN_START);
     // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
     // over a map page of the warp menu)
     if (self->announce == 0) {
         GifWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
         WarpPageList* mapScreens = &g_mapScreenList;
-        if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == 2) {
+        if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == WARP_PAGE_BROWSING) {
             barFade = 1.0f;
         }
         color.r = 0;
@@ -2206,7 +2206,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         return;
     }
     // Hidden under the Binocucom's view
-    if (g_binocucomScreen.mode != 0 && (u32)(g_binocucomScreen.state - BINOCUCOM_STATE_LOOK) < 2) {
+    if (g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN && (u32)(g_binocucomScreen.state - BINOCUCOM_STATE_LOOK) < 2) {
         return;
     }
     // An announcement drops with the letterbox's bar; a message fades with its blend
@@ -2234,7 +2234,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     if (self->announce == 0) {
         GifWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
-        if (g_mapScreenList.open != 0 && g_mapScreenList.current != NULL && g_mapScreenList.current->mode == 2) {
+        if (g_mapScreenList.open != 0 && g_mapScreenList.current != NULL && g_mapScreenList.current->mode == WARP_PAGE_BROWSING) {
             barFade = 1.0f;
         }
         // black, half opaque (64 of the GS's 128) at full fade
@@ -2311,7 +2311,7 @@ void DrawReplayPromptElement(ReplayPromptElement* self)
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
-    SetTextLayoutVerticalPlacement(&layout, 0);
+    SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
     DrawFontString(font, (u8*)"L", &layout, NULL, &g_gsPacketWriter);
 #else
     DrawFontString(font, "L", &layout, NULL, &g_gsPacketWriter);

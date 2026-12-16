@@ -62,10 +62,10 @@ struct ObjectNotice {
 struct SlotMessage {
     union {
         s32 kind;
-        s32 flags;          // what RunAnimationEvent fills (1 owner, 4 vb, 8|0x10 scale, 0x20 linkedObject)
+        s32 flags;          // SpawnMessageFlag bits (effect_spawner.h), as RunAnimationEvent fills them
     };
     BaseObject* owner;
-    Vec4 va;                // as floats (kind 6: HandleCrabHit, ApplyTreasureChestHit)
+    Vec4 va;                // as floats (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT: HandleCrabHit, ApplyTreasureChestHit)
     Vec4 vb;
     f32 scale;              // a scale (flags 8 and 0x10): RunAnimationEvent's event 48; a spawn message's
                             // scale (SPAWN_MESSAGE_SCALE, SPAWN_MESSAGE_EFFECT_SCALE); a zone's releaseScale (kind 9,

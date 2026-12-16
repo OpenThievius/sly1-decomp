@@ -426,7 +426,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
     // The spawner needs its own copy of the record when it names any object by id, when the
     // record is a ring of segments, or when it is a particle record with a member id.
     if (self->firstIds != -1 || self->hitMarkId != -1 || self->linkSourceId != -1 || self->colliderId != -1
-        || self->rec->kind == SPAWN_SHAPE_SEGMENTS || (self->rec->effectMode == 0 && self->rec->memberId != -1)) {
+        || self->rec->kind == SPAWN_SHAPE_SEGMENTS || (self->rec->effectMode == SPAWN_EFFECT_MODE_PARTICLES && self->rec->memberId != -1)) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         if (self->targetId != -1) {
             BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
@@ -459,7 +459,7 @@ void StartEffectSpawner(EffectSpawner* self)
 {
     StartPlacedObject(self);
     if (self->rec->effectKind != -1)
-        self->rec->effectMode = 1;
+        self->rec->effectMode = SPAWN_EFFECT_MODE_EFFECTS;
     // Bursts when it has a chance of a hold (or is triggered), keeps a count alive when it has a target
     // count, else spawns at a steady rate.
     if (self->mode == SPAWNER_UNSET) {
@@ -542,11 +542,11 @@ void StartEffectSpawner(EffectSpawner* self)
     }
 }
 
-// For notification kind 2 about one of the two held objects, tells it (removeListener)
-// and forgets it.
-void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* other)
+// When one of the two held objects is detached (OBJECT_NOTIFY_DETACHED), tells it
+// (removeListener) and forgets it.
+void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 kind, BaseObject* other)
 {
-    if (mode == 2) {
+    if (kind == OBJECT_NOTIFY_DETACHED) {
         if (other == self->effectOwner) {
             other->desc->removeListener(other, self);
             self->effectOwner = NULL;
@@ -623,7 +623,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
         Vu0::Q(lo) = corner;
     }
     Vu0::Q(size) = Vu0::Splat(self->margin + self->margin);
-    if (self->rec->effectMode != 0) {
+    if (self->rec->effectMode != SPAWN_EFFECT_MODE_PARTICLES) {
         return;
     }
     ParticleSystem* particles = (ParticleSystem*)self->particleOwner;
@@ -772,7 +772,7 @@ spawn:
         n = (s32)(self->targetCount * self->rateScale);
         s32 have;
         BaseObject* held;
-        if (self->rec->effectMode == 0) {
+        if (self->rec->effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
             held = self->particleOwner;
             have = held != NULL ? ((ParticleSystem*)held)->particleCount : 0;
         } else {
@@ -808,16 +808,16 @@ spawn:
     WrapSpawnerParticlesIntoBox(self);
 }
 
-// Unless it culls by area itself (areaCullMode 2, the mode of a collectible up without a
+// Unless it culls by area itself (PLACED_AREA_CULL_WHOLE, the mode of a collectible up without a
 // parent), takes the visibility mask of its nearest ancestor that does.
 void InheritFlaggedAncestorValue(EffectSpawner* self)
 {
-    if (self->areaCullMode == 2) {
+    if (self->areaCullMode == PLACED_AREA_CULL_WHOLE) {
         return;
     }
     PlacedObject* ancestor = (PlacedObject*)self->parent;
     while (ancestor != NULL) {
-        if (ancestor->areaCullMode == 2) {
+        if (ancestor->areaCullMode == PLACED_AREA_CULL_WHOLE) {
             break;
         }
         ancestor = (PlacedObject*)ancestor->parent;
@@ -1037,15 +1037,16 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
     }
 }
 
-// Sends a point event (kind 12, the point and a value) to the world's listener in slot 9 if any.
+// Sends the world's listener in slot WORLD_KEYED_FOLLOW_UP_EFFECT, if any, a spawn message at a
+// point, scaled by a value given as a percent (the scale left 0).
 void SendPointEventToWorldListener(Quad16* point, f32 value)
 {
-    BaseObject* obj = g_currentWorld->keyedObjects[9];
+    BaseObject* obj = g_currentWorld->keyedObjects[WORLD_KEYED_FOLLOW_UP_EFFECT];
     if (obj != NULL) {
         SlotMessage message;
-        message.kind = 12;
+        message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_SCALE;
         Vu0::Q(message.vb) = Vu0::Q(*point);
-        message.radius = value;
+        message.percent = value;
         message.scale = 0.0f;
         obj->desc->receiveMessage(obj, &message);
     }
@@ -1391,7 +1392,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
                 EffectOwner* trail = (EffectOwner*)CreateEffect(params->trailKind, NULL);
                 if (!trail) break;
                 ((Effect*)trail)->vt->init((Effect*)trail, &effect->pos, effect->scaleCurve[0] * 0.5f, NULL);
-                SetTrailSegmentAnchor(trail, 1, effect);
+                SetTrailSegmentAnchor(trail, TRAIL_ANCHOR_EFFECT, effect);
             }
             if (effect->vt->applySpawnerRecord) effect->vt->applySpawnerRecord(effect, self);
         }
@@ -1420,7 +1421,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
     if (!owner) {
         World* world = g_currentWorld;
         if (world->particleChunkPool.head == NULL) return;
-        if (self->motionMode == 2) {
+        if (self->motionMode == PARTICLE_MOTION_CURVED) {
             if (world->particleSecondEndPool.head == NULL) return;
         }
         owner = AcquireParticleSystem(world);
@@ -1459,7 +1460,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             if (self->randomFirstFrame != 0) look->w[1] = RandomIntInRange(0, owner->frameCount - 1);
             // Spinning sprites: a random turn rate, reversed for one moving along the camera's
             // up axis unless the record says not to, and a random start angle.
-            if (owner->spriteKind == 2) {
+            if (owner->spriteKind == PARTICLE_SPRITE_SPINNING) {
                 f32 turnRate = RandomInRange(self->turnRateRange);
                 look->f[2] = turnRate;
                 if (self->fixedTurnDirection == 0) {
@@ -1467,7 +1468,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
                 }
                 if (self->randomAngle != 0) look->f[3] = RandomFloatInRange(-PI, PI);
             }
-            if (owner->motionMode == 2) {
+            if (owner->motionMode == PARTICLE_MOTION_CURVED) {
                 ParticleSecondEnd* end = &chunk->secondEnds[index];
                 Vu0::Q(end->pos) = Vu0::Q(secondPos[i]);
                 Vu0::Q(end->vel) = Vu0::Q(secondVel[i]);
@@ -1596,10 +1597,10 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
     PushBackMemoryMark();
     setup.flag = 1;
     GenerateSpawnArrays(count, rec, setup.out);
-    if (rec->effectMode == 1) {
+    if (rec->effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
         SpawnRecordEffects(rec, (EffectOwnerSlot*)slot, count, (Quad16*)setup.out[0], (Quad16*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3]);
     } else {
-        if (rec->motionMode == 2) {
+        if (rec->motionMode == PARTICLE_MOTION_CURVED) {
             GenerateSpawnSetupPair(count, rec, &setup, (SpawnSetup*)setup.pair);
         } else {
             setup.pair[0] = 0;
@@ -1610,7 +1611,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
     PopBackMemoryMark();
 }
 
-// Spawns count effects at point without a spawner: builds a temporary spawn record (effect mode 1)
+// Spawns count effects at point without a spawner: builds a temporary spawn record of effects
 // from the point, direction, block and tail, and calls SpawnEffectsFromRecord with it.
 void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnTail* tail, EffectSpawnData* block, s32 effectOwnerCache, s32 ownerArgument)
 {
@@ -1622,12 +1623,12 @@ void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnTa
     record.block = *block;
     slot.effectOwnerCache = (s32*)effectOwnerCache;
     slot.ownerArgument = (void*)ownerArgument;
-    record.effectMode = 1;
+    record.effectMode = SPAWN_EFFECT_MODE_EFFECTS;
     record.tail = *tail;
     SpawnEffectsFromRecord(count, (EffectSpawnerRecord*)&record, &slot);
 }
 
-// Sends every member of the current world's keyed group 0 (record members) a spawn message at the
+// Sends every member of the current world's keyed group WORLD_KEYED_SPLASH_SPAWNERS (record members) a spawn message at the
 // point, where a collider falling fast has entered a liquid volume that splashes
 // (UpdateLiquidVolume): a member whose record makes impact effects (EFFECT_KIND_IMPACT) takes the
 // value as their scale, one that makes falling effects (EFFECT_KIND_FALLING) takes the liquid
@@ -1635,14 +1636,14 @@ void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnTa
 void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
 {
     SlotMessage frame;
-    MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[0];
+    MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[WORLD_KEYED_SPLASH_SPAWNERS];
 
     if (list == NULL) return;
     for (s32 i = 0; i < list->count; i++) {
         RecordMember* member = (RecordMember*)list->members[i];
         frame.flags = SPAWN_MESSAGE_POINT;
         frame.vb = *(Vec4*)point;
-        if (member->rec->effectMode == 1) {
+        if (member->rec->effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
             switch (member->rec->effectKind) {
             case EFFECT_KIND_IMPACT:
                 frame.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_EFFECT_SCALE;
@@ -1710,7 +1711,7 @@ void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 
 // (average width times the distance) summed into linkWeight.
 void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner)
 {
-    if (rec->effectMode == 0 && rec->memberId != -1) {
+    if (rec->effectMode == SPAWN_EFFECT_MODE_PARTICLES && rec->memberId != -1) {
         rec->member = (RecordMember*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, rec->memberId, owner);
     }
     if (rec->kind == SPAWN_SHAPE_SEGMENTS) {
@@ -1969,7 +1970,7 @@ void ResolveRecordMemberTargets(RecordMember* self)
     if (self->targetId == -1 && self->memberTargetId == -1) {
         rec = self->rec;
         if (rec->kind != SPAWN_SHAPE_SEGMENTS) {
-            if (rec->effectMode != 0) goto resolve;
+            if (rec->effectMode != SPAWN_EFFECT_MODE_PARTICLES) goto resolve;
             if (rec->memberId == -1) goto reload;
         }
     }
@@ -2047,11 +2048,11 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     }
 }
 
-// For notification kind 2 about one of the two held objects, tells it (removeListener)
-// and forgets it.
+// When one of the two held objects is detached (OBJECT_NOTIFY_DETACHED), tells it
+// (removeListener) and forgets it.
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 {
-    if (kind == 2) {
+    if (kind == OBJECT_NOTIFY_DETACHED) {
         if (other == self->effectOwner) {
             other->desc->removeListener(other, self);
             self->effectOwner = NULL;
@@ -2145,7 +2146,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
     // the scale below 1, over it above 1, never under half the member's most), the speed scaled by
     // the scale kept to 0.5..2 and the size curve by the scale (at least 0.5).
     if (message->flags & SPAWN_MESSAGE_SCALE) {
-        if (rec.effectMode == 0) {
+        if (rec.effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
             f32 given = message->scale;
             f32 scale;
             if (given == 0.0f) scale = message->percent * 0.01f;
@@ -2166,7 +2167,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
             StoreQuadword((u128*)size, ScaleQuadword(scaleBits, original));
         }
     }
-    if (rec.effectMode == 1) {
+    if (rec.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
         if (message->flags & SPAWN_MESSAGE_EFFECT_SCALE) {
             rec.effectScaleRange.hi = rec.effectScaleRange.lo = message->scale;
         }
@@ -2232,7 +2233,7 @@ void FindOrBuildMemberGroup(void** out, void* self)
     s32 i;
     MemberGroup* group;
 
-    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, 0x77, self, sizeof(found) / sizeof(found[0]), found);
+    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, self, sizeof(found) / sizeof(found[0]), found);
     switch (foundCount) {
     case 0:
         *out = NULL;
@@ -2280,8 +2281,8 @@ void DispatchDelayedMessages(World* self)
 void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)
 {
     LoadAnimatorBase(self, src);
-    self->cursor2.flags = self->cursor.flags;
-    self->recordKey2 = src->recordKey2;
+    self->secondCursor.flags = self->cursor.flags;
+    self->secondRecordKey = src->secondRecordKey;
     self->scale = src->crossfadeTime;
     self->lo = src->crossfadeWaitMin;
     self->hi = src->crossfadeWaitMax;
@@ -2293,8 +2294,8 @@ void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)
 void BindCrossfadeAnimator(CrossfadeAnimator* self)
 {
     BindAnimatorRecord(self);
-    AnimRecord* second = FindAnimRecord(self->recordKey2);
-    self->cursor2.record = second;
+    AnimRecord* second = FindAnimRecord(self->secondRecordKey);
+    self->secondCursor.record = second;
     if (second != NULL) {
         if (second->owner == NULL) {
             if (self->cursor.record->owner == self) {
@@ -2307,8 +2308,8 @@ void BindCrossfadeAnimator(CrossfadeAnimator* self)
         firstFrames = self->cursor.record->count;
     }
     s32 secondFrames = 0;
-    if (self->cursor2.record != NULL) {
-        secondFrames = self->cursor2.record->count;
+    if (self->secondCursor.record != NULL) {
+        secondFrames = self->secondCursor.record->count;
     }
     self->mode = -1;
     self->count = (secondFrames < firstFrames) ? firstFrames : secondFrames;
@@ -2406,7 +2407,7 @@ void StepCrossfadeAnimator(CrossfadeAnimator* animator, f32 dt)
     // Change mode if asked and show the position's frame on both cursors.
     SetCrossfadeMode(animator, mode);
     SetCursorFrame(&animator->cursor, (s32)animator->pos);
-    SetCursorFrame(&animator->cursor2, (s32)animator->pos);
+    SetCursorFrame(&animator->secondCursor, (s32)animator->pos);
 }
 
 // Sets the crossfade ratio; at 1 or more the animator holds on the last frame, otherwise it starts
@@ -2422,7 +2423,7 @@ void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio)
         SetCrossfadeMode(self, CROSSFADE_WAITING);
     }
     SetCursorFrame(&self->cursor, (s32)self->pos);
-    SetCursorFrame(&self->cursor2, (s32)self->pos);
+    SetCursorFrame(&self->secondCursor, (s32)self->pos);
 }
 
 // Finds the cursor for a record in the base animator, else the second cursor if the key matches the
@@ -2431,8 +2432,8 @@ AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 {
     AnimCursor* cursor = FindAnimatorCursor(self, key);
     if (cursor == NULL) {
-        cursor = &self->cursor2;
-        if ((key->key ^ self->recordKey2) != 0) {
+        cursor = &self->secondCursor;
+        if ((key->key ^ self->secondRecordKey) != 0) {
             cursor = NULL;
         }
     }
@@ -2505,14 +2506,15 @@ void DrawScreenFill(DeferredRequest* request)
 
 // Per-frame step of a timed screen flash: the color goes from the start color to the hold color
 // over fadeInTime, stays for holdTime, then fades out over fadeOutTime; at the end it stops and
-// leaves the world's fade list. Does nothing unless the element stack is in state 3 and the
-// Binocucom screen is in neither state 1 nor 2 (its view up).
+// leaves the world's fade list. Does nothing unless the element stack is in ELEMENT_STACK_PLAY and
+// the Binocucom screen is in neither BINOCUCOM_STATE_LOOK nor BINOCUCOM_STATE_CONVERSATION (its
+// view up).
 void UpdateScreenFlash(ScreenFlash* self)
 {
     if (g_elementStack.state != ELEMENT_STACK_PLAY) return;
     s32 binocucomState = g_binocucomScreen.state;
-    if (binocucomState == 1) return;
-    if (binocucomState == 2) return;
+    if (binocucomState == BINOCUCOM_STATE_LOOK) return;
+    if (binocucomState == BINOCUCOM_STATE_CONVERSATION) return;
     AlignedRgba blended;
     Rgba from;
     Rgba to;
@@ -2549,8 +2551,8 @@ void UpdateScreenFlash(ScreenFlash* self)
     request.callback = DrawScreenFill;
     request.col = blended;
     switch (self->mode) {
-    case 0: request.group = 1; break;
-    case 1: request.group = 0x10; break;
+    case SCREEN_FLASH_BACKGROUND: request.group = DRAW_GROUP_BACKGROUND; break;
+    case SCREEN_FLASH_OVERLAY: request.group = DRAW_GROUP_OVERLAY; break;
     }
     QueueDeferredRequest(&request);
 }
@@ -2793,8 +2795,9 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
     if (id == -1) {
         return 0;
     }
-    // Without a root only scopes with bit 0 or 2 set (1, 4, 5) can find anything.
-    if (root == NULL && (flags & 5) == 0) {
+    // Without a root only scopes with a bit of OBJECT_SEARCH_DESCENDANTS or OBJECT_SEARCH_NEAREST
+    // set can find anything.
+    if (root == NULL && (flags & (OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_NEAREST)) == 0) {
         return 0;
     }
     kind = flags & OBJECT_SEARCH_SCOPE_MASK;

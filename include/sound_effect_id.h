@@ -28,6 +28,8 @@ enum SoundEffectId {
                                             // blocked; Mz. Ruby's dodge plays it for a wrong press
     SOUND_EFFECT_CIRCLE_REFUSED = 0x7E,     // a Circle press with nothing to do, or invisibility
                                             // under alert [inference]
+    SOUND_EFFECT_WARP_MAP_OPEN = 0x8A,      // the warp map opened from the menu (SetWarpPageMode)
+    SOUND_EFFECT_WARP_MAP_CLOSE = 0x8B,     // and closed without a warp
     SOUND_EFFECT_BINOCUCOM_RAISE = 0x8E,    // the Binocucom raised (SetBinocucomState)
     SOUND_EFFECT_BINOCUCOM_LOWER = 0x8F,    // and lowered
     SOUND_EFFECT_CIRCLE_MOVE = 0x94,        // a sneak or invisibility starting unseen [inference]

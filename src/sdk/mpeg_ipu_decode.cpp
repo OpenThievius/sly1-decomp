@@ -34,9 +34,12 @@ enum MpegStartCode {
 };
 
 // The special codes of the macroblock address increment's table.
+#define MPEG_ADDRESS_UNKNOWN 0          // no code the table holds
 #define MPEG_ADDRESS_STUFFING 0x22      // macroblock stuffing, skipped
 #define MPEG_ADDRESS_ESCAPE 0x23        // macroblock escape: 33 more
 #define MPEG_ADDRESS_ESCAPE_STEP 33
+#define MPEG2_ADDRESS_STUFFING_BITS 11  // MPEG-2's stuffing, which the table does not hold:
+#define MPEG2_ADDRESS_STUFFING 0xF      //     the eleven bits 00000001111
 
 // How many polls of a busy IPU before the decoder runs its stall callback.
 #define MPEG_STALL_POLLS 5000
@@ -196,11 +199,11 @@ s32 ReadMacroblockAddressIncrement(MpegDecoder *self)
             again = 1;
             total += MPEG_ADDRESS_ESCAPE_STEP;
             break;
-        case 0: {
-            // No code the table knows: MPEG-2's stuffing (eleven bits 00000001111) or an error.
-            s32 peeked = PeekIpuBits(self, 11);
-            if (self->mpeg2 != 0 && peeked == 0xF) {
-                SkipIpuBits(self, 11);
+        case MPEG_ADDRESS_UNKNOWN: {
+            // MPEG-2's stuffing or an error.
+            s32 peeked = PeekIpuBits(self, MPEG2_ADDRESS_STUFFING_BITS);
+            if (self->mpeg2 != 0 && peeked == MPEG2_ADDRESS_STUFFING) {
+                SkipIpuBits(self, MPEG2_ADDRESS_STUFFING_BITS);
                 again = 1;
             } else {
                 ReportMpegErrorFormat(self, "Invalid macroblock_address_increment code(0x%08x)", code);
@@ -1034,7 +1037,7 @@ s32 DecodePictureData(MpegDecoder* self)
 
 // When a decoded picture waits to be output, outputs the one due in display order (a B picture
 // itself, otherwise the older reference) with OutputFramePicture or, for fields,
-// OutputFieldPicturePair; then moves a pending timestamp override from phase 1 on to 2.
+// OutputFieldPicturePair; then makes an armed time stamp override due.
 void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
 {
     if (pending != 0) {
@@ -1059,8 +1062,8 @@ void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
             OutputFieldPicturePair(self, first, second, pictureNumber - 1);
         }
     }
-    if (self->overridePhase == 1) {
-        self->overridePhase = 2;
+    if (self->overridePhase == MPEG_OVERRIDE_ARMED) {
+        self->overridePhase = MPEG_OVERRIDE_DUE;
     }
 }
 
@@ -1237,14 +1240,15 @@ void CopyPictureThroughScratchpad(MpegDecoder* self, MpegPicture* picture)
     }
 }
 
-// Marks a picture output: the first time, the decoder's phase becomes 2 and the picture number
-// is kept as the first output's; every time, the flag that ends the decoding loop is set.
+// Marks a picture output: the first time, the decoder's phase becomes MPEG_PHASE_OUTPUT and the
+// picture number is kept as the first output's; every time, the flag that ends the decoding loop
+// is set.
 s32 SignalPictureReady(MpegDecoder* self)
 {
     s32 result = 1;
-    if (self->phase != 2) {
+    if (self->phase != MPEG_PHASE_OUTPUT) {
         self->firstPictureNumber = self->pictureNumber;
-        self->phase = 2;
+        self->phase = MPEG_PHASE_OUTPUT;
     }
     self->pictureReady = result;
     return result;
@@ -1291,10 +1295,10 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
         *pts = picture->pts;
     }
     // A pending override of the time stamp.
-    if (self->overridePhase == 2) {
+    if (self->overridePhase == MPEG_OVERRIDE_DUE) {
         if (self->overridePts >= 0) {
             *pts = self->overridePts;
-            self->overridePhase = 0;
+            self->overridePhase = MPEG_OVERRIDE_NONE;
             self->overridePts = -1;
         }
     }

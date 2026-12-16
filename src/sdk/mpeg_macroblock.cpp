@@ -29,8 +29,9 @@ MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalf
 // For macroblock index, checks its motion type (reporting "Invalid modion type -- ignored" outside
 // 1 to 3), computes its motion vectors and prediction and waits for the DMA channel to the
 // scratchpad before starting the next block chain there; then records the macroblock's kind and
-// where its decoded pixels go.
-s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flags, s32 motionType, MpegMotionVector* vec,
+// where its decoded pixels go. pending counts the macroblocks left of the address increment's run,
+// 1 for the decoded macroblock that ends it (DecodeSliceMacroblocks).
+s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 pending, s32 flags, s32 motionType, MpegMotionVector* vec,
                                 s32* sel, s32* base)
 {
     s32 intra = flags & MPEG_MB_INTRA;
@@ -57,8 +58,8 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
         StartBlockChainToScratchpad(self);
         self->macroblock[self->currentMacroblock].predicted = 1;
     }
-    if (mode == 1 && (flags & MPEG_MB_PATTERN)) {
-        self->macroblock[self->currentMacroblock].codedPattern = mode;
+    if (pending == 1 && (flags & MPEG_MB_PATTERN)) {
+        self->macroblock[self->currentMacroblock].codedPattern = pending;
     } else {
         self->macroblock[self->currentMacroblock].codedPattern = 0;
     }

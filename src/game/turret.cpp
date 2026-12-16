@@ -10,12 +10,14 @@
 #include "element_stack.h"
 #include "object_message.h"
 #include "camera.h"
+#include "camera_controller.h"
 #include "state_walker.h"
 #include "object_pool.h"
 #include "vu0.h"
 #include "pad_record.h"
 #include "object_finder.h"
 #include "object_link.h"
+#include "attachment.h"
 #include "globals.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
@@ -59,14 +61,14 @@ enum TurretKey {
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
 // Class slot Init of the turret, the fixed launcher aimed through the Binocucom's turret sight and
-// fired with Cross or Square (ControlTurret): the switched collider's defaults, camera mode 1
-// (whose Up follows the pause menu's "Turrets" choice, GAME_OPTION_INVERT_TURRET), the tables of
-// linked objects and their ids, and how far the camera may turn from the collider's own heading in
-// mode 2 (yaw +-1.5, pitch +-0.7).
+// fired with Cross or Square (ControlTurret): the switched collider's defaults, the camera mode
+// TARGET_CAMERA_MODE_KEEP_IN_VIEW (whose Up follows the pause menu's "Turrets" choice,
+// GAME_OPTION_INVERT_TURRET), the tables of linked objects and their ids, and how far the camera
+// may turn from the collider's own heading in TARGET_CAMERA_MODE_AIM (yaw +-1.5, pitch +-0.7).
 void InitTurret(Turret* self)
 {
     InitSwitchedCollider(self);
-    self->cameraMode = 1;
+    self->cameraMode = TARGET_CAMERA_MODE_KEEP_IN_VIEW;
     self->linkedObjects = (BaseObject**)AllocateFrontMemory(TURRET_TABLE_SIZE);
     self->linkedIds = (s32*)AllocateFrontMemory(TURRET_TABLE_SIZE);
     self->yawMin = -1.5f;
@@ -99,7 +101,7 @@ void StartTurret(Turret* self)
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_turretLinks);
-    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
     // one it serves the player
@@ -227,7 +229,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
     if (IsObjectInPool(self->pool, node) != 0) {
         return 0;
     }
-    nodeRoot = node->root03();
+    nodeRoot = node->body();
     chosen = (Collider*)self->pool->chosenObject;
     if (nodeRoot->descriptor()->ignoresContact(nodeRoot, chosen) != 0 || chosen->descriptor()->ignoresContact(chosen, nodeRoot) != 0) {
         return 0;
@@ -392,4 +394,4 @@ void GetTurretInteractFlags(Turret* self, void* other, s32* out)
 // Class slot getTarget: the object it stands for, or the collider itself when it has none.
 void* GetTurretTarget(Turret* self) { return self->target ? self->target : self; }
 
-ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
+ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { OBJECT_LINK_UNREAD, 0x35C, 0x61C } };

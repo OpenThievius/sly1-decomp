@@ -264,7 +264,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
     } else {
         // The left stick: the heading (camera-relative), the speed and the driven object's gain.
         if (0.0f < pad->stickMagnitude) {
-            ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->heading);
+            ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
         }
         f32 speedScale = g_hackingAvatarStickSpeedScale[0];
         f32 speedLimit = g_hackingAvatarMinSpeedLimit;
@@ -274,7 +274,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         self->stickGain = (g_hackingAvatarMinStickGain >? pad->stickMagnitude);
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
         if (0.0f < pad->secondStickMagnitude) {
-            ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->aimHeading);
+            ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
             if (self->walker != NULL) {
                 SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_AIMING);
             }

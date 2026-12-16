@@ -33,6 +33,7 @@
 #define MPEG_PROFILE_LEVEL_SIMPLE_MAIN 0x58    // simple profile at main level
 #define MPEG_PROFILE_LEVEL_MAIN_HIGH 0x44      // main profile at high level
 #define MPEG_CHROMA_420 1
+#define MPEG_MATRIX_BT470_BG 5             // matrix coefficients of ITU-R BT.470-2 System B, G (ISO/IEC 13818-2), MPEG-1's colors
 #define MPEG_PICTURE_ALIGN 0x40            // output and picture buffers start on 64 bytes
 #define MPEG_MACROBLOCK_BYTES 0x180        // one decoded macroblock (16x16 pixels, 4:2:0, 8-bit)
 #define MPEG_PICTURE_LOOP_END 0            // RunMpegPictureLoop's header: the stream ended
@@ -99,7 +100,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->outputHeight = 0;
     decoder->outputMacroblocks = 0;
     decoder->olderReferenceLost = 0;
-    decoder->overridePhase = 0;
+    decoder->overridePhase = MPEG_OVERRIDE_NONE;
     decoder->callbacks[MPEG_MESSAGE_ERROR].fn = NULL;
     decoder->callbacks[MPEG_MESSAGE_STALL].fn = NULL;
     decoder->callbacks[MPEG_MESSAGE_COLOR_CONVERSION].fn = NULL;
@@ -179,7 +180,7 @@ void ResetMpegDecoder(MpegHandle* self)
     MpegDecoder* decoder = self->decoder;
     decoder->ended = 0;
     decoder->pending = 0;
-    decoder->phase = 0;
+    decoder->phase = MPEG_PHASE_IDLE;
     self->pictureIndex = 0;
     decoder->firstPictureNumber = 0;
     decoder->lastPts = -1;
@@ -355,9 +356,9 @@ s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit)
     s32 stalled = 0;
 
     if (limit == -1 || count < limit) {
-        if (decoder->phase == 0) {
+        if (decoder->phase == MPEG_PHASE_IDLE) {
             self->pictureIndex = 0;
-            decoder->phase = 1;
+            decoder->phase = MPEG_PHASE_DECODING;
         }
         result = SelectAndDecodeFrame(decoder);
     } else {
@@ -403,9 +404,9 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
     if (limit == -1 || count < limit) {
         belowLimit = 1;
     }
-    if (decoder->phase == 0) {
+    if (decoder->phase == MPEG_PHASE_IDLE) {
         self->pictureIndex = 0;
-        decoder->phase = 1;
+        decoder->phase = MPEG_PHASE_DECODING;
     }
     if (SelectPictureBuffer(decoder, 0) != 0) {
         if (belowLimit != 0) {
@@ -456,7 +457,7 @@ s32 FlushPendingPicture(MpegHandle* self)
     MpegDecoder* decoder = self->decoder;
 
     if (decoder->pending != 0) {
-        if (decoder->phase != 0) {
+        if (decoder->phase != MPEG_PHASE_IDLE) {
             OutputPendingPicture(decoder);
             self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
             decoder->pending = 0;
@@ -611,12 +612,12 @@ void AllocatePictureBuffers(MpegHandle* handle)
     u32* p3;
 
     if (st->mpeg2 == 0) {
-        st->pictureStructure = 3;
+        st->pictureStructure = MPEG_STRUCTURE_FRAME;
         st->progressiveSequence = 1;
-        st->chromaFormat = 1;
+        st->chromaFormat = MPEG_CHROMA_420;
         st->progressiveFrame = 1;
         st->framePredFrameDct = 1;
-        st->matrixCoefficients = 5;
+        st->matrixCoefficients = MPEG_MATRIX_BT470_BG;
     }
     st->mbWidth = (st->width + 15) >> 4;
     if (st->mpeg2 != 0 && st->progressiveSequence == 0)

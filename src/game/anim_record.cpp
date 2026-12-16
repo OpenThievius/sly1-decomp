@@ -39,6 +39,7 @@
 #include "model_part_request.h"
 #include "color_quad.h"
 #include "gs_registers.h"
+#include "gs_display.h"
 #include "math_constants.h"
 
 // The image masks: bits of AnimRecord::maskC and of the image records' flags.
@@ -422,7 +423,7 @@ void SwitchActiveImageMask(s32 mask)
         BuildAnimRecordGifPackets(mask);
         FlushMeshQueue();
         RebuildParticleTexturesInAreas(mask);
-        g_fieldOffsetMode = 2;  // the vertical blank shifts the display by the field (HandleVblankStart)
+        g_fieldOffsetMode = DISPLAY_FIELD_MODE_CORRECT;
         g_activeImageMask = mask;
     }
 }

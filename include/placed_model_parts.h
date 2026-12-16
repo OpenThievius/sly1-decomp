@@ -36,10 +36,17 @@ struct MeshUv {
 };
 struct VertexRefs {
     u8 pos;
-    u8 nrm;
-    u8 uv;
-    u8 flags;
+    u8 nrm;                 // VERTEX_REF_NONE for none
+    u8 uv;                  // VERTEX_REF_NONE for none
+    u8 flags;               // the tint's index (VERTEX_REF_TINT_MASK), and the strip-start bit
 };
+// VertexRefs::nrm and uv: the vertex has none.
+#define VERTEX_REF_NONE 0xFF
+// VertexRefs::flags: the low bits index the strip's tints, all set meaning no tint (the mesh
+// color alone); the top bit, read by shifting, starts a new strip (the vertex is not drawn).
+#define VERTEX_REF_TINT_MASK 0x7F
+#define VERTEX_REF_NO_TINT 0x7F
+#define VERTEX_REF_STRIP_START_SHIFT 7
 struct WeightIndices {
     u16* pos;
     u16* nrm;
@@ -61,6 +68,11 @@ struct StripUnpack {
 // owner's space times that matrix, written by UpdateAttachmentFrames.
 struct AttachmentTarget { PlacedObject* target; u8 reserved[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
+// AttachmentCopy::outlineFlags: how DrawModelPart draws the parts' outlines.
+enum ModelOutlineFlag {
+    MODEL_OUTLINE_HIDDEN = 0x1,         // no outlines
+    MODEL_OUTLINE_OWN_COLOR = 0x2,      // in outlineColor, not the default color
+};
 // A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level stream,
 // CopyAttachmentBlock copies it when the object is cloned.
 struct AttachmentCopy {
@@ -71,8 +83,8 @@ struct AttachmentCopy {
     ModelPart* parts;
     ModelPartState* poses;  // the parts' states (PlacedObject::partStates)
     u8 reserved[32];
-    u32 outlineFlags;       // 1 hides the outlines, 2 draws them in outlineColor (DrawModelPart)
-    u8 outlineColor[4];     // r, g, b, a: the outline color with flag 2
+    u32 outlineFlags;       // ModelOutlineFlag bits (DrawModelPart)
+    u8 outlineColor[4];     // r, g, b, a: the outline color with MODEL_OUTLINE_OWN_COLOR
     s32 weightCount;
     f32* weights;           // weightCount floats (PlacedObject::currentValues)
     f32* initialWeights;    // a copy of them as read

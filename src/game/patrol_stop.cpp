@@ -15,6 +15,7 @@
 #include "guard_squad.h"
 #include "attachment.h"
 #include "object_message.h"
+#include "object_link.h"
 #include "functions/heap.h"
 #include "functions/switch.h"
 #include "functions/placed_object.h"
@@ -39,7 +40,7 @@ struct MoveItemsDown {
 #else
 #define PATROL_STOP_LINKS_WORDS 92
 #endif
-s32 g_patrolStopLinks[PATROL_STOP_LINKS_WORDS] = { 2, 0x2EB, 0x2DC };
+s32 g_patrolStopLinks[PATROL_STOP_LINKS_WORDS] = { OBJECT_LINK_UNREAD, 0x2EB, offsetof(PatrolStop, animation) };
 
 // The patrol stop's init method: base init, and its state and groupId set to -1.
 void InitPatrolStop(PatrolStop* self)
@@ -49,13 +50,13 @@ void InitPatrolStop(PatrolStop* self)
     self->groupId = -1;
 }
 
-// The patrol stop's start method: starts the placed object, resolves its link, sets state 0 and
+// The patrol stop's start method: starts the placed object, resolves its link, turns it PATROL_STOP_OFF and
 // takes itself out of its parent's list.
 void StartPatrolStop(PatrolStop* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, (ObjectLink*)g_patrolStopLinks);
-    SetPatrolStopState(self, 0);
+    SetPatrolStopState(self, PATROL_STOP_OFF);
     self->desc->removeFromParent(self);
 }
 
@@ -67,13 +68,6 @@ s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 s
 
 // Update slot of the patrol stop: does nothing.
 void UpdatePatrolStop(PatrolStop* self, f32 dt) {}
-
-// The states of a patrol stop (PatrolStop::state; -1 before it starts).
-enum PatrolStopState {
-    PATROL_STOP_OFF = 0,    // waiting for a guard; its walker targets are off
-    PATROL_STOP_READY = 1,  // reached, in its squad's waiting group (GuardSquad::waitingStopGroupId): waits until every stop of its group is READY
-    PATROL_STOP_ON = 2,     // acting: its guard plays its animation and its walker targets are on, until it times out (no animation) or its guard hands it back (LeaveAgentState)
-};
 
 // Sets the state of a patrol stop when it changes: entering or leaving ON turns its walker
 // targets on or off, and the change is stamped with the game time and sent to the object as a

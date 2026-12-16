@@ -801,11 +801,11 @@ void SetCameraLookAnchor(Camera* self, const Vec4* anchor)
 // Places the camera on an orbit around focus: at eye's heading, pitch and distance from focus,
 // looking back at focus, with the view turned so that focus sits at (screenOffsetX, screenOffsetY)
 // on the screen, in half-widths and half-heights (the turn is the offset times half the field of
-// view; positive y looks lower, putting focus above the center). With flag 1 set and not snapping,
-// the five values (heading, pitch, distance, yaw, tilt) move toward their goals as damped springs
-// on their rates (stiffness, damping, dt), the short way round and at most a few radians or 500
-// units of difference at once; otherwise they are taken as they are. Then the position, rotation
-// rows and matrices are written and focus is kept as the orbit's focus.
+// view; positive y looks lower, putting focus above the center). With CAMERA_ORBIT_EASED set and
+// not snapping, the five values (heading, pitch, distance, yaw, tilt) move toward their goals as
+// damped springs on their rates (stiffness, damping, dt), the short way round and at most a few
+// radians or 500 units of difference at once; otherwise they are taken as they are. Then the
+// position, rotation rows and matrices are written and focus is kept as the orbit's focus.
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedWord, f32 stiffness, f32 damping,
                    f32 unusedFloat, f32 screenOffsetX, f32 screenOffsetY, f32 dt)
 {
@@ -826,7 +826,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
     f32 newYaw;
     f32 newTilt;
     if (self->snapping != 0) {
-        flags &= ~1;
+        flags &= ~CAMERA_ORBIT_EASED;
     }
     // The wanted orbit (heading, pitch, distance) and view (yaw, tilt), and the current ones.
     ConvertOffsetToSpherical(eye, focus, &heading, &pitch, &dist);
@@ -834,8 +834,8 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
     f32 tilt = -pitch - screenOffsetY * self->fieldOfView * 0.5f;
     ConvertOffsetToSpherical(&self->position, &self->orbitFocus, &curHeading, &curPitch, &curDist);
     VectorToAngles(&self->rotation, &curYaw, &curTilt);
-    // Without easing (flag 1 clear, or snapping): take the wanted values as they are.
-    if ((flags & 1) == 0) {
+    // Without easing (CAMERA_ORBIT_EASED clear, or snapping): take the wanted values as they are.
+    if ((flags & CAMERA_ORBIT_EASED) == 0) {
         newYaw = yaw;
         newTilt = tilt;
         newHeading = heading;
@@ -917,16 +917,15 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
 }
 
 // Gives in *out the world heading the stick points to when the camera's view is taken into account:
-// the stick's angle (the left stick for 0, the right one for 1; 0 for other values) plus the
-// camera's own heading, wrapped.
+// the stick's angle (0 for a value that names neither stick) plus the camera's own heading, wrapped.
 void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, f32* out)
 {
     f32 stickAngle;
     switch (stick) {
-    case 0:
+    case CAMERA_RELATIVE_STICK_LEFT:
         stickAngle = ArctangentOfRatio(-pad->stickX, pad->stickY);
         break;
-    case 1:
+    case CAMERA_RELATIVE_STICK_RIGHT:
         stickAngle = ArctangentOfRatio(-pad->secondStickX, pad->secondStickY);
         break;
     default:
@@ -1175,7 +1174,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
     f32 start;
     f32 end;
     for (i = 0; i < count; i++) {
-        total += CollectTreeNodeSpans(colliders[i]->tree2.nodes, from, to, NULL, 0x40 - total, &spans[total]);
+        total += CollectTreeNodeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, 0x40 - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
     // Walk the gaps: before the first span, between spans, and after the last.
@@ -1245,8 +1244,8 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     // Gather the mesh hits near center.
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
-        if (collider->tree2.nodes != NULL) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->tree2.cutNodeCapacity, collider->tree2.nodes, NULL, &collider->mesh2Copy, 0x40 - total, &hits[total]);
+        if (collider->cameraTree.nodes != NULL) {
+            total += CollectMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity, collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy, 0x40 - total, &hits[total]);
         }
     }
     if (total == 0) {
@@ -1284,7 +1283,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
 // Collider filter: true when the collider has a second tree.
 s32 HasColliderSecondTree(void* context, Collider* collider)
 {
-    return collider->tree2.nodes != NULL;
+    return collider->cameraTree.nodes != NULL;
 }
 
 // How far the camera's probe step is clear of the hit: the dot of step with the hit's normal minus
@@ -1348,10 +1347,6 @@ void SetCameraControllerSettings(Camera* self, PlacedObject* keptObject, f32 dis
 
 // Starts a camera shake (UpdateCameraMatrices): stores the current game time as its start.
 void StartCameraShake(Camera* self) { self->shakeStartTime = g_gameTime; }
-
-// The VU0 MAC flags' sign bits for x, y, z and w: all four plane distances less the radius are
-// negative, the sphere is inside every side plane.
-#define CAMERA_ALL_PLANES_INSIDE 0xF0
 
 // True when the sphere (center, radius) is inside all of the camera's side planes and within
 // fadeDistance (scaled by the camera's rangeScale) plus its radius (ComputeCameraDistanceFade's

@@ -18,6 +18,7 @@
 #include "system.h"
 #include "unaligned_word.h"
 #include "read_head_tail.h"
+#include "file_control.h"
 #include "command_channel.h"
 #include "ee_registers.h"
 #ifdef VERSION_EU
@@ -737,8 +738,9 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
     return bytesWritten;
 }
 
-// Sends request 5 with a mode and a block of data for a handle, answering modes 1 to 3 from the
-// client's own state (PollChunkRead asks whether a read finished with it).
+// Sends FILE_REQUEST_CONTROL with a mode and a block of data for a handle, answering the
+// FileControlMode modes from the client's own state (PollChunkRead asks whether a read finished
+// with FILE_CONTROL_PENDING).
 s32 ControlFile(s32 fd, s32 mode, u32* out)
 {
     FileControlRequest* request = &g_fileRequestBuffer.control;
@@ -755,10 +757,10 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     }
     request->reserved[0] = 0;
     request->reserved[1] = 0;
-    // Modes answered here: 1 whether a request that does not wait is still pending, 2 and 3 the
-    // last reply's result word or doubleword.
+    // Modes answered here: whether a request that does not wait is still pending, and the last
+    // reply's result word or doubleword.
     switch (mode) {
-    case 1: {
+    case FILE_CONTROL_PENDING: {
         AwaitSemaphore(g_fileReplySemaphore);
         s32 slot = 0;
         while (slot < FILE_SEMAPHORE_SLOT_COUNT && g_semaphoreSlots[slot] == -1) {
@@ -773,11 +775,11 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
         UnlockFileRequests();
         return 0;
     }
-    case 2:
+    case FILE_CONTROL_LAST_RESULT_WORD:
         *out = *(u32*)UNCACHED(g_fileReplyBuffer + FILE_REPLY_RESULT);
         UnlockFileRequests();
         return 0;
-    case 3:
+    case FILE_CONTROL_LAST_RESULT_DOUBLEWORD:
         *(u64*)out = *(u64*)UNCACHED(g_fileReplyBuffer + FILE_REPLY_RESULT);
         UnlockFileRequests();
         return 0;

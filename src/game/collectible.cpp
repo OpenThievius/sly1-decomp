@@ -32,6 +32,8 @@
 #include "object_finder.h"
 #include "list_walk.h"
 #include "game_progress.h"
+#include "effect_spawner.h"
+#include "world_load_request.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/effect.h"
@@ -57,19 +59,15 @@
 #include "functions/world_update.h"
 #include "math_constants.h"
 
-// What the activation-state method (CollectibleDescriptor::getActivationState) gives.
-enum CollectibleActivationState {
-    COLLECTIBLE_DETACHED = 0,
-    COLLECTIBLE_ACTIVE = 1,
-    COLLECTIBLE_INACTIVE = 2,
-};
-
 // A clue bottle's keyframe objects (its bob), ids 0x318 up to 0x337, and its script event on
 // collection.
 #define CLUE_BOTTLE_KEYFRAME_FIRST 0x318
 #define CLUE_BOTTLE_KEYFRAME_END 0x338
 
 #define KEY_LOCK_MAX_PADLOCKS 8
+// EpisodeRecord::flags bits 1 to 4: the flags key locks follow (KeyLock::flagMask,
+// SetKeyLockMaskBit).
+#define EPISODE_FLAG_KEY_LOCKS 0x1E
 
 #define SEQUENCE_FIRST_BOTTLE 0x348
 #define SEQUENCE_LAST_BOTTLE 0x34A
@@ -201,20 +199,20 @@ void CollectCollectible(Collectible* self)
     self->desc->removeFromParent(self);
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
-        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, 1, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
     }
     self->descriptor()->notifyTarget(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
-// The collectible's notify-target method: tells its member group (message kind 1, naming the
-// collectible) that it was collected.
+// The collectible's notify-target method: tells its member group, with a spawn message that
+// carries the collectible as its target, that it was collected.
 void NotifyCollectibleTarget(Collectible* self)
 {
     BaseObject* group = self->memberGroup;
     if (group != NULL) {
         SlotMessage msg;
-        msg.kind = 1;
+        msg.flags = SPAWN_MESSAGE_TARGET;
         msg.owner = self;
         group->desc->receiveMessage(group, &msg);
     }
@@ -546,7 +544,7 @@ void CollectClueBottle(ClueBottle* self)
 {
     Quad16 effectPos;
     g_clueBottleCaption.vt->show(&g_clueBottleCaption);
-    Effect* effect = CreateEffect(0x10, NULL);
+    Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
     if (effect != NULL) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
             StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
@@ -584,7 +582,7 @@ void MarkClueBottleFound(ClueBottle* self)
     }
     s32 i = self->foundCount;
     for (i--; i >= 0; i--) {
-        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, 1, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer(self->found[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
     }
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
@@ -614,7 +612,7 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 {
     if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
         self->desc->reparent(self, NULL);
-        SetColliderAnchors(self, 0, NULL, 3, NULL);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     }
     HandleObjectEvent(self, event);
     if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
@@ -651,7 +649,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
     Mat3 spin;
     Mat3 turned;
     ScaledTransform transform;
-    if (self->flags & ((u64)0x8000 << 17)) {
+    if (self->flags & PLACED_FLAG_HIDDEN) {
         return;
     }
     self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
@@ -747,7 +745,7 @@ void MarkEpisodeVisited(s32 index)
         level->flags |= LEVEL_FLAG_VISITED;
         level++;
     } while ((s32)level < (s32)end);
-    episode->flags |= 0x1F;
+    episode->flags |= EPISODE_FLAG_VISITED | EPISODE_FLAG_KEY_LOCKS;
 }
 
 // The code ending in Triangle ("Unlock All Levels"): marks all six episodes visited, and players see
@@ -756,5 +754,5 @@ void MarkEpisodeVisited(s32 index)
 void UnlockAllLevels(s32 arg)
 {
     for (s32 i = 0; i < 6; i++) MarkEpisodeVisited(i);
-    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) ReloadLevel(0);
+    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
 }

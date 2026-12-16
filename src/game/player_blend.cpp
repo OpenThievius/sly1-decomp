@@ -417,21 +417,21 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     f32 scale = self->stateAnimPlayer->speed;
     s32 i;
     // The half (forward or back) is chosen once, by the heading velocity against the first slot's
-    if (self->eightWayHalf == -1) {
+    if (self->eightWayHalf == EIGHT_WAY_HALF_UNCHOSEN) {
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[0].velocity))) < 0.0f)
-            self->eightWayHalf = 1;
+            self->eightWayHalf = EIGHT_WAY_HALF_ODD;
         else
-            self->eightWayHalf = 0;
+            self->eightWayHalf = EIGHT_WAY_HALF_EVEN;
     }
     for (i = 0; i < EIGHT_BLEND_SLOTS; i++)
         slots[i].weight = 0.0f;
     switch (self->eightWayHalf) {
-    case -1:
+    case EIGHT_WAY_HALF_UNCHOSEN:
         break;
-    case 0:
+    case EIGHT_WAY_HALF_EVEN:
         SetSlotWeights(self, slots, 0, scale);
         break;
-    case 1:
+    case EIGHT_WAY_HALF_ODD:
         SetSlotWeights(self, slots, 1, scale);
         break;
     }
@@ -459,20 +459,20 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
     ComputePolarOffset((Vec3*)&local, heading - self->heading, speed, 0.0f);
     f32 half;
     if (10.0f < local.y) {
-        if (self->eightWayHalf == 0) {
+        if (self->eightWayHalf == EIGHT_WAY_HALF_EVEN) {
             local.y = 0.0f;
             half = 0.0f;
         } else {
             half = 1.0f;
         }
     } else if (local.y < -10.0f) {
-        if (self->eightWayHalf == 1) {
+        if (self->eightWayHalf == EIGHT_WAY_HALF_ODD) {
             local.y = 0.0f;
             half = 1.0f;
         } else {
             half = 0.0f;
         }
-    } else if (self->eightWayHalf == -1) {
+    } else if (self->eightWayHalf == EIGHT_WAY_HALF_UNCHOSEN) {
         half = 0.0f;
     } else {
         half = (f32)self->eightWayHalf;

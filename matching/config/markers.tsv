@@ -123,7 +123,7 @@ src/sdk/cdvd.c	}	7	void CopyDiscReadTail(ReadHeadTail* reply)	\nLINKER_REMNANT(f
 src/sdk/cdvd.c	}	16	void RunDiscCallback(CommandPacket* packet, struct CommandChannel* channel)	\nLINKER_REMNANT(func_00203008);\n\n	\n
 src/sdk/cdvd.c	}	19	const char g_discCallbackReportFormat[] = "sceCdCbfunc= %d sceCdCbfunc_num= %d\\n";	\nLINKER_REMNANT(func_002030B8);\n\n	\n
 src/sdk/command_channel.cpp	}	1	extern "C" void TerminateProgram(s32 status)	\nLINKER_REMNANT(func_001FA070);\n\n	\n
-src/sdk/command_channel.cpp	}	3	extern "C" s32 GetProcessId(void)	\nLINKER_REMNANT(func_001FA0B0);\n\n	\n
+src/sdk/command_channel.cpp	}	3	#define PROGRAM_PROCESS_ID 1	\nLINKER_REMNANT(func_001FA0B0);\n\n	\n
 src/sdk/command_channel.cpp	}	6	void PrintToDebugConsole(const u8* text)	\nLINKER_REMNANT(func_001FA108);\n\n	\n
 src/sdk/command_channel.cpp	}	7	void StoreChannelWord(CommandPacket* packet, CommandChannel* channel)	\nLINKER_REMNANT(func_001FA168);\n\n	\n
 src/sdk/command_channel.cpp	}	10	void InitCommandChannel(void)	\nLINKER_REMNANT(func_001FA1D8);\n\n	\n
@@ -132,7 +132,7 @@ src/sdk/dma.c	}	16	void StartDmaChainToMemory(DmaChannel* channel)	\nLINKER_REMN
 src/sdk/dma.c	}	17	s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)	\nLINKER_REMNANT(func_00202C30);\n\n	\n
 src/sdk/dma.c	}	24		\nLINKER_REMNANT(func_00202D00);\n	
 src/sdk/global_constructors.cpp	static s32 g_constructorsRun;	1	void RunConstructorsOnce(void)	\nASM_FUNC(func_001FAC00);\n\n	\n
-src/sdk/graph.c	VideoModeSettings g_videoModeSettings = { 1, 2, 1, 3, 0, 0 };	1	#define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))	\nLINKER_REMNANT(func_002018E0);\nASM_FUNC(func_002018E8);\nASM_FUNC(func_00201988);\n\n	\n
+src/sdk/graph.c	VideoModeSettings g_videoModeSettings = { 1, GS_VIDEO_MODE_NTSC, 1, 3, 0, 0 };	1	#define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))	\nLINKER_REMNANT(func_002018E0);\nASM_FUNC(func_002018E8);\nASM_FUNC(func_00201988);\n\n	\n
 src/sdk/graph.c	}	31		ASM_FUNC(func_00202660);\n	
 src/sdk/iop_file_client.cpp	#else	1	#endif	LINKER_REMNANT(func_001F8BF0);\n	
 src/sdk/iop_file_client.cpp	#else	2	#endif	LINKER_REMNANT(func_001F8C30);\n	

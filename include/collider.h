@@ -5,7 +5,7 @@
 //
 // The fields are the ones the class's own methods (src/game/collider.cpp, collider_contact.cpp,
 // game_progress.cpp) and the families under it read. A 0x03 object is a part of a body: the
-// topmost 0x03 object above it (PlacedObject::root, root03()) is the body, which keeps the list of its
+// topmost 0x03 object above it (PlacedObject::root, body()) is the body, which keeps the list of its
 // parts, the contacts between bodies and the flags that sum up its parts.
 #ifndef COLLIDER_H
 #define COLLIDER_H
@@ -35,6 +35,17 @@ struct ColliderPose;    // collider_pose.h
 // A collider's clamp-contact-limit method at 0x108 (ColliderDescriptor::clampContactLimit): told of
 // a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
+// The passes of SolveColliderGroupContacts (its flags), which a clamp-contact-limit method is told
+// with what kind of item it gets. UpdateWorld runs ProcessColliderGroups twice a frame:
+// SOLVE_HALF_STEP before the objects' updates (it also steps the bodies), then
+// SOLVE_DEPTH | SOLVE_VELOCITY after them.
+enum ContactSolveFlag {
+    SOLVE_HALF_STEP = 0x1,      // the half-step integration's solve; stores each contact's push
+    SOLVE_VELOCITY = 0x2,       // the velocity solve; stores each contact's impulse
+    SOLVE_DEPTH = 0x4,          // the position correction of the contacts' depths
+    SOLVE_ITEM_NORMAL = 0x8,    // the item handed to the contact handlers is a contact's item along its normal
+    SOLVE_ITEM_FRICTION = 0x10, // the item handed to the contact handlers is a friction item
+};
 // A collider's contact-vertex-velocity, contact-value, resolve-contact and contact-handler methods:
 // told of one of its contacts and which end is its own.
 typedef void (*ColliderContactFn)(Collider* self, BodyContact* contact, s32 end);
@@ -151,8 +162,10 @@ struct ColliderSpan {
     u8 reserved[24];
 };
 
-// BodyContact::kind as this file's contact builders give it (src/game/collider_contact.cpp); the
-// "sphere" kinds have their end on a sphere part's surface (RefreshContactEndPoints).
+// BodyContact::kind: 1 to 9 as the collision tests give it (src/game/collider_contact.cpp), the
+// "sphere" kinds with their end on a sphere part's surface (RefreshContactEndPoints); 10 to 12 the
+// constraints other code makes with CreatePooledContact, which the group solve treats apart
+// (SolveColliderGroupContacts).
 enum ContactKind {
     CONTACT_KIND_VERTEX_FACE = 1,   // a mesh vertex against a mesh face
     CONTACT_KIND_EDGE_FACE = 2,     // a mesh edge's end against a mesh face
@@ -163,6 +176,11 @@ enum ContactKind {
     CONTACT_KIND_SPHERE_SPHERE = 7, // two spheres (end 1 on its surface)
     CONTACT_KIND_SWEPT_MESH = 8,    // a fast part's motion through a mesh face
     CONTACT_KIND_SWEPT_SPHERE = 9,  // a fast part's motion into a sphere (end 1 on its surface)
+    CONTACT_KIND_ONE_SIDED = 10,    // a constraint pushing one way only (links, walls, a turning collider's side)
+    CONTACT_KIND_TWO_SIDED = 11,    // a constraint holding both ways: its solver item is an equality, in the active
+                                    // list at once; a depth pass skips it unless its depth exceeds 0.1 either way
+    CONTACT_KIND_BOUNDED = 12,      // a knock (ApplyColliderImpulseEvent) that pushes no more than limit, its far
+                                    // end moving at the event's velocity
 };
 
 // A contact between two bodies (0xE0 bytes, the world's pool at +0x1AFC: InitWorldPools sets it
@@ -325,6 +343,23 @@ enum ContactStateBit {
     CONTACT_STATE_SETTLED = 7,          // all set: nothing to redo for the body
 };
 
+// The modes of a collider's anchors (linearAnchorMode, angularAnchorMode; ConstrainVectorByAnchor):
+// how a motion vector is limited against the anchor's axis.
+enum AnchorMode {
+    ANCHOR_FREE = 0,        // kept as it is
+    ANCHOR_OFF_AXIS = 1,    // its part along the axis removed
+    ANCHOR_ON_AXIS = 2,     // only its part along the axis kept
+    ANCHOR_LOCKED = 3,      // zero: no motion of its own
+};
+
+// Collider::partMode: what ExtractContactsByPartMode does with a contact of the part's.
+enum ColliderPartMode {
+    PART_MODE_NONE = 0,     // none of its own: its nearest ancestor's with one applies
+    PART_MODE_COPY = 1,     // the contact is kept and a copy of it handed out
+    PART_MODE_DROP = 3,     // the contact is freed
+    PART_MODE_MOVE = 4,     // the contact is taken out and handed out
+};
+
 struct Collider : PlacedObject {
     ObjectListLink bodyLink;         // kept by the copy method
     ObjectList parts;                // (a body) its parts, linked at partLink (SetColliderPartListed)
@@ -389,14 +424,15 @@ struct Collider : PlacedObject {
     Vec4 offset;            // the prefix's offset (3 f32)
     s32 partMode;           // 1 in class 0x36; ExtractContactsByPartMode walks up the parents to the first set
     Collider* handler;      // the nearest object (itself or above) with a contact-value, resolve-contact, clamp-contact-limit or contact-handler method (ResolveContactHandler)
-    CollisionMesh mesh2;    // the second mesh as loaded
-    CollisionMesh mesh2Copy; // the object's own
+    CollisionMesh cameraMesh;    // the second mesh as loaded: what the camera keeps out of (its tree
+                            // is what the camera's line and push-out queries test, camera.cpp)
+    CollisionMesh cameraMeshCopy; // the object's own
     union {
-        MeshTree tree2;       // mesh2Copy's tree
+        MeshTree cameraTree;       // cameraMeshCopy's tree
         struct {
-            u8 tree2Head[8];
+            u8 cameraTreeHead[8];
             // flags from bit 32 up (read as one doubleword, whose low
-            // word is tree2.nodes): 32-35, 36-39, 40, 41, 42, 43, 44, 47, 48, 50 (in the
+            // word is cameraTree.nodes): 32-35, 36-39, 40, 41, 42, 43, 44, 47, 48, 50 (in the
             // body's parts), 51, 52, 54 (the body: linearAnchor and angularAnchor in mode 3), 55, 56, 63
             u64 colliderFlags;
         };
@@ -405,7 +441,7 @@ struct Collider : PlacedObject {
     u8 reserved[12];
 
     const ColliderDescriptor* descriptor() const { return (const ColliderDescriptor*)desc; }
-    Collider* root03() const { return (Collider*)root; }
+    Collider* body() const { return (Collider*)root; }
 };
 
 typedef char check_Collider[sizeof(Collider) == 0x550 ? 1 : -1];
@@ -432,7 +468,7 @@ enum ColliderFlagBit {
     COLLIDER_FLAG_IGNORES_LOCKED_BIT = 47,  // ignores a tree-locked body (TestCollidersIgnoreContact); a part
                                             // with it skips the parts locked to their bodies
                                             // (CollideColliderParts)
-    COLLIDER_FLAG_LOADED_OPTION_BIT = 48,   // a level property SetColliderFlagBit48 loads; nothing reads it
+    COLLIDER_FLAG_LOADED_OPTION_BIT = 48,   // a level property SetColliderLoadedOption loads; nothing reads it
     COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
     COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
     COLLIDER_FLAG_SKIPS_TARGET_MEMO_BIT = 52, // the player's memo of places does not record a ground on it
