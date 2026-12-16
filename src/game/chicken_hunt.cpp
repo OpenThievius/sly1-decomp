@@ -56,14 +56,13 @@
 #include "agent_state.h"
 #include "math_constants.h"
 
-// The 32-byte stack slot ChooseBombRoosterState builds its hit request in: a HitRequest, which
+// The 32-byte buffer ChooseBombRoosterState builds its hit request in: a HitRequest, which
 // InitHitRequest fills, and 16 bytes past it.
 struct HitRequestBuffer : HitRequest {
     u8 reserved[16];
 };
 
-// The helpers ComputeChickenHuntRates maps the count's fraction with (clamped by ClampHelper): a
-// quadratic and a blend.
+// The quadratic ComputeChickenHuntRates maps the count's fraction with (clamped by ClampBetween).
 static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
 #define CHICKEN_FLEE_HEADINGS 16                // the headings a fleeing chicken tries
 #define CHICKEN_FLEE_HEADING_STEP 0.3926991f    // 2 pi / 16
@@ -589,9 +588,9 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
                         continue;
                     }
                 }
-                f32 dist = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(pos))));
+                f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(pos))));
                 if (released == 1) {
-                    dist = dist + Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(firstSpawnPos), Vu0::Q(pos))));
+                    dist = dist + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(firstSpawnPos), Vu0::Q(pos))));
                 }
                 if (bestDist < dist) {
                     bestDist = dist;

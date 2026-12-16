@@ -1425,7 +1425,7 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)legBody->probeOrigin, (PlacedObject*)self, 1, &probeOrigin, NULL, NULL, NULL);
     SampleAnimationFrameChain((Animation*)node->anim, markerTime, 0.0f, (PlacedObject*)leg, (PlacedObject*)self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(((ProbeBody*)leg->linkRecord)->partOffset))).q;
-    *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
+    Vu0::V(rec->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     ProbeBody* body = (ProbeBody*)leg->linkRecord;
     rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
@@ -3082,7 +3082,7 @@ static inline void StopPlayerAnimation(Player* self)
 template <class T>
 static inline Vu0::Vec& AsStoredVec(T& v)
 {
-    return *(Vu0::Vec*)&v;
+    return Vu0::V(v);
 }
 
 // v made unit length, or fallback when shorter than 0.0001, the fallback in the first arm

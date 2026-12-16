@@ -443,7 +443,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     Vec4 drag;
     drag = self->velocity;
     drag.z = 0.0f;
-    Vu0::Q(force) = Vu0::MulX(Vu0::Q(drag), Vu0::Scalar(-self->pushStrength / (self->topSpeed * self->topSpeed) * groundScale * Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(drag)))));
+    Vu0::Q(force) = Vu0::MulX(Vu0::Q(drag), Vu0::Scalar(-self->pushStrength / (self->topSpeed * self->topSpeed) * groundScale * Vu0::ToFloat(Vu0::Length(Vu0::Q(drag)))));
     AddColliderForce(self, &force);
 }
 

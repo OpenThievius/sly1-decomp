@@ -8,8 +8,7 @@
 // g_logoMovieKey is one (global_tables.cpp defines it), g_worldLoadRequest.current another (0x1C bytes: its
 // readers stop at the seventh word), and every entry of g_levelInfos begins with one (level_info.h).
 // SameIdentityKey is the test as FindKeyIndex, PlayMovie, ResumeAtSavedLevel, RunPendingWorldLoad,
-// StartScreenFade and StartFadeSkip write it (RunPendingWorldLoad's first key is a local, so its null
-// test folds away).
+// StartScreenFade and StartFadeSkip write it.
 #ifndef IDENTITY_KEY_H
 #define IDENTITY_KEY_H
 

@@ -387,7 +387,7 @@ void LaunchStraightShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
 {
     LaunchExplosiveShot(self, target, offset);
     u128 speed = Vu0::ScalarAt(self->glideSpeed);
-    Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
+    Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
 // CLASS_STRAIGHT_SHOT's step method: steps the collider, then adds a force that pulls its velocity
@@ -472,7 +472,7 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
         if (!IsNearlyZeroVector(self->velocity)) {
             Vec4 dir;
             Vec4 upHint;
-            Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
+            Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
             SplitVectorAlongAxis(&accel, &self->rot.r[0], NULL, &upHint);
             u128 upFromGravity = Vu0::Scalar(-1.0f);
             u128 sideways = Vu0::Q(upHint);

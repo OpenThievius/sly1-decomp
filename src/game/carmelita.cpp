@@ -427,7 +427,7 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
     self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
-    f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
+    f32 groundSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
     f32 arrival = g_gameTime + groundDistance / groundSpeed;
     self->arrivalTime = arrival;
     self->phaseOneEndTime = arrival - self->leadTime;

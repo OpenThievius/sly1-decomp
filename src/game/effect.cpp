@@ -245,7 +245,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     const ColliderDescriptor* desc = self->descriptor();
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
     desc->setPosition(self, &center);
-    f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
+    f32 radius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
     self->outerRadius = radius;
     self->sphereRadius = radius;
     self->boundRadius = radius;
@@ -576,7 +576,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     dir2 = Vu0::MulAddX(dir2, Vu0::NormalizeOr(slide1, Vu0::Vec::Of(g_unitXVector)), minusFriction);
     Vu0::Vec torque2 = Vu0::Cross(arm, dir2);
     Vu0::Vec w2 = Vu0::MulAddX(dir2, Vu0::Cross(torque2, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j2 = Vu0::ToFloatMoved(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatMoved(Vu0::Dot(w2, n));
+    f32 j2 = Vu0::ToFloatMoved(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
     Vu0::Vec after2 = Vu0::MulAddX(rel, w2, Vu0::Vec::Scalar(j2));
     Vu0::Vec slide2 = Vu0::Sub(after2, Vu0::MulX(n, Vu0::Dot(after2, n)));
     // Blend the two at the point of the segment slide1-slide2 nearest no slide at all.
@@ -588,7 +588,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     f32 distance;
     MeasurePointToSegment(&g_zeroVector, &slideA, &slideB, &along, &distance);
     Vu0::Q(self->velocity) = Vu0::Add(Vu0::Vec::Of(self->velocity), Vu0::MulXSum(dir1, Vu0::Vec::Scalar((1.0f - along) * j1), dir2, Vu0::Vec::Scalar(along * j2))).q;
-    *(Vu0::Vec*)&self->spin = Vu0::MulAddX(Vu0::Vec::Of(self->spin), Vu0::MulXSum(torque1, Vu0::Vec::Scalar((1.0f - along) * j1), torque2, Vu0::Vec::Scalar(along * j2)), Vu0::Vec::Scalar(2.5f / (radius * radius)));
+    Vu0::V(self->spin) = Vu0::MulAddX(Vu0::Vec::Of(self->spin), Vu0::MulXSum(torque1, Vu0::Vec::Scalar((1.0f - along) * j1), torque2, Vu0::Vec::Scalar(along * j2)), Vu0::Vec::Scalar(2.5f / (radius * radius)));
     // A weak rebound is lifted to the least upward speed, and the effect soon ends.
     if (self->velocity.z < g_effectFloorZ) {
         self->velocity.z = g_effectFloorZ;
@@ -621,7 +621,7 @@ void MoveEffect(Effect* self, f32 dt)
         f32 rate;
         Mat3 turned;
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
-        rate = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->spin)));
+        rate = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->spin)));
         if (0.0001f < rate) {
             Vu0::Q(frame.spin.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
             BuildAxisAngleMatrix(&frame.spin.axis, rate * dt, &frame.spin.turn);
@@ -1826,9 +1826,9 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
                 Vec4 x;
                 Vec4 y;
                 Vec4 z;
-                Vu0::Q(x) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[0]));
+                Vu0::Q(x) = Vu0::Rotate(basis, Vu0::Q(roll.r[0]));
                 placed.r[0] = x;
-                Vu0::Q(y) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[1]));
+                Vu0::Q(y) = Vu0::Rotate(basis, Vu0::Q(roll.r[1]));
                 placed.r[1] = y;
                 Vu0::Q(z) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[2]));
                 placed.r[2] = z;

@@ -165,7 +165,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
         if (shape->vt->findNearestPoint != NULL) {
             shape->vt->findNearestPoint(shape, &localPos, NULL, &nearest, NULL, NULL, &curveT);
         }
-        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(nearest))));
+        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(nearest))));
         if (distance < best || candidateCurve == target) {
             curveU = curveT;
             best = best <? distance;
@@ -196,7 +196,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
         if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (target == NULL || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT) != 0) {
             GetObjectWorldPosition(spot, &localPos);
-            f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_caneReach;
+            f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_caneReach;
             if (distance < (best <? 0.0f) || spot == target) {
                 best = best <? distance;
                 hookSpot = (HookSpot*)spot;
@@ -211,7 +211,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             shape->vt->findNearestPoint(shape, &localPos, NULL, &nearest, NULL, NULL, &climbableT);
         }
         TransformPointBetweenFrames((PlacedObject*)candidateClimbable->parent, NULL, &nearest, &nearest);
-        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(nearest), Vu0::Q(self->worldPos)))) - g_caneReach;
+        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(nearest), Vu0::Q(self->worldPos)))) - g_caneReach;
         if (distance < (best <? 0.0f) || candidateClimbable == target) {
             distance = best <? distance;
             climbableU = climbableT;
@@ -354,7 +354,7 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Ve
     Vu0::Set(lead, Vu0::FromFloat(Lesser(arrival, TARGET_MAX_LEAD_TIME)));
     Vu0::Set(reach, Vu0::MulAddX(Vu0::Q(*start), Vu0::Q(vel), Vu0::Q(lead)));
     if (extra != NULL) {
-        *(Vu0::Vec*)&vel = Vu0::Add(Vu0::Vec::Of(vel), Vu0::Vec::Of(*extra));
+        Vu0::V(vel) = Vu0::Add(Vu0::Vec::Of(vel), Vu0::Vec::Of(*extra));
     }
     if (outTime != NULL) {
         *outTime = arrival;
@@ -362,9 +362,9 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* frame, Ve
     if (outCost != NULL) {
         // The arc's length by the trapezoid rule over its start and end speeds across the ground.
         EvaluateHermiteVectorSegment(arrival, 0.0f, 1.0f, self->probeVertex, point, &reach, &vel, NULL, NULL, &startVelocity);
-        f32 startSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(startVelocity), Vu0::Q(startVelocity))));
+        f32 startSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(startVelocity), Vu0::Q(startVelocity))));
         EvaluateHermiteVectorSegment(arrival, arrival, 1.0f, self->probeVertex, point, &reach, &vel, NULL, NULL, &endVelocity);
-        f32 endSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(endVelocity), Vu0::Q(endVelocity))));
+        f32 endSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(endVelocity), Vu0::Q(endVelocity))));
         *outCost = ((startSpeed + endSpeed) * (arrival * 0.5f)) <? TARGET_COST_CAP;
     }
     if (outPoint != NULL) {
@@ -616,7 +616,7 @@ static inline OwnerSnapshotAttachment* LandingPose(Player* self)
 
 static inline f32 Distance(const Vec4& a, const Vec4& b)
 {
-    return Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
+    return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
 
 // The Circle press in the air: chooses the spot to leap to by cost. Every spire, rail, hook,
@@ -1043,7 +1043,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         f32 speed;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakSlots[4].velocity))) *
+            speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->sneakSlots[4].velocity))) *
                     self->stateAnimPlayer->speed;
         } else {
             speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakReversedSlots[2].velocity))) *
@@ -1093,7 +1093,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         Vu0::Vec flip = Vu0::Vec::FromFloat(-1.0f);
         u128 drive = Vu0::MulX(localVel, flip.q);
         Vu0::Q(scaleSlot) = flip.q;
-        *(Vu0::Vec*)&self->headingVelocity = *(Vu0::Vec*)&drive;
+        Vu0::V(self->headingVelocity) = Vu0::V(drive);
         if (g_sneakMoveSpeed < Vu0::ToFloat(Vu0::Length(drive))) {
             substate = PLAYER_SUBSTATE_CONTEXT_SNEAK;
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {

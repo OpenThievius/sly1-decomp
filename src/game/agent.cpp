@@ -479,9 +479,9 @@ static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
     Vec4 row0;
     Vec4 row1;
     Vec4 row2;
-    Vu0::Q(row0) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
+    Vu0::Q(row0) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
     product.r[0] = row0;
-    Vu0::Q(row1) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
+    Vu0::Q(row1) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
     product.r[1] = row1;
     Vu0::Q(row2) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
     product.r[2] = row2;
@@ -1460,7 +1460,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         if (ev->source != NULL && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
         } else {
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
         }
         self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
     }
@@ -1538,7 +1538,7 @@ void LeapAgentToPathPoint(Agent* self)
     Vu0::Q(target) = Vu0::Q(self->pathPoints[index]);
     Vec4 toTarget;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
-    f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
     f32 fraction = ClampToRange(&self->leapFractionRange, dist / __builtin_fabsf(self->leapSpan));
     f32 time = fraction * self->leapDuration;
     // Ballistic launch: v = d / time - gravity * time / 2.
@@ -2108,7 +2108,7 @@ void PickAgentSecondaryTarget(Agent* self)
         vel = candidate->velocity;
         vel.z = 0.0f;
         Vu0::Q(there) = Vu0::MulAddX(Vu0::Q(candidate->pos), Vu0::Q(vel), leadTime.q);
-        *(Vu0::Vec*)&leadSplat = leadTime;
+        Vu0::V(leadSplat) = leadTime;
         u128 delta = Vu0::Sub(Vu0::Q(here), Vu0::Q(there));
         f32 distSq = Vu0::ToFloat(Vu0::Dot(delta, delta));
         if (candidate == self->secondaryTarget) {

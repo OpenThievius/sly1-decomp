@@ -762,7 +762,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
             // Where the target will be when the note arrives.
             ComputeObjectFrameAtTime((PlacedObject*)target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
             Vu0::Q(pool->target.point) = Vu0::Add(Vu0::Q(targetPos), Vu0::Rotate(targetRot, Vu0::Q(target->pos)));
-            f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(pool->target.point)))) / flightTime;
+            f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(pool->target.point)))) / flightTime;
             note->initialSpeed = speed;
             note->glideSpeed = speed;
             launch->lifetime = flightTime * 1.25f;

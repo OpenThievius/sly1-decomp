@@ -362,7 +362,7 @@ D_00237888	g_chestHuntKeyHolderProperties	the 149 (property id, descriptor) pair
 D_00237D30	g_dartProperties	the 155 (property id, descriptor) pairs of class g_dartClass in g_classPropertyLists[70]; ObjectProperties indexes that registry by the object's class id
 D_00238208	g_carmelitaProperties	the 156 (property id, descriptor) pairs of class g_carmelitaClass in g_classPropertyLists[71]; ObjectProperties indexes that registry by the object's class id
 D_002386E8	g_tikiTorchProperties	the 149 (property id, descriptor) pairs of class g_tikiTorchClass in g_classPropertyLists[72]; ObjectProperties indexes that registry by the object's class id
-D_00238B90	g_boxColliderProperties	the 152 (property id, descriptor) pairs of class g_boxColliderClass in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
+D_00238B90	g_contactlessColliderProperties	the 152 (property id, descriptor) pairs of class g_contactlessColliderClass (CLASS_CONTACTLESS_COLLIDER, 0x49) in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
 D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
 D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of class g_clockwerkHeadClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
 D_002399D8	g_decoyProperties	the 152 (property id, descriptor) pairs of class g_decoyClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id

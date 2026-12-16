@@ -320,7 +320,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     // The segment the record covers, from its inner to its outer distance
     if (count != 0) {
         Vu0::Q(innerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance)).q;
-        *(Vu0::Vec*)&outerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
+        Vu0::V(outerPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
     }
     MeshHit hit;
     // For each face the segment crosses, add the record to the owners of the matching parts

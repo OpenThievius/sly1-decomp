@@ -518,8 +518,8 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
             switch (self->motionMode) {
             case PARTICLE_MOTION_STILL: {
                 Vu0::Vec velocity = Vu0::Vec::Of(*vel);
-                *(Vu0::Vec*)newVel = velocity;
-                *(Vu0::Vec*)newPos = Vu0::MulAddX(Vu0::Vec::Of(*pos), velocity, Vu0::Vec::Scalar(dt));
+                Vu0::V(*newVel) = velocity;
+                Vu0::V(*newPos) = Vu0::MulAddX(Vu0::Vec::Of(*pos), velocity, Vu0::Vec::Scalar(dt));
                 break;
             }
             case PARTICLE_MOTION_CURVED: {

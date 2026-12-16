@@ -192,7 +192,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         }
         Vec4 delta;
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(self->worldPos));
-        f32 horizontalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
+        f32 horizontalDistance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
         if (self->closeZone != NULL) {
             near = TestPointAgainstObjectShape(self->closeZone, &lookPoint);

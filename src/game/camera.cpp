@@ -556,7 +556,7 @@ void BuildCameraGroundFrame(Camera* self)
     Mat3 m;
     Vu0::Vec flat;
     flat.q = Vu0::FromFloats(-self->forward.x, -self->forward.y, 0.0f);
-    *(Vu0::Vec*)&m.r[0] = flat;
+    Vu0::V(m.r[0]) = flat;
     Vu0::Q(m.r[0]) = Vu0::NormalizeOr(Vu0::Vec::Of(m.r[0]), Vu0::Vec::Of(g_unitXVector)).q;
     Vu0::Q(m.r[1]) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(m.r[0]));
     m.r[2] = g_unitZVector;

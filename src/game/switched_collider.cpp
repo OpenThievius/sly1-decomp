@@ -543,7 +543,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
                 Vu0::Q(msg.vb) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
                 sink->desc->receiveMessage(sink, &msg);
             }
-            *(Vu0::Vec*)&msg.vb = Vu0::Vec::Of(segmentEnd);
+            Vu0::V(msg.vb) = Vu0::Vec::Of(segmentEnd);
             sink->desc->receiveMessage(sink, &msg);
             self->data.keyTrailPoint = segmentEnd;
         }

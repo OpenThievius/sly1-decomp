@@ -654,8 +654,8 @@ void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* p
     } else {
         BuildBasisFromXAndZHint(&shot->forwardHint, &shot->upHint, &basis);
         const Mat3& m = shot->worldRot;
-        u128 row0 = Vu0::RotateUntied(m, Vu0::Q(basis.r[0]));
-        u128 row1 = Vu0::RotateUntied(m, Vu0::Q(basis.r[1]));
+        u128 row0 = Vu0::Rotate(m, Vu0::Q(basis.r[0]));
+        u128 row1 = Vu0::Rotate(m, Vu0::Q(basis.r[1]));
         u128 row2 = Vu0::RotateUntied(m, Vu0::Q(basis.r[2]));
         Vu0::Q(rotatedSecondCopy.r[0]) = row0;
         Vu0::Q(rotatedCopy.r[0]) = row0;

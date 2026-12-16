@@ -121,7 +121,7 @@ void LookupVisibilityTreeLeaf(VisibilityAreaTree* self, Vec4* point, s32* out)
     } else {
         u128 p = Vu0::Q(*point);
         for (;;) {
-            if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(n->normal))) - n->offset < 0.0f) {
+            if (Vu0::ToFloat(Vu0::Dot(p, Vu0::Q(n->normal))) - n->offset < 0.0f) {
                 node = n->below;
                 if ((u32)node & VISIBILITY_LEAF) {
                     mask = node & VISIBILITY_LEAF_AREAS;

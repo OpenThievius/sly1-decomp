@@ -934,6 +934,10 @@ struct Vu0 {
         }
     };
 
+    // A 16-aligned, 16-byte object read or written as a Vec, as Q reads or writes it as a u128.
+    template <class T> static Vec& V(T& v) { return *(Vec*)&v; }
+    template <class T> static const Vec& V(const T& v) { return *(const Vec*)&v; }
+
     // Computes: v = x, storing all four lanes (a quadword store).
     template <class T> static void Set(T& v, Vec x) { *(Vec*)&v = x; }
 

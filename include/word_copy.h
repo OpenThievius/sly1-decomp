@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A copy of words: the odd ones one at a time, then four at a time, each four read before they are
-// written. The packet builders inline it (FlushVertexBatch in game_progress.cpp, UploadLightVolumes
-// in main_loop.cpp): with a constant count the first loop folds away and the second counts down by
-// four to a `bgez`.
+// written: the packet builders' copies (FlushVertexBatch in game_progress.cpp, UploadLightVolumes in
+// main_loop.cpp).
 #ifndef WORD_COPY_H
 #define WORD_COPY_H
 

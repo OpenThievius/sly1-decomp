@@ -135,7 +135,7 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     // End 0 at the point, end 1 the depth back along the normal
     contact->end[0].point = *point;
     Vu0::Q(scale) = Vu0::FromFloat(-depth);
-    *(Vu0::Vec*)&contact->end[1].point = Vu0::MulAddX(Vu0::Vec::Of(*point), Vu0::Vec::Of(*normal), Vu0::Vec::Of(scale));
+    Vu0::V(contact->end[1].point) = Vu0::MulAddX(Vu0::Vec::Of(*point), Vu0::Vec::Of(*normal), Vu0::Vec::Of(scale));
     contact->kind = kind;
     // Each end's point in its part's frame, and its surface for the pair's friction and bounce
     for (side = 0; side < 2; side++) {
@@ -658,12 +658,12 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
                 Vu0::Vec a0 = Vu0::Vec::Of(*seg[0]);
                 Vu0::Vec t0 = Vu0::Vec::Scalar(params[0]);
                 Vu0::Vec b0 = Vu0::Vec::Of(*seg[1]);
-                *(Vu0::Vec*)&pts[0] = Vu0::MulXSum(a0, s0, b0, t0);
+                Vu0::V(pts[0]) = Vu0::MulXSum(a0, s0, b0, t0);
                 Vu0::Vec s1 = Vu0::Vec::Scalar(1.0f - params[1]);
                 Vu0::Vec a1 = Vu0::Vec::Of(*seg[2]);
                 Vu0::Vec t1 = Vu0::Vec::Scalar(params[1]);
                 Vu0::Vec b1 = Vu0::Vec::Of(*seg[3]);
-                *(Vu0::Vec*)&pts[1] = Vu0::MulXSum(a1, s1, b1, t1);
+                Vu0::V(pts[1]) = Vu0::MulXSum(a1, s1, b1, t1);
                 CreatePooledContact(self, other, pts, &normal, -depth, CONTACT_KIND_EDGE_EDGE, hit->edge, h->edge, list);
             }
         } else {

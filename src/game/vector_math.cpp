@@ -67,7 +67,7 @@ void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* 
 {
     u128 d = Vu0::Q(*dir);
     u128 side = Vu0::Cross(Vu0::Q(*hint), d);
-    if (Vu0::ToFloatMoved(Vu0::SelfDot(side)) < 0.0001f) {
+    if (Vu0::ToFloat(Vu0::SelfDot(side)) < 0.0001f) {
         side = Vu0::Cross(Vu0::Q(*fallback), d);
     }
     u128 up = Vu0::Cross(d, side);

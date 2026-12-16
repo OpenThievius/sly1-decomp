@@ -370,7 +370,7 @@
 #define g_dartProperties                                  D_00237D30
 #define g_carmelitaProperties                             D_00238208
 #define g_tikiTorchProperties                             D_002386E8
-#define g_boxColliderProperties                           D_00238B90
+#define g_contactlessColliderProperties                   D_00238B90
 #define g_clockwerkBossProperties                         D_00239050
 #define g_clockwerkHeadProperties                         D_00239520
 #define g_decoyProperties                                 D_002399D8

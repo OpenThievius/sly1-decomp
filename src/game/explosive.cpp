@@ -323,8 +323,8 @@ static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& ma
     Vec4 row1;
     Vec4 row2;
     Mat3 pose;
-    Vu0::Q(pose.r[0]) = Vu0::Q(row0) = Vu0::RotateUntied(turn, rows[0]);
-    Vu0::Q(pose.r[1]) = Vu0::Q(row1) = Vu0::RotateUntied(turn, rows[1]);
+    Vu0::Q(pose.r[0]) = Vu0::Q(row0) = Vu0::Rotate(turn, rows[0]);
+    Vu0::Q(pose.r[1]) = Vu0::Q(row1) = Vu0::Rotate(turn, rows[1]);
     Vu0::Q(row2) = Vu0::Q(pose.r[2]) = Vu0::RotateUntied(turn, rows[2]);
     self->hitRot = pose;
 }
@@ -390,7 +390,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     }
     away.z = 0.0f;
     Vec4* awayPtr = &away;
-    *(Vu0::Vec*)awayPtr = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
+    Vu0::V(*awayPtr) = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_explosiveKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_explosiveKnockbackLift));
     ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &push, &push, NULL);
     other->descriptor()->setVelocity(other, &push);

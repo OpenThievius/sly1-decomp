@@ -401,7 +401,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
             self->linkReturnState = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
         } else if (__builtin_fabsf(swingAngle) < g_linkAlignedAngle) {
-            s32 slow = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < g_linkSlowSpeed;
+            s32 slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < g_linkSlowSpeed;
             if (slow) {
                 subState = PLAYER_SUBSTATE_SWING_HANG_STILL;
             }
@@ -415,7 +415,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
             self->linkReturnState = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
         } else if (__builtin_fabsf(swingAngle) > g_linkMisalignedAngle) {
-            s32 fast = g_linkFastSpeed < Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
+            s32 fast = g_linkFastSpeed < Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
             if (fast) {
                 subState = PLAYER_SUBSTATE_SWING;
             }
@@ -617,9 +617,9 @@ static inline void MulRotationInto(OwnerSnapshotAttachment* obj, const Mat3& a, 
     Vec4 x;
     Vec4 y;
     Vec4 z;
-    Vu0::Q(x) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
+    Vu0::Q(x) = Vu0::Rotate(a, Vu0::Q(b.r[0]));
     r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
+    Vu0::Q(y) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
     r.r[1] = y;
     Vu0::Q(z) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
     r.r[2] = z;
