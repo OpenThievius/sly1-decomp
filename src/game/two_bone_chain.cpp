@@ -75,22 +75,6 @@ static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
     }
 }
 
-// The product outer inner of two rotations, returned: inner's rows each rotated by outer.
-static inline Mat3 MulRotationValue(const Mat3& outer, const Mat3& inner) return product
-{
-    const u128* outerRows = (const u128*)&outer;
-    u128 row0 = outerRows[0];
-    u128 row1 = outerRows[1];
-    u128 row2 = outerRows[2];
-    const u128* innerRows = (const u128*)&inner;
-    Vec4 copy0;
-    Vec4 copy1;
-    Vec4 copy2;
-    Vu0::Q(copy0) = Vu0::Q(product.r[0]) = Vu0::RotateRows(row0, row1, row2, innerRows[0]);
-    Vu0::Q(copy1) = Vu0::Q(product.r[1]) = Vu0::RotateRows(row0, row1, row2, innerRows[1]);
-    Vu0::Q(copy2) = Vu0::Q(product.r[2]) = Vu0::RotateRows(row0, row1, row2, innerRows[2]);
-}
-
 // Poses the two-segment chain self's link record names (upperBone above lowerBone, under top), so
 // that its end reaches the target point the record holds in self's frame: two-bone
 // inverse kinematics, the bend from the law of cosines on the segment lengths, then a swing toward

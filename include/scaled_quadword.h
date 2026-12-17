@@ -10,7 +10,7 @@
 typedef int Quadword __attribute__((mode(TI)));
 
 // scale times the vector at source, into dst (the quadword helpers' product).
-inline void StoreScaledQuadword(Vec4* dst, f32 scale, f32* source)
+inline void StoreScaledQuadword(void* dst, f32 scale, void* source)
 {
     Quadword scaleQuad;
     StoreFloatAsQuadword((u128*)&scaleQuad, scale);

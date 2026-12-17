@@ -37,6 +37,7 @@
 #include "scalar_math.h"
 #include "mul_rotation.h"
 #include "libm.h"
+#include "normalize.h"
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
 #define LINK_STICK_TOWARD_ANGLE 1.0471976f // 60 degrees either side of the heading: a push toward
@@ -170,18 +171,6 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
     }
 }
 
-// v made unit length in place, or the fallback when it is shorter than 0.0001; its length.
-static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(*v));
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        *v = fallback;
-    } else {
-        Vu0::Q(*v) = Vu0::DivX(Vu0::Q(*v), len);
-    }
-    return Vu0::ToFloatFromGpr(len);
-}
-
 // Places the player swinging on the hook he is bound to: the anchor's frame and motion, the swing's
 // turning about the anchor eased and damped (kicked by a push), its length kept, and the
 // acceleration that gives it, handed to the link's system when there is one.
@@ -203,7 +192,7 @@ void SwingPlayerOnHook(Player* self)
     GetObjectWorldRotation(self->swingHook, &anchorRot);
     ComputeObjectMotionInFrame(self->swingHook->parent, NULL, &anchorPos, &anchorMotion, NULL, NULL, NULL);
     Vu0::Q(offset) = Vu0::Q(dir) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(anchorPos));
-    f32 dist = NormalizeInPlace(&dir, g_unitZVector);
+    f32 dist = NormalizeVector(dir, g_unitZVector);
     Vu0::Q(relativeVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(anchorMotion));
     f32 speed = SplitVectorAlongAxis(&relativeVel, &dir, &along, &across);
     Vu0::Vec swingAxis = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), Vu0::Vec::Of(across)), Vu0::Vec::Of(g_unitXVector));

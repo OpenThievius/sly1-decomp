@@ -51,6 +51,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "libm.h"
+#include "mul_rotation.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -176,23 +177,7 @@ void StartChainLink(ChainLink* self)
     step->length = step[-1].length;
 }
 
-// The product b a of two rotations (b's rows each rotated by a), returned by value.
-static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
-{
-    const u128* p = (const u128*)&a;
-    u128 row0 = p[0];
-    u128 row1 = p[1];
-    u128 row2 = p[2];
-    const u128* q = (const u128*)&b;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, q[0]);
-    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, q[1]);
-    Vu0::Q(r.r[2]) = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, q[2]);
-}
-
-// The same, with b's rows read as its members.
+// MulRotationValue (mul_rotation.h) with b's rows read as its members.
 static inline Mat3 MulRotationValueByMembers(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;

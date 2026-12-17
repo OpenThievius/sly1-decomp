@@ -697,18 +697,6 @@ static inline void BeginListWalkFromFrame(ListFrame* it, ObjectList* list)
     g_activeListFrames = it;
 }
 
-// vec made unit length, or fallback when vec is shorter than 0.0001, over vector values.
-static inline Vu0::Vec NormalizedOr(Vu0::Vec vec, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(vec.q);
-    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
-        return fallback;
-    }
-    Vu0::Vec result;
-    result.q = Vu0::DivX(vec.q, len);
-    return result;
-}
-
 #define DIVE_HIT_MAX 32  // mesh hits read per collider
 
 // Dive Collection's landing (UpdatePlayerInAir, at the lift marker): the aim spots near the
@@ -768,7 +756,7 @@ void SendDiveLandingEvents(Player* self)
         {
             Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
             ev.pos = pos;
-            Vu0::Set(ev.velocity, Vu0::MulX(NormalizedOr(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
+            Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
             ev.strength = self->mass * g_diveLandingStrengthPerMass;
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         }
@@ -811,7 +799,7 @@ void SendDiveLandingEvents(Player* self)
         }
         {
             Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(self->groundContactPoint));
-            Vu0::Set(ev.velocity, Vu0::MulX(NormalizedOr(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
+            Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
             ev.strength = self->mass;
             ev.strength *= g_diveLandingStrengthPerMass;
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;

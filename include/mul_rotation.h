@@ -163,4 +163,21 @@ static inline void MulRotationThenCopyVia(Mat3* out, Mat3& r, const Mat3& a, con
                 Vu0::Q(r.r[2]) = Vu0::Q((s128)z));
 }
 
+// The product returned by value, a's rows loaded once and b's read by index, each result row
+// stored to the result and to a vector local in one chained assignment.
+static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
+{
+    const u128* p = (const u128*)&a;
+    u128 row0 = p[0];
+    u128 row1 = p[1];
+    u128 row2 = p[2];
+    const u128* q = (const u128*)&b;
+    Vec4 x;
+    Vec4 y;
+    Vec4 z;
+    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, q[0]);
+    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, q[1]);
+    Vu0::Q(r.r[2]) = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, q[2]);
+}
+
 #endif

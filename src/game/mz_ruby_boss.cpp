@@ -67,6 +67,7 @@
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "libm.h"
+#include "scaled_quadword.h"
 
 // What AppendMzRubyTimelineEntry returns once the timeline is full: its callers fill it in, and
 // nothing reads it.
@@ -503,17 +504,6 @@ s32 CanMzRubyBossAttackTarget(MzRubyBoss* self)
 s32 CanMzRubyBossSeeTarget(void)
 {
     return 1;
-}
-
-// scale times the quadword at src, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(void* dst, f32 scale, void* src)
-{
-    s128 scaleBits;
-    StoreFloatAsQuadword((u128*)&scaleBits, scale);
-    s128 scaleQuad = scaleBits;
-    s128 value;
-    CopyQuadword((u128*)&value, src);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleQuad, value));
 }
 
 // Mz. Ruby's burn ring: the fire texture of DrawPlayerBurnRing (0x15D) in the second strip, around
