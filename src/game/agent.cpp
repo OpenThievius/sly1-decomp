@@ -128,7 +128,7 @@ void InitAgent(Agent* self)
     self->attackRange.hi = 300.0f;
     self->attackCooldownMin = 0.2f;
     self->attackCooldownMax = 0.5f;
-    self->attackAngleLimit = 0.17453294f;   // 10 degrees
+    self->attackAngleLimit = DEGREES_TO_RADIANS(10.0f);
     self->attackRange.lo = 0;
     s32 i;
     for (i = 16; i >= 0; i--) self->stateClips[i].id = -1;

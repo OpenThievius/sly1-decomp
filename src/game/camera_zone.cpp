@@ -1055,24 +1055,24 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
         f32 bestScore = F32_MAX;
         f32 angle = 0.0f;
         f32 next;
-        // Blocked: try angles alternately either side, widening by pi/11 (about 16 degrees), each
-        // scored by its blocked part times its angle plus 0.15 pi (27 degrees); keep the free part
-        // of the best line, and stop once no wider angle can score better.
+        // Blocked: try angles alternately either side, widening by pi/11, each scored by its
+        // blocked part times its angle plus 27 degrees; keep the free part of the best line, and
+        // stop once no wider angle can score better.
         do {
             ComputePolarOffset(&offset, wantedAngle + angle, wantedDistance, wantedHeight);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
             FindFirstFreeSpan(count, list, &freePoint, &candidate, 0.0f, &spanLo, &spanHi);
-            f32 score = (1.25f - spanHi) * (fabsf(angle) + 0.47123894f);
+            f32 score = (1.25f - spanHi) * (fabsf(angle) + 27.0f * RADIANS_PER_DEGREE);
             if (score < bestScore) {
                 bestScore = score;
                 Vu0::Q(bestFree) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(candidate), Vu0::Scalar(spanHi));
             }
             next = -angle;
             if (angle <= 0.0f) {
-                next += 0.28559935f;
+                next += PI / 11.0f;
             }
             angle = next;
-            if (bestScore < (fabsf(next) + 0.47123894f) * 0.25f) {
+            if (bestScore < (fabsf(next) + 27.0f * RADIANS_PER_DEGREE) * 0.25f) {
                 break;
             }
         } while (next < PI);

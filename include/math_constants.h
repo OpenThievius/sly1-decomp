@@ -11,6 +11,9 @@
 #define RADIANS_PER_DEGREE 0.017453294f    // pi / 180
 #define HALF_RADIANS_PER_DEGREE 0.008726647f  // pi / 360: halves an angle in degrees and turns it into radians
 
+// An angle in degrees, in radians.
+#define DEGREES_TO_RADIANS(degrees) ((degrees) * PI / 180.0f)
+
 // The largest float (FLT_MAX): a distance beyond any, an empty box's min corner.
 #define F32_MAX 3.4028235e38f
 // A time that never comes: a deadline never reached, an active time that never ends.

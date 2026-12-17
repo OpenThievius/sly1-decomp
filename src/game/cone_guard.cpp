@@ -25,12 +25,12 @@
 // The sight cone and leash a cone guard starts with (level data may change them).
 #define CONE_GUARD_NEAR_RANGE 1000.0f
 #define CONE_GUARD_FAR_RANGE 1500.0f
-#define CONE_GUARD_FAR_ANGLE 0.7853982f        // 45 degrees either way at farRange
+#define CONE_GUARD_FAR_ANGLE DEGREES_TO_RADIANS(45.0f)   // either way at farRange
 #define CONE_GUARD_NEAR_ANGLE PI       // 180 degrees: all around up close
 #define CONE_GUARD_LEASH_DISTANCE 2000.0f
 #define CONE_GUARD_LEASH_HEIGHT 300.0f
 #define CONE_GUARD_ATTACK_RANGE_MAX 300.0f
-#define CONE_GUARD_ATTACK_ANGLE_LIMIT 1.0471976f   // 60 degrees
+#define CONE_GUARD_ATTACK_ANGLE_LIMIT DEGREES_TO_RADIANS(60.0f)
 
 // The cone guard's init method: initializes the agent with its sight cone (ranges 1000 and 1500,
 // angles 180 and 45 degrees), a leash of 2000 by 300, an attack range up to 300 within 60 degrees,

@@ -66,7 +66,7 @@ struct HitRequestBuffer : HitRequest {
 // The quadratic ComputeChickenHuntRates maps the count's fraction with (clamped by ClampBetween).
 static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
 #define CHICKEN_FLEE_HEADINGS 16                // the headings a fleeing chicken tries
-#define CHICKEN_FLEE_HEADING_STEP 0.3926991f    // 2 pi / 16
+#define CHICKEN_FLEE_HEADING_STEP (TWO_PI / CHICKEN_FLEE_HEADINGS)
 #define CHICKEN_FLEE_PROBE_DISTANCE 3000.0f     // how far ahead each heading is probed
 #define CHICKEN_FLEE_LOOKAHEAD 3.0f             // seconds of another agent's motion its path covers
 #define CHICKEN_SEE_FACING_COS 0.3f             // the cosine within which the target must be heading toward it

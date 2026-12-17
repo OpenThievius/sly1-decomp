@@ -40,8 +40,8 @@
 #include "normalize.h"
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
-#define LINK_STICK_TOWARD_ANGLE 1.0471976f // 60 degrees either side of the heading: a push toward
-#define LINK_STICK_AWAY_ANGLE 2.0943952f   // beyond 120 degrees: a push away
+#define LINK_STICK_TOWARD_ANGLE DEGREES_TO_RADIANS(60.0f)   // either side of the heading: a push toward
+#define LINK_STICK_AWAY_ANGLE DEGREES_TO_RADIANS(120.0f)    // beyond it: a push away
 
 // The file's globals: the link's tuning constants.
 float g_linkAlongDrag = -0.25f;
