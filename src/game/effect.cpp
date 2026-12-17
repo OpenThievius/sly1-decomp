@@ -1332,7 +1332,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     Mat3 turnAndSpin;
     Mat3* rotation = &self->rotation;
 
-    UnprojectCameraPoint(cam, &self->cameraPoint, &point);
+    UnprojectCameraPoint(cam, &self->cameraPoint.x, &point);
     MultiplyTransposedByMatrix3x3(rotation, &cam->rotationMatrix, &toCamera);
     MatrixToAxisAngle(&toCamera, &angle, &axis);
     age = (g_gameTime - self->start) / self->life;
