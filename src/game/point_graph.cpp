@@ -686,7 +686,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Vu0::Q(end) = Vu0::Add(from, Vu0::Rotate(scaled, Vu0::Q(*step)));
         if (TestOwnerGraphSpan(self, pos, &end, 1, &span) && best < span.time[1]) {
             best = span.time[1];
-            Vu0::Q(reached) = Vu0::Q(span.q[1]);
+            reached = span.q[1];
             if (best >= 1.0f) break;
         }
     }

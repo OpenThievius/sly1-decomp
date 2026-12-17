@@ -771,7 +771,7 @@ void RefreshLightShape(Light* self)
         for (s32 i = 0; i < 4; i++) {
             self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
         }
-        Vu0::Q(self->planes[4]) = Vu0::Q(self->basis.r[0]);
+        self->planes[4] = self->basis.r[0];
         far.w = -self->range.zeroAt - Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
         Mat4A proj;
         Mat4A view;

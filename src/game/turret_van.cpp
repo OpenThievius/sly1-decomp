@@ -176,7 +176,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             }
             SteerTurretVanReticle(&g_spinningSpriteElement, pad);
             // Turn the side part upright, square to the camera's view
-            Vu0::Q(rot.r[2]) = Vu0::Q(self->worldRot.r[2]);
+            rot.r[2] = self->worldRot.r[2];
             u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));

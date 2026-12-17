@@ -543,13 +543,13 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
         Vec4 vertex;
         Vec4* end = shape->mesh.verts + shape->mesh.vertCount;
         Vec4 deepest;
-        Vu0::Q(deepest) = Vu0::Q(g_zeroVector);
+        deepest = g_zeroVector;
         f32 deepestDot = F32_MAX;
         for (Vec4* v = shape->mesh.verts; v < end; v++) {
-            Vu0::Q(vertex) = Vu0::Q(*v);
+            vertex = *v;
             f32 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(localNormal), Vu0::Vec::Of(vertex)));
             if (dot < deepestDot) {
-                Vu0::Q(deepest) = Vu0::Q(vertex);
+                deepest = vertex;
                 deepestDot = dot;
             }
         }
@@ -837,7 +837,7 @@ void MoveDriftingEffect(Effect* self, f32 dt)
         Vec4 push;
         f32 sine;
         f32 cosine;
-        Vu0::Q(heading) = Vu0::Q(self->velocity);
+        heading = self->velocity;
         Vu0::Q(heading) = Vu0::DivX(Vu0::Q(heading), Vu0::Length(Vu0::Q(heading)));
         BuildPerpendicularPair(&heading, side, &g_unitXVector, &g_unitZVector);
         // roll / 0.3 runs from 0 to 1 over the frames that drift.
@@ -1024,7 +1024,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
     case TRAIL_ANCHOR_EFFECT:
         RemoveEffectCallback(self->anchorEffect, (void*)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
-            Vu0::Q(self->prevPos) = Vu0::Q(self->anchorEffect->pos);
+            self->prevPos = self->anchorEffect->pos;
         }
         self->mode = anchor;
         break;
@@ -1035,7 +1035,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
             if (target != NULL) {
                 Vu0::Q(self->prevPos) = Vu0::Q(*(Vec4*)target);
             } else {
-                Vu0::Q(self->prevPos) = Vu0::Q(self->anchorObject->worldPos);
+                self->prevPos = self->anchorObject->worldPos;
             }
         }
         self->mode = anchor;
@@ -1049,16 +1049,16 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
     switch (anchor) {
     case TRAIL_ANCHOR_EFFECT: {
         Effect* effect = (Effect*)target;
-        Vu0::Q(self->pos) = Vu0::Q(effect->pos);
-        Vu0::Q(self->velocity) = Vu0::Q(effect->velocity);
+        self->pos = effect->pos;
+        self->velocity = effect->velocity;
         self->anchorEffect = effect;
         AddEffectCallback(effect, (void*)OnTrailAnchorEnded, self);
         break;
     }
     case TRAIL_ANCHOR_OBJECT: {
         PlacedObject* object = (PlacedObject*)target;
-        Vu0::Q(self->pos) = Vu0::Q(object->worldPos);
-        Vu0::Q(self->velocity) = Vu0::Q(object->velocity);
+        self->pos = object->worldPos;
+        self->velocity = object->velocity;
         self->anchorObject = object;
         object->desc->addCallback(object, (void*)OnTrailAnchorEnded, self);
         break;
@@ -1381,7 +1381,7 @@ void MoveEmitterEffect(Effect* self, f32 dt)
     Vu0::Q(toRate) = Vu0::MulXSum(Vu0::Q(toPoint), Vu0::Scalar(25.0f), Vu0::Q(toRate), Vu0::Scalar(10.0f));
     Vu0::Q(self->velocity) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(toRate), Vu0::Scalar(dt));
     // Move by the velocity without its turn rate.
-    Vu0::Q(motion) = Vu0::Q(self->velocity);
+    motion = self->velocity;
     motion.y = 0.0f;
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(motion), Vu0::Scalar(dt));
 }
@@ -2278,9 +2278,9 @@ static inline void MulRows(Mat3* out, const Mat3& a, const Mat3& b)
     Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
     Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
     Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
-    Vu0::Q(out->r[0]) = Vu0::Q(r.r[0]);
+    out->r[0] = r.r[0];
     Vu0::Q(out->r[1]) = Vu0::Q(r.r[1]);
-    Vu0::Q(out->r[2]) = Vu0::Q(r.r[2]);
+    out->r[2] = r.r[2];
 }
 
 // Move method of the delayed effect: once started, steers its position and velocity along a

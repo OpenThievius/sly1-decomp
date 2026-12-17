@@ -55,8 +55,8 @@ static inline void PushTrailPoint(TrailRing* self, TrailPoint* point, f32 alpha,
 {
     point->time = g_gameClock.time;
     point->alpha = alpha;
-    Vu0::Q(point->firstEdge) = Vu0::Q(edgePoints[0]);
-    Vu0::Q(point->secondEdge) = Vu0::Q(edgePoints[1]);
+    point->firstEdge = edgePoints[0];
+    point->secondEdge = edgePoints[1];
     if ((u32)++self->next >= TRAIL_RING_SIZE)
         self->next = 0;
     if (self->next == self->oldest) {
@@ -138,7 +138,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
             stepCount = (f32)steps;
             // turn becomes one step's rotation; the position moves a straight share each step.
             BuildAxisAngleMatrix(&axis, angle / stepCount, &turn);
-            Vu0::Q(frame.pos) = Vu0::Q(self->lastPos);
+            frame.pos = self->lastPos;
             f32 negShare = -1.0f / stepCount;
             f32 share = 1.0f / stepCount;
             u128 shareScalar = Vu0::Scalar(share);

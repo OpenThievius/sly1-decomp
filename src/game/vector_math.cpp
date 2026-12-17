@@ -310,7 +310,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
     f32 dd = dist * dist;
     {
         Vec4 flat;
-        Vu0::Q(flat) = Vu0::Q(d);
+        flat = d;
         Vu0::Q(d) = Vu0::DivX(Vu0::Q(flat), lv);
     }
     f32 c = grav * quarterGrav;

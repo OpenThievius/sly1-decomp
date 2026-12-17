@@ -358,7 +358,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         }
     }
     // The points and their normals: along the axis at the capsule's ends, else square to it.
-    Vu0::Q(axis) = Vu0::Q(ab);
+    axis = ab;
     Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Q(axis), Vu0::Q(g_unitXVector)));
     for (s32 i = 0; i < 2; i++) {
         f32 endTime = out->time[i];
@@ -366,7 +366,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         if (out->param[0] == 0.0f) {
             Vu0::Q(out->q[i + 2]) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
         } else if (out->param[0] == 1.0f) {
-            Vu0::Q(out->q[i + 2]) = Vu0::Q(axis);
+            out->q[i + 2] = axis;
         } else {
             Vu0::Q(ca) = Vu0::Sub(Vu0::Vec::Of(out->q[i]), Vu0::Vec::Of(*a)).q;
             SplitVectorAlongAxis(&ca, &axis, NULL, &out->q[i + 2]);
@@ -482,8 +482,8 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     case PLANE_TREE_BELOW:
         FillMemory(out, 0, sizeof(ColliderSpan));
         total = 1;
-        Vu0::Q(out->q[0]) = Vu0::Q(*from);
-        Vu0::Q(out->q[1]) = Vu0::Q(*to);
+        out->q[0] = *from;
+        out->q[1] = *to;
         out->time[1] = 1.0f;
         break;
     // Crossing: the spans of the tree's faces it reached, then those of the

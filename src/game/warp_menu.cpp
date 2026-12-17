@@ -1076,7 +1076,7 @@ void DrawWarpMenu(WarpPageList* self)
         WarpColor inner;
         WarpColor outer;
         f32 fade = self->blend * self->blend;
-        Vu0::Q(v) = Vu0::Q(self->current->smoothPoint);
+        v = self->current->smoothPoint;
         Camera* view = g_camera;
         Vu0::Q(v) = Vu0::Rotate(view->rotationMatrix, Vu0::Q(v));
         Vu0::Q(v) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(v));

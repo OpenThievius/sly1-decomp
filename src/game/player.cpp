@@ -1233,7 +1233,7 @@ void PosePlayerTargetPart(Player* self)
         void* angles;
         mode = POSE_SOURCE_MODE_SNAP;
         if (self->rail->slides != 0) {
-            Vu0::Q(self->rigPoseSource->pos) = Vu0::Q(g_railSlideAttackRigOffset);
+            self->rigPoseSource->pos = g_railSlideAttackRigOffset;
             angles = g_railSlideAttackRigAngles;
         } else {
             Vec4 footDelta;
@@ -1263,7 +1263,7 @@ void PosePlayerTargetPart(Player* self)
     Vec4 work;
     Vec4 push;
     // Find what Sly stands on or rides, and the point he touches it at.
-    Vu0::Q(turnDelta) = Vu0::Q(g_zeroVector);
+    turnDelta = g_zeroVector;
     PlacedObject* frame = NULL;
     Vec4* contactPoint = NULL;
     OwnerSnapshotAttachment* lead = self->rigAttachment;
@@ -1351,9 +1351,9 @@ motion:
         Vu0::Q(work) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(work));
         Vu0::Q(push) = Vu0::FromFloats(work.x * g_followPullOffset * pull / dist, work.y * g_followPullOffset * pull / dist, g_followPullDrop * pull);
     } else {
-        Vu0::Q(push) = Vu0::Q(g_zeroVector);
+        push = g_zeroVector;
     }
-    Vu0::Q(self->rigAttachment->pos) = Vu0::Q(push);
+    self->rigAttachment->pos = push;
     f32 footLimitA = EvaluateQuadratic(g_followPullFootCurve.c, self->footAttachmentA->pos.z);
     f32 footLimitB = EvaluateQuadratic(g_followPullFootCurve.c, self->footAttachmentB->pos.z);
     f32 height;
@@ -1957,7 +1957,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
                 curve->vt->sampleAtLength(curve, self->pathPos, &pos, &dir);
             }
             TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &pos);
-            Vu0::Q(pose->position) = Vu0::Q(pos);
+            pose->position = pos;
             TransformDirectionBetweenFrames(self->climbable->parent, NULL, &dir, &dir);
             u128 unitDir = Vu0::Q(dir);
             unitDir = Vu0::NormalizeOr(unitDir, Vu0::Q(g_zeroVector));

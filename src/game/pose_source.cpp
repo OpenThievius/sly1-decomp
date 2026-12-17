@@ -1759,7 +1759,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         RampProfile profile;
         f32 speed;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(sourcePos), Vu0::Q(owner->pos));
-        Vu0::Q(dir) = Vu0::Q(offset);
+        dir = offset;
         // The unit direction to the source (+x when already there).
         Vu0::Vec fallback = Vu0::Vec::Of(g_unitXVector);
         Vu0::Vec len = Vu0::Length(Vu0::Vec::Of(offset));
