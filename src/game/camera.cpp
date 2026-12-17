@@ -221,7 +221,7 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 {
     f32 strength = self->fogStrength * factor;
     FitReciprocalThroughPoints(out, out + 1, 1.0f, CAMERA_FOG_SCALE, self->fogFar / self->fogNear, (1.0f - strength) * CAMERA_FOG_SCALE);
-    out[0] = out[0] + CAMERA_FOG_INTEGER_BIAS;
+    out[0] += CAMERA_FOG_INTEGER_BIAS;
     out[2] = self->fogNear;
     out[3] = out[0] + CAMERA_FOG_TERM_OFFSET;
 }

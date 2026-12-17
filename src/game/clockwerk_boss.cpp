@@ -276,7 +276,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         }
         // The jetpack drops out of the world's collision queries.
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
-        self->colliderFlags = self->colliderFlags | COLLIDER_FLAG_BODY_UNTOUCHABLE;
+        self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
         ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     }
     if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT) {

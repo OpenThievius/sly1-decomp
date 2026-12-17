@@ -100,7 +100,7 @@ s32 SendIopReset(char* text, void* option)
     g_iopResetPacket.len = textLength;
     g_iopResetPacket.cmd = IOP_COMMAND_RESET;
     // The header's packet size (byte 0) and no extra data (bytes 1 to 3)
-    g_iopResetPacket.hdr = g_iopResetPacket.hdr & COMMAND_HEADER_WITHOUT_DATA_SIZE;
+    g_iopResetPacket.hdr &= COMMAND_HEADER_WITHOUT_DATA_SIZE;
     g_iopResetPacket.packetSize = IOP_RESET_PACKET_SIZE;
     // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
     // transfer; once it is queued, clear the ready flags so the links are set up again

@@ -2087,7 +2087,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                 if (path->wrap == 0) {
                     f32 curveEnd = path->lengths[path->count - 1];
                     if (track->openEnds & TARGET_CURVE_OPEN_END) {
-                        curveEnd = curveEnd + SNEAK_OPEN_END_MARGIN;
+                        curveEnd += SNEAK_OPEN_END_MARGIN;
                     }
                     lookLength = curveEnd <? lookLength;
                 }
@@ -2097,7 +2097,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                 if (path->wrap == 0) {
                     f32 curveStart = path->lengths[0];
                     if (track->openEnds & TARGET_CURVE_OPEN_START) {
-                        curveStart = curveStart - SNEAK_OPEN_END_MARGIN;
+                        curveStart -= SNEAK_OPEN_END_MARGIN;
                     }
                     lookLength = curveStart >? lookLength;
                 }
@@ -2109,7 +2109,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                 curve->vt->sampleAtLength(curve, lookLength, &point, NULL);
             }
             TransformPointBetweenFrames(self->targetCurve->parent, NULL, &point, &self->cameraLookPoint);
-            self->cameraLookPoint.z = self->cameraLookPoint.z + SNEAK_PEEK_LOOK_HEIGHT;
+            self->cameraLookPoint.z += SNEAK_PEEK_LOOK_HEIGHT;
         } else {
             // No curve: peek along the facing's y axis.
             Vec4 lead;
@@ -2120,13 +2120,13 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                 Vu0::Q(lead) = Vu0::FromFloat(self->sneakPeakWeight * (self->sneakPeakWeight * SNEAK_PEEK_DISTANCE));
                 Vu0::Q(self->cameraLookPoint) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::MulX(Vu0::Q(self->worldRot.r[1]), Vu0::Q(lead)));
             }
-            self->cameraLookPoint.z = self->cameraLookPoint.z + SNEAK_LOOK_HEIGHT;
+            self->cameraLookPoint.z += SNEAK_LOOK_HEIGHT;
         }
         break;
     }
     case SNEAK_PHASE_FAST:
         self->cameraLookPoint = self->worldPos;
-        self->cameraLookPoint.z = self->cameraLookPoint.z + SNEAK_LOOK_HEIGHT;
+        self->cameraLookPoint.z += SNEAK_LOOK_HEIGHT;
         break;
     case SNEAK_PHASE_STILL:
         break;

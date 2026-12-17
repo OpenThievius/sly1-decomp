@@ -1490,7 +1490,7 @@ s32 ContinueColorConversionOutput(s32 channel, void* context)
         EE_REGISTER(IPU_CMD) = IPU_COMMAND_CSC | IPU_CSC_CHUNK_MACROBLOCKS;
         transfer->addr = (transfer->addr + IPU_CSC_CHUNK_MACROBLOCKS * MPEG_MACROBLOCK_RGBA32_BYTES) & EE_PHYSICAL_MASK;
     } else if (transfer->done == last) {
-        transfer->size = transfer->size - transfer->done * IPU_CSC_CHUNK_MACROBLOCKS;
+        transfer->size -= transfer->done * IPU_CSC_CHUNK_MACROBLOCKS;
         START_DMA_FROM_IPU(transfer->addr, transfer->size * MPEG_MACROBLOCK_RGBA32_QWC);
         EE_REGISTER(IPU_CMD) = transfer->size | IPU_COMMAND_CSC;
     }
@@ -1540,7 +1540,7 @@ s32 ContinueColorConversionInput(s32 unusedChannel, void* context)
     }
     if (pending->size > DMA_MAX_QWC) {
         START_DMA_TO_IPU(pending->addr, DMA_MAX_QWC);
-        pending->size = pending->size - DMA_MAX_QWC;
+        pending->size -= DMA_MAX_QWC;
         pending->addr = (pending->addr + DMA_MAX_QWC * 16) & EE_PHYSICAL_MASK;
     } else {
         START_DMA_TO_IPU(pending->addr, pending->size);
@@ -1576,7 +1576,7 @@ void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture)
         EnableDmaInterrupt(DMA_CHANNEL_TO_IPU);
         START_DMA_TO_IPU(input.addr, DMA_MAX_QWC);
         input.addr = (input.addr + DMA_MAX_QWC * 16) & EE_PHYSICAL_MASK;
-        input.size = input.size - DMA_MAX_QWC;
+        input.size -= DMA_MAX_QWC;
         if (small) {
             ConvertSmallPictureColors(self, self->outputBuffer, macroblocks);
         } else {

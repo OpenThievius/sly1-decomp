@@ -565,7 +565,7 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
         PushBackMemoryMark();
         GatherCollidersInSphere(self->world, self, BEE_LANDING_DROP, &hit, NULL, NULL, &count, &list);
         below = hit;
-        below.z = below.z - BEE_LANDING_DROP;
+        below.z -= BEE_LANDING_DROP;
         Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
         if (ground != NULL) {
