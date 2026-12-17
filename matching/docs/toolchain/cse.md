@@ -515,7 +515,7 @@ local-alloc.c's update_equiv_regs):
   loads, the asm's pseudo is only stored (GPR, `sq`), and jump2's cross-jumping merges the two
   arms' identical tails after reload, leaving only the loads of f610 and f614 in the arms.
 - **An untied rotate where the result takes row 0's register.** The velocity's `vmaddz` writes
-  vf2 (row 0, last used there) from an input in vf4: RotateUntied. The tied Rotate made combine
+  vf2 (row 0, last used there) from an input in vf4: RotateXyz. The tied Rotate made combine
   merge the result into the input's pseudo (".lreg: set 2 times"), which also keeps the input
   out of update_equiv_regs.
 - **loop.c's count picks the hoisted `%hi`.** With a nested `RandomFloatInRange` argument, `&m`

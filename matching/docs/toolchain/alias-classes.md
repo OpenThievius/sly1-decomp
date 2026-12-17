@@ -120,7 +120,7 @@ priority (2026-11-08, read from alias.c and expr.c, -dS dumps):
   the store, the store inherits their priority and goes first, and MulX's result takes the
   scalar's register. Retail stores the slot last. A dependence only runs forward in insn order:
   with the camera's rows loaded as values first (`const u128* rows = ...; r0.q = rows[0]; ...`)
-  and rotated with the result tied to v (Vu0::RotateRowsTied, Rotate's tie with RotateRows'
+  and rotated with the result tied to v (Vu0::RotateRowsKeepW, Rotate's tie with RotateRows'
   operands), the store comes after the loads, depends on nothing but the qmtc2, and with its low
   priority waits to the end of the block: retail's $vf6 and store. RotateRows (untied) gives
   the result row 0's register instead. Making the slot store scalar-flagged would need a scalar
@@ -542,7 +542,7 @@ reference.
   are given slots by expand_decl's assign_temp there, the 16-byte axis taking the freed one
   (between d and m2) and the 48-byte matrix a new one. Earlier attempts made one local the
   weight and the axis (`Set(k, w)`, or `const s128& k = (s128)w;`), which no plain form orders as
-  retail does. The rows are RotateUntied's. Spot it: a 16-byte frame slot stored by a Scalar and
+  retail does. The rows are RotateXyz's. Spot it: a 16-byte frame slot stored by a Scalar and
   later passed by address as an out-parameter is two objects, the second declared after the
   first's statement. func_0014F168 is now retail's size with only the call's `addiu a1, sp, 16`
   early.
@@ -607,7 +607,7 @@ rows as Vec members (`mem/s:TI`, MEM_IN_STRUCT_P), which fixed_scalar_and_varyin
 separates from the scalar slot: the store, with no dependents, sinks below the vmulx and the
 rows, the weight outlives the multiply, and the product takes v640's register. Passing
 `Vu0::Scalar(-1.0f)` straight to the MulX and the rows as RotateVecRows is retail's code, byte
-for byte. The near miss's notes (Scalar inline, Vec values, RotateUntied, RotateRows) had tried
+for byte. The near miss's notes (Scalar inline, Vec values, RotateXyz, RotateRows) had tried
 every half of it but not RotateVecRows, which came later. Spot it: a product that takes the
 weight's register where retail's takes the vector's, in a rotation's argument, is a Rotate whose
 rows should be RotateVecRows.
@@ -1681,7 +1681,7 @@ CollectMeshHits (2026-11-10):
 - **The rest: an untied rotation.** Retail's first rotation (`o->pos` through M) loads the
   position into $vf2 and writes $vf4: the result is not tied to v. Vu0::Rotate ties it ("0"),
   so the load went straight into x's pseudo and both took x's $vf4, which moved M's rows
-  (retail $vf6, $vf5, $vf3). Vu0::RotateUntied for that rotation only (the two later ones are
+  (retail $vf6, $vf5, $vf3). Vu0::RotateXyz for that rotation only (the two later ones are
   tied in retail: $vf1 in and out, $vf3 in and out) is EXACT.
 - **Rule.** An object held in an argument register across blocks, where a fresh local would
   take $v0, is the parameter reused (check the parameter's `preferences` line in `.greg`).

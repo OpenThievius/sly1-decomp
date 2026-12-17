@@ -271,9 +271,9 @@ void SimulateChain(ChainLink* self)
         // The direction the first free link bends from: the head's rest offset in its frame, or
         // the fixed first segment.
         if (self->headSwings != 0) {
-            Vu0::Set(bendFrom, Vu0::RotateUntied(self->initialRot, Vec::Of(self->steps[0].restOffset)));
+            Vu0::Set(bendFrom, Vu0::RotateXyz(self->initialRot, Vec::Of(self->steps[0].restOffset)));
             if (self->parent != NULL) {
-                Vu0::Set(bendFrom, Vu0::RotateUntied(self->parent->worldRot, Vec::Of(bendFrom)));
+                Vu0::Set(bendFrom, Vu0::RotateXyz(self->parent->worldRot, Vec::Of(bendFrom)));
             }
         } else {
             Vu0::Set(bendFrom, Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos)));
@@ -504,7 +504,7 @@ static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
     out.r[0] = t.r[0];
     Vu0::Q(t.r[1]) = Vu0::Rotate(r, q[1]);
     out.r[1] = t.r[1];
-    Vu0::Q(t.r[2]) = Vu0::RotateUntied(r, q[2]);
+    Vu0::Q(t.r[2]) = Vu0::RotateXyz(r, q[2]);
     out.r[2] = t.r[2];
 }
 
@@ -570,7 +570,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     // The heading matrix: the heading's turn, tilted.
     u128 row0 = Vu0::Rotate(tilt, Vu0::Q(turn.r[0]));
     Vu0::Q(self->headingMatrix.r[1]) = Vu0::Rotate(tilt, Vu0::Q(turn.r[1]));
-    Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[2]));
+    Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[2]));
     Vu0::Q(self->headingMatrix.r[0]) = row0;
     lean = self->headingMatrix;
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));

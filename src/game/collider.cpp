@@ -1263,7 +1263,7 @@ static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
     Mat3 t;
     Vu0::Q(t.r[0]) = Vu0::Rotate(r, Vu0::Vec::Of(m.r[0])).q;
     out.r[0] = t.r[0];
-    Vu0::Q(t.r[1]) = Vu0::RotateUntied(r, Vu0::Vec::Of(m.r[1])).q;
+    Vu0::Q(t.r[1]) = Vu0::RotateXyz(r, Vu0::Vec::Of(m.r[1])).q;
     out.r[1] = t.r[1];
     Vu0::Q(t.r[2]) = Vu0::Rotate(r, Vu0::Vec::Of(m.r[2])).q;
     out.r[2] = t.r[2];
@@ -2200,7 +2200,7 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
                 }
                 // ...and the spin about it: (v x r) / |r|^2, scaled by m / (m + I_axis / |offset|^2).
                 if (Vu0::ToFloat(axisLength) > 0.0001f) {
-                    Vu0::Q(inertiaAxis) = Vu0::RotateUntied(part->inertia, Vu0::Vec::Of(axis)).q;
+                    Vu0::Q(inertiaAxis) = Vu0::RotateXyz(part->inertia, Vu0::Vec::Of(axis)).q;
                     f32 axisInertia = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(inertiaAxis), Vu0::Vec::Of(axis)));
                     f32 offsetSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(part->offset), Vu0::Vec::Of(part->offset)));
                     f32 mass = part->mass;

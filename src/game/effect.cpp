@@ -553,7 +553,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
                 deepestDot = dot;
             }
         }
-        arm = Vu0::RotateUntied(self->rotation, Vu0::Vec::Of(deepest));
+        arm = Vu0::RotateXyz(self->rotation, Vu0::Vec::Of(deepest));
     } else {
         arm = Vu0::MulX(n, Vu0::Vec::Scalar(-radius));
     }
@@ -1830,7 +1830,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
                 placed.r[0] = x;
                 Vu0::Q(y) = Vu0::Rotate(basis, Vu0::Q(roll.r[1]));
                 placed.r[1] = y;
-                Vu0::Q(z) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[2]));
+                Vu0::Q(z) = Vu0::RotateXyz(basis, Vu0::Q(roll.r[2]));
                 placed.r[2] = z;
                 mark->rotation.r[0] = placed.r[0];
                 mark->rotation.r[1] = placed.r[1];

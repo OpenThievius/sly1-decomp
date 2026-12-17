@@ -468,7 +468,7 @@ void ComputeDecoyWorldFrame(Decoy* self)
         src->vt->getMatrix(src, &frame);
         u128 row0 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[0]));
         u128 row1 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[1]));
-        u128 row2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
+        u128 row2 = Vu0::RotateXyz(self->worldRot, Vu0::Q(frame.r[2]));
         Vu0::Q(copyB.r[0]) = row0;
         Vu0::Q(copyA.r[0]) = row0;
         Vu0::Q(copyB.r[1]) = row1;

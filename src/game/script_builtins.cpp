@@ -1913,7 +1913,7 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     u128 row0 = Vu0::Q(from->r[0]);
     Vu0::Q(rotatedCopy.r[0]) = Vu0::Q(rotated.r[0]) = Vu0::Rotate(delta, row0);
     Vu0::Q(rotatedCopy.r[1]) = Vu0::Q(rotated.r[1]) = Vu0::Rotate(delta, Vu0::Q(from->r[1]));
-    Vu0::Q(rotatedCopy.r[2]) = Vu0::Q(rotated.r[2]) = Vu0::RotateUntied(delta, Vu0::Q(from->r[2]));
+    Vu0::Q(rotatedCopy.r[2]) = Vu0::Q(rotated.r[2]) = Vu0::RotateXyz(delta, Vu0::Q(from->r[2]));
     *(Mat3*)matrix = rotated;
     ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);

@@ -539,7 +539,7 @@ static inline f32 DotFloat(Vu0::Vec a, Vu0::Vec b)
 }
 
 // The dot product of two vectors as a float, read out through Vu0::ToFloatFromGpr.
-static inline f32 DotFloatMoved(Vu0::Vec a, Vu0::Vec b)
+static inline f32 DotFloatFromGpr(Vu0::Vec a, Vu0::Vec b)
 {
     return Vu0::ToFloatFromGpr(Vu0::Dot(a, b));
 }
@@ -701,7 +701,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             if (c != NULL) {
                 continue;
             }
-            CreatePooledContact(self, other, p, &face->normal, DotFloatMoved(Vu0::Vec::Of(*p), Vu0::Vec::Of(face->normal)) - face->dist, CONTACT_KIND_VERTEX_FACE, p, face, list);
+            CreatePooledContact(self, other, p, &face->normal, DotFloatFromGpr(Vu0::Vec::Of(*p), Vu0::Vec::Of(face->normal)) - face->dist, CONTACT_KIND_VERTEX_FACE, p, face, list);
         }
     next:;
     }

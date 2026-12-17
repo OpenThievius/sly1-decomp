@@ -1263,7 +1263,7 @@ Worked out on the link swing's last block (2026-11-09):
   before v2's (its priority 8 where the vsub, division, subtraction and store after it give 6,
   or the nd * rate product's lowered from 7 to 5), and the Scalar(r) qmtc2 out of the second
   issue slot after the call (another insn ranked above it there). No single priority or move
-  does it, and no reordering of the statements (permute.py), Vec values, RotateUntied, Scalar(r)
+  does it, and no reordering of the statements (permute.py), Vec values, RotateXyz, Scalar(r)
   named first or a local for the f22AC pointer changes sched1's priorities: priorities come
   from the dependence graph, which only a different expression tree or helper split would change.
 - **The address CSE keeps for `&local`.** `Vu0::Q(g) = x` inlines Q's reference parameter into a
@@ -1302,7 +1302,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
   of the frame, 58). The quotient over Vec values. off and Scalar(r) as Vec values.
   ScalarAtValue and ScalarAtCall for r, rate and dt. ScalarAt(r) (r goes to memory, 182). p
   computed in place from off, and v built in two statements (the dead stores stay: flow1 keeps
-  them, 52 and 57). Rotate's result stored to ang first. RotateVecRows. RotateRowsTied (23).
+  them, 52 and 57). Rotate's result stored to ang first. RotateVecRows. RotateRowsKeepW (23).
   g computed from a named sum before v's store (23).
 - **Confirmed by replay (wave 22).** matching/tools/globalalloc.py --local with Scalar(r)'s quantity at
   2400 (off is 2307, ours 1875) and acc's at 17200 (the velocity chain is 17142) gives all fourteen
@@ -1600,7 +1600,7 @@ local-alloc's VU quantities) (2026-11-09):
   issues row 0 of `*outRot` first and its quantity (12 refs over 38) ranks below the
   rotation's rows; retail needs it between the rotation's second row and first (a life of 30).
   Reading r's rows into three Vu0::Vec locals at the top of the helper and turning each row
-  with RotateRowsTied moves the loads of r ahead, and local-alloc's ranking becomes retail's
+  with RotateRowsKeepW moves the loads of r ahead, and local-alloc's ranking becomes retail's
   (m2, m1, row 0, m0, row 1, row 2: vf3, vf4, vf5, vf6, vf7, vf8). The order was worked out
   from lalloc2.py's priorities (row 0 needs 12 refs over a life of 30, between 10 refs over
   24 and over 28) before the compile.
@@ -2226,7 +2226,7 @@ f63C qmtc2 weighs 1 (a set, no death) and the -push one 0, so -push issues first
 (retail's a0 and vf6); the up axis's load weighs 1 as well and loses to the f63C qmtc2 on
 dependents (2 against 3), so it stays the later use of self and reload's `lw` takes a1 rather
 than self's own register. The same order explains the second difference, which the tied form
-had only approximated with RotateRowsTied: v640 is read before the rows (RotateVecRows takes
+had only approximated with RotateRowsKeepW: v640 is read before the rows (RotateVecRows takes
 it by value, its rows as Vec members that no weight slot holds back), row 0 carries self's
 death (weight 0) and wins the first cycle over v640, row 2 carries the row pointer's death and
 wins the second, and v640 then beats row 1 on its LUID: retail's row 0, row 2, v640, row 1.

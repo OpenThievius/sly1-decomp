@@ -325,7 +325,7 @@ static inline void MulPoseRows(Explosive* self, const Mat3& turn, const Mat3& ma
     Mat3 pose;
     Vu0::Q(pose.r[0]) = Vu0::Q(row0) = Vu0::Rotate(turn, rows[0]);
     Vu0::Q(pose.r[1]) = Vu0::Q(row1) = Vu0::Rotate(turn, rows[1]);
-    Vu0::Q(row2) = Vu0::Q(pose.r[2]) = Vu0::RotateUntied(turn, rows[2]);
+    Vu0::Q(row2) = Vu0::Q(pose.r[2]) = Vu0::RotateXyz(turn, rows[2]);
     self->hitRot = pose;
 }
 

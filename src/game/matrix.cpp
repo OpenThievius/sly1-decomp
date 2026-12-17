@@ -443,7 +443,7 @@ void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
     BuildShortestArcRotation(&self->r[2], &g_unitZVector, upright);
     if (out) {
         u128 row0 = Vu0::Rotate(*upright, Vu0::Q(self->r[0]));
-        u128 row1 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[1]));
+        u128 row1 = Vu0::RotateXyz(*upright, Vu0::Q(self->r[1]));
         u128 row2 = Vu0::Rotate(*upright, Vu0::Q(self->r[2]));
         Vu0::Q(product.r[0]) = row0;
         Vu0::Q(rotated.r[0]) = row0;

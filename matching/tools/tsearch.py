@@ -2267,7 +2267,7 @@ VU0_GROUPS = [["ToFloat", "ToFloatFromGpr", "ToFloatFused", "ToFloatViaBits"],
               ["Scalar", "ScalarAt", "ScalarAtValue", "ScalarAtCall", "ScalarInGpr"],
               ["FromFloat", "FromFloatAt", "FromFloatAtCall"],
               ["NormalizeOr", "NormalizeOrMoved"],
-              ["RotateRows", "RotateRowsTied"]]
+              ["RotateRows", "RotateRowsKeepW"]]
 LVALUE_ONLY = {"ScalarAt", "FromFloatAt"}
 
 

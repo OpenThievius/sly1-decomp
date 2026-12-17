@@ -779,7 +779,7 @@ void ApplyLookFrameCoordinates(const Vec4* from, const Vec4* to, Vec4* out, f32 
     BuildBasisFromX(&d, &m);
     f32 len = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(d)));
     Vu0::Q(v) = Vu0::FromFloats(z, len * x, len * y);
-    Vu0::Q(*out) = Vu0::RotateUntied(m, Vu0::Q(v));
+    Vu0::Q(*out) = Vu0::RotateXyz(m, Vu0::Q(v));
 }
 
 // Moves the orbit's focus to anchor without a jump in the camera's motion: the orbit's rates
