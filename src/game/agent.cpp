@@ -1459,7 +1459,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     // position).
     if (self->memberGroup != NULL) {
         msg.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-        Vu0::Q(msg.vb) = Vu0::Q(self->worldPos);
+        msg.vb = self->worldPos;
         msg.vb.z = ev->pos.z;
         if (ev->source != NULL && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
@@ -1539,7 +1539,7 @@ void LeapAgentToPathPoint(Agent* self)
     s32 index = self->pathIndex;
     index = (index < last) ? index : last;
     Vec4 target;
-    Vu0::Q(target) = Vu0::Q(self->pathPoints[index]);
+    target = self->pathPoints[index];
     Vec4 toTarget;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));

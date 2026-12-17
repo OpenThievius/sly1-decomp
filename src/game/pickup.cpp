@@ -388,8 +388,8 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         }
         Vu0::Q(self->motionVel) = Vu0::MulXSum(Vu0::Q(self->motionVel), Vu0::Scalar(drag), Vu0::Q(self->motionAccel), Vu0::Scalar(dt));
         Vu0::Q(self->motionPos) = Vu0::MulAddX(Vu0::Q(self->motionPos), Vu0::Q(self->motionVel), Vu0::Scalar(dt));
-        Vu0::Q(self->pos) = Vu0::Q(self->motionPos);
-        Vu0::Q(self->velocity) = Vu0::Q(self->motionVel);
+        self->pos = self->motionPos;
+        self->velocity = self->motionVel;
         break;
     }
     }

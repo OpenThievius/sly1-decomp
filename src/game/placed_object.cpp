@@ -1174,7 +1174,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
         Vec4 oldSpin;
         Vec4 turn;
         Mat3 turnRotation;
-        Vu0::Q(oldSpin) = Vu0::Q(self->angularVelocity);
+        oldSpin = self->angularVelocity;
         Vu0::Q(self->angularVelocity) = Vu0::MulAddX(Vu0::Q(self->angularVelocity), Vu0::Q(self->angularAcceleration), Vu0::ScalarAt(clock->dt));
         moved = 1;
         Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(clock->dt * 0.5f), Vu0::Q(self->angularVelocity), Vu0::Scalar(clock->dt * 0.5f));
@@ -5930,15 +5930,15 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             // Bracket the crossing with steps of 0.2 toward it
             if (dot > 0.0f) {
                 loDot = dot;
-                Vu0::Q(loPos) = Vu0::Q(pos);
-                Vu0::Q(loDir) = Vu0::Q(dir);
+                loPos = pos;
+                loDir = dir;
                 step = 0.2f;
                 loT = t;
                 behind = 0;
             } else {
-                Vu0::Q(hiPos) = Vu0::Q(pos);
+                hiPos = pos;
                 hiDot = dot;
-                Vu0::Q(hiDir) = Vu0::Q(dir);
+                hiDir = dir;
                 hiT = t;
                 step = -0.2f;
                 behind = 1;
@@ -5950,17 +5950,17 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
                 if (behind != 0) {
                     if (dot > 0.0f || t == 0.0f) {
-                        Vu0::Q(loPos) = Vu0::Q(pos);
+                        loPos = pos;
                         loT = t;
-                        Vu0::Q(loDir) = Vu0::Q(dir);
+                        loDir = dir;
                         loDot = dot;
                         break;
                     }
                 } else if (dot < 0.0f || end - ANIM_TIME_EPSILON < t) {
                     hiT = t;
                     hiDot = dot;
-                    Vu0::Q(hiPos) = Vu0::Q(pos);
-                    Vu0::Q(hiDir) = Vu0::Q(dir);
+                    hiPos = pos;
+                    hiDir = dir;
                     break;
                 }
                 t = ClampBetween(t + step, 0.0f, end);
@@ -5974,12 +5974,12 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 if (dot > 0.0f) {
                     loT = t;
                     loDot = dot;
-                    Vu0::Q(loPos) = Vu0::Q(pos);
-                    Vu0::Q(loDir) = Vu0::Q(dir);
+                    loPos = pos;
+                    loDir = dir;
                 } else {
-                    Vu0::Q(hiPos) = Vu0::Q(pos);
+                    hiPos = pos;
                     hiT = t;
-                    Vu0::Q(hiDir) = Vu0::Q(dir);
+                    hiDir = dir;
                     hiDot = dot;
                 }
             }

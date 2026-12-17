@@ -71,7 +71,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
             score *= 0.5f;
         }
         if (score < bestScore || (score == bestScore && screen.z < best.z)) {
-            Vu0::Q(best) = Vu0::Q(screen);
+            best = screen;
             bestScore = score;
             chosen = spot;
         }

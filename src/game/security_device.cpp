@@ -588,8 +588,8 @@ void TraceLaserBeams(Laser* self, s32* state)
         for (k = 0; k < pointCount - 1; k++) {
             s32 searchAround = 1;
             Collider* hit = NULL;
-            Vu0::Q(start) = Vu0::Q(points[k]);
-            Vu0::Q(end) = Vu0::Q(points[k + 1]);
+            start = points[k];
+            end = points[k + 1];
             Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(start), Vu0::Scalar(0.5f), Vu0::Q(end), Vu0::Scalar(0.5f));
             f32 segmentLength = Vu0::Distance(start, end);
             f32 radius = segmentLength * 0.5f;
@@ -618,7 +618,7 @@ void TraceLaserBeams(Laser* self, s32* state)
             if (hit != NULL) {
                 s32 withinRamp = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.q[0])))) < rampLength;
                 if (withinRamp) {
-                    Vu0::Q(beam->cutPoint) = Vu0::Q(span.q[0]);
+                    beam->cutPoint = span.q[0];
                     beam->cutSegment = k;
                     beam->cutBy = hit;
                     if (*state < SECURITY_DEVICE_STATE_OFF) {

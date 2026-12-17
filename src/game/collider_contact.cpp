@@ -999,7 +999,7 @@ void FindPartSupportPoint(Collider* part, Vec4* dir, Vec4* out, f32* outDot, f32
     f32 best = Vu0::ToFloat(Vu0::Dot(Vu0::Q(part->worldPos), Vu0::Q(*dir)));
     if (part->meshCopy.vertCount > 0) {
         Vec4* verts = part->meshCopy.verts;
-        Vu0::Q(*out) = Vu0::Q(part->worldPos);
+        *out = part->worldPos;
         s32 i = part->meshCopy.vertCount; i--; for (; i >= 0; i--) {
             u128 p = Vu0::Q(verts[i]);
             f32 dot = Vu0::ToFloat(Vu0::Dot(p, Vu0::Q(*dir)));

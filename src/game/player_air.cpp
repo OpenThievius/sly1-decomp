@@ -767,7 +767,7 @@ void SendDiveLandingEvents(Player* self)
         ev.target = spot;
         {
             Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
-            Vu0::Q(ev.pos) = Vu0::Q(pos);
+            ev.pos = pos;
             Vu0::Set(ev.velocity, Vu0::MulX(NormalizedOr(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
             ev.strength = self->mass * g_diveLandingStrengthPerMass;
             ev.attackMask = ATTACK_KIND_DIVE_LANDING;

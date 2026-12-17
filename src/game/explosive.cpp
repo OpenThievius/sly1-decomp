@@ -283,7 +283,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 which)
     }
     case EXPLOSIVE_CONTACT_ANY:
         if (FindNearestSpanObject(0, &self->previousPos, &self->worldPos, 1, &side->part, &span) != NULL) {
-            Vu0::Q(pos) = Vu0::Q(span.q[0]);
+            pos = span.q[0];
         }
         break;
     default:
@@ -477,7 +477,7 @@ void DetonateExplosive(Explosive* self)
             Vec4 newSpin;
             Vec4 offset;
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->hitPos));
-            Vu0::Q(offset) = Vu0::Q(dir);
+            offset = dir;
             dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
@@ -505,8 +505,8 @@ void DetonateExplosive(Explosive* self)
         ObjectEvent ev;
         FillMemory(&ev, 0, sizeof(ev));
         ev.target = collider;
-        Vu0::Q(ev.pos) = Vu0::Q(self->hitPos);
-        Vu0::Q(ev.velocity) = Vu0::Q(self->velocity);
+        ev.pos = self->hitPos;
+        ev.velocity = self->velocity;
         ev.attackMask = ATTACK_KIND_PROJECTILE;
         ev.source = self;
         DeliverObjectEvent(&ev, 0, NULL);

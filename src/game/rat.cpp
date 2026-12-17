@@ -393,7 +393,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf)
         s32 far = stepSquared < Vu0::ToFloatFromGpr(Vu0::Dot(moved, moved));
         if (far) {
             self->frame = (self->frame + 1) % self->wanderFrameCount;
-            Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
+            self->frameAdvancePos = self->worldPos;
         }
         obj = self->wanderFrames[self->frame];
         obj->descriptor()->applyTransform(obj, cam, (ScaledTransform*)&transform);
@@ -405,7 +405,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, ScaledTransform* xf)
         s32 far = stepSquared < Vu0::ToFloatFromGpr(Vu0::Dot(moved, moved));
         if (far) {
             self->frame = (self->frame + 1) % self->fleeFrameCount;
-            Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
+            self->frameAdvancePos = self->worldPos;
         }
         obj = self->fleeFrames[self->frame];
         obj->descriptor()->applyTransform(obj, cam, (ScaledTransform*)&transform);
@@ -524,7 +524,7 @@ void SetRatState(Rat* self, s32 state)
     case RAT_STATE_IDLE:
         self->stateEndTime += RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
         self->frame = 0;
-        Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
+        self->frameAdvancePos = self->worldPos;
         break;
     case RAT_STATE_WANDER: {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);

@@ -298,7 +298,7 @@ void SwingPlayerOnHook(Player* self)
     if (self->hookAttachment != NULL) {
         SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const LinkVector*)&result, (ImpulseRow*)&self->linkAcceleration);
     } else {
-        Vu0::Q(self->linkAcceleration) = Vu0::Q(result);
+        self->linkAcceleration = result;
     }
 }
 

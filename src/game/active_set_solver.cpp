@@ -419,7 +419,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
             }
             // The contact's relative velocity plus every solved item's effect on it
             Vec4 velocity;
-            Vu0::Q(velocity) = Vu0::Q(contact->relativeVelocity);
+            velocity = contact->relativeVelocity;
             for (s32 otherIndex = 0; otherIndex < self->count; otherIndex++) {
                 ActiveSetItem* other = SolverItem(self, otherIndex);
                 if (other->x != 0.0f) {

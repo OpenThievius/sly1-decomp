@@ -201,11 +201,11 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         f32 uuv = uu * v;
         f32 uvv = uv * v;
         f32 spinRate;
-        Vu0::Q(axis) = Vu0::Q(*fromSpin);
+        axis = *fromSpin;
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, uvv * duration * spinRate, &turn);
         MulRotation(&fromTurned, turn, *from);
-        Vu0::Q(axis) = Vu0::Q(*toSpin);
+        axis = *toSpin;
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
         MulRotation(&toTurned, turn, *to);
