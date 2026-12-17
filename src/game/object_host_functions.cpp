@@ -917,7 +917,7 @@ ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, Scr
     s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
     void (*setAlarmMode)(SecurityDevice*, s32) = obj->descriptor()->setAlarmMode;
-    if (setAlarmMode != NULL) {
+    if (setAlarmMode) {
         setAlarmMode(obj, mode);
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -931,7 +931,7 @@ ScriptValue ShutDownScriptSecurityDevice(SecurityDevice* obj, s32 count, ScriptV
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
     void (*shutDown)(SecurityDevice*) = obj->descriptor()->shutDown;
-    if (shutDown != NULL) {
+    if (shutDown) {
         shutDown(obj);
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);

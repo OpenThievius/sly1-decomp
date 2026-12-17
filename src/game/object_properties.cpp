@@ -154,7 +154,7 @@ ScriptScope* GetScriptEntryScope(s32 index, World* self)
         return NULL;
     } else {
         ScriptScope* scope = WorldScriptEntryAt(self, index)->scope;
-        if (scope != NULL) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
+        if (scope) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
         return scope;
     }
 }
@@ -165,7 +165,7 @@ ScriptValue EvalScriptEntry(s32 index, World* ctx)
 {
     ScriptValue result;
     WorldScriptEntry* entry = WorldScriptEntryAt(ctx, index);
-    if (entry->expr != NULL && entry->scope == NULL) {
+    if (entry->expr && !entry->scope) {
         ScriptScope* scope = NewScriptScope();
         WorldScriptEntryAt(ctx, index)->scope = scope;
         entry = WorldScriptEntryAt(ctx, index);
@@ -208,7 +208,7 @@ ScriptValue BuildScriptListFromCallback(void* ctx, s32 type, PropertyGetter fill
     builder.head = NULL;
     builder.tail = NULL;
     fill(ctx, &builder);
-    if (builder.head != NULL) {
+    if (builder.head) {
         SetScriptValueChain(&result, builder.head);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
@@ -380,7 +380,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     desc.getter = 0;    // the value itself is the field
     ScriptValueNode* node = NewScriptValueNode();
     node->value = ReadPropertyValue(value, &desc);
-    if (self->head != NULL) {
+    if (self->head) {
         self->tail->next = node;
     } else {
         self->head = node;

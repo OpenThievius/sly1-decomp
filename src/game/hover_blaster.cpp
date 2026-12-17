@@ -126,20 +126,20 @@ void StartChainLink(ChainLink* self)
     BaseObject* next;
 
     StartPlacedObject(self);
-    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK)) {
+    if (self->parent && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK)) {
         return;
     }
     // Count the links down the chain, each the first link among its object's children.
     PlacedObject* link = self;
-    if (self != NULL) {
+    if (self) {
         do {
             self->stepCount++;
             next = (BaseObject*)link->children.head;
-            while (next != NULL && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
+            while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
                 next = next->next;
             }
             link = (PlacedObject*)next;
-        } while (next != NULL);
+        } while (next);
     }
     if (self->stepCount < 2 && self->headSwings == 0) {
         self->stepCount = 0;
@@ -151,24 +151,24 @@ void StartChainLink(ChainLink* self)
     self->steps = (ChainStep*)AllocateZeroedFrontMemory(self->stepCount * sizeof(ChainStep));
     ChainStep* step = self->steps;
     link = self;
-    if (self != NULL) {
+    if (self) {
         do {
             ((ChainLink*)link)->head = self;
             step->node = link;
             step->pos = link->worldPos;
             Vu0::StoreX(step->length, Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos))));
             next = (BaseObject*)link->children.head;
-            while (next != NULL && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
+            while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
                 next = next->next;
             }
             link = (PlacedObject*)next;
-            if (next != NULL) {
+            if (next) {
                 step->restOffset = link->pos;
             } else {
                 step->restOffset = self->tipOffset;
             }
             step++;
-        } while (next != NULL);
+        } while (next);
     }
     // The tip: placed at the last link's tip offset, as long as the last link.
     TransformPointBetweenFrames(step[-1].node, NULL, &step[-1].restOffset, &step->pos);
@@ -203,13 +203,13 @@ void SimulateChain(ChainLink* self)
     }
     self->frameStamp = g_frameCount;
     UpdateLinkConstraint(self);
-    if (self->steps == NULL) {
+    if (!self->steps) {
         return;
     }
     // The first free point: the second when the head swings, else the third (the head's object
     // holds the first two).
     s32 first = self->headSwings != 0 ? 1 : 2;
-    if (self->steps[first - 1].node->orientationAttachment != NULL) {
+    if (self->steps[first - 1].node->orientationAttachment) {
         self->resync = 1;
         return;
     }
@@ -254,7 +254,7 @@ void SimulateChain(ChainLink* self)
         // the fixed first segment.
         if (self->headSwings != 0) {
             Vu0::Set(bendFrom, Vu0::RotateXyz(self->initialRot, Vec::Of(self->steps[0].restOffset)));
-            if (self->parent != NULL) {
+            if (self->parent) {
                 Vu0::Set(bendFrom, Vu0::RotateXyz(self->parent->worldRot, Vec::Of(bendFrom)));
             }
         } else {
@@ -307,7 +307,7 @@ void SimulateChain(ChainLink* self)
     // rotation in the frame of the link before (through its link record when it has one), turned
     // so that its rest offset points along the segment.
     if (self->headSwings != 0) {
-        if (self->parent != NULL) {
+        if (self->parent) {
             frameRot = self->parent->worldRot;
         } else {
             frameRot = g_identityMatrix;
@@ -319,7 +319,7 @@ void SimulateChain(ChainLink* self)
         step = &self->steps[i];
         Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
         LinkRecord* rec = step->node->linkRecord;
-        if (rec != NULL) {
+        if (rec) {
             linkRot = MulRotationValue(MulRotationValue(MulRotationValue(frameRot, rec->m[1]), step->node->initialRot),
                                        step->node->linkRecord->m[0]);
         } else {
@@ -335,7 +335,7 @@ void SimulateChain(ChainLink* self)
     }
     // Recompute the frames from the first turned link down.
     PlacedObject* firstTurned = self->steps[first - 1].node;
-    if (firstTurned->desc->recomputeFrame != NULL) {
+    if (firstTurned->desc->recomputeFrame) {
         firstTurned->desc->recomputeFrame(firstTurned);
     }
 }
@@ -385,7 +385,7 @@ void StartHoverBlaster(HoverBlaster* self)
     self->secondaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
-    if (self->parkable == 0 || g_player == NULL) {
+    if (self->parkable == 0 || !g_player) {
         state = HOVER_BLASTER_STATE_STEERED;
     } else {
         state = HOVER_BLASTER_STATE_PARKED;
@@ -414,20 +414,20 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     }
     // The contacts held this frame knock it back.
     BodyContact* head = self->heldContacts;
-    if (head != NULL) {
+    if (head) {
         contact = head;
         do {
             // The other end's part, and up its parents the first with a part mode.
             selfEnd = (contact->end[0].body != self);
             owner = contact->end[1 - selfEnd].part;
-            while (owner != NULL && owner->partMode == PART_MODE_NONE) {
+            while (owner && owner->partMode == PART_MODE_NONE) {
                 owner = (Collider*)owner->parent;
             }
-            if (owner != NULL) {
+            if (owner) {
                 mode = owner->partMode;
                 if (mode == PART_MODE_COPY || mode == PART_MODE_MOVE) {
                     InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
-                    while (owner != NULL) {
+                    while (owner) {
                         if (owner->descriptor()->prepareHit(owner, contact, &hit)) {
                             break;
                         }
@@ -437,7 +437,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
                 }
             }
             contact = contact->next;
-        } while (contact != NULL);
+        } while (contact);
         FreePooledContactChain(self->world, self->heldContacts);
         self->heldContacts = NULL;
     }
@@ -575,7 +575,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));
     Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedVecRows(self->primaryPart->parent->worldRot, Vu0::Q(vel));
-    if (self->parkable != 0 && g_player != NULL && (pad->pressed & PAD_BUTTON_CROSS)) {
+    if (self->parkable != 0 && g_player && (pad->pressed & PAD_BUTTON_CROSS)) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_PARKED);
     }
@@ -586,7 +586,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
 void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
 {
     HandleSwitchedColliderActivation(self, activator);
-    if (activator == NULL) {
+    if (!activator) {
         self->tinted = 0;
     }
 }
@@ -690,7 +690,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
     self->tintStartTime = g_gameClock.time;
     ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
     // A knockback with a reply: throw the collider and its part away along its heading.
-    if (req->kind == HIT_KIND_KNOCKBACK && req->onHit != NULL) {
+    if (req->kind == HIT_KIND_KNOCKBACK && req->onHit) {
         req->onHit(req->context, self);
         Vec4 dir;
         Vec4 push;
@@ -722,7 +722,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* req)
         self->primaryPart->descriptor()->setSpin(self->primaryPart, &spin);
     }
     HitRequestOrNotice msg;
-    if (HasLuckyCharm() || g_player == NULL) {
+    if (HasLuckyCharm() || !g_player) {
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_HIT);
     } else {
         g_player->desc->addToParent(g_player);
@@ -781,7 +781,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* 
     } else {
         StateWalker* walker = self->walker;
         AnimationPlayer* source = rec->player;
-        if (walker != NULL && source == walker->player) {
+        if (walker && source == walker->player) {
             s32 marker = rec->code;
             if (marker != ANIMATION_MARKER_PRESS_ARM) {
                 if (marker == ANIMATION_MARKER_PRESS_DISARM) {

@@ -80,7 +80,7 @@ void CreateThreeEntryBlend(Collider* owner, BlendItemSlot* record, BlendAnimatio
     record[2].weight = 1.0f;
     BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), 3, (u8*)record, 0, NULL, NULL, &blend);
     SetBlendItemWeights(blend, sizeof(BlendItemSlot), 3, record);
-    if (out != NULL) {
+    if (out) {
         *out = blend;
     }
 }
@@ -245,10 +245,10 @@ void SwingPlayerOnHook(Player* self)
     Vec4 anchorVel;
     Vec4 springLinear;
     Vec4 springAngular;
-    if (self->hookAttachment != NULL) {
+    if (self->hookAttachment) {
         PlacedObject* anchorBody = self->hookAttachment->target;
         Attachment* attachment = anchorBody->positionAttachment;
-        if (attachment != NULL && attachment->positionMode == POSE_SOURCE_MODE_SPRING) {
+        if (attachment && attachment->positionMode == POSE_SOURCE_MODE_SPRING) {
             Vec4 springPos;
             Vec4 springVel;
             attachment->vt->getPos(attachment, 0.0f, &springPos, &springVel);
@@ -258,7 +258,7 @@ void SwingPlayerOnHook(Player* self)
             springLinear = g_zeroVector;
         }
         attachment = anchorBody->orientationAttachment;
-        if (attachment != NULL && attachment->rotationMode == POSE_SOURCE_MODE_SPRING) {
+        if (attachment && attachment->rotationMode == POSE_SOURCE_MODE_SPRING) {
             Mat3 springRot;
             Vec4 springSpin;
             attachment->vt->getRot(attachment, 0.0f, &springRot, &springSpin);
@@ -284,7 +284,7 @@ void SwingPlayerOnHook(Player* self)
     Vu0::Q(nextVel) = Vu0::Add(Vu0::Add(Vu0::Q(anchorVel), Vu0::Cross(Vu0::Q(turnRate), Vu0::MulX(nextDir, Vu0::Scalar(length)))), Vu0::MulX(nextDir, Vu0::ScalarAt(lengthRate)));
     Vu0::Set(result, Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity)));
     Vu0::Q(springAngular) = nextDir;
-    if (self->hookAttachment != NULL) {
+    if (self->hookAttachment) {
         SolveHookSwingImpulse(self, self->hookAttachment->target, &anchorPos, (const LinkVector*)&result, (ImpulseRow*)&self->linkAcceleration);
     } else {
         self->linkAcceleration = result;
@@ -414,7 +414,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     }
     SetPlayerState(self, PLAYER_STATE_SWING, subState);
     SwingPlayerOnHook(self);
-    if (self->hookAttachment != NULL) {
+    if (self->hookAttachment) {
         ResetRootRestFrames(self->hookAttachment->target);
     }
     // Blend the push and idle animations, and play the swing animation at the swing's angle.
@@ -456,17 +456,17 @@ void ForgetReleasedGrabTargets(Player* self)
     Vec4 hookPos;
     Vec4 nearest;
     HookSpot* hook = self->releasedHook;
-    if (hook != NULL) {
+    if (hook) {
         TransformPointBetweenFrames(hook->parent, NULL, &hook->pos, &hookPos);
         if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->caneTip->worldPos), Vu0::Q(hookPos)))) > 50.0f) {
             self->releasedHook = NULL;
             self->stateBits = 0;
         }
-    } else if (self->releasedClimbable != NULL) {
+    } else if (self->releasedClimbable) {
         TransformPointBetweenFrames(NULL, self->releasedClimbable->parent, &self->caneTip->worldPos, &hookPos);
         PathCurve* curve = self->releasedClimbable->curve;
         void (*findNearest)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestNearLength;
-        if (findNearest != NULL) {
+        if (findNearest) {
             findNearest(curve, self->releasedClimbablePos, &hookPos, NULL, &nearest, NULL, NULL, &self->releasedClimbablePos);
         }
         // The squared distance against 50 squared
@@ -482,13 +482,13 @@ void ForgetReleasedGrabTargets(Player* self)
 void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold)
 {
     BaseObject* owner = node;
-    while (owner != NULL) {
+    while (owner) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
             break;
         }
         owner = owner->parent;
     }
-    if (owner != NULL && IsObjectAttached(owner)) {
+    if (owner && IsObjectAttached(owner)) {
         SetContactPairFlags(self->world, self->contacts,
                             ((Collider*)((PlacedObject*)owner)->root)->contacts,
                             hold != 0 ? CONTACT_PAIR_FORCED : 0, hold != 0 ? 0 : CONTACT_PAIR_FORCED);
@@ -513,16 +513,16 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     s32 holdX = flags & PLAYER_CONTACT_HOLD_X;
     s32 holdZ = flags & PLAYER_CONTACT_HOLD_Z;
     BaseObject* owner = node;
-    while (owner != NULL && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
+    while (owner && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
         owner = owner->parent;
     }
     // The list the contacts join: the row of the owner's root body, else the extra contacts
     BodyContact** last;
     BodyContact** head;
-    if (owner != NULL) {
+    if (owner) {
         ContactRow* row = self->contacts->head;
         void* root = ((PlacedObject*)owner)->root;
-        while (row != NULL && (void*)row->other != root) {
+        while (row && (void*)row->other != root) {
             row = row->next;
         }
         head = &row->head;
@@ -531,7 +531,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
         last = &self->extraContacts;
         head = last;
     }
-    if (axis != NULL) {
+    if (axis) {
         BuildBasisFromXAndZHint(axis, &g_unitZVector, &frame);
     } else {
         frame = g_identityMatrix;

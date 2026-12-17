@@ -52,7 +52,7 @@ ScriptHostCall* NewScriptHostCall(void)
 void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, ScriptScope* scope)
 {
     CloneScriptValue(&src->value, &dst->value, scope);
-    if (src->next != NULL) {
+    if (src->next) {
         ScriptValueNode* copy = NewScriptValueNode();
         CopyScriptValueChain(src->next, copy, scope);
         dst->next = copy;
@@ -75,7 +75,7 @@ void DestroyScriptValueNode(ScriptValueNode* self)
 // source's own otherwise.
 void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, ScriptScope* scope)
 {
-    if (scope == NULL) {
+    if (!scope) {
         scope = src->scope;
     }
     dst->scope = scope;
@@ -135,7 +135,7 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
         return a->f == b->f;
     // A bool: both zero or both not.
     case SCRIPT_TAG_BOOL:
-        return (a->p == NULL && b->p == NULL) || (a->p != NULL && b->p != NULL);
+        return (!a->p && !b->p) || (a->p && b->p);
     // A matrix: its 16 floats.
     case SCRIPT_TAG_MATRIX:
         return CompareMemory(a->p, b->p, sizeof(Mat4A)) == 0;
@@ -526,7 +526,7 @@ ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue
 // a value with tag 0x22.
 ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    for (KeyedScriptValue* node = list->head; node != NULL; node = node->next) {
+    for (KeyedScriptValue* node = list->head; node; node = node->next) {
         if (node->key == key) {
             ScriptValue result;
             node->value = *value;
@@ -544,9 +544,9 @@ ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptVa
 s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 {
     KeyedScriptValue* node = list->head;
-    while (node != NULL) {
+    while (node) {
         if (node->key == key) {
-            if (out != NULL) {
+            if (out) {
                 *out = node->value;
             }
             return 1;

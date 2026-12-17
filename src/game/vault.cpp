@@ -191,7 +191,7 @@ void StartVault(Vault* self)
 // plays the queue one line at a time.
 static inline void QueueVaultLine(Vault* self, void* line)
 {
-    if (line != NULL) {
+    if (line) {
         s32 count = self->queueCount;
         self->queue[count] = (StepSequence*)line;
         self->queueCount = count + 1;
@@ -212,7 +212,7 @@ void HandleVaultActivation(Vault* self, void* active)
     if (key == -1) {
         GetStateWalkerCurrentKey(self->stateWalker, &key);
     }
-    if (active != NULL) {
+    if (active) {
         if (key != VAULT_KEY_OPEN) {
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
         }
@@ -224,7 +224,7 @@ void HandleVaultActivation(Vault* self, void* active)
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
         QueueVaultLine(self, self->extraObject);
-        if (g_player != NULL) {
+        if (g_player) {
             self->data = g_player->data;
             self->charmLossObject = g_player->charmLossObject;
         }
@@ -257,7 +257,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
         return;
     }
     if (current == VAULT_KEY_OPENING && target == current) {
-        if (self->queueCount == 0 && g_binocucomScreen.sequence == NULL) {
+        if (self->queueCount == 0 && !g_binocucomScreen.sequence) {
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPEN);
             switch (self->reward) {
             case VAULT_REWARD_DIVE:
@@ -385,7 +385,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             return;
         }
     }
-    if (self->queueCount > 0 && g_binocucomScreen.sequence == NULL) {
+    if (self->queueCount > 0 && !g_binocucomScreen.sequence) {
         TriggerStepSequence(self->queue[0]);
         self->queueCount--;
         CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
@@ -403,7 +403,7 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
 {
     HandleSwitchedColliderNotification(self, kind, message);
     if (kind == OBJECT_NOTIFY_ZONE_ACTIVATED && message[1] == (s32)self->triggerObject) {
-        if (self->seatsPlayer != 0 && g_player != NULL) {
+        if (self->seatsPlayer != 0 && g_player) {
             g_player->vault = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -465,7 +465,7 @@ void OpenVault(Vault* self)
 {
     // The vault is open; the trigger is no longer heard and the queue is dropped.
     SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPENING);
-    if (self->triggerObject == NULL) {
+    if (!self->triggerObject) {
         self->queueCount = 0;
     } else {
         BaseObject* trigger = self->triggerObject;
@@ -503,7 +503,7 @@ void OpenVault(Vault* self)
         }
 
         BaseObject* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, sequenceId, self);
-        if (sequence != NULL) {
+        if (sequence) {
             sequence->desc->addToParent(sequence);
         }
 

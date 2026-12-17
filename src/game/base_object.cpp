@@ -76,7 +76,7 @@ void StartObject(BaseObject* self)
 void AddObjectToParentList(BaseObject* self)
 {
     ObjectList* list;
-    if (self->parent == NULL) {
+    if (!self->parent) {
         list = &self->world->rootObjects;
     } else {
         list = &self->parent->children;
@@ -107,7 +107,7 @@ void RegisterObject(BaseObject* self)
 void RemoveObjectFromParentList(BaseObject* self)
 {
     ObjectList* list;
-    if (self->parent == NULL) {
+    if (!self->parent) {
         list = &self->world->rootObjects;
     } else {
         list = &self->parent->children;
@@ -135,7 +135,7 @@ void QueueObjectRemovalAtStart(BaseObject* self)
     } else {
         owner = self->parent;
     }
-    if (owner != NULL) {
+    if (owner) {
         StartRemovalNode* node = (StartRemovalNode*)AllocateFrontMemory(sizeof(StartRemovalNode));
         node->id = self->id;
         node->next = owner->removedAtStart;
@@ -187,10 +187,10 @@ void StartAndDetachObject(BaseObject* self)
 // true for any non-null node.
 s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target)
 {
-    if (node == NULL) {
+    if (!node) {
         return 0;
     }
-    while (node != NULL) {
+    while (node) {
         if (node == target) {
             return 1;
         }
@@ -212,10 +212,10 @@ void ReparentObject(BaseObject* self, BaseObject* parent)
 s32 IsObjectAttached(BaseObject* self)
 {
     BaseObject* node = self;
-    while (node != NULL) {
+    while (node) {
         PlacedObject* next = node->parent;
         void* list;
-        if (next != NULL) {
+        if (next) {
             list = &next->children;
         } else {
             // The world's root list (World::rootObjects).
@@ -256,7 +256,7 @@ void CloneObject(BaseObject* self, BaseObject* src)
 // taken over (moving the object to the id's hash slot) and so is the alias.
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
-    if (src->keyedList != NULL) {
+    if (src->keyedList) {
         KeyedScriptValueList* keyedCopy = NewKeyedList();
         CopyKeyedList(src->keyedList, keyedCopy);
         self->keyedList = keyedCopy;
@@ -270,7 +270,7 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     slot = GetHashedSlot(world, src->id);
     AppendToList(slot, self);
     self->id = src->id;
-    if (src->scriptScope != NULL) {
+    if (src->scriptScope) {
         MarkStacks* stacks = &g_markStacks;
         MarkPoolLiveEnds(stacks);
         ScriptScope* scopeCopy = NewScriptScope();
@@ -296,7 +296,7 @@ void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx
 {
     // Walk the links until one points at a matching node, then unlink and release that node.
     ObjectCallback* node;
-    while ((node = *link) != NULL) {
+    while ((node = *link)) {
         if ((void*)node->fn == fn && node->ctx == ctx) {
             *link = node->next;
             node->next = NULL;
@@ -336,12 +336,12 @@ void RemoveObjectListener(BaseObject* self, BaseObject* src)
 // callback registered on it with the kind and argument.
 void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
 {
-    if (self->desc->handleNotification != NULL) {
+    if (self->desc->handleNotification) {
         self->desc->handleNotification(self, kind, payload);
     }
     // Read the next link before the call: a callback may remove itself.
     ObjectCallback* node = self->callbacks;
-    while (node != NULL) {
+    while (node) {
         void* ctx = node->ctx;
         void (*fn)(void*, s32, void*) = node->fn;
         node = node->next;
@@ -361,7 +361,7 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
     if (id == OBJECT_ID_NONE) {
         return 0;
     }
-    if (self->id == id || (self->alias != NULL && self->alias->id == id)) {
+    if (self->id == id || (self->alias && self->alias->id == id)) {
         return 1;
     }
     return 0;
@@ -371,7 +371,7 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
 s32 GetAliasId(BaseObject* self)
 {
     ObjectAlias* link = self->alias;
-    if (link != NULL) {
+    if (link) {
         return link->id;
     }
     return -1;
@@ -413,14 +413,14 @@ void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
     SetScriptScopeParent(scope, method->scope);
     SetScriptValueObject(&selfValue, self);
     result = DefineScriptVariable(scope, method->params->value.i, &selfValue);
-    if (list != NULL) {
+    if (list) {
         ScriptValueNode* arg = list;
         ScriptValueNode* param = method->params->next;
         do {
             result = DefineScriptVariable(scope, param->value.i, &arg->value);
             arg = arg->next;
             param = param->next;
-        } while (arg != NULL);
+        } while (arg);
     }
     result = EvalScriptBody(method->body, scope);
 }
@@ -460,7 +460,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
     }
     // Look through the world's queued calls for this object's handlers.
     QueuedCall* prev = NULL;
-    for (QueuedCall* call = self->world->queuedCallHead; call != NULL; call = call->next) {
+    for (QueuedCall* call = self->world->queuedCallHead; call; call = call->next) {
         if ((void*)call->fn == (void*)RunScriptEventHandler && (BaseObject*)call->arg == self) {
             if (call->secondArg == key) {
                 // Only 4 to 7 get here, so the first test never holds
@@ -472,10 +472,10 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
             }
             // The opposite event is still queued: the two cancel, so unlink it and release it.
             if (call->secondArg == oppositeEvent) {
-                if (prev != NULL) {
+                if (prev) {
                     prev->next = call->next;
-                    if (call->next == NULL) self->world->queuedCallTail = prev;
-                } else if (call->next != NULL) {
+                    if (!call->next) self->world->queuedCallTail = prev;
+                } else if (call->next) {
                     self->world->queuedCallHead = call->next;
                 } else {
                     World* world = self->world;
@@ -501,7 +501,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
     ScriptValue handler;
     s32 list;
 
-    if (self->scriptScope == NULL || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
+    if (!self->scriptScope || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
     MarkPoolLiveEnds(&g_markStacks);
@@ -617,7 +617,7 @@ void AddLightToWorldList(Light* self)
 {
     AppendToList(&self->world->lights, self);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
-    if (recomputeFrame != NULL) recomputeFrame(self);
+    if (recomputeFrame) recomputeFrame(self);
 }
 
 // Registers the placed object and adds the light to the world's list.

@@ -160,13 +160,13 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
                     break;
                 }
             }
-            if (part->animator != NULL) {
+            if (part->animator) {
                 AnimFollow adjust = part->animator->methods->followObject;
-                if (adjust != NULL) {
+                if (adjust) {
                     adjust(part->animator, self, &request);
                 }
             }
-            if (part->matrix != NULL) {
+            if (part->matrix) {
                 request.block.matrix = MultiplyMatrices(request.block.matrix, *part->matrix);
             }
             if (part->cameraFacing != 0) {
@@ -174,7 +174,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, ScaledTransform* unuse
             }
             QueueDeferredRequest((DeferredRequest*)&request);
             // A part that changed the matrix leaves it as the identity for the parts after it.
-            if (part->matrix != NULL || part->cameraFacing != 0) {
+            if (part->matrix || part->cameraFacing != 0) {
                 request.block.matrix = g_identityMatrix4.m;
             }
         }

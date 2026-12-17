@@ -89,7 +89,7 @@ ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope)
     result = EvalScriptExpression(condition, scope);
     if (result.i == 1) {
         result = EvalScriptExpression(thenBranch, scope);
-    } else if (elseBranch != NULL) {
+    } else if (elseBranch) {
         result = EvalScriptExpression(elseBranch, scope);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -103,7 +103,7 @@ ScriptValue EvalScriptOr(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     ScriptValueNode* operand = expr->value.node->next;
-    while (operand != NULL) {
+    while (operand) {
         result = EvalScriptExpression(operand, scope);
         if (result.tag != SCRIPT_TAG_BOOL || result.i != 0)
             return result;
@@ -119,7 +119,7 @@ ScriptValue EvalScriptAnd(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     SetScriptValueBool(&result, 1);
-    for (ScriptValueNode* operand = expr->value.node->next; operand != NULL; operand = operand->next) {
+    for (ScriptValueNode* operand = expr->value.node->next; operand; operand = operand->next) {
         result = EvalScriptExpression(operand, scope);
         if (result.tag == SCRIPT_TAG_BOOL && result.i == 0)
             return result;
@@ -146,7 +146,7 @@ ScriptValue EvalScriptCond(ScriptValueNode* expr, ScriptScope* scope)
             matched = 0;
             if (test.tag != SCRIPT_TAG_BOOL || test.i != 0)
                 matched = 1;
-            if (matched && e->next == NULL)
+            if (matched && !e->next)
                 result = test;
         }
         if (matched) {
@@ -278,7 +278,7 @@ ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope)
     s32 takesRest = 0;
     s32 fixedCount = 0;
     ScriptValueNode* param = function->params;
-    while (param != NULL) {
+    while (param) {
         if (param->value.tag == SCRIPT_FORM_REST) {
             takesRest = 1;
             param = NULL;
@@ -312,7 +312,7 @@ ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    for (ScriptValueNode* e = expr->value.node->next; e != NULL; e = e->next) {
+    for (ScriptValueNode* e = expr->value.node->next; e; e = e->next) {
         result = EvalScriptExpression(e, scope);
     }
     return result;
@@ -429,7 +429,7 @@ ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope)
 
     s32 entry = expr->value.node->next->value.i;
     ScriptScope* imported = GetScriptEntryScope(entry, g_currentWorld);
-    if (imported == NULL) {
+    if (!imported) {
         result = EvalScriptEntry(entry, g_currentWorld);
         imported = GetScriptEntryScope(entry, g_currentWorld);
     }
@@ -517,7 +517,7 @@ ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value
     ScriptValue result;
 
     ScriptValue* variable = FindScriptVariable(scope, key, 1);
-    if (variable != NULL) {
+    if (variable) {
         *variable = *value;
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -529,7 +529,7 @@ ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value
 s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 searchParents, ScriptValue* out)
 {
     ScriptValue* variable = FindScriptVariable(scope, key, searchParents);
-    if (variable != NULL) {
+    if (variable) {
         if (out)
             *out = *variable;
         return 1;
@@ -546,7 +546,7 @@ ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
     KeyedScriptValue* variable;
 
     scope->busy = 1;
-    for (variable = scope->head; variable != NULL; variable = variable->next) {
+    for (variable = scope->head; variable; variable = variable->next) {
         if (variable->key == key) {
             found = &variable->value;
             goto done;
@@ -557,7 +557,7 @@ ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
             ScriptScope* parent = scope->parents[i];
             if (parent->busy == 0) {
                 found = FindScriptVariable(parent, key, searchParents);
-                if (found != NULL)
+                if (found)
                     goto done;
             }
         }
@@ -572,7 +572,7 @@ void CopyScriptScope(ScriptScope* src, ScriptScope* dst)
 {
     dst->count = src->count;
     CopyMemory(dst->parents, src->parents, src->count * sizeof(ScriptScope*));
-    if (src->head != NULL) {
+    if (src->head) {
         KeyedScriptValue* copy = NewKeyedValue();
         CopyKeyedValueChain(src->head, copy, dst);
         dst->head = copy;

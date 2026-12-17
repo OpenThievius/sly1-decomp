@@ -631,7 +631,7 @@ void UpdateMemoryCard(MemoryCard* self)
     }
     if (IsBackgroundJobRunning(&g_backgroundJob)) return;
     if (self->displayMode == MEMORY_CARD_DISPLAY_REPORT && g_gameClock.elapsed - self->stateTime >= MEMORY_CARD_PAGE_DELAY) {
-        if (self->saveSlot != NULL) {
+        if (self->saveSlot) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[PAUSE_MENU_LAYER_MENU] == PAUSE_MENU_PAGE_LOAD_GAME) {
             if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
@@ -829,7 +829,7 @@ s32 LoadMemoryCardSaveSlots(MemoryCard* self)
 // setting; gives MEMORY_CARD_NO_SLOT when no slot is chosen.
 s32 ApplyMemoryCardImage(MemoryCard* self)
 {
-    if (self->saveSlot == NULL) {
+    if (!self->saveSlot) {
         return MEMORY_CARD_NO_SLOT;
     }
     *g_saveData = self->saveSlot->data;
@@ -844,7 +844,7 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
 {
     CardFileName slotPath;
 
-    if (self->saveSlot == NULL) {
+    if (!self->saveSlot) {
         return MEMORY_CARD_NO_SLOT;
     }
     ApplyPadPatternSetting(g_saveData);
@@ -861,7 +861,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
     CardFileName slotPath;
     CardSlot* picked = self->pickedSlot;
 
-    if (picked == NULL) {
+    if (!picked) {
         return MEMORY_CARD_NO_SLOT;
     }
     s32 slotNumber = picked - self->slots + 1;
@@ -880,7 +880,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
 // (Layer 1 is the pause menu's card dialog layer.)
 void StartMemoryCardSave(MemoryCard* self)
 {
-    if (self->saveSlot != NULL) {
+    if (self->saveSlot) {
         if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
             g_pauseMenuElement.savePage = PAUSE_MENU_PAGE_NONE;
             SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
@@ -904,7 +904,7 @@ s32 ListMemoryCardDirectory(MemoryCard* card, const char* path, s32 maxCount, Ca
     if (maxCount > CARD_DIRECTORY_MAX_ENTRIES) {
         return MEMORY_CARD_TOO_MANY_ENTRIES;
     }
-    if (path != NULL) {
+    if (path) {
         if ((u32)GetStringLength(path) > CARD_DIRECTORY_PATH_MAX) {
             return MEMORY_CARD_BAD_PATH;
         }
@@ -1067,7 +1067,7 @@ s32 ReadMemoryCardSlotFile(MemoryCard* owner, const char* path, GameProgress* ou
     GameProgress image;
     s32 fd = -1;
     s32 got;
-    if (info == NULL) info = &scratchInfo;
+    if (!info) info = &scratchInfo;
     FillMemory(info, 0, sizeof(CardFileInfo));
     ResetGameProgress(out);
     s32 result = CheckMemoryCardFileExists(owner, path, info);
@@ -1112,7 +1112,7 @@ s32 WriteMemoryCardSlot(MemoryCard* owner, const char* path, GameProgress* progr
 {
     u8 scratchInfo[96];
     ResetGameProgress(progress);
-    if (infoOut == NULL) infoOut = scratchInfo;
+    if (!infoOut) infoOut = scratchInfo;
     s32 result = WriteMemoryCardSlotFile(owner, path, progress);
     if (result != MEMORY_CARD_OK) return result;
     return CheckMemoryCardFileExists(owner, path, infoOut);

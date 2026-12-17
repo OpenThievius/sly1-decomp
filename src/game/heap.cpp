@@ -119,7 +119,7 @@ void* CopyToFrontMemory(s32 size, void* src)
 {
     void* result = AllocateFrontMemory(size);
 
-    if (result != NULL) {
+    if (result) {
         CopyMemory(result, src, size);
     }
     return result;

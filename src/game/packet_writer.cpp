@@ -93,10 +93,10 @@ void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory)
 void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin)
 {
     CloseDmaTag(self);
-    if (outCount != NULL) {
+    if (outCount) {
         *outCount = ((u32)self->cur - (u32)self->begin) >> 4;
     }
-    if (outBegin != NULL) {
+    if (outBegin) {
         *outBegin = self->begin;
     }
     ClearPacketBuffer(self);
@@ -108,13 +108,13 @@ void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** cop
 {
     CloseDmaTag(self);
     u32 n = ((u32)self->cur - (u32)self->begin) >> 4;
-    if (count != NULL) {
+    if (count) {
         *count = n;
     }
-    if (begin != NULL) {
+    if (begin) {
         *begin = self->begin;
     }
-    if (copy != NULL) {
+    if (copy) {
         *copy = (u8*)CopyToFrontMemory(n << 4, self->begin);
     }
     ClearPacketBuffer(self);
@@ -152,7 +152,7 @@ void BeginDmaTag(PacketWriter* self)
 void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
 {
     s32 reopen = 0;
-    if (self->openHeader != NULL) {
+    if (self->openHeader) {
         CloseDmaTag(self);
         reopen = 1;
     }
@@ -170,7 +170,7 @@ void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
 void AddDmaCallTag(PacketWriter* self, void* address)
 {
     s32 reopen = 0;
-    if (self->openHeader != NULL) {
+    if (self->openHeader) {
         CloseDmaTag(self);
         reopen = 1;
     }
@@ -227,7 +227,7 @@ void CloseDmaTag(PacketWriter* self)
         self->Close(0);
     }
     s32* header = (s32*)self->openHeader;
-    if (header != NULL) {
+    if (header) {
         *header |= (((self->cur - (u8*)header) >> 4) - 1);
         self->openHeader = NULL;
     }

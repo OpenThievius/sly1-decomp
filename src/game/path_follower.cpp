@@ -145,7 +145,7 @@ void StartPathFollower(PathFollower* self)
     ResolveObjectLinks(self, 0x14, g_pathFollowerLinks);
     // Face along its placed forward axis
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    if (self->walkerGraph != NULL) {
+    if (self->walkerGraph) {
         StateWalker* walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
         self->walker = walker;
         SetStateWalkerTarget(walker, self->kind == PATH_FOLLOWER_KIND_TALLY ? 0x484 : 0x384);
@@ -182,7 +182,7 @@ void StartPathFollower(PathFollower* self)
     // Its partner, the object of id OBJECT_ID_PARTNER in its nearest group level, which it can
     // reach within 200
     void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, OBJECT_ID_PARTNER, self);
-    if (partner != NULL) {
+    if (partner) {
         self->data.pickupReachRadius = 200.0f;
         self->partner = (Agent*)partner;
         self->data.pickupReachObject = (PlacedObject*)partner;
@@ -294,7 +294,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     }
     // The drive: the support force as a fraction of full load
     self->drive = ClampBetween(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
-    f32 grip = self->activeZone != NULL ? self->activeZone->grip : self->grip;
+    f32 grip = self->activeZone ? self->activeZone->grip : self->grip;
     // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
     // the same progress).
     f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
@@ -546,9 +546,9 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
     Vec4 side;
     Vec4 toAim;
     Vec4 probeTangent;
-    if (self->path != NULL) {
+    if (self->path) {
         PathCurve* curve = self->path->curve;
-        if (curve->vt->sampleAtLength != NULL) {
+        if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
         }
         // Head for the look-ahead point, shifted to the chosen side offset.
@@ -563,14 +563,14 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         self->targetHeading = ArctangentOfRatio(toAim.y, toAim.x);
         // The path's direction further ahead, to measure the bend
         curve = self->path->curve;
-        if (curve->vt->sampleAtLength != NULL) {
+        if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead + g_turnProbeLength, NULL, &probeTangent);
         }
         // Speed: the pace's share of the top speed, capped by the zone and by the bend ahead.
         f32 bendAngle = ComputeAngleBetweenVectors(&tangent, &probeTangent, NULL);
         self->targetSpeed = self->pace * self->maxSpeed;
         PathEmitters* zone = self->activeZone;
-        if (zone != NULL) {
+        if (zone) {
             self->targetSpeed = MinF(zone->maxSpeed, self->targetSpeed);
         }
         // The cornering speed: sqrt(factor * radius * grip * gravity), radius = length / angle

@@ -90,7 +90,7 @@ void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
     s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
-        while (source != NULL) {
+        while (source) {
             // Each source that gives a position counts; the owner's own pose adds nothing.
             if (POSE_MODE_GIVES_POSE(source->positionMode)) {
                 if (source->vt != &g_ownerPoseSourceMethods) {
@@ -144,7 +144,7 @@ void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Ve
     s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
-        while (source != NULL) {
+        while (source) {
             if (POSE_MODE_GIVES_POSE(source->rotationMode)) {
                 if (source->vt != &g_ownerPoseSourceMethods) {
                     // The source's rotation, taken relative to the owner's, turns the result.
@@ -184,7 +184,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         chained = mode == g_caneModeStanceCounterpart.mode[old];
     }
     Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
-    if (hitbox != NULL && chained == 0) {
+    if (hitbox && chained == 0) {
         hitbox->desc->removeFromParent(hitbox);
     }
     s32 releaseSound;
@@ -372,7 +372,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         // Delays the end of each attachment the animation drives: a ramped pose must now arrive by
         // the end of the delay.
         TrackFollowAttachment* follower = (TrackFollowAttachment*)self->caneAnimPlayer->followers.head;
-        while (follower != NULL) {
+        while (follower) {
             if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
                 follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
                 follower->endTime = g_gameClock.time + delay;
@@ -394,7 +394,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
 // curve's point, through the aim grid.
 void UpdatePlayerAimTarget(Player* self)
 {
-    if (self->aimTarget != NULL && !IsObjectAttached(self->aimTarget)) {
+    if (self->aimTarget && !IsObjectAttached(self->aimTarget)) {
         s32 caneMode = self->caneMode;
         self->aimTarget = NULL;
         self->swingHook = NULL;
@@ -407,11 +407,11 @@ void UpdatePlayerAimTarget(Player* self)
         return;
     }
     AimSpot* target = self->aimTarget;
-    if (target != NULL) {
+    if (target) {
         TrackAimTargetObject(self, self->aimGrid, target);
         return;
     }
-    if (self->climbable != NULL) {
+    if (self->climbable) {
         TrackAimTargetPoint(self, self->aimGrid, self->climbable, &self->climbablePos);
     }
 }
@@ -516,7 +516,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     Vu0::Q(shift) = Vu0::Sub(Vu0::Q(offsetLater), Vu0::Q(offsetNow));
     // Each spot of the attack kind: its distance from the eye's line (biased for spots on
     // switched colliders), within the turn limit.
-    for (AimSpot* spot = (AimSpot*)list->head; spot != NULL; spot = (AimSpot*)spot->link.next) {
+    for (AimSpot* spot = (AimSpot*)list->head; spot; spot = (AimSpot*)spot->link.next) {
         Vec4 toSpot;
         f32 measure[2]; // the segment parameter and the distance
         if ((spot->attackMask & attackMask) == 0) {
@@ -527,7 +527,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
         Vu0::Q(spotNow) = Vu0::Add(Vu0::Q(spotNow), Vu0::Q(shift));
         Vu0::Q(spotLater) = Vu0::Add(Vu0::Rotate(spotRot, Vu0::Q(spot->pos)), Vu0::Q(spotOrigin));
         MeasurePointToSegment(&offsetLater, &spotNow, &spotLater, &measure[0], &measure[1]);
-        if (spot->parent != NULL && spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
+        if (spot->parent && spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
             measure[1] += g_aimHitDistanceBias;
         }
         if (measure[1] < bestDist) {
@@ -567,7 +567,7 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend)
     FindNearestAimSpotAhead(self, ATTACK_KIND_CANE, g_caneAttackAimOffset, &nearest.found, nearest.dir, CANE_AIM_LEAD_TIME, turnLimit);
     // The share of the high swing: the spot's height over the band, clamped to 0..1.
     f32 high;
-    if (nearest.found != NULL) {
+    if (nearest.found) {
         f32 height = (nearest.dir[2] - CANE_AIM_LOW_HEIGHT) * CANE_AIM_HEIGHT_SCALE;
         f32 lowest = 0.0f;
         f32 highest = 1.0f;
@@ -590,7 +590,7 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend)
     self->swingHook = NULL;
     self->aimTarget = nearest.found;
     self->climbable = NULL;
-    if (nearest.found != NULL && self->state == PLAYER_STATE_STAND) {
+    if (nearest.found && self->state == PLAYER_STATE_STAND) {
         self->heading = ArctangentOfRatio(nearest.dir[1], nearest.dir[0]);
         TurnColliderTowardHeading(self);
     }
@@ -603,7 +603,7 @@ static inline void TurnTowardAimSpot(Player* self, NearestAhead& nearest)
     self->swingHook = NULL;
     self->aimTarget = nearest.found;
     self->climbable = NULL;
-    if (nearest.found != NULL) {
+    if (nearest.found) {
         self->heading = ArctangentOfRatio(nearest.dir[1], nearest.dir[0]);
         TurnColliderTowardHeading(self);
     }

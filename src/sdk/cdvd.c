@@ -734,7 +734,7 @@ s32 CheckDiscChanged(s32 value, s32* out)
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return -1;
     }
-    if (out != NULL) {
+    if (out) {
         *out = *(s32*)((u32)(base + 4) | EE_UNCACHED);
     }
     base = *(s32*)((u32)base | EE_UNCACHED);

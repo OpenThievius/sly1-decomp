@@ -713,9 +713,9 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, M
     Mat4A scaling;
     Mat4A step;
 
-    if (pos == NULL)
+    if (!pos)
         pos = &g_zeroVector;
-    if (rot == NULL)
+    if (!rot)
         rot = &g_identityMatrix;
     BuildMatrixFromRotationAndTranslation(pos, rot, &frame);
     InvertRigidTransform(pos, rot, &inverse);

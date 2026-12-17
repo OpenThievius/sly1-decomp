@@ -163,11 +163,11 @@ ValueRange g_facingEffectFadeRange = { 0.5f, 1.0f };
 // becomes the shared one when exclusive is 0). Null when the free list is empty.
 EffectOwner* AcquireEffectOwner(World* self, s32 exclusive)
 {
-    if (exclusive == 0 && self->sharedEffectOwner != NULL) {
+    if (exclusive == 0 && self->sharedEffectOwner) {
         return self->sharedEffectOwner;
     }
     EffectOwner* owner = self->freeEffectOwners;
-    if (owner != NULL) {
+    if (owner) {
         self->freeEffectOwners = owner->nextFree;
         owner->exclusive = exclusive;
         owner->desc->addToParent(owner);
@@ -204,7 +204,7 @@ void ReleaseEffectOwner(EffectOwner* self)
 {
     ListWalk walk(&self->effects);
     Effect* effect = (Effect*)walk.First();
-    while (effect != NULL) {
+    while (effect) {
         RemoveEffect(effect);
         effect = (Effect*)walk.Next();
     }
@@ -227,7 +227,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     self->boundsMin.x = self->boundsMin.y = self->boundsMin.z = F32_MAX;
     self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -F32_MAX;
     Effect* effect = (Effect*)walk.First();
-    while (effect != NULL) {
+    while (effect) {
         if (effect->start <= g_gameClock.time) {
             effect->vt->move(effect, dt);
         }
@@ -265,7 +265,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 dt)
     ListFrame walk;
     BeginListWalk(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextInList<Effect>(&walk)) != NULL) {
+    while ((effect = NextInList<Effect>(&walk))) {
         if (effect->start >= g_gameClock.time) {
             continue;
         }
@@ -290,7 +290,7 @@ void CollideEffects(EffectOwner* self)
 {
     if (self->exclusive != 1) return;
     ContactRow* contact;
-    for (contact = self->contacts->head; contact != NULL; contact = contact->next) {
+    for (contact = self->contacts->head; contact; contact = contact->next) {
         ListFrame partWalk;
         BeginListWalk(&partWalk, &contact->other->parts);
         if (contact->other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
@@ -298,7 +298,7 @@ void CollideEffects(EffectOwner* self)
             continue;
         }
         Collider* part;
-        for (part = NextInList<Collider>(&partWalk); part != NULL; part = NextInList<Collider>(&partWalk)) {
+        for (part = NextInList<Collider>(&partWalk); part; part = NextInList<Collider>(&partWalk)) {
             ListFrame effectWalk;
             FaceTreeNode* nearNodes;
             ColliderSpan hits[4];
@@ -319,7 +319,7 @@ void CollideEffects(EffectOwner* self)
             }
             // Sweep each started effect through the part; the first hit it accepts ends its tests.
             Effect* effect;
-            for (effect = NextInList<Effect>(&effectWalk); effect != NULL; effect = NextInList<Effect>(&effectWalk)) {
+            for (effect = NextInList<Effect>(&effectWalk); effect; effect = NextInList<Effect>(&effectWalk)) {
                 if (effect->start >= g_gameClock.time) continue;
                 s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
                 s32 i;
@@ -347,7 +347,7 @@ void DrawEffects(EffectOwner* self, Camera* camera, void* matrix)
     ListFrame walk;
     BeginListWalk(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextInList<Effect>(&walk)) != NULL) {
+    while ((effect = NextInList<Effect>(&walk))) {
         if (!(effect->start >= g_gameClock.time)) {
             effect->vt->draw(effect, camera);
         }
@@ -397,12 +397,12 @@ const EffectKindMethods* GetEffectKindTable(u32 kind)
 // kind's init with the place.
 Effect* CreateEffect(s32 kind, EffectOwner* owner)
 {
-    if (owner == NULL) {
+    if (!owner) {
         owner = AcquireEffectOwner(g_currentWorld, 0);
-        if (owner == NULL) return NULL;
+        if (!owner) return NULL;
     }
     Effect* effect = (Effect*)PopFreeSlot(&owner->world->effectPool);
-    if (effect != NULL) {
+    if (effect) {
         FillMemory(effect, 0, owner->world->effectPool.size);
         const EffectKindMethods* methods = GetEffectKindTable(kind);
         effect->kind = kind;
@@ -458,14 +458,14 @@ void ReleaseEffect(Effect* self)
         return;
     }
     void (*release)(Effect*) = self->vt->release;
-    if (release != NULL) {
+    if (release) {
         release(self);
     }
     // The hooks are detached first, so none of them sees the list it is being run from.
     ObjectCallback* hooks = self->hooks;
-    if (hooks != NULL) {
+    if (hooks) {
         self->hooks = NULL;
-        for (ObjectCallback* hook = hooks; hook != NULL; hook = hook->next) {
+        for (ObjectCallback* hook = hooks; hook; hook = hook->next) {
             hook->fn(hook->ctx, OBJECT_NOTIFY_EFFECT_ENDED, self);
         }
         ReleaseCallRecords(g_currentWorld, (QueuedCall*)hooks);
@@ -648,10 +648,10 @@ void UpdateEffect(Effect* self, f32 dt)
         return;
     }
     Collider* target = self->target;
-    if (target == NULL) {
+    if (!target) {
         return;
     }
-    if (target->tree.nodes == NULL) {
+    if (!target->tree.nodes) {
         return;
     }
     s32 inside = 0;
@@ -672,7 +672,7 @@ void UpdateEffect(Effect* self, f32 dt)
 s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
 {
     PlacedObject* object = (PlacedObject*)self->object;
-    if (object == NULL) {
+    if (!object) {
         return 1;
     }
     if (self->life <= 0.0f) {
@@ -727,7 +727,7 @@ void DrawEffect(Effect* self, Camera* camera)
     OscillatedPose shaken;
     Vec4* drawPos;
     Mat3* drawRot;
-    if (self->oscillator != NULL) {
+    if (self->oscillator) {
         ComputeOscillatorDisplacement(self->oscillator, 50.0f, &self->pos, self->rotation.r, &shaken.pos, shaken.rotation.r, NULL);
         drawPos = &shaken.pos;
         drawRot = &shaken.rotation;
@@ -778,15 +778,15 @@ void EndEffectWithImpact(Effect* self, s32 inside)
     if (inside != 0) {
         ColliderSpan crossings[16];
         crossings[0].q[0] = self->pos;
-        if (self->target->tree.nodes != NULL) {
+        if (self->target->tree.nodes) {
             CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, 0x10, crossings);
         }
         Effect* impact = CreateEffect(EFFECT_KIND_IMPACT, NULL);
-        if (impact != NULL) {
+        if (impact) {
             impact->vt->init(impact, crossings, 40.0f, NULL);
             impact->life = 0.75f;
             impact->scaleCurve[1] = 30.0f;
-            if (self->target->model.links != NULL) {
+            if (self->target->model.links) {
                 impact->oscillator = self->target->model.links->owner;
             }
         }
@@ -895,7 +895,7 @@ void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 void UpdateDroppingEffect(Effect* self, f32 dt)
 {
     Vec4 half;
-    while (self->target != NULL && !IsObjectAttached(self->target)) {
+    while (self->target && !IsObjectAttached(self->target)) {
         self->target = (Collider*)self->target->parent;
     }
     if (g_gameClock.time - self->start > 0.15f) {
@@ -1025,7 +1025,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         PlacedObject* object = self->anchorObject;
         object->desc->removeCallback(object, (void*)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
-            if (target != NULL) {
+            if (target) {
                 Vu0::Q(self->prevPos) = Vu0::Q(*(Vec4*)target);
             } else {
                 self->prevPos = self->anchorObject->worldPos;
@@ -1068,7 +1068,7 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
 void SplitTrailSegment(Effect* self)
 {
     Effect* next = CreateEffect(EFFECT_KIND_TRAIL_SEGMENT, NULL);
-    if (next != NULL) {
+    if (next) {
         next->vt->init(next, &self->pos, 0.0f, NULL);
         next->object = self->object;
         next->drag = self->drag;
@@ -1150,7 +1150,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     Vec4 radiusQuad;
     f32 fade;
     PlacedObject* object = (PlacedObject*)self->object;
-    if (object == NULL) {
+    if (!object) {
         RemoveEffect(self);
         return;
     }
@@ -1230,7 +1230,7 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
     if (sinceSpawn >= 0.0f && sinceSpawn < dt) {
         f32 size = -self->scaleCurve[2];
         Effect* followUp = CreateEffect(EFFECT_KIND_FOLLOW_UP, NULL);
-        if (followUp != NULL) {
+        if (followUp) {
             followUp->vt->init(followUp, &self->pos, size, NULL);
         }
     }
@@ -1397,7 +1397,7 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
         Vu0::Set(pos, offset);
         Vu0::Set(pos, Vu0::Add(offset, Vu0::Q(self->host->worldPos)));
         Effect* flashEffect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
-        if (flashEffect != NULL) {
+        if (flashEffect) {
             flashEffect->vt->init(flashEffect, &pos, 1.0f, NULL);
             flashEffect->life = 0.25f;
         }
@@ -1787,9 +1787,9 @@ void DrawProjectileEffect(Effect* self, Camera* camera)
 void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* other, Vec4* point, Vec4* normal, Effect** out)
 {
     Effect* mark = NULL;
-    if (markObject != NULL) {
+    if (markObject) {
         mark = CreateEffect(EFFECT_KIND_HIT_MARK, NULL);
-        if (mark != NULL) {
+        if (mark) {
             Vec4 local;
             Mat3 basis;
             Vec4 angles;
@@ -1838,7 +1838,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             }
         }
     }
-    if (out != NULL) {
+    if (out) {
         *out = mark;
     }
 }
@@ -1866,7 +1866,7 @@ void UpdateEffectUntilDetached(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
     BaseObject* host = self->host;
-    if (host != NULL && !IsObjectAttached(host)) {
+    if (host && !IsObjectAttached(host)) {
         RemoveEffect(self);
     }
 }
@@ -1972,7 +1972,7 @@ s32 HandleTumblingEffectImpact(Effect* self, PlacedObject* other, Vec4* point, V
         return 0;
     }
     AttachHitMarkEffect(self, self->object, other, point, normal, &mark);
-    if (mark != NULL) {
+    if (mark) {
         TransformRotationBetweenFrames(NULL, other, &mark->rotation, &mark->rotation);
     }
     RemoveEffect(self);
@@ -2019,7 +2019,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(*from), Vu0::Q(self->velocity), Vu0::Scalar(reach * 100.0f));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, from, &end, (s32 (*)(void*, Collider*))IsEffectAimCandidate, src, &count, &list);
-    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, from, &end, count, list, &span) != NULL) {
+    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, from, &end, count, list, &span)) {
         speed *= span.time[0];
     }
     PopBackMemoryMark();
@@ -2045,7 +2045,7 @@ void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 // object, pointing along its velocity.
 void DrawStreakedEffect(Effect* self, Camera* camera)
 {
-    if (self->object == NULL) {
+    if (!self->object) {
         BaseObject* beam = g_currentWorld->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
         Vec4 dir;
         Vec4 tail;
@@ -2164,7 +2164,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
     Mat3 rot;
     ScaledTransform draw;
     PlacedObject* model = (PlacedObject*)self->object;
-    if (model != NULL) {
+    if (model) {
         TransformPointBetweenFrames(self->host, NULL, &self->pos, &pos);
         // Gone once its bounding sphere is outside one of the view's side planes.
         u128 radius = Vu0::ScalarAt(model->boundRadius);
@@ -2296,7 +2296,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
 // a source; at the end of its life hands its object back to its parent and removes itself.
 void UpdateDelayedEffect(Effect* self, f32 dt)
 {
-    if (self->start <= g_gameClock.time && self->source != NULL) {
+    if (self->start <= g_gameClock.time && self->source) {
         TakeDelayedEffectSourcePose(self);
     }
     f32 age = g_gameClock.time - self->start;
@@ -2330,7 +2330,7 @@ void ResolveEffectTarget(Effect* self, EffectSpawnerRecord* src)
 void SendEffectMessagesAtRate(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
-    if (self->host == NULL) return;
+    if (!self->host) return;
     f32 due = self->messageCarry + dt * self->messageRate;
     self->messageCarry = due;
     if (!(due >= 1.0f)) return;

@@ -253,13 +253,13 @@ void LoadSubmarine(Submarine* self, BufferedStream* stream)
 void StartSubmarine(Submarine* self)
 {
     StartPlacedObject(self);
-    if (self->controller != NULL) {
+    if (self->controller) {
         ResolveObjectLinks(self, 6, g_submarineStartLinks);
         SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
-        if (self->stateGraph != NULL) {
+        if (self->stateGraph) {
             self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
         }
-        if (self->aimStateGraph != NULL) {
+        if (self->aimStateGraph) {
             self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
         }
         self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
@@ -390,7 +390,7 @@ s32 ChooseSubmarineState(Submarine* self)
         }
         break;
     case SUBMARINE_STATE_STARTING:
-        if (self->stateAnimPlayer == NULL) {
+        if (!self->stateAnimPlayer) {
             next = SUBMARINE_STATE_MOVING;
         }
         break;
@@ -494,14 +494,14 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         sound = SOUND_SUBMARINE_AIM_LOOP;
         break;
     }
-    if (self->aimStateWalker != NULL) {
+    if (self->aimStateWalker) {
         if (old == -1) {
             TeleportStateWalker(self->aimStateWalker, stateKey);
         } else {
             SetStateWalkerTarget(self->aimStateWalker, stateKey);
         }
     }
-    if (self->aimStateSound != NULL) {
+    if (self->aimStateSound) {
         if (sound == self->aimStateSound->entry) {
             return;
         }
@@ -590,7 +590,7 @@ void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* con
     VectorConstraint savedAnchor;
     Collider* other = contact->end[1 - side].body;
     savedAnchor = self->linearAnchor;
-    if (other != NULL && (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB))) {
+    if (other && (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB))) {
         self->linearAnchor.kind = ANCHOR_OFF_AXIS;
         self->linearAnchor.axis = g_unitZVector;
     }
@@ -811,7 +811,7 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
         keyHolder = self->target;
         if (keyHolder && keyHolder->state == KEY_HOLDER_WAITING) {
             StepSequence* sequence = self->link;
-            if (sequence == NULL || sequence->state != SEQUENCE_STATE_RUNNING) {
+            if (!sequence || sequence->state != SEQUENCE_STATE_RUNNING) {
                 SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
             }
         }
@@ -934,7 +934,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_FAILURE);
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->nextActive) {
             BaseObject* partner = crab->partner;
-            if (partner == NULL || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
+            if (!partner || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
         }
         RaiseAssistForFailure(&g_assistController, 1.0f);
         break;
@@ -990,32 +990,32 @@ void SpawnTreasureChest(ChestHuntManager* self)
         ComputePolarOffset(&spot, angle, radius, 0.0f);
         spot.y *= self->yScale;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
-        if (collider != NULL && IsNearSpot(spot, collider, spawning)) {
+        if (collider && IsNearSpot(spot, collider, spawning)) {
             continue;
         }
-        for (active = (Crab*)self->activeCrabs.head; active != NULL; active = active->nextActive) {
+        for (active = (Crab*)self->activeCrabs.head; active; active = active->nextActive) {
             if (IsNearSpotOf(spot, active, spawning)) {
                 break;
             }
         }
-        if (active != NULL) {
+        if (active) {
             continue;
         }
         // Claimed chests not carried away (no parent), then the other waiting ones
-        for (first = (Crab*)self->claimedChests.head; first != NULL; first = first->nextFree) {
-            if (first->parent == NULL && IsNearSpot(spot, first, spawning)) {
+        for (first = (Crab*)self->claimedChests.head; first; first = first->nextFree) {
+            if (!first->parent && IsNearSpot(spot, first, spawning)) {
                 break;
             }
         }
-        if (first != NULL) {
+        if (first) {
             continue;
         }
-        for (first = (Crab*)self->waitingChests.head; first != NULL; first = first->nextFree) {
+        for (first = (Crab*)self->waitingChests.head; first; first = first->nextFree) {
             if (first != spawning && IsNearSpot(spot, first, spawning)) {
                 break;
             }
         }
-        if (first == NULL) {
+        if (!first) {
             break;
         }
     }
@@ -1138,13 +1138,13 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* target)
 {
     self->openedCount++;
     UpdateChestHuntTuning(self, (f32)self->openedCount / (f32)self->chestTotal);
-    if (target->partner != NULL) {
+    if (target->partner) {
         RemoveFromList(&self->claimedChests, target);
     } else {
         RemoveFromList(&self->waitingChests, target);
     }
     AppendToList(&self->spareChests, target);
-    if (target->partner != NULL) {
+    if (target->partner) {
         if (PairCrabWithNearestChest(self, target->partner) != 0) {
             SetCrabState((Crab*)target->partner, CRAB_CHASING);
         } else {
@@ -1270,13 +1270,13 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* obj)
 {
     RemoveFromList(&self->activeCrabs, obj);
     AppendToList(&self->spareCrabs, obj);
-    if (obj->tube != NULL) {
+    if (obj->tube) {
         RemoveFromList(&self->usedTubes, obj->tube);
         AppendToList(&self->freeTubes, obj->tube);
         SetSpawnPointState(obj->tube, SPAWN_POINT_IDLE);
     }
     Crab* partner = (Crab*)obj->partner;
-    if (partner != NULL) {
+    if (partner) {
         if (partner->parent == obj) {
             DropCrabChest(self, obj);
         }
@@ -1315,7 +1315,7 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     }
     f32 best = F32_MAX;
     Crab* found;
-    for (Crab* target = (Crab*)controller->waitingChests.head; target != NULL; target = target->nextFree) {
+    for (Crab* target = (Crab*)controller->waitingChests.head; target; target = target->nextFree) {
         f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
         if (dist < best) {
             best = dist;
@@ -1336,23 +1336,23 @@ s32 PairCrabWithNearestChest(void* self, void* child)
 void LinkCrabAndChest(ChestHuntManager* self, Crab* obj, Crab* target)
 {
     Crab* oldTarget = (Crab*)obj->partner;
-    if (oldTarget != NULL && oldTarget == target) {
+    if (oldTarget && oldTarget == target) {
         return;
     }
     Crab* oldSeeker = (Crab*)target->partner;
     obj->partner = target;
     target->partner = obj;
-    if (oldSeeker == NULL) {
+    if (!oldSeeker) {
         RemoveFromList(&self->waitingChests, target);
         AppendToList(&self->claimedChests, target);
     }
-    if (oldTarget != NULL) {
+    if (oldTarget) {
         RemoveFromList(&self->claimedChests, oldTarget);
         AppendToList(&self->waitingChests, oldTarget);
         oldTarget->partner = NULL;
         PairChestWithNearestCrab(self, oldTarget);
     }
-    if (oldSeeker != NULL) {
+    if (oldSeeker) {
         oldSeeker->partner = NULL;
         SetCrabState(oldSeeker, CRAB_WANDERING);
         if (PairCrabWithNearestChest(self, oldSeeker) != 0) {
@@ -1369,8 +1369,8 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
     ListFrame frame;
     f32 best = F32_MAX;
     Crab* found = NULL;
-    for (Crab* seeker = (Crab*)self->activeCrabs.head; seeker != NULL; seeker = seeker->nextActive) {
-        if (seeker->partner == NULL && seeker->state == CRAB_WANDERING) {
+    for (Crab* seeker = (Crab*)self->activeCrabs.head; seeker; seeker = seeker->nextActive) {
+        if (!seeker->partner && seeker->state == CRAB_WANDERING) {
             f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
             if (dist < best) {
                 best = dist;
@@ -1378,7 +1378,7 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
             }
         }
     }
-    if (found == NULL) {
+    if (!found) {
         return 0;
     }
     target->partner = found;
@@ -1399,7 +1399,7 @@ s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* obj)
     }
     f32 best = F32_MAX;
     SpawnPoint* found = NULL;
-    for (SpawnPoint* tube = (SpawnPoint*)self->freeTubes.head; tube != NULL; tube = tube->listNext) {
+    for (SpawnPoint* tube = (SpawnPoint*)self->freeTubes.head; tube; tube = tube->listNext) {
         f32 dist = GroundDistance(Vu0::Q(tube->worldPos), Vu0::Q(obj->worldPos));
         if (dist < best) {
             best = dist;
@@ -1591,7 +1591,7 @@ s32 ChooseCrabState(Crab* self)
     switch (next) {
     case CRAB_LEAVING: {
         void* target = FindTouchedTreasureChest(self);
-        if (target != NULL) {
+        if (target) {
             LinkCrabAndChest(self->controller, self, (Crab*)target);
             next = CRAB_GRABBING;
             break;
@@ -1608,7 +1608,7 @@ s32 ChooseCrabState(Crab* self)
     case CRAB_WANDERING:
     case CRAB_CHASING: {
         void* target = FindTouchedTreasureChest(self);
-        if (target != NULL) {
+        if (target) {
             LinkCrabAndChest(self->controller, self, (Crab*)target);
             next = CRAB_GRABBING;
         }
@@ -1616,7 +1616,7 @@ s32 ChooseCrabState(Crab* self)
     }
     case CRAB_GRABBING: {
         AnimationPlayer* grab = self->activeHandle;
-        if (grab != NULL && grab->time < self->attachAnimation->length) {
+        if (grab && grab->time < self->attachAnimation->length) {
             next = CRAB_GRABBING;
             break;
         }
@@ -1759,7 +1759,7 @@ void* FindTouchedTreasureChest(Collider* self)
 {
     ContactRow* cur = self->contacts->head;
     while (cur) {
-        if (cur->head != NULL && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST))
+        if (cur->head && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST))
             return cur->other;
         cur = cur->next;
     }
@@ -1807,10 +1807,10 @@ void StartTreasureChest(TreasureChest* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, g_treasureChestStartLinks);
-    if (self->scaledObject != NULL) {
+    if (self->scaledObject) {
         self->spawnerInterval = self->scaledObject->rateRange;
     }
-    if (self->stateGraph != NULL) {
+    if (self->stateGraph) {
         self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
     }
     SetTreasureChestState(self, TREASURE_CHEST_UNTOUCHED);
@@ -1827,7 +1827,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
     while ((next = ChooseTreasureChestState(self)) != self->state) {
         SetTreasureChestState(self, next);
     }
-    if (self->scaledObject != NULL) {
+    if (self->scaledObject) {
         f32 fallSpeed = -self->velocity.z;
         if (fallSpeed > 0.0001f) {
             ResumeEffectSpawner(self->scaledObject);
@@ -1850,7 +1850,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
 void StepTreasureChest(TreasureChest* self, f32 dt)
 {
     StepCollider(self, dt);
-    if (self->parent == NULL) {
+    if (!self->parent) {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
         TurnColliderTowardRotation(self, g_gameClock.dt, &upright, g_treasureChestTurnRamp);
@@ -1869,14 +1869,14 @@ void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
 // 1000 in z, and its position) and plays the break sound. Gives whether the event had any flags.
 s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
 {
-    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0 && self->parent == NULL) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0 && !self->parent) {
         s32 hits = self->state;
         if (hits != TREASURE_CHEST_BROKEN && !(g_gameClock.time < self->stateTime + self->hitInterval)) {
             hits += 1;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
                 MemberObject* listener = self->notifyRecord;
-                if (listener != NULL) {
+                if (listener) {
                     SlotMessage message;
                     message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
                     message.va = ev->velocity;
@@ -1933,7 +1933,7 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     self->state = value;
     self->stateTime = g_gameClock.time;
     StateWalker* walker = self->stateWalker;
-    if (walker != NULL) {
+    if (walker) {
         s32 stateKey = g_treasureChestStateIds[value];
         if (old == -1) {
             TeleportStateWalker(walker, stateKey);
@@ -1976,11 +1976,11 @@ void StartSpawnPoint(SpawnPoint* self)
 {
     ListFrame frame;
     StartPlacedObject(self);
-    if (self->stateGraph != NULL) {
+    if (self->stateGraph) {
         self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     }
     BaseObject* child = (BaseObject*)self->children.head;
-    while (child != NULL) {
+    while (child) {
         if (IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
             self->anchorChild = child;
             break;
@@ -2013,7 +2013,7 @@ void SetSpawnPointState(SpawnPoint* self, s32 state)
     self->state = state;
     StateWalker* walker = self->stateWalker;
     self->stateTime = g_gameClock.time;
-    if (walker == NULL) return;
+    if (!walker) return;
     s32 stateKey = g_spawnPointStateKeys[state];
     if (old == -1) TeleportStateWalker(walker, stateKey);
     else SetStateWalkerTarget(walker, stateKey);
@@ -2041,7 +2041,7 @@ void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
 {
     StartPlacedObject(self);
-    if (self->controller == NULL) {
+    if (!self->controller) {
         self->desc->removeFromParent(self);
         return;
     }
@@ -2093,7 +2093,7 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
 void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
 {
     if (self->state != idx) {
-        if (self->activeHandle != NULL) {
+        if (self->activeHandle) {
             StopAnimationPlayer(self->activeHandle);
             self->activeHandle = NULL;
         }
@@ -2104,7 +2104,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
         case KEY_HOLDER_OPENING: {
             MemberObject* notifyRecord = self->notifyRecord;
             animation = self->startAnimation;
-            if (notifyRecord != NULL) {
+            if (notifyRecord) {
                 SlotMessage message;
                 message.flags = SPAWN_MESSAGE_POINT;
                 message.vb = self->worldPos;
@@ -2119,7 +2119,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
             break;
         }
         }
-        if (animation != NULL) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, &self->activeHandle);
+        if (animation) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, &self->activeHandle);
     }
 }
 
@@ -2134,7 +2134,7 @@ s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
         break;
     case KEY_HOLDER_OPENING: {
         AnimationPlayer* opening = self->activeHandle;
-        if (opening == NULL || opening->anim->length <= opening->time) {
+        if (!opening || opening->anim->length <= opening->time) {
             next = KEY_HOLDER_FLYING;
         }
     }

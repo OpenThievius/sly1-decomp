@@ -1177,7 +1177,7 @@ struct FontVtableSlot {
 // DrawFrameStyleBox as the point labels call it, reading DrawFrame from the font's vtable.
 static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* gs)
 {
-    if (style->font != NULL) {
+    if (style->font) {
         const FontVtableSlot* vtable =
             *(const FontVtableSlot**)((u8*)style->font + sizeof(FontBase) - sizeof(void*));
         vtable[9].drawFrame((Font*)((u8*)style->font + vtable[9].delta), style, layout, gs);
@@ -1455,11 +1455,11 @@ enum {
 static inline void SetFrozenAnimationsSpeed(f32 speed)
 {
     Animation* group = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, NULL);
-    if (group != NULL) {
+    if (group) {
         ListFrame frame;
         BeginListWalk(&frame, &group->players);
         AnimationPlayer* player;
-        while ((player = NextInList<AnimationPlayer>(&frame)) != NULL) {
+        while ((player = NextInList<AnimationPlayer>(&frame))) {
             SetAnimationPlayerSpeed(player, speed);
         }
         g_activeListFrames = frame.prev;
@@ -1647,7 +1647,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
                 break;
             }
         }
-        if (effect != NULL) {
+        if (effect) {
             // One no longer wanted fades out and leaves the list.
             if (!wanted) {
                 SetEffectPhase((Effect*)effect, EFFECT_PHASE_FADE_OUT);
@@ -1657,7 +1657,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         } else if (wanted && mayStart && inView) {
             // A wanted object in view gets a marker, fading in.
             Effect* marker = CreateEffect(EFFECT_KIND_PHASED, NULL);
-            if (marker != NULL) {
+            if (marker) {
                 mayStart = 0;
                 marker->vt->init(marker, &candidate->position, 1.0f, NULL);
                 marker->object = markerObject;
@@ -1798,7 +1798,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     void* binocucomLabels[MAX_BINOCUCOM_LABELS];
     s32 count;
     if ((open != 0) != (self->open == 0)) return;
-    if (self->sequence != NULL && self->sequence->state == SEQUENCE_STATE_RUNNING) {
+    if (self->sequence && self->sequence->state == SEQUENCE_STATE_RUNNING) {
         if (open != 0) ResumeStreamVoice();
         else PauseStreamVoice();
     }
@@ -1830,7 +1830,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
 void ResetBinocucomScreen(BinocucomScreen* self)
 {
     ResetScreenElement(self);
-    if (self->sequence != NULL) {
+    if (self->sequence) {
         SetStepSequenceState(self->sequence, SEQUENCE_STATE_STOPPED);
     }
 }
@@ -1852,7 +1852,7 @@ void SetBinocucomText(BinocucomScreen* self, const ElementChar* text)
     f32 scale;
     f32 width;
 
-    if (text != NULL && GetWideStringLength(text) != 0) {
+    if (text && GetWideStringLength(text) != 0) {
         CopyWideString(self->wideText, text);
         // Wrap it at the size it is drawn at, into the line record.
         scale = 1.0f;
@@ -2070,7 +2070,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     PushFontScale(self->font, scale, scale);
     Rgba color = self->textColor;
     Rgba frameColor;
-    if (self->frame != NULL) {
+    if (self->frame) {
         frameColor = self->frame->color;
     } else {
         frameColor.word = 0;
@@ -2096,10 +2096,10 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     SetPalPlacedLayout(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, 0);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
-    if (g_leftArcElement.target != NULL) {
+    if (g_leftArcElement.target) {
         fade = MinF(g_leftArcElement.blend, fade);
     }
-    if (g_rightArcElement.target != NULL) {
+    if (g_rightArcElement.target) {
         fade = MinF(g_rightArcElement.blend, fade);
     }
     if (fade < 1.0f) {
@@ -2113,7 +2113,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         frameColor = fadedFrame;
     }
     // State 3 frames the box.
-    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame != NULL) {
+    if (self->state == BINOCUCOM_STATE_FRAMED_CAPTION && self->frame) {
         FrameStyle* style = self->frame;
         Rgba saved = style->color;
         style->color = frameColor;
@@ -2378,7 +2378,7 @@ void GetBinocucomReticleCenter(BinocucomScreen* self, f32* x, f32* y)
 // Sly looks through the Binocucom.
 void StartBinocucomScreen(BinocucomScreen* self)
 {
-    if (self->sequence != NULL) {
+    if (self->sequence) {
         switch (self->sequence->mode) {
         case SEQUENCE_MODE_CONVERSATION:
             SetBinocucomState(self, BINOCUCOM_STATE_CONVERSATION);
@@ -2400,7 +2400,7 @@ void StartBinocucomScreen(BinocucomScreen* self)
 // end then turns the screen off), or turns the screen off when it has none.
 void EndBinocucomScreen(BinocucomScreen* self)
 {
-    if (self->sequence != NULL) {
+    if (self->sequence) {
         SetStepSequenceState(self->sequence, SEQUENCE_STATE_CLOSING);
     } else {
         SetBinocucomState(self, BINOCUCOM_STATE_OFF);

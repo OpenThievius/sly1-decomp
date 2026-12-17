@@ -84,7 +84,7 @@ void EnterMurrayState(Murray* self, s32 evt, Animation* clipOverride)
         } else {
             clip = self->defeatClip;
         }
-        if (self->squad != NULL) {
+        if (self->squad) {
             RemoveGuardSquadMember(self->squad, self);
         }
         break;
@@ -107,7 +107,7 @@ void LeaveMurrayState(Murray* self, s32 mode)
     if (state != AGENT_STATE_LOSE_TARGET) {
         if (state == AGENT_STATE_HURT) {
             Turret* partner = self->partner;
-            if (partner != NULL) {
+            if (partner) {
                 partner->descriptor()->finishHit(partner);
             }
         }
@@ -140,8 +140,8 @@ void UpdateMurrayGoal(Murray* self, s32 flag)
         break;
     // Return: to its walk target (or stay) unless a patrol clip leads it.
     case AGENT_STATE_RETURN:
-        if (self->patrolClip == NULL) {
-            if (self->walkTarget != NULL) {
+        if (!self->patrolClip) {
+            if (self->walkTarget) {
                 GetObjectWorldPosition(self->walkTarget, &goal);
                 SetAgentGoalPoint(self, &goal);
             } else {
@@ -154,7 +154,7 @@ void UpdateMurrayGoal(Murray* self, s32 flag)
     // Chase and face target: the state's target.
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
-        if (self->stateTarget != NULL) {
+        if (self->stateTarget) {
             GetObjectWorldPosition(self->stateTarget, &goal);
             SetAgentGoalPoint(self, &goal);
         }
@@ -182,17 +182,17 @@ void UpdateMurrayState(Murray* self)
         break;
     // Idle: face along the walk target, or toward the active collider.
     case AGENT_STATE_IDLE:
-        if (self->patrolPlayer != NULL) {
+        if (self->patrolPlayer) {
             UpdateAgentState(self);
             break;
         }
-        if (self->walkTarget != NULL) {
+        if (self->walkTarget) {
             GetObjectWorldRotation(self->walkTarget, &facing);
             angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         } else {
             SwitchedCollider* other = GetActiveSwitchedCollider();
-            if (other == NULL || other == self) {
+            if (!other || other == self) {
                 break;
             }
             Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
@@ -202,7 +202,7 @@ void UpdateMurrayState(Murray* self)
         break;
     // Face target: face along the target.
     case AGENT_STATE_FACE_TARGET:
-        if (self->stateTarget == NULL) {
+        if (!self->stateTarget) {
             break;
         }
         GetObjectWorldRotation(self->stateTarget, &facing);
@@ -262,7 +262,7 @@ s32 ApplyHitToMurray(Murray* self, HitRequest* request)
     }
     self->hitByTurretShot = 0;
     self->hitKind = request->kind;
-    if (request->kind == HIT_KIND_KNOCKBACK && request->source != NULL && IsObjectInPool(self->partner->pool, request->source)) {
+    if (request->kind == HIT_KIND_KNOCKBACK && request->source && IsObjectInPool(self->partner->pool, request->source)) {
         self->hitByTurretShot = 1;
     }
     return ApplyHitToAgent(self, request);
@@ -295,7 +295,7 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* ev)
 s32 HasAttachedSeekingTarget(Murray* self)
 {
     s32 i;
-    if (self->stateTarget != NULL) {
+    if (self->stateTarget) {
         for (i = 0; i < self->objectCount; i++) {
             Agent* object = self->objects[i];
             if (IsObjectOfKind(object, CLASS_AGENT)) {
@@ -329,7 +329,7 @@ s32 CanMurrayAttackTarget(void)
 // defeated agent; gives 1 when added.
 s32 AddMurrayObject(Murray* self, Agent* item)
 {
-    if (item != NULL && IsObjectAttached(item) && (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED)) {
+    if (item && IsObjectAttached(item) && (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED)) {
         s32 count = self->objectCount;
         if ((u32)count < 4) {
             self->objects[count] = item;

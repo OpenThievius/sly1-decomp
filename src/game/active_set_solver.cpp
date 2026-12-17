@@ -127,7 +127,7 @@ void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* other = SolverItem(self, i);
         f32* row = other->row;
-        if (row != NULL) {
+        if (row) {
             Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(item->axis), Vu0::Vec::Of(other->responses[item->contact->groupIndex]));
             Vu0::StoreX(((u32*)row)[self->count], dot.q);
         }
@@ -149,7 +149,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
     BodyContact* contact = item->contact;
     for (s32 i = 0; i < 2; i++) {
         Collider* body = contact->end[i].body;
-        if (body != NULL && body->solverIndex >= 0) {
+        if (body && body->solverIndex >= 0) {
             s32 group = body->solverIndex;
             ImpulseRow* rows = (ImpulseRow*)AllocateZeroedBackMemory(sizes[group] << 5);
             item->rows[i] = rows;
@@ -164,7 +164,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
         ContactEnd* ends = contacts[i]->end;
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* body = ends[endIndex].body;
-            if (body == NULL || body->solverIndex < 0) {
+            if (!body || body->solverIndex < 0) {
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             } else if (body == contact->end[0].body) {
                 Collider* part = ends[endIndex].part;
@@ -346,9 +346,9 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
     walk.offset = linkOffset;
     walk.link = head + linkOffset;
     ActiveSetItem* node = (ActiveSetItem*)head;
-    while (node != NULL) {
+    while (node) {
         if (node->kind == ACTIVE_SET_KIND_EQUALITY) {
-            if (node->row == NULL) {
+            if (!node->row) {
                 BuildContactItemRows(self, flags, node, contactCount, contacts, sizes, lists);
             }
             RemoveFromList(&self->pending, node);
@@ -365,14 +365,14 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
     for (;;) {
         f32 lowest = ACTIVE_SET_ENTER_RESIDUAL;
         ActiveSetItem* entering = NULL;
-        for (ActiveSetItem* item = (ActiveSetItem*)self->pending.head; item != NULL; item = item->next) {
+        for (ActiveSetItem* item = (ActiveSetItem*)self->pending.head; item; item = item->next) {
             if (item->residual < lowest) {
                 lowest = item->residual;
                 entering = item;
             }
         }
         if (!entering) break;
-        if (entering->row == NULL) {
+        if (!entering->row) {
             BuildContactItemRows(self, flags, entering, contactCount, contacts, sizes, lists);
         }
         PivotActiveSet(self, entering);
@@ -396,7 +396,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         BodyContact* bestContact = NULL;
         for (s32 i = 0; i < contactCount; i++) {
             ActiveSetItem* item = SolverItem(self, i);
-            if (item->twin != NULL) {
+            if (item->twin) {
                 continue;
             }
             if (item->x < ACTIVE_SET_EPSILON) {
@@ -432,7 +432,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
                 bestContact = contact;
             }
         }
-        if (bestContact == NULL) {
+        if (!bestContact) {
             return;
         }
         // Add a friction item against that sliding, bounded by the normal force times the
@@ -452,9 +452,9 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount
         // Each end's part may clamp the item through its handler for the friction slot
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* handler = FindHandlerForSlot(end[endIndex].part, FRICTION_HANDLER_SLOT);
-            if (handler != NULL) {
+            if (handler) {
                 ColliderContactItemFn clamp = handler->descriptor()->clampContactLimit;
-                if (clamp != NULL) {
+                if (clamp) {
                     clamp(handler, flags | SOLVE_ITEM_FRICTION, frictionItem, endIndex, dt);
                 }
             }
@@ -503,7 +503,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
         for (endIndex = 0; endIndex < 2; endIndex++) {
             Collider* body = item->contact->end[endIndex].body;
             s32 part;
-            if (body == NULL) {
+            if (!body) {
                 continue;
             }
             s32 bodyGroup = body->solverIndex;
@@ -530,7 +530,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
             Collider* body = list[i];
             ImpulseRow* own = &impulses[body->index];
             Collider* parent = (Collider*)body->parent;
-            if (parent != NULL) {
+            if (parent) {
                 ImpulseRow* up = &impulses[parent->index];
                 Vec4 lin;
                 Vec4 ang;

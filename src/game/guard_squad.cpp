@@ -132,7 +132,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
 {
     for (s32 i = 0; i < self->members.wantedCount; i++) {
         Agent* member = (Agent*)FindNearestObjectById(g_currentWorld, self->members.wanted[i], self);
-        if (member != NULL) {
+        if (member) {
             s32 n = self->members.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
                 self->members.found[n] = member;
@@ -143,7 +143,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
     for (s32 i = 0; i < self->searchSpots.wantedCount; i++) {
         Agent* spot = (Agent*)FindNearestObjectById(g_currentWorld, self->searchSpots.wanted[i], self);
-        if (spot != NULL) {
+        if (spot) {
             s32 n = self->searchSpots.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
                 self->searchSpots.found[n] = spot;
@@ -172,7 +172,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
     gathered = (GatheredPatrolStops*)AllocateZeroedBackMemory(self->members.count * sizeof(*gathered));
     for (i = 0; i < self->members.count; i++) {
         Agent* agent = self->members.found[i];
-        if (agent->patrolClip != NULL) {
+        if (agent->patrolClip) {
             GatherAnimationEventObjects(agent->patrolClip, agent, &gathered[i].count, (BaseObject***)&gathered[i].items);
         }
     }
@@ -180,7 +180,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
         GatheredPatrolStops* own = &gathered[i];
         for (j = 0; j < own->count; j++) {
             PatrolStop* node = own->items[j];
-            if (node->group == NULL) {
+            if (!node->group) {
                 node->group = CreatePatrolStopGroup();
                 node->group->owner = self;
                 AddPatrolStopToGroup(node->group, node);
@@ -300,7 +300,7 @@ s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
         return 0;
     }
     PlacedObject* target = GetGuardSquadTarget(self);
-    if (target != NULL) {
+    if (target) {
         self->lastSeenTargetPos = target->worldPos;
     }
     return 1;
@@ -447,7 +447,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
         f32 step = TWO_PI / memberCount;
         PlacedObject* target = GetGuardSquadTarget(self);
         f32 heading;
-        if (target != NULL) {
+        if (target) {
             heading = ArctangentOfRatio(target->velocity.y, target->velocity.x);
         } else {
             heading = 0.0f;

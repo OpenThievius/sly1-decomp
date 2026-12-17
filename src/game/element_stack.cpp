@@ -149,7 +149,7 @@ void UpdateElementStack(ElementStack* self)
         } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
             WarpPageList* map = &g_mapScreenList;
             WarpPage* page = map->current;
-            if (page == NULL) break;
+            if (!page) break;
             if (page->mode) break;
             PushStackElement(self, map);
             nextState = self->state;

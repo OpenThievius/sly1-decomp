@@ -146,7 +146,7 @@ static inline u128 RampMiddleAlong(ModelLink* part, const Vec4& axis)
 // phase terms (a wave's cosine and sine) or its weighted offset from the pivot.
 void RefreshOscillatorFrames(Oscillator* self)
 {
-    for (ModelLink* part = self->partList; part != NULL; part = part->oscillatorNext) {
+    for (ModelLink* part = self->partList; part; part = part->oscillatorNext) {
         PlacedObject* obj = part->object;
         ModelPart* mesh = part->part;
         Mat4A toPart;
@@ -184,7 +184,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             Mat4R fromPart;
             InvertMatrix4x4(&toPart, &fromPart);
             pivotInPart = Vu0::TransformRows(Vu0::Q(fromPart.r[0]), Vu0::Q(fromPart.r[1]), Vu0::Q(fromPart.r[2]), Vu0::Q(fromPart.r[3]), pivotInPart, 1.0f);
-            if (mesh->matrix != NULL) {
+            if (mesh->matrix) {
                 toPart = MultiplyMatrices(part->frame, *mesh->matrix);
             }
         }
@@ -239,7 +239,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             // The part's world matrix (and its mesh's), and the pivot in the world.
             Mat4A toWorld;
             BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, &toWorld);
-            if (mesh->matrix != NULL) {
+            if (mesh->matrix) {
                 toWorld = MultiplyMatrices(toWorld, *mesh->matrix);
             }
             u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInPart));
@@ -324,18 +324,18 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         ComputeSinCos(phase * TWO_PI, &sn, &cs);
         u128 cosine = Vu0::FromFloatAt(cs);
         moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->cosineA), WeightOf(cosine), Vu0::Vec::Of(wave->sineA), Vu0::Vec::Scalar(sn));
-        if (outSlope != NULL) {
+        if (outSlope) {
             slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->cosineA), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(wave->sineA), WeightOf(cosine));
         }
     }
-    if (outPoint != NULL) {
+    if (outPoint) {
         Vu0::Q(*outPoint) = moved.q;
     }
-    if (outSlope != NULL) {
+    if (outSlope) {
         Vu0::Q(*outSlope) = slope.q;
     }
     // The axes' far ends, moved the same way, less the moved point.
-    if (axes != NULL && outAxes != NULL) {
+    if (axes && outAxes) {
         for (s32 k = 0; k < 3; k++) {
             Vec4 axisEnd;
             Vu0::Set(axisEnd, Vu0::Add(Vu0::Q(*point), Vu0::Q(axes[k])));
@@ -687,7 +687,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
         BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, NULL);
         found = (TransformSet*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, scope);
     }
-    if (found == NULL) {
+    if (!found) {
         fallback = NULL;
         mapArrival = NULL;
         count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, 0x100, points);
@@ -705,10 +705,10 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
                 fallback = point;
             }
         }
-        if (found == NULL) {
+        if (!found) {
             found = mapArrival;
         }
-        if (found == NULL) {
+        if (!found) {
             found = fallback;
         }
     }
@@ -785,7 +785,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
     // No player: only the camera goes there, behind the point and looking along it.
-    if (player == NULL) {
+    if (!player) {
         Vu0::Q(distance) = Vu0::FromFloat(-ARRIVAL_CAMERA_DISTANCE);
         Vu0::Q(cameraPos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(distance));
         PlaceCameraLookingAt(g_camera, &cameraPos, &pos);
@@ -804,7 +804,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     SetGatheredWalkerTargets(self->world, self->keyedCount, self->keyed, self, 1);
     for (s32 i = 0; i < self->idCount; i++) {
         BaseObject* named = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i], self);
-        if (named != NULL) {
+        if (named) {
             named->desc->removeFromParent(named);
         }
     }
@@ -839,11 +839,11 @@ void StoreValueAndMarkSet(TransformSet* self, f32 value) { self->headingOffset =
 void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
 {
     TransformSet* arrivalPoint = FindArrivalPoint(id, scopeId);
-    if (arrivalPoint != NULL) {
+    if (arrivalPoint) {
         PlaceAtArrivalPoint(arrivalPoint);
-    } else if (GetActiveSwitchedCollider() == NULL) {
+    } else if (!GetActiveSwitchedCollider()) {
         void* current = GetCurrentSwitchedCollider();
-        if (current != NULL) {
+        if (current) {
             ActivateSwitchedCollider(current);
         }
     }
@@ -888,7 +888,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
         LevelExit* activeExit = FindActiveLevelExit();
-        if (activeExit != NULL) {
+        if (activeExit) {
             if (skipAnimations != 0) {
                 activeExit->count = 0;
             }
@@ -915,7 +915,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     void (*recomputeFrame)(BaseObject* self) = self->desc->recomputeFrame;
-    if (recomputeFrame != NULL) {
+    if (recomputeFrame) {
         recomputeFrame(self);
     }
     self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
@@ -943,7 +943,7 @@ void StartLevelExit(LevelExit* self)
     for (s32 i = 0; i < self->count; i++) {
         BaseObject* item = self->items[i];
         const BaseObjectDescriptor* desc = item->desc;
-        if (desc->postLoad != NULL) {
+        if (desc->postLoad) {
             desc->postLoad(item);
         }
         // The item read again after its post-load, which may replace it.
@@ -952,7 +952,7 @@ void StartLevelExit(LevelExit* self)
     }
     if (self->requiresKey != 0 && (g_currentLevel->flags & LEVEL_FLAG_KEY) == 0) {
         BaseObject* root = self;
-        while (root->parent != NULL) {
+        while (root->parent) {
             root = root->parent;
         }
         root->desc->removeFromParent(root);
@@ -1003,7 +1003,7 @@ void StartLevelExitFinish(LevelExit* self)
         // Otherwise play the exit's animations, first removing the camera's own target-controller
         // entries unless the active switched collider is a turret; without an animation that starts
         // the fade with an event, it starts after the delay, or after the first animation.
-        if (player == NULL || !IsObjectOfKind(player, CLASS_TURRET)) {
+        if (!player || !IsObjectOfKind(player, CLASS_TURRET)) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, NULL, NULL);
         }
         SetLevelExitState(self, LEVEL_EXIT_STATE_LEAVING);
@@ -1115,7 +1115,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     }
     // Where the player is, in the exit's frame: inside the zone, or near it.
     Collider* player = GetActiveSwitchedCollider();
-    if (player == NULL) {
+    if (!player) {
         return;
     }
     TransformPointBetweenFrames(NULL, self, &player->worldPos, &local);
@@ -1286,7 +1286,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     HazardZoneHit hit;
     UpdateCollider(self, dt);
     SwitchedCollider* player = GetActiveSwitchedCollider();
-    if (player == NULL) {
+    if (!player) {
         return;
     }
     if (self->partMode != PART_MODE_COPY && self->partMode != PART_MODE_MOVE) {
@@ -1329,10 +1329,10 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], NULL, 1, &hit.span) == 0) {
                     return;
                 }
-                if (hit.span.entryFace != NULL) {
+                if (hit.span.entryFace) {
                     return;
                 }
-                if (hit.span.exitFace != NULL) {
+                if (hit.span.exitFace) {
                     return;
                 }
             }
@@ -1360,11 +1360,11 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 AddMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity, player->tree.nodes, NULL, &contacts);
             } else {
                 FaceTreeNode* nodes = self->tree.nodes;
-                if (nodes != NULL) {
+                if (nodes) {
                     CreateMeshPairContacts(player, self, self->tree.cutNodeCapacity, nodes, nodes, &contacts);
                 }
             }
-            if (contacts == NULL) {
+            if (!contacts) {
                 return;
             }
         }
@@ -1387,7 +1387,7 @@ void FillTrackedNodes(HazardReturnPoints* self)
     BaseObject* node;
 
     BeginListWalk(&walk, &self->owner->children);
-    while ((node = NextInList<BaseObject>(&walk)) != NULL) {
+    while ((node = NextInList<BaseObject>(&walk))) {
         s32 classId = node->desc->head.id;
         if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) && self->found < RETURN_POINT_CAPACITY) {
             self->nodes[self->found++] = node;
@@ -1395,7 +1395,7 @@ void FillTrackedNodes(HazardReturnPoints* self)
     }
     for (s32 i = 0; i < self->count; i++) {
         node = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->keys[i], self->owner);
-        if (node != NULL) {
+        if (node) {
             AddTrackedNode(self, node);
         }
     }

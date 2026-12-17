@@ -139,7 +139,7 @@ void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* value)
 void UpdatePatrolStopGroup(PatrolStopGroup* group)
 {
     group->scheduled = 0;
-    if (group->owner != NULL && group->owner->waitingStopGroupId != -1 && group->items[0]->groupId == group->owner->waitingStopGroupId) {
+    if (group->owner && group->owner->waitingStopGroupId != -1 && group->items[0]->groupId == group->owner->waitingStopGroupId) {
         s32 i;
         for (i = 0; i < group->count; i++) {
             if (group->items[i]->state != PATROL_STOP_READY) break;
@@ -155,7 +155,7 @@ void UpdatePatrolStopGroup(PatrolStopGroup* group)
     for (s32 i = 0; i < group->count; i++) {
         PatrolStop* item = group->items[i];
         if (item->state != PATROL_STOP_ON) continue;
-        if (item->animation != NULL) continue;
+        if (item->animation) continue;
         f32 timeOn = g_gameClock.time - item->stateTime;
         if (item->stateDuration < timeOn) {
             SetPatrolStopState(item, PATROL_STOP_OFF);

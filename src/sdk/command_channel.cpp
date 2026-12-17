@@ -366,7 +366,7 @@ s32 HandleCommandInterrupt(s32 cause)
         sizeOrIndex = packet->header.cmd & ~COMMAND_SYSTEM;
         if (sizeOrIndex < channel->systemCount) {
             handler = channel->system[sizeOrIndex].handler;
-            if (handler != NULL) {
+            if (handler) {
                 handler((CommandPacket*)packet, (CommandChannel*)channel->system[sizeOrIndex].arg);
             }
         }
@@ -374,7 +374,7 @@ s32 HandleCommandInterrupt(s32 cause)
         sizeOrIndex = packet->header.cmd;
         if (sizeOrIndex < channel->userCount) {
             handler = channel->user[sizeOrIndex].handler;
-            if (handler != NULL) {
+            if (handler) {
                 handler((CommandPacket*)packet, (CommandChannel*)channel->user[sizeOrIndex].arg);
             }
         }

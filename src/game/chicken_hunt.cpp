@@ -109,7 +109,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 f32 score = 0.0f;
                 Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
                 // A wall within the first three quarters of the probe costs up to 4, the closer the more
-                if (self->pathGraph != NULL) {
+                if (self->pathGraph) {
                     ColliderSpan spans[8];
                     ScopeMarker scope;
                     s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.faces, &self->worldPos, &probe, 8, spans);
@@ -147,7 +147,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 }
                 // Crossing the target's path over the next 3 seconds costs up to 3
                 Chicken* target = (Chicken*)self->descriptor()->selectTarget(self);
-                if (target != NULL) {
+                if (target) {
                     Vec4 pathEnd;
                     Vec from = Vec::Of(target->worldPos);
                     Vec seconds = Vec::Scalar(CHICKEN_FLEE_LOOKAHEAD);
@@ -164,7 +164,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 // Crossing another chicken's or bomb rooster's path (World::chickenHuntAgents)
                 // costs up to a half each
                 f32 nextAngle = angle + step;
-                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other != NULL;
+                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other;
                      other = (Chicken*)other->listLink.next) {
                     if (other == self) {
                         continue;
@@ -220,7 +220,7 @@ s32 CanChickenSeeTarget(Chicken* self)
         return 0;
     }
     PlacedObject* target = self->descriptor()->selectTarget(self);
-    if (target == NULL) {
+    if (!target) {
         return 0;
     }
     u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
@@ -295,14 +295,14 @@ s32 ChooseBombRoosterState(BombRooster* self)
     s32 next = ChooseAgentState(self);
     if (next == AGENT_STATE_DEFEATED) return next;
     SwitchedCollider* player = GetActiveSwitchedCollider();
-    if (player != NULL && IsContactBetweenParts(self, player)) {
+    if (player && IsContactBetweenParts(self, player)) {
         HitRequestBuffer hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
         next = AGENT_STATE_DEFEATED;
         player->descriptor()->applyHit(player, &hit);
     }
     // The chain reaction through the roosters it touches (World::chickenHuntAgents)
-    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
+    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
          other = (ChickenHuntAgent*)other->listLink.next) {
         if (other != (void*)self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
             ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
@@ -555,7 +555,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             return;
         }
         ChooseObjectPoolItem(self->bombRoosterPool);
-        if (self->bombRoosterPool->chosenObject == NULL) {
+        if (!self->bombRoosterPool->chosenObject) {
             return;
         }
         player = GetActiveSwitchedCollider();
@@ -567,7 +567,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         do {
             for (s32 i = 0; i < self->spawnCount; i++) {
                 ChickenHuntSpawn* candidate = &self->spawns[i];
-                if (candidate->taken != 0 || candidate->key != NULL) {
+                if (candidate->taken != 0 || candidate->key) {
                     continue;
                 }
                 GetObjectWorldPosition(candidate->anchor, &pos);

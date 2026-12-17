@@ -183,11 +183,11 @@ void UpdatePlayerHurt(Player* self)
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
         if (self->selfPoseSource->time < g_gameClock.time) {
             RunPlayerCallback(self);
-        } else if (self->touchedObject != NULL && self->selfPoseSource->time < g_gameClock.time + 0.25f &&
+        } else if (self->touchedObject && self->selfPoseSource->time < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) ||
                     IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) ||
                     IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
-            if (self->pendingCallback != NULL) {
+            if (self->pendingCallback) {
                 RunPlayerCallback(self);
             } else {
                 void* touched = self->touchedObject;
@@ -221,7 +221,7 @@ void RunPlayerCallback(Player* self)
     self->pendingCallback = NULL;
 
     self->pendingFlags = flags;
-    if (fn != NULL) {
+    if (fn) {
         fn(self);
         return;
     }
@@ -286,7 +286,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         {
             PlayerRequestFn fn = self->lastHit.onPlayerHit;
-            if (fn != NULL) {
+            if (fn) {
                 self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
             } else {
@@ -299,7 +299,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     case HIT_KIND_KNOCKDOWN:
         {
             PlayerRequestFn fn = self->lastHit.onPlayerHit;
-            if (fn != NULL) {
+            if (fn) {
                 self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
             } else {
@@ -379,7 +379,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 void ContinueAfterPlayerKnockback(Player* self)
 {
     // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
-    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != NULL &&
+    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject &&
         (IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) || IsObjectOfKind(self->touchedObject, CLASS_RAIL) ||
          IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
          IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT))) {
@@ -668,7 +668,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     // by the angle from straight up) and scrolls with time
     for (s32 strip = 0; strip < 2; strip++) {
         AnimRecord* texture = params->textures[strip];
-        if (texture == NULL) {
+        if (!texture) {
             continue;
         }
         f32 prev = -PI;

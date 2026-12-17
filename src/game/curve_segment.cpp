@@ -60,7 +60,7 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         param = (lo + hi) * 0.5f;
     }
     // The value: the cubic of the value handles at the parameter.
-    if (outValue != NULL) {
+    if (outValue) {
         f32 startHandleTerm = startHandleValue * 3.0f;
         f32 endHandleTerm = endHandleValue * 3.0f;
         coeff[3] = startValue;
@@ -70,7 +70,7 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         *outValue = param * (param * (param * coeff[0] + coeff[1]) + coeff[2]) + startValue;
     }
     // The slope: the value's derivative over the param's, scaled.
-    if (outSlope != NULL) {
+    if (outSlope) {
         coeff[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
         coeff[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
         coeff[2] = startValue * -3.0f + startHandleValue * 3.0f;
@@ -96,7 +96,7 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
     f32 v = 1.0f - u;
     f32 span = endValue - startValue;
     // The value: the Hermite basis weights of the two values and the two slopes.
-    if (outValue != NULL) {
+    if (outValue) {
         f32 uv = u * v;
         f32 vv = v * v;
         f32 uu = u * u;
@@ -109,14 +109,14 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
         *outValue = startWeight * startValue + uvv * duration * startSlope - uuv * duration * endSlope + endWeight * endValue;
     }
     // The rate of change, and below the second derivative, from the basis' derivatives.
-    if (outVel != NULL) {
+    if (outVel) {
         f32 spanTerm = (u * (6.0f * v)) / duration * span;
         f32 startTerm = (1.0f - (u * (4.0f - 3.0f * u))) * startSlope;
         f32 endSlopeFactor = 3.0f * u + -2.0f;
         f32 endTerm = (u * endSlopeFactor) * endSlope;
         *outVel = ((spanTerm + startTerm) + endTerm) * rateScale;
     }
-    if (outAccel != NULL) {
+    if (outAccel) {
         f32 durationSquared = duration * duration;
         f32 rateScaleSquared = rateScale * rateScale;
         f32 spanTerm = (6.0f - 12.0f * u) / durationSquared * span;
@@ -135,7 +135,7 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
     Vec4 chord;
     f32 u = time / duration;
     f32 w = 1.0f - u;
-    if (pos != NULL) {
+    if (pos) {
         f32 uw = u * w;
         f32 uu = u * u;
         f32 ww = w * w;
@@ -145,13 +145,13 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
         Vu0::Q(*pos) = Vu0::MulXSum4(Vu0::Q(*p0), Vu0::Scalar(www + uww * 3.0f), Vu0::Q(*m0), Vu0::Scalar(uww * duration),
                                      Vu0::Q(*m1), Vu0::Scalar(-uuw * duration), Vu0::Q(*p1), Vu0::Scalar(uu * u + uuw * 3.0f));
     }
-    if (vel != NULL) {
+    if (vel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
         Vu0::Q(*vel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar(u * (6.0f - u * 6.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(1.0f - u * (4.0f - u * 3.0f)),
                                Vu0::Q(*m1), Vu0::Scalar(u * (u * 3.0f + -2.0f)));
         Vu0::Q(*vel) = Vu0::MulX(Vu0::Q(*vel), Vu0::Scalar(rateScale));
     }
-    if (acc != NULL) {
+    if (acc) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
         Vu0::Q(*acc) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar((6.0f - u * 12.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(u * 6.0f - 4.0f),
                                Vu0::Q(*m1), Vu0::Scalar(u * 6.0f - 2.0f));
@@ -189,7 +189,7 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
     // (3 - duration) u^2 v + u^3, the duration in seconds where the 3 stands. It is still 0 at
     // u = 0 and 1 at u = 1, so the blend begins at `from` and ends at `to`; in between it is the
     // Hermite curve only for a duration of 0, and for a duration over 3 s it first turns back.
-    if (outRotation != NULL) {
+    if (outRotation) {
         Vec4 axis;
         Mat3 fromTurned;
         Mat3 toTurned;
@@ -214,7 +214,7 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         MulRotation(outRotation, turn, fromTurned);
     }
     // The spin: the basis' derivatives over the turn from a to b and the two end spins.
-    if (outSpin != NULL) {
+    if (outSpin) {
         Mat3 between;
         Vec4 axis;
         f32 angle;

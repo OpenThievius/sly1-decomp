@@ -90,7 +90,7 @@ f32 g_followerSlideSidewaysFactor = 0.75f;
 void EmitPathFollowerWheelParticles(PathFollower* self)
 {
     // The nitro's effect fades with the boost and stops at nothing.
-    if (self->nitroEffect != NULL) {
+    if (self->nitroEffect) {
         f32 boostFraction = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
         self->nitroEffect->rateScale = g_unitRange.Clamp(g_nitroEffectFadeCurve.Eval(boostFraction));
         EffectSpawner* effect = self->nitroEffect;
@@ -151,10 +151,10 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 emission.count = (s32)slot->firstEmitterOwed;
                 emission.frame = &spawn;
                 // The zone's emitter while in one, else the follower's own.
-                BaseObject* emitter = (self->activeZone != NULL) ? self->activeZone->firstEmitter : self->firstEmitter;
-                if (emitter != NULL) {
+                BaseObject* emitter = (self->activeZone) ? self->activeZone->firstEmitter : self->firstEmitter;
+                if (emitter) {
                     // An emitter with no parent takes the spawn in the world's frame.
-                    if (emitter->parent == NULL) {
+                    if (!emitter->parent) {
                         TransformStateToAncestorFrame(self, NULL, &spawn.pos, &spawn.rot, &spawn.vel, NULL);
                     }
                     emitter->desc->receiveMessage(emitter, &emission);
@@ -174,8 +174,8 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             emission.flags = WHEEL_EMIT_FLAGS;
             emission.count = (s32)slot->secondEmitterOwed;
             emission.frame = &spawn;
-            BaseObject* emitter = (self->activeZone != NULL) ? self->activeZone->secondEmitter : self->secondEmitter;
-            if (emitter != NULL) {
+            BaseObject* emitter = (self->activeZone) ? self->activeZone->secondEmitter : self->secondEmitter;
+            if (emitter) {
                 emitter->desc->receiveMessage(emitter, &emission);
             }
             slot->secondEmitterOwed -= (f32)emission.count;
@@ -190,7 +190,7 @@ void UseNitro(PathFollower* self)
     self->nitroTime = g_gameTime;
     self->nitros--;
     BaseObject* effect = self->nitroEffect;
-    if (effect != NULL) {
+    if (effect) {
         effect->desc->addToParent(effect);
     }
 }
@@ -301,7 +301,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 void UpdatePathFollowerSound(PathFollower* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
-    if (self->engineSoundA == NULL) {
+    if (!self->engineSoundA) {
         return;
     }
     // The engines: their pitch and volume from a mix of the forward speed and the eased speed.

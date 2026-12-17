@@ -375,7 +375,7 @@ void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out)
         } else {
             chunk = buffered;
         }
-        if (dst != NULL) {
+        if (dst) {
             CopyMemory(dst, (void*)self->ptr, chunk);
             dst += chunk;
         }

@@ -103,7 +103,7 @@ static inline void DropFirst(T* window)
 // there, offset, clamped and eased into the cursor.
 void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, ModelPartRequest* drawn)
 {
-    if (self->cursor.record == NULL || drawn->fn != DrawModelPart) {
+    if (!self->cursor.record || drawn->fn != DrawModelPart) {
         return;
     }
     Vec4 segmentStart;
@@ -312,7 +312,7 @@ void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
 void* PopFreeSlot(FreeListPool* pool)
 {
     FreeSlot* slot = pool->head;
-    if (slot != NULL) {
+    if (slot) {
         pool->head = slot->next;
     }
     return slot;
@@ -378,7 +378,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
     // The animation object of each edge that has one.
     for (j = 0; j < self->edgeCount; j++) {
         StateEdge* edge = &self->edges[j];
-        if (edge->anim != NULL) {
+        if (edge->anim) {
             s32 kind = ReadBufferedS16(stream);
             s32 recordArg1 = ReadBufferedS16(stream);
             s32 recordArg2 = ReadBufferedS16(stream);
@@ -404,11 +404,11 @@ void StartStateGraph(StateGraph* self)
 void SpawnInitialStateWalker(StateGraph* self)
 {
     Animation* anim = NULL;
-    for (s32 i = 0; i < self->edgeCount && anim == NULL; i++) {
+    for (s32 i = 0; i < self->edgeCount && !anim; i++) {
         anim = self->edges[i].anim;
     }
     BaseObject* object;
-    if (self->edgeCount > 0 && anim != NULL && anim->subjectId != OBJECT_ID_NONE) {
+    if (self->edgeCount > 0 && anim && anim->subjectId != OBJECT_ID_NONE) {
         object = FindNearestObjectById(self->world, anim->subjectId, self);
     } else {
         object = NULL;
@@ -447,7 +447,7 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
 StateWalker* FindStateWalkerForObject(StateGraph* self, void* object)
 {
     ListFrame frame;
-    for (StateWalker* node = (StateWalker*)self->walkers.head; node != NULL; node = node->next) {
+    for (StateWalker* node = (StateWalker*)self->walkers.head; node; node = node->next) {
         if (node->object == object) {
             return node;
         }
@@ -485,7 +485,7 @@ u32 GetStateEntryKey(StateGraph* self, s32 index)
 void DestroyStateWalker(StateWalker* self)
 {
     StateGraph* owner = self->owner;
-    if (self->player != NULL) {
+    if (self->player) {
         StopAnimationPlayer(self->player);
         self->player = NULL;
     }
@@ -511,12 +511,12 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
     if (target != self->targetState) {
         self->targetState = target;
         StateEdge* edge = self->edge;
-        if (edge != NULL && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
+        if (edge && (edge->flags & STATE_EDGE_FLAG_CUT_SHORT)) {
             CommitStateWalkerArrival(self);
             StopAnimationPlayer(self->player);
             self->player = NULL;
         }
-        if (self->player == NULL) {
+        if (!self->player) {
             StartNextStateWalkerEdge(self);
         }
     }
@@ -565,7 +565,7 @@ void GetStateWalkerNextKey(StateWalker* self, s32* out)
 void SetStateWalkerSpeed(StateWalker* self, f32 speed)
 {
     self->speed = speed;
-    if (self->player != NULL) {
+    if (self->player) {
         SetAnimationPlayerSpeed(self->player, speed);
     }
 }
@@ -693,7 +693,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
                     }
                 }
                 chosen = candidates[i];
-                if (chosen->anim != NULL) {
+                if (chosen->anim) {
                     break;
                 }
                 if (chosen->from == current) {
@@ -726,13 +726,13 @@ void StartNextStateWalkerEdge(StateWalker* self)
             AnimationPlayer* oldPlayer = self->player;
             self->edge = chosen;
             self->player = NULL;
-            if (chosen->anim != NULL) {
+            if (chosen->anim) {
                 CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
-                if (self->player != NULL) {
+                if (self->player) {
                     AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
                 }
             }
-            if (oldPlayer != NULL) {
+            if (oldPlayer) {
                 ApplyListedPoseSources(oldPlayer, 0);
                 StopAnimationPlayer(oldPlayer);
             }
@@ -740,7 +740,7 @@ void StartNextStateWalkerEdge(StateWalker* self)
         }
     }
     self->edge = NULL;
-    if (self->player != NULL) {
+    if (self->player) {
         ApplyListedPoseSources(self->player, 0);
         StopAnimationPlayer(self->player);
         self->player = NULL;
@@ -774,7 +774,7 @@ void HandleStateWalkerTrackEnd(StateWalker* self, s32 code, AnimationPlayer* pla
 void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 {
     AnimationPlayer* player;
-    while ((player = self->player) != NULL) {
+    while ((player = self->player)) {
         f32 edgeTimeLeft = player->anim->length - player->time;
         if (dt < edgeTimeLeft) {
             SeekAnimationPlayer(player, ANIM_SEEK_RELATIVE, dt, 1.0f);
@@ -790,12 +790,12 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 {
     BaseObject* object = self->object;
-    if (object != NULL) {
+    if (object) {
         object->desc->sendNotification(object, kind, payload);
     }
     // Each call's next link is read before the call, which may take the call off the list.
     QueuedCall* link = self->calls;
-    while (link != NULL) {
+    while (link) {
         void* listener = link->arg;
         void (*notify)(void* arg, s32 kind, void* payload) = link->notify;
         link = link->next;

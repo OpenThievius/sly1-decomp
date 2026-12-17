@@ -225,11 +225,11 @@ void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context)
 s32 RunMpegCallback(MpegHandle* self, MpegMessage* message)
 {
     s32 result = 0;
-    if (self != NULL) {
+    if (self) {
         MpegDecoder* decoder = self->decoder;
-        if (decoder != NULL) {
+        if (decoder) {
             MpegCallbackFn fn = decoder->callbacks[message->kind].fn;
-            if (fn != NULL) {
+            if (fn) {
                 result = fn(self, message, decoder->callbacks[message->kind].arg);
             }
         }
@@ -533,7 +533,7 @@ void ReportMpegError(MpegDecoder* self, const char* text)
 {
     MpegErrorMessage message;
 
-    if (self->handle != NULL && self != NULL && self->callbacks[MPEG_MESSAGE_ERROR].fn != NULL) {
+    if (self->handle && self && self->callbacks[MPEG_MESSAGE_ERROR].fn) {
         message.kind = MPEG_MESSAGE_ERROR;
         message.text = text;
         RunMpegCallback(self->handle, &message);

@@ -58,7 +58,7 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Coll
         if (chosen < spanCount && spans[chosen].time[0] < nearestTime) {
             nearestTime = spans[chosen].time[0];
             nearest = candidate;
-            if (out != NULL) {
+            if (out) {
                 *out = spans[chosen];
             }
         }
@@ -93,7 +93,7 @@ s32 CollectSpansFromList(Vec4* from, Vec4* to, s32 count, Collider** list, s32 m
 // (COLLIDER_FLAG_SPHERE); gives back the count, 0 if neither.
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    if (self->tree.nodes != NULL) {
+    if (self->tree.nodes) {
         return CollectTreeNodeSpans(self->tree.nodes, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -107,7 +107,7 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
 // bounding sphere when node is null; 0 if the collider is no sphere either.
 s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    if (node != NULL) {
+    if (node) {
         return CollectTreeNodeSpans(node, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -121,7 +121,7 @@ s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, V
 // many hits it wrote to out (up to max); 0 when it has neither.
 s32 TestColliderSegmentHit(Collider* self, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out)
 {
-    if (self->tree.nodes != NULL) {
+    if (self->tree.nodes) {
         return TestTreeSegmentHit(&self->tree, &self->meshCopy, from, to, max, out, radius);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -490,7 +490,7 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
             MeshFace* face = reached[i].face;
             if ((face->flags & SPAN_OBJECT_EDGES_TESTED) == 0) {
                 face->flags |= SPAN_OBJECT_EDGES_TESTED;
-                for (MeshEdge* edge = face->edges; edge != NULL; edge = edge->next) {
+                for (MeshEdge* edge = face->edges; edge; edge = edge->next) {
                     MeshFace* neighbor = &mesh->faces[edge->face[1]];
                     if ((neighbor->flags & SPAN_OBJECT_REACHED) != 0) {
                         ColliderSpan* edgeSpans = out + total;

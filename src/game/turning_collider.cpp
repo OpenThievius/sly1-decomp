@@ -92,12 +92,12 @@ void StartTurningCollider(TurningCollider* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 6, g_turningColliderLinks);
     SetTurningColliderArmReachLimit(self, 1);
-    if (self->footTipA != NULL) {
+    if (self->footTipA) {
         self->footA = self->footTipA;
     } else {
         self->footA = self->legPartA;
     }
-    if (self->footTipB != NULL) {
+    if (self->footTipB) {
         self->footB = self->footTipB;
     } else {
         self->footB = self->legPartB;
@@ -114,17 +114,17 @@ void StartTurningCollider(TurningCollider* self)
 void SetTurningColliderArmReachLimit(TurningCollider* self, s32 set)
 {
     PlacedObject* armB = self->armPartB;
-    if (armB != NULL) {
+    if (armB) {
         LinkRecord* record = armB->linkRecord;
-        if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
             if (set != 0) record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
             else record->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
         }
     }
     PlacedObject* armA = self->armPartA;
-    if (armA != NULL) {
+    if (armA) {
         LinkRecord* record = armA->linkRecord;
-        if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
             if (set != 0) record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
             else self->armPartB->linkRecord->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
         }
@@ -142,7 +142,7 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
     Vec4 dir;
     out->valid = 0;
     LinkRecord* record = leg->linkRecord;
-    if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+    if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
         // The direction from the hip to the leg's target
         TransformPointBetweenFrames(leg, NULL, &record->chainTarget, &target);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(leg->linkRecord->linkParent->worldPos));
@@ -275,7 +275,7 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
 void TrackTargetShapeVertexVelocities(TurningCollider* self)
 {
     Collider* other = self->targetShape;
-    if (other != NULL) {
+    if (other) {
         Vec4* src = other->mesh.verts;
         Vec4* cur = self->mesh.verts;
         Vec4* dst = self->hook->velocity;
@@ -304,7 +304,7 @@ void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 a
         return;
     }
     s32 changed;
-    if (other == NULL) {
+    if (!other) {
         changed = 1;
     } else {
         // Copy each vertex's world position (within 1 of every face plane unless all), zeroing its
@@ -332,7 +332,7 @@ void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 a
     // A change wakes the root and steps the mesh motion
     if (changed) {
         ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
-        if (self->hook != NULL) {
+        if (self->hook) {
             AdvanceColliderMeshMotion(self, 0.0f);
         }
     }
@@ -417,7 +417,7 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
 void ApplyTurningColliderDrive(TurningCollider* self)
 {
     TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
-    if (self->targetShape == NULL) {
+    if (!self->targetShape) {
         return;
     }
     Vec4* pivot;
@@ -445,7 +445,7 @@ void ApplyTurningColliderDrive(TurningCollider* self)
 // a sphere-vertex contact.
 s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side)
 {
-    if (self->targetShape == NULL) {
+    if (!self->targetShape) {
         return 0;
     }
     if (contact->normal.z * g_contactSideSigns[side] < TURNING_GROUND_MIN_UP) {
@@ -552,7 +552,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     f32 push;
     f32 weight;
     f32 cur;
-    if (self->targetShape == NULL || self->probeDepth == 0.0f) {
+    if (!self->targetShape || self->probeDepth == 0.0f) {
         push = 0.0f;
         goto apply;
     }
@@ -610,8 +610,8 @@ void CollectTurningColliderContacts(TurningCollider* self)
     // Pass 1: the ground contact is the one the collider stands the lowest above
     ContactRow* row = self->contacts->head;
     for (;;) {
-        BodyContact* contact = row != NULL ? row->head : self->extraContacts;
-        for (; contact != NULL; contact = contact->next) {
+        BodyContact* contact = row ? row->head : self->extraContacts;
+        for (; contact; contact = contact->next) {
             s32 j = (self != contact->end[0].body);
             if (self->descriptor()->isGroundContact(self, contact, j) != 0) {
                 Vec4 arm;
@@ -628,12 +628,12 @@ void CollectTurningColliderContacts(TurningCollider* self)
                 }
             }
         }
-        if (row == NULL) {
+        if (!row) {
             break;
         }
         row = row->next;
     }
-    if (self->targetShape == NULL) {
+    if (!self->targetShape) {
         return;
     }
     // Pass 2, on the contacts of the collider's own part: drop those at the lowest vertex while
@@ -641,9 +641,9 @@ void CollectTurningColliderContacts(TurningCollider* self)
     // adds a side contact (TURNING_CONTACT_KIND_SIDE) along its horizontal part
     row = self->contacts->head;
     for (;;) {
-        BodyContact** link = row != NULL ? &row->head : &self->extraContacts;
+        BodyContact** link = row ? &row->head : &self->extraContacts;
         BodyContact* contact;
-        while ((contact = *link) != NULL) {
+        while ((contact = *link)) {
             s32 j = (self != contact->end[0].body);
             if (contact->end[j].part != self) {
                 link = &contact->next;
@@ -690,7 +690,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
             contact->next = freed;
             freed = contact;
         }
-        if (row == NULL) {
+        if (!row) {
             break;
         }
         *row->link = row->head;
@@ -713,7 +713,7 @@ void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 
 // target shape.
 void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts)
 {
-    if (self->targetShape != NULL) {
+    if (self->targetShape) {
         ColliderSpan span;
         if (CollectColliderSpansInTree(obj, tree, &self->worldPos, self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
             Vec4 diff;

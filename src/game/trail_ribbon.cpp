@@ -77,11 +77,11 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
     s32 i;
     f32 speed;
     f32 alpha;
-    if (self->batchMode == NULL || self->target == NULL || dt == 0.0f)
+    if (!self->batchMode || !self->target || dt == 0.0f)
         return;
-    if (pos == NULL)
+    if (!pos)
         pos = &self->target->worldPos;
-    if (mat == NULL)
+    if (!mat)
         mat = &self->target->worldRot;
     // The edges' places and their motion.
     for (i = 0; i < self->edgeCount; i++) {

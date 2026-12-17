@@ -133,13 +133,13 @@ static inline s32 IsProgressMarked(LevelRecord* level, s32 ordinal)
 void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
 {
     f32 step;
-    if (checkpoint != NULL && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {
+    if (checkpoint && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {
         step = self->tuning->repeatProgressStep;
     } else {
         step = self->tuning->newProgressStep;
     }
     SetAssistLevel(self, g_currentLevel->assistLevel + step);
-    if (checkpoint != NULL) {
+    if (checkpoint) {
         LevelRecord* level = g_currentLevel;
         s32 ordinal = checkpoint->ordinal;
         if (IsProgressMarked(level, ordinal)) return;

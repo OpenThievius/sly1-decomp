@@ -115,7 +115,7 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
     }
     BaseObject* receiver = FindFirstObjectById(self->world, MASKED_RECEIVER_LOOKUP, self->receiverKey, self);
     self->receiver = receiver;
-    if (receiver != NULL) {
+    if (receiver) {
         StartAndDetachObject(receiver);
     }
 }
@@ -154,7 +154,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     MaskedQueueEntry* slot;
     if (TestFlagTableBit(&g_flagTable, self->flagIndex)) self->busy = 1;
     BeginListWalk(&frame, &self->children);
-    for (child = NextInList<MaskedCollider>(&frame); child != NULL; child = NextInList<MaskedCollider>(&frame)) {
+    for (child = NextInList<MaskedCollider>(&frame); child; child = NextInList<MaskedCollider>(&frame)) {
         if (self->busy) {
             if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) continue;
             GetClueBottleFound((ClueBottle*)child, &found);
@@ -223,7 +223,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if (ev->eventFlags == 0) {
         return 0;
     }
-    if (ev->source == NULL) {
+    if (!ev->source) {
         return 0;
     }
     if ((ev->source->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
@@ -289,7 +289,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 continue;
             }
             MaskedCollider* node = slot->node;
-            if (node == NULL) {
+            if (!node) {
                 continue;
             }
             if (IsWorldBodyLimitReached(self->world, node, MatchesObjectId(node, self->matchKey))) {
@@ -363,7 +363,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 break;
             }
             BaseObject* receiver = self->receiver;
-            if (receiver != NULL) {
+            if (receiver) {
                 release.kind = MASKED_RELEASE_MESSAGE;
                 release.owner = self;
                 release.scale = self->releaseScale;
@@ -375,7 +375,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             TransformPointBetweenFrames(self, NULL, &self->scatterPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
             SoundRecord* sound = self->soundParams;
-            if (sound != NULL) {
+            if (sound) {
                 StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
             } else {
                 StartSoundEffect(MASKED_BREAK_SOUND, NULL, NULL, &self->worldPos, ZONE_SOUND_FAR, ZONE_SOUND_NEAR, 1.0f, 0.0f, 0.0f, NULL, NULL);
@@ -574,7 +574,7 @@ s32 TestDebrisIgnoresContact(Debris* self, Collider* src)
     if (src->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
     if (self->acceptAll != 0) return 1;
     MaskedCollider* holder = self->holder;
-    if (holder == NULL || holder->allowsDebrisContacts == 0) {
+    if (!holder || holder->allowsDebrisContacts == 0) {
         if (IsObjectOfKind(src, CLASS_DEBRIS)) return 0;
     }
     return 1;
@@ -650,7 +650,7 @@ void UpdateLandMine(LandMine* self, f32 dt)
 {
     HitRequest request;
     UpdateMaskedCollider(self, dt);
-    if (self->latchedCollider != NULL) {
+    if (self->latchedCollider) {
         if (self->latchedCollider != GetActiveSwitchedCollider()) {
             self->latchedCollider = NULL;
             return;
@@ -699,14 +699,14 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     for (;;) {
         // A leaf: a solid part either extends the open span (same exit face, same group) or
         // starts a new one; then take the next part from the stack.
-        while (cur.node == NULL) {
-            if (cur.solid != NULL) {
-                if (span != NULL && cur.face == span->exitFace &&
-                    (groups == NULL || span->group == groups[cur.solid - root])) {
+        while (!cur.node) {
+            if (cur.solid) {
+                if (span && cur.face == span->exitFace &&
+                    (!groups || span->group == groups[cur.solid - root])) {
                     Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->exitFace = top->face;
                     const Vec4* exitNormal = &top->face->normal;
-                    if (exitNormal == NULL) {
+                    if (!exitNormal) {
                         exitNormal = &g_zeroVector;
                     }
                     span->q[3] = *exitNormal;
@@ -721,15 +721,15 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                     Vu0::Q(span->q[1]) = PointAlongSegment(segStart, segEnd, top->start);
                     span->entryFace = cur.face;
                     span->exitFace = top->face;
-                    if (cur.face != NULL) {
+                    if (cur.face) {
                         span->q[2] = cur.face->normal;
                     }
-                    if (top->face != NULL) {
+                    if (top->face) {
                         span->q[3] = top->face->normal;
                     }
                     span->time[0] = cur.start;
                     span->time[1] = top->start;
-                    if (groups != NULL) {
+                    if (groups) {
                         span->group = groups[cur.solid - root];
                     }
                 }
@@ -791,7 +791,7 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
 {
     f32 distance;
     s32 answer;
-    while (node != NULL) {
+    while (node) {
         MeshFace* face = node->face;
         f32 dot = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*point), Vu0::Q(face->normal)));
         distance = dot - face->dist;
@@ -808,13 +808,13 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
         FaceTreeNode* belowCut;
         FaceTreeNode* aboveCut;
         // Near the plane: classify both sides, and copy a node for the cut when they differ.
-        if (node->back != NULL) {
+        if (node->back) {
             belowAnswer = QueryPlaneTreePoint(node->back, point, eps, output);
             belowCut = *output - 1;
         } else {
             belowAnswer = PLANE_TREE_BELOW;
         }
-        if (node->front != NULL) {
+        if (node->front) {
             aboveAnswer = QueryPlaneTreePoint(node->front, point, eps, output);
             aboveCut = *output - 1;
         } else {
@@ -864,13 +864,13 @@ sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
     u128 p = Vu0::Q(*pos);
     for (;;) {
         if (Vu0::ToFloatFromGpr(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
-            if (node->back == NULL) {
+            if (!node->back) {
                 return (sptr)node;
             }
             node = node->back;
         } else {
             node = node->front;
-            if (node == NULL) {
+            if (!node) {
                 return 0;
             }
         }
@@ -894,8 +894,8 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
         FaceTreeNode* srcNode = &src->nodes[i];
         FaceTreeNode* dstNode = &dst->nodes[i];
         dstNode->face = RelocatePointer(srcNode->face, self->faces, base->faces);
-        dstNode->back = srcNode->back != NULL ? RelocatePointer(srcNode->back, src->nodes, dst->nodes) : NULL;
-        dstNode->front = srcNode->front != NULL ? RelocatePointer(srcNode->front, src->nodes, dst->nodes) : NULL;
+        dstNode->back = srcNode->back ? RelocatePointer(srcNode->back, src->nodes, dst->nodes) : NULL;
+        dstNode->front = srcNode->front ? RelocatePointer(srcNode->front, src->nodes, dst->nodes) : NULL;
     }
 }
 
@@ -961,7 +961,7 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     BeginListWalk(&it, &collider->children);
     self->owner = collider;
     BaseObject* node;
-    while ((node = NextInList<BaseObject>(&it)) != NULL) {
+    while ((node = NextInList<BaseObject>(&it))) {
         if (node->desc->flags & CLASS_FLAG_ANIMATION && !IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node)) {
             if (!IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node)) {
                 AppendToQueuedObjects(&self->pairs[ZONE_SIDE_ACTIVATE], node);
@@ -1078,7 +1078,7 @@ void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries
             return;
         }
         StateWalker* walker = FindObjectHandle((PlacedObject*)found, entry->key);
-        if (walker != NULL) {
+        if (walker) {
             s32 state;
             if (on != 0) {
                 state = entry->onState;
@@ -1251,7 +1251,7 @@ void StartSwitch(Switch* self)
     StartZoneRecord(&self->zone);
     SetSwitchMode(self, ZONE_MODE_OFF);
     s32 kind = self->kind;
-    for (PlacedObject* node = (PlacedObject*)frame.Next(); node != NULL; node = (PlacedObject*)frame.Next()) {
+    for (PlacedObject* node = (PlacedObject*)frame.Next(); node; node = (PlacedObject*)frame.Next()) {
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(node, CLASS_POINT_OBJECT)) {
             TransformPointBetweenFrames(self, self->parent, &((TransformObject*)node)->pos, &work);
             AddSwitchSlidePoint(self, node, (SwitchSlidePoint*)&work);
@@ -1310,7 +1310,7 @@ void StartSwitch(Switch* self)
             last = RowOf(&self->leverRotations[lastIndex].rot, 0);
             rows.r[1] = self->leverRotations[lastIndex].rot.r[1];
         }
-        if (self->parent != NULL) {
+        if (self->parent) {
             rows.r[2] = self->pos;
         } else {
             rows.r[2] = self->worldPos;
@@ -1420,7 +1420,7 @@ s32 FindNearestSwitchSlidePoint(Switch* self, f32* out)
             nearest = i;
         }
     }
-    if (out != NULL) {
+    if (out) {
         *out = best;
     }
     return nearest;
@@ -1446,7 +1446,7 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
             bestIndex = i;
         }
     }
-    if (angle != NULL) {
+    if (angle) {
         *angle = Arccosine(bestCosine);
     }
     return bestIndex;
@@ -1498,7 +1498,7 @@ void RebuildSwitchLimitContacts(Switch* self)
     if (self->slidePointCount == 0 && self->leverRotationCount == 0) {
         return;
     }
-    if (self->extraContacts != NULL) {
+    if (self->extraContacts) {
         FreePooledContactChain(self->world, self->extraContacts);
         self->extraContacts = NULL;
     }
@@ -1677,7 +1677,7 @@ void StartTriggerVolume(TriggerVolume* self)
     SetTriggerVolumeMode(self, ZONE_MODE_OFF);
     for (s32 i = 0; i < self->countIds; i++) {
         void* object = FindNearestObjectById(self->world, self->ids[i], self);
-        if (object != NULL) {
+        if (object) {
             s32 count = self->countObjs;
             self->objs[count] = (s32)object;
             self->countObjs = count + 1;
@@ -1735,7 +1735,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     s32 anyInside = 0;
     if (self->testsActiveCollider != 0) {
         candidate = GetActiveSwitchedCollider();
-        if (candidate != NULL) {
+        if (candidate) {
             self->objs[0] = (s32)candidate;
             self->countObjs = 1;
         } else {
@@ -1756,7 +1756,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
         }
         s32 inside = 0;
         if (((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
-            || (self->tree.nodes != NULL && FindPlaneTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
+            || (self->tree.nodes && FindPlaneTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
             inside = 1;
         }
         if (inside) {

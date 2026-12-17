@@ -38,12 +38,12 @@ float g_explosiveHatAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
 void DropPlayerExplosiveHat(Player* self)
 {
     ExplosiveHat* hat = self->mine;
-    if (hat != NULL) {
+    if (hat) {
         BaseObject* target = NULL;
         u32 i = 0;
         while (i < 4) {
             target = self->wornHats[i];
-            if (target != NULL && IsObjectAttached(target)) {
+            if (target && IsObjectAttached(target)) {
                 break;
             }
             i++;

@@ -239,7 +239,7 @@ s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    if (path == NULL || *path == 0) {
+    if (!path || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }
@@ -414,12 +414,12 @@ s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
         done = 0;
     }
     done = (done == 0);
-    if (outRequest != NULL) {
+    if (outRequest) {
         *outRequest = g_cardRequestInFlight;
     }
     if (done != 0) {
         g_cardRequestInFlight = CARD_OP_NONE;
-        if (outResult != NULL) {
+        if (outResult) {
             *outResult = g_cardReplyBuffer.result;
         }
         PostSemaphore(g_cardSemaphore);
@@ -494,7 +494,7 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing,
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    if (name == NULL || *name == 0) {
+    if (!name || *name == 0) {
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }
@@ -552,7 +552,7 @@ s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    if (path == NULL || *path == 0) {
+    if (!path || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }

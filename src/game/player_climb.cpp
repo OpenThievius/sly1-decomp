@@ -87,7 +87,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
     Vec4 ahead;
     PathCurve* curve = path->curve;
     f32 endLength = curve->vt->endLength(curve);
-    if (curve->vt->sampleAtTime != NULL) {
+    if (curve->vt->sampleAtTime) {
         curve->vt->sampleAtTime(curve, *curve->times, NULL, &startDir);
     }
     Vu0::Q(startDir) = Vu0::NormalizeOr(Vu0::Q(startDir), Vu0::Q(g_unitXVector));
@@ -114,9 +114,9 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         }
         // The direction at the probe, from points a probe distance either side.
         Vec4 behind;
-        if (curve->vt->sampleAtLength != NULL) {
+        if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, probeAt + g_pathProbeDistance, &ahead, NULL);
-            if (curve->vt->sampleAtLength != NULL) {
+            if (curve->vt->sampleAtLength) {
                 curve->vt->sampleAtLength(curve, probeAt - g_pathProbeDistance, &behind, NULL);
             }
         }
@@ -163,7 +163,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         Vu0::Q(frame.r[1]) = flippedRow1.q;
         Vu0::V(frame.r[2]) = flippedRow2;
     }
-    if (out != NULL) {
+    if (out) {
         *out = frame;
     }
 }
@@ -257,7 +257,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     }
     // The path's direction on screen, from the path itself or its steering guide's curve, to read
     // the stick against.
-    if (path->steerGuide == NULL) {
+    if (!path->steerGuide) {
         ProjectPointToCamera(g_camera, &aheadPoint, &aheadOnScreen);
         ProjectPointToCamera(g_camera, &behindPoint, &behindOnScreen);
     } else {
@@ -424,10 +424,10 @@ void PinPlayerToClimbable(Player* self)
     BodyContact** link;
     BodyContact** head;
     // The contact row of the path's root, or the player's own list.
-    if (path->parent != NULL && (path->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
+    if (path->parent && (path->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
         ContactRow* row = self->contacts->head;
         Collider* root = (Collider*)(path->parent)->root;
-        while (row != NULL && row->other != root) {
+        while (row && row->other != root) {
             row = row->next;
         }
         head = &row->head;
@@ -438,7 +438,7 @@ void PinPlayerToClimbable(Player* self)
     }
     // The path's point and direction at the player, in world space, and the two directions across
     // it.
-    if (self->climbable->curve->vt->sampleAtLength != NULL) {
+    if (self->climbable->curve->vt->sampleAtLength) {
         self->climbable->curve->vt->sampleAtLength(self->climbable->curve, self->pathPos, &pos, &dir);
     }
     TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &pos);
@@ -494,14 +494,14 @@ void GrabClimbable(Player* self, Climbable* path)
         self->swingHook = NULL;
         self->aimTarget = NULL;
         TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &pos);
-        if (path->curve->vt->findNearestPoint != NULL) {
+        if (path->curve->vt->findNearestPoint) {
             path->curve->vt->findNearestPoint(path->curve, &pos, NULL, NULL, NULL, NULL, &self->climbablePos);
         }
     }
     // Turn and move the player so that its hand point is on the path, then grab on.
     ComputeClimbFrameAt(self, path, &rot, self->climbablePos);
     self->descriptor()->setRotation(self, &rot);
-    if (path->curve->vt->sampleAtLength != NULL) {
+    if (path->curve->vt->sampleAtLength) {
         path->curve->vt->sampleAtLength(path->curve, self->climbablePos, &pos, NULL);
     }
     TransformPointBetweenFrames(path->parent, self, &pos, &localPoint);

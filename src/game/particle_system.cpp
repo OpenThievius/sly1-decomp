@@ -167,7 +167,7 @@ void DetachParticleChunk(ParticleChunk* record)
 ParticleSystem* AcquireParticleSystem(World* self)
 {
     ParticleSystem* object = (ParticleSystem*)self->freeParticleSystems.head;
-    if (object != NULL) {
+    if (object) {
         object->areaCullMode = PLACED_AREA_CULL_WHOLE;
         object->fadeCullMode = PLACED_FADE_CULL_WHOLE;
         object->spawner = NULL;
@@ -212,7 +212,7 @@ void UnregisterParticleSystem(ParticleSystem* self)
 {
     ListWalk walk(&self->chunks);
     ParticleChunk* record;
-    while ((record = (ParticleChunk*)walk.Next()) != NULL) {
+    while ((record = (ParticleChunk*)walk.Next())) {
         DetachParticleChunk(record);
     }
     RemoveFromList(&self->world->activeParticleSystems, self);
@@ -227,7 +227,7 @@ void SetParticleTextureRecord(ParticleSystem* self, s32 key)
 {
     AnimRecord* record = FindAnimRecord(key);
     self->textureRecord = record;
-    if (record == NULL) {
+    if (!record) {
         self->textureRecord = g_animRecords;
     }
     if (self->colorCount == 0) {
@@ -450,7 +450,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     ParticleChunk* record = (ParticleChunk*)walk.Next();
     Vec4* points = record->points[record->bank];
     SendPointsToScratchpad(points, record->count);
-    while (record != NULL) {
+    while (record) {
         // Wait for this record's transfer, and start the next record's into the other half.
         DmaChannel* channel = g_toSprChannel;
         WaitDmaChannel(channel, DMA_WAIT_BLOCK, 0);
@@ -458,7 +458,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
         transfer->state = SPR_TRANSFER_WORKING;
         ParticleChunk* next = (ParticleChunk*)walk.Next();
-        if (next != NULL) {
+        if (next) {
             points = next->points[next->bank];
             SendPointsToScratchpad(points, next->count);
         }
@@ -501,7 +501,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
     ListWalk walk(&self->chunks);
     ParticleChunk* node = (ParticleChunk*)walk.Next();
-    while (node != NULL) {
+    while (node) {
         Vec4* from = node->points[node->bank];
         s32 kept = 0;
         s32 removed = 0;
@@ -569,7 +569,7 @@ void QueueParticleSystemDraw(ParticleSystem* owner, Camera* camera, ScaledTransf
     request.group = DRAW_GROUP_PARTICLES;
     request.callback = WriteParticlePacket;
     request.depth = 0.0f;
-    if (src != NULL) {
+    if (src) {
         request.block.outerFade = src->outerFade;
     } else {
         request.block.outerFade = 1.0f;
@@ -595,22 +595,22 @@ void WriteParticlePacket(DeferredRequest* request)
     ParticleSystem* owner = request->particles;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
-    if (owner->spawner != NULL && !IsListEmpty(&owner->spawner->feeders)) {
+    if (owner->spawner && !IsListEmpty(&owner->spawner->feeders)) {
         count = 0;
         ListWalk walk(&owner->spawner->feeders);
         frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&owner->spawner->feeders) * sizeof(ViewedFrame));
         ViewedFrame* out = frames;
         EffectSpawner* part;
-        while ((part = (EffectSpawner*)walk.Next()) != NULL) {
+        while ((part = (EffectSpawner*)walk.Next())) {
             if ((part->visibilityMask & g_camera->areaMask) == g_camera->areaMask && IsObjectAttached(part)) {
                 Vec4 pos;
                 Mat3 rot;
-                if (part->rec->shape.target != NULL) {
+                if (part->rec->shape.target) {
                     pos = part->rec->shape.target->worldPos;
                     rot = part->rec->shape.target->worldRot;
                 } else {
                     pos = part->worldPos;
-                    if (part->parent != NULL)
+                    if (part->parent)
                         rot = part->parent->worldRot;
                     else
                         rot = g_identityMatrix;
@@ -645,7 +645,7 @@ void WriteParticlePacket(DeferredRequest* request)
     BeginDmaTag(&g_vifPacketWriter);
     ListWalk walk(&owner->chunks);
     ParticleChunk* record;
-    while ((record = (ParticleChunk*)walk.Next()) != NULL) {
+    while ((record = (ParticleChunk*)walk.Next())) {
         FlipVifBaseOffset();
         if (sent++ < 2) {
             f32* viewParams;
@@ -726,7 +726,7 @@ void RebuildParticleTexturesInAreas(s32 mask)
     if (mask != 0) {
         object = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;
 
-        while (object != NULL) {
+        while (object) {
             recordMask = object->textureRecord->maskC;
             inArea = 0;
             if ((recordMask & ANIM_RECORD_ALL_AREAS) != 0 || (mask & recordMask) == mask) {

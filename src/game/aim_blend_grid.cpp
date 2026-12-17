@@ -112,21 +112,21 @@ void StartAimBlendGrid(AimBlendGrid* self)
     s32 i;
     StartObject(self);
     self->rootObject = (Collider*)FindNearestObjectById(self->world, self->rootObjectId, self);
-    if (self->rootObject == NULL) return;
+    if (!self->rootObject) return;
     self->sampledObject = (PlacedObject*)FindDescendantById(self->world, self->sampledObjectId, self->rootObject);
-    if (self->sampledObject == NULL) return;
+    if (!self->sampledObject) return;
     // Combine the 24 slot animations into one blend.
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
         GridBlendSlot* blendSlot = &self->slots[i];
         SlotObject* slotObject = (SlotObject*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
         blendSlot->object = slotObject;
-        if (slotObject != NULL) slotObject->vtbl[7](slotObject);
+        if (slotObject) slotObject->vtbl[7](slotObject);
     }
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
     BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
     void* flaggedObject = FindDescendantById(self->world, 0x36, self->rootObject);
-    if (flaggedObject != NULL) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
+    if (flaggedObject) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];
     ComputeGridBlendWeights(self, weights, self->blendX, self->blendY, self->blendZ);
@@ -319,34 +319,34 @@ void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Ve
 // the grid).
 u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point)
 {
-    if (node == NULL) {
+    if (!node) {
         node = self->nodes;
     }
     for (;;) {
         MeshFace* plane = node->face;
         f32 d = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
         if (d < -AIM_PLANE_EPSILON) {
-            if (node->behind == NULL) {
+            if (!node->behind) {
                 return self->leaves[node - self->nodes].behindCell;
             }
             node = node->behind;
         } else if (d > AIM_PLANE_EPSILON) {
-            if (node->front == NULL) {
+            if (!node->front) {
                 return self->leaves[node - self->nodes].frontCell;
             }
             node = node->front;
         } else {
             // On the plane: the front first, then the back.
             u8* cell;
-            if (node->front == NULL) {
+            if (!node->front) {
                 cell = self->leaves[node - self->nodes].frontCell;
             } else {
                 cell = FindPlaneTreeLeafAtPoint(self, node->front, point);
             }
-            if (cell != NULL) {
+            if (cell) {
                 return cell;
             }
-            if (node->behind == NULL) {
+            if (!node->behind) {
                 return self->leaves[node - self->nodes].behindCell;
             }
             node = node->behind;
@@ -364,14 +364,14 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
     Vec4 best;
     // A point already inside the grid is its own answer.
     GridCell* targetCell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, target);
-    if (targetCell != NULL) {
-        if (out != NULL) {
+    if (targetCell) {
+        if (out) {
             *out = *target;
         }
-        if (cellOut != NULL) {
+        if (cellOut) {
             *cellOut = targetCell;
         }
-        if (distOut != NULL) {
+        if (distOut) {
             *distOut = 0.0f;
         }
         return;
@@ -384,7 +384,7 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
         f32 t = (inside + outside) * 0.5f;
         Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(self->originPoint), Vu0::Scalar(1.0f - t), Vu0::Q(*target), Vu0::Scalar(t));
         GridCell* cell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, &point);
-        if (cell != NULL) {
+        if (cell) {
             found = cell;
             inside = t;
             best = point;
@@ -392,17 +392,17 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
             outside = t;
         }
     }
-    if (found == NULL) {
+    if (!found) {
         Vu0::Q(best) = Vu0::Q(self->blendPoint);
         found = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, &best);
     }
-    if (out != NULL) {
+    if (out) {
         *out = best;
     }
-    if (cellOut != NULL) {
+    if (cellOut) {
         *cellOut = found;
     }
-    if (distOut != NULL) {
+    if (distOut) {
         Vu0::StoreX(*distOut, Vu0::Length(Vu0::Sub(Vu0::Q(*target), Vu0::Q(best))));
     }
 }
@@ -415,7 +415,7 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target)
     Quad16 aimPoint;
     GridCell* cell;
     f32 dist;
-    if (target != NULL) {
+    if (target) {
         f32 timeLeft = self->caneModeEndTime - g_gameClock.time;
         if (timeLeft < g_gameClock.dt) {
             timeLeft = g_gameClock.dt;
@@ -440,7 +440,7 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
     f32 dist;
     TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestNearLength != NULL) {
+    if (curve->vt->findNearestNearLength) {
         curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
     }
     TransformPointBetweenFrames(path->parent, self, &onCurve, (Vec4*)&targetPoint);

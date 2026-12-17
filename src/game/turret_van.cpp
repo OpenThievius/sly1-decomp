@@ -213,22 +213,22 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
 {
     HitRequest request;
     UpdatePathFollower(self, dt);
-    if (self->contactChainHead != NULL) {
+    if (self->contactChainHead) {
         BodyContact* contact = self->contactChainHead;
         do {
             s32 selfIsSecond = (contact->end[0].body != self);
             Collider* part = contact->end[1 - selfIsSecond].part;
-            while (part != NULL && part->partMode == PART_MODE_NONE) part = (Collider*)part->parent;
-            if (part != NULL && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
+            while (part && part->partMode == PART_MODE_NONE) part = (Collider*)part->parent;
+            if (part && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
                 InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
-                while (part != NULL) {
+                while (part) {
                     if (part->descriptor()->prepareHit(part, contact, &request) != 0) break;
                     part = (Collider*)part->parent;
                 }
                 self->descriptor()->applyHit(self, &request);
             }
             contact = contact->next;
-        } while (contact != NULL);
+        } while (contact);
         FreePooledContactChain(self->world, self->contactChainHead);
         self->contactChainHead = NULL;
     }
@@ -255,7 +255,7 @@ static inline void SetMatrixRows(Mat3& m, const s128& a, const s128& b, const s1
 void RecomputeTurretVan(TurretVan* self)
 {
     RecomputePathFollowerFrame(self);
-    if (self->path != NULL && self->pathFrameObject != NULL) {
+    if (self->path && self->pathFrameObject) {
         Vec4 pos;
         Vec4 dir;
         Mat3 restRot;
@@ -391,7 +391,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         self->pulseActive = 1;
     }
     self->pulseStartTime = g_gameTime;
-    if (HasLuckyCharm() || g_player == NULL) {
+    if (HasLuckyCharm() || !g_player) {
         SetTurretVanMode(self, TURRET_VAN_MODE_HIT);
     } else {
         // Without one the player falls off the walker and is knocked back, launched from its frame
@@ -421,7 +421,7 @@ void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* messag
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
         AnimationPlayer* sender = message->player;
-        if (walker != NULL && sender == walker->player) {
+        if (walker && sender == walker->player) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;

@@ -224,7 +224,7 @@ void SetScreenElementText(ScreenElement* self, const char* text)
 // is called with the 16-bit text.
 void SetScreenElementByteText(ScreenElement* self, const char* s)
 {
-    if (s != NULL && GetStringLength(s) != 0) {
+    if (s && GetStringLength(s) != 0) {
         CopyStringToWide(self->wideText, s);
     } else {
         self->wideText[0] = 0;
@@ -238,7 +238,7 @@ void SetScreenElementByteText(ScreenElement* self, const char* s)
 // size is zero.
 void SetScreenElementWideText(ScreenElement* self, const u16* s)
 {
-    if (s != NULL && GetWideStringLength(s) != 0) {
+    if (s && GetWideStringLength(s) != 0) {
         CopyWideString(self->wideText, s);
         f32 scale = self->scale;
         PushFontScale(self->font, scale, scale);
@@ -379,9 +379,9 @@ void DrawScreenElementText(ScreenElement* self)
         layout.box.SetVerticalAlign(TEXT_ALIGN_START);
         SetTextLayoutVerticalPlacement((TextBoxLayout*)&layout, TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
-        if (frame != NULL) {
+        if (frame) {
             Font* frameFont = frame->font;
-            if (frameFont != NULL) {
+            if (frameFont) {
                 frameFont->DrawFrame(frame, (TextBoxLayout*)&layout, &g_gsPacketWriter);
             }
         }
@@ -659,7 +659,7 @@ void PlaceAnchoredScreenElements(ScreenElement* moved)
 void SetScreenElementClock(ScreenElement* self, f32* clock)
 {
     if (self->clock != clock) {
-        if (clock == NULL) {
+        if (!clock) {
             clock = &g_gameClock.elapsed;
         }
         self->since = *clock;
@@ -735,7 +735,7 @@ void UpdateCounterCaption(CounterCaption* self)
         self->shown = *target;
     }
     // Arrived: call the done callback once, then rebuild the text and size
-    if (self->shown == *self->target && self->onDone != NULL) {
+    if (self->shown == *self->target && self->onDone) {
         self->onDone(self->doneArg);
         self->onDone = NULL;
         self->doneArg = NULL;
@@ -1064,7 +1064,7 @@ void DrawTimerElement(TimerElement* self)
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
-        if (frame != NULL && frame->font != NULL) {
+        if (frame && frame->font) {
             frame->font->DrawFrame(frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
@@ -1221,14 +1221,14 @@ void StepTimer(TimerElement* self, f32 dt)
         }
         if (warn && self->warned == 0) {
             self->warned = 1;
-            if (self->onWarn != NULL)
+            if (self->onWarn)
                 self->onWarn(self, TIMER_EVENT_WARNED);
         }
         if (end) {
             self->time = self->limit;
             PlaySoundEffect(TIMER_SOUND_END);
             SetTimerState(self, TIMER_STATE_STOPPED);
-            if (self->onEnd != NULL)
+            if (self->onEnd)
                 self->onEnd(self, TIMER_EVENT_EXPIRED);
         }
         shownTime = fabsf(self->time);
@@ -1544,7 +1544,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         layout.SetVerticalPlacement(TEXT_ALIGN_START);
         FrameStyle* frame = self->frame;
         f32 scale;
-        if (frame != NULL) {
+        if (frame) {
             Rgba saved = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
@@ -1734,7 +1734,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     f32 hiddenX = self->hiddenX;
     progress = ClampFloatSelect(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
     f32 rest = 1.0f - progress;
-    if (self->frame != NULL) {
+    if (self->frame) {
         s32 gray = (s32)TEXT_COLOR_NO_TINT;
         f32 width = shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w;
         f32 height = self->h;
@@ -1747,7 +1747,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
         Font* frameFont = self->frame->font;
-        if (frameFont != NULL) {
+        if (frameFont) {
             frameFont->DrawFrame(self->frame, &layout, &g_gsPacketWriter);
         }
     }
@@ -1807,7 +1807,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const ElementCha
         return;
     }
     self->pending = 1;
-    if (text != NULL) {
+    if (text) {
         CopyWideString(self->pendingText, text);
     } else {
         self->pendingText[0] = 0;
@@ -2120,7 +2120,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         GifWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
         WarpPageList* mapScreens = &g_mapScreenList;
-        if (mapScreens->open != 0 && mapScreens->current != NULL && mapScreens->current->mode == WARP_PAGE_BROWSING) {
+        if (mapScreens->open != 0 && mapScreens->current && mapScreens->current->mode == WARP_PAGE_BROWSING) {
             barFade = 1.0f;
         }
         color.r = 0;
@@ -2225,7 +2225,7 @@ void InitReplayPromptElement(ReplayPromptElement* self)
 void UpdateReplayPromptElement(ReplayPromptElement* self)
 {
     UpdateScreenElementSlide(self);
-    if (self->owner != NULL && (g_player == NULL || g_player->state != PLAYER_STATE_CONTEXT)
+    if (self->owner && (!g_player || g_player->state != PLAYER_STATE_CONTEXT)
         && g_elementStack.state == ELEMENT_STACK_PLAY && g_elementStack.count < 2) {
         self->vt->show(self);
         return;
@@ -2287,7 +2287,7 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 mode)
                 mode = SCREEN_ELEMENT_MODE_HIDDEN;
                 if ((g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
                     mode = SCREEN_ELEMENT_MODE_SHOWN;
-                    if (g_saveData->episodeIndex != 0 && g_binocucomScreen.sequence == NULL) {
+                    if (g_saveData->episodeIndex != 0 && !g_binocucomScreen.sequence) {
                         CopiedTextCaption* caption = &g_copiedTextCaption;
                         caption->pending = 0;
                         caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -2357,12 +2357,12 @@ void InitTitleElement(TitleElement* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(g_titleFontScaleX, g_titleFontScaleY);
-    if (GetFontById(FONT_ID_COUNTER) != NULL) {
+    if (GetFontById(FONT_ID_COUNTER)) {
         self->frame = &g_titleStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
     self->icon = FindAnimRecord(TITLE_LOGO_ANIM_RECORD);
-    if (self->icon != NULL) {
+    if (self->icon) {
         SetScreenElementSize(self, TITLE_LOGO_WIDTH, TITLE_LOGO_HEIGHT);
     } else {
 #ifdef VERSION_EU
@@ -2378,7 +2378,7 @@ void InitTitleElement(TitleElement* self)
 // has one, otherwise its text.
 void DrawTitleElement(TitleElement* self)
 {
-    if (self->icon != NULL) {
+    if (self->icon) {
         TextureTable* textures = self->icon->elems;
         ImageRecord* image = textures->entries[0];
         u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
@@ -2437,7 +2437,7 @@ void InitPromptElement(PromptElement* self)
     s32 offersResume = 0;
     self->offersResume = 0;
     *&self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-    if (g_memoryCardNewestSlot != NULL && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
+    if (g_memoryCardNewestSlot && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
         offersResume = 1;
     }
     self->offersResume = offersResume;
@@ -2537,7 +2537,7 @@ void UpdatePromptElement(PromptElement* self)
     if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         s32 offersResume = 0;
         s32 controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-        if (g_memoryCard.newestSlot != NULL && g_memoryCard.newestSlot->data.totalTime != 0.0f) {
+        if (g_memoryCard.newestSlot && g_memoryCard.newestSlot->data.totalTime != 0.0f) {
             offersResume = 1;
         }
         if ((controllerConnected == 0) != (self->controllerConnected == 0) || (offersResume == 0) != (self->offersResume == 0)) {
@@ -2585,7 +2585,7 @@ void DrawPromptElement(PromptElement* self)
     layout.SetHorizontalAlign(TEXT_ALIGN_END);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 #endif
-    if (self->frame != NULL) {
+    if (self->frame) {
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
     }
     PushFontScale(self->font, self->scale, self->scale);

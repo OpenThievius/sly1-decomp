@@ -239,7 +239,7 @@ void MoveJetpack(Jetpack* self, f32 dt, s32 unused)
 {
     MoveCollider(self, dt, 0);
     void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
-    if (recomputeFrame != NULL) recomputeFrame(self);
+    if (recomputeFrame) recomputeFrame(self);
 }
 
 // Speeds (relative to the anchor frame) at which the jetpack leans fully: sideways (y) and up or
@@ -262,7 +262,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     // A pending release: Sly leaves the jetpack, falls, and takes a pit hit.
     if (self->fallReleasePending != 0) {
         self->fallReleasePending = 0;
-        if (g_player != NULL) {
+        if (g_player) {
             g_player->desc->addToParent(g_player);
             SetSwitchedColliderEnabled(g_player, 1);
             SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
@@ -358,7 +358,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     // clip's window is open (pressArmed) and within g_jetpackRecoverPressWindow of the press.
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm()) {
         AnimationPlayer* clipPlayer = self->modeAnimPlayer;
-        if (clipPlayer == NULL || clipPlayer->speed == 0.0f) {
+        if (!clipPlayer || clipPlayer->speed == 0.0f) {
             self->descriptor()->finishHit(self);
         } else {
             if (pad->pressed & PAD_BUTTON_CROSS) {
@@ -509,7 +509,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp.ramp, dt, &eased, NULL);
         self->turnedParts[i]->descriptor()->setRotation(self->turnedParts[i], &eased);
     }
-    if (self->thirdTurnedPart->orientationAttachment == NULL) {
+    if (!self->thirdTurnedPart->orientationAttachment) {
         MulRotationRowsIndexed(&thirdPartAim, thirdPartAim, self->thirdTurnedPart->initialRot);
         ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &thirdPartAim, &g_jetpackAimRotationRamp.ramp, dt, &eased, NULL);
         self->thirdTurnedPart->descriptor()->setRotation(self->thirdTurnedPart, &eased);
@@ -815,7 +815,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     // Sly is about lookAxis: its y part is the pitch (Sly above gives -y, so a positive pitch), its
     // z part the yaw (Sly toward +y gives +z).
     PlacedObject* active = GetActiveSwitchedCollider();
-    if (active != NULL) {
+    if (active) {
         TransformPointBetweenFrames(NULL, self, &active->worldPos, &frameMotion);
         f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &frameMotion, &lookAxis);
         angle = MinF(1.0f, angle);
@@ -834,7 +834,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     }
     // A hit clip that has run out stops.
     AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != NULL && hitPlayer->speed == 0.0f) {
+    if (hitPlayer && hitPlayer->speed == 0.0f) {
         StopAnimationPlayer(hitPlayer);
         self->hitPlayer = NULL;
     }
@@ -965,7 +965,7 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
     UpdateCollider(self, dt);
     AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != NULL && hitPlayer->speed == 0.0f) {
+    if (hitPlayer && hitPlayer->speed == 0.0f) {
         StopAnimationPlayer(hitPlayer);
         self->hitPlayer = NULL;
     }
@@ -1011,7 +1011,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
         } else {
             s32 attacks = event->attackMask;
             if (attacks & ATTACK_KIND_CANE) {
-                if (g_player == NULL) {
+                if (!g_player) {
                     animation = self->hitAnimation;
                 } else {
                     s32 caneMode = g_player->caneMode;

@@ -295,9 +295,9 @@ s32 PollIopCommands(void)
     IopNotifyFn discCallback;
     // Replies in: the callback of a single command's reply, or of each command of the buffer the
     // IOP was given (the one not being filled).
-    if (g_iopReplyBuffer != NULL && IsIopReplyReady()) {
+    if (g_iopReplyBuffer && IsIopReplyReady()) {
         if (g_iopReplyCallbackPending != 0) {
-            if (g_iopReplyCallback.fn != NULL)
+            if (g_iopReplyCallback.fn)
                 g_iopReplyCallback.fn(g_iopCommandReply.result, g_iopReplyCallbackArg[0]);
             g_iopReplyCallback.fn = NULL;
             g_iopReplyCallbackPending = 0;
@@ -305,7 +305,7 @@ s32 PollIopCommands(void)
             bufferIndex = g_iopBufferIndex != 1;  // the other buffer
             for (s32 i = 0; i < g_iopCommandBuffers[bufferIndex][0]; i++) {
                 IopCallback* entry = (IopCallback*)(i * sizeof(IopCallback) + (u32)g_iopCallbackTables[bufferIndex]);
-                if (entry->fn != NULL)
+                if (entry->fn)
                     entry->fn(g_iopReplyTables[bufferIndex][i + 1], entry->arg);
             }
         }
@@ -315,7 +315,7 @@ s32 PollIopCommands(void)
         SyncDataCache(0);
         bankResult = g_soundBankLoadResult.result;
         if ((u32)bankResult != IOP_RESULT_PENDING) {
-            if (g_soundBankLoadCallback.fn != NULL) {
+            if (g_soundBankLoadCallback.fn) {
                 u64 callbackArg = g_soundBankLoadCallback.arg;
                 IopCallbackFn bankCallback = g_soundBankLoadCallback.fn;
                 g_soundBankLoadCallback.fn = NULL;
@@ -327,7 +327,7 @@ s32 PollIopCommands(void)
         }
     }
     // Nothing in flight: send the buffer being filled, unless flushing is deferred.
-    if (g_iopReplyBuffer == NULL) {
+    if (!g_iopReplyBuffer) {
         if (g_iopCommandBuffers[g_iopBufferIndex][0] != 0 && g_iopFlushDeferred == 0)
             FlushIopCommandBuffer();
     }
@@ -338,11 +338,11 @@ s32 PollIopCommands(void)
             g_discReadPending = 0;
             discCallback = g_discReadDoneCallback;
             g_discReadDone = 0;
-            if (discCallback != NULL)
+            if (discCallback)
                 discCallback(1);
         }
     }
-    if (g_iopReplyBuffer != NULL || g_soundBankLoadBusy.busy != 0)
+    if (g_iopReplyBuffer || g_soundBankLoadBusy.busy != 0)
         return 1;
     return 0;
 }
@@ -354,7 +354,7 @@ s32 IsIopReplyReady(void)
 {
 
     SyncDataCache(0);
-    if (g_iopReplyBuffer == NULL) {
+    if (!g_iopReplyBuffer) {
         return 1;
     }
     if (IsRemoteCallPending(&g_iopCommandRpc)) {
@@ -663,7 +663,7 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
     // arrives.
     for (s32 i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
-    while (g_iopReplyBuffer != NULL) {
+    while (g_iopReplyBuffer) {
         PollIopCommands();
         SyncDataCache(0);
     }
@@ -694,7 +694,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     s32 restoreDeferred = 0;
 
     // Nothing in flight and nothing to carry: send it alone at once.
-    if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == NULL && len == 0 && callback == NULL) {
+    if (g_iopFlushDeferred == 0 && !g_iopReplyBuffer && len == 0 && !callback) {
         ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
         while (IsRemoteCallPending(&g_iopCommandRpc)) {
             PRINT_IOP_DEBUG(g_rpcCollisionMessage);

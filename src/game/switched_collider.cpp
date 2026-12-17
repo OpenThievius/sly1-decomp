@@ -147,7 +147,7 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
 // active, it removes its camera controllers of keys CAMERA_KEY_FOLLOW to CAMERA_KEY_TARGET.
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
 {
-    if (activator != NULL) {
+    if (activator) {
         self->focusPoint = self->worldPos;
         PushCameraController(g_camera, CAMERA_KEY_FOLLOW, &g_camera->followController, self, NULL);
         return;
@@ -220,13 +220,13 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
 {
     switch (mode) {
     case KEY_EFFECT_MODE_COLLECTED:
-        if (self->data.keyAnimation == NULL)
+        if (!self->data.keyAnimation)
             return;
         {
             Effect* effect = CreateEffect(EFFECT_KIND_DELAYED, NULL);
             self->data.effects[0] = effect;
             self->data.effectCount = 1;
-            if (effect != NULL) {
+            if (effect) {
                 effect->vt->init(effect, &other->worldPos, 1.0f, NULL);
                 AddEffectListener(effect, self);
                 effect->life = GetAnimationMarkerTime(self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
@@ -268,10 +268,10 @@ SwitchedCollider* GetActiveSwitchedCollider()
 SwitchedCollider* GetCurrentSwitchedCollider(void)
 {
     SwitchedCollider* current = GetActiveSwitchedCollider();
-    if (current == NULL && g_player != NULL && g_player->enabled != 0) {
+    if (!current && g_player && g_player->enabled != 0) {
         current = g_player;
     }
-    if (current == NULL && g_switchedColliderCount != 0) {
+    if (!current && g_switchedColliderCount != 0) {
         current = g_switchedColliders[0];
     }
     return current;
@@ -294,14 +294,14 @@ s32 FindSwitchedColliderIndex(void* obj)
 void AddToSwitchedColliderList(SwitchedCollider* self)
 {
     if (self->enabled == 0) return;
-    if (self->parent != NULL) return;
+    if (self->parent) return;
     if (!IsObjectAttached(self)) return;
     if (FindSwitchedColliderIndex(self) >= 0) return;
     s32 count = g_switchedColliderCount;
     if ((u32)count < SWITCHED_COLLIDER_LIST_MAX) {
         g_switchedColliders[count] = self;
         g_switchedColliderCount = count + 1;
-    } else if (self->id == 5 && g_player == NULL) {
+    } else if (self->id == 5 && !g_player) {
         g_switchedColliders[0] = self;
     }
 }
@@ -411,10 +411,10 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
         return;
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_binocucomScreen.sequence;
-    if (sequence != NULL && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
+    if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
         && (routedPad->pressed & STEP_SKIP_BUTTONS) != 0 && *sequence->playedSlot != 0) {
         SkipRemainingSteps(sequence);
-    } else if ((pad->pressed & STEP_SKIP_BUTTONS) != 0 && g_replayPromptElement.owner != NULL) {
+    } else if ((pad->pressed & STEP_SKIP_BUTTONS) != 0 && g_replayPromptElement.owner) {
         SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_WAITING);
     }
     ClearPadPressedBits(pad, STEP_SKIP_BUTTONS);
@@ -433,10 +433,10 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
     for (s32 i = 0; i < 3; i++) {
         BaseObject* display = self->data.charmDisplays[i];
         if ((self->flags & PLACED_FLAG_HIDDEN) == 0 && i == shown) {
-            if (display != NULL) {
+            if (display) {
                 display->desc->addToParent(display);
             }
-        } else if (display != NULL) {
+        } else if (display) {
             display->desc->removeFromParent(display);
         }
     }
@@ -461,7 +461,7 @@ void FinishSwitchedCollider(SwitchedCollider* self)
 
     // Show the loss: the charm-loss object dropped at the anchor and animated, or an effect.
     PlacedObject* lossObject = self->charmLossObject;
-    if (lossObject != NULL) {
+    if (lossObject) {
         Mat3 upright;
         lossObject->desc->addToParent(lossObject);
         lossObject->desc->reparent(lossObject, NULL);
@@ -471,12 +471,12 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         lossObject->descriptor()->setVelocity(lossObject, &g_zeroVector);
         lossObject->descriptor()->setSpin(lossObject, &g_zeroVector);
         void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
-        if (animation != NULL) {
+        if (animation) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, NULL);
         }
     } else {
         PlacedObject* charmDisplay = self->data.charmDisplays[1];
-        if (charmDisplay != NULL) {
+        if (charmDisplay) {
             g_switchedEffectParams.shownObject = charmDisplay;
             SpawnEffectsAt(&self->data.charmAnchor->worldPos, &g_unitZVector, 1, &g_switchedEffectParams, &g_switchedEffectBlock, NULL, NULL);
         }
@@ -494,18 +494,18 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
     Vec4 segmentEnd;
     BaseObject* sink = self->world->keyedObjects[WORLD_KEYED_TRAIL_SINK];
     s32 count;
-    if (sink != NULL) {
+    if (sink) {
         // The points come from the first attached trail source (from the last point sent), or
         // else from every trail node already laid.
         PlacedObject* target = NULL;
         PlacedObject** sources = self->data.trailSources;
         for (u32 k = 0; k < 4; k++) {
-            if (sources[k] != NULL && IsObjectAttached(sources[k])) {
+            if (sources[k] && IsObjectAttached(sources[k])) {
                 target = sources[k];
                 break;
             }
         }
-        if (target != NULL) {
+        if (target) {
             // One segment, from the last point sent (from the source itself when none was, the
             // point still at the origin) to the source.
             count = 1;
@@ -525,7 +525,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             count = 0;
             for (s32 k = 0; k < self->data.effectCount; k++) {
                 Effect* node = self->data.effects[k];
-                if (node != NULL && g_gameClock.time >= node->start) {
+                if (node && g_gameClock.time >= node->start) {
                     from[count] = node->prevPos;
                     to[count] = node->pos;
                     count++;

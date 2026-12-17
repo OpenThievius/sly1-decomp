@@ -185,7 +185,7 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active
 {
     HandleSwitchedColliderActivation(self, active);
     MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
-    if (active != NULL) {
+    if (active) {
         SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
         boss->dodgeCollider = self;
         self->boss = boss;
@@ -217,7 +217,7 @@ void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self)
 void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
 {
     // Hold Sly and the collider on the anchor's frame.
-    if (self->frameAnchor != NULL && g_player != NULL) {
+    if (self->frameAnchor && g_player) {
         Vec4 pos;
         Mat3 mat;
         GetObjectWorldPosition(self->frameAnchor, &pos);
@@ -300,7 +300,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 player->pulseStartTime = now;
                 MzRubyTimeline* timeline = self->boss->timeline;
                 player->pulseFadeDuration = 2.0f;
-                if (timeline != NULL) {
+                if (timeline) {
                     s32 j = timeline->nextEntry;
                     while (j < timeline->entryCount) {
                         TimelineEntry* entry = &timeline->entries[j];
@@ -366,7 +366,7 @@ s32 ApplyHitToMzRubyDodgeCollider(void)
 // and velocity in the other object's frame at t.
 void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* pos, Vec4* vel)
 {
-    if (self->frameAnchor == NULL) {
+    if (!self->frameAnchor) {
         GetPlacedObjectPositionAt(self, t, pos, vel);
         return;
     }
@@ -385,7 +385,7 @@ void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* po
 // composed with the anchor's own rotation, and the object's spin.
 void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* rot, Vec4* spin)
 {
-    if (self->frameAnchor == NULL) {
+    if (!self->frameAnchor) {
         GetPlacedObjectRotationAt(self, t, rot, spin);
         return;
     }
@@ -477,7 +477,7 @@ s32 CanMzRubyBossAttackTarget(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_2:
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
-        if (self->castClip != NULL) return 1;
+        if (self->castClip) return 1;
         break;
     case MZ_RUBY_STAGE_SLAM_1:
     case MZ_RUBY_STAGE_SLAM_2:
@@ -521,7 +521,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
             { { 500.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    if (agent->rampNode != NULL) {
+    if (agent->rampNode) {
         RingParams params = defaults;
         params.textures[0] = NULL;
         params.textures[1] = FindAnimRecord(0x15D);
@@ -830,7 +830,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
         self->bar = 0;
         self->beatInBar = 0;
         self->beat = 0;
-        if (pending != NULL) {
+        if (pending) {
             self->pendingTimeline = NULL;
             self->timeline = pending;
             RestartMzRubyTimeline(pending);
@@ -861,7 +861,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
         self->nextBeatTime += self->beatLength;
     }
     self->barPosition = (f32)self->beatInBar + (g_gameClock.time - self->lastBeatTime) / self->beatLength;
-    if (self->timeline != NULL) RunDueMzRubyTimelineEntries(self->timeline);
+    if (self->timeline) RunDueMzRubyTimelineEntries(self->timeline);
     // Wait for the music to report the section asked for before restarting the clock.
     if (g_mzRubyMusicSyncState == MZ_RUBY_MUSIC_REQUESTED) {
         ReadBackMusicParam(MUSIC_PARAM_PLAYING_SECTION, 0);
@@ -894,7 +894,7 @@ void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 flag)
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET: {
         BaseObject* faceObject = self->faceObject;
-        if (faceObject != NULL) {
+        if (faceObject) {
             GetObjectWorldPosition(faceObject, &goal);
             SetAgentGoalPoint(self, &goal);
         } else {
@@ -933,7 +933,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_AFTER_HIT_3:
         // Face the way the face object points.
         if (self->state <= AGENT_STATE_ATTACK) {
-            if (self->state >= AGENT_STATE_FACE_TARGET && self->faceObject != NULL) {
+            if (self->state >= AGENT_STATE_FACE_TARGET && self->faceObject) {
                 GetObjectWorldRotation(self->faceObject, &rotation);
                 SetAgentFacingAngles(self, ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x), 0.0f);
                 return;

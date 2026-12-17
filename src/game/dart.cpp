@@ -74,7 +74,7 @@ void RemoveFromWorldQueue(Dart* self)
 {
     RegisterCollider(self);
     if (IsInList(&self->world->darts, self)) RemoveFromList(&self->world->darts, self);
-    if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_BARREL)) {
+    if (self->parent && IsObjectOfKind(self->parent, CLASS_BARREL)) {
         self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     } else {
         self->colliderFlags &= ~COLLIDER_FLAG_PART_UNTOUCHABLE;
@@ -140,7 +140,7 @@ void UpdateDart(Dart* self, f32 dt)
         break;
     case DART_STATE_LANDED:
         if (self->delay < g_gameClock.time - self->stateTime) {
-            if (g_player == NULL || self->parent != g_player->heldObject)
+            if (!g_player || self->parent != g_player->heldObject)
                 SetDartState(self, DART_STATE_FADING);
         }
         break;
@@ -194,7 +194,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
     Collider* touched = FindContactingPart(self);
-    if (touched != NULL) {
+    if (touched) {
         s32 lands = 1;
         if (touched == g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
@@ -205,12 +205,12 @@ void UpdateThrownDart(Dart* self, f32 dt)
             // Caught: a sound (and a rumble when Sly carries the barrel), room made by fading
             // the earliest object it holds, then this one rests on it, playing its landing clip.
             PlaySoundEffect(DART_SOUND_CAUGHT);
-            if (g_player != NULL && g_player->heldObject == touched) {
+            if (g_player && g_player->heldObject == touched) {
                 StartPadRecordPattern(&g_padRecord, DART_RUMBLE_CAUGHT, 0.25f);
             }
             if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->heldLimit) {
                 Dart* earliest = FindEarliestDartInBarrel((Dart*)touched);
-                if (earliest != NULL) {
+                if (earliest) {
                     SetDartState(earliest, DART_STATE_FADING);
                 }
             }
@@ -219,9 +219,9 @@ void UpdateThrownDart(Dart* self, f32 dt)
             self->descriptor()->setSpin(self, &g_zeroVector);
             SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
             SetDartState(self, DART_STATE_LANDED);
-            if (self->landingClip != NULL) {
+            if (self->landingClip) {
                 CreateAnimationPlayerWithoutPresetTargets(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
-                if (self->landingPlayer != NULL) {
+                if (self->landingPlayer) {
                     SetDartState(self, DART_STATE_SETTLING);
                 }
             }
@@ -256,7 +256,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
             // free queue.
             PlaySoundEffect(DART_SOUND_LAND);
             BaseObject* group = self->memberGroup;
-            if (group != NULL) {
+            if (group) {
                 SlotMessage ev;
                 ev.flags = SPAWN_MESSAGE_POINT;
                 ev.vb = self->worldPos;
@@ -270,7 +270,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
         return;
     }
     // Frozen while Sly is hurt.
-    if (g_player != NULL && g_player->state == PLAYER_STATE_HURT) {
+    if (g_player && g_player->state == PLAYER_STATE_HURT) {
         return;
     }
     // Aim where the target will be after the time it takes to get there (at most
@@ -329,7 +329,7 @@ void PostLoadDartShooter(DartShooter* self)
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->itemIdCount; i++) {
         BaseObject* item = FindNearestObjectById(self->world, self->itemIds[i], self);
-        if (item != NULL && IsObjectOfKind(item, CLASS_RAT)) {
+        if (item && IsObjectOfKind(item, CLASS_RAT)) {
             self->items[self->itemCount++] = (Rat*)item;
         }
     }
@@ -338,7 +338,7 @@ void PostLoadDartShooter(DartShooter* self)
 // Queued by StartDartShooter to run once the world is up: Sly's rig becomes the throw target.
 void SyncDartShooterWithPlayer(DartShooter* self)
 {
-    if (g_player != NULL) {
+    if (g_player) {
         self->throwTarget = g_player->rigObject;
     }
 }
@@ -359,7 +359,7 @@ void StartDartShooter(DartShooter* self)
     self->savedParent = original->parent;
     for (s32 made = 1; made < self->objectCount; made++) {
         BaseObject* copy = CreateObjectCopy(original, original->world, NULL);
-        if (copy->desc->postLoad != NULL) {
+        if (copy->desc->postLoad) {
             copy->desc->postLoad(copy);
         }
         copy->desc->start(copy);
@@ -378,7 +378,7 @@ void UpdateDartShooter(DartShooter* self, f32 dt)
 {
     s32 keys[2]; // the walker's current key, then the one to go to
     UpdateMaskedCollider(self, dt);
-    if (self->hold == 0 && self->throwTarget != NULL && self->walker != NULL) {
+    if (self->hold == 0 && self->throwTarget && self->walker) {
         GetStateWalkerCurrentKey(self->walker, &keys[0]);
         GetStateWalkerTargetKey(self->walker, &keys[1]);
         if (keys[1] == -1) keys[1] = keys[0];
@@ -432,11 +432,11 @@ void ReleaseDartShooter(DartShooter* self)
 {
     s32 currentKey;
 
-    if (self->heldObject != NULL) {
+    if (self->heldObject) {
         self->heldObject->desc->reparent(self->heldObject, NULL);
         self->heldObject->desc->removeFromParent(self->heldObject);
     }
-    if (self->walker != NULL) {
+    if (self->walker) {
         TeleportStateWalker(self->walker, SHOOTER_KEY_IDLE);
         GetStateWalkerCurrentKey(self->walker, &currentKey);
         if (currentKey == SHOOTER_KEY_IDLE) {
@@ -490,11 +490,11 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
         }
         return;
     }
-    if (self->targetObject == NULL || !IsObjectAttached(self->targetObject)
+    if (!self->targetObject || !IsObjectAttached(self->targetObject)
         || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
         self->targetObject = FindFirstAttachedRat(self);
     }
-    if (self->targetObject == NULL) {
+    if (!self->targetObject) {
         return;
     }
     AssignAimTarget(self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
@@ -510,13 +510,13 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
 s32 AcquireDart(DartShooter* self)
 {
 
-    if (self->heldObject != NULL) {
+    if (self->heldObject) {
         return 1;
     }
-    if (self->reservedObject != NULL && self->reservedObject->state != DART_STATE_FADING) {
+    if (self->reservedObject && self->reservedObject->state != DART_STATE_FADING) {
         self->reservedObject = NULL;
     }
-    if (IsListEmpty(&self->world->darts) || self->reservedObject != NULL) {
+    if (IsListEmpty(&self->world->darts) || self->reservedObject) {
         SelectEarliestDart(self);
         return 0;
     }
@@ -550,7 +550,7 @@ void ThrowHeldDart(DartShooter* self)
     void* args[1];
     PlacedObject* target;
     f32 height;
-    if (self->targetObject != NULL && self->aimPart->aimAttachment->hasTarget != 0) {
+    if (self->targetObject && self->aimPart->aimAttachment->hasTarget != 0) {
         if (!IsObjectAttached(self->targetObject) || self->targetObject->state == RAT_STATE_CAUGHT || self->targetObject->state == RAT_STATE_HIDDEN) {
             self->targetObject = NULL;
             return;
@@ -566,7 +566,7 @@ void ThrowHeldDart(DartShooter* self)
     self->heldObject = NULL;
     thrown->desc->reparent(thrown, NULL);
     SetColliderAnchors(thrown, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
-    if (thrown->baseAttachment != NULL) {
+    if (thrown->baseAttachment) {
         Attachment* attachment = thrown->baseAttachment;
         attachment->vt->release(attachment, RELEASE_KEEP_ALL);
     }
@@ -600,17 +600,17 @@ void ThrowHeldDart(DartShooter* self)
 void SelectEarliestDart(DartShooter* self)
 {
     ListFrame frame;
-    if (self->reservedObject != NULL) return;
+    if (self->reservedObject) return;
     Barrel* barrel = (Barrel*)g_barrelList.head;
     Dart* earliest = NULL;
     f32 earliestTime = F32_MAX;
-    while (barrel != NULL) {
+    while (barrel) {
         Dart* candidate = FindEarliestDartInBarrel(barrel);
         barrel = (Barrel*)barrel->listLink.next;
 
-        if (candidate != NULL && candidate->stateTime < earliestTime) { earliest = candidate; earliestTime = candidate->stateTime; }
+        if (candidate && candidate->stateTime < earliestTime) { earliest = candidate; earliestTime = candidate->stateTime; }
     }
-    if (earliest != NULL) { SetDartState(earliest, DART_STATE_FADING); self->reservedObject = earliest; }
+    if (earliest) { SetDartState(earliest, DART_STATE_FADING); self->reservedObject = earliest; }
 }
 
 // The first rat in range that is still in the world, neither caught nor hidden in its hole, or null.

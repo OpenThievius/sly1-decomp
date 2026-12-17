@@ -135,7 +135,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     InitBitReader(&bits, (u8*)data, (u8*)ringStart, ringSize);
     BitReader* reader = &bits;
     s32 result = 0;
-    for (; catchAll == NULL && i < decoder->streamCount; i++) {
+    for (; !catchAll && i < decoder->streamCount; i++) {
         if (table[i].id == MPEG_STREAM_ID_CATCH_ALL) {
             catchAll = table[i].handler;
             catchAllArg = table[i].arg;
@@ -168,7 +168,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
                     break;
                 }
             }
-            if (i == decoder->streamCount && catchAll != NULL) {
+            if (i == decoder->streamCount && catchAll) {
                 args.kind = kind;
                 args.packet = GetPositionAhead(reader, record->packet.position);
                 args.payload = GetPositionAhead(reader, record->packet.payloadPosition);

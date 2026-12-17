@@ -180,7 +180,7 @@ void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 addr
         s32 bytes = WriteVifUnpackHeader(self, format, count, address);
         // Round the size up to whole quadwords.
         AddDmaRefTag(self, (bytes + 0xF) / 16, data);
-        if (out != NULL) {
+        if (out) {
             *out = (s32)self->openHeader - 0xC;
         }
     }

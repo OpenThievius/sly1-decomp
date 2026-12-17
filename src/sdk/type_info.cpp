@@ -77,13 +77,13 @@ void* __class_type_info::findBase(const type_info& target, int publicOnly, void*
         if (bases_[i].isVirtual)
             inBase = *(void**)inBase;
         inBase = bases_[i].type->findBase(target, publicOnly, inBase, sub, subObject);
-        if (inBase != NULL) {
-            if (found == NULL) {
+        if (inBase) {
+            if (!found) {
                 found = inBase;
             } else if (found != inBase) {
                 // Found at two places: the cast is ambiguous unless the sub-object test shows
                 // which of the two holds subObject.
-                if (sub != NULL) {
+                if (sub) {
                     const __user_type_info& targetInfo = static_cast<const __user_type_info&>(target);
                     void* subInFound = targetInfo.findBase(*sub, 1, found);
                     void* subInBase = targetInfo.findBase(*sub, 1, inBase);

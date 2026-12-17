@@ -52,7 +52,7 @@ void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry)
     UpdateAgentGoal(self, onEntry);
     if (self->state == AGENT_STATE_HURT) {
         void* target = self->descriptor()->selectTarget(self);
-        if (target != NULL)
+        if (target)
             SetAgentGoalPoint(self, &((PlacedObject*)target)->worldPos);
     }
 }
@@ -82,7 +82,7 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
-    if (self->hitPlayer != NULL && self->hitPlayer->speed == 0.0f) {
+    if (self->hitPlayer && self->hitPlayer->speed == 0.0f) {
         StopAnimationPlayer(self->hitPlayer);
         self->hitPlayer = NULL;
     }
@@ -108,10 +108,10 @@ void ShowPandaKingBossBar(void)
 // animations makes him hurt (AGENT_STATE_HURT) or, with no hits left, defeated.
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 {
-    if (self->hitAnimation != NULL && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
+    if (self->hitAnimation && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
         self->hitCount++;
         DecrementGaugeCount(&g_gaugeBarElement);
-        if (self->memberGroup != NULL) {
+        if (self->memberGroup) {
             SlotMessage msg;
             msg.kind = PANDA_KING_MESSAGE_HIT;
             msg.vb = ev->pos;
@@ -121,7 +121,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
         // The reaction: by the cane's attack mode, the jump attack's, or the default
         Animation* hitAnimation;
         if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {
-            if (g_player == NULL || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
+            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
                 hitAnimation = self->hitAnimation;
             else
                 hitAnimation = self->altHitAnimation;

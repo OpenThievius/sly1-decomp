@@ -184,7 +184,7 @@ void StepPlayerInAir(Player* self)
     // Jump or fall: in the frame of the horizontal velocity, brake or accelerate along it and
     // push sideways toward the stick's wanted velocity; cap the fall speed.
     default: {
-        if (self->entryQueue != NULL) {
+        if (self->entryQueue) {
             break;
         }
         Vec4 force;
@@ -322,7 +322,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         f32 bestTime;
         f32 time;
         f32 cost;
-        for (Barrel* part = (Barrel*)g_barrelList.head; part != NULL; part = (Barrel*)part->listLink.next) {
+        for (Barrel* part = (Barrel*)g_barrelList.head; part; part = (Barrel*)part->listLink.next) {
             if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(part->worldPos, self->worldPos)) {
                 continue;
             }
@@ -355,7 +355,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             bestTime = time;
             bestCost = cost;
         }
-        for (LeapTargetPoint* point = (LeapTargetPoint*)g_pointObjects.head; point != NULL; point = (LeapTargetPoint*)point->link.next) {
+        for (LeapTargetPoint* point = (LeapTargetPoint*)g_pointObjects.head; point; point = (LeapTargetPoint*)point->link.next) {
             Vec4 pos;
             Vec4 vel;
             Vec4 relPos;
@@ -388,11 +388,11 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             bestTime = time;
             bestCost = cost;
         }
-        if (bestPart != NULL && (self->state != PLAYER_STATE_AIR || self->subState != PLAYER_SUBSTATE_BARREL_EXIT)) {
+        if (bestPart && (self->state != PLAYER_STATE_AIR || self->subState != PLAYER_SUBSTATE_BARREL_EXIT)) {
             void* held = self->heldObject;
             if (held != bestPart) {
                 InitContactPairFlags(self->world, bestPart);
-                if (held != NULL) {
+                if (held) {
                     InitContactPairFlags(self->world, (Collider*)held);
                 }
             }
@@ -401,7 +401,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_INTO_BARREL);
             return;
         }
-        if (bestPoint != NULL) {
+        if (bestPoint) {
             StartPlayerLeap(self, bestTime, bestAim, bestLand);
             self->leapTarget = bestPoint;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_TO_TARGET);
@@ -569,10 +569,10 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         u128 sum = Vu0::Q(g_zeroVector);
         s32 found = 0;
         // The face's edges sit on two chained lists: its own, and those whose face across is it.
-        for (MeshEdge* edge = face->edges; edge != NULL; edge = edge->next) {
+        for (MeshEdge* edge = face->edges; edge; edge = edge->next) {
             AddFaceEdgeOffset(self, part, edge, scratch, sum, found);
         }
-        for (MeshEdge* edge = face->acrossEdges; edge != NULL; edge = edge->link) {
+        for (MeshEdge* edge = face->acrossEdges; edge; edge = edge->link) {
             AddFaceEdgeOffset(self, part, edge, scratch, sum, found);
         }
         if (found == 0) {
@@ -602,16 +602,16 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
         return NULL;
     }
     BodyContact* best = NULL;
-    for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
-        for (contact = row->head; contact != NULL; contact = contact->next) {
+    for (ContactRow* row = self->contacts->head; row; row = row->next) {
+        for (contact = row->head; contact; contact = contact->next) {
             s32 side = self != contact->end[0].body;
             Collider* other = contact->end[1 - side].part;
             Collider* owner = other;
             // Skip objects whose nearest owner with a ledge class refuses hanging.
-            while (owner != NULL && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == 0) {
+            while (owner && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == 0) {
                 owner = (Collider*)owner->parent;
             }
-            if (owner != NULL && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == COLLIDER_FLAG_LEDGE_CLASS_NO_HANG) {
+            if (owner && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == COLLIDER_FLAG_LEDGE_CLASS_NO_HANG) {
                 continue;
             }
             MeshFeature feature;
@@ -654,7 +654,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             if (FindPlaneTreeNodeForPoint(&clearPoint, other->tree.nodes) != 0) {
                 continue;
             }
-            if (best == NULL || !(contact->end[1 - side].point.z < best->end[1 - side].point.z)) {
+            if (!best || !(contact->end[1 - side].point.z < best->end[1 - side].point.z)) {
                 *outEnd = side;
                 *outPos = offset;
                 best = contact;
@@ -671,7 +671,7 @@ s32 ChoosePlayerNextState(Player* self)
 {
     s32 next;
     if (self->stickLevel > 0.0f) {
-        if (self->sixWayBlend != NULL) {
+        if (self->sixWayBlend) {
             next = PLAYER_STATE_RUN;
         } else {
             next = self->eightWayBlend ? PLAYER_STATE_WALK_EIGHT_WAY : PLAYER_STATE_STAND;
@@ -722,14 +722,14 @@ void SendDiveLandingEvents(Player* self)
     band[1] = self->groundContactPoint.z + g_diveLandingHeightBand[1];
     // Aim spots in range (a wider one for coins) within the height band of the landing.
     BeginListWalkFromFrame(&frame, &g_aimSpotList.list);
-    for (spot = NextInList<AimSpot>(&frame); spot != NULL; spot = NextInList<AimSpot>(&frame)) {
+    for (spot = NextInList<AimSpot>(&frame); spot; spot = NextInList<AimSpot>(&frame)) {
         ObjectEvent ev;
         Vec4 pos;
         f32 range = g_diveLandingRadius;
         PlacedObject* ancestor;
         s32 far;
         // Spots under a gathered collider are left to the collider pass; coins reach farther.
-        for (ancestor = spot->parent; ancestor != NULL; ancestor = ancestor->parent) {
+        for (ancestor = spot->parent; ancestor; ancestor = ancestor->parent) {
             if ((ancestor->desc->flags & CLASS_FLAG_COLLIDER) && (((Collider*)ancestor)->colliderFlags & COLLIDER_FLAG_DIVE_GATHERED)) {
                 goto next;
             }
@@ -772,7 +772,7 @@ void SendDiveLandingEvents(Player* self)
             if (outside) {
                 continue;
             }
-        } else if (collider->tree.nodes != NULL) {
+        } else if (collider->tree.nodes) {
             MeshHitEntry hits[DIVE_HIT_MAX];
             s32 hitCount = CollectMeshHits(&self->groundContactPoint, g_diveLandingRadius, collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, DIVE_HIT_MAX, hits);
             s32 j;
@@ -842,9 +842,9 @@ s32 IsPlayerStuckInAir(Player* self)
         return 0;
     }
     BodyContactTable* contactTable = self->contacts;
-    if (contactTable != NULL) {
-        for (row = contactTable->head; row != NULL; row = row->next) {
-            for (contact = row->head; contact != NULL; contact = contact->next) {
+    if (contactTable) {
+        for (row = contactTable->head; row; row = row->next) {
+            for (contact = row->head; contact; contact = contact->next) {
                 contactCount++;
             }
         }
@@ -860,11 +860,11 @@ s32 IsPlayerStuckInAir(Player* self)
     f32* downDots = (f32*)AllocateBackMemory(contactCount * sizeof(f32));
     f32* weights = (f32*)AllocateBackMemory(contactCount * sizeof(f32));
     f32* cursor = gram;
-    for (row = self->contacts->head; row != NULL; row = row->next) {
-        for (contact = row->head; contact != NULL; contact = contact->next) {
+    for (row = self->contacts->head; row; row = row->next) {
+        for (contact = row->head; contact; contact = contact->next) {
             Vu0::Vec normal = ContactNormalFrom(self, contact);
-            for (ContactRow* otherRow = self->contacts->head; otherRow != NULL; otherRow = otherRow->next) {
-                for (BodyContact* other = otherRow->head; other != NULL; other = other->next) {
+            for (ContactRow* otherRow = self->contacts->head; otherRow; otherRow = otherRow->next) {
+                for (BodyContact* other = otherRow->head; other; other = other->next) {
                     Vu0::Vec otherNormal = ContactNormalFrom(self, other);
                     Vu0::StoreX(*cursor, Vu0::Dot(normal, otherNormal).q);
                     cursor++;
@@ -873,8 +873,8 @@ s32 IsPlayerStuckInAir(Player* self)
         }
     }
     cursor = downDots;
-    for (row = self->contacts->head; row != NULL; row = row->next) {
-        for (contact = row->head; contact != NULL; contact = contact->next) {
+    for (row = self->contacts->head; row; row = row->next) {
+        for (contact = row->head; contact; contact = contact->next) {
             Vu0::Vec normal = ContactNormalFrom(self, contact);
             Vu0::StoreX(*cursor, Vu0::Dot(normal, down).q);
             cursor++;
@@ -883,8 +883,8 @@ s32 IsPlayerStuckInAir(Player* self)
     SolveActiveSetSystem(contactCount, gram, downDots, weights);
     Vu0::Q(push) = down.q;
     cursor = weights;
-    for (row = self->contacts->head; row != NULL; row = row->next) {
-        for (contact = row->head; contact != NULL; contact = contact->next) {
+    for (row = self->contacts->head; row; row = row->next) {
+        for (contact = row->head; contact; contact = contact->next) {
             Vu0::Vec normal = ContactNormalFrom(self, contact);
             Vu0::Q(push) = Vu0::MulAddX(Vu0::Vec::Of(push), normal, Vu0::Vec::Scalar(*cursor++)).q;
         }
@@ -965,7 +965,7 @@ void UpdatePlayerInAir(Player* self)
         break;
     }
     BodyContact* hit = FindPlayerLedgeContact(self, &end, &ledgeOffset);
-    if (hit != NULL) {
+    if (hit) {
         ContactEnd* hitEnd = &hit->end[1 - end];
         Collider* part = hitEnd->part;
         self->ledgeCollider = part;
@@ -1090,7 +1090,7 @@ void UpdatePlayerInAir(Player* self)
             break;
         }
         PathCurve* curve = self->rail->curve;
-        if (curve->vt->sampleAtTime != NULL) {
+        if (curve->vt->sampleAtTime) {
             curve->vt->sampleAtTime(curve, self->railTime, &targetPos, NULL);
         }
         TransformPointAtTime(self->rail->parent, NULL, self->selfPoseSource->time - g_gameClock.time, &targetPos, NULL, NULL, NULL);

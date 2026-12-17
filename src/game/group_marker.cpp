@@ -107,7 +107,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     // Turn the counts into each group's first request slot in out, after its marker; groupEnd[i]
     // becomes the end of group i
     groupFirst[0] = 0;
-    if (groupEnd[0] > 0 && g_groupMarkers[0].callback != NULL) {
+    if (groupEnd[0] > 0 && g_groupMarkers[0].callback) {
         out[0] = &g_groupMarkers[0];
         groupFirst[0] = 1;
         groupEnd[0]++;
@@ -115,7 +115,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     nextSlot[0] = groupFirst[0];
     for (i = 1; i < GROUP_MARKER_COUNT; i++) {
         groupFirst[i] = groupEnd[i - 1];
-        if (groupEnd[i] > 0 && g_groupMarkers[i].callback != NULL) {
+        if (groupEnd[i] > 0 && g_groupMarkers[i].callback) {
             out[groupFirst[i]] = &g_groupMarkers[i];
             groupFirst[i]++;
         }
@@ -332,9 +332,9 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     UploadCameraOncePerFrame();
 
     // On a warp page, call the page's mask image upload chain (a DMA CALL tag), when it has one.
-    if (g_mapScreenList.current != NULL) {
+    if (g_mapScreenList.current) {
         void* maskUpload = g_maskImageUploads[g_mapScreenList.current->slot];
-        if (maskUpload != NULL) {
+        if (maskUpload) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
             writer->cur += 0x10;
         }

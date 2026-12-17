@@ -39,7 +39,7 @@ ListLink* GetListLinks(ObjectList* list, void* item)
 void AppendToList(ObjectList* self, void* item)
 {
     ListLink* slot = GetListLinks(self, item);
-    if (self->tail == NULL) {
+    if (!self->tail) {
         self->head = item;
     } else {
         ListLink* oldTail = GetListLinks(self, self->tail);
@@ -53,7 +53,7 @@ void AppendToList(ObjectList* self, void* item)
 void PrependToList(ObjectList* self, void* item)
 {
     ListLink* slot = GetListLinks(self, item);
-    if (self->head == NULL) {
+    if (!self->head) {
         self->tail = item;
         self->head = item;
         return;
@@ -67,7 +67,7 @@ void PrependToList(ObjectList* self, void* item)
 // Inserts item into the list just before the item before; a null before appends, the head prepends.
 void InsertBeforeInList(ObjectList* self, void* before, void* item)
 {
-    if (before == NULL) {
+    if (!before) {
         AppendToList(self, item);
         return;
     }
@@ -91,21 +91,21 @@ void RemoveFromList(ObjectList* list, void* item)
 {
     ListLink* link = GetListLinks(list, item);
     ListFrame* frame = g_activeListFrames;
-    while (frame != NULL) {
+    while (frame) {
         if (frame->link != (u8*)link) {
             frame = frame->prev;
             continue;
         }
-        if (link->prev != NULL) frame->link = (u8*)GetListLinks(list, link->prev);
+        if (link->prev) frame->link = (u8*)GetListLinks(list, link->prev);
         else frame->link = (u8*)list;
         frame = frame->prev;
     }
-    if (link->prev != NULL) {
+    if (link->prev) {
         GetListLinks(list, link->prev)->next = link->next;
     } else {
         list->head = link->next;
     }
-    if (link->next != NULL) {
+    if (link->next) {
         GetListLinks(list, link->next)->prev = link->prev;
     } else {
         list->tail = link->prev;
@@ -118,7 +118,7 @@ void RemoveFromList(ObjectList* list, void* item)
 s32 IsInList(ObjectList* self, void* item)
 {
     ListLink* links = GetListLinks(self, item);
-    return links->next != NULL || self->tail == item;
+    return links->next || self->tail == item;
 }
 
 // Whether the list has no items.
@@ -130,8 +130,8 @@ s32 IsListEmpty(ObjectList* self)
 // Moves every item of src onto the end of dst and empties src.
 void SpliceListToEnd(ObjectList* dst, ObjectList* src)
 {
-    if (src->head != NULL) {
-        if (dst->head == NULL) {
+    if (src->head) {
+        if (!dst->head) {
             *dst = *src;
             ClearList(src);
         } else {
@@ -150,12 +150,12 @@ s32 CountListItems(ObjectList* list)
 {
     s32 count = 0;
     u8* item = (u8*)list->head;
-    if (item != NULL) {
+    if (item) {
         s32 linkOffset = list->offset;
         do {
             item = (u8*)((ListLink*)(item + linkOffset))->next;
             count++;
-        } while (item != NULL);
+        } while (item);
     }
     return count;
 }

@@ -282,7 +282,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->rec->shape.keyCurve = curve;
         void (*read)(PathCurve* self, BufferedStream* stream) = curve->vt->read;
-        if (read != NULL) {
+        if (read) {
             read(curve, stream);
         }
     }
@@ -326,7 +326,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         if (self->targetId != OBJECT_ID_NONE) {
             BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
             own->shape.target = (PlacedObject*)target;
-            if (target != NULL) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
+            if (target) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
         }
         if (self->objectId != OBJECT_ID_NONE) {
             own->output.effects.shownObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->objectId, self);
@@ -413,7 +413,7 @@ void StartEffectSpawner(EffectSpawner* self)
     // settings, and go on its list.
     if (self->sharedId != OBJECT_ID_NONE) {
         EffectSpawner* copy = (EffectSpawner*)FindDescendantById(self->world, self->sharedId, NULL);
-        if (copy == NULL) {
+        if (!copy) {
             copy = (EffectSpawner*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self->world, NULL, self->sharedId, -1);
             copy->rec = (EffectSpawnerRecord*)AllocateFrontMemory(sizeof(EffectSpawnerRecord));
             *copy->rec = *self->rec;
@@ -428,7 +428,7 @@ void StartEffectSpawner(EffectSpawner* self)
             copy->triggered = self->triggered;
             copy->flags = ((copy->flags | PLACED_FLAG_HIDDEN) & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
             copy->rot = copy->worldRot = self->rot;
-            if (copy->desc->postLoad != NULL)
+            if (copy->desc->postLoad)
                 copy->desc->postLoad(copy);
         }
         self->changed = 0;
@@ -466,7 +466,7 @@ EffectSpawnerRecord* CloneSharedSpawnRecord(EffectSpawnerRecord* self)
 {
     if (self->uses < 2) return self;
     EffectSpawnerRecord* copy = (EffectSpawnerRecord*)CopyToFrontMemory(sizeof(EffectSpawnerRecord), self);
-    if (self->shape.kind == SPAWN_SHAPE_SEGMENTS && self->shape.links != NULL) {
+    if (self->shape.kind == SPAWN_SHAPE_SEGMENTS && self->shape.links) {
         copy->shape.links = (SpawnLink*)CopyToFrontMemory(sizeof(SpawnLink) * self->shape.linkCount, self->shape.links);
     }
     copy->uses = 1;
@@ -516,7 +516,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     EffectSpawnerRecord* rec = self->rec;
     u128 corner = margin;
     Vu0::Q(size) = corner;
-    if (rec->shape.target != NULL) {
+    if (rec->shape.target) {
         Vu0::Q(lo) = Vu0::Sub(Vu0::Q(rec->shape.target->worldPos), corner);
         Vu0::Q(hi) = Vu0::Add(Vu0::Q(rec->shape.target->worldPos), corner);
     } else {
@@ -529,11 +529,11 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
         return;
     }
     ParticleSystem* particles = self->particleOwner;
-    if (particles == NULL) {
+    if (!particles) {
         return;
     }
     // Each coordinate outside the box is wrapped back in on the other side.
-    for (ParticleChunk* chunk = (ParticleChunk*)particles->chunks.head; chunk != NULL; chunk = chunk->next) {
+    for (ParticleChunk* chunk = (ParticleChunk*)particles->chunks.head; chunk; chunk = chunk->next) {
         Vec4* points = chunk->points[chunk->bank];
         for (s32 i = 0; i < chunk->count; i++) {
             Vec4* point = &points[i];
@@ -596,12 +596,12 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
     // and either without a parent or within its fade distance of the camera.
     if (!IsListEmpty(&self->feeders)) {
         EffectSpawner* feeder = (EffectSpawner*)self->feeders.head;
-        if (feeder == NULL) {
+        if (!feeder) {
             return;
         }
         do {
             if (!(feeder->flags & PLACED_FLAG_FROZEN) && IsObjectAttached(feeder)) {
-                if (feeder->parent == NULL) {
+                if (!feeder->parent) {
                     goto spawn;
                 }
                 Camera* cam = g_camera;
@@ -616,10 +616,10 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
                 }
             }
             feeder = feeder->feederLink[0];
-        } while (feeder != NULL);
+        } while (feeder);
         return;
     // A lone spawner spawns when it has no parent or is in range itself.
-    } else if (self->parent != NULL && IsBeyondCameraRange(self)) {
+    } else if (self->parent && IsBeyondCameraRange(self)) {
         return;
     }
 spawn:
@@ -676,10 +676,10 @@ spawn:
         BaseObject* held;
         if (self->rec->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
             held = self->particleOwner;
-            have = held != NULL ? ((ParticleSystem*)held)->particleCount : 0;
+            have = held ? ((ParticleSystem*)held)->particleCount : 0;
         } else {
             held = self->effectOwner;
-            have = held != NULL ? CountListItems(&((EffectOwner*)held)->effects) : 0;
+            have = held ? CountListItems(&((EffectOwner*)held)->effects) : 0;
         }
         s32 missing = n - have;
         n = 0;
@@ -718,13 +718,13 @@ void InheritFlaggedAncestorValue(EffectSpawner* self)
         return;
     }
     PlacedObject* ancestor = self->parent;
-    while (ancestor != NULL) {
+    while (ancestor) {
         if (ancestor->areaCullMode == PLACED_AREA_CULL_WHOLE) {
             break;
         }
         ancestor = ancestor->parent;
     }
-    if (ancestor != NULL) {
+    if (ancestor) {
         self->visibilityMask = ancestor->visibilityMask;
     }
 }
@@ -877,10 +877,10 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         f32 excess = (speed - 10.0f) * (1.0f / 790.0f);
         f32 strength = ClampBetween(excess, 0.0f, 1.0f);
         // The splash sound, from a tenth of full volume to full by the strength.
-        if (collider != NULL && liquid->splashSoundEnabled != 0) {
+        if (collider && liquid->splashSoundEnabled != 0) {
             f32 volume = strength * 0.9f + 0.1f;
             PlayingSound* sound = collider->playingSound;
-            if (sound != NULL) {
+            if (sound) {
                 sound->baseVolume = volume;
             } else {
                 StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, 3)], &collider->playingSound, collider, NULL, 10.0f, 1.0f, volume,
@@ -891,7 +891,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         // strength: since the collider's last one, or when this frame crosses a period's end.
         if (!splashNow) {
             f32 period = 1.0f - strength * (1.0f - fastestPeriod);
-            if (collider != NULL) {
+            if (collider) {
                 splashNow = period < g_gameTime - collider->surfaceEffectTime;
             } else {
                 f32 now = g_gameTime;
@@ -904,11 +904,11 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             }
         }
         Effect* splash = CreateEffect(EFFECT_KIND_IMPACT, NULL);
-        if (splash == NULL) {
+        if (!splash) {
             return;
         }
         splash->vt->init(splash, contactPoint, effectScale, NULL);
-        if (collider != NULL) {
+        if (collider) {
             collider->surfaceEffectTime = g_gameTime;
         }
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
@@ -923,7 +923,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             pos.z += 30.0f;
             SpawnEffectsAt(&pos, &g_unitZVector, RandomIntInRange(4, 6), &effects, &spawn, NULL, NULL);
         }
-    } else if (collider != NULL) {
+    } else if (collider) {
         StopSoundRecord(collider->playingSound, 0);
     }
 }
@@ -933,7 +933,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
 void SendPointEventToWorldListener(Quad16* point, f32 value)
 {
     BaseObject* obj = g_currentWorld->keyedObjects[WORLD_KEYED_FOLLOW_UP_EFFECT];
-    if (obj != NULL) {
+    if (obj) {
         SlotMessage message;
         message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_SCALE;
         Vu0::Q(message.vb) = Vu0::Q(*point);
@@ -1084,7 +1084,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         Vu0::Set(*axis, Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(shape->direction)).q);
         break;
     case SPAWN_DIRECTION_FROM_CAMERA:
-        if (shape->target != NULL) {
+        if (shape->target) {
             Vu0::Set(*axis, Vu0::RotateTransposed(shape->target->worldRot,
                                                   Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->direction))).q);
         } else {
@@ -1273,9 +1273,9 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
     }
     if (!owner) {
         World* world = g_currentWorld;
-        if (world->particleChunkPool.head == NULL) return;
+        if (!world->particleChunkPool.head) return;
         if (self->output.particles.motionMode == PARTICLE_MOTION_CURVED) {
-            if (world->particleSecondEndPool.head == NULL) return;
+            if (!world->particleSecondEndPool.head) return;
         }
         owner = AcquireParticleSystem(world);
         if (!owner) return;
@@ -1292,7 +1292,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
     // Fill the system's chunks in turn, taking a new chunk when one is full.
     ParticleChunk* chunk = (ParticleChunk*)owner->chunks.head;
     s32 i = 0;
-    while (i < n && (chunk != NULL || (chunk = AcquireParticleChunk(owner)) != NULL)) {
+    while (i < n && (chunk || (chunk = AcquireParticleChunk(owner)))) {
         u32 index = chunk->count;
         ParticleBank* other = &chunk->banks[1];
         while (index < PARTICLE_CHUNK_CAPACITY && i < n) {
@@ -1356,7 +1356,7 @@ void GenerateSpawnArrays(s32 count, EffectSpawnerRecord* rec, sptr* out)
         ChooseSpawnDirectionAndLifetime(&rec->spawn, &ring, (s32)&rec->shape, i, (Vec4*)out[0] + i, &axis,
                       (Vec4*)out[1] + i, (f32*)out[2] + i, (f32*)out[3] + i);
         SpawnFrame* frame = rec->shape.frame;
-        if (frame != NULL) {
+        if (frame) {
             // The point turned and moved with the frame; its velocity turned, plus the frame's
             // velocity and the spin's sweep at the point.
             Vec4* pos = (Vec4*)(i * 16 + out[0]);
@@ -1404,7 +1404,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
     // then reversed.
     f32 last = TIME_NEVER;
     for (s32 i = 0; i < count; i++) {
-        if (member->rec->shape.target != NULL) {
+        if (member->rec->shape.target) {
             f32 timeLeft = ((f32*)first->out[3])[i] - g_gameClock.time;
             if (!AreFloatsNearlyEqual(timeLeft, last, 0.0001f)) {
                 last = timeLeft;
@@ -1489,7 +1489,7 @@ void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
     SlotMessage frame;
     MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[WORLD_KEYED_SPLASH_SPAWNERS];
 
-    if (list == NULL) return;
+    if (!list) return;
     for (s32 i = 0; i < list->count; i++) {
         RecordMember* member = (RecordMember*)list->members[i];
         frame.flags = SPAWN_MESSAGE_POINT;
@@ -1515,10 +1515,10 @@ void BroadcastSpawnAtPoint(void* point, void* liquid, f32 value)
 void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 {
     Effect* effect = CreateEffect(EFFECT_KIND_IMPACT, NULL);
-    if (effect != NULL) {
+    if (effect) {
         effect->vt->init(effect, pos, strength, NULL);
         effect->life = 0.75f;
-        if (source->model.links != NULL) {
+        if (source->model.links) {
             effect->oscillator = source->model.links->owner;
         }
     }
@@ -1533,7 +1533,7 @@ void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner)
 {
     self->kind = SPAWN_SHAPE_SEGMENTS;
-    if (self->links == NULL) {
+    if (!self->links) {
         self->links = (SpawnLink*)AllocateZeroedFrontMemory(RANGE_EMITTER_CAPACITY * sizeof(SpawnLink));
     }
     if (self->linkCount < RANGE_EMITTER_CAPACITY) {
@@ -1609,7 +1609,7 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out)
     turn = g_identityMatrix4.m;
     if (step->swirlRate != 0.0f) {
         Vec4 axis;
-        if (step->swirlMode == 1 && step->swirlFrame != NULL) {
+        if (step->swirlMode == 1 && step->swirlFrame) {
             TransformDirectionBetweenFrames(step->swirlFrame, NULL, &step->swirlAxis, &axis);
         } else {
             axis = step->swirlAxis;
@@ -1638,7 +1638,7 @@ void ComputeChainedWorldFrame(MemberObject* self, Vec4* pos, Mat3* rot)
 {
     *pos = g_zeroVector;
     *rot = self->rot;
-    while (self->group != NULL) {
+    while (self->group) {
         Vu0::Q(*pos) = Vu0::Add(Vu0::Rotate(self->group->rot, Vu0::Q(*pos)), Vu0::Rotate(self->group->rot, Vu0::Q(self->pos)));
         MulRotationSetRows(rot, self->group->rot, *rot);
         self = self->group;
@@ -1697,7 +1697,7 @@ void LoadGroupMembers(MemberGroup* self, BufferedStream* stream)
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
             GroupCell* cell = (GroupCell*)((ObjectGroup*)obj)->cells.head;
             createdCount = 0;
-            while (cell != NULL) {
+            while (cell) {
                 if ((u32)createdCount < MEMBER_GROUP_CAPACITY) {
                     created[createdCount] = cell->node;
                     createdCount++;
@@ -1748,7 +1748,7 @@ void ResolveGroupMembers(MemberGroup* self)
     for (s32 i = 0; i < self->count; i++) {
         MemberObject* it = self->members[i];
         void (*fn)(BaseObject*) = it->desc->postLoad;
-        if (fn != NULL) {
+        if (fn) {
             fn(it);
         }
     }
@@ -1784,7 +1784,7 @@ void LoadRecordMember(RecordMember* self, BufferedStream* stream)
     if (curveIndex != -1) {
         EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
         owned->shape.keyCurve = CreatePathCurve(curveIndex);
-        if (owned->shape.keyCurve->vt->read != NULL) {
+        if (owned->shape.keyCurve->vt->read) {
             owned->shape.keyCurve->vt->read(owned->shape.keyCurve, stream);
         }
     }
@@ -1913,7 +1913,7 @@ void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message)
 
     if (self->delay > 0.0f) {
         DelayedMessage* queued = (DelayedMessage*)PopFreeSlot(&self->world->delayedMessagePool);
-        if (queued != NULL) {
+        if (queued) {
             queued->receiver = self;
             queued->body = *message;
             queuedIt = 1;
@@ -1930,7 +1930,7 @@ void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message)
 // Gives the member's sound record, creating it on first use.
 SoundRecord* GetOrCreateSoundParams(HoldingMember* self)
 {
-    if (self->soundParams == NULL) {
+    if (!self->soundParams) {
         InitSoundParams(&self->soundParams);
     }
     return self->soundParams;
@@ -2015,7 +2015,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
     }
     SpawnEffectsFromRecord(count, &rec, owners);
     // The sound plays at the spawn's center for its shape kind, carried to the world.
-    if (member->soundParams != NULL) {
+    if (member->soundParams) {
         switch (rec.shape.kind) {
         case SPAWN_SHAPE_POINT:
             soundPos = rec.shape.point;
@@ -2034,7 +2034,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
             soundPos = rec.shape.mesh.extent;
             break;
         }
-        if (rec.shape.frame != NULL) {
+        if (rec.shape.frame) {
             SpawnFrame* placed = rec.shape.frame;
             Vu0::Q(soundPos) = Vu0::Add(Vu0::Rotate(placed->rot, Vu0::Q(soundPos)), Vu0::Q(placed->pos));
         }
@@ -2093,7 +2093,7 @@ void DispatchDelayedMessages(World* self)
     ListFrame it;
     BeginListWalk(&it, &self->delayedMessages);
     DelayedMessage* node;
-    while ((node = NextInList<DelayedMessage>(&it)) != NULL) {
+    while ((node = NextInList<DelayedMessage>(&it))) {
         if (!(g_gameClock.time < node->due)) {
             HandleSpawnMessage(node->receiver, &node->body);
             RemoveFromList(&self->delayedMessages, node);
@@ -2122,15 +2122,15 @@ void BindCrossfadeAnimator(CrossfadeAnimator* self)
     BindAnimatorRecord(self);
     AnimRecord* second = FindAnimRecord(self->secondRecordKey);
     self->secondCursor.record = second;
-    if (second != NULL && second->owner == NULL && self->cursor.record->owner == self) {
+    if (second && !second->owner && self->cursor.record->owner == self) {
         second->owner = self;
     }
     s32 firstFrames = 0;
-    if (self->cursor.record != NULL) {
+    if (self->cursor.record) {
         firstFrames = self->cursor.record->count;
     }
     s32 secondFrames = 0;
-    if (self->secondCursor.record != NULL) {
+    if (self->secondCursor.record) {
         secondFrames = self->secondCursor.record->count;
     }
     self->mode = -1;
@@ -2239,7 +2239,7 @@ void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio)
 AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 {
     AnimCursor* cursor = FindAnimatorCursor(self, key);
-    if (cursor == NULL) {
+    if (!cursor) {
         cursor = &self->secondCursor;
         if ((key->key ^ self->secondRecordKey) != 0) {
             cursor = NULL;
@@ -2394,23 +2394,23 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
     switch (mode) {
     // A direct child of root.
     case OBJECT_SEARCH_CHILDREN:
-        if (self->alias != NULL && fromGroup == 0) return;
+        if (self->alias && fromGroup == 0) return;
         if (self->parent == root) break;
         return;
     // The nearest marked ancestor must be root's own level (mark 1), with no alias on the way.
     case OBJECT_SEARCH_DESCENDANTS:
-        if (self->alias != NULL && fromGroup == 0) return;
+        if (self->alias && fromGroup == 0) return;
         up = self->parent;
-        if (up == NULL) return;
+        if (!up) return;
         do {
             u64 mark = up->mark;
             if (mark != 0) {
                 if (mark == 1) goto add;
                 return;
             }
-            if (up->alias != NULL) return;
+            if (up->alias) return;
             up = up->parent;
-        } while (up != NULL);
+        } while (up);
         return;
     // root or one of its ancestors: the candidate carries a mark itself.
     case OBJECT_SEARCH_ANCESTORS:
@@ -2425,7 +2425,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
         stop = NULL;
         up = self;
         if ((self->desc->flags & CLASS_FLAG_PLACED_OBJECT) == 0) up = self->parent;
-        while (up != NULL) {
+        while (up) {
             u64 upFlags = up->flags;
             if (upFlags & SEARCH_MARK_BITS) {
                 s32 level = (s32)(up->flags >> SEARCH_MARK_SHIFT) & 0xF;
@@ -2441,12 +2441,12 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
                 }
             }
             if (up == stop) return;
-            if (up->alias != NULL && (up != self || fromGroup == 0)) {
+            if (up->alias && (up != self || fromGroup == 0)) {
                 // The alias must be the one nearest root; the walk then stops at its parent.
                 s32 rootAlias = -1;
-                if (root != NULL) {
+                if (root) {
                     for (PlacedObject* chain = root; chain; chain = chain->parent) {
-                        if (chain->alias != NULL) { rootAlias = chain->alias->id; break; }
+                        if (chain->alias) { rootAlias = chain->alias->id; break; }
                     }
                 }
                 if (up->alias->id != rootAlias) return;
@@ -2492,18 +2492,18 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
     case OBJECT_SEARCH_ANCESTORS:
     case OBJECT_SEARCH_NEAREST: {
         chainStart = (PlacedObject*)root;
-        if (chainStart != NULL && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
+        if (chainStart && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             chainStart = chainStart->parent;
         }
         chain = chainStart;
         s32 depth = 0;
-        while (chain != NULL) {
+        while (chain) {
             depth++;
             chain->mark = depth;
             chain = chain->parent;
         }
         nearestLevel = SEARCH_NO_LEVEL;
-        if (root == NULL) {
+        if (!root) {
             if (scope == OBJECT_SEARCH_ANCESTORS) {
                 return 0;
             }
@@ -2517,20 +2517,20 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
     }
     // Test every object of the id in its hash chain; a group's members are tested in its place.
     s32 count = 0;
-    for (BaseObject* obj = (BaseObject*)GetHashedSlot(host, id)->head; obj != NULL; obj = obj->nextHashed) {
+    for (BaseObject* obj = (BaseObject*)GetHashedSlot(host, id)->head; obj; obj = obj->nextHashed) {
         if (obj->id != id) {
             continue;
         }
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
-            for (GroupCell* link = (GroupCell*)((ObjectGroup*)obj)->cells.head; link != NULL; link = link->next) {
+            for (GroupCell* link = (GroupCell*)((ObjectGroup*)obj)->cells.head; link; link = link->next) {
                 CollectObjectInSearchScope(link->node, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
             }
-        } else if (obj->alias == NULL || obj->alias->id != obj->id) {
+        } else if (!obj->alias || obj->alias->id != obj->id) {
             CollectObjectInSearchScope((PlacedObject*)obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
         }
     }
     // Clear the marks again.
-    for (chain = chainStart; chain != NULL; chain = chain->parent) {
+    for (chain = chainStart; chain; chain = chain->parent) {
         chain->mark = 0;
     }
     if (!(flags & OBJECT_SEARCH_TRUE_COUNT) && max < count) {
@@ -2570,7 +2570,7 @@ BaseObject* FindDescendantById(World* self, s32 id, void* root)
 s32 IsClassOfKind(s32 index, s32 value)
 {
     const ClassHead* node = g_classDescriptorTable[index];
-    while (node != NULL) {
+    while (node) {
         if (node->id != value) {
             node = node->parent;
         } else {
@@ -2602,7 +2602,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
     }
     // Without a root only scopes with a bit of OBJECT_SEARCH_DESCENDANTS or OBJECT_SEARCH_NEAREST
     // set can find anything.
-    if (root == NULL && (flags & (OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_NEAREST)) == 0) {
+    if (!root && (flags & (OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_NEAREST)) == 0) {
         return 0;
     }
     s32 kind = flags & OBJECT_SEARCH_SCOPE_MASK;
@@ -2613,7 +2613,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
         if (!(obj->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             obj = obj->parent;
         }
-        for (; obj != NULL; obj = obj->parent) {
+        for (; obj; obj = obj->parent) {
             if (IsObjectOfKind(obj, id) && ((flags & OBJECT_SEARCH_UNATTACHED) || IsObjectAttached(obj))) {
                 if (count < max) {
                     found[count] = obj;
@@ -2626,7 +2626,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
         if (!(root->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             return 0;
         }
-        for (obj = (PlacedObject*)root->children.head; obj != NULL; obj = (PlacedObject*)obj->next) {
+        for (obj = (PlacedObject*)root->children.head; obj; obj = (PlacedObject*)obj->next) {
             if (!IsObjectOfKind(obj, id)) {
                 continue;
             }
@@ -2644,12 +2644,12 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
         case OBJECT_SEARCH_ANCESTORS:
         case OBJECT_SEARCH_NEAREST:
             chainStart = root;
-            if (chainStart != NULL && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
+            if (chainStart && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
                 chainStart = chainStart->parent;
             }
             chain = chainStart;
             depth = 0;
-            while (chain != NULL) {
+            while (chain) {
                 depth++;
                 chain->mark = depth;
                 chain = chain->parent;
@@ -2661,11 +2661,11 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
             break;
         }
         for (u32 classIndex = id; classIndex < ARRAY_COUNT(world->objectsByClass) && IsClassOfKind(classIndex, id); classIndex++) {
-            for (obj = (PlacedObject*)world->objectsByClass[classIndex]; obj != NULL; obj = (PlacedObject*)obj->nextOfClass) {
+            for (obj = (PlacedObject*)world->objectsByClass[classIndex]; obj; obj = (PlacedObject*)obj->nextOfClass) {
                 CollectObjectInSearchScope(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
             }
         }
-        for (chain = chainStart; chain != NULL; chain = chain->parent) {
+        for (chain = chainStart; chain; chain = chain->parent) {
             chain->mark = 0;
         }
     }
@@ -2686,8 +2686,8 @@ PlacedObject* FindFirstObjectOfClass(World* self, s32 flags, s32 id, void* root)
 // Gives the first object in the parent chain of list that is also in the parent chain of other.
 PlacedObject* FindCommonAncestor(PlacedObject* list, PlacedObject* other)
 {
-    for (PlacedObject* mine = list; mine != NULL; mine = mine->parent) {
-        for (PlacedObject* theirs = other; theirs != NULL; theirs = theirs->parent) {
+    for (PlacedObject* mine = list; mine; mine = mine->parent) {
+        for (PlacedObject* theirs = other; theirs; theirs = theirs->parent) {
             if (mine == theirs) {
                 return mine;
             }

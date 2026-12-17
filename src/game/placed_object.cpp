@@ -161,7 +161,7 @@ static inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
 // context's key (StartAnimationFromContext).
 static inline Animation* FindStartAnimation(PlacedObject* self, AnimationStart* ctx)
 {
-    if (ctx->anim != NULL) {
+    if (ctx->anim) {
         return ctx->anim;
     }
     return (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, ctx->key, self);
@@ -262,12 +262,12 @@ void StartAlarm(Alarm* self)
     StartPlacedObject(self);
     BeginListWalk(&it, &self->children);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it)) != NULL) {
-        if (IsObjectOfKind(child, CLASS_STATE_GRAPH) && self->stateGraph == NULL) {
+    while ((child = NextInList<BaseObject>(&it))) {
+        if (IsObjectOfKind(child, CLASS_STATE_GRAPH) && !self->stateGraph) {
             self->stateGraph = (StateGraph*)child;
         }
     }
-    if (self->stateGraph != NULL) {
+    if (self->stateGraph) {
         self->walker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
         StartAndDetachObject(self->stateGraph);
     }
@@ -307,7 +307,7 @@ void UpdateAlarm(Alarm* self, f32 dt)
     }
     for (s32 i = 0; i < self->alarmBoxIdCount; i++) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->alarmBoxIds[i], self);
-        if (found != NULL && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
+        if (found && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
             AlarmBox* alarmBox = (AlarmBox*)found;
             alarmBox->descriptor()->handleActivation(alarmBox);
         }
@@ -384,14 +384,14 @@ void SetAlarmState(Alarm* self, s32 state)
     self->stateTime = g_gameClock.time;
     switch (state) {
     case ALARM_STATE_IDLE:
-        if (self->walker != NULL) {
+        if (self->walker) {
             SetStateWalkerTarget(self->walker, ALARM_GRAPH_IDLE);
         }
         ResetAlarmDevices(self);
         break;
     case ALARM_STATE_DISABLED:
         // The walker jumps to its node; the script hears whether it was disabled before
-        if (self->walker != NULL) {
+        if (self->walker) {
             TeleportStateWalker(self->walker, ALARM_GRAPH_DISABLED);
         }
         ShutDownAlarmDevices(self);
@@ -403,7 +403,7 @@ void SetAlarmState(Alarm* self, s32 state)
         SetFlagTableBit(&g_flagTable, self->flagIndex);
         break;
     case ALARM_STATE_SOUNDING:
-        if (self->walker != NULL) {
+        if (self->walker) {
             SetStateWalkerTarget(self->walker, ALARM_GRAPH_SOUNDING);
         }
         if (self->silent == 0) {
@@ -444,7 +444,7 @@ void ResetAlarmDevices(Alarm* self)
 {
     for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
-        if (output->initialState == -1 && output->descriptor()->setAlarmMode != NULL) {
+        if (output->initialState == -1 && output->descriptor()->setAlarmMode) {
             output->descriptor()->setAlarmMode(output, SECURITY_ALARM_MODE_IDLE);
         }
     }
@@ -456,7 +456,7 @@ void ShutDownAlarmDevices(Alarm* self)
     for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
         void (*shutDown)(SecurityDevice*) = output->descriptor()->shutDown;
-        if (shutDown != NULL) {
+        if (shutDown) {
             shutDown(output);
         }
     }
@@ -468,7 +468,7 @@ void SwitchAlarmDevicesToAlarm(Alarm* self)
     for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
         void (*switchToAlarm)(SecurityDevice*) = output->descriptor()->switchToAlarm;
-        if (switchToAlarm != NULL) {
+        if (switchToAlarm) {
             switchToAlarm(output);
         }
     }
@@ -555,7 +555,7 @@ void InitPlacedObject(PlacedObject* self)
     SetListLinkOffset(&self->children, offsetof(BaseObject, next));
     SetListLinkOffset(&self->linkList, offsetof(PlacedObject, linkListEntry));
     // A child is culled by its parent; a root culls itself
-    if (self->parent != NULL) {
+    if (self->parent) {
         self->visibilityMaskMode = PLACED_VISIBILITY_MASK_KEPT;
         self->areaCullMode = PLACED_AREA_CULL_NONE;
     } else {
@@ -589,7 +589,7 @@ void AttachPlacedObject(PlacedObject* self)
     BeginListWalk(&it, &self->children);
     self->desc->registerInWorld(self);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it))) {
         child->desc->attach(child);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_ATTACHED, self);
@@ -656,7 +656,7 @@ void DetachPlacedObject(PlacedObject* self)
     BeginListWalk(&it, &self->children);
     self->desc->unregisterFromWorld(self);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it))) {
         child->desc->detach(child);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_DETACHED, self);
@@ -670,7 +670,7 @@ void UnregisterPlacedObject(PlacedObject* self)
 {
     UnregisterObject(self);
     World* world = self->world;
-    if (self->parent == NULL) {
+    if (!self->parent) {
         if (self->frameStepClock != 0) {
             RemoveFromList(&world->steppedRootObjects, self);
         } else {
@@ -691,12 +691,12 @@ void UnregisterPlacedObject(PlacedObject* self)
     if ((self->flags & PLACED_FLAG_CAMERA_TRACKED) != 0) {
         RemoveCameraObject(g_camera, self);
     }
-    if (self->rangeRecord != NULL) {
+    if (self->rangeRecord) {
         RemoveFromList(&self->world->rangeRecords, self->rangeRecord);
     }
     if ((self->flags & PLACED_FLAG_FROZEN) != 0) {
         void (*setFrozen)(BaseObject* self, s32 on) = self->desc->setFrozen;
-        if (setFrozen != NULL) {
+        if (setFrozen) {
             setFrozen(self, 0);
         }
     }
@@ -739,7 +739,7 @@ void ReparentPlacedObject(PlacedObject* self, BaseObject* parent)
     rot.r[0] = self->worldRot.r[0];
     rot.r[1] = self->worldRot.r[1];
     rot.r[2] = self->worldRot.r[2];
-    if (self->parent != NULL) {
+    if (self->parent) {
         ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &vel, &spin, NULL, NULL);
     } else {
         vel = self->velocity;
@@ -749,7 +749,7 @@ void ReparentPlacedObject(PlacedObject* self, BaseObject* parent)
     self->desc->removeFromParent(self);
     TransformPointBetweenFrames(NULL, newParent, &pos, &self->pos);
     TransformRotationBetweenFrames(NULL, newParent, &rot, &self->rot);
-    if (newParent != NULL) {
+    if (newParent) {
         ComputeObjectMotionInFrame(newParent, NULL, &self->worldPos, &parentVel, &parentSpin, NULL, NULL);
         Vu0::Q(vel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(parentVel));
         Vu0::Q(spin) = Vu0::Sub(Vu0::Q(spin), Vu0::Q(parentSpin));
@@ -760,7 +760,7 @@ void ReparentPlacedObject(PlacedObject* self, BaseObject* parent)
     self->descriptor()->setSpin(self, &localSpin);
     // A root culls itself, a child is culled by its parent (unless set otherwise)
     if ((newParent == NULL) != (self->parent == NULL)) {
-        if (newParent == NULL) {
+        if (!newParent) {
             self->visibilityMaskMode = PLACED_VISIBILITY_MASK_QUERIED;
             if (self->areaCullMode != PLACED_AREA_CULL_PER_PART) {
                 self->areaCullMode = PLACED_AREA_CULL_WHOLE;
@@ -823,16 +823,16 @@ void PostLoadPlacedObject(PlacedObject* self)
     ResolveFollowRecordObjects(self);
     SavePlacedObjectInitialFrame(self);
     AimAttachment* aim = self->aimAttachment;
-    if (aim != NULL && aim->targetId != OBJECT_ID_NONE) {
+    if (aim && aim->targetId != OBJECT_ID_NONE) {
         void* target = FindNearestObjectById(self->world, aim->targetId, self);
-        if (target != NULL) {
+        if (target) {
             SetAimTarget(self, target);
         }
     }
     BindAttachmentTargets(&self->model, self);
-    for (BaseObject* child = (BaseObject*)self->children.head; child != NULL; child = child->next) {
+    for (BaseObject* child = (BaseObject*)self->children.head; child; child = child->next) {
         void (*postLoad)(BaseObject* self) = child->desc->postLoad;
-        if (postLoad != NULL) {
+        if (postLoad) {
             postLoad(child);
         }
     }
@@ -850,29 +850,29 @@ void StartPlacedObject(PlacedObject* self)
     BaseObject* removed;
     BeginListWalk(&it, &self->children);
     StartObject(self);
-    if (self->animationStart != NULL && (self->animationStart->anim != NULL || self->animationStart->key != OBJECT_ID_NONE)) {
+    if (self->animationStart && (self->animationStart->anim || self->animationStart->key != OBJECT_ID_NONE)) {
         AppendQueuedCall(self->world, (void*)StartAnimationFromContext, self, 0, 0);
     }
     StartAttachments(&self->model, self);
-    if (self->rangeRecord != NULL) {
+    if (self->rangeRecord) {
         if (!HasRangeRecordRanges(self->rangeRecord)) {
             StoreRangeRecordNear(self->rangeRecord, self->boundRadius);
             StoreRangeRecordFar(self->rangeRecord, self->boundRadius * 0.5f);
         }
         if ((self->rangeRecord)->textureObjectId != OBJECT_ID_NONE) {
             (self->rangeRecord)->textureObject = (TextureRenderObject*)FindNearestObjectById(self->world, (self->rangeRecord)->textureObjectId, self);
-            if ((self->rangeRecord)->textureObject != NULL) {
+            if ((self->rangeRecord)->textureObject) {
                 BuildTexturePackets(self->rangeRecord->textureObject, self->rangeRecord);
             }
         }
         PrepareRangeRecord(self->rangeRecord);
     }
     // Its sound, unless it has none (id -1)
-    if (self->soundRecord != NULL) {
+    if (self->soundRecord) {
         if (self->soundRecord->soundId == -1) {
             self->soundRecord = NULL;
         }
-        if (self->soundRecord != NULL) {
+        if (self->soundRecord) {
             SoundRecord* sound = self->soundRecord;
             StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
         }
@@ -882,12 +882,12 @@ void StartPlacedObject(PlacedObject* self)
     }
     // The objects its start-removal list names (itself included): started when attached, then out
     // of their parents
-    for (node = self->removedAtStart; node != NULL; node = node->next) {
+    for (node = self->removedAtStart; node; node = node->next) {
         if (MatchesObjectId(self, node->id) != 0) {
             removed = self;
         } else {
             removed = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, node->id, self);
-            if (removed == NULL) {
+            if (!removed) {
                 continue;
             }
         }
@@ -898,7 +898,7 @@ void StartPlacedObject(PlacedObject* self)
     }
     self->removedAtStart = NULL;
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it))) {
         child->desc->start(child);
     }
     g_activeListFrames = it.prev;
@@ -911,7 +911,7 @@ void StartAnimationFromContext(PlacedObject* self)
 {
     AnimationStart* start = self->animationStart;
     Animation* anim = FindStartAnimation(self, start);
-    if (anim == NULL) {
+    if (!anim) {
         return;
     }
     StartBindingFrame binding;
@@ -973,7 +973,7 @@ void UpdateObjectTree(PlacedObject* self, f32 dt)
 {
     ListFrame it;
     void (*update)(BaseObject* self, f32 dt) = self->desc->update;
-    if (update != NULL) {
+    if (update) {
         update(self, dt);
     }
     if (!IsObjectAttached(self)) {
@@ -981,7 +981,7 @@ void UpdateObjectTree(PlacedObject* self, f32 dt)
     }
     BeginListWalk(&it, &self->children);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it))) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             UpdateObjectTree((PlacedObject*)child, dt);
         }
@@ -995,17 +995,17 @@ void UpdateObjectTree(PlacedObject* self, f32 dt)
 void UpdatePlacedObject(PlacedObject* self, f32 dt)
 {
     UpdateAttachments(&self->model, self, dt);
-    if (self->rangeRecord != NULL) {
+    if (self->rangeRecord) {
         UpdateRangeRecord(self->rangeRecord, dt);
     }
-    if (self->colorRecord != NULL) {
+    if (self->colorRecord) {
         ApplyPulsingColorToObjectTree(self, dt);
     }
     ListFrame it;
     BeginListWalk(&it, &self->attachments);
     Attachment* attachment;
-    while ((attachment = NextInList<Attachment>(&it)) != NULL) {
-        if (attachment->vt->update != NULL) {
+    while ((attachment = NextInList<Attachment>(&it))) {
+        if (attachment->vt->update) {
             attachment->vt->update(attachment, dt);
         }
     }
@@ -1030,7 +1030,7 @@ void ClearObjectRecordValues(PlacedObject* self)
 void RecomputePlacedObjectFrame(PlacedObject* self)
 {
     void (*computeWorldFrame)(BaseObject* self) = self->desc->computeWorldFrame;
-    if (computeWorldFrame != NULL) {
+    if (computeWorldFrame) {
         computeWorldFrame(self);
     }
 }
@@ -1067,23 +1067,23 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
 {
     LinkRecord* link = self->linkRecord;
     PlacedObject* frame;
-    if (link != NULL && (link->flags & LINK_FOLLOWS_FRAME) != 0) {
+    if (link && (link->flags & LINK_FOLLOWS_FRAME) != 0) {
         frame = (link->flags & LINK_FOLLOW_POSITION) ? link->followed : self->parent;
-        if (frame != NULL) {
+        if (frame) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(frame->worldRot, Vu0::Q(self->pos)), Vu0::Q(frame->worldPos));
         } else {
             self->worldPos = self->pos;
         }
         link = self->linkRecord;
         frame = (link->flags & LINK_FOLLOW_ROTATION) ? link->followed : self->parent;
-        if (frame != NULL) {
+        if (frame) {
             MulRotationIntoWorld(self, frame->worldRot, self->rot);
         } else {
             self->worldRot = self->rot;
         }
     } else {
         PlacedObject* parent = self->parent;
-        if (parent != NULL) {
+        if (parent) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(parent->worldRot, Vu0::Q(self->pos)), Vu0::Q(parent->worldPos));
             MulRotationCopied(&self->worldRot, parent->worldRot, self->rot);
         } else {
@@ -1093,29 +1093,29 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     }
     u32 maskMode = self->visibilityMaskMode;
     if (maskMode == PLACED_VISIBILITY_MASK_QUERIED) {
-        if (self->world->visibilityAreaTree != NULL) {
+        if (self->world->visibilityAreaTree) {
             QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
         } else {
             self->visibilityMask = ALL_VISIBILITY_BITS;
         }
     }
-    if (self->rangeRecord != NULL) {
+    if (self->rangeRecord) {
         SetRangeRecordPosition(self->rangeRecord, &self->worldPos);
         // A directed range record (its anim record's kind 3) faces along -z and takes the y axis
-        if (self->rangeRecord->link != NULL && self->rangeRecord->link->kind == ANIM_RECORD_BRIGHTENED) {
+        if (self->rangeRecord->link && self->rangeRecord->link->kind == ANIM_RECORD_BRIGHTENED) {
             Vec4 dir;
             Vu0::Q(dir) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-1.0f));
             SetRangeRecordDirection(self->rangeRecord, &dir);
             StoreRangeRecordVector(self->rangeRecord, &self->worldRot.r[1]);
         }
     }
-    for (BaseObject* child = (BaseObject*)self->children.head; child != NULL; child = child->next) {
-        if (child->desc->computeWorldFrame != NULL) {
+    for (BaseObject* child = (BaseObject*)self->children.head; child; child = child->next) {
+        if (child->desc->computeWorldFrame) {
             child->desc->computeWorldFrame(child);
         }
     }
     LinkRecord* chain = self->linkRecord;
-    if (chain != NULL && (chain->flags & (LINK_RESOLVED | LINK_TWO_SEGMENT_CHAIN)) == (LINK_RESOLVED | LINK_TWO_SEGMENT_CHAIN)) {
+    if (chain && (chain->flags & (LINK_RESOLVED | LINK_TWO_SEGMENT_CHAIN)) == (LINK_RESOLVED | LINK_TWO_SEGMENT_CHAIN)) {
         chain->linkParent->linkRecord->second = (BaseObject*)1;
         chain->chainEnd->linkRecord->second = (BaseObject*)1;
     }
@@ -1175,13 +1175,13 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     ListFrame it;
     BeginListWalk(&it, &self->children);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it)) != NULL) {
+    while ((child = NextInList<BaseObject>(&it))) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             PlacedObject* placed = (PlacedObject*)child;
             placed->descriptor()->move(placed, dt, moved);
         }
     }
-    if (moved != 0 && parentMoved == 0 && self->desc->recomputeFrame != NULL) {
+    if (moved != 0 && parentMoved == 0 && self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
     g_activeListFrames = it.prev;
@@ -1207,7 +1207,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         chain[depth] = self;
         depth++;
         LinkRecord* rec = self->linkRecord;
-        if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
+        if (rec && (rec->flags & LINK_FOLLOWS_FRAME)) {
             self = rec->followed;
         } else {
             self = self->parent;
@@ -1219,31 +1219,31 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
     sumSpin = g_zeroVector;
     for (depth--; depth >= 0; depth--) {
         PlacedObject* level = self = chain[depth];
-        if (pos != NULL || vel != NULL) {
+        if (pos || vel) {
             // position += R p; velocity += R v + spin x (R p)
             level->descriptor()->getPositionAt(level, t, &levelPos, &levelVel);
             Vu0::Q(levelPos) = Vu0::RotateXyz(sumRot, Vu0::Q(levelPos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(levelPos));
-            if (vel != NULL) {
+            if (vel) {
                 Vu0::Q(sumVel) = Vu0::Add(Vu0::Add(Vu0::Q(sumVel), Vu0::Rotate(sumRot, Vu0::Q(levelVel))), Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(levelPos)));
             }
         }
         level->descriptor()->getRotationAt(level, t, &levelRot, &levelSpin);
-        if (spin != NULL || vel != NULL) {
+        if (spin || vel) {
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Rotate(sumRot, Vu0::Q(levelSpin)));
         }
         MulRotation(&sumRot, sumRot, levelRot);
     }
-    if (pos != NULL) {
+    if (pos) {
         *pos = sumPos;
     }
-    if (rot != NULL) {
+    if (rot) {
         *rot = sumRot;
     }
-    if (vel != NULL) {
+    if (vel) {
         *vel = sumVel;
     }
-    if (spin != NULL) {
+    if (spin) {
         *spin = sumSpin;
     }
 }
@@ -1257,23 +1257,23 @@ void TransformPointAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* po
     Vec4 frameVel;
     Vec4 frameSpin;
     Vec4 offset;
-    ComputeObjectFrameAtTime(self, top, t, (pos != NULL || vel != NULL) ? &framePos : NULL, &frameRot, vel != NULL ? &frameVel : NULL, (spin != NULL || vel != NULL) ? &frameSpin : NULL);
+    ComputeObjectFrameAtTime(self, top, t, (pos || vel) ? &framePos : NULL, &frameRot, vel ? &frameVel : NULL, (spin || vel) ? &frameSpin : NULL);
     // pos' = P + R pos; vel' = V + R vel + W x (R pos); spin' = W + R spin; rot' = R rot
-    if (pos != NULL || vel != NULL) {
-        if (pos != NULL) {
+    if (pos || vel) {
+        if (pos) {
             Vu0::Q(offset) = Vu0::Rotate(frameRot, Vu0::Q(*pos));
             Vu0::Q(*pos) = Vu0::Add(Vu0::Q(framePos), Vu0::Q(offset));
         } else {
             offset = g_zeroVector;
         }
     }
-    if (vel != NULL) {
+    if (vel) {
         Vu0::Q(*vel) = Vu0::Add(Vu0::Add(Vu0::Q(frameVel), Vu0::Rotate(frameRot, Vu0::Q(*vel))), Vu0::Cross(Vu0::Q(frameSpin), Vu0::Q(offset)));
     }
-    if (spin != NULL) {
+    if (spin) {
         Vu0::Q(*spin) = Vu0::Add(Vu0::Q(frameSpin), Vu0::Rotate(frameRot, Vu0::Q(*spin)));
     }
-    if (rot != NULL) {
+    if (rot) {
         MulRotation(rot, frameRot, *rot);
     }
 }
@@ -1282,7 +1282,7 @@ void TransformPointAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* po
 // own position and rotation with fades of 1.
 void BuildPlacedObjectTransform(PlacedObject* self, ScaledTransform* src, ScaledTransform* dst)
 {
-    if (src != NULL) {
+    if (src) {
         if (src != dst) {
             *dst = *src;
         }
@@ -1304,7 +1304,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTr
     BuildPlacedObjectTransform(self, src, &scaled);
     BuildScaledTransformMatrix((const Vec4*)scaled.matrix.m[3], &g_identityMatrix, &scale, &scaled.matrix);
     PlacedObject* hook = (PlacedObject*)self->world->keyedObjects[WORLD_KEYED_SCALED_DRAW];
-    if (hook != NULL) {
+    if (hook) {
         hook->descriptor()->queueModelParts(hook, cam, &scaled);
     }
 }
@@ -1356,7 +1356,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         Vec4 radius;
         f32 fade;
         Vec4* p = &self->worldPos;
-        if (xf != NULL) {
+        if (xf) {
             p = (Vec4*)xf->matrix.m[3];
         }
         u128 offset = Vu0::Sub(Vu0::Q(*p), Vu0::Q(cam->position));
@@ -1387,18 +1387,18 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             }
         }
     }
-    if (self->rampNode != NULL) {
+    if (self->rampNode) {
         BuildPlacedObjectTransform(self, xf, &faded);
         xf = &faded;
         faded.outerFade *= self->rampNode->level;
     }
-    if (xf != NULL) {
+    if (xf) {
         LinkRecord* rec = self->linkRecord;
-        if (rec != NULL && (rec->flags & LINK_OWN_DRAW_MATRIX) && rec->unscaleByParent != 0) {
+        if (rec && (rec->flags & LINK_OWN_DRAW_MATRIX) && rec->unscaleByParent != 0) {
             PlacedObject* parent = self->parent;
-            if (parent != NULL) {
+            if (parent) {
                 Attachment* attachment = parent->matrixAttachment;
-                if (attachment != NULL && parent->linkRecord != NULL && (parent->linkRecord->flags & LINK_OWN_DRAW_MATRIX)) {
+                if (attachment && parent->linkRecord && (parent->linkRecord->flags & LINK_OWN_DRAW_MATRIX)) {
                     Mat3 m;
                     Mat3 rot;
                     attachment->vt->getMatrix(attachment, &m);
@@ -1414,7 +1414,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         }
     }
     Attachment* attachment = self->matrixAttachment;
-    if (attachment != NULL) {
+    if (attachment) {
         Mat3 m;
         Mat4A attached;
         attachment->vt->getMatrix(attachment, &m);
@@ -1425,19 +1425,19 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
     }
     self->descriptor()->draw(self, cam, xf);
     PlacedObject* child = (PlacedObject*)self->children.head;
-    if (xf == NULL) {
-        for (; child != NULL; child = (PlacedObject*)child->next) {
+    if (!xf) {
+        for (; child; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 child->descriptor()->applyTransform(child, cam, NULL);
             }
         }
     } else {
-        for (; child != NULL; child = (PlacedObject*)child->next) {
+        for (; child; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 ScaledTransform ct;
                 Mat4A childMatrix;
                 ScaledTransform inv;
-                if (child->linkRecord != NULL && (child->linkRecord->flags & LINK_FOLLOWS_FRAME)) {
+                if (child->linkRecord && (child->linkRecord->flags & LINK_FOLLOWS_FRAME)) {
                     BuildMatrixFromRotationAndTranslation(&child->worldPos, &child->worldRot, &childMatrix);
                     InvertRigidTransform(&self->worldPos, &self->worldRot, &inv.matrix);
                     ct.matrix = MultiplyMatrices(MultiplyMatrices(xf->matrix, inv.matrix), childMatrix);
@@ -1463,8 +1463,8 @@ void DrawPlacedObject(PlacedObject* self, Camera* cam, ScaledTransform* src)
 {
     self->descriptor()->updateLinkConstraint(self);
     LinkRecord* rec = self->linkRecord;
-    if (rec != NULL && (rec->flags & LINK_OWN_DRAW_MATRIX) != 0) {
-        if (src != NULL) {
+    if (rec && (rec->flags & LINK_OWN_DRAW_MATRIX) != 0) {
+        if (src) {
             rec->hasDrawMatrix = 1;
             LinkRecord* kept = self->linkRecord;
             kept->drawMatrix = src->matrix;
@@ -1496,7 +1496,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     for (s32 i = 0; i < self->model.count; i++) {
         ModelPart* part = &self->model.parts[i];
         request.part = part;
-        if (self->model.partStates != NULL) {
+        if (self->model.partStates) {
             state = request.state = &self->model.partStates[i];
             if (self->areaCullMode == PLACED_AREA_CULL_PER_PART && (state->mask & cam->areaMask) != (u32)cam->areaMask) {
                 continue;
@@ -1532,7 +1532,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
                 }
             }
         } else {
-            if (src == NULL) {
+            if (!src) {
                 Vec4 radiusVec;
                 u128 ones = Vu0::Ones();
                 Vu0::Q(radiusVec) = Vu0::FromFloatAt(part->radius);
@@ -1544,7 +1544,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             request.block.innerFade = baseInnerFade;
         }
         // A facing fade: by how squarely the part's axis points at the camera, through its cubic
-        if (part->fade != NULL) {
+        if (part->fade) {
             Vec4 axis;
             ScaledTransform* transform = &request.block;
             u128 noAxis = Vu0::Q(g_zeroVector);
@@ -1560,7 +1560,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             request.block.outerFade *= ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
-        if (state != NULL) {
+        if (state) {
             f32 goal = 1.0f;
             if (g_gameClock.elapsed < state->until) {
                 goal = 0.5f;
@@ -1600,13 +1600,13 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             }
         }
         CursorAnimator* animator = part->animator;
-        if (animator != NULL && animator->methods->followObject != NULL) {
+        if (animator && animator->methods->followObject) {
             animator->methods->followObject(animator, self, &request);
         }
         // An extra matrix or a camera-facing turn applies to this request only
-        if (part->matrix != NULL || part->cameraFacing != 0) {
+        if (part->matrix || part->cameraFacing != 0) {
             Mat4A saved = request.block.matrix;
-            if (part->matrix != NULL) {
+            if (part->matrix) {
                 request.block.matrix = MultiplyMatrices(request.block.matrix, *part->matrix);
             }
             if (part->cameraFacing != 0) {
@@ -1620,9 +1620,9 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     }
     if (drawn != 0) {
         self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)src);
-        if (self->indexedAttachments != NULL) {
+        if (self->indexedAttachments) {
             for (s32 index = 0; index < self->model.valueCount; index++) {
-                if (self->indexedAttachments[index] != NULL) {
+                if (self->indexedAttachments[index]) {
                     ApplyPoseSourceIndexedValue(self->indexedAttachments[index], index);
                 } else {
                     self->model.currentValues[index] = (self->model.defaultValues)[index];
@@ -1675,7 +1675,7 @@ void SetObjectTreeOutlineColor(PlacedObject* object, u32 value)
     PlacedObject* child = (PlacedObject*)object->children.head;
     object->model.outlineColorWord = value;
     object->model.outlineFlags |= MODEL_OUTLINE_OWN_COLOR;
-    while (child != NULL) {
+    while (child) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0)
             SetObjectTreeOutlineColor(child, value);
         child = (PlacedObject*)child->next;
@@ -1720,7 +1720,7 @@ void SetObjectTreeRecordsValue(PlacedObject* object, void* arc)
         record->portraitArc = (PortraitArc*)arc;
     }
     PlacedObject* child = (PlacedObject*)object->children.head;
-    while (child != NULL) {
+    while (child) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0)
             SetObjectTreeRecordsValue(child, arc);
         child = (PlacedObject*)child->next;
@@ -1731,7 +1731,7 @@ void SetObjectTreeRecordsValue(PlacedObject* object, void* arc)
 // is attached and 0 otherwise.
 void EnsureObjectWorldNode(PlacedObject* self)
 {
-    if (self->rampNode == NULL) {
+    if (!self->rampNode) {
         self->rampNode = AddObjectNodeToWorld(self);
         if (IsObjectAttached(self)) {
             self->rampNode->level = 1.0f;
@@ -1746,7 +1746,7 @@ void EnsureObjectWorldNode(PlacedObject* self)
 // or is already fading.
 void FadeInPlacedObject(Collider* self, f32 time)
 {
-    if (!IsObjectAttached(self) || self->rampNode != NULL) {
+    if (!IsObjectAttached(self) || self->rampNode) {
         EnsureObjectWorldNode(self);
         self->desc->addToParent(self);
         if (time == 0.0f) {
@@ -1815,11 +1815,11 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* owner)
     BeginListWalk(&it, &owner->children);
     self->desc->copyFrom(self, owner);
     BaseObject* obj = NextInList<BaseObject>(&it);
-    while (obj != NULL) {
+    while (obj) {
         CreateObjectCopy(obj, self->world, self);
         obj = NextInList<BaseObject>(&it);
     }
-    if ((self->desc->flags & CLASS_FLAG_COLLIDER) && self->parent == NULL) {
+    if ((self->desc->flags & CLASS_FLAG_COLLIDER) && !self->parent) {
         UpdateAnchorModeFlags((Collider*)self);
     }
     g_activeListFrames = it.prev;
@@ -1897,7 +1897,7 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
 {
     if (mode == OBJECT_NOTIFY_ATTACHED) {
         SoundRecord* sound = self->soundRecord;
-        if (sound != NULL && g_gameClock.time != 0.0f && sound->sound == NULL) {
+        if (sound && g_gameClock.time != 0.0f && !sound->sound) {
             StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
         }
     }
@@ -1911,10 +1911,10 @@ void SetPlacedObjectPosition(PlacedObject* self, const Vec4* src)
     f.before = self->worldPos;
     f.object = self;
     self->pos = *src;
-    if (self->desc->recomputeFrame != NULL) {
+    if (self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
-    if (self->positionAttachment != NULL) {
+    if (self->positionAttachment) {
         SettlePoseSourceModes(self->positionAttachment);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_MOVED, &f);
@@ -1937,7 +1937,7 @@ void SetPlacedObjectRotation(PlacedObject* self, const Mat3* src)
 void SetPlacedObjectVelocity(PlacedObject* self, const Vec4* src)
 {
     self->velocity = *src;
-    if (self->positionAttachment != NULL) {
+    if (self->positionAttachment) {
         SettlePoseSourceModes(self->positionAttachment);
     }
     if (!IsVelocityNegligible(src)) {
@@ -1960,7 +1960,7 @@ void SetPlacedObjectVelocityFromFloats(Bee* self, f32 x, f32 y, f32 z)
 void SetPlacedObjectSpin(PlacedObject* self, const Vec4* src)
 {
     self->angularVelocity = *src;
-    if (self->orientationAttachment != NULL) {
+    if (self->orientationAttachment) {
         SettlePoseSourceModes(self->orientationAttachment);
     }
     if (!IsSpinNegligible(src)) {
@@ -2008,9 +2008,9 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     self->descriptor()->setVelocity(self, &frame.vel);
     self->descriptor()->setSpin(self, &frame.spin);
     LinkRecord* ownRecord = self->linkRecord;
-    if (ownRecord != NULL && (ownRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
+    if (ownRecord && (ownRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
         LinkRecord* otherRecord = other->linkRecord;
-        if (otherRecord != NULL && (otherRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
+        if (otherRecord && (otherRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
             ownRecord->angle = otherRecord->angle;
             self->linkRecord->angleSlope = other->linkRecord->angleSlope;
         }
@@ -2018,19 +2018,19 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     // Each placed child copies the frame of other's child with its id, unless its link record
     // gives its frame
     PlacedObject* child = (PlacedObject*)self->children.head;
-    if (child != NULL) {
+    if (child) {
         do {
             if ((child->desc->flags ^ CLASS_FLAG_PLACED_OBJECT) & CLASS_FLAG_PLACED_OBJECT)
                 continue;
             PlacedObject* match = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, child->id, other);
-            if (match == NULL)
+            if (!match)
                 continue;
             if ((match->desc->flags ^ CLASS_FLAG_PLACED_OBJECT) & CLASS_FLAG_PLACED_OBJECT)
                 continue;
-            if (child->linkRecord != NULL && (child->linkRecord->flags & LINK_FOLLOWS_FRAME))
+            if (child->linkRecord && (child->linkRecord->flags & LINK_FOLLOWS_FRAME))
                 continue;
             child->descriptor()->copyFrameFrom(child, match);
-        } while ((child = (PlacedObject*)child->next) != NULL);
+        } while ((child = (PlacedObject*)child->next));
     }
 }
 
@@ -2049,10 +2049,10 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
     Vec4 levelVec;
     Vec4 centripetal;
     Vec4 tangential;
-    if (vel != NULL) {
+    if (vel) {
         Vu0::Q(*vel) = Vu0::Zero();
     }
-    if (accel != NULL) {
+    if (accel) {
         Vu0::Q(*accel) = Vu0::Zero();
     }
     Vu0::Q(sumSpin) = Vu0::Zero();
@@ -2064,7 +2064,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
         *cursor = link;
         cursor++;
         LinkRecord* rec = link->linkRecord;
-        if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
+        if (rec && (rec->flags & LINK_FOLLOWS_FRAME)) {
             link = rec->followed;
         } else {
             link = link->parent;
@@ -2075,25 +2075,25 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
     // motion of the point
     for (cursor--; cursor >= chain; cursor--) {
         link = *cursor;
-        if (vel != NULL || spin != NULL || accel != NULL) {
+        if (vel || spin || accel) {
             TransformDirectionBetweenFrames(prev, top, &link->angularVelocity, &vec);
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Q(vec));
         }
-        if (spinAccel != NULL || accel != NULL) {
+        if (spinAccel || accel) {
             TransformDirectionBetweenFrames(prev, top, &link->angularAcceleration, &vec);
             Vu0::Q(sumSpinAccel) = Vu0::Add(Vu0::Q(sumSpinAccel), Vu0::Q(vec));
         }
-        if (vel != NULL || accel != NULL) {
+        if (vel || accel) {
             Vec4* at = cursor > chain ? &cursor[-1]->worldPos : origin;
             Vu0::Q(vec) = Vu0::Sub(Vu0::Q(*at), Vu0::Q(link->worldPos));
             TransformDirectionBetweenFrames(NULL, top, &vec, &vec);
             Vu0::Q(orbitVel) = Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(vec));
-            if (vel != NULL) {
+            if (vel) {
                 Vu0::Q(*vel) = Vu0::Add(Vu0::Q(*vel), Vu0::Q(orbitVel));
                 TransformDirectionBetweenFrames(prev, top, &link->velocity, &levelVec);
                 Vu0::Q(*vel) = Vu0::Add(Vu0::Q(*vel), Vu0::Q(levelVec));
             }
-            if (accel != NULL) {
+            if (accel) {
                 Vu0::Q(centripetal) = Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(orbitVel));
                 Vu0::Q(*accel) = Vu0::Add(Vu0::Q(*accel), Vu0::Q(centripetal));
                 Vu0::Q(tangential) = Vu0::Cross(Vu0::Q(sumSpinAccel), Vu0::Q(vec));
@@ -2104,10 +2104,10 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
         }
         prev = link;
     }
-    if (spin != NULL) {
+    if (spin) {
         *spin = sumSpin;
     }
-    if (spinAccel != NULL) {
+    if (spinAccel) {
         *spinAccel = sumSpinAccel;
     }
 }
@@ -2133,7 +2133,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
         chain[depth] = self;
         depth++;
         LinkRecord* rec = self->linkRecord;
-        if (rec != NULL && (rec->flags & LINK_FOLLOWS_FRAME)) {
+        if (rec && (rec->flags & LINK_FOLLOWS_FRAME)) {
             self = rec->followed;
         } else {
             self = self->parent;
@@ -2146,16 +2146,16 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
     // Depths beyond the chain hold the top's own frame
     while (depth < depthCount) {
         depthCount--;
-        if (pos != NULL) {
+        if (pos) {
             pos[depthCount] = sumPos;
         }
-        if (rot != NULL) {
+        if (rot) {
             rot[depthCount] = sumRot;
         }
-        if (vel != NULL) {
+        if (vel) {
             vel[depthCount] = sumVel;
         }
-        if (spin != NULL) {
+        if (spin) {
             spin[depthCount] = sumSpin;
         }
     }
@@ -2163,17 +2163,17 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
     // each depth asked for is stored
     for (depth--; depth >= 0; depth--) {
         self = chain[depth];
-        if (pos != NULL || vel != NULL) {
+        if (pos || vel) {
             Vu0::Q(work0) = Vu0::RotateXyz(sumRot, Vu0::Q(self->pos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(work0));
-            if (vel != NULL) {
+            if (vel) {
                 Vu0::Q(work1) = Vu0::Rotate(sumRot, Vu0::Q(self->velocity));
                 Vu0::Q(work2) = Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(work0));
                 Vu0::Q(sumVel) = Vu0::Add(Vu0::Q(sumVel), Vu0::Q(work1));
                 Vu0::Q(sumVel) = Vu0::Add(Vu0::Q(sumVel), Vu0::Q(work2));
             }
         }
-        if (spin != NULL || vel != NULL) {
+        if (spin || vel) {
             Vu0::Q(work0) = Vu0::Rotate(sumRot, Vu0::Q(self->angularVelocity));
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Q(work0));
         }
@@ -2189,16 +2189,16 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
         previousRot = product;
         sumRot = product;
         if (depth < depthCount) {
-            if (pos != NULL) {
+            if (pos) {
                 pos[depth] = sumPos;
             }
-            if (rot != NULL) {
+            if (rot) {
                 rot[depth] = sumRot;
             }
-            if (vel != NULL) {
+            if (vel) {
                 vel[depth] = sumVel;
             }
-            if (spin != NULL) {
+            if (spin) {
                 spin[depth] = sumSpin;
             }
         }
@@ -2217,27 +2217,27 @@ void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* 
     Vec4 frameSpin;
     Mat3 work;
     // The frame from self up to top, then each value through it
-    AccumulateFrameChain(self, top, 1, (pos != NULL || vel != NULL) ? &framePos : NULL, &frameRot, vel != NULL ? &frameVel : NULL,
-                  (spin != NULL || vel != NULL) ? &frameSpin : NULL);
-    if (pos != NULL || vel != NULL) {
-        if (pos != NULL) {
+    AccumulateFrameChain(self, top, 1, (pos || vel) ? &framePos : NULL, &frameRot, vel ? &frameVel : NULL,
+                  (spin || vel) ? &frameSpin : NULL);
+    if (pos || vel) {
+        if (pos) {
             Vu0::Q(work.r[0]) = Vu0::Rotate(frameRot, Vu0::Q(*pos));
             Vu0::Q(*pos) = Vu0::Add(Vu0::Q(framePos), Vu0::Q(work.r[0]));
         } else {
             work.r[0] = g_zeroVector;
         }
     }
-    if (vel != NULL) {
+    if (vel) {
         Vu0::Q(work.r[1]) = Vu0::Rotate(frameRot, Vu0::Q(*vel));
         Vu0::Q(work.r[2]) = Vu0::Cross(Vu0::Q(frameSpin), Vu0::Q(work.r[0]));
         Vu0::Q(frameVel) = Vu0::Add(Vu0::Q(frameVel), Vu0::Q(work.r[1]));
         Vu0::Q(*vel) = Vu0::Add(Vu0::Q(frameVel), Vu0::Q(work.r[2]));
     }
-    if (spin != NULL) {
+    if (spin) {
         Vu0::Q(work.r[0]) = Vu0::Rotate(frameRot, Vu0::Q(*spin));
         Vu0::Q(*spin) = Vu0::Add(Vu0::Q(frameSpin), Vu0::Q(work.r[0]));
     }
-    if (rot != NULL) {
+    if (rot) {
         MulRotation(&work, frameRot, *rot);
         *rot = work;
     }
@@ -2250,12 +2250,12 @@ void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in,
     Vec4 world;
     Vec4 local;
     if (from != to) {
-        if (from != NULL) {
+        if (from) {
             Vu0::Q(world) = Vu0::Rotate(from->worldRot, Vu0::Q(*in));
             Vu0::Q(world) = Vu0::Add(Vu0::Q(from->worldPos), Vu0::Q(world));
             in = &world;
         }
-        if (to != NULL) {
+        if (to) {
             Vu0::Q(local) = Vu0::Sub(Vu0::Q(*in), Vu0::Q(to->worldPos));
             Vu0::Q(*out) = Vu0::RotateTransposed(to->worldRot, Vu0::Q(local));
             return;
@@ -2271,11 +2271,11 @@ void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, const
     Vec4 world;
     Vec4 local;
     if (from != to) {
-        if (from != NULL) {
+        if (from) {
             Vu0::Q(world) = Vu0::Rotate(from->worldRot, Vu0::Q(*in));
             in = &world;
         }
-        if (to != NULL) {
+        if (to) {
             Vu0::Q(local) = Vu0::RotateTransposed(to->worldRot, Vu0::Q(*in));
             *out = local;
             return;
@@ -2291,11 +2291,11 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
     Mat3 world;
     Mat3 local;
     if (from != to) {
-        if (from != NULL) {
+        if (from) {
             MulRotationRowsIndexed(&world, from->worldRot, *in);
             in = &world;
         }
-        if (to != NULL) {
+        if (to) {
             local = MultiplyByTransposedMatrix3x3(to->worldRot, *in);
             *out = local;
             return;
@@ -2309,11 +2309,11 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
 s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
 {
     Attachment *source = self->positionAttachment;
-    if (source != NULL && source->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+    if (source && source->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         return 1;
     }
     source = self->orientationAttachment;
-    if (source != NULL && source->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+    if (source && source->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         return 1;
     }
     return 0;
@@ -2324,12 +2324,12 @@ s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
 void ReleaseAnimationDrivenAttachments(Player* self)
 {
     Attachment* positionSource = self->positionAttachment;
-    while (positionSource != NULL && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+    while (positionSource && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         positionSource->vt->release(positionSource, 0);
         positionSource = self->positionAttachment;
     }
     Attachment* rotationSource = self->orientationAttachment;
-    while (rotationSource != NULL && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+    while (rotationSource && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         rotationSource->vt->release(rotationSource, 0);
         rotationSource = self->orientationAttachment;
     }
@@ -2346,60 +2346,60 @@ void ConvertVectorsBetweenObjectFrames(PlacedObject* from, PlacedObject* to, Vec
     Vec4 motion[4];
     PlacedObject* root = FindCommonAncestor(from, to);
     // Each vector into the common ancestor's frame
-    if (inVel != NULL) {
+    if (inVel) {
         TransformDirectionBetweenFrames(from, root, inVel, &vec[0]);
     }
-    if (inSpin != NULL) {
+    if (inSpin) {
         TransformDirectionBetweenFrames(from, root, inSpin, &vec[1]);
     }
-    if (inAccel != NULL) {
+    if (inAccel) {
         TransformDirectionBetweenFrames(from, root, inAccel, &vec[2]);
     }
-    if (inSpinAccel != NULL) {
+    if (inSpinAccel) {
         TransformDirectionBetweenFrames(from, root, inSpinAccel, &vec[3]);
     }
     // Plus from's motion at the point, less to's
-    if (from != NULL) {
-        ComputeObjectMotionInFrame(from, root, point, inVel != NULL ? &motion[0] : NULL, inSpin != NULL ? &motion[1] : NULL, inAccel != NULL ? &motion[2] : NULL, inSpinAccel != NULL ? &motion[3] : NULL);
-        if (inVel != NULL) {
+    if (from) {
+        ComputeObjectMotionInFrame(from, root, point, inVel ? &motion[0] : NULL, inSpin ? &motion[1] : NULL, inAccel ? &motion[2] : NULL, inSpinAccel ? &motion[3] : NULL);
+        if (inVel) {
             Vu0::Q(vec[0]) = Vu0::Add(Vu0::Q(vec[0]), Vu0::Q(motion[0]));
         }
-        if (inSpin != NULL) {
+        if (inSpin) {
             Vu0::Q(vec[1]) = Vu0::Add(Vu0::Q(vec[1]), Vu0::Q(motion[1]));
         }
-        if (inAccel != NULL) {
+        if (inAccel) {
             Vu0::Q(vec[2]) = Vu0::Add(Vu0::Q(vec[2]), Vu0::Q(motion[2]));
         }
-        if (inSpinAccel != NULL) {
+        if (inSpinAccel) {
             Vu0::Q(vec[3]) = Vu0::Add(Vu0::Q(vec[3]), Vu0::Q(motion[3]));
         }
     }
-    if (to != NULL) {
-        ComputeObjectMotionInFrame(to, root, point, outVel != NULL ? &motion[0] : NULL, outSpin != NULL ? &motion[1] : NULL, outAccel != NULL ? &motion[2] : NULL, outSpinAccel != NULL ? &motion[3] : NULL);
-        if (outVel != NULL) {
+    if (to) {
+        ComputeObjectMotionInFrame(to, root, point, outVel ? &motion[0] : NULL, outSpin ? &motion[1] : NULL, outAccel ? &motion[2] : NULL, outSpinAccel ? &motion[3] : NULL);
+        if (outVel) {
             Vu0::Q(vec[0]) = Vu0::Sub(Vu0::Q(vec[0]), Vu0::Q(motion[0]));
         }
-        if (outSpin != NULL) {
+        if (outSpin) {
             Vu0::Q(vec[1]) = Vu0::Sub(Vu0::Q(vec[1]), Vu0::Q(motion[1]));
         }
-        if (outAccel != NULL) {
+        if (outAccel) {
             Vu0::Q(vec[2]) = Vu0::Sub(Vu0::Q(vec[2]), Vu0::Q(motion[2]));
         }
-        if (outSpinAccel != NULL) {
+        if (outSpinAccel) {
             Vu0::Q(vec[3]) = Vu0::Sub(Vu0::Q(vec[3]), Vu0::Q(motion[3]));
         }
     }
     // Then into to's frame
-    if (outVel != NULL) {
+    if (outVel) {
         TransformDirectionBetweenFrames(root, to, &vec[0], outVel);
     }
-    if (outSpin != NULL) {
+    if (outSpin) {
         TransformDirectionBetweenFrames(root, to, &vec[1], outSpin);
     }
-    if (outAccel != NULL) {
+    if (outAccel) {
         TransformDirectionBetweenFrames(root, to, &vec[2], outAccel);
     }
-    if (outSpinAccel != NULL) {
+    if (outSpinAccel) {
         TransformDirectionBetweenFrames(root, to, &vec[3], outSpinAccel);
     }
 }
@@ -2419,29 +2419,29 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
     Vec4 targetVel;
     Vec4 targetSpin;
     Mat3 targetRot;
-    if (curve == NULL) {
+    if (!curve) {
         curve = g_steeringHeadingCurve;
     }
-    if (limits == NULL) {
+    if (!limits) {
         limits = g_steeringHeadingLimits;
     }
     // Where the attachments would put the object, and how fast
     Attachment* posSource = self->positionAttachment;
     Attachment* rotSource = self->orientationAttachment;
-    if (posSource != NULL) {
+    if (posSource) {
         posSource->vt->getPos(posSource, 0.0f, &targetPos, &targetVel);
     } else {
         targetPos = self->pos;
         targetVel = g_zeroVector;
     }
-    if (rotSource != NULL) {
+    if (rotSource) {
         rotSource->vt->getRot(rotSource, 0.0f, &targetRot, &targetSpin);
     } else {
         targetRot = self->rot;
         targetSpin = g_zeroVector;
     }
     Vu0::Set(offset, Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(self->pos)));
-    if (pitch == NULL) {
+    if (!pitch) {
         offset.z = 0.0f;
     }
     f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
@@ -2475,12 +2475,12 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
         break;
     }
     case FOLLOW_ARRIVED:
-        if (rotSource != NULL) {
+        if (rotSource) {
             ConvertOffsetToSpherical((Vec4*)&targetRot, NULL, heading, pitch, NULL);
             *speed = 0.0f;
         } else {
             *heading = currentHeading;
-            if (pitch != NULL) {
+            if (pitch) {
                 *pitch = 0.0f;
             }
             *speed = 0.0f;
@@ -2496,7 +2496,7 @@ s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* builder)
     ListFrame walk;
     BeginListWalk(&walk, &self->children);
     PlacedObject* child;
-    for (child = NextInList<PlacedObject>(&walk); child != NULL; child = NextInList<PlacedObject>(&walk)) {
+    for (child = NextInList<PlacedObject>(&walk); child; child = NextInList<PlacedObject>(&walk)) {
         if (AppendPropertyToScriptList(builder, &child) == 0) {
             g_activeListFrames = walk.prev;
             return 0;
@@ -2543,7 +2543,7 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
     ReadPropertyRecords((Animation*)self, stream);
     ReadPlacedObjectModel(&self->model, stream, self);
     LoadFollowRecord(self, stream);
-    if (self->desc->recomputeFrame != NULL) {
+    if (self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
     // The baked value rows: an id and a value for each of the object's values
@@ -2615,7 +2615,7 @@ void LoadFollowRecord(PlacedObject* self, BufferedStream* stream)
 void ResolveFollowRecordObjects(PlacedObject* self)
 {
     LinkRecord* link = self->linkRecord;
-    if (link == NULL) return;
+    if (!link) return;
     s32 flags = link->flags | LINK_RESOLVED;
     link->flags = flags;
     if (flags & LINK_FOLLOW) {
@@ -2641,18 +2641,18 @@ void ResolveFollowRecordObjects(PlacedObject* self)
 void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* offset)
 {
     LinkRecord* link = self->linkRecord;
-    if (link != NULL) {
+    if (link) {
         Mat3 result;
-        if ((link->flags & LINK_FIRST_OFFSET) && rotation != NULL) {
+        if ((link->flags & LINK_FIRST_OFFSET) && rotation) {
             MulRotationRowsIndexed(&result, *rotation, link->m[0]);
             *rotation = result;
         }
         if (link->flags & LINK_SECOND_OFFSET) {
-            if (rotation != NULL) {
+            if (rotation) {
                 MulRotationRowsX(&result, link->m[1], *rotation);
                 *rotation = result;
             }
-            if (offset != NULL) {
+            if (offset) {
                 Vu0::Q(result.r[0]) = Vu0::Rotate(link->m[1], Vu0::Q(*offset));
                 *offset = result.r[0];
             }
@@ -2667,7 +2667,7 @@ void RemoveObjectFrameOffsetFromPose(PlacedObject* self, Mat3* rotation)
 {
     Mat3 result;
     LinkRecord* link = self->linkRecord;
-    if (link != NULL) {
+    if (link) {
         if (link->flags & LINK_FIRST_OFFSET) {
             Mat3 product;
             Vu0::MulTransposed(product, link->m[0], *rotation);
@@ -2697,7 +2697,7 @@ void StorePlacedObjectLocalSpin(PlacedObject* self, const Vec4* localSpin)
 // none, and gives it back.
 AnimationStart* EnsureTimerRecord(PlacedObject* self)
 {
-    if (self->animationStart == NULL) {
+    if (!self->animationStart) {
         AnimationStart* start = (AnimationStart*)AllocateZeroedFrontMemory(sizeof(AnimationStart));
         self->animationStart = start;
         start->key = OBJECT_ID_NONE;
@@ -2736,7 +2736,7 @@ void GetPlacedObjectScaleZ(PlacedObject* self, f32* out)
 // record list, if it has none; gives it back.
 RangeRecord* EnsureRangeRecord(PlacedObject* self)
 {
-    if (self->rangeRecord == NULL) {
+    if (!self->rangeRecord) {
         RangeRecord* record = (RangeRecord*)PopZeroedFreeSlot(&self->world->rangeRecordPool);
         self->rangeRecord = record;
         InitRangeRecord(record);
@@ -2753,7 +2753,7 @@ void SetRangeRecordPresent(PlacedObject* self, s32 present)
         EnsureRangeRecord(self);
         return;
     }
-    if (self->rangeRecord == NULL) {
+    if (!self->rangeRecord) {
         return;
     }
     RemoveFromList(&self->world->rangeRecords, self->rangeRecord);
@@ -2813,7 +2813,7 @@ void SetRangeRecordCode(PlacedObject* self, s32 textureObjectId)
 // The object's range record or, when it has none, a shared default one (re-initialized each time).
 RangeRecord* GetRangeRecord(PlacedObject* self)
 {
-    if (self->rangeRecord != NULL) return self->rangeRecord;
+    if (self->rangeRecord) return self->rangeRecord;
     InitRangeRecord(&g_sharedRangeRecord);
     return &g_sharedRangeRecord;
 }
@@ -2828,9 +2828,9 @@ void GetRangeRecordPresent(PlacedObject* self, s32* out)
 void GetRangeRecordKeyValue(PlacedObject* self, s32* out)
 {
     RangeRecord* record = self->rangeRecord;
-    if (record != NULL) {
+    if (record) {
         AnimRecord* link = record->link;
-        if (link != NULL) {
+        if (link) {
             *out = link->key;
             return;
         }
@@ -2921,7 +2921,7 @@ void SetRotationDegrees(PlacedObject* self, f32* degrees)
 // Creates the object's base attachment (an owner pose source) and inserts it, if it has none.
 void EnsureBaseAttachment(PlacedObject* self)
 {
-    if (self->baseAttachment == NULL) {
+    if (!self->baseAttachment) {
         Attachment* attachment = CreatePoseSource(self->world, self, &g_ownerPoseSourceMethods);
         self->baseAttachment = attachment;
         InsertAttachment(self, attachment);
@@ -2931,7 +2931,7 @@ void EnsureBaseAttachment(PlacedObject* self)
 // Creates the object's aim attachment (an aim-switch pose source) and inserts it, if it has none.
 void EnsureAimAttachment(PlacedObject* self)
 {
-    if (self->aimAttachment == NULL) {
+    if (!self->aimAttachment) {
         AimAttachment* attachment = (AimAttachment*)CreatePoseSource(self->world, self, &g_aimSwitchPoseSourceMethods);
         self->aimAttachment = attachment;
         InsertAttachment(self, attachment);
@@ -2951,21 +2951,21 @@ void ChooseActiveAttachments(PlacedObject* self)
     // The first attachment that sets each mode, and for each value slot the first that sets it
     // (a track only for the slots its morph curves fill)
     if (self->indexedAttachments) FillMemory(self->indexedAttachments, 0, self->model.valueCount * sizeof(void*));
-    for (Attachment* attachment = (Attachment*)self->attachments.head; attachment != NULL; attachment = attachment->link.next) {
-        if (positionSource == NULL) if (attachment->positionMode != POSE_SOURCE_MODE_UNSET) positionSource = attachment;
-        if (rotationSource == NULL) if (attachment->rotationMode != POSE_SOURCE_MODE_UNSET) rotationSource = attachment;
-        if (matrixSource == NULL) if (attachment->matrixMode != POSE_SOURCE_MODE_UNSET) matrixSource = attachment;
+    for (Attachment* attachment = (Attachment*)self->attachments.head; attachment; attachment = attachment->link.next) {
+        if (!positionSource) if (attachment->positionMode != POSE_SOURCE_MODE_UNSET) positionSource = attachment;
+        if (!rotationSource) if (attachment->rotationMode != POSE_SOURCE_MODE_UNSET) rotationSource = attachment;
+        if (!matrixSource) if (attachment->matrixMode != POSE_SOURCE_MODE_UNSET) matrixSource = attachment;
         if (attachment->valueMode == POSE_SOURCE_MODE_UNSET) continue;
         if (attachment->vt == &g_trackPoseSourceMethods) {
             AnimationTrack* track = &((TrackFollowAttachment*)attachment)->player->anim->tracks[((TrackFollowAttachment*)attachment)->index];
             for (i = 0; i < track->morphCount; i++) {
-                if (track->morph[i] != NULL) {
-                    if (self->indexedAttachments[i] == NULL) self->indexedAttachments[i] = attachment;
+                if (track->morph[i]) {
+                    if (!self->indexedAttachments[i]) self->indexedAttachments[i] = attachment;
                 }
             }
         } else {
             for (i = 0; i < self->model.valueCount; i++) {
-                if (self->indexedAttachments[i] == NULL) self->indexedAttachments[i] = attachment;
+                if (!self->indexedAttachments[i]) self->indexedAttachments[i] = attachment;
             }
         }
     }
@@ -2975,7 +2975,7 @@ void ChooseActiveAttachments(PlacedObject* self)
     if (matrixSource && matrixSource->matrixMode == POSE_SOURCE_MODE_END_OF_CHAIN) matrixSource = NULL;
     if (self->indexedAttachments) {
         for (i = 0; i < self->model.valueCount; i++) {
-            if (self->indexedAttachments[i] != NULL) {
+            if (self->indexedAttachments[i]) {
                 if (self->indexedAttachments[i]->valueMode == POSE_SOURCE_MODE_END_OF_CHAIN) self->indexedAttachments[i] = NULL;
             }
         }
@@ -3001,9 +3001,9 @@ void InsertAttachment(PlacedObject* self, Attachment* attachment)
 {
     ListFrame frame;
     Attachment* before = (Attachment*)self->attachments.head;
-    if (before != NULL && before->key > attachment->key) {
+    if (before && before->key > attachment->key) {
         before = before->link.next;
-        while (before != NULL && before->key > attachment->key) {
+        while (before && before->key > attachment->key) {
             before = before->link.next;
         }
     }
@@ -3023,7 +3023,7 @@ void SortAttachments(PlacedObject* self)
     Attachment* attachment;
     // Take every attachment out of the list...
     BeginListWalk(&walk, &self->attachments);
-    for (attachment = NextInList<Attachment>(&walk); attachment != NULL; attachment = NextInList<Attachment>(&walk)) {
+    for (attachment = NextInList<Attachment>(&walk); attachment; attachment = NextInList<Attachment>(&walk)) {
         taken[n] = attachment;
         RemoveFromList(&self->attachments, attachment);
         n++;
@@ -3032,7 +3032,7 @@ void SortAttachments(PlacedObject* self)
     while (--n >= 0) {
         Attachment* before = (Attachment*)self->attachments.head;
         attachment = taken[n];
-        while (before != NULL && before->key > attachment->key) before = before->link.next;
+        while (before && before->key > attachment->key) before = before->link.next;
         InsertBeforeInList(&self->attachments, before, attachment);
     }
     self->descriptor()->chooseActiveAttachments(self);
@@ -3045,7 +3045,7 @@ AnimationPlayer* FindObjectAnimationPlayer(PlacedObject* self, s32 key)
 {
     ListFrame frame;
     AnimationPlayer* player = (AnimationPlayer*)self->world->animationPlayers.head;
-    while (player != NULL) {
+    while (player) {
         if (player->object == self) {
             if (key == OBJECT_ID_NONE) return player;
             if (MatchesObjectId(player->anim, key) != 0) return player;
@@ -3062,7 +3062,7 @@ StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
     ListFrame frame;
     StateWalker* walker = (StateWalker*)self->world->walkerHandles.head;
 
-    while (walker != NULL) {
+    while (walker) {
         if (walker->object == self) {
             if (key == OBJECT_ID_NONE) return walker;
             if (MatchesObjectId(walker->owner, key) != 0) return walker;
@@ -3076,13 +3076,13 @@ StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
 // driven by an animation track, and gives back that track's animation player; 0 if none.
 AnimationPlayer* FindTrackPlayer(PlacedObject* node)
 {
-    while (node != NULL) {
+    while (node) {
         Attachment* source = node->positionAttachment;
-        if (source != NULL && source->vt == &g_trackPoseSourceMethods) {
+        if (source && source->vt == &g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
         source = node->orientationAttachment;
-        if (source != NULL && source->vt == &g_trackPoseSourceMethods) {
+        if (source && source->vt == &g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)source)->player;
         }
         node = node->parent;
@@ -3096,7 +3096,7 @@ void AddMatrixAttachment(PlacedObject* self, s32 key, OwnerSnapshotAttachment** 
 {
     OwnerSnapshotAttachment* attachment;
 
-    if (self != NULL) {
+    if (self) {
         attachment = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self, &g_identityPoseSourceMethods);
         attachment->key = key;
         InsertAttachment(self, attachment);
@@ -3111,7 +3111,7 @@ s32 IsObjectTreeAtRest(PlacedObject* self)
     PlacedObject* child;
     if (!IsVelocityNegligible(&self->velocity)) return 0;
     if (!IsSpinNegligible(&self->angularVelocity)) return 0;
-    for (child = (PlacedObject*)self->children.head; child != NULL; child = (PlacedObject*)child->next) {
+    for (child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
         if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             if (!IsObjectTreeAtRest(child)) return 0;
         }
@@ -3122,7 +3122,7 @@ s32 IsObjectTreeAtRest(PlacedObject* self)
 // Resets the try count of the object's root, if it has one.
 void ResetRootRestFrames(PlacedObject* self)
 {
-    if (self->root != NULL) self->root->restFrames = 0;
+    if (self->root) self->root->restFrames = 0;
 }
 
 // Fills frame->r with the default spring at defaults scaled by scale, component by component, for
@@ -3343,7 +3343,7 @@ void SetAimRange(PlacedObject* self, f32 range)
 // Gives the aim attachment's range, 0 when the object has none.
 void GetAimRange(PlacedObject* self, f32* out)
 {
-    *out = self->aimAttachment != NULL ? self->aimAttachment->aimRange : 0.0f;
+    *out = self->aimAttachment ? self->aimAttachment->aimRange : 0.0f;
 }
 
 // Stores the aim attachment's yaw curve vector (creating the attachment if needed).
@@ -3356,7 +3356,7 @@ void SetAimYawCurve(PlacedObject* self, Vec4* src)
 // Gives the aim attachment's yaw curve vector, or zero when the object has none.
 void GetAimYawCurve(PlacedObject* self, Vec4* out)
 {
-    Vec4* src = self->aimAttachment != NULL ? &self->aimAttachment->yaw.curve : &g_zeroQuad;
+    Vec4* src = self->aimAttachment ? &self->aimAttachment->yaw.curve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3370,7 +3370,7 @@ void SetAimYawLimits(PlacedObject* self, ValueRange* src)
 // Gives the aim attachment's yaw limits, or the default unit range when the object has none.
 void GetAimYawLimits(PlacedObject* self, ValueRange* out)
 {
-    ValueRange* src = self->aimAttachment != NULL ? &self->aimAttachment->yaw.limits : &g_unitRange;
+    ValueRange* src = self->aimAttachment ? &self->aimAttachment->yaw.limits : &g_unitRange;
     *out = *src;
 }
 
@@ -3384,7 +3384,7 @@ void SetAimPitchCurve(PlacedObject* self, Vec4* src)
 // Gives the aim attachment's pitch curve vector, or zero when the object has none.
 void GetAimPitchCurve(PlacedObject* self, Vec4* out)
 {
-    Vec4* src = self->aimAttachment != NULL ? &self->aimAttachment->pitch.curve : &g_zeroQuad;
+    Vec4* src = self->aimAttachment ? &self->aimAttachment->pitch.curve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3398,7 +3398,7 @@ void SetAimPitchLimits(PlacedObject* self, ValueRange* src)
 // Gives the aim attachment's pitch limits, or the default unit range when the object has none.
 void GetAimPitchLimits(PlacedObject* self, ValueRange* out)
 {
-    ValueRange* src = self->aimAttachment != NULL ? &self->aimAttachment->pitch.limits : &g_unitRange;
+    ValueRange* src = self->aimAttachment ? &self->aimAttachment->pitch.limits : &g_unitRange;
     *out = *src;
 }
 
@@ -3412,7 +3412,7 @@ void SetAimNearKey(PlacedObject* self, s32 key)
 // Gives the aim attachment's near key, 0 when the object has none.
 void GetAimNearKey(PlacedObject* self, s32* out)
 {
-    *out = self->aimAttachment != NULL ? self->aimAttachment->nearKey : 0;
+    *out = self->aimAttachment ? self->aimAttachment->nearKey : 0;
 }
 
 // Stores the aim attachment's far key (creating the attachment if needed).
@@ -3425,7 +3425,7 @@ void SetAimFarKey(PlacedObject* self, s32 key)
 // Gives the aim attachment's far key, 0 when the object has none.
 void GetAimFarKey(PlacedObject* self, s32* out)
 {
-    *out = self->aimAttachment != NULL ? self->aimAttachment->farKey : 0;
+    *out = self->aimAttachment ? self->aimAttachment->farKey : 0;
 }
 
 // Stores the id of the aim attachment's target (which PostLoadPlacedObject resolves).
@@ -3438,7 +3438,7 @@ void SetAimTargetId(PlacedObject* self, s32 id)
 // Gives the id of the aim attachment's target, -1 when the object has none.
 void GetAimTargetId(PlacedObject* self, s32* out)
 {
-    *out = self->aimAttachment != NULL ? self->aimAttachment->targetId : -1;
+    *out = self->aimAttachment ? self->aimAttachment->targetId : -1;
 }
 
 // Makes target the aim attachment's target, with no offset.
@@ -3470,7 +3470,7 @@ void SetAimHold(PlacedObject* self)
 // attachments again.
 void SetValueAttachment(PlacedObject* self, s32 rotationMode, f32 tiltScale, f32 sampleTime)
 {
-    if (self->ownValueAttachment == NULL) {
+    if (!self->ownValueAttachment) {
         TiltValueAttachment* created = (TiltValueAttachment*)CreatePoseSource(self->world, self, &g_aimPoseSourceBases.attachment);
         self->ownValueAttachment = created;
         InsertAttachment(self, created);
@@ -3488,7 +3488,7 @@ void SetValueAttachment(PlacedObject* self, s32 rotationMode, f32 tiltScale, f32
 AimSpot* FindOrCreateAimSpot(PlacedObject* self)
 {
     void* found = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_CHILDREN, AIM_SPOT_ID, self);
-    if (found != NULL) {
+    if (found) {
         return (AimSpot*)found;
     }
     return (AimSpot*)CreateTypedRecord(CLASS_AIM_SPOT, self->world, self, AIM_SPOT_ID, -1);
@@ -3545,7 +3545,7 @@ void SetCrossfadeRatioDeep(PlacedObject* self, f32 ratio)
 // Gives the object a sound record with default parameters if it has none.
 void EnsureSoundRecord(PlacedObject* self)
 {
-    if (self->soundRecord == NULL) InitSoundParams(&self->soundRecord);
+    if (!self->soundRecord) InitSoundParams(&self->soundRecord);
 }
 
 // Stores the sound id of the object's sound record (made if needed) without restarting the sound.
@@ -3569,7 +3569,7 @@ void RestartSoundWithId(PlacedObject* self, s32 soundId)
 // Gives the sound's id, -1 when the object has no sound record.
 void GetSoundRecordId(PlacedObject* self, s32* out)
 {
-    *out = self->soundRecord != NULL ? self->soundRecord->soundId : -1;
+    *out = self->soundRecord ? self->soundRecord->soundId : -1;
 }
 
 // Stores the sound's outer range (sound record made if needed).
@@ -3582,7 +3582,7 @@ void SetSoundOuterRange(PlacedObject* self, f32 range)
 // Gives the sound's outer range, 3000 when the object has no sound record.
 void GetSoundOuterRange(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord != NULL ? self->soundRecord->outerRange : 3000.0f;
+    *out = self->soundRecord ? self->soundRecord->outerRange : 3000.0f;
 }
 
 // Stores the sound's inner range (sound record made if needed).
@@ -3602,7 +3602,7 @@ void SetSoundRecordPair(PlacedObject* self, ValueRange* pair)
 // Gives the sound's inner range, 300 when the object has no sound record.
 void GetSoundInnerRange(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord != NULL ? self->soundRecord->innerRange : 300.0f;
+    *out = self->soundRecord ? self->soundRecord->innerRange : 300.0f;
 }
 
 // Stores the sound's base volume (sound record made if needed).
@@ -3622,13 +3622,13 @@ void SetSoundStartParam(PlacedObject* self, f32 value)
 // Gives the sound's start parameter, 0 when the object has no sound record.
 void GetSoundStartParam(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord != NULL ? self->soundRecord->startParam : 0.0f;
+    *out = self->soundRecord ? self->soundRecord->startParam : 0.0f;
 }
 
 // Changes the volume of the object's sound while it is playing.
 void SetPlayingSoundVolume(PlacedObject* self, f32 volume)
 {
-    if (self->soundRecord != NULL && self->soundRecord->sound != NULL) {
+    if (self->soundRecord && self->soundRecord->sound) {
         SetSoundRecordVolume(self->soundRecord->sound, volume);
     }
 }
@@ -3636,7 +3636,7 @@ void SetPlayingSoundVolume(PlacedObject* self, f32 volume)
 // Gives the sound's base volume, 1 when the object has no sound record.
 void GetSoundRecordScale(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord != NULL ? self->soundRecord->baseVolume : 1.0f;
+    *out = self->soundRecord ? self->soundRecord->baseVolume : 1.0f;
 }
 
 // Stores the sound's start pitch (sound record made if needed).
@@ -3649,7 +3649,7 @@ void SetSoundStartPitch(PlacedObject* self, f32 pitch)
 // Changes the pitch of the object's sound while it is playing.
 void SetPlayingSoundPitch(PlacedObject* self, f32 pitch)
 {
-    if (self->soundRecord != NULL && self->soundRecord->sound != NULL) {
+    if (self->soundRecord && self->soundRecord->sound) {
         SetSoundRecordPitch(self->soundRecord->sound, pitch);
     }
 }
@@ -3657,14 +3657,14 @@ void SetPlayingSoundPitch(PlacedObject* self, f32 pitch)
 // Gives the sound's start pitch, 0 when the object has no sound record.
 void GetSoundStartPitch(PlacedObject* self, f32* out)
 {
-    *out = self->soundRecord != NULL ? self->soundRecord->pitch : 0.0f;
+    *out = self->soundRecord ? self->soundRecord->pitch : 0.0f;
 }
 
 // Gives the interval pair of the sound record, or (-1, -1) when the object has none.
 void GetSoundRecordPair(PlacedObject* self, ValueRange* out)
 {
     SoundRecord* record = self->soundRecord;
-    if (record != NULL) {
+    if (record) {
         *out = record->interval;
     } else {
         out->lo = -1.0f;
@@ -3691,7 +3691,7 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, ValueRange* pair, f32
 void StopPlayingSound(PlacedObject* self)
 {
     SoundRecord* record = self->soundRecord;
-    if (record != NULL) StopSoundRecord(record->sound, 0);
+    if (record) StopSoundRecord(record->sound, 0);
 }
 
 // Gives the object a color record, copied from the default record with no preset, if it has none.
@@ -3753,7 +3753,7 @@ void SetColorRecordFactor(PlacedObject* self, f32 value)
 // Gives the color record's factor, 0 when the object has no record.
 void GetColorRecordFactor(PlacedObject* self, f32* out)
 {
-    *out = self->colorRecord != NULL ? self->colorRecord->factor : 0.0f;
+    *out = self->colorRecord ? self->colorRecord->factor : 0.0f;
 }
 
 // The script properties of an object's event-flag bytes (PlacedObject::eventFlagsByAttack, by
@@ -3847,7 +3847,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
     // made on first use
     if (key == -1) {
         attachment = self->keyedValueAttachment;
-        if (attachment != NULL) {
+        if (attachment) {
             changed = SetValueMode(attachment, POSE_SOURCE_MODE_UNSET);
         }
     } else {
@@ -3857,7 +3857,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
             }
         }
         if (i < self->keyedValueCount) {
-            if (self->keyedValueAttachment == NULL) {
+            if (!self->keyedValueAttachment) {
                 self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, &g_linkedPoseSourceMethods);
                 InsertAttachment(self, self->keyedValueAttachment);
             }
@@ -3901,7 +3901,7 @@ void SetPlacedObjectFrameStepClock(PlacedObject* self, s32 flag)
     if (((u32)flag > 0) != (self->frameStepClock == 0)) {
         return;
     }
-    if (IsObjectAttached(self) && self->parent == NULL) {
+    if (IsObjectAttached(self) && !self->parent) {
         self->desc->removeFromParent(self);
         self->frameStepClock = flag;
         self->desc->addToParent(self);
@@ -3936,7 +3936,7 @@ void GetPlacedObjectSpecialFlag(PlacedObject* self, s32* out)
 void SetFollowObjects(PlacedObject* self, PlacedObject* positionTarget, PlacedObject* rotationTarget)
 {
     if (positionTarget == self->parent || rotationTarget == self->parent || positionTarget == rotationTarget) {
-        if ((positionTarget != NULL || rotationTarget != NULL) && self->linkRecord == NULL) {
+        if ((positionTarget || rotationTarget) && !self->linkRecord) {
             self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
         }
         // Both targets go to the same field, and a target that is the parent clears every flag
@@ -4109,7 +4109,7 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
         // The track flagged to go last
         lastTrack = (flags & TRACK_STREAM_MOVE_TO_END) ? track : lastTrack;
     }
-    if (lastTrack != NULL) MoveAnimationTrackToEnd(self, lastTrack);
+    if (lastTrack) MoveAnimationTrackToEnd(self, lastTrack);
     // The start, timed and end events, then the property records
     ReadAnimationEvents(self, stream, 0, &self->startCount, &self->startList);
     ReadAnimationEvents(self, stream, 1, &self->timedCount, &self->timedList);
@@ -4334,7 +4334,7 @@ void StartLinkedObjectAnimation(Animation* self)
     BaseObject* object;
     if (self->subjectId != OBJECT_ID_NONE) {
         object = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->subjectId, self);
-        if (object == NULL) {
+        if (!object) {
             object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->subjectId, self);
         }
     } else {
@@ -4353,7 +4353,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
 {
     World* world = self->world;
     AnimationPlayer* player = NewAnimationPlayer(world);
-    if (out != NULL) *out = player;
+    if (out) *out = player;
     player->time = startTime;
     player->anim = self;
     player->object = object;
@@ -4368,7 +4368,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     // The objects the animation targets, looked up around object (or the animation)
     PushBackMemoryMark();
     BaseObject* scope;
-    if (object == NULL) scope = self; else scope = object;
+    if (!object) scope = self; else scope = object;
     PlacedObject** targetObjects = (PlacedObject**)AllocateBackMemory(self->targetCount * sizeof(PlacedObject*));
     s32 i;
     for (i = 0; i < self->targetCount; i++) {
@@ -4389,14 +4389,14 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
             }
         }
         target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, key, scope);
-        if (target == NULL) {
+        if (!target) {
             for (i = 0; i < self->targetCount; i++) {
                 target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_DESCENDANTS, key, targetObjects[i]);
-                if (target != NULL) break;
+                if (target) break;
             }
-            if (target == NULL) {
+            if (!target) {
                 target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, key, scope);
-                if (target == NULL) continue;
+                if (!target) continue;
             }
         }
     found:  // a preset binding jumps here
@@ -4408,7 +4408,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         follower->player = player;
         follower->key = self->key;
         if (k >= self->trackCount) {
-            if (track->scale == NULL && track->morph == NULL) {
+            if (!track->scale && !track->morph) {
                 PushFreeSlot(&self->world->attachmentPool, follower);
                 continue;
             }
@@ -4418,18 +4418,18 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
             } else {
                 ChoosePoseSourceModes((Attachment*)follower);
             }
-            if (track->pos == NULL) follower->positionMode = POSE_SOURCE_MODE_UNSET;
-            if (track->rot == NULL && track->chainTwist == NULL) follower->rotationMode = POSE_SOURCE_MODE_UNSET;
+            if (!track->pos) follower->positionMode = POSE_SOURCE_MODE_UNSET;
+            if (!track->rot && !track->chainTwist) follower->rotationMode = POSE_SOURCE_MODE_UNSET;
         }
-        if (track->scale != NULL) follower->matrixMode = POSE_SOURCE_MODE_SNAP;
-        if (track->morph != NULL) follower->valueMode = POSE_SOURCE_MODE_SNAP;
+        if (track->scale) follower->matrixMode = POSE_SOURCE_MODE_SNAP;
+        if (track->morph) follower->valueMode = POSE_SOURCE_MODE_SNAP;
         AppendToList(&player->followers, follower);
         InsertAttachment(target, (Attachment*)follower);
         // Each target's root once in the player's roots (bit 46 marks those taken)
         PlacedObject* root = target->root;
-        if (root == NULL) {
+        if (!root) {
             root = target;
-            while (root->parent != NULL) root = root->parent;
+            while (root->parent) root = root->parent;
         }
         if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_MAX_ROOTS) {
             root->flags |= PLACED_FLAG_ROOT_TAKEN;
@@ -4477,7 +4477,7 @@ AnimationPlayer* FindAnimationPlayerByScope(Animation* self, BaseObject* key)
 {
     ListFrame frame;
     AnimationPlayer* node = (AnimationPlayer*)self->players.head;
-    while (node != NULL) {
+    while (node) {
         if (node->object == key) {
             return node;
         }
@@ -4513,11 +4513,11 @@ void* FindOrCreateSeekedAnimationPlayer(void* self, BaseObject* key, s32 seekMod
 // preset targets.
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed)
 {
-    if (*out != NULL) {
+    if (*out) {
         StopAnimationPlayer(*out);
         *out = NULL;
     }
-    if (anim != NULL) {
+    if (anim) {
         CreateAnimationPlayerWithoutPresetTargets(anim, owner, startTime, speed, flags, out);
     }
 }
@@ -4549,14 +4549,14 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     f32 tenth = limit * 0.1f;
     f32 step = MaxF(tenth, 0.5f);
     AnimationTrack* track = FindEntryByObjectId(self, owner);
-    if (track->pos == NULL) {
-        if (outT != NULL) {
+    if (!track->pos) {
+        if (outT) {
             *outT = 0.0f;
         }
-        if (outPos != NULL) {
+        if (outPos) {
             *outPos = owner->pos;
         }
-        if (outDir != NULL) {
+        if (outDir) {
             *outDir = g_zeroVector;
         }
         return;
@@ -4611,7 +4611,7 @@ AnimEvent* FindAnimationMarkerEvent(Animation* self, s32 key)
 f32 GetAnimationMarkerTime(Animation* self, s32 key)
 {
     AnimEvent* marker = FindAnimationMarkerEvent(self, key);
-    return marker != NULL ? marker->time.f : 0.0f;
+    return marker ? marker->time.f : 0.0f;
 }
 
 // The track of the animation whose target matches the object id, or 0.
@@ -4647,7 +4647,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
     // The chain from the object up to top, without the objects that follow others
     s32 depth = 0;
     while (object != top) {
-        if (object->linkRecord == NULL || (object->linkRecord->flags & (LINK_FOLLOW_POSITION | LINK_FOLLOW_ROTATION)) == 0) {
+        if (!object->linkRecord || (object->linkRecord->flags & (LINK_FOLLOW_POSITION | LINK_FOLLOW_ROTATION)) == 0) {
             chain[depth++] = object;
         }
         object = object->parent;
@@ -4659,16 +4659,16 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
     frameSpin = g_zeroVector;
     while (depth < depthCount) {
         depthCount--;
-        if (pos != NULL) {
+        if (pos) {
             pos[depthCount] = framePos;
         }
-        if (rot != NULL) {
+        if (rot) {
             rot[depthCount] = frameRot;
         }
-        if (vel != NULL) {
+        if (vel) {
             vel[depthCount] = frameVel;
         }
-        if (spin != NULL) {
+        if (spin) {
             spin[depthCount] = frameSpin;
         }
     }
@@ -4679,32 +4679,32 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
         AnimationTrack* track = FindEntryByObjectId(self, object);
         void* positionSource;
         void* rotationSource;
-        if (track != NULL) {
+        if (track) {
             positionSource = track->pos;
             rotationSource = track->rot;
         } else {
             positionSource = NULL;
             rotationSource = NULL;
         }
-        if (pos != NULL || vel != NULL) {
-            if (positionSource != NULL) {
+        if (pos || vel) {
+            if (positionSource) {
                 (*(PoseSampleFn*)*(void**)positionSource)(positionSource, object, t, speed, 0, &localPos, &localVel);
             } else {
                 localPos = object->pos;
                 localVel = object->velocity;
             }
         }
-        if (rotationSource != NULL) {
+        if (rotationSource) {
             (*(PoseSampleFn*)*(void**)rotationSource)(rotationSource, object, t, speed, 0, &localRot, &localSpin);
         } else {
             localRot = object->rot;
             localSpin = object->angularVelocity;
         }
-        if (pos != NULL || vel != NULL) {
+        if (pos || vel) {
             Vec4 offset;
             Vu0::Q(offset) = Vu0::RotateXyz(frameRot, Vec::Of(localPos)).q;
             Vu0::Q(framePos) = Vu0::Add(Vec::Of(framePos), Vec::Of(offset)).q;
-            if (vel != NULL) {
+            if (vel) {
                 Vec4 rotatedVel;
                 Vec4 spinVel;
                 Vu0::Q(rotatedVel) = Vu0::Rotate(frameRot, Vec::Of(localVel)).q;
@@ -4713,7 +4713,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
                 Vu0::Q(frameVel) = Vu0::Add(Vec::Of(frameVel), Vec::Of(spinVel)).q;
             }
         }
-        if (spin != NULL || vel != NULL) {
+        if (spin || vel) {
             Vec4 rotatedSpin;
             Vu0::Q(rotatedSpin) = Vu0::Rotate(frameRot, Vec::Of(localSpin)).q;
             Vu0::Q(frameSpin) = Vu0::Add(Vec::Of(frameSpin), Vec::Of(rotatedSpin)).q;
@@ -4732,16 +4732,16 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
         nextRot = product;
         frameRot = nextRot;
         if (depth < depthCount) {
-            if (pos != NULL) {
+            if (pos) {
                 pos[depth] = framePos;
             }
-            if (rot != NULL) {
+            if (rot) {
                 rot[depth] = frameRot;
             }
-            if (vel != NULL) {
+            if (vel) {
                 vel[depth] = frameVel;
             }
-            if (spin != NULL) {
+            if (spin) {
                 spin[depth] = frameSpin;
             }
         }
@@ -4764,11 +4764,11 @@ void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount
             kind += sizeof(AnimEvent) / sizeof(*kind);
         } while (--i != 0);
     }
-    if (outCount != NULL) {
+    if (outCount) {
         *outCount = found;
     }
     // Then look each one's object up
-    if (outArr != NULL) {
+    if (outArr) {
         BaseObject** objects = (BaseObject**)AllocateBackMemory(found * sizeof(BaseObject*));
         *outArr = objects;
         i = 0;
@@ -4805,7 +4805,7 @@ void MoveAnimationTrackToEnd(Animation* self, AnimationTrack* track)
 // Moves the owner's track to the end of the animation's list, unless a track was already moved.
 void MoveObjectAnimationTrackToEnd(Animation* self, BaseObject* owner)
 {
-    if (self->movedTrack == NULL) {
+    if (!self->movedTrack) {
         AnimationTrack* track = FindEntryByObjectId(self, owner);
         if (track) MoveAnimationTrackToEnd(self, track);
     }
@@ -4967,7 +4967,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             return;
         }
         s32 busy = IsSoundEntryLooping(id);
-        if (self->sound != NULL && busy != 0) {
+        if (self->sound && busy != 0) {
             return;
         }
         if (SOUND_CHOICE->target != -1) {
@@ -4975,10 +4975,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         } else {
             target = (Collider*)self->object;
         }
-        if (target != NULL) {
+        if (target) {
             StartSoundEffect(id, busy ? &self->sound : NULL, target, NULL, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
                           SOUND_CHOICE->pitch, SOUND_CHOICE->startParam, NULL, NULL);
-            if (busy && self->sound != NULL) {
+            if (busy && self->sound) {
                 target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
             }
         } else {
@@ -4988,7 +4988,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     }
     case ANIM_EVENT_STOP_SOUND:
-        if (self->sound != NULL) {
+        if (self->sound) {
             StopSoundRecord(self->sound, 0);
         }
         break;
@@ -5014,7 +5014,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     case ANIM_EVENT_TRIGGER_STEP_SEQUENCE: {
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : anim);
-        if (target != NULL) {
+        if (target) {
             TriggerStepSequence((StepSequence*)target);
         }
         break;
@@ -5030,7 +5030,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             show = !show;
         }
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : anim);
-        if (target == NULL) {
+        if (!target) {
             return;
         }
         if (event->secondArg.f != 0.0f) {
@@ -5048,7 +5048,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_SET_COLLIDER_ANCHORS: {
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : self->anim);
-        if (target != NULL) {
+        if (target) {
             SetColliderAnchors(target, event->secondArg.h.lo < 0 ? target->linearAnchor.kind : event->secondArg.h.lo, NULL, event->secondArg.h.hi < 0 ? target->angularAnchor.kind : event->secondArg.h.hi, NULL);
         }
         break;
@@ -5062,7 +5062,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             push = !push;
         }
         CameraShot* shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
-        if (shot != NULL) {
+        if (shot) {
             if (push) {
                 PushObjectCameraController(shot);
             } else {
@@ -5095,7 +5095,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_FREEZE_ATTACHMENT:
     case ANIM_EVENT_RELEASE_ATTACHMENT: {
         TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, event->firstArg.i);
-        if (attachment != NULL) {
+        if (attachment) {
             if ((event->kind != ANIM_EVENT_FREEZE_ATTACHMENT) != !reversed) {
                 attachment->SetRotationMode(POSE_SOURCE_MODE_SELF_DRIVEN);
                 attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
@@ -5116,7 +5116,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             key = event->firstArg.i;
         }
         TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, key);
-        if (attachment == NULL) {
+        if (!attachment) {
             break;
         }
         switch (event->kind) {
@@ -5126,7 +5126,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             break;
         case ANIM_EVENT_UNDRIVE_POSITION:
             self->positionFalloff = NULL;
-            if (self->rotationFalloff == NULL) {
+            if (!self->rotationFalloff) {
                 self->driven = NULL;
             }
             break;
@@ -5136,7 +5136,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             break;
         case ANIM_EVENT_UNDRIVE_ROTATION:
             self->rotationFalloff = NULL;
-            if (self->positionFalloff == NULL) {
+            if (!self->positionFalloff) {
                 self->driven = NULL;
             }
             break;
@@ -5151,7 +5151,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     case ANIM_EVENT_LEVEL_EXIT: {
         Player* player = g_player;
-        if (player != NULL && player->state == PLAYER_STATE_KEY_SCENE && player->subState == PLAYER_SUBSTATE_KEY_COLLECTED && g_currentLevel == g_currentEpisode->levels) {
+        if (player && player->state == PLAYER_STATE_KEY_SCENE && player->subState == PLAYER_SUBSTATE_KEY_COLLECTED && g_currentLevel == g_currentEpisode->levels) {
             return;
         }
         BeginLevelExit(event->firstArg.i, event->secondArg.i);
@@ -5172,7 +5172,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         } else {
             object = NULL;
         }
-        if (animation != NULL) {
+        if (animation) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, object, event->firstArg.pair->startTime, event->firstArg.pair->speed, 0, NULL);
         }
         break;
@@ -5183,32 +5183,32 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_MORPHS_OFF: {
         TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, event->firstArg.i);
         u8 changed = 0;
-        if (attachment != NULL) {
+        if (attachment) {
             AnimationTrack* track = &anim->tracks[attachment->index];
             switch (event->kind) {
             case ANIM_EVENT_SCALE_ON:
-                if (track->scale != NULL) {
+                if (track->scale) {
                     u8 previous = attachment->matrixMode;
                     attachment->matrixMode = POSE_SOURCE_MODE_SNAP;
                     changed = (u8)(previous + 1) < 2;
                 }
                 break;
             case ANIM_EVENT_SCALE_OFF:
-                if (track->scale != NULL) {
+                if (track->scale) {
                     s8 previous = attachment->matrixMode;
                     attachment->matrixMode = POSE_SOURCE_MODE_UNSET;
                     changed = previous != POSE_SOURCE_MODE_UNSET;
                 }
                 break;
             case ANIM_EVENT_MORPHS_ON:
-                if (track->morph != NULL) {
+                if (track->morph) {
                     u8 previous = attachment->valueMode;
                     attachment->valueMode = POSE_SOURCE_MODE_SNAP;
                     changed = (u8)(previous + 1) < 2;
                 }
                 break;
             case ANIM_EVENT_MORPHS_OFF:
-                if (track->morph != NULL) {
+                if (track->morph) {
                     s8 previous = attachment->valueMode;
                     attachment->valueMode = POSE_SOURCE_MODE_UNSET;
                     changed = previous != POSE_SOURCE_MODE_UNSET;
@@ -5224,7 +5224,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_APPLY_TRACK_POSITION:
     case ANIM_EVENT_APPLY_TRACK_ROTATION: {
         TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, event->firstArg.i);
-        if (attachment == NULL) {
+        if (!attachment) {
             break;
         }
         AnimationTrack* track = &anim->tracks[attachment->index];
@@ -5250,7 +5250,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         } else {
             target = (Collider*)FindNearestObjectById(world, event->firstArg.i, self->object);
         }
-        if (target == NULL) {
+        if (!target) {
             break;
         }
         scratch.notice.value = event->secondArg.i;
@@ -5272,11 +5272,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     }
     case ANIM_EVENT_OBJECT_CALLBACK: {
-        if (self->object == NULL) {
+        if (!self->object) {
             break;
         }
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object);
-        if (target == NULL) {
+        if (!target) {
             break;
         }
         scratch.notice.reached = target;
@@ -5287,7 +5287,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     }
     case ANIM_EVENT_SELECT_VALUE_ENTRY: {
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object);
-        if (target != NULL) {
+        if (target) {
             SelectValueEntryByKey(target, event->secondArg.i);
         }
         break;
@@ -5295,12 +5295,12 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_CREATE_STATE_WALKER: {
         void* scope = self->object ? self->object : self->anim;
         StateGraph* graph = (StateGraph*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.lo, scope);
-        if (graph == NULL) {
+        if (!graph) {
             break;
         }
         BaseObject* walked = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.hi, scope);
         StateWalker* walker = FindStateWalkerForObject(graph, walked);
-        if (walker == NULL) {
+        if (!walker) {
             walker = CreateStateWalker(graph, walked, event->secondArg.h.lo, ANIMATION_PLAYER_FOLLOW_CURVES);
         }
         SetStateWalkerTarget(walker, event->secondArg.h.lo);
@@ -5309,14 +5309,14 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_DESTROY_STATE_WALKER: {
         StateWalker* walker = NULL;
         void* scope = self->object;
-        if (scope == NULL) {
+        if (!scope) {
             scope = self->anim;
         }
         StateGraph* graph = (StateGraph*)FindNearestObjectById(world, event->firstArg.i, scope);
-        if (graph != NULL) {
+        if (graph) {
             walker = FindStateWalkerForObject(graph, FindNearestObjectById(world, event->secondArg.i, scope));
         }
-        if (walker != NULL) {
+        if (walker) {
             DestroyStateWalker(walker);
         }
         break;
@@ -5325,13 +5325,13 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         EventObjectPair* pair = event->firstArg.pair;
         void* scope = self->object ? self->object : anim;
         Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, pair->animationId, scope);
-        if (target == NULL) {
+        if (!target) {
             break;
         }
         scratch.req.flags = 0;
         if (pair->targetId != OBJECT_ID_NONE) {
             Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, pair->targetId, scope);
-            if (source != NULL) {
+            if (source) {
                 if (IsObjectOfKind(source, CLASS_PLACED_OBJECT)) {
                     scratch.req.owner = source;
                     scratch.req.flags |= SPAWN_MESSAGE_TARGET;
@@ -5345,7 +5345,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             }
         }
         if (scratch.req.flags == 0) {
-            if (target->parent != NULL && IsObjectAttached(target->parent)) {
+            if (target->parent && IsObjectAttached(target->parent)) {
                 scratch.req.flags |= SPAWN_MESSAGE_TARGET;
                 scratch.req.owner = target->parent;
             } else {
@@ -5355,7 +5355,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         }
         if (pair->linkedId != OBJECT_ID_NONE) {
             Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, pair->linkedId, scope);
-            if (source != NULL) {
+            if (source) {
                 scratch.req.linkedObject = source;
                 scratch.req.flags |= SPAWN_MESSAGE_FOUND;
             }
@@ -5409,7 +5409,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     case ANIM_EVENT_BIND_ENTRY_QUEUE: {
         EntryQueue* target = (EntryQueue*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object ? self->object : anim);
-        if (target != NULL) {
+        if (target) {
             BindEntryQueueToObject(target, g_player);
         }
         break;
@@ -5535,7 +5535,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
         fr.link = next + fr.offset;
         follower = next;
     }
-    if (self->sound != NULL)
+    if (self->sound)
         ClearSoundRecordHandle(&self->sound);
     locals.eventArg = objectSlot;
     TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &locals.eventArg);
@@ -5656,7 +5656,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     TrackFollowAttachment* follower;
 
     if (anim->world->beatBossLoaded == 0) {
-        for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
+        for (follower = (TrackFollowAttachment*)self->followers.head; follower; follower = follower->playerLink.next) {
             if (follower->owner->flags & PLACED_FLAG_FROZEN) {
                 StopSoundRecord(self->sound, 0);
                 return;
@@ -5668,9 +5668,9 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     }
     // Slow down as the driven object strays from its track's position or orientation
     f32 weight = 1.0f;
-    if (self->driven != NULL) {
+    if (self->driven) {
         AnimEvent* near = self->positionFalloff;
-        if (near != NULL) {
+        if (near) {
             follower = self->driven;
             Vec4 pos;
             Vec4 offset;
@@ -5685,7 +5685,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             }
         }
         AnimEvent* turn = self->rotationFalloff;
-        if (turn != NULL) {
+        if (turn) {
             follower = self->driven;
             Mat3 rot;
             Mat3 rel;
@@ -5741,16 +5741,16 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         ResetRootRestFrames(self->roots.objects[i]);
     }
     if (looped != 0) {
-        for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
+        for (follower = (TrackFollowAttachment*)self->followers.head; follower; follower = follower->playerLink.next) {
             AnimationTrack* track = &anim->tracks[follower->index];
-            if (track->pos != NULL && ((VectorKeyPositionCurve*)track->pos)->closed == 0 && follower == follower->owner->positionAttachment) {
+            if (track->pos && ((VectorKeyPositionCurve*)track->pos)->closed == 0 && follower == follower->owner->positionAttachment) {
                 Vec4 pos;
                 Vec4 vec;
                 follower->vt->getPos(follower, 0.0f, &pos, &vec);
                 follower->owner->descriptor()->setPosition(follower->owner, &pos);
                 follower->owner->descriptor()->setVelocity(follower->owner, &vec);
             }
-            if (track->rot != NULL && ((KeyedRotationCurve*)track->rot)->closed == 0 && follower == follower->owner->orientationAttachment) {
+            if (track->rot && ((KeyedRotationCurve*)track->rot)->closed == 0 && follower == follower->owner->orientationAttachment) {
                 Mat3 rot;
                 Vec4 vec;
                 follower->vt->getRot(follower, 0.0f, &rot, &vec);
@@ -5817,7 +5817,7 @@ void ApplyListedPoseSources(AnimationPlayer* self, s32 flag)
 void SettleListedPoseSources(AnimationPlayer* self)
 {
     ListFrame frame;
-    for (TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
+    for (TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head; follower; follower = follower->playerLink.next) {
         SettlePoseSourceModes(follower);
     }
 }
@@ -5920,13 +5920,13 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             }
         }
     }
-    if (outT != NULL) {
+    if (outT) {
         *outT = t;
     }
-    if (outPos != NULL) {
+    if (outPos) {
         *outPos = pos;
     }
-    if (outDir != NULL) {
+    if (outDir) {
         *outDir = dir;
     }
 }
@@ -5957,7 +5957,7 @@ void SetAttachmentSortKeys(AnimationPlayer* self, s32 sortKey)
 {
     ListFrame frame;
     TrackFollowAttachment* follower = (TrackFollowAttachment*)self->followers.head;
-    while (follower != NULL) {
+    while (follower) {
         follower->key = sortKey;
         SortAttachments(follower->owner);
         follower = follower->playerLink.next;
@@ -5969,11 +5969,11 @@ void SetAttachmentSortKeys(AnimationPlayer* self, s32 sortKey)
 void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 kind, void* msg)
 {
     BaseObject* object = self->object;
-    if (object != NULL) {
+    if (object) {
         object->desc->sendNotification(object, kind, msg);
     }
     QueuedCall* callback = self->callbacks;
-    while (callback != NULL) {
+    while (callback) {
         QueuedCall* next = callback->next; // the callback may remove itself
         callback->notify(callback->arg, kind, msg);
         callback = next;
@@ -6005,7 +6005,7 @@ void InitTeleportVolume(TeleportVolume* self)
 void CopyTeleportVolume(TeleportVolume* self, TeleportVolume* src)
 {
     CopyCollider(self, src);
-    if (self->parent == NULL) {
+    if (!self->parent) {
         InitContactPairFlags(self->world, self);
     }
 }
@@ -6024,11 +6024,11 @@ void StartTeleportVolume(TeleportVolume* self)
     ListFrame walk;
     BeginListWalk(&walk, &self->children);
     PlacedObject* child = NextInList<PlacedObject>(&walk);
-    if (child == NULL || !IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
+    if (!child || !IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
         g_activeListFrames = walk.prev;
         return;
     }
-    if (NextInList<PlacedObject>(&walk) != NULL) {
+    if (NextInList<PlacedObject>(&walk)) {
         g_activeListFrames = walk.prev; // more than one child
         return;
     }
@@ -6045,7 +6045,7 @@ void UpdateTeleportVolume(TeleportVolume* self, f32 dt)
 {
     Vec4 location;
     UpdateCollider(self, dt);
-    if (self->pendingTarget != NULL) {
+    if (self->pendingTarget) {
         self->pendingTarget->descriptor()->setVelocity(self->pendingTarget, &g_zeroVector);
         self->pendingTarget->descriptor()->setSpin(self->pendingTarget, &g_zeroVector);
         switch (self->mode) {
@@ -6111,8 +6111,8 @@ void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
     // The other party becomes the pending target, unless the placed target is still within twice
     // its outer radius of the place: the point child's position (mode 1) or the found object's
     // (mode 2)
-    if (self->mode != TELEPORT_INACTIVE && self->pendingTarget == NULL) {
-        if (self->placedTarget != NULL) {
+    if (self->mode != TELEPORT_INACTIVE && !self->pendingTarget) {
+        if (self->placedTarget) {
             switch (self->mode) {
             case TELEPORT_AT_POINT:
                 loc = self->pos;
@@ -6322,7 +6322,7 @@ void ConsumeStreamBytes(StreamReader* self, s32 count)
 s32 IsObjectOfKind(BaseObject* object, s32 classId)
 {
     const ClassHead* head = &object->desc->head;
-    while (head != NULL) {
+    while (head) {
         if (head->id == classId) {
             return 1;
         }
@@ -6334,7 +6334,7 @@ s32 IsObjectOfKind(BaseObject* object, s32 classId)
 // Gives the object a keyed list if it has none and registers it as a root of the mark stacks.
 void EnsureKeyedList(BaseObject* self)
 {
-    if (self->keyedList == NULL) {
+    if (!self->keyedList) {
         KeyedScriptValueList* list = NewKeyedList();
         self->keyedList = list;
         AddMarkRootList(&g_markStacks, list);

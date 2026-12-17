@@ -51,7 +51,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     Vec4 endPos;
     BlendAnimation* blend;
 
-    if (items[0].anim == NULL) {
+    if (!items[0].anim) {
         *out = NULL;
         return;
     }
@@ -63,7 +63,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     for (s32 i = 0; i < SIX_BLEND_ITEMS; i++) {
         PlayerBlendItem* item = &items[i];
         Animation* slotObject = item->anim;
-        if (slotObject != NULL) {
+        if (slotObject) {
             PositionCurve* mover = slotObject->movedTrack->pos;
             mover->vt->eval(mover, self, 0.0f, 1.0f, 0, &startPos, NULL);
             mover = slotObject->movedTrack->pos;
@@ -90,24 +90,24 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
                 continue;
             }
             if (key < SIX_BLEND_KEY_SECOND_SEQUENCE_END) {
-                if (entry->pos != NULL) {
+                if (entry->pos) {
                     ((BlendedPositionCurve*)entry->pos)->sequence = blend->sequences + 1;
                 }
-                if (entry->rot != NULL) {
+                if (entry->rot) {
                     ((BlendedRotationCurve*)entry->rot)->sequence = blend->sequences + 1;
                 }
                 continue;
             }
         }
-        if (entry->pos != NULL) {
+        if (entry->pos) {
             ((BlendedPositionCurve*)entry->pos)->sequence = NULL;
         }
-        if (entry->rot != NULL) {
+        if (entry->rot) {
             ((BlendedRotationCurve*)entry->rot)->sequence = NULL;
         }
     }
     SetBlendItemWeights(blend, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, items);
-    if (out != NULL) {
+    if (out) {
         *out = blend;
     }
 }
@@ -170,7 +170,7 @@ s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio)
     PushBackMemoryMark();
     GatherCollidersInBox(self->world, (Collider*)self, &start, &end, NULL, NULL, &count, &list);
     Collider* found = FindNearestSpanObject(0, &start, &end, count, list, &hit);
-    *ratio = found != NULL ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
+    *ratio = found ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
     PopBackMemoryMark();
     return found != NULL;
 }
@@ -230,7 +230,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     Vec4 lastRowPos;
     f32 hitRatio;
     // Across the columns: where the heading speed lies between the first two items' speeds
-    if (items[1].anim == NULL) {
+    if (!items[1].anim) {
         columnWeight = 0.0f;
     } else {
         f32 firstGap = self->headingVelocity.x - items[0].velocity.x;
@@ -241,7 +241,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
     }
     // The other two factors: the part of each key span still to come, replaced when a collider
     // stands between the item rows' interpolated positions
-    if (items[2].anim == NULL) {
+    if (!items[2].anim) {
         lastRowWeight = 0.0f;
         middleRowWeight = lastRowWeight;
     } else {
@@ -266,7 +266,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         if (FindObjectAlongSegment(self, &middleRowPos, &firstRowPos, &hitRatio)) {
             lastRowWeight = 0.0f;
             middleRowWeight = 1.0f - hitRatio;
-        } else if (items[4].anim != NULL) {
+        } else if (items[4].anim) {
             InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 4, 5, &lastRowPos);
             if (FindObjectAlongSegment(self, &firstRowPos, &lastRowPos, &hitRatio)) {
                 lastRowWeight = hitRatio;
@@ -300,7 +300,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
 void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimation* blend)
 {
     self->heading = heading;
-    if (items[1].anim == NULL) {
+    if (!items[1].anim) {
         items[0].weight = 1.0f;
         items[1].weight = 0.0f;
     } else {

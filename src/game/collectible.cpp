@@ -105,7 +105,7 @@ void LoadCollectible(Collectible* self, BufferedStream* stream)
     FindOrBuildMemberGroup(&self->memberGroup, self);
     ListWalk frame(&self->children);
     BaseObject* child = (BaseObject*)frame.First();
-    while (child != NULL) {
+    while (child) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             s32 count = self->foundCount;
             self->found[count] = child;
@@ -123,7 +123,7 @@ void PostLoadCollectible(Collectible* self)
     PostLoadPlacedObject(self);
     for (s32 i = 0; i < self->keyCount; i++) {
         BaseObject* member = FindNearestObjectById(self->world, self->keys[i], self);
-        if (member != NULL) {
+        if (member) {
             self->found[self->foundCount++] = member;
         }
     }
@@ -157,7 +157,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
     s32 touched = self->contactLatched;
     self->contactLatched = 0;
     SwitchedCollider* active = GetActiveSwitchedCollider();
-    if (active == NULL) {
+    if (!active) {
         return;
     }
     if (self->descriptor()->getActivationState(self) != COLLECTIBLE_ACTIVE) {
@@ -167,7 +167,7 @@ void UpdateCollectible(Collectible* self, f32 dt)
     if (data->pickupReachActive == 0) {
         return;
     }
-    if (data->pickupReachObject == NULL) {
+    if (!data->pickupReachObject) {
         return;
     }
     if (touched == 0) {
@@ -209,7 +209,7 @@ void CollectCollectible(Collectible* self)
 void NotifyCollectibleTarget(Collectible* self)
 {
     BaseObject* group = self->memberGroup;
-    if (group != NULL) {
+    if (group) {
         SlotMessage msg;
         msg.flags = SPAWN_MESSAGE_TARGET;
         msg.owner = self;
@@ -246,7 +246,7 @@ void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* mes
             }
         }
         Player* player = g_player;
-        if (player != NULL && (void*)message == player->stateAnimPlayer) {
+        if (player && (void*)message == player->stateAnimPlayer) {
             player->desc->removeListener(player, self);
             self->playerAnimationEnded = 1;
         }
@@ -267,7 +267,7 @@ s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 void LatchCollectibleContact(Collectible* self, BodyContact* contact, s32 side)
 {
     SwitchedColliderData* data = GetActiveSwitchedColliderData();
-    if (data->pickupReachObject == NULL) return;
+    if (!data->pickupReachObject) return;
     if (IsObjectDescendantOf(contact->end[1 - side].part, data->pickupReachObject)) {
         self->contactLatched = 1;
     }
@@ -339,7 +339,7 @@ void StartKeyLock(KeyLock* self)
     Padlock* object;
     for (s32 i = 0; i < self->idCount; i++) {
         object = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
-        if (object != NULL) {
+        if (object) {
             u32 count = self->objectCount;
             if (count < KEY_LOCK_MAX_PADLOCKS) {
                 self->objects[count] = object;
@@ -376,7 +376,7 @@ void AddKeyLockId(KeyLock* self, void* id)
 // Asks the player, if there is one, to try the key lock (QueuePlayerWalkerActivation).
 void QueueWalkerActivationOnPlayer(KeyLock* group)
 {
-    if (g_player != NULL) {
+    if (g_player) {
         QueuePlayerWalkerActivation(g_player, group);
     }
 }
@@ -398,7 +398,7 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
     self->keyframes = (BaseObject**)AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
         BaseObject* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
-        if (keyframe == NULL) {
+        if (!keyframe) {
             break;
         }
         s32 count = self->keyframeCount;
@@ -471,7 +471,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
         return;
     }
     PlacedObject* target = data->pickupReachObject;
-    if (target == NULL) {
+    if (!target) {
         return;
     }
     u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
@@ -523,7 +523,7 @@ void RecordClueBottleFound(ClueBottle* self)
     }
     g_saveData->optionFlags |= onceFlag;
     StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, NULL);
-    if (scene != NULL) {
+    if (scene) {
         TriggerStepSequence(scene);
     }
 }
@@ -537,7 +537,7 @@ void CollectClueBottle(ClueBottle* self)
     Quad16 effectPos;
     g_clueBottleCaption.vt->show(&g_clueBottleCaption);
     Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
-    if (effect != NULL) {
+    if (effect) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
             StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
@@ -627,7 +627,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
     self->spinAngle += self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &spin);
     MulRotationRowsX(&turned, self->worldRot, spin);
-    if (self->parent != NULL) {
+    if (self->parent) {
         RotateMatrixUpright(&turned, NULL, &turned);
     }
     BuildPlacedObjectTransform(self, transformIn, &transform);
