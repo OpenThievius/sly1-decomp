@@ -634,10 +634,10 @@ void InitChestHuntManager(ChestHuntManager* self)
     SetListLinkOffset(&self->spareCrabs, offsetof(Crab, nextActive));
     SetListLinkOffset(&self->freeTubes, offsetof(SpawnPoint, listNext));
     SetListLinkOffset(&self->usedTubes, offsetof(SpawnPoint, listNext));
-    self->chestTemplateId = -1;
-    self->crabTemplateId = -1;
-    self->submarineId = -1;
-    self->targetId = -1;
+    self->chestTemplateId = OBJECT_ID_NONE;
+    self->crabTemplateId = OBJECT_ID_NONE;
+    self->submarineId = OBJECT_ID_NONE;
+    self->targetId = OBJECT_ID_NONE;
     self->entryVariant = -1;
     self->state = -1;
     self->chestTotal = 40;
@@ -713,7 +713,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         firstTemplate->controller = self;
         Crab* secondTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->crabTemplateId, self);
         secondTemplate->controller = self;
-        if (self->targetId != -1) {
+        if (self->targetId != OBJECT_ID_NONE) {
             self->target = (ChestHuntKeyHolder*)FindNearestObjectById(g_currentWorld, self->targetId, self);
             self->target->controller = self;
         }

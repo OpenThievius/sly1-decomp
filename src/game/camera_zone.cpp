@@ -84,6 +84,7 @@
 #include "functions/screen_element_set.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "object_finder.h"
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
@@ -1151,7 +1152,7 @@ WorldLoadRequest::WorldLoadRequest()
 {
     key = NULL;
     flags = 0;
-    arrivalKeyB = arrivalKeyA = -1;
+    arrivalKeyB = arrivalKeyA = OBJECT_ID_NONE;
     FillMemory(&current, 0, sizeof(current));
 }
 

@@ -683,7 +683,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     TransformSet* fallback;
     s32 count;
 
-    if (id != -1) {
+    if (id != OBJECT_ID_NONE) {
         BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, NULL);
         found = (TransformSet*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, scope);
     }
@@ -694,7 +694,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
         count = MinInt(count, GATHER_CAPACITY);
         for (s32 i = 0; i < count; i++) {
             TransformSet* point = points[i];
-            if (id != -1 && id == point->arrivalId) {
+            if (id != OBJECT_ID_NONE && id == point->arrivalId) {
                 found = point;
                 break;
             }
@@ -897,8 +897,8 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
             FadeRequest reload;
             reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             reload.key = &g_worldLoadRequest.current;
-            reload.arrivalKeyA = -1;
-            reload.arrivalKeyB = -1;
+            reload.arrivalKeyA = OBJECT_ID_NONE;
+            reload.arrivalKeyB = OBJECT_ID_NONE;
             reload.flags = 0;
             StartScreenFade(&g_screenFade, &reload, fadeStyle);
         }
@@ -1051,7 +1051,7 @@ void StartLevelExitFade(LevelExit* self)
         request.key = self->levelEntry;
         request.arrivalKeyA = self->defaultFadeValue;
     }
-    request.arrivalKeyB = -1;
+    request.arrivalKeyB = OBJECT_ID_NONE;
     request.flags = 0;
     StartScreenFade(&g_screenFade, &request, self->exitFadeStyle);
 }
@@ -1170,14 +1170,14 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
 }
 
 // Initializer of the camera shot: no id yet.
-void InitCameraShot(CameraShot* self) { InitPlacedObject(self); self->id = -1; }
+void InitCameraShot(CameraShot* self) { InitPlacedObject(self); self->id = OBJECT_ID_NONE; }
 
 // Starts the camera shot: finds the object its id names and keeps it as what the camera looks
 // at: a placed object (lookObject), or a point (PointObject, lookPoint).
 void StartCameraShot(CameraShot* self)
 {
     StartPlacedObject(self);
-    if (self->id != -1) {
+    if (self->id != OBJECT_ID_NONE) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->id, self);
         if (found) {
             if (found->desc->flags & CLASS_FLAG_PLACED_OBJECT) {

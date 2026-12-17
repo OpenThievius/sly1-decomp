@@ -1462,7 +1462,7 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
     self->closeUpScreenY = 0.5f;
     Vu0::Q(self->arcOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
     Vu0::Q(self->arcPoint) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
-    self->linkId = -1;
+    self->linkId = OBJECT_ID_NONE;
 }
 
 // Start of CaptionSpeaker: the placed object's start, then the state walker for linkId, then the

@@ -92,7 +92,7 @@ void ClearObjectLists()
 void InitTargetCurve(TargetCurve* self)
 {
     InitObject(self);
-    self->targetId = -1;
+    self->targetId = OBJECT_ID_NONE;
     self->sneakUsesCameraZone = 1;
     self->openEnds = TARGET_CURVE_BOTH_ENDS_OPEN;
     self->maxHeightAbove = TARGET_NO_LIMIT;
@@ -116,7 +116,7 @@ void UnregisterTargetCurve(TargetCurve* self)
 // forces it off.
 void PostLoadTargetCurve(TargetCurve* self)
 {
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
         target->forcedState = CAMERA_ZONE_STATE_OFF;
@@ -202,7 +202,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
 void InitTargetPoint(TargetPoint* self)
 {
     InitObject(self);
-    self->targetId = -1;
+    self->targetId = OBJECT_ID_NONE;
     self->sneakUsesCameraZone = 1;
     self->maxHeightAbove = TARGET_NO_LIMIT;
 }
@@ -225,7 +225,7 @@ void UnregisterTargetPoint(TargetPoint* self)
 // forces it off.
 void PostLoadTargetPoint(TargetPoint* self)
 {
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
         target->forcedState = CAMERA_ZONE_STATE_OFF;

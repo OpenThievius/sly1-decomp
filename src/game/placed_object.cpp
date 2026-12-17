@@ -823,7 +823,7 @@ void PostLoadPlacedObject(PlacedObject* self)
     ResolveFollowRecordObjects(self);
     SavePlacedObjectInitialFrame(self);
     AimAttachment* aim = self->aimAttachment;
-    if (aim != NULL && aim->targetId != -1) {
+    if (aim != NULL && aim->targetId != OBJECT_ID_NONE) {
         void* target = FindNearestObjectById(self->world, aim->targetId, self);
         if (target != NULL) {
             SetAimTarget(self, target);
@@ -850,7 +850,7 @@ void StartPlacedObject(PlacedObject* self)
     BaseObject* removed;
     BeginListWalk(&it, &self->children);
     StartObject(self);
-    if (self->animationStart != NULL && (self->animationStart->anim != NULL || self->animationStart->key != -1)) {
+    if (self->animationStart != NULL && (self->animationStart->anim != NULL || self->animationStart->key != OBJECT_ID_NONE)) {
         AppendQueuedCall(self->world, (void*)StartAnimationFromContext, self, 0, 0);
     }
     StartAttachments(&self->model, self);
@@ -859,7 +859,7 @@ void StartPlacedObject(PlacedObject* self)
             StoreRangeRecordNear(self->rangeRecord, self->boundRadius);
             StoreRangeRecordFar(self->rangeRecord, self->boundRadius * 0.5f);
         }
-        if ((self->rangeRecord)->textureObjectId != -1) {
+        if ((self->rangeRecord)->textureObjectId != OBJECT_ID_NONE) {
             (self->rangeRecord)->textureObject = (TextureRenderObject*)FindNearestObjectById(self->world, (self->rangeRecord)->textureObjectId, self);
             if ((self->rangeRecord)->textureObject != NULL) {
                 BuildTexturePackets(self->rangeRecord->textureObject, self->rangeRecord);
@@ -2583,7 +2583,7 @@ void LoadFollowRecord(PlacedObject* self, BufferedStream* stream)
         if (flags & LINK_SECOND_OFFSET) ReadBufferedRotation3(stream, second);
         if (flags & LINK_FOLLOWS_FRAME) {
             s32 id = ReadBufferedS16(stream);
-            if (id != -1) {
+            if (id != OBJECT_ID_NONE) {
                 record->followed = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_ANCESTORS, id, self);
             }
         }
@@ -2700,7 +2700,7 @@ AnimationStart* EnsureTimerRecord(PlacedObject* self)
     if (self->animationStart == NULL) {
         AnimationStart* start = (AnimationStart*)AllocateZeroedFrontMemory(sizeof(AnimationStart));
         self->animationStart = start;
-        start->key = -1;
+        start->key = OBJECT_ID_NONE;
         self->animationStart->mode = ANIMATION_START_AT_TIME;
         self->animationStart->value = 0;
         self->animationStart->speedScale = 1.0f;
@@ -3047,7 +3047,7 @@ AnimationPlayer* FindObjectAnimationPlayer(PlacedObject* self, s32 key)
     AnimationPlayer* player = (AnimationPlayer*)self->world->animationPlayers.head;
     while (player != NULL) {
         if (player->object == self) {
-            if (key == -1) return player;
+            if (key == OBJECT_ID_NONE) return player;
             if (MatchesObjectId(player->anim, key) != 0) return player;
         }
         player = player->next;
@@ -3064,7 +3064,7 @@ StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
 
     while (walker != NULL) {
         if (walker->object == self) {
-            if (key == -1) return walker;
+            if (key == OBJECT_ID_NONE) return walker;
             if (MatchesObjectId(walker->owner, key) != 0) return walker;
         }
         walker = walker->worldNext;
@@ -4202,7 +4202,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             // A level load: the fade request to the arrival key, then the level's key
             event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             event->secondArg.fade->arrivalKeyA = ReadBufferedS16(stream);
-            event->secondArg.fade->arrivalKeyB = -1;
+            event->secondArg.fade->arrivalKeyB = OBJECT_ID_NONE;
             event->secondArg.fade->flags = 0;
             event->secondArg.fade->key = (IdentityKey*)AllocateZeroedFrontMemory(sizeof(IdentityKey));
             ReadBufferedStreamBytes(stream, sizeof(IdentityKey), (IdentityKey*)event->secondArg.fade->key);
@@ -4332,7 +4332,7 @@ void StartLinkedObjectAnimation(Animation* self)
 {
     AnimationPlayer* player;
     BaseObject* object;
-    if (self->subjectId != -1) {
+    if (self->subjectId != OBJECT_ID_NONE) {
         object = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->subjectId, self);
         if (object == NULL) {
             object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->subjectId, self);
@@ -5167,7 +5167,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_START_ANIMATION: {
         Collider* animation = (Collider*)FindNearestObjectById(world, event->firstArg.pair->animationId, anim->parent);
         Collider* object;
-        if (event->firstArg.pair->targetId != -1) {
+        if (event->firstArg.pair->targetId != OBJECT_ID_NONE) {
             object = (Collider*)FindNearestObjectById(anim->world, event->firstArg.pair->targetId, anim->parent);
         } else {
             object = NULL;
@@ -5329,7 +5329,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             break;
         }
         scratch.req.flags = 0;
-        if (pair->targetId != -1) {
+        if (pair->targetId != OBJECT_ID_NONE) {
             Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, pair->targetId, scope);
             if (source != NULL) {
                 if (IsObjectOfKind(source, CLASS_PLACED_OBJECT)) {
@@ -5353,7 +5353,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
                 GetObjectWorldPosition(target, &scratch.req.vb);
             }
         }
-        if (pair->linkedId != -1) {
+        if (pair->linkedId != OBJECT_ID_NONE) {
             Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, pair->linkedId, scope);
             if (source != NULL) {
                 scratch.req.linkedObject = source;
@@ -5998,7 +5998,7 @@ void InitTeleportVolume(TeleportVolume* self)
 {
     InitCollider(self);
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-    self->id = -1;
+    self->id = OBJECT_ID_NONE;
 }
 
 // Copies the collider and, for a root object, sets its contact-pair flags.
@@ -6016,7 +6016,7 @@ void CopyTeleportVolume(TeleportVolume* self, TeleportVolume* src)
 void StartTeleportVolume(TeleportVolume* self)
 {
     StartPlacedObject(self);
-    if (self->id != -1) {
+    if (self->id != OBJECT_ID_NONE) {
         self->found = (PlacedObject*)FindNearestObjectById(self->world, self->id, self);
         self->mode = TELEPORT_AT_FOUND;
         return;

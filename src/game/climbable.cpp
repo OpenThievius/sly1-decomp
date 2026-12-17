@@ -42,7 +42,7 @@ void InitClimbable(Climbable* self)
     self->grabSound = 8;
     self->climbFlip = -1;
     self->maxHeightAbove = F32_MAX;
-    self->steerGuideId = -1;
+    self->steerGuideId = OBJECT_ID_NONE;
 }
 
 // Registers the object and appends it to the global list of climbables.
@@ -64,7 +64,7 @@ void UnregisterClimbable(Climbable* self)
 void StartClimbable(Climbable* self)
 {
     StartObject(self);
-    if (self->steerGuideId != -1) {
+    if (self->steerGuideId != OBJECT_ID_NONE) {
         self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->steerGuideId, self);
     }
 }

@@ -21,7 +21,7 @@
 void InitRail(Rail* self)
 {
     InitObject(self);
-    self->steerGuideId = -1;
+    self->steerGuideId = OBJECT_ID_NONE;
     self->maxHeightAbove = RAIL_NO_HEIGHT_LIMIT;
 }
 
@@ -43,7 +43,7 @@ void UnregisterRail(Rail* self)
 void StartRail(Rail* self)
 {
     StartObject(self);
-    if (self->steerGuideId != -1)
+    if (self->steerGuideId != OBJECT_ID_NONE)
         self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->steerGuideId, self);
 }
 

@@ -77,9 +77,6 @@
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 
-// The id that names no object in the level stream.
-#define OBJECT_ID_NONE -1
-
 // The flamethrower's carry walker keys (SwampSkiff::carryWalker).
 #define SWAMP_SKIFF_CARRY_AT_REST 0x3DB         // ready to fire
 #define SWAMP_SKIFF_CARRY_FIRING 0x3DC

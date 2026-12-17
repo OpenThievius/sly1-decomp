@@ -43,9 +43,9 @@ void InitConeGuard(ConeGuard* self)
     self->farAngle = CONE_GUARD_FAR_ANGLE;
     self->nearAngle = CONE_GUARD_NEAR_ANGLE;
     self->leashDistance = CONE_GUARD_LEASH_DISTANCE;
-    self->sightZoneId = -1;
+    self->sightZoneId = OBJECT_ID_NONE;
     self->leashHeight = CONE_GUARD_LEASH_HEIGHT;
-    self->zoneId = -1;
+    self->zoneId = OBJECT_ID_NONE;
     self->attackRange.hi = CONE_GUARD_ATTACK_RANGE_MAX;
     self->attackRange.lo = 0;
     self->attackAngleLimit = CONE_GUARD_ATTACK_ANGLE_LIMIT;
@@ -62,10 +62,10 @@ void StartConeGuard(ConeGuard* self)
     GatheredObjects gathered;
 
     StartAgent(self);
-    if (self->zoneId != -1) {
+    if (self->zoneId != OBJECT_ID_NONE) {
         self->zone = (PlacedObject*)FindNearestObjectById(self->world, self->zoneId, self);
     }
-    if (self->sightZoneId != -1) {
+    if (self->sightZoneId != OBJECT_ID_NONE) {
         self->sightZone = (PlacedObject*)FindNearestObjectById(self->world, self->sightZoneId, self);
     }
     if (self->patrolClip != NULL) {

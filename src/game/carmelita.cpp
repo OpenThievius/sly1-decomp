@@ -95,7 +95,7 @@ f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 void InitCarmelita(Carmelita* self)
 {
     InitCollider(self);
-    self->followedObjectId = -1;
+    self->followedObjectId = OBJECT_ID_NONE;
     self->mode = -1;
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
@@ -139,7 +139,7 @@ void ResolveCarmelitaLinks(Carmelita* self)
     self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
-    if (self->followedObjectId != -1) {
+    if (self->followedObjectId != OBJECT_ID_NONE) {
         FollowObjectById(self, self->followedObjectId);
     }
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
@@ -676,8 +676,8 @@ void InitCarmelitaPerchZone(CarmelitaPerchZone* self)
 {
     InitTriggerVolume(self);
     self->zone.duration = 0;
-    self->anchorId = -1;
-    self->tuneObjectId = -1;
+    self->anchorId = OBJECT_ID_NONE;
+    self->tuneObjectId = OBJECT_ID_NONE;
 }
 
 // The perch zone's post-load: finishes loading the placed object and finds its perch (by its own
@@ -685,7 +685,7 @@ void InitCarmelitaPerchZone(CarmelitaPerchZone* self)
 void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self)
 {
     PostLoadPlacedObject(self);
-    if (self->anchorId != -1) {
+    if (self->anchorId != OBJECT_ID_NONE) {
         self->anchor = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
     } else {
         self->anchor = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);

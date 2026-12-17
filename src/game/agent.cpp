@@ -123,7 +123,7 @@ void InitAgent(Agent* self)
 {
     InitTurningCollider(self);
     self->state = AGENT_STATE_NONE;
-    self->pathGraphId = -1;
+    self->pathGraphId = OBJECT_ID_NONE;
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
     self->attackRange.hi = 300.0f;
     self->attackCooldownMin = 0.2f;
@@ -131,17 +131,17 @@ void InitAgent(Agent* self)
     self->attackAngleLimit = DEGREES_TO_RADIANS(10.0f);
     self->attackRange.lo = 0;
     s32 i;
-    for (i = 16; i >= 0; i--) self->stateClips[i].id = -1;
+    for (i = 16; i >= 0; i--) self->stateClips[i].id = OBJECT_ID_NONE;
     ValueRange* leapRange = &self->leapFractionRange;
     ValueRange* tauntDelays = &self->tauntDelayRange;
-    s32 noClip = -1;
+    s32 noClip = OBJECT_ID_NONE;
     for (i = 16; i >= 0; i--) self->secondaryClips[i].id = noClip;
     // Its own bit of the flag table, set once it is defeated, then the defaults of the leap, taunt,
     // push and fade settings. (The ledge class is set a second time.)
     self->defeatedFlagIndex = TakeFlagTableIndex(&g_flagTable);
     self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
     self->usesStartPhase = 1;
-    self->secondaryTargetKey = -1;
+    self->secondaryTargetKey = OBJECT_ID_NONE;
     self->chaseTurnCoefficients[0] = 1.0f;
     self->coinDropCount = -1;
     SetSwitchedColliderEnabled(self, 0);
@@ -189,10 +189,10 @@ void CopyAgent(Agent* self, void* src)
 void PostLoadAgent(Agent* self)
 {
     PostLoadPlacedObject(self);
-    if (self->pathGraphId != -1) {
+    if (self->pathGraphId != OBJECT_ID_NONE) {
         self->pathGraph = (PointGraphObject*)FindNearestObjectById(self->world, self->pathGraphId, self);
     }
-    if (self->secondaryTargetKey != -1) {
+    if (self->secondaryTargetKey != OBJECT_ID_NONE) {
         PickAgentSecondaryTarget(self);
     }
     if (self->hasMemberGroupId != 0) {
@@ -248,7 +248,7 @@ void StartAgent(Agent* self)
     }
     // The projectile pool: by its id, or the first object pool gathered.
     if (self->hasProjectilePoolId != 0) {
-        if (self->projectilePoolId != -1) {
+        if (self->projectilePoolId != OBJECT_ID_NONE) {
             self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->projectilePoolId, self);
         }
     } else {
@@ -1728,7 +1728,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         case ANIMATION_MARKER_FIRE_PROJECTILE: {
             ObjectPool* pool = self->projectilePool;
             if (pool != NULL) {
-                if (pool->targetId == -1) {
+                if (pool->targetId == OBJECT_ID_NONE) {
                     pool->target.frameObject = self->descriptor()->selectTarget(self);
                 }
                 LaunchChosenPoolObject(self->projectilePool, 1);
@@ -1909,17 +1909,17 @@ void ResolveAgentClips(Agent* self)
 {
     IdObjectSlot* slot = self->stateClips;
     for (s32 left = AGENT_CLIP_SLOT_COUNT - 1; left >= 0; left--, slot++) {
-        if (slot->id != -1) {
+        if (slot->id != OBJECT_ID_NONE) {
             slot->obj = ResolveAgentClip(self, slot->id);
-            slot->id = -1;
+            slot->id = OBJECT_ID_NONE;
         }
     }
 
     for (s32 i = 0; i < self->hitClipCount; i++) {
         AgentHitClip* hitClip = &self->hitClips[i];
-        if (hitClip->id != -1) {
+        if (hitClip->id != OBJECT_ID_NONE) {
             hitClip->clip = ResolveAgentClip(self, hitClip->id);
-            hitClip->id = -1;
+            hitClip->id = OBJECT_ID_NONE;
         }
     }
 }
@@ -1950,7 +1950,7 @@ void ResolveAgentSecondaryClips(Agent* self)
 {
     for (s32 i = 0; i < AGENT_CLIP_SLOT_COUNT; i++) {
         IdObjectSlot* slot = &self->secondaryClips[i];
-        if (slot->id != -1) {
+        if (slot->id != OBJECT_ID_NONE) {
             BaseObject* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
             slot->obj = clip;
             if (clip != NULL) StartAndDetachObject(clip);
@@ -1976,7 +1976,7 @@ void AddAgentAttackPart(Agent* self, s32 id, s32 hitKind)
 void SetAgentPathGraphId(Agent* self, s32 id)
 {
     PointGraphObject* graph;
-    if (id == -1) {
+    if (id == OBJECT_ID_NONE) {
         graph = NULL;
     } else {
         graph = (PointGraphObject*)FindNearestObjectById(self->world, id, self);
