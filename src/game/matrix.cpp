@@ -163,12 +163,11 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
     f32 c;
     s32 i;
     s32 j;
-    f32 t;
 
     ComputeSinCos(angle, &s, &c);
     // Rodrigues: (1 - cos) times the axis's outer product, plus cos on the diagonal, plus sin times
     // the axis's cross-product matrix
-    t = 1.0f - c;
+    f32 t = 1.0f - c;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
             m[i][j] = t * axis[i] * axis[j];

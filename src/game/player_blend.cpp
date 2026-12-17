@@ -187,7 +187,6 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, 
     f32 sum = 0.0f;
     s32 i;
     s32 j;
-    s32 changed;
     // The row and column weights, the first of each set one minus the others
     for (i = 1; i < rowCount; i++) {
         argument++;
@@ -204,7 +203,7 @@ s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, char* out, 
     cols[0] = 1.0f - sum;
     // Each cell their product, noting any change
     char* cell = out;
-    changed = 0;
+    s32 changed = 0;
     for (i = 0; i < rowCount; i++) {
         for (j = 0; j < columnCount; j++) {
             sum = rows[i] * cols[j];
@@ -372,13 +371,12 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
 // slots[half + 6].
 static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 scale)
 {
-    f32 zero;
     // Each slot's weight: the heading velocity's part along its vector, at least 0
     u128 velocity0 = Vu0::Q(slots[half + 0].velocity);
     f32 scaledLength0 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity0, velocity0));
     f32 dot0 = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity0));
     f32 along0 = dot0 / scaledLength0;
-    zero = 0.0f;
+    f32 zero = 0.0f;
     u128 velocity2 = Vu0::Q(slots[half + 2].velocity);
     f32 scaledLength2 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity2, velocity2));
     u128 velocity4 = Vu0::Q(slots[half + 4].velocity);

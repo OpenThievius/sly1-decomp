@@ -36,19 +36,13 @@ void InitTextureRenderObject(TextureRenderObject* self)
 // draw group, which runs before the frame's own projection constants are uploaded.
 void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 {
-    TextureHeader* tex;
     s32 i;
-    u64 bits;
-    s32 right;
-    s32 bottom;
-    s32 rightHalf;
-    s32 bottomHalf;
 
     self->drawRange = range;
     if (range == NULL) {
         return;
     }
-    tex = (TextureHeader*)*range->link->elems->entries;
+    TextureHeader* tex = (TextureHeader*)*range->link->elems->entries;
     // First packet: the texture as the target, cleared to black, then the projection constants
     // UploadProjectionConstants otherwise writes (VU1 addresses 0 and 1: the scale and offset onto
     // GS coordinates, centered on the texture rather than the screen; 0xC: the clipper's GIF tag,
@@ -98,17 +92,17 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     AllocateTempPacketBuffer(&vifWriter, 0x80);
     // The texture itself as the source, decal (its colors as they are), filtered linearly; an
     // alpha test that never passes writes the color only.
-    bits = (tex->tex0 & ~GS_TEX0(0, 0, 0, 0, 0, 0, 3)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
+    u64 bits = (tex->tex0 & ~GS_TEX0(0, 0, 0, 0, 0, 0, 3)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
     AddGifRegisterWrite(&gifWriter, GS_TEX0_2, bits);
     AddGifRegisterWrite(&gifWriter, GS_TEX1_2, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
     AddGifRegisterWrite(&gifWriter, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV | GS_PRIM_CONTEXT2, 5, GIF_REGS5(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_AD));
-    right = tex->w << 4;
-    bottom = tex->h << 4;
-    rightHalf = right + 8;
-    bottomHalf = bottom + 8;
+    s32 right = tex->w << 4;
+    s32 bottom = tex->h << 4;
+    s32 rightHalf = right + 8;
+    s32 bottomHalf = bottom + 8;
     for (i = 1; i >= 0; i--) {
         AddGifUvEntry(&gifWriter, 0x10, 8);
         AddGifXyzEntry(&gifWriter, 0, 0, 0);

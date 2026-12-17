@@ -248,7 +248,6 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     Vec4 eye;
     Camera* cam = self->owner;
     f32 screenOffsetY = g_targetCameraScreenOffsetY;
-    s32 mode;
     // What UpdateOrbitCameraPlacement gets: its easing flag, and the blend from the default spring
     // (stiffness 20, damping -7) toward the mode's stiffness and damping.
     s32 orbitFlags;
@@ -260,7 +259,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         return;
     }
     // The zoom, by the mode on top of the value stack.
-    mode = PeekStackValue(self);
+    s32 mode = PeekStackValue(self);
     switch (mode) {
     // The right stick's y zooms in and out, at a speed by a quadratic of the zoom fraction and the
     // stick's signed square.

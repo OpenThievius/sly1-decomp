@@ -544,7 +544,6 @@ void RunStartupInitializers(void)
 {
     LoadProgress progress;
     Rgba barColor, color0, color1, color2;
-    u32 i;
     s32 stepsLeft;
 
     // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
@@ -563,7 +562,7 @@ void RunStartupInitializers(void)
     BeginLoadProgress(&progress);
     // Run each initializer, the progress bar counting down before each one: in PAL from the first
     // once the GIF channel is set up, in US from the fourth.
-    i = 0;
+    u32 i = 0;
     do {
 #ifdef VERSION_EU
         if (g_gifChannel != NULL) {

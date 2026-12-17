@@ -122,28 +122,19 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     BitReader bits;
     DemuxRecord rec;
     MpegStreamPacket args;
-    BitReader* reader;
-    DemuxRecord* record;
-    MpegStreamFn catchAll;
-    void* catchAllArg;
-    MpegStreamEntry* table;
-    s32 result;
-    MpegDecoder* decoder;
-    s32 keepGoing;
     MpegStreamEvent kind;
-    s32 i;
 
     // The catch-all handler: the one registered for MPEG_STREAM_ID_CATCH_ALL.
-    record = &rec;
-    decoder = ctx->decoder;
-    catchAll = NULL;
-    catchAllArg = NULL;
-    keepGoing = 1;
-    i = 0;
-    table = decoder->streamTable;
+    DemuxRecord* record = &rec;
+    MpegDecoder* decoder = ctx->decoder;
+    MpegStreamFn catchAll = NULL;
+    void* catchAllArg = NULL;
+    s32 keepGoing = 1;
+    s32 i = 0;
+    MpegStreamEntry* table = decoder->streamTable;
     InitBitReader(&bits, (u8*)data, (u8*)ringStart, ringSize);
-    reader = &bits;
-    result = 0;
+    BitReader* reader = &bits;
+    s32 result = 0;
     for (; catchAll == NULL && i < decoder->streamCount; i++) {
         if (table[i].id == MPEG_STREAM_ID_CATCH_ALL) {
             catchAll = table[i].handler;
@@ -378,9 +369,8 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             s32 hasPackHeader = ReadBits(bs, 1);
             s32 hasSequenceCounter = ReadBits(bs, 1);
             s32 hasStdBuffer = ReadBits(bs, 1);
-            s32 hasExtension2;
             ReadBits(bs, 3);
-            hasExtension2 = ReadBits(bs, 1);
+            s32 hasExtension2 = ReadBits(bs, 1);
             if (hasPrivateData == 1) {
                 // 128 bits of private data
                 ReadBits(bs, 48);
@@ -399,9 +389,8 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             }
             if (hasExtension2 == 1) {
                 u32 i;
-                u32 count;
                 ReadBit(bs);
-                count = ReadBits(bs, 7);
+                u32 count = ReadBits(bs, 7);
                 for (i = 0; i < count; i++) {
                     ReadBits(bs, 8);
                 }

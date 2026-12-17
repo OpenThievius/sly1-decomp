@@ -617,10 +617,9 @@ void MoveEffect(Effect* self, f32 dt)
     } frame;
 
     if (!IsSpinNegligible(&self->spin)) {
-        f32 rate;
         Mat3 turned;
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
-        rate = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->spin)));
+        f32 rate = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->spin)));
         if (rate > 0.0001f) {
             Vu0::Q(frame.spin.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
             BuildAxisAngleMatrix(&frame.spin.axis, rate * dt, &frame.spin.turn);
@@ -1323,7 +1322,6 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     Mat3 out;
     Vec4 axis;
     f32 angle;
-    f32 age;
     Mat3 rotated;
     Mat3 turnAndSpin;
     Mat3* rotation = &self->rotation;
@@ -1331,7 +1329,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     UnprojectCameraPoint(cam, &self->cameraPoint.x, &point);
     MultiplyTransposedByMatrix3x3(rotation, &cam->rotationMatrix, &toCamera);
     MatrixToAxisAngle(&toCamera, &angle, &axis);
-    age = (g_gameTime - self->start) / self->life;
+    f32 age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
     BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (2.0f * age) * PI, &spin);
     MulRotationThenCopy(&turnAndSpin, follow, spin);

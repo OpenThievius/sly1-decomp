@@ -917,7 +917,6 @@ s32 IpuDmaSink::ReadsInPlace()
 s32 StartMovieStream(MovieStream* self)
 {
 #ifndef VERSION_EU
-    s32 ringBase;
 #endif
     SuspendIopVoices(IOP_ALL_VOICES);
     PushIopChannel2Setting(g_currentWorld, 0, 0);
@@ -936,7 +935,7 @@ s32 StartMovieStream(MovieStream* self)
     InitRingBuffer(&self->headerRing, MOVIE_HEADER_SIZE, self->header);
     InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_sharedBuffers.movie.dataRing);
 #else
-    ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0x400, 0, 2, 2);
+    s32 ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0x400, 0, 2, 2);
     if (ringBase < 0) {
         self->state = MOVIE_STREAM_CLOSED;
     } else {
@@ -1233,13 +1232,12 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 void QueueMovie(MoviePlayer* self, const void* key)
 {
     s32 bit;
-    s32 movie;
 
     if (self->queued != NULL) {
         return;
     }
     self->queued = (const IdentityKey*)key;
-    movie = FindKeyIndex((const IdentityKey*)key);
+    s32 movie = FindKeyIndex((const IdentityKey*)key);
     if ((u32)movie >= MOVIE_COUNT) {
         bit = 0;
     } else {

@@ -258,8 +258,6 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     Vec4 frameMotion; // also the pit hit's HitRequest, before it holds the frame's motion
     Vec4 relVel;
     Vec4 aimLocal;
-    f32 leanX;
-    f32 leanY;
     UpdateSwitchedCollider(self, dt);
     // A pending release: Sly leaves the jetpack, falls, and takes a pit hit.
     if (self->fallReleasePending != 0) {
@@ -295,8 +293,8 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     ComputeObjectMotionInFrame(self->anchorFrame, NULL, &self->pos, &frameMotion, NULL, NULL, NULL);
     Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(frameMotion));
     TransformDirectionBetweenFrames(NULL, self->anchorFrame, &relVel, &relVel);
-    leanX = relVel.y * (-1.0f / JETPACK_FULL_LEAN_SIDE_SPEED);
-    leanY = relVel.z * (-1.0f / JETPACK_FULL_LEAN_VERTICAL_SPEED);
+    f32 leanX = relVel.y * (-1.0f / JETPACK_FULL_LEAN_SIDE_SPEED);
+    f32 leanY = relVel.z * (-1.0f / JETPACK_FULL_LEAN_VERTICAL_SPEED);
     f32 smoothing = g_jetpackLeanSmoothing;
     f32 keep = 1.0f - smoothing;
     leanX = smoothing * leanX + keep * self->steerRateX;
@@ -879,11 +877,10 @@ s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
 // modes 2 and 3 hide the meter and release the follower.
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 {
-    void* animation;
     if (mode == self->mode) {
         return;
     }
-    animation = NULL;
+    void* animation = NULL;
     if (mode != CLOCKWERK_BOSS_MODE_FLY) {
         if (mode == CLOCKWERK_BOSS_MODE_HOVER) {
             animation = self->hoverBlend;

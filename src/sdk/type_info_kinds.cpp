@@ -80,14 +80,12 @@ bool type_info::before(const type_info& other) const
 // runtime asks it of each catch clause).
 extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object)
 {
-    void* found;
-    const __user_type_info* user;
 
     if (*want == *have)
         return object;
-    found = NULL;
+    void* found = NULL;
     // A class: the handler's type must be a public base of the thrown one.
-    user = dynamic_cast<const __user_type_info*>(have);
+    const __user_type_info* user = dynamic_cast<const __user_type_info*>(have);
     if (user != NULL) {
         found = user->findBase(*want, 1, object, NULL, NULL);
     } else {

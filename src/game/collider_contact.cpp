@@ -114,11 +114,10 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
 {
     s32 surfaces[2];
     Vec4 scale;
-    BodyContact* contact;
     s32 side;
     Collider* part;
     // A zeroed contact from the world's pool: its depth, normal, and each end's part and body
-    contact = (BodyContact*)PopZeroedFreeSlot(&partA->world->contactPool);
+    BodyContact* contact = (BodyContact*)PopZeroedFreeSlot(&partA->world->contactPool);
     contact->depth = depth;
     contact->normal = *normal;
     ContactEnd* end = contact->end;
@@ -732,8 +731,6 @@ static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, FaceTreeNode* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out)
 {
     VertexHit vertexHits[64];
-    s32 hitCount;
-    s32 vertexHitCount;
     s32 i;
     s32 firstEdge;
     s32 lastEdge;
@@ -741,8 +738,8 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
     MeshHitEntry* hit;
 
     PushBackMemoryMark();
-    vertexHitCount = 0;
-    hitCount = 0;
+    s32 vertexHitCount = 0;
+    s32 hitCount = 0;
     if (cap <= 0) {
         goto done;
     }
@@ -1203,12 +1200,11 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
 {
     ColliderPair ordered;
     FaceTreeNode* faceCursor;
-    BodyContact* contactList;
     Collider* firstCollider = pair[0];
     Collider* secondCollider = pair[1];
     f32 firstRadius = firstCollider->outerRadius;
     f32 secondRadius = secondCollider->outerRadius;
-    contactList = NULL;
+    BodyContact* contactList = NULL;
     if (firstRadius > secondRadius) {
         ordered.first = secondCollider;
         ordered.second = firstCollider;

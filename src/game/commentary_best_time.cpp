@@ -145,12 +145,11 @@ static inline s32 HasCommentaryVoice(const KeyRecord* record)
 // commentary while there is some to play.
 void InitSprintCaption(SprintCaption* self)
 {
-    const LevelEntry* entry;
 
     SetupScreenElementText(self);
     // The level's entry supplies the sprint time, the commentary and the credits when the world
     // has none of its own.
-    entry = FindLevelEntry(CurrentLevelKey());
+    const LevelEntry* entry = FindLevelEntry(CurrentLevelKey());
     if (entry) {
         if (entry->timerDuration != 0.0f) {
             g_currentWorld->timerDuration = entry->timerDuration;
@@ -238,13 +237,12 @@ void UpdateSprintCaption(SprintCaption* self)
     case SPRINT_CAPTION_STATE_RUNNING:
     {
         TimerElement* timer = &g_timerElement;
-        s32 visible;
         if (timer->state == 0) {
             SetSprintCaptionState(self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
         SetTimerRate(timer, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
-        visible = AreMenusAndFadeClear();
+        s32 visible = AreMenusAndFadeClear();
         if (visible) {
             timer->vt->show(timer);
         } else {

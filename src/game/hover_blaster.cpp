@@ -123,16 +123,14 @@ void InitChainLink(ChainLink* self)
 // the tip; with fewer than two links and headSwings clear the chain is dropped.
 void StartChainLink(ChainLink* self)
 {
-    PlacedObject* link;
     BaseObject* next;
-    ChainStep* step;
 
     StartPlacedObject(self);
     if (self->parent != NULL && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK)) {
         return;
     }
     // Count the links down the chain, each the first link among its object's children.
-    link = self;
+    PlacedObject* link = self;
     if (self != NULL) {
         do {
             self->stepCount++;
@@ -151,7 +149,7 @@ void StartChainLink(ChainLink* self)
     // of the next link (the tip offset for the last).
     self->stepCount++;
     self->steps = (ChainStep*)AllocateZeroedFrontMemory(self->stepCount * sizeof(ChainStep));
-    step = self->steps;
+    ChainStep* step = self->steps;
     link = self;
     if (self != NULL) {
         do {
@@ -358,10 +356,9 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
 // heading weight curve.
 void InitHoverBlaster(HoverBlaster* self)
 {
-    f32 heading;
 
     InitTurningCollider(self);
-    heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     self->heading = heading;
     BuildAxisAngleMatrix(&g_unitZVector, heading, &self->headingMatrix);
     self->state = -1;
@@ -407,7 +404,6 @@ void StartHoverBlaster(HoverBlaster* self)
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 {
     HitRequest hit;
-    f32 springScale;
     BodyContact* contact;
     Collider* owner;
     s32 mode;
@@ -448,7 +444,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     }
     // The primary part's springs, by the time since the hit.
     f32 sinceHit = g_gameClock.time - self->tintStartTime;
-    springScale = g_unitRange.Limit(g_hoverBlasterSpringCurve[0] + sinceHit * (g_hoverBlasterSpringCurve[1] + sinceHit * g_hoverBlasterSpringCurve[2]));
+    f32 springScale = g_unitRange.Limit(g_hoverBlasterSpringCurve[0] + sinceHit * (g_hoverBlasterSpringCurve[1] + sinceHit * g_hoverBlasterSpringCurve[2]));
     SetScaledPositionSpring(self->primaryPart, springScale * g_hoverBlasterPositionSpringScale[0]);
     SetScaledRotationSpring(self->primaryPart, springScale * g_hoverBlasterRotationSpringScale);
     if (self->tinted != 0 && self->state != HOVER_BLASTER_STATE_HIT) {

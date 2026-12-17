@@ -676,14 +676,12 @@ u32 GetLevelFlags(s32 id)
 // Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
 void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
 {
-    const LevelInfo* level;
-    const LevelInfo* end;
 
     *sprints = 0;
     *vaults = 0;
-    level = g_levelInfos;
+    const LevelInfo* level = g_levelInfos;
     *keys = 0;
-    end = g_levelInfos + LEVEL_INFO_COUNT;
+    const LevelInfo* end = g_levelInfos + LEVEL_INFO_COUNT;
     do {
         if ((level->id >> 8) == episode) {
             if (level->signedFlags & LEVEL_FLAG_KEY) {
@@ -1178,12 +1176,11 @@ void CopyMeshTransformed(CollisionMesh* src, const Mat4A* matrix, CollisionMesh*
 // key (without duplicates, up to maxOut) to out. Returns how many.
 s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOut, MeshEdge** out)
 {
-    FaceTreeNode* hitsEnd;
 
     // The tree nodes near the vertex.
     PushBackMemoryMark();
     FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
-    hitsEnd = hits;
+    FaceTreeNode* hitsEnd = hits;
     if (QueryPlaneTreePoint(tree->nodes, &mesh->verts[key], 1.0f, &hitsEnd) != PLANE_TREE_CUT) {
         PopBackMemoryMark();
         return 0;
@@ -1546,13 +1543,12 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     u8* colors;
     s32 copySize;
     CopiedGifTags* tags;
-    s32 address;
     s32 i;
     s32 frameIndex;
     BatchVertex* vertex;
 
     // The header: three arrays per vertex and where the frame data starts.
-    address = VERTEX_PACKET_ARRAYS_ADDR;
+    s32 address = VERTEX_PACKET_ARRAYS_ADDR;
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, (u8**)&header);
     FillMemory(header, 0, sizeof(UnlitUnpackHeader));
     header->arrayCount = 3;
@@ -1591,9 +1587,8 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     // last microprogram.
     for (frameIndex = 0; frameIndex < batch->record->sourceCount; frameIndex++) {
         FrameSource* frameData = &batch->record->sources[frameIndex];
-        s32 frame;
         ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
-        frame = 0;
+        s32 frame = 0;
         if (batch->record->owner != NULL) {
             frame = batch->record->owner->cursor.frame;
         }
@@ -1777,12 +1772,10 @@ void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord)
 void AddVertex(VertexBatch* batch, s32 flag)
 {
     AppendVertexBatch* self = (AppendVertexBatch*)batch;
-    s32 count;
-    s64 max;
 
     self->cur.value = flag;
-    count = self->count;
-    max = (self->record->kind == VERTEX_BATCH_MODE_LIT) ? VERTEX_BATCH_MAX_LIT : VERTEX_BATCH_MAX_UNLIT;
+    s32 count = self->count;
+    s64 max = (self->record->kind == VERTEX_BATCH_MODE_LIT) ? VERTEX_BATCH_MAX_LIT : VERTEX_BATCH_MAX_UNLIT;
     self->recs[count] = self->cur;
     count++;
     self->count = count;

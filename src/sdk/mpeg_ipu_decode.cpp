@@ -234,11 +234,10 @@ enum SliceStatus {
 s32 DecodeAllMacroblocks(MpegDecoder* self)
 {
     s32 status;
-    s32 count;
     // Decode slices until the picture's macroblocks are done or the picture fails.
     self->currentMacroblock = 0;
     self->pictureStartFlag = 0;
-    count = self->mbWidth * self->mbHeight;
+    s32 count = self->mbWidth * self->mbHeight;
     if (self->pictureStructure != MPEG_STRUCTURE_FRAME) count >>= 1;
     do {
         status = DecodeSliceMacroblocks(self, count);
@@ -274,20 +273,17 @@ static inline void ResetMotionPredictors(MpegMotionVector* vectors, s32 directio
 // quantizer and address increment, and gives the index of the slice's first macroblock.
 s32 ReadSliceStart(MpegDecoder *self, s32 unusedCount, s32 *index, s32 *pending, MpegMotionVector *vectors)
 {
-    u32 startCode;
-    s32 verticalExtension;
-    s32 increment;
 
     self->errored = 0;
     FindNextStartCode(self);
-    startCode = (u32)PeekIpuBits(self, 32);
+    u32 startCode = (u32)PeekIpuBits(self, 32);
     if (startCode - MPEG_START_SLICE_FIRST >= MPEG_START_SLICE_LAST - MPEG_START_SLICE_FIRST + 1) {
         ReportMpegErrorFormat(self, "slice_start_code(0x%08x) out of range", startCode);
         return SLICE_STATUS_ABORT;
     }
     SkipIpuBits(self, 32);
-    verticalExtension = ReadSliceQuantizer(self);
-    increment = ReadMacroblockAddressIncrement(self);
+    s32 verticalExtension = ReadSliceQuantizer(self);
+    s32 increment = ReadMacroblockAddressIncrement(self);
     *pending = increment;
     if (self->errored != 0) {
         ReportMpegError(self, "_sliceA0(): error happens");
@@ -399,11 +395,10 @@ s32 HandleSkippedMacroblock(MpegDecoder *self, MpegMotionVector *vectors, s32 *m
 s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType, MpegMotionVector* vectors, s32* select, s32* dualPrime)
 {
     s32 vectorCount, frameMotion, fieldInFrame, isDualPrime;
-    s32 typeCode;
 
     // The macroblock type, by the table of the picture's coding type.
     EE_REGISTER(IPU_CTRL) = (EE_REGISTER(IPU_CTRL) & ~(7u << IPU_CTRL_PCT_SHIFT)) | (self->pictureType << IPU_CTRL_PCT_SHIFT);
-    typeCode = DecodeIpuVariableLength(self, IPU_VDEC_MACROBLOCK_TYPE);
+    s32 typeCode = DecodeIpuVariableLength(self, IPU_VDEC_MACROBLOCK_TYPE);
     *type = typeCode;
     if (typeCode == 0) {
         ReportMpegError(self, "Invalid macroblock_type code: 0");
@@ -570,10 +565,9 @@ void ReadFieldMotionVector(MpegDecoder* self, MpegMotionVector* vectors, s32* du
 // vertical component in field lines (halved, then doubled back).
 void ReadMotionVector(MpegDecoder* self, MpegMotionVector* vector, s32* dualPrime, s32 rsizeX, s32 rsizeY, s32 isDualPrime, s32 fieldInFrame, s32 half)
 {
-    s32 code;
     s32 residual;
 
-    code = DecodeIpuVariableLength(self, IPU_VDEC_MOTION_CODE);
+    s32 code = DecodeIpuVariableLength(self, IPU_VDEC_MOTION_CODE);
     if (rsizeX != 0 && code != 0) {
         residual = ReadIpuBits(self, rsizeX);
     } else {
@@ -657,13 +651,12 @@ s64 WaitIpuCommandResult(MpegDecoder* self)
 s16 DecodeIpuVariableLength(MpegDecoder* self, s32 table)
 {
     s32 readPolls = 0;
-    s64 result;
 
     WaitWhileIpuBusy(self);
     s32 command = (table << IPU_VDEC_TABLE_SHIFT) | IPU_COMMAND_VDEC;
     EE_REGISTER(IPU_CMD) = command;
     self->windowInvalid = g_ipuCommandWindowInvalid[command >> IPU_COMMAND_SHIFT];
-    result = *(volatile s64*)IPU_CMD;
+    s64 result = *(volatile s64*)IPU_CMD;
     while (result < 0) {
         if (readPolls++ > MPEG_STALL_POLLS) {
             RunMpegStallCallback(self->handle);
@@ -716,12 +709,11 @@ void SkipIpuBits(MpegDecoder* self, u32 count)
 // Returns the next bits of the IPU's bit stream and consumes them.
 u32 ReadIpuBits(MpegDecoder* self, s32 count)
 {
-    u32 bits;
     WaitWhileIpuBusy(self);
     if (self->windowInvalid != 0 || self->windowBits < count) {
         SendIpuBitRead(self, IPU_COMMAND_FDEC);
     }
-    bits = (u32)self->window >> (32 - count);
+    u32 bits = (u32)self->window >> (32 - count);
     self->windowBits = 32;
     SendIpuBitRead(self, count | IPU_COMMAND_FDEC);
     return bits;
@@ -1002,7 +994,6 @@ void ReadCopyrightExtension(MpegDecoder* self)
 s32 DecodePictureData(MpegDecoder* self)
 {
     MpegPicture* picture;
-    s32 decoded;
     s32 structure = self->pictureStructure;
     if (structure == MPEG_STRUCTURE_FRAME && self->secondField != 0) {
         ReportMpegError(self, "odd number of field pictures");
@@ -1024,7 +1015,7 @@ s32 DecodePictureData(MpegDecoder* self)
         ReportMpegError(self, "unknown picture sutructure");
         break;
     }
-    decoded = DecodeAllMacroblocks(self);
+    s32 decoded = DecodeAllMacroblocks(self);
     if (decoded != 0) {
         picture->decoded = 1;
     }

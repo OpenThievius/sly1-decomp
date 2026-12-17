@@ -651,7 +651,6 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     HookSpot* bestHook;
     Climbable* bestClimb;
     f32 bestCost;
-    f32 bestLeapTime;
     f32 bestRailT;
     f32 bestPointPlace;
     f32 bestCurveLength;
@@ -664,7 +663,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     } else {
         bestCost = F32_MAX;
     }
-    bestLeapTime = 0.0f;
+    f32 bestLeapTime = 0.0f;
     // Spires: the leap's cost to each one not too far below; each kind of target below is scored
     // the same way, given its own bias, and dropped over the cost limit or when the arc is blocked.
     ComputeLeapLaunchVelocity(self, &launchVel);

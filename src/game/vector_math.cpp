@@ -240,7 +240,6 @@ void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out)
 s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     Vec4 d;
-    f32 h;
     f32 steepness = Sine(angle);
     Vec4* gravity;
     if (body != NULL) {
@@ -251,7 +250,7 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, C
     // Aim above the straight line to the target (never below level) by the given share of the way
     // to vertical, then find the speed at which gravity brings that arc down on the target.
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
-    h = d.z;
+    f32 h = d.z;
     d.z = 0.0f;
     f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Q(d)));
     f32 a = ArctangentOfRatio(h, dist);

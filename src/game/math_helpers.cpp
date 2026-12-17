@@ -64,7 +64,6 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, 
     f32 roots[4];
     s32 below = 0;
     f32 distance = value - target;
-    f32 rampDistance;
     f32 velocity;       // toward the target, so negative
     f32 remaining;
     f32 timeToGo;
@@ -73,7 +72,7 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, 
         distance = -distance;
     }
     // Beyond the ramp: cruise at maxSpeed, stopping short if the time runs out first.
-    rampDistance = (ramp->endSpeed + ramp->maxSpeed) * ramp->rampTime * 0.5f;
+    f32 rampDistance = (ramp->endSpeed + ramp->maxSpeed) * ramp->rampTime * 0.5f;
     if (rampDistance <= distance) {
         f32 cruiseTime = (distance - rampDistance) / ramp->maxSpeed;
         if (dt <= cruiseTime) {

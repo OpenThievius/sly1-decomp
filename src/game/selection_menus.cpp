@@ -454,9 +454,8 @@ void ConfirmHideoutChoice(Hideout* self)
     if (choice != CHOICE_MOVIES && (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) == 0) {
         if (choice != self->murrayChoice) {
             s32 popCaption = 1;
-            Animation* animation;
             UnlockEpisodeMovie(choice);
-            animation = self->episodeStartAnimations[self->choice];
+            Animation* animation = self->episodeStartAnimations[self->choice];
             if (animation != NULL) {
                 CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, NULL);
                 animation = self->episodeStartAnimations[self->choice];
@@ -859,8 +858,6 @@ u32 IsMovieUnlocked(u32 movie)
 // a row), with the cursor sound.
 void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 {
-    s32 stepX;
-    s32 stepY;
 
     // Close, or play the cursor's movie.
     if ((pad->pressed & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
@@ -879,8 +876,8 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
         return;
     }
     // Move the cursor; stepping off a row's end moves to the next or previous row.
-    stepX = GetPadHorizontalStep(pad);
-    stepY = GetPadVerticalStep(pad);
+    s32 stepX = GetPadHorizontalStep(pad);
+    s32 stepY = GetPadVerticalStep(pad);
     if (stepX == 0 && stepY == 0) {
         return;
     }

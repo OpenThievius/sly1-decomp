@@ -537,13 +537,10 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
 extern "C" s32 CloseFile(s32 fd)
 {
     FileCloseRequest* request = &g_fileRequestBuffer.close;
-    FileHandleEntry* entry;
-    s32 sema;
     s32 closeResult;
-    s32 reply;
 
     // The handle, once the client is open.
-    entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_CLOSE);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
@@ -556,12 +553,12 @@ extern "C" s32 CloseFile(s32 fd)
     // The request, with a semaphore the reply posts.
     request->id = entry->id;
     request->index = entry - g_fileHandleTable;
-    sema = NewReplySemaphore();
+    s32 sema = NewReplySemaphore();
     request->sema = sema;
     request->result = (s32)&closeResult;
     request->resultSize = 4;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, NULL, NULL);
+    s32 reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, NULL, NULL);
     if (reply >= 0) {
         entry->used = 0;
     } else {
@@ -586,15 +583,11 @@ extern "C" s32 CloseFile(s32 fd)
 extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
 {
     FileReadRequest* request = &g_fileRequestBuffer.read;
-    FileHandleEntry* entry;
-    s32 mode;
-    s32 sema;
-    s32 reply;
     s32 i;
     s32 bytesRead;
 
     // The handle, once the client is open.
-    entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_READ);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
@@ -605,12 +598,12 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
         return FILE_ERROR_BAD_HANDLE;
     }
     // The request, with a semaphore the reply posts.
-    mode = entry->used;
+    s32 mode = entry->used;
     request->id = entry->id;
     request->index = entry - g_fileHandleTable;
     request->buf = buf;
     request->size = size;
-    sema = NewReplySemaphore();
+    s32 sema = NewReplySemaphore();
     request->sema = sema;
     request->result = (s32)&bytesRead;
     request->resultSize = 4;
@@ -639,7 +632,7 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    reply = *(s32*)UNCACHED(g_fileCallResult);
+    s32 reply = *(s32*)UNCACHED(g_fileCallResult);
     UnlockFileRequests();
     if (reply == 0) {
         FreeSemaphore(sema);
@@ -659,16 +652,12 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
 s32 WriteFile(s32 fd, void* buf, s32 size)
 {
     FileWriteRequest* request = &g_fileRequestBuffer.write;
-    FileHandleEntry* entry;
-    s32 mode;
-    s32 sema;
-    s32 reply;
     s32 i;
     s32 bytesWritten;
     s32 head;
 
     // The handle, once the client is open.
-    entry = FindFileHandle(fd);
+    FileHandleEntry* entry = FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_WRITE);
     if (g_fileClientOpen == 0) {
         UnlockFileRequests();
@@ -679,12 +668,12 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
         return FILE_ERROR_BAD_HANDLE;
     }
     // The request, with a semaphore the reply posts.
-    mode = entry->used;
+    s32 mode = entry->used;
     request->id = entry->id;
     request->index = entry - g_fileHandleTable;
     request->size = size;
     request->buf = buf;
-    sema = NewReplySemaphore();
+    s32 sema = NewReplySemaphore();
     request->sema = sema;
     request->result = (s32)&bytesWritten;
     request->resultSize = 4;
@@ -720,7 +709,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    reply = *(s32*)UNCACHED(g_fileCallResult);
+    s32 reply = *(s32*)UNCACHED(g_fileCallResult);
     UnlockFileRequests();
     if (reply == 0) {
         FreeSemaphore(sema);

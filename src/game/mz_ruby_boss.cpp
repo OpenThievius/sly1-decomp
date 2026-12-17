@@ -232,7 +232,6 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         u32 pressed = in->pressed;
         if (pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) {
             s32 note;
-            s32 onTime;
             f32 beatNow;
             if (pressed & PAD_BUTTON_SQUARE) {
                 note = MZ_RUBY_NOTE_SQUARE;
@@ -243,7 +242,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             } else if (pressed & PAD_BUTTON_CROSS) {
                 note = MZ_RUBY_NOTE_CROSS;
             }
-            onTime = 0;
+            s32 onTime = 0;
             if (self->nextEntry < self->entryCount) {
                 MzRubyExpectedPress* expected = &self->entries[self->nextEntry];
                 if (expected->note == note) {
@@ -280,12 +279,11 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             // No charm: Sly is knocked back, Mz. Ruby stops the song and taunts.
             if (!HasLuckyCharm() && self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest hit;
-                MzRubyBoss* ruby;
                 ActivateSwitchedCollider(g_player);
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
                 hit.callback = (void (*)(void))ContinueMzRubyDodgeColliderRequest;
                 g_player->descriptor()->applyHit(g_player, &hit);
-                ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
+                MzRubyBoss* ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
                 SetMusicParam(MZ_RUBY_MUSIC_PARAM_SONG_STOPPED, 1);
@@ -293,7 +291,6 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             }
             // A charm takes the hit: Sly pulses until the end of the current response.
             if (self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
-                MzRubyTimeline* timeline;
                 self->descriptor()->finishHit(self);
                 Player* player = g_player;
                 self->charmSpent = 1;
@@ -301,7 +298,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 f32 now = g_gameClock.time;
                 player->pulseFadeStart = now;
                 player->pulseStartTime = now;
-                timeline = self->boss->timeline;
+                MzRubyTimeline* timeline = self->boss->timeline;
                 player->pulseFadeDuration = 2.0f;
                 if (timeline != NULL) {
                     s32 j = timeline->nextEntry;

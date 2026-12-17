@@ -284,15 +284,12 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     Vec4 playerInFrame;
     f32 arcTime;
     f32 score;
-    s32 nearbyCount;
-    TargetHit* candidates;
-    f32 best;
     s32 candidateCount = 0;
 
     // Candidates from the given objects, nearest first; the first clean one wins.
-    nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, NULL, 0x20, (PlacedObject**)nearby);
+    s32 nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, NULL, 0x20, (PlacedObject**)nearby);
     PushBackMemoryMark();
-    candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
+    TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {
         BaseObject* node = items[i];
         if (IsObjectAttached(node)) {
@@ -312,7 +309,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
         }
     }
     SortElements(candidates, candidateCount, sizeof(TargetHit), (s32 (*)(const void*, const void*))CompareDistanceFromPlayer);
-    best = F32_MAX;
+    f32 best = F32_MAX;
     for (s32 i = 0; i < candidateCount; i++) {
         score = ScoreTargetCandidate(self, &candidates[i], nearbyCount, nearby, &hit, &arcTime);
         if (score < best) {

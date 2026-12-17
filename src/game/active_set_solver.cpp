@@ -196,7 +196,6 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
 // dropped. Called by RunActiveSetSolver.
 void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
 {
-    s32 iter;
     ActiveSetItem* rowItem;
     ActiveSetItem* columnItem;
     f32* solved;
@@ -206,7 +205,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         AppendToList(&self->active, entering);
         self->activeCount++;
     }
-    iter = 0;
+    s32 iter = 0;
     do {
         // Gather the active items' coupling matrix and factor it
         {
@@ -486,19 +485,16 @@ static inline void AddLimited(Vec4* acc, Vec4* v, f32 limitSq, f32 limit)
 // the parent's frame when it has one, constrained and cut to maxLin and maxAng.
 void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* counts, Collider*** lists, f32 maxLin, f32 maxAng)
 {
-    ImpulseRow** groupImpulses;
-    f32 maxLinSq;
-    f32 maxAngSq;
     s32 group;
 
     // An impulse accumulator for each part of each group
     PushBackMemoryMark();
-    groupImpulses = (ImpulseRow**)AllocateBackMemory(groupCount * sizeof(ImpulseRow*));
+    ImpulseRow** groupImpulses = (ImpulseRow**)AllocateBackMemory(groupCount * sizeof(ImpulseRow*));
     for (group = 0; group < groupCount; group++) {
         groupImpulses[group] = (ImpulseRow*)AllocateZeroedBackMemory(counts[group] * sizeof(ImpulseRow));
     }
-    maxLinSq = maxLin * maxLin;
-    maxAngSq = maxAng * maxAng;
+    f32 maxLinSq = maxLin * maxLin;
+    f32 maxAngSq = maxAng * maxAng;
     // Each solved item adds its rows, weighted by its value, to the parts at both ends of its
     // contact
     for (s32 i = 0; i < self->count; i++) {

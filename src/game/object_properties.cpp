@@ -661,10 +661,9 @@ ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const void* kin
 // scratchpad to finish and starts the channel. The other buffer than the current one is filled.
 void StartToSprChain(s32 size, ...)
 {
-    char* ap;
     SprTransfer* transfer = &g_sprTransfers[1 - g_sprTransferIndex];
     s32 block = 0;
-    ap = VA_START(size);
+    char* ap = VA_START(size);
     u32 sprAddress = transfer->base;
     // Wait until this buffer's last copy out of the scratchpad is done
     if (transfer->state == SPR_TRANSFER_SENDING_BACK) {

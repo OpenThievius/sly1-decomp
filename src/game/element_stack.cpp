@@ -79,13 +79,12 @@ void UpdateElementStack(ElementStack* self)
     f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
     s32 nextState = self->state;
     PadRecord* pad;
-    s32 resumeWhenEmpty;
     if (g_padRouting & PAD_ROUTING_SCREENS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;
     }
-    resumeWhenEmpty = 0;
+    s32 resumeWhenEmpty = 0;
     if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD && g_gameClock.time > 0.1f) {
         ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
     }
@@ -109,9 +108,8 @@ void UpdateElementStack(ElementStack* self)
     case ELEMENT_STACK_TITLE: {
         u32 pressed = pad->pressed;
         if (pressed & PAD_BUTTON_START) {
-            CardSlot* newestSlot;
             ClearPadPressedBits(pad, PAD_BUTTON_START);
-            newestSlot = g_memoryCard.newestSlot;
+            CardSlot* newestSlot = g_memoryCard.newestSlot;
             g_memoryCard.saveSlot = newestSlot;
             if (newestSlot) {
 #ifdef VERSION_EU

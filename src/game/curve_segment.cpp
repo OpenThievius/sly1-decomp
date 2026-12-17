@@ -200,9 +200,8 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         f32 uuu = uu * u;
         f32 uuv = uu * v;
         f32 uvv = uv * v;
-        f32 spinRate;
         axis = *fromSpin;
-        spinRate = NormalizeAxis(axis, g_unitZVector);
+        f32 spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, uvv * duration * spinRate, &turn);
         MulRotation(&fromTurned, turn, *from);
         axis = *toSpin;

@@ -381,11 +381,10 @@ void SubmitDeferredRequests(World* world, Camera* camera)
 // RGBA color to the GS packet, alpha-blended unless the alpha is 255.
 void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, GifWriter* writer)
 {
-    u32 color;
     BeginGifTag(writer, alpha < 0xFF ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 5,
                 GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     // The GS's alpha runs 0 to 0x80: (alpha + 1) / 2 in the top byte.
-    color = (((alpha + 1) & 0x1FE) << 23) | (blue << 16) | (green << 8) | red;
+    u32 color = (((alpha + 1) & 0x1FE) << 23) | (blue << 16) | (green << 8) | red;
     // Drawn whatever the depth (the alpha test always fails but still writes the frame), and
     // blended source over destination.
     AddGifRegisterWrite(writer, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));

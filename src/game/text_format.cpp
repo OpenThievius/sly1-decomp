@@ -164,7 +164,6 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out)
     s32 sign = 1;
     s32 value = 0;
     s32 count = 0;
-    u8 ch;
 
     if (*text == '-') {
         sign = -1;
@@ -173,7 +172,7 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out)
         text++;
         count = 1;
     }
-    ch = *text;
+    u8 ch = *text;
     while ('0' <= ch && ch <= '9') {
         value = value * 10 + ((s8)ch - '0');
         text++;
@@ -350,17 +349,14 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
 // width on the left (zeros if the zero flag is set) or on the right.
 void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
 {
-    s32 length;
-    s32 trailing;
-    s32 leading;
     u8 padChar;
 
     if (str == NULL) {
         str = "(null)";
     }
-    trailing = 0;
-    length = GetStringLength(str);
-    leading = 0;
+    s32 trailing = 0;
+    s32 length = GetStringLength(str);
+    s32 leading = 0;
     if (spec->prec != 0 && spec->prec < length) {
         length = spec->prec;
     } else if (spec->noprec != 0) {
@@ -471,9 +467,6 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     char digits[0x50];
     char prefix[0x10];
     char padScratch[0x10];
-    s32 total;
-    s32 leading;
-    s32 trailing;
     s32 zeros;
     s32 prefixLength;
     s32 digitCount;
@@ -536,9 +529,9 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
 #endif
     }
     // Pad to the width: spaces before or after, or zeros between the prefix and the digits
-    total = prefixLength + zeros + digitCount;
-    leading = 0;
-    trailing = 0;
+    s32 total = prefixLength + zeros + digitCount;
+    s32 leading = 0;
+    s32 trailing = 0;
     if (total < spec->width) {
         s32 padding = spec->width - total;
         if (spec->left) {
@@ -687,13 +680,6 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     char sign[16];
     char padScratch[16];
     s32 zeros = 0;
-    s32 trailing;
-    s32 leading;
-    s32 digitCount;
-    s32 signLength;
-    s32 width;
-    s32 total;
-    s32 negative;
     // The default precision, 6 (1 for g with an explicit 0)
     if (spec->prec == 0 && spec->noprec == 0) {
         spec->prec = 6;
@@ -701,15 +687,15 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
         spec->prec = 1;
     }
     // The sign, then the digits
-    negative = value < 0.0;
+    s32 negative = value < 0.0;
     if (negative) value = -value;
     sign[0] = 0;
     if (negative) strcpy(sign, "-");
     else if (spec->plus) strcpy(sign, "+");
     else if (spec->space) strcpy(sign, " ");
-    signLength = GetStringLength(sign);
+    s32 signLength = GetStringLength(sign);
     // (The capacity, 0x1B5, is passed but FormatFloatDigits does not check it.)
-    digitCount = FormatFloatDigits(digits, 0x1B5, spec, value);
+    s32 digitCount = FormatFloatDigits(digits, 0x1B5, spec, value);
     digits[digitCount] = 0;
 #ifdef VERSION_EU
     if (spec->upper) UppercaseByteString(digits);
@@ -717,10 +703,10 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     if (spec->upper) UppercaseString(digits);
 #endif
     // Pad to the width: spaces before or after, or zeros after the sign
-    width = spec->width;
-    total = signLength + digitCount;
-    leading = 0;
-    trailing = 0;
+    s32 width = spec->width;
+    s32 total = signLength + digitCount;
+    s32 leading = 0;
+    s32 trailing = 0;
     if (total < width) {
         s32 padding = width - total;
         if (spec->left) trailing = padding;

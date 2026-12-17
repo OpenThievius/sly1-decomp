@@ -86,11 +86,10 @@ s32 SendIopReset(char* text, void* option)
 {
     IopDmaTransfer transfer;
     s32 textLength;
-    s32 iopBuffer;
 
     // Stop the transfers to the IOP and find the IOP's receive buffer
     StopIopDma(text, option);
-    iopBuffer = ReadIopRegister(IOP_REG_RECEIVE_BUFFER);
+    s32 iopBuffer = ReadIopRegister(IOP_REG_RECEIVE_BUFFER);
     // Build the packet: the option, the text and its length, the reset command, a size of 0x68
     g_iopResetPacket.option = option;
     for (textLength = 0; text[textLength] != 0; textLength++) {
@@ -138,14 +137,12 @@ s32 ResetIop(char* argument)
     char commandLine[80];
     char* end = argument;
     const char* prefix = IOP_RESET_LOADER;
-    char* write;
-    char* base;
 
     // The command line is the prefix and the argument: refuse one too long for the buffer
     while (*end != 0) {
         end++;
     }
-    base = argument - sizeof(IOP_RESET_LOADER);
+    char* base = argument - sizeof(IOP_RESET_LOADER);
     if ((u32)(end - base) > sizeof(commandLine)) {
         PrintBuffered("too long parameter '%s'\n", argument);
         return 0;
@@ -153,7 +150,7 @@ s32 ResetIop(char* argument)
     // Shut the remote calls down before the IOP they talk to goes away
     InitRemoteCalls(0);
     ShutDownRemoteCalls();
-    write = commandLine;
+    char* write = commandLine;
     while (*prefix != 0) {
         *write++ = *prefix++;
     }

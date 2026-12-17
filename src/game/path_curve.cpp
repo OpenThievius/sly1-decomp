@@ -381,12 +381,11 @@ void FindPathCurveNearestTime(PathCurve* self, Vec4* segStart, Vec4* segEnd, Vec
 {
     NearestTimeQuery query;
     f32 nearestTime;
-    f32 firstTime;
 
     query.curve = self;
     query.first = segStart;
     query.second = segEnd;
-    firstTime = self->times[0];
+    f32 firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
     FindLocalMinimum((MinimumFn)MeasurePathCurveDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, NULL);
     if ((outPos != NULL || outDir != NULL) && self->vt->sampleAtTime != NULL) {
@@ -713,12 +712,11 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 startTime, Vec4* pos, 
 {
     NearestTimeQuery query;
     f32 nearestTime;
-    f32 firstTime;
 
     query.curve = self;
     query.first = pos;
     query.second = (Vec4*)anchor;
-    firstTime = self->times[0];
+    f32 firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
     FindLocalMinimum((MinimumFn)MeasureSplinePathDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, NULL);
     if ((outPos != NULL || outDir != NULL) && self->vt->sampleAtTime != NULL) {

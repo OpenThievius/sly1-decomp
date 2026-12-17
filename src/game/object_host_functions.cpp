@@ -269,9 +269,8 @@ PropertyDescriptor g_objectPropertyDescriptors[1179];
 ScriptValue TestScriptObjectOfKind(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 kind;
-    kinds = ARG_CLASS_KIND;
+    s32 kinds = ARG_CLASS_KIND;
     result = StoreScriptArgumentsVa(1, args, &kinds, &kind);
     SetScriptValueBool(&result, IsObjectOfKind(obj, kind));
     return result;
@@ -325,9 +324,8 @@ ScriptValue CreateScriptObjectCopy(BaseObject* obj, s32 count, ScriptValue* args
 ScriptValue ReparentScriptObject(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     BaseObject* parent;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &parent);
     obj->desc->reparent(obj, parent);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -338,9 +336,8 @@ ScriptValue ReparentScriptObject(BaseObject* obj, s32 count, ScriptValue* args)
 ScriptValue TestScriptObjectDescendantOf(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     BaseObject* ancestor;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &ancestor);
     SetScriptValueBool(&result, IsObjectDescendantOf(obj, ancestor));
     return result;
@@ -350,9 +347,8 @@ ScriptValue TestScriptObjectDescendantOf(BaseObject* obj, s32 count, ScriptValue
 ScriptValue TestScriptObjectIdMatch(BaseObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 id;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     SetScriptValueBool(&result, MatchesObjectId(obj, id));
     return result;
@@ -525,9 +521,8 @@ ScriptValue SetScriptElementsScrollScale(PlacedObject* obj, s32 count, ScriptVal
 ScriptValue SetScriptCrossfadeRatioDeep(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 ratio;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &ratio);
     SetCrossfadeRatioDeep(obj, ratio);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -564,9 +559,8 @@ ScriptValue StopScriptPlayingSound(PlacedObject* obj, s32 count, ScriptValue* ar
 ScriptValue FadeInScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 time;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     FadeInPlacedObject(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -578,9 +572,8 @@ ScriptValue FadeInScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args
 ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 time;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     FadeOutPlacedObject(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -592,9 +585,8 @@ ScriptValue FadeOutScriptPlacedObject(Collider* obj, s32 count, ScriptValue* arg
 ScriptValue FindScriptObjectHandle(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 ownerId;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &ownerId);
     SetScriptValueObject(&result, FindObjectHandle(obj, ownerId));
     return result;
@@ -605,9 +597,8 @@ ScriptValue FindScriptObjectHandle(PlacedObject* obj, s32 count, ScriptValue* ar
 ScriptValue FindScriptObjectAnimationPlayer(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 key;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     SetScriptValueObject(&result, FindObjectAnimationPlayer(obj, key));
     return result;
@@ -628,9 +619,8 @@ ScriptValue FindScriptTrackPlayer(PlacedObject* obj, s32 count, ScriptValue* arg
 ScriptValue CopyScriptPlacedObjectFrame(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     PlacedObject* other;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &other);
     obj->descriptor()->copyFrameFrom(obj, other);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -656,9 +646,8 @@ ScriptValue SetScriptFollowObjects(PlacedObject* obj, s32 count, ScriptValue* ar
 ScriptValue SetScriptColliderLedgeClass(Collider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 value;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &value);
     SetColliderLedgeClass(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -752,9 +741,8 @@ ScriptValue FindOrCreateScriptSeekedAnimationPlayer(Animation* obj, s32 count, S
 ScriptValue GetScriptAnimationMarkerTime(Animation* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 key;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     SetScriptValueFloat(&result, GetAnimationMarkerTime(obj, key));
     return result;
@@ -791,9 +779,8 @@ ScriptValue StopScriptAnimationPlayer(AnimationPlayer* obj, s32 count, ScriptVal
 ScriptValue ApplyScriptListedPoseSources(AnimationPlayer* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 flag;
-    kinds = ARG_INT;
+    s32 kinds = ARG_INT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &flag);
     ApplyListedPoseSources(obj, flag);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -884,9 +871,8 @@ ScriptValue ActivateScriptSwitchedColliderUnlessActive(SwitchedCollider* obj, s3
 ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 request;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &request);
     SetScriptValueBool(&result, obj->descriptor()->isImmuneToHit(obj, request));
     return result;
@@ -897,9 +883,8 @@ ScriptValue TestScriptImmuneToHit(SwitchedCollider* obj, s32 count, ScriptValue*
 ScriptValue SetScriptAlarmStateFromMessage(Alarm* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 message;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &message);
     SetAlarmStateFromMessage(obj, message);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -928,9 +913,8 @@ ScriptValue AddScriptAlarmWalkerTarget(Alarm* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptSecurityDeviceAlarmMode(SecurityDevice* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 mode;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &mode);
     void (*setAlarmMode)(SecurityDevice*, s32) = obj->descriptor()->setAlarmMode;
     if (setAlarmMode != NULL) {
@@ -958,9 +942,8 @@ ScriptValue ShutDownScriptSecurityDevice(SecurityDevice* obj, s32 count, ScriptV
 ScriptValue SetScriptLaserFadeInTime(Laser* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 time;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     SetLaserFadeInTime(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -971,9 +954,8 @@ ScriptValue SetScriptLaserFadeInTime(Laser* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptLaserFadeOutTime(Laser* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 time;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     SetLaserFadeOutTime(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -984,9 +966,8 @@ ScriptValue SetScriptLaserFadeOutTime(Laser* obj, s32 count, ScriptValue* args)
 ScriptValue HoldScriptEffectSpawnerFor(EffectSpawner* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 time;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &time);
     HoldEffectSpawnerFor(obj, time);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1191,9 +1172,8 @@ ScriptValue PopScriptIopChannel2Setting(World* obj, s32 count, ScriptValue* args
 ScriptValue IsScriptLevelVisited(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsLevelVisited(obj, level));
     return result;
@@ -1204,9 +1184,8 @@ ScriptValue IsScriptLevelVisited(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptKeyFound(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsKeyFound(obj, level));
     return result;
@@ -1217,9 +1196,8 @@ ScriptValue IsScriptKeyFound(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptVaultOpened(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsVaultOpened(obj, level));
     return result;
@@ -1230,9 +1208,8 @@ ScriptValue IsScriptVaultOpened(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptSprintBeaten(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsSprintBeaten(obj, level));
     return result;
@@ -1243,9 +1220,8 @@ ScriptValue IsScriptSprintBeaten(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptKeyUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsKeyUnlocked(obj, level));
     return result;
@@ -1256,9 +1232,8 @@ ScriptValue IsScriptKeyUnlocked(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptVaultUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsVaultUnlocked(obj, level));
     return result;
@@ -1269,9 +1244,8 @@ ScriptValue IsScriptVaultUnlocked(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptSprintUnlocked(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_LEVEL;
+    s32 kinds = ARG_LEVEL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueBool(&result, IsSprintUnlocked(obj, level));
     return result;
@@ -1311,9 +1285,8 @@ ScriptValue GetScriptEntrySlotValue(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptEpisodeVisited(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 episode;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &episode);
     SetScriptValueBool(&result, IsEpisodeVisited(obj, episode));
     return result;
@@ -1323,9 +1296,8 @@ ScriptValue IsScriptEpisodeVisited(World* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptBossBeaten(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 episode;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &episode);
     SetScriptValueBool(&result, IsBossBeaten(obj, episode));
     return result;
@@ -1391,9 +1363,8 @@ ScriptValue HideScriptLetterbox(World* obj, s32 count, ScriptValue* args)
 ScriptValue PushScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 level;
-    kinds = ARG_INT;
+    s32 kinds = ARG_INT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &level);
     SetScriptValueInt(&result, (s32)PushSoundLevelBuiltin(obj, level));
     return result;
@@ -1404,9 +1375,8 @@ ScriptValue PushScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 ScriptValue RemoveScriptSoundLevel(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     SoundLevelEntry* handle; // the handle PushScriptSoundLevel gave the script as an integer
-    kinds = ARG_INT;
+    s32 kinds = ARG_INT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &handle);
     RemoveSoundLevelBuiltin(obj, handle);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1432,9 +1402,8 @@ ScriptValue SetScriptMusicParam(World* obj, s32 count, ScriptValue* args)
 ScriptValue GetScriptMusicParam(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 index;
-    kinds = ARG_INT;
+    s32 kinds = ARG_INT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &index);
     SetScriptValueInt(&result, GetMusicParamBuiltin(obj, index));
     return result;
@@ -1480,9 +1449,8 @@ ScriptValue ReleaseScriptPadSelectFlag(World* obj, s32 count, ScriptValue* args)
 ScriptValue DisallowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 bit;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
     DisallowWorldVaultRewardBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1493,9 +1461,8 @@ ScriptValue DisallowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* arg
 ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 bit;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &bit);
     AllowWorldVaultRewardBit(obj, bit);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1506,9 +1473,8 @@ ScriptValue AllowScriptVaultRewardBit(World* obj, s32 count, ScriptValue* args)
 ScriptValue PushScriptCameraStackValue(Camera* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 value;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &value);
     PushCameraStackValue(obj, value);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1662,9 +1628,8 @@ ScriptValue SetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args)
 ScriptValue GetScriptAgentStateClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 index;
-    kinds = ARG_WORD;
+    s32 kinds = ARG_WORD;
     result = StoreScriptArgumentsVa(1, args, &kinds, &index);
     SetScriptValueObject(&result, GetAgentStateClip(obj, index));
     return result;
@@ -1759,9 +1724,8 @@ ScriptValue LeapScriptAgentToPathPoint(Agent* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptAgentPatrolClip(Agent* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     void* clip;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &clip);
     SetAgentPatrolClip(obj, clip);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1787,9 +1751,8 @@ ScriptValue SetScriptFlashlightGuardLookId(FlashlightGuard* obj, s32 count, Scri
 ScriptValue StartScriptExplosiveCountdown(Explosive* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 seconds;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &seconds);
     StartExplosiveCountdown(obj, seconds);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1837,9 +1800,8 @@ ScriptValue DropScriptPlayerFromHold(Player* obj, s32 count, ScriptValue* args)
 ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 ignored;
-    kinds = ARG_BOOL;
+    s32 kinds = ARG_BOOL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &ignored);
     IgnorePlayerArgument(obj, ignored);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1851,9 +1813,8 @@ ScriptValue IgnoreScriptPlayerArgument(Player* obj, s32 count, ScriptValue* args
 ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     Climbable* path;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &path);
     GrabClimbable(obj, path);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1865,9 +1826,8 @@ ScriptValue SetScriptPlayerPath(Player* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptPlayerScripted(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 scripted;
-    kinds = ARG_BOOL;
+    s32 kinds = ARG_BOOL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &scripted);
     SetPlayerScripted(obj, scripted);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1879,9 +1839,8 @@ ScriptValue SetScriptPlayerScripted(Player* obj, s32 count, ScriptValue* args)
 ScriptValue SetScriptStunActive(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 active;
-    kinds = ARG_BOOL;
+    s32 kinds = ARG_BOOL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &active);
     SetStunActive(obj, active);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1903,9 +1862,8 @@ ScriptValue DropScriptPlayerExplosiveHat(Player* obj, s32 count, ScriptValue* ar
 ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     KeyLock* other;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &other);
     QueuePlayerWalkerActivation(obj, other);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1917,9 +1875,8 @@ ScriptValue QueueScriptPlayerWalkerActivation(Player* obj, s32 count, ScriptValu
 ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     Pickup* target;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &target);
     QueuePlayerFirstActivation(obj, target);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1931,9 +1888,8 @@ ScriptValue QueueScriptPlayerFirstActivation(Player* obj, s32 count, ScriptValue
 ScriptValue QueueScriptPlayerSecondActivation(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     Pickup* target;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &target);
     QueuePlayerSecondActivation(obj, target);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1986,9 +1942,8 @@ ScriptValue ResetScriptCollectedItems(DartShooter* obj, s32 count, ScriptValue* 
 ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     BaseObject* item;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &item);
     RecordCollectedItem(obj, item);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1999,9 +1954,8 @@ ScriptValue CollectScriptItem(DartShooter* obj, s32 count, ScriptValue* args)
 ScriptValue AddScriptShotIgnoredId(ExplosiveShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 id;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddShotIgnoredId(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2012,9 +1966,8 @@ ScriptValue AddScriptShotIgnoredId(ExplosiveShot* obj, s32 count, ScriptValue* a
 ScriptValue AddScriptShotIgnoredKind(ExplosiveShot* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 kind;
-    kinds = ARG_CLASS_KIND;
+    s32 kinds = ARG_CLASS_KIND;
     result = StoreScriptArgumentsVa(1, args, &kinds, &kind);
     AddShotIgnoredKind(obj, kind);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2079,9 +2032,8 @@ ScriptValue AddScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* ar
 ScriptValue EnableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 key;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     EnableObjectPoolEntry(obj, key);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2092,9 +2044,8 @@ ScriptValue EnableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue*
 ScriptValue DisableScriptObjectPoolEntry(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 key;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &key);
     DisableObjectPoolEntry(obj, key);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2130,9 +2081,8 @@ ScriptValue ChooseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* 
 ScriptValue ReleaseScriptObjectPoolItem(ObjectPool* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 aimAtTarget;
-    kinds = ARG_BOOL;
+    s32 kinds = ARG_BOOL;
     result = StoreScriptArgumentsVa(1, args, &kinds, &aimAtTarget);
     s32 launched = LaunchChosenPoolObject(obj, aimAtTarget);
     SetScriptValueBool(&result, launched);
@@ -2323,9 +2273,8 @@ ScriptValue AddScriptVaultReactionKey(Vault* obj, s32 count, ScriptValue* args)
 ScriptValue AddScriptPathFollowerEntry(PathFollower* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     PlacedObject* marker;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &marker);
     AddPathFollowerEntry(obj, marker);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2388,9 +2337,8 @@ ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, 
 ScriptValue AddScriptMurrayObject(Murray* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     Agent* agent;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &agent);
     SetScriptValueBool(&result, AddMurrayObject(obj, agent));
     return result;
@@ -2425,9 +2373,8 @@ ScriptValue ResetScriptEntryQueue(EntryQueue* obj, s32 count, ScriptValue* args)
 ScriptValue BindScriptEntryQueueToObject(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     Player* player;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &player);
     BindEntryQueueToObject(obj, player);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2448,9 +2395,8 @@ ScriptValue UnbindScriptEntryQueue(EntryQueue* obj, s32 count, ScriptValue* args
 ScriptValue AddScriptQueueFindObjectEntry(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 id;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueFindObjectEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2461,9 +2407,8 @@ ScriptValue AddScriptQueueFindObjectEntry(EntryQueue* obj, s32 count, ScriptValu
 ScriptValue AddScriptQueuePlacePlayerEntry(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 id;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueuePlacePlayerEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2474,9 +2419,8 @@ ScriptValue AddScriptQueuePlacePlayerEntry(EntryQueue* obj, s32 count, ScriptVal
 ScriptValue AddScriptQueueLookAtNodeEntry(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 id;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueLookAtNodeEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2487,9 +2431,8 @@ ScriptValue AddScriptQueueLookAtNodeEntry(EntryQueue* obj, s32 count, ScriptValu
 ScriptValue AddScriptQueueScriptEventEntry(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 event;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &event);
     AddQueueScriptEventEntry(obj, event);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2500,9 +2443,8 @@ ScriptValue AddScriptQueueScriptEventEntry(EntryQueue* obj, s32 count, ScriptVal
 ScriptValue AddScriptQueueForceCameraZoneEntry(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 id;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &id);
     AddQueueForceCameraZoneEntry(obj, id);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2606,9 +2548,8 @@ ScriptValue AddScriptQueuePlayAnimationEntry(EntryQueue* obj, s32 count, ScriptV
 ScriptValue AddScriptQueueClockScaleEntry(EntryQueue* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     f32 clockScale;
-    kinds = ARG_FLOAT;
+    s32 kinds = ARG_FLOAT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &clockScale);
     AddQueueClockScaleEntry(obj, clockScale);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2651,9 +2592,8 @@ ScriptValue PlayScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, S
 ScriptValue SetScriptClockwerkBossHitAnimation(ClockwerkBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     s32 targetId;
-    kinds = ARG_ID;
+    s32 kinds = ARG_ID;
     result = StoreScriptArgumentsVa(1, args, &kinds, &targetId);
     SetClockwerkBossHitAnimation(obj, targetId);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2675,9 +2615,8 @@ ScriptValue PlaceScriptJetpackAtAnchor(Jetpack* obj, s32 count, ScriptValue* arg
 ScriptValue SetScriptMzRubyBossPendingTimeline(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     MzRubyTimeline* timeline;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &timeline);
     SetMzRubyBossPendingTimeline(obj, timeline);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2713,9 +2652,8 @@ ScriptValue AddScriptMzRubyBossSyncedPlayer(MzRubyBoss* obj, s32 count, ScriptVa
 ScriptValue RemoveScriptMzRubyBossEntry(MzRubyBoss* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     AnimationPlayer* player;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &player);
     RemoveMzRubyBossSyncedPlayer(obj, player);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2841,9 +2779,8 @@ ScriptValue SetScriptPandaKingBossValues(PandaKingBoss* obj, s32 count, ScriptVa
 ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     BaseObject* requester;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &requester);
     SendHackingAvatarRequest(obj, requester);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2854,9 +2791,8 @@ ScriptValue SendScriptHackingAvatarRequest(HackingAvatar* obj, s32 count, Script
 ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     BaseObject* placePoint;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &placePoint);
     AddHackingAvatarPlacePoint(obj, placePoint);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2868,9 +2804,8 @@ ScriptValue AddScriptHackingAvatarPlacePoint(HackingAvatar* obj, s32 count, Scri
 ScriptValue AddScriptHackingAvatarItem(HackingAvatar* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    s32 kinds;
     PlacedObject* item;
-    kinds = ARG_OBJECT;
+    s32 kinds = ARG_OBJECT;
     result = StoreScriptArgumentsVa(1, args, &kinds, &item);
     PlaceHackingAvatarItem(obj, item);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);

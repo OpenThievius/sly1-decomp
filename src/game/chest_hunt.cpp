@@ -974,7 +974,6 @@ void SpawnTreasureChest(ChestHuntManager* self)
     Vec4 spot;
     Vec4 spare;
     Mat3 turn;
-    Crab* spawning;
     Crab* active;
     Crab* first;
     Crab* collider;
@@ -984,7 +983,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         self->nextChestTime = TIME_NEVER;
         return;
     }
-    spawning = (Crab*)self->spareChests.head;
+    Crab* spawning = (Crab*)self->spareChests.head;
     for (i = 0; i < 8; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
@@ -1661,9 +1660,6 @@ s32 ChooseCrabState(Crab* self)
 void SetCrabState(Crab* self, s32 mode)
 {
     TargetBinding buf[2];
-    TargetBinding* binding;
-    Animation* animation;
-    StateGraph* stateGraph;
 
     if (self->state == mode) return;
     if (self->activeHandle) {
@@ -1691,10 +1687,10 @@ void SetCrabState(Crab* self, s32 mode)
         break;
     }
     self->state = mode;
-    animation = NULL;
-    stateGraph = NULL;
+    Animation* animation = NULL;
+    StateGraph* stateGraph = NULL;
     self->stateTime = g_gameClock.time;
-    binding = buf;
+    TargetBinding* binding = buf;
     switch (mode) {
     case CRAB_IN_TUBE: case CRAB_GONE:
         break;

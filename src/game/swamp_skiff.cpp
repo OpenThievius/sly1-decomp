@@ -162,10 +162,8 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     ListFrame frame;
     PlacedObject* target;
     PlacedObject* member;
-    s32 memberCount;
     s32 i;
     s32 j;
-    s32 overrideCount;
     s32 id;
     PlacedObject* child;
     PlacedObject* first;
@@ -174,13 +172,12 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     SetListLinkOffset(&self->cells, offsetof(GroupCell, next));
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
-    memberCount = ReadBufferedU8(stream);
+    s32 memberCount = ReadBufferedU8(stream);
     if (self->desc->recomputeFrame != NULL) {
         self->desc->recomputeFrame(self);
     }
     // Its members: a clone of a spawned object, or a new record that loads itself
     for (i = 0; i < memberCount; i++) {
-        GroupCell* cell;
         id = ReadBufferedS16(stream);
         if (id == OBJECT_ID_NONE) {
             member = PopSpawnedClone(self->world, ReadBufferedS16(stream));
@@ -190,7 +187,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
             member->desc->load(member, stream);
             PushCloneBatch(self->world, member, ReadBufferedS16(stream));
         }
-        cell = (GroupCell*)AllocateZeroedFrontMemory(sizeof(GroupCell));
+        GroupCell* cell = (GroupCell*)AllocateZeroedFrontMemory(sizeof(GroupCell));
         cell->node = member;
         cell->id = self->id;
         member->alias = (ObjectAlias*)cell;
@@ -198,7 +195,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         members[i] = member;
     }
     // Per-member overrides, each naming a member (or an object found under one) by id
-    overrideCount = ReadBufferedU8(stream);
+    s32 overrideCount = ReadBufferedU8(stream);
     for (j = 0; j < overrideCount; j++) {
         f32 noFadeLimit = 1.0e10f;
         target = NULL;

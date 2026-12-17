@@ -42,11 +42,10 @@ void InitItemColumn(ItemColumn* self, s32 index)
 // 0.5, one second to slide in and out, no hold time).
 void SetupItemColumn(ItemColumn* self)
 {
-    ButtonHintElement* item;
     u32 i;
 
     SetupScreenElementText(self);
-    item = self->items;
+    ButtonHintElement* item = self->items;
     for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt->setUp(item);
         item->frame = NULL;

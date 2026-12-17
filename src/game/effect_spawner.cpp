@@ -464,9 +464,8 @@ void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 kind, BaseObject* other)
 // copy (with its own copy of the links for a ring of segments) with the use counts adjusted.
 EffectSpawnerRecord* CloneSharedSpawnRecord(EffectSpawnerRecord* self)
 {
-    EffectSpawnerRecord* copy;
     if (self->uses < 2) return self;
-    copy = (EffectSpawnerRecord*)CopyToFrontMemory(sizeof(EffectSpawnerRecord), self);
+    EffectSpawnerRecord* copy = (EffectSpawnerRecord*)CopyToFrontMemory(sizeof(EffectSpawnerRecord), self);
     if (self->shape.kind == SPAWN_SHAPE_SEGMENTS && self->shape.links != NULL) {
         copy->shape.links = (SpawnLink*)CopyToFrontMemory(sizeof(SpawnLink) * self->shape.linkCount, self->shape.links);
     }
@@ -1270,8 +1269,6 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
 void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Quad16* pos, Quad16* vel, f32* starts, f32* ends, Quad16* secondPos, Quad16* secondVel)
 {
     ParticleSystem* owner = NULL;
-    s32 i;
-    ParticleChunk* chunk;
     // The particle system: the slot's cached one, or a free one set up from the record when the
     // world's pools have room.
     if (slot) {
@@ -1296,8 +1293,8 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
         if (!owner) return;
     }
     // Fill the system's chunks in turn, taking a new chunk when one is full.
-    chunk = (ParticleChunk*)owner->chunks.head;
-    i = 0;
+    ParticleChunk* chunk = (ParticleChunk*)owner->chunks.head;
+    s32 i = 0;
     while (i < n && (chunk != NULL || (chunk = AcquireParticleChunk(owner)) != NULL)) {
         u32 index = chunk->count;
         ParticleBank* other = &chunk->banks[1];
@@ -1689,10 +1686,9 @@ void SendMemberObjectMessage()
 void LoadGroupMembers(MemberGroup* self, BufferedStream* stream)
 {
     void* created[MEMBER_GROUP_CAPACITY];
-    s32 total;
     s32 i;
     ReadTransformObject(self, stream);
-    total = ReadBufferedS16(stream);
+    s32 total = ReadBufferedS16(stream);
     // Each member: created by kind and id, then reads its own data.
     for (i = 0; i < total; i++) {
         s32 kind = ReadBufferedS16(stream);
@@ -1884,14 +1880,13 @@ void InitHoldingMember(HoldingMember* self)
 // it is of class 3) into its own spawn record's found array.
 void ResolveHoldingMemberTargets(HoldingMember* self)
 {
-    EffectSpawnerRecord* owned;
     void* third;
 
     ResolveRecordMemberTargets(self);
     if (self->firstFoundId == -1 && self->secondFoundId == -1 && self->thirdFoundId == -1) {
         return;
     }
-    owned = GetOwnedSpawnRecord(self, 1);
+    EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
     if (self->firstFoundId != -1) {
         owned->output.effects.shownObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->firstFoundId, self);
     }
@@ -2066,12 +2061,9 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
 {
     void* found[32];
-    s32 foundCount;
-    s32 kept;
     s32 i;
-    MemberGroup* group;
 
-    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, owner, ARRAY_COUNT(found), found);
+    s32 foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, owner, ARRAY_COUNT(found), found);
     switch (foundCount) {
     case 0:
         *out = NULL;
@@ -2082,8 +2074,8 @@ void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
     }
     // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under owner and leave their
     // parents.
-    group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, owner, 0x202, -1);
-    kept = MEMBER_GROUP_CAPACITY;
+    MemberGroup* group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, owner, 0x202, -1);
+    s32 kept = MEMBER_GROUP_CAPACITY;
     if (foundCount < MEMBER_GROUP_CAPACITY) {
         kept = foundCount;
     }
@@ -2488,7 +2480,6 @@ add:
 // OBJECT_SEARCH_UNATTACHED takes unattached objects, OBJECT_SEARCH_TRUE_COUNT returns the true count.
 s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
 {
-    s32 count;
     s32 nearestLevel;
     PlacedObject* chainStart;
     PlacedObject* chain;
@@ -2530,7 +2521,7 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
         break;
     }
     // Test every object of the id in its hash chain; a group's members are tested in its place.
-    count = 0;
+    s32 count = 0;
     for (BaseObject* obj = (BaseObject*)GetHashedSlot(host, id)->head; obj != NULL; obj = obj->nextHashed) {
         if (obj->id != id) {
             continue;
@@ -2605,9 +2596,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
 {
     PlacedObject* root = (PlacedObject*)scope;
     PlacedObject** found = (PlacedObject**)foundp;
-    s32 count;
     s32 nearestLevel;
-    s32 kind;
     PlacedObject* obj;
     PlacedObject* chainStart;
     PlacedObject* chain;
@@ -2622,8 +2611,8 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
     if (root == NULL && (flags & (OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_NEAREST)) == 0) {
         return 0;
     }
-    kind = flags & OBJECT_SEARCH_SCOPE_MASK;
-    count = 0;
+    s32 kind = flags & OBJECT_SEARCH_SCOPE_MASK;
+    s32 count = 0;
     // The ancestors scope: up the ancestors.
     if (kind == OBJECT_SEARCH_ANCESTORS) {
         // obj is read here before anything sets it: the walk starts from whatever it holds.

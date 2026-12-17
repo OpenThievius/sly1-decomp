@@ -1019,7 +1019,6 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
 // sound), with *out set to it; otherwise it is a one-shot voice at that volume and pitch.
 void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position,
                    f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance) {
-    PlayingSound* record;
     s32 loops;
     if (id == SOUND_EFFECT_NONE) return;
     // A sound of a bank other than bank 0 plays only in the world that uses that bank.
@@ -1030,7 +1029,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
     } else {
         loops = 0;
     }
-    record = NULL;
+    PlayingSound* record = NULL;
     if (position || object || out) {
         // A one-off sound gets a record only while it is audible now (a probe record measures it);
         // a looping or repeating one always does.

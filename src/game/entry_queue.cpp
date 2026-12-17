@@ -258,7 +258,6 @@ void StartNextQueueEntry(EntryQueue* self)
         Vec4 vel;
         Vec4 goal;
         Vec4 drift;
-        f32 rise;
         self->pendingEntry = entry;
         s32 airSubState = entry->value != QUEUE_JUMP_KEEP_VELOCITY ? PLAYER_SUBSTATE_JUMP : PLAYER_SUBSTATE_FALL;
         if (node == NULL) {
@@ -266,7 +265,7 @@ void StartNextQueueEntry(EntryQueue* self)
             break;
         }
         start = player->pos;
-        rise = 0.0f;
+        f32 rise = 0.0f;
         // The jump the player makes from where he is.
         player->jumpKind = PLAYER_JUMP_KIND_STANDING;
         switch (player->state) {

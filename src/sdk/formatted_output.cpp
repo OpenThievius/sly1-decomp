@@ -92,13 +92,11 @@ s32 RoundDoubleToInteger(double value)
         double d;
         u64 u;
     } bits;
-    u64 mantissa;
-    s64 shift;
 
     bits.d = value;
-    mantissa = bits.u;
+    u64 mantissa = bits.u;
     // shift: how far the mantissa, read as a 53-bit integer, must shift to give the value.
-    shift = (mantissa << 1) >> 53;
+    s64 shift = (mantissa << 1) >> 53;
     shift -= DOUBLE_INTEGER_EXPONENT;
     if (shift < -53) {
         return 0;

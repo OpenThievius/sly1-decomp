@@ -130,12 +130,11 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
         MatrixToAxisAngle(&turn, &angle, &axis);
         if (fabsf(angle) > TRAIL_TURN_STEP && self->oldest != self->next) {
             s32 steps = (s32)(fabsf(angle) * TRAIL_TURN_STEPS_PER_RADIAN) + 1;
-            f32 stepCount;
             s32 step;
             Mat3 stepRot = self->lastRot;
             TrailFrame frame;
             Vec4 posStep;
-            stepCount = (f32)steps;
+            f32 stepCount = (f32)steps;
             // turn becomes one step's rotation; the position moves a straight share each step.
             BuildAxisAngleMatrix(&axis, angle / stepCount, &turn);
             frame.pos = self->lastPos;
@@ -205,7 +204,6 @@ void DrawTrailRibbon(DeferredRequest* self)
     TrailRing* ring = self->trail;
     s32 firstVisible = -1;
     u32 stride = sizeof(TrailPoint);
-    u32 index;
     VertexBatch batch;
     Rgba color;
     Rgba vertexColor;
@@ -217,7 +215,7 @@ void DrawTrailRibbon(DeferredRequest* self)
     SelectVertexBatchLights(&batch, &g_zeroVector, ring->target->boundRadius);
     // Two vertices a point, from the oldest: the first edge at the point's faded alpha (texture
     // v 1), the second edge further faded (v 0).
-    index = ring->oldest;
+    u32 index = ring->oldest;
     while (index != ring->next) {
         f32 invisible = 0.0f;
         TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);

@@ -442,7 +442,6 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
 // random and marks the voice pending (PAL: by its key record id, through GetLoadedKeyRecord).
 void StartRandomStreamVoice(Carmelita* self)
 {
-    s32 roll;
 
     if (self->voiceEnabled == 0) {
         return;
@@ -450,7 +449,7 @@ void StartRandomStreamVoice(Carmelita* self)
     if (HasStreamVoice()) {
         return;
     }
-    roll = RandomIntInRange(0, 100);
+    s32 roll = RandomIntInRange(0, 100);
     if (roll >= 20) {
         return;
     }

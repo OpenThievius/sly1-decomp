@@ -296,8 +296,6 @@ void InitBarrel(Barrel* self)
 // missing) a first offset rotation, the identity.
 void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
-    Vec4* dst;
-    const Vec4* src;
 
     LoadCollider(self, stream);
     if (self->linkRecord == NULL) {
@@ -305,8 +303,8 @@ void LoadBarrel(Barrel* self, BufferedStream* stream)
     }
     self->linkRecord->flags |= LINK_FIRST_OFFSET;
     // The identity, copied row by row.
-    dst = self->linkRecord->m[0].r;
-    src = g_identityMatrix.r;
+    Vec4* dst = self->linkRecord->m[0].r;
+    const Vec4* src = g_identityMatrix.r;
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];

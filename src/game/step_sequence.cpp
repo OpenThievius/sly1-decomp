@@ -266,8 +266,6 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
     s32 interact[2]; // what Sly allows (getInteractFlags): [0] offering the replay, [1] starting it
-    s32 nextState;
-    SwitchedCollider* host;
 
     UpdatePlacedObject(self, dt);
     if (!(g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING && g_sprintCaption.commentaryPrompt == 0 && !IsStreamVoiceLocked() && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT)) {
@@ -282,7 +280,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     // Nothing while the base camera controller is on top; without Sly it may start.
     FillMemory(interact, 0, sizeof(interact));
-    host = GetActiveSwitchedCollider();
+    SwitchedCollider* host = GetActiveSwitchedCollider();
     if (IsTopCameraController(&g_camera->baseController)) {
         interact[1] = 0;
         interact[0] = 0;
@@ -291,7 +289,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     } else {
         interact[1] = 1;
     }
-    nextState = self->state;
+    s32 nextState = self->state;
     switch (nextState) {
     case SEQUENCE_STATE_IDLE:
         // Start a pending run when allowed.
@@ -614,10 +612,9 @@ s32 TestStepWaitConditions(StepSequence* self)
     // The key wait, once it is all that is left.
     g_binocucomScreen.buttonGlyph = 0;
     if (flags == STEP_WAIT_KEY) {
-        s32 done;
         PadRecord* pad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         s32 key = self->waitKey;
-        done = 0;
+        s32 done = 0;
         switch (key) {
         case STEP_KEY_LEFT_STICK:
             if (pad->stickMagnitude > STEP_KEY_STICK_THRESHOLD) done = 1;

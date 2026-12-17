@@ -402,12 +402,11 @@ void WaitCardTicks(u16 ticks)
 // outRequest and, once done, the server's result in outResult and the semaphore back.
 s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
 {
-    s32 done;
     if (g_cardRequestInFlight == CARD_OP_NONE) {
         return -1;
     }
     // The variable holds "pending" until the comparison turns it into "done".
-    done = IsRemoteCallPending(&g_cardClient);
+    s32 done = IsRemoteCallPending(&g_cardClient);
     if (noWait == 0 && done != 0) {
         while (IsRemoteCallPending(&g_cardClient)) {
             WaitCardTicks(CARD_SYNC_POLL_TICKS);

@@ -284,11 +284,10 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
 // the hub gate levels 6 and 7 (5 to 7). Such a level is shown but HandleWarpMenuInput refuses it.
 s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
 {
-    s32 reachable;
     if (entry == WARP_ENTRY_HUB_GATE) {
         return 0;
     }
-    reachable = IsWarpEntryAvailable(page, entry, NULL, NULL);
+    s32 reachable = IsWarpEntryAvailable(page, entry, NULL, NULL);
     if (reachable == 0) {
         switch (page->slot) {
         case 1:
@@ -900,9 +899,6 @@ void InitWarpMenu(WarpPageList* self)
 void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 {
     s32 place[2];   // the cursor entry's episode and level
-    s32 available;
-    s32 stepX;
-    s32 stepY;
 
     if (self->current == NULL) return;
     if (self->current->mode != WARP_PAGE_BROWSING) return;
@@ -914,9 +910,9 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
     }
     if (self->mode != self->current->mode) return;
 
-    available = IsWarpEntryAvailable(self->current, self->current->cursor, &place[0], &place[1]);
-    stepX = GetPadHorizontalStep(pad);
-    stepY = GetPadVerticalStep(pad);
+    s32 available = IsWarpEntryAvailable(self->current, self->current->cursor, &place[0], &place[1]);
+    s32 stepX = GetPadHorizontalStep(pad);
+    s32 stepY = GetPadVerticalStep(pad);
     pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
     pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 

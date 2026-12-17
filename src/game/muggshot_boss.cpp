@@ -259,12 +259,11 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 {
     Vec4 aheadPos;
     s32 stage;
-    SwitchedCollider* target;
 
     if (g_gameTime < self->nextAttackTime) {
         return 0;
     }
-    target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
+    SwitchedCollider* target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
     if (target == NULL) {
         return 0;
     }
@@ -465,10 +464,8 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 turnScale = g_unitRange.Clamp(EvaluateQuadratic(g_muggshotBossTurnBlendCurve, turn));
         SetPlayerBlendWeights(self->heading, weight * turnScale, self, self->blendItems, self->blendView);
         // A footfall each time either foot's blend entry enters its cycle's first range
-        PositionCurve* curve;
-        BlendSequence* ranges;
-        curve = FindEntryByObjectId(self->blendView, self->footA)->pos;
-        ranges = ((BlendedPositionCurve*)curve)->sequence;
+        PositionCurve* curve = FindEntryByObjectId(self->blendView, self->footA)->pos;
+        BlendSequence* ranges = ((BlendedPositionCurve*)curve)->sequence;
         s32 footAInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, NULL) == 0;
         curve = FindEntryByObjectId(self->blendView, self->footB)->pos;
         ranges = ((BlendedPositionCurve*)curve)->sequence;

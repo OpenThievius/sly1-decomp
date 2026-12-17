@@ -76,12 +76,11 @@ void InitGuardSquad(GuardSquad* self)
 // Adds a guard to the squad's list of at most 16; the first one makes the squad calm.
 void AddGuardSquadMember(GuardSquad* self, Agent* member)
 {
-    u32 n;
 
     if (self->members.count == 0) {
         SetGuardSquadState(self, AGENT_SQUAD_STATE_CALM);
     }
-    n = self->members.count;
+    u32 n = self->members.count;
     if (n < GUARD_SQUAD_LIST_CAPACITY) {
         self->members.found[n] = member;
         self->members.count = n + 1;

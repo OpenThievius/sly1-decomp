@@ -279,7 +279,6 @@ void LoadScreenResources(BufferedStream* stream)
     s32 i;
     s32 j;
     AnimRecord* record;
-    CursorAnimator** nextAnimator;
     BumpAllocator residentBlocks;
 
     LoadImageRecordsB(stream);
@@ -288,7 +287,7 @@ void LoadScreenResources(BufferedStream* stream)
     g_animRecords = (AnimRecord*)AllocateZeroedFrontMemory(g_animRecordCount * sizeof(AnimRecord));
     g_cursorAnimatorCount = ReadBufferedU16(stream);
     g_cursorAnimators = (CursorAnimator**)AllocateZeroedFrontMemory(g_cursorAnimatorCount * sizeof(CursorAnimator*));
-    nextAnimator = g_cursorAnimators;
+    CursorAnimator** nextAnimator = g_cursorAnimators;
     for (i = 0; i < g_animRecordCount; i++) {
         // The record, its animator (if it has one) and its texture tables.
         record = &g_animRecords[i];
