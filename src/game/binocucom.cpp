@@ -1033,10 +1033,10 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
             BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
             for (n = 0; n < 64; n++) {
                 f32 x, y;
-                f32 wave = ColorWaveAt(tickX, sideWavelength, self->colorPhase);
+                f32 tickWave = ColorWaveAt(tickX, sideWavelength, self->colorPhase);
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
-                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - tickWave * 0.5f);
                 AddGifRgbaEntry(gs, color.word);
                 // Right of the center, then its mirror to the left.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
@@ -1052,10 +1052,10 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
             tickY = 24.0f;
             for (n = 0; n < 32; n++) {
                 f32 x, y;
-                f32 wave = ColorWaveAt(tickY, wavelength, self->colorPhase);
+                f32 tickWave = ColorWaveAt(tickY, wavelength, self->colorPhase);
                 x = centerX + scale * tickX;
                 y = centerY + scale * tickY;
-                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - tickWave * 0.5f);
                 AddGifRgbaEntry(gs, color.word);
                 // Below the center, then its mirror above.
                 AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);

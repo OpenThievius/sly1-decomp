@@ -731,15 +731,15 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     // The attachment streams of a linked part.
     if (hdr->extra != NULL) {
         StripExtra* extra = hdr->extra;
-        for (s32 i = 0; i < part->link->extraCount; i++) {
-            ReserveVifUnpack(pkt, VIF_UNPACK_V4_32, vertexCount, off, NULL, (u8**)&extra->streamData[i]);
+        for (s32 streamIndex = 0; streamIndex < part->link->extraCount; streamIndex++) {
+            ReserveVifUnpack(pkt, VIF_UNPACK_V4_32, vertexCount, off, NULL, (u8**)&extra->streamData[streamIndex]);
             if (part->link->firstStream != 0) {
-                WriteVifUnpack(pkt, VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->firstStreamTags[i]);
+                WriteVifUnpack(pkt, VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->firstStreamTags[streamIndex]);
                 WriteVifMscal(pkt, g_extraStreamFirstProgram);
                 WriteVifFlushE(pkt);
             }
             if (part->link->secondStream != 0) {
-                WriteVifUnpack(pkt, VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->secondStreamTags[i]);
+                WriteVifUnpack(pkt, VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->secondStreamTags[streamIndex]);
                 WriteVifMscal(pkt, g_unlitExtraStreamSecondProgram);
                 WriteVifFlushE(pkt);
             }
@@ -769,11 +769,11 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         }
     }
     // The strips' index lists, then start the batch.
-    for (s32 i = 0; i < mesh->sourceCount; i++) {
-        FrameSource* source = &mesh->sources[i];
+    for (s32 sourceIndex = 0; sourceIndex < mesh->sourceCount; sourceIndex++) {
+        FrameSource* source = &mesh->sources[sourceIndex];
         ReserveVifUnpack(pkt, VIF_UNPACK_V4_32, source->stride, off, &stripSize, &stripCursor);
         QueueMeshStrip(mesh, source, stripCursor, stripSize, vertexCount, node);
-        hdr->unpack->strip[i] = off;
+        hdr->unpack->strip[sourceIndex] = off;
         off += source->stride;
     }
     WriteVifMscalf(pkt, head);
@@ -1002,15 +1002,15 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     }
     if (hdr->extra != NULL) {
         StripExtra* extra = hdr->extra;
-        for (s32 i = 0; i < part->link->extraCount; i++) {
-            ReserveVifUnpack(&pkt[2], VIF_UNPACK_V4_32, vertexCount, off, NULL, (u8**)&extra->streamData[i]);
+        for (s32 streamIndex = 0; streamIndex < part->link->extraCount; streamIndex++) {
+            ReserveVifUnpack(&pkt[2], VIF_UNPACK_V4_32, vertexCount, off, NULL, (u8**)&extra->streamData[streamIndex]);
             if (part->link->firstStream != 0) {
-                WriteVifUnpack(&pkt[2], VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->firstStreamTags[i]);
+                WriteVifUnpack(&pkt[2], VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->firstStreamTags[streamIndex]);
                 WriteVifMscal(&pkt[2], g_extraStreamFirstProgram);
                 WriteVifFlushE(&pkt[2]);
             }
             if (part->link->secondStream != 0) {
-                WriteVifUnpack(&pkt[2], VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->secondStreamTags[i]);
+                WriteVifUnpack(&pkt[2], VIF_UNPACK_V4_32, 4, NULL, 0x16, &extra->secondStreamTags[streamIndex]);
                 WriteVifMscal(&pkt[2], g_litExtraStreamSecondProgram);
                 WriteVifFlushE(&pkt[2]);
             }
@@ -1020,8 +1020,8 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     }
     WriteVifMscal(&pkt[2], g_litBatchThirdProgram);
     s32 slot = 0;
-    for (s32 i = 0; i < mesh->sourceCount; i++) {
-        FrameSource* source = &mesh->sources[i];
+    for (s32 sourceIndex = 0; sourceIndex < mesh->sourceCount; sourceIndex++) {
+        FrameSource* source = &mesh->sources[sourceIndex];
         ReserveVifUnpack(&pkt[2], VIF_UNPACK_V4_32, source->stride, off, &stripSize, &stripCursor);
         QueueMeshStrip(mesh, source, stripCursor, stripSize, vertexCount, node);
         hdr->unpack->strip[slot++] = off;
