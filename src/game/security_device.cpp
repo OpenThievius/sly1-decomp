@@ -45,10 +45,7 @@
 #include "cursor_animator.h"
 #include "scalar_math.h"
 #include "libm.h"
-
-// A laser's cut effect (an effect spawner) of this id is held at a beam's cut only by bodies
-// carrying COLLIDER_FLAG_LOCKED_TO_BODY; the others by any body that cuts the beam.
-#define LASER_LOCKED_BODY_SPAWNER_ID 0x289
+#include "level_ids.h"
 
 // A laser traces its beams once every 1/30 s, the world's lasers staggered over it.
 #define LASER_TRACE_INTERVAL (1.0f / 30.0f)

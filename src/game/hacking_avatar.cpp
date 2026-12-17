@@ -52,12 +52,6 @@ enum HackingAvatarState {
 // The hits it shrugs off at the start and after a lucky charm saved it.
 #define HACKING_AVATAR_START_HITS 5
 #define HACKING_AVATAR_REFILL_HITS 3
-// The id of the objects it collects (NoteHackingAvatarContact) [inference: the security codes].
-#define HACKING_CODE_ID 0x52F
-// The keys of the state walker while the right stick aims and while it does not [inference: its
-// firing and idle states].
-#define HACKING_AVATAR_WALKER_AIMING 0x485
-#define HACKING_AVATAR_WALKER_IDLE 0x484
 // How long the accepted mark lasts once the saved state ends, in seconds.
 #define HACKING_AVATAR_MARK_DURATION 2.0f
 // The tint (an RGBA word): green, and the red the accepted mark pulses toward.
@@ -76,6 +70,7 @@ enum HackingAvatarState {
 #include "functions/pad_input.h"
 #include "functions/screen_element_set.h"
 #include "scalar_math.h"
+#include "level_ids.h"
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
 ObjectLink g_hackingAvatarLinks[12] = {
@@ -285,7 +280,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         if (pad->secondStickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
             if (self->walker) {
-                SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_AIMING);
+                SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
             }
         } else if (self->walker) {
             SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_IDLE);

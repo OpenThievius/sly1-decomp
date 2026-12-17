@@ -12,20 +12,10 @@
 #define KEY_LOCK_H
 
 #include "placed_object.h"
+#include "level_ids.h"
 
 struct Padlock; // padlock.h
 struct BufferedStream;
-
-// The keys the state walkers of the lock and its padlocks are set to. StartKeyLock starts every
-// walker at KEY_LOCK_OPEN_ALL when the current episode has the lock's flag, else at
-// KEY_LOCK_LOCKED; the player's key scene sets the others (HandlePlayerNotification,
-// RunPlayerQueuedActivations).
-enum KeyLockState {
-    KEY_LOCK_LOCKED = 0x22E,    // the lock waits for Sly
-    KEY_LOCK_OPEN_ALL = 0x22F,  // every key found: the lock and each padlock open
-    KEY_LOCK_OPEN_SOME = 0x230, // a padlock given a key, or the lock, while keys are still missing
-    KEY_LOCK_MISSING = 0x231,   // a padlock whose key is not found yet
-};
 
 struct KeyLock : PlacedObject {
     s32 flagMask;           // its flag in the episode's flags (SetKeyLockMaskBit): tested to choose the walkers' first key;

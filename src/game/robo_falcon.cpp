@@ -32,10 +32,8 @@
 #include "functions/pose_source.h"
 #include "functions/game_progress.h"
 #include "scalar_math.h"
+#include "level_ids.h"
 
-// The state walker's keys: the start of the run, and the near end.
-#define ROBO_FALCON_KEY_START 0x36E
-#define ROBO_FALCON_KEY_NEAR_END 0x36F
 // The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
 // the game's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
 #define ROBO_FALCON_BURN_LEVEL 0x505

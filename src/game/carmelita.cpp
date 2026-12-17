@@ -46,30 +46,11 @@
 #include "functions/player.h"
 #include "functions/switch.h"
 #include "math_constants.h"
+#include "level_ids.h"
 
 // The sound level she pushes while her perch has an attack pattern: the top, as an alerted guard
 // squad's.
 #define CARMELITA_SOUND_LEVEL 0x6B
-
-// The state walker's target keys, one per mode (and clip variant).
-enum FollowerStateKey {
-    FOLLOWER_KEY_TURN = 0x2EF,
-    FOLLOWER_KEY_LEAP = 0x2F0,
-    FOLLOWER_KEY_LAUNCH_0 = 0x2F1,    // attack pattern follower mode 0 (and others)
-    FOLLOWER_KEY_LAUNCH_1 = 0x2F2,    // attack pattern follower mode 1
-    FOLLOWER_KEY_IDLE = 0x2F3,
-    FOLLOWER_KEY_ATTACK = 0x2F4,      // attack pattern follower modes other than 0 and 1, or mode 0 at random
-    FOLLOWER_KEY_ATTACK_0 = 0x2F5,    // attack pattern follower mode 0
-    FOLLOWER_KEY_ATTACK_1 = 0x2F6     // attack pattern follower mode 1
-};
-
-// The codes of the animation markers (notification 0x13) the follower acts on.
-enum FollowerMarkerCode {
-    FOLLOWER_MARKER_LAUNCH_ITEM = 0x2FD,  // launch the pool item at the look target
-    FOLLOWER_MARKER_VOICE = 0x2FE,        // start a random voice line, 20 times in 101 (StartRandomStreamVoice)
-    FOLLOWER_MARKER_ATTACK = 0x2FF,       // back to attacking
-    FOLLOWER_MARKER_LEAP = 0x300          // leap at the followed object
-};
 
 #define ENTRY_TABLE_CAPACITY 16         // CarmelitaAttackPattern::entries: its target points
 

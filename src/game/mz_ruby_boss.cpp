@@ -3,7 +3,6 @@
 // boss (MzRubyBoss) and her timelines (MzRubyTimeline).
 #include "common.h"
 #include "sound_effect_id.h"
-#include "animation_marker.h"
 #include "class_id.h"
 #include "agent_state.h"
 #include "boss_stage.h"
@@ -68,21 +67,11 @@
 #include "math_constants.h"
 #include "libm.h"
 #include "scaled_quadword.h"
+#include "level_ids.h"
 
 // What AppendMzRubyTimelineEntry returns once the timeline is full: its callers fill it in, and
 // nothing reads it.
 TimelineEntry g_mzRubySpareTimelineEntry;
-
-// The dodge collider's walker keys [inference: idle, judging Sly's answers, and the dodge of each
-// button: Square dodges right, Circle left, Triangle ducks and Cross jumps].
-enum MzRubyDodgeState {
-    MZ_RUBY_DODGE_STATE_IDLE = 0x4CA,
-    MZ_RUBY_DODGE_STATE_JUDGING = 0x4CB,
-    MZ_RUBY_DODGE_STATE_RIGHT = 0x4CC,
-    MZ_RUBY_DODGE_STATE_LEFT = 0x4CD,
-    MZ_RUBY_DODGE_STATE_DUCK = 0x4CE,
-    MZ_RUBY_DODGE_STATE_JUMP = 0x4CF,
-};
 
 f32 g_mzRubyTimingWindowRange[4] = { 0.5f, 0.8f, 0.0f, 0.0f };
 f32 g_mzRubyTimingWindowCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };

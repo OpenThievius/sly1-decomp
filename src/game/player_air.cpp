@@ -59,6 +59,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "normalize.h"
+#include "level_ids.h"
 
 // Player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
 // list of the leap target points (LeapTargetPoint). Its globals: tuning floats the
@@ -126,10 +127,6 @@ f32 g_doubleJumpRiseRange[2] = { -F32_MAX, 682.0f };
 // LeapTargetPoint::link.
 ObjectList g_pointObjects = {NULL};
 
-// The markers of the Dive Collection animation (Player::markerAnim) that StepPlayerInAir and
-// UpdatePlayerInAir read.
-#define DIVE_MARKER_REST 0x1BA  // until it: hold still in the air
-#define DIVE_MARKER_LIFT 0x1BB  // until it: float against gravity; at it, land the dive
 #define AIR_MIN_STICK_LEVEL 0.0001f  // a stick level above it steers
 // ControlPlayerInAir's leap targets.
 #define LEAP_SEARCH_RADIUS 600.0f    // on the ground plane

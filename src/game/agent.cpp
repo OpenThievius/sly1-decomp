@@ -25,7 +25,7 @@
 #include "patrol_stop.h"
 #include "object_pool.h"
 #include "animation.h"
-#include "animation_marker.h"
+#include "level_ids.h"
 #include "attachment.h"
 #include "aim_blend_grid.h"
 #include "hit_request.h"

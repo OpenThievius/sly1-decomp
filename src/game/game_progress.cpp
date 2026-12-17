@@ -96,6 +96,7 @@ struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 fr
 #include "functions/render_frame.h"
 #include "functions/screen_element_set.h"
 #include "vu_programs.h"
+#include "level_ids.h"
 
 // An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampBetween is the float one.
 static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)
@@ -924,12 +925,6 @@ void ResetGameSessionAndFade(void)
     StartLevelFade(&g_frontEndLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 #endif
 }
-
-// The world object (id 0x494) whose animation players stop when a saved game resumes on the title
-// level, as FindFirstObjectById finds it.
-enum {
-    RESUME_ANIMATIONS_ID = 0x494,
-};
 
 // Resumes the game at the level and entry in the save data: looks the entry up, and starts the
 // object fade to it, or, when the game is already there with no time played, only restores the

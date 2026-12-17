@@ -2,7 +2,7 @@
 // ChickenHuntManager (descriptor 0x6A0 bytes, parent PlacedObject), the chicken hunt's manager
 // (Down Home Cooking: whack 50 chickens in 1:30, with bomb roosters released in pairs): the count
 // and its goal, a table of spawns (spawns), the pools of chickens and roosters, its stage walker
-// (ChickenHuntStage, minigame_stage.h), and two sets of parameters, blended by the level's assist
+// (CHICKEN_HUNT_STAGE_*, level_ids.h), and two sets of parameters, blended by the level's assist
 // level into the set whose curves of the count set the hunt's rates.
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
@@ -109,7 +109,7 @@ struct ChickenHuntManager : PlacedObject {
     ObjectPool* bombRoosterPool; // the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
     ObjectPool* chickenPool; // the pool of chickens (ReleaseChickenAtRandomSpawn)
     StateGraph* stageGraph; // the graph of its stages (a link resolved at start)
-    StateWalker* stageWalker; // its stage walker (ChickenHuntStage)
+    StateWalker* stageWalker; // its stage walker (CHICKEN_HUNT_STAGE_*)
     s32 lastStage;          // the stage read from the walker
     f32 chickenDelayMin;    // the shortest wait between two chickens (ComputeChickenHuntRates)
     f32 chickenDelayMax;    // the longest

@@ -119,11 +119,9 @@
 #include "link_symbols.h"
 #include "disc_sync.h"
 #include "libm.h"
+#include "level_ids.h"
 
-// The nodes of an alarm's state graph its walker heads for in each AlarmState (alarm.h).
-#define ALARM_GRAPH_IDLE 0x21A
-#define ALARM_GRAPH_SOUNDING 0x21F
-#define ALARM_GRAPH_DISABLED 0x220
+// An alarm's siren.
 #define ALARM_SIREN_SOUND 0x15     // played while sounding, unless silent
 #define ALARM_SOUND_LEVEL 0x6B     // pushed while sounding, as by an alerted guard squad
 
@@ -3480,8 +3478,6 @@ void SetValueAttachment(PlacedObject* self, s32 rotationMode, f32 tiltScale, f32
     self->ownValueAttachment->sampleTime = sampleTime;
     self->descriptor()->chooseActiveAttachments(self);
 }
-
-#define AIM_SPOT_ID 0x22A   // the id of a placed object's own aim spot (class CLASS_AIM_SPOT)
 
 // The object's aim spot: the first of its children (unattached ones too) with the aim spot id, or
 // a new aim spot with that id.

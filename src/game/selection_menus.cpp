@@ -61,11 +61,8 @@
 #define CHOICE_KEY_BROWSE 0             // keyIndex: walker 0 stands at the choice while the player browses
 #define CHOICE_KEY_CONFIRMED 1          // keyIndex: the choice is confirmed
 // The souvenir displays 0x515..0x519 stand for episodes 1 to 5.
-#define SOUVENIR_DISPLAY_FIRST_EPISODE_ID 0x515
 #define SOUVENIR_DISPLAY_EPISODE_COUNT 5
 #define SOUVENIR_DISPLAY_BOSS_SOUVENIR 8
-// The camera shot the open hideout caption hands the camera back to [inference: the hideout view].
-#define HIDEOUT_CAMERA_OBJECT_ID 0x4FD
 #define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
 #define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
 #define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
@@ -99,6 +96,7 @@ extern BuiltFrameStyle g_movieSelectorFrame;
 #include "functions/screen_element_set.h"
 #include "functions/selection_menus.h"
 #include "functions/sine.h"
+#include "level_ids.h"
 
 // Fades a color by a blend: scales its alpha.
 inline void FadeColorAlpha(Rgba* color, f32 blend)

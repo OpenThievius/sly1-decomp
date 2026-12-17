@@ -4,6 +4,7 @@
 // (Player::subStateAnims is indexed by them); the ones whose role is not shown keep their numbers.
 #ifndef PLAYER_STATE_H
 #define PLAYER_STATE_H
+#include "level_ids.h"
 
 enum PlayerState {
     PLAYER_STATE_NONE = -1,         // set up, before the first SetPlayerState (InitPlayer)
@@ -122,18 +123,6 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_SPIRE = 5,          // on a spire point (PLAYER_SUBSTATE_LEAP_TO_SPIRE)
     PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (HookSpot) or a climbable [inference: reaching for a hook or a pipe]
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
-};
-
-// Entries of the player's state graph (Player::stateGraph) the code moves its walker to.
-enum PlayerWalkerEntry {
-    PLAYER_WALKER_ENTRY_STAND = 0x146,              // standing still; a standing attack or recoil returns here
-    PLAYER_WALKER_ENTRY_EDGE = 0x148,               // standing where the foot probes find no ground [inference: teetering at an edge]
-    PLAYER_WALKER_ENTRY_LAND = 0x149,               // landing from the air
-    PLAYER_WALKER_ENTRY_LAND_HARD = 0x14A,          // landing after a long fall
-    PLAYER_WALKER_ENTRY_SWING_HANG_STILL = 0x14B,   // PLAYER_SUBSTATE_SWING_HANG_STILL
-    PLAYER_WALKER_ENTRY_SPIRE_ENTER = 0x14C,        // turning onto a spire
-    PLAYER_WALKER_ENTRY_RAIL_ENTER = 0x14D,         // turning onto a rail without its lean blend
-    PLAYER_WALKER_ENTRY_STANDING_ATTACK = 0x14F,    // PLAYER_CANE_MODE_ATTACK_A/B_STANDING, when the graph has it
 };
 
 // What the player's cane is doing (Player::caneMode), changed by SetPlayerCaneMode. An attack's

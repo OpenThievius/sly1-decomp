@@ -92,15 +92,8 @@ enum SubmarineAimState {
 #define SUBMARINE_MOVE_STICK_THRESHOLD 0.3f
 #define SUBMARINE_AIM_STICK_THRESHOLD 0.8f
 
-// The submarine's object ids: the effect spawners it gathers, the keys its state and
-// sub-state walkers are sent to, and the two messages that each resume one of its spawners.
+// The id of the effect spawners the submarine gathers (its keys and messages: level_ids.h).
 #define SUBMARINE_SPAWNER_ID 0x50
-#define SUBMARINE_KEY_IDLE 0x28F
-#define SUBMARINE_KEY_MOVING 0x290
-#define SUBMARINE_AIM_KEY_RESTING 0x293
-#define SUBMARINE_AIM_KEY_AIMING 0x294
-#define SUBMARINE_MESSAGE_START_SPAWNER_A 0x295
-#define SUBMARINE_MESSAGE_START_SPAWNER_B 0x296
 
 // The sounds the submarine and the chest hunt manager play.
 #define SOUND_SUBMARINE_MOVE_LOOP 0x14D
@@ -118,11 +111,6 @@ enum ChestHuntState {
     CHEST_HUNT_STATE_SUCCEEDED = 5,    // every chest opened: the success sequence plays
     CHEST_HUNT_STATE_DONE = 6,         // final: the submarine exits the level
 };
-
-// The step sequences the chest hunt manager shows (object ids, searched for over the whole world).
-#define CHEST_HUNT_SEQUENCE_INTRO 0x33B
-#define CHEST_HUNT_SEQUENCE_SUCCESS 0x33D
-#define CHEST_HUNT_SEQUENCE_FAILURE 0x33E
 
 // The crab's states (Crab::state): ChooseCrabState picks them,
 // SetCrabState enters them. A crab leaves its tube, finds a partner (a treasure
@@ -175,6 +163,7 @@ extern const ChestHuntPose g_chestHuntPoseTable;
 #include "functions/pad.h"
 #include "functions/screen_element_set.h"
 #include "libm.h"
+#include "level_ids.h"
 
 ObjectLink g_submarineLoadLinks[2] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
 
@@ -1177,9 +1166,6 @@ enum PadPatternSetting {
     PAD_SETTING_ON = 2,
     PAD_SETTING_OFF = 3,
 };
-
-// The binding key that hands the partner to the grab and carry animations.
-#define BINDING_KEY_PARTNER 0x2A0
 
 // Sound effects [inference: by when they play].
 #define SOUND_CRAB_GRABBED 0x151
