@@ -312,13 +312,8 @@ struct EffectSpawner : PlacedObject {
     f32 chance;             // the chance a burst is followed by a hold (StartEffectSpawner, UpdateEffectSpawner)
     ParticleRange holdTime; // how long such a hold lasts
     f32 targetCount;        // nonzero, the live particles or effects kept topped up to it (SPAWNER_KEEP_COUNT)
-    union {
-        s64 firstIds;       // targetId and objectId, tested together against -1
-        struct {
-            s32 targetId;   // the object the record's points are placed in (SpawnShape::target); -1, the spawner itself
-            s32 objectId;   // the object each effect shows (SpawnEffectParams::shownObject)
-        };
-    };
+    s32 targetId;           // the object the record's points are placed in (SpawnShape::target); none, the spawner itself
+    s32 objectId;           // the object each effect shows (SpawnEffectParams::shownObject)
     s32 colliderId;         // the collider each effect is tested against (SpawnEffectParams::collider, kept only when of Collider)
     s32 hitMarkId;          // the object a projectile effect's hit mark shows (SpawnEffectParams::hitMarkObject)
     s32 triggered;          // set, a burst spawner starts stopped and stops again after each burst, so it bursts once per ResumeEffectSpawner

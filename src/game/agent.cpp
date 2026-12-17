@@ -143,7 +143,7 @@ void InitAgent(Agent* self)
     self->usesStartPhase = 1;
     self->secondaryTargetKey = OBJECT_ID_NONE;
     self->chaseTurnCoefficients[0] = 1.0f;
-    self->coinDropCount = -1;
+    self->coinDropCount = COIN_DROP_ASSISTED;
     SetSwitchedColliderEnabled(self, 0);
     self->gravityScale = 1.5f;
     self->startPhase = -1.0f;   // negative: a random start phase
