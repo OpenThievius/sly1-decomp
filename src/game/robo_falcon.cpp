@@ -44,7 +44,7 @@
 #define ROBO_FALCON_CURVE_BYTES 3072
 
 // The file's data.
-ObjectLink g_roboFalconLinks[2] = { { 0, 0x36B, offsetof(RoboFalcon, stateGraph) }, { 0x20, 0x36C, offsetof(RoboFalcon, messageTarget) } };
+ObjectLink g_roboFalconLinks[2] = { { 0, 0x36B, offsetof(RoboFalcon, stateGraph) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x36C, offsetof(RoboFalcon, messageTarget) } };
 f32 g_roboFalconNearEndTime = 2.5f;
 f32 g_roboFalconHitRange = 300.0f;
 RampProfile g_roboFalconRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };

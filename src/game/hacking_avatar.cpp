@@ -72,18 +72,18 @@ enum HackingAvatarState {
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
 ObjectLink g_hackingAvatarLinks[12] = {
-    { 4, 1317, 1632 },
-    { 4, 1320, 1580 },
-    { 2, 354, 1420 },
-    { 2, 355, 1424 },
-    { 6, 352, 1412 },
-    { 0, 1319, 1636 },
-    { 0, 1321, 1560 },
-    { 0, 1322, 1564 },
-    { 0, 1323, 1568 },
-    { 0, 1324, 1572 },
-    { 0, 1325, 1652 },
-    { 0, 1326, 1656 }
+    { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, aimObject) },
+    { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, drivenObject) },
+    { OBJECT_LINK_UNREAD, 0x162, offsetof(HackingAvatar, data.charmDisplays[1]) },
+    { OBJECT_LINK_UNREAD, 0x163, offsetof(HackingAvatar, data.charmDisplays[2]) },
+    { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x160, offsetof(HackingAvatar, data.charmAnchor) },
+    { 0, 0x527, offsetof(HackingAvatar, walkerGraph) },
+    { 0, 0x529, offsetof(HackingAvatar, stateAnims[0]) },
+    { 0, 0x52A, offsetof(HackingAvatar, stateAnims[1]) },
+    { 0, 0x52B, offsetof(HackingAvatar, stateAnims[2]) },
+    { 0, 0x52C, offsetof(HackingAvatar, stateAnims[3]) },
+    { 0, 0x52D, offsetof(HackingAvatar, unreadLink) },
+    { 0, 0x52E, offsetof(HackingAvatar, hitClip) }
 };
 s32 g_hackingCodeTotal = 13;
 f32 g_hackingAvatarHitRadius = 150.0f;

@@ -92,10 +92,10 @@ ObjectLink g_jetpackLinks[26] = {
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x18D, offsetof(Jetpack, charmLossObject) },
     { OBJECT_LINK_NO_START, 0x45B, offsetof(Jetpack, turnedParts[0]) },
     { OBJECT_LINK_NO_START, 0x45C, offsetof(Jetpack, turnedParts[1]) },
-    { OBJECT_LINK_NO_START, 0x465, 0x66C },
-    { OBJECT_LINK_NO_START, 0x466, 0x670 },
+    { OBJECT_LINK_NO_START, 0x465, offsetof(Jetpack, unreadLinks[0]) },
+    { OBJECT_LINK_NO_START, 0x466, offsetof(Jetpack, unreadLinks[1]) },
     { OBJECT_LINK_NO_START, 0x45D, offsetof(Jetpack, shotPool) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x461, 0x65C },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x461, offsetof(Jetpack, unreadLink) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45F, offsetof(Jetpack, aimFrame) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45E, offsetof(Jetpack, aimTargetObject) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x460, offsetof(Jetpack, anchorFrame) }

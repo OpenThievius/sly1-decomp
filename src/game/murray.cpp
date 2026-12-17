@@ -29,7 +29,7 @@
 #include "attachment.h"
 #include "level_ids.h"
 
-ObjectLink g_murrayStartLinks[2] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, 0x59C }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, 0x5A0 } };
+ObjectLink g_murrayStartLinks[2] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, offsetof(Murray, data.trailSources[0]) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, offsetof(Murray, data.trailSources[1]) } };
 
 // Murray's init method: the agent's set-up, but it does not fade out when defeated
 // (fadesOut) and does not turn with a hit's push (pushTurnFraction 0).

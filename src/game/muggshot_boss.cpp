@@ -65,7 +65,7 @@
 
 ObjectLink g_muggshotBossLoadLinks[2] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
 ObjectLink g_muggshotBossStartLinks[3] = {
-    { 1, 0x437, offsetof(MuggshotBoss, walkerGraph) },
+    { OBJECT_LINK_SEARCH_WORLD, 0x437, offsetof(MuggshotBoss, walkerGraph) },
     { 0, 0x440, offsetof(MuggshotBoss, firstPool) },
     { 0, 0x441, offsetof(MuggshotBoss, secondPool) },
 };

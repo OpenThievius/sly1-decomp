@@ -77,10 +77,10 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // UpdateCollectible, g_clueBottleReachRadius by UpdateClueBottle.
 f32 g_collectiblePushSpeed = 100.0f;
 f32 g_collectibleLiftSpeed = 0.0f;
-ObjectLink g_padlockLoadLinks[1] = { { 0x0, 0x22B, offsetof(Padlock, stateGraph) } };
-ObjectLink g_padlockStartLinks[1] = { { 0x0, 0x22D, offsetof(Padlock, keyTarget) } };
-ObjectLink g_keyLockLoadLinks[1] = { { 0x0, 0x22C, offsetof(KeyLock, graph) } };
-ObjectLink g_clueBottleLinks[1] = { { 0x0, 0x339, offsetof(ClueBottle, anchorObject) } };
+ObjectLink g_padlockLoadLinks[1] = { { 0, 0x22B, offsetof(Padlock, stateGraph) } };
+ObjectLink g_padlockStartLinks[1] = { { 0, 0x22D, offsetof(Padlock, keyTarget) } };
+ObjectLink g_keyLockLoadLinks[1] = { { 0, 0x22C, offsetof(KeyLock, graph) } };
+ObjectLink g_clueBottleLinks[1] = { { 0, 0x339, offsetof(ClueBottle, anchorObject) } };
 f32 g_clueBottleSpinRange[2] = { 0.8f, 1.2f };
 f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
 f32 g_clueBottleReachRadius = 300.0f;

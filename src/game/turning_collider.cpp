@@ -56,7 +56,7 @@ s32 g_lastFootstepSoundId;
 
 // The file's globals.
 f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
-ObjectLink g_turningColliderLinks[6] = { {6, 0x36, 0x61C}, {6, 0x35, 0x618}, {6, 0x37, 0x628}, {6, 0x3A, 0x62C}, {6, 0x38, 0x620}, {6, 0x3B, 0x624} };
+ObjectLink g_turningColliderLinks[6] = { {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x36, offsetof(TurningCollider, armPartB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x35, offsetof(TurningCollider, armPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x37, offsetof(TurningCollider, footTipA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3A, offsetof(TurningCollider, footTipB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x38, offsetof(TurningCollider, legPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3B, offsetof(TurningCollider, legPartB)} };
 f32 g_turningColliderPushFactor = 0.5f;
 Vec4 g_turningColliderHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 RampProfileHead g_turningColliderRestRamp = { 3000.0f, 0.0f, 2.0f };
