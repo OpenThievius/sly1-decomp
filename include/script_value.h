@@ -45,6 +45,7 @@ struct MarkEntry;           // mark_stacks.h
 //   0x22 nothing: SetScriptValueTag sets the tag alone (the built-ins' empty result)
 //   -1 unset (the constructor)
 enum ScriptValueTag {
+    SCRIPT_TAG_UNSET = -1,
     SCRIPT_TAG_EMPTY_LIST = 0x00,   // the empty list (also the first operator node kind)
     SCRIPT_TAG_INT = 0x14,
     SCRIPT_TAG_FLOAT = 0x15,
@@ -61,7 +62,6 @@ enum ScriptValueTag {
     SCRIPT_TAG_OBJECT = 0x20,       // a game object's pointer (GetScriptWorld, GetScriptCamera, FindScriptObject; an event handler's first argument)
     SCRIPT_TAG_HOST_FUNCTION = 0x21, // a ScriptHostCall: an object's method bound to it (ReadPropertyValue of a PROP_CALLABLE property)
     SCRIPT_TAG_NOTHING = 0x22,
-    SCRIPT_TAG_UNSET = -1
 };
 
 // The operator node kinds below 0x14 that head a special form (EvalScriptExpression dispatches on

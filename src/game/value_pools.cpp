@@ -14,14 +14,14 @@
 
 #define POOL_ENTRY_HEADER_SIZE ((s32)sizeof(PoolEntryHeader))
 
-// The slot sizes of the five payload pools: a vector, a 4x4 matrix, a quadratic's coefficients, a
-// pair and a triple of floats.
+// The slot sizes of the five payload pools: a pair and a triple of floats, a vector, a quadratic's
+// coefficients and a 4x4 matrix.
 enum PayloadSlotSize {
-    PAYLOAD_VECTOR_SIZE = 16,
-    PAYLOAD_MATRIX_SIZE = 64,
-    PAYLOAD_QUADRATIC_SIZE = 16,
     PAYLOAD_PAIR_SIZE = 8,
     PAYLOAD_TRIPLE_SIZE = 12,
+    PAYLOAD_VECTOR_SIZE = 16,
+    PAYLOAD_QUADRATIC_SIZE = 16,
+    PAYLOAD_MATRIX_SIZE = 64,
 };
 
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from
