@@ -1181,7 +1181,6 @@ enum PadPatternSetting {
 // The binding key that hands the partner to the grab and carry animations.
 #define BINDING_KEY_PARTNER 0x2A0
 
-
 // Sound effects [inference: by when they play].
 #define SOUND_CRAB_GRABBED 0x151
 #define SOUND_CRAB_DELIVERED 0x51

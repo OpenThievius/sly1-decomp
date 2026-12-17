@@ -461,8 +461,6 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec
     return 1;
 }
 
-
-
 #define PROBE_SEGMENT_COUNT 11          // pairs of ends in g_probeSegmentEndpoints
 #define PROBE_BLOCKING_SEGMENTS 2       // the first ones (straight ahead) must meet nothing
 

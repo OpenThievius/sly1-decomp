@@ -426,7 +426,6 @@ struct PlayerBlendEntry {
 
 struct MemberObject;
 
-
 // An item of the player's six-entry blends (0x50 bytes, a 3 by 2 grid; CreateSixEntryBlend builds
 // the blend from them, UpdateSixEntryBlendWeights and SetPlayerBlendWeights set their weights).
 struct PlayerBlendItem {

@@ -19,7 +19,6 @@ inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
     return r;
 }
 
-
 // v made unit length in place, or fallback when shorter than 0.0001; returns its length.
 inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 {
@@ -31,7 +30,6 @@ inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
     }
     return Vu0::ToFloatFromGpr(len);
 }
-
 
 // The same, giving the length as a quadword.
 inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)

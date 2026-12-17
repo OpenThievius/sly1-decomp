@@ -4,7 +4,6 @@
 #ifndef POWER_UP_H
 #define POWER_UP_H
 
-
 // g_selectedPowerUp, an index into g_powerUpRewards and g_powerUpLabels.
 enum PowerUp {
     POWER_UP_NONE = -1,
