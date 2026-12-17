@@ -18,7 +18,6 @@
 // for the boss.
 struct SouvenirDisplay : PlacedObject {
     BaseObject* souvenirs[9]; // objects 0x51A to 0x522; StartSouvenirDisplay adds the ones whose progress is done to the world (addToParent)
-    u8 souvenirsPadding[12];
 };
 
 typedef char check_SouvenirDisplay[sizeof(SouvenirDisplay) == 0x300 ? 1 : -1];

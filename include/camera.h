@@ -76,7 +76,6 @@ enum CameraControllerKey {
 // a stack ordered by key: PushCameraController pushes, RemoveCameraControllers removes, UpdateCamera runs the
 // first. The stack's size is the span up to the first controller (no code checks a limit).
 struct Camera : BaseObject {
-    u8 basePadding[12];
     Vec4 position;          // the camera's position
     f32 planes[3][4];       // the rows of a 3x4 matrix whose columns are the normals of
                             //       the four side planes through position (IsSphereInCameraView)
@@ -94,7 +93,6 @@ struct Camera : BaseObject {
     f32 rangeScale;         // distanceScale over fieldOfView, at least 1: zooming in (a narrower
                             //       view) pushes every draw and fade distance out by it
                             //       (ComputeCameraDistanceFade, UpdateEffectSpawner)
-    u8 rangeScalePadding[12];
     Mat4A projection;       // the projection matrix (UpdateCameraProjection); m[0][0] and
                             //       m[1][1], its x and y scales, go to VU1 with a particle system's
                             //       draw (WriteParticlePacket)
@@ -153,17 +151,14 @@ struct Camera : BaseObject {
     f32 distanceRate;       // the rate of its distance from orbitFocus
     f32 yawRate;            // the rate of the camera's own yaw
     f32 tiltRate;           // the rate of the camera's own pitch
-    u8 tiltRatePadding[12];
     Vec4 orbitFocus;        // the point the orbit was last placed around (UpdateOrbitCameraPlacement,
                             //       SetCameraLookAnchor)
     Collider* currentTarget; // the target object the camera last tracked (the top entry's target, UpdateCamera;
                             //       SetColliderPosition clears it when the object jumps)
-    u8 currentTargetPadding[12];
     CameraPlacement placement; // the record of the target in action (UpdateCamera)
     s32 objectCount;        // how many objects are in objects
     PlacedObject* objects[8]; // up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // the game time the first controller last started
-    u8 controllerSwitchPadding[8];
     Mat3 groundFrame;       // the backward axis flattened to the ground, the side axis and
                             //       the up axis (BuildCameraGroundFrame, which also fills billboardFrame)
     Mat3 billboardFrame;    // the camera's frame turned half a turn about its up axis (forward

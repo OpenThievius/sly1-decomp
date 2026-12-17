@@ -61,7 +61,6 @@ struct SpawnMesh {
     SpawnTriangle* triangles;
     Vec4* normals;
     f32 totalArea;
-    u8 totalAreaPadding[8];
     Vec4 extent;            // where a spawn message's sound plays (HandleSpawnMessage)
 };
 
@@ -169,7 +168,6 @@ enum SpawnEffectMode {
 // origin with the unit x direction.
 struct SpawnShape {
     s32 kind;               // the shape the points are chosen on (SpawnShapeKind)
-    u8 kindPadding[12];
     union {
         Vec4 point;         // kind 0's point (PlaceEffectAtSource)
         Vec4 box[2];        // kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
@@ -181,12 +179,10 @@ struct SpawnShape {
             };
             SpawnLink* links;       // kind 3's links
             f32 linkWeight;         // the sum of the links' weights (ResolveSpawnRecordTargets)
-            u8 linksPadding[20];
         };
         SpawnMesh mesh;     // kind 4's mesh (ReadSpawnMesh)
     };
     s32 directionMode;      // how each point's direction is chosen (SpawnDirectionMode, ChooseSpawnPosition)
-    u8 directionModePadding[12];
     Vec4 direction;         // the shape's direction (a point for SPAWN_DIRECTION_AWAY_FROM_POINT)
     ParticleRange jitter;   // how far each point is pushed along its direction (ChooseSpawnPosition)
     SpawnFrame* frame;      // a frame the record's points are placed in (GenerateSpawnArrays, GenerateSpawnSetupPair)
@@ -282,7 +278,6 @@ typedef char check_SpawnOutput[sizeof(SpawnOutput) == 0xD0 ? 1 : -1];
 // of the effect kind it makes.
 struct __attribute__((aligned(16))) EffectSpawnerRecord {
     s32 uses;               // objects sharing it
-    u8 usesPadding[12];
     SpawnShape shape;
     EffectSpawnData spawn;
     SpawnOutput output;

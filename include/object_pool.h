@@ -102,14 +102,12 @@ struct ObjectPoolLaunch {
     PointObject* pointObject;       // PointObject (StartObjectPool),
     TransformObject* frameObject;   // TransformObject, whose frame it takes,
     PlacedObject* placedObject;     // or a placed object, whose frame and motion it takes
-    u8 placedObjectPadding[4];
     Vec4 pos;                       // its own position and rotation (identity by default)
     Mat3 rot;
     Vec4 velocity;                  // the shot's velocity, preset or aimed (LaunchChosenPoolObject)
     Vec4 spin;                      // the shot's spin when spinRange gives none
     ValueRange spinRange;           // the size of a random spin, when its upper end is above 0
     f32 lifetime;                   // the time after which a shot of CLASS_EXPLOSIVE blows at the latest (its blastTime; 5 s by default)
-    u8 lifetimePadding[4];
 };
 
 typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
@@ -120,7 +118,6 @@ typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
 struct ObjectPoolTarget {
     PlacedObject* frameObject;      // the target's frame (PlacedObject),
     AimSpot* aimSpot;               // or an aim spot: its parent's frame and its local point
-    u8 aimSpotPadding[8];
     Vec4 point;                     // the target point, in the frame
     s32 aimMode;                    // ObjectPoolAimMode
     u8 aimModePadding[12];
@@ -131,7 +128,6 @@ struct ObjectPoolTarget {
     TimePolynomial leadPolynomial;  // the lead time as a quadratic of the distance
     u8 leadPolynomialPadding[4];
     ValueRange leadTime;            // the lead time's clamp (its upper end the largest float by default)
-    u8 leadTimePadding[8];
 };
 
 typedef char check_ObjectPoolTarget[sizeof(ObjectPoolTarget) == 0x70 ? 1 : -1];
@@ -170,7 +166,6 @@ struct ObjectPool : BaseObject {
     ObjectPoolTarget target;
     ObjectPoolHeading heading;
     s32 idsResolved;        // set once the ids are looked up
-    u8 idsResolvedPadding[4];
 };
 
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];

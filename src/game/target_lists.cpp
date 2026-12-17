@@ -54,7 +54,6 @@ struct HoldMatrices {
     Mat3 partTilt;       // the rotation that turns the part upright
     Vec4 tiltAxis;       // partTilt as an axis and an angle (not used further)
     f32 tiltAngle;
-    u8 pad[0xC];
 };
 typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 

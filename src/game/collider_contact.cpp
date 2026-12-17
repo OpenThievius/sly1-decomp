@@ -710,11 +710,9 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
 // A vertex contact kept until the edges are done.
 struct VertexHit {
     s32 index;
-    u8 indexPadding[0xC];
     Vec4 point;
     Vec4 normal;
     f32 depth;
-    u8 depthPadding[0xC];
 };
 
 // The squared distance between two points.

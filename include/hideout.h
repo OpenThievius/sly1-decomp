@@ -50,7 +50,6 @@ struct Hideout : PlacedObject {
     Animation* episodeStartAnimations[6]; // by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
                                           // the movies), played when an episode not yet entered is confirmed
     StepSequence* sequences[4]; // step sequences 0x33B to 0x33E, the candidates for pendingSequence
-    u8 tailPadding[4];
 };
 
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];
