@@ -55,12 +55,12 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->reachRadius = 300.0f;
     self->reachHeight = 300.0f;
     self->closeHeight = 300.0f;
-    self->closeZoneId = -1;
+    self->closeZoneId = OBJECT_ID_NONE;
     self->closeZone = NULL;
     for (s32 i = 16; i >= 0; i--) {
-        self->lookEntries[i].id = -1;
+        self->lookEntries[i].id = OBJECT_ID_NONE;
     }
-    self->beamId = -1;
+    self->beamId = OBJECT_ID_NONE;
 }
 
 // Finds the objects the flashlight guard uses: its 17 look-at entries by id (one per agent state),
@@ -71,7 +71,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     // The look entries, by id (-1: none).
     for (s32 j = 0; j < 17; j++) {
         IdObjectSlot* entry = &self->lookEntries[j];
-        if (entry->id == -1) {
+        if (entry->id == OBJECT_ID_NONE) {
             entry->obj = NULL;
         } else {
             entry->obj = FindNearestObjectById(self->world, entry->id, self);
@@ -132,7 +132,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
 {
     StartAgent(self);
     ResolveFlashlightGuardObjects(self);
-    if (self->closeZoneId != -1) {
+    if (self->closeZoneId != OBJECT_ID_NONE) {
         self->closeZone = (PlacedObject*)FindNearestObjectById(self->world, self->closeZoneId, self);
     }
     for (s32 i = 0; i < self->excludedCount; i++) {

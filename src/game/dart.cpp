@@ -43,6 +43,7 @@
 #include "rat.h"
 #include "sound_effect.h"
 #include "scalar_math.h"
+#include "object_finder.h"
 
 // The keys of a dart shooter's state walker (DartShooter::walker).
 enum {
@@ -294,7 +295,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
 void InitDartShooter(DartShooter* self)
 {
     InitPlayerFlaggedCollider(self);
-    self->templateId = -1;
+    self->templateId = OBJECT_ID_NONE;
 }
 
 // DartShooter's notification handler: when its state walker arrives at SHOOTER_KEY_IDLE, a holder

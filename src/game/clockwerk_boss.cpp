@@ -921,7 +921,7 @@ void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled)
 // -1.
 void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 id)
 {
-    if (id == -1) {
+    if (id == OBJECT_ID_NONE) {
         self->hitAnimation = NULL;
     } else {
         self->hitAnimation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self);

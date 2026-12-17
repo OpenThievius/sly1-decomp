@@ -21,6 +21,7 @@
 #include "functions/pose_source.h"
 #include "functions/game_clock.h"
 #include "vu0.h"
+#include "object_finder.h"
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
 // point table (mesh.verts) and the record table (pointRecords).
@@ -35,8 +36,8 @@ s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
 void InitAimBlendGrid(AimBlendGrid* obj)
 {
     InitObject(obj);
-    obj->sampledObjectId = -1;
-    obj->rootObjectId = -1;
+    obj->sampledObjectId = OBJECT_ID_NONE;
+    obj->rootObjectId = OBJECT_ID_NONE;
 }
 
 // The aim blend grid's load method (CLASS_AIM_BLEND_GRID).

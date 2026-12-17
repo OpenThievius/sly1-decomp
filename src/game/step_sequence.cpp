@@ -59,7 +59,7 @@ void InitStepSequence(StepSequence* self)
 {
     InitPlacedObject(self);
     self->flags |= PLACED_FLAG_HIDDEN;
-    self->cameraAnchorId = -1;
+    self->cameraAnchorId = OBJECT_ID_NONE;
     self->playedSlotIndex = -1;
 }
 
@@ -235,7 +235,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         } else {
             PushStackValue(&g_camera->targetController, TARGET_CAMERA_MODE_LOOK_AT);
             if (self->mode == SEQUENCE_MODE_CONVERSATION) {
-                if (self->cameraAnchorId != -1) {
+                if (self->cameraAnchorId != OBJECT_ID_NONE) {
                     g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
                 } else {
                     g_camera->targetController.anchorObject = NULL;
@@ -466,7 +466,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         // Its clip: the message's own animation (waited for), else the speaker's talking one.
         animationId = msg->animationId;
         animation = NULL;
-        if (animationId != -1) {
+        if (animationId != OBJECT_ID_NONE) {
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, animationId, self);
             self->waitFlags |= STEP_WAIT_CLIP;
         } else if (speaker) {
@@ -486,7 +486,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
                 g_binocucomScreen.textColor.word = CAPTION_DEFAULT_COLOR;
             }
             if (self->animationPlayer) {
-                if (msg->animationId == -1) {
+                if (msg->animationId == OBJECT_ID_NONE) {
                     duration = msg->arg2.f;
                 } else {
                     duration = self->animationPlayer->anim->length;
@@ -522,13 +522,13 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             self->waitDeadline = g_gameClock.time + msg->arg2.f;
         }
         // What the Binocucom looks at, and what the camera is anchored to.
-        if (msg->subjectId != -1) {
+        if (msg->subjectId != OBJECT_ID_NONE) {
             PlacedObject* subject = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
-        if (msg->anchorId != -1) {
+        if (msg->anchorId != OBJECT_ID_NONE) {
             g_camera->targetController.anchorObject = FindNearestObjectById(self->world, msg->anchorId, NULL);
-        } else if (self->cameraAnchorId != -1) {
+        } else if (self->cameraAnchorId != OBJECT_ID_NONE) {
             g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
         } else {
             g_camera->targetController.anchorObject = NULL;

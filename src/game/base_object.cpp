@@ -48,6 +48,7 @@
 #include "math_constants.h"
 #include "vu_programs.h"
 #include "libm.h"
+#include "object_finder.h"
 
 // The light's constants (RefreshLightShape; its kinds and shapes: light.h).
 #define LIGHT_EPSILON 0.0001f           // below this an angle, level or length counts as zero
@@ -357,7 +358,7 @@ void LoadObjectProperties(BaseObject* self, BufferedStream* stream)
 // Whether id is the object's id or its alias id; -1 never matches.
 s32 MatchesObjectId(BaseObject* self, s32 id)
 {
-    if (id == -1) {
+    if (id == OBJECT_ID_NONE) {
         return 0;
     }
     if (self->id == id || (self->alias != NULL && self->alias->id == id)) {

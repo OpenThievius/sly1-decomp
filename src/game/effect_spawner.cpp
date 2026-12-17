@@ -197,15 +197,15 @@ void InitEffectSpawner(EffectSpawner* self)
     InitPlacedObject(self);
     self->remaining = -1;
     self->rateMax = 10.0f;
-    self->targetId = -1;
-    self->objectId = -1;
-    self->hitMarkId = -1;
-    self->colliderId = -1;
-    self->linkSourceId = -1;
+    self->targetId = OBJECT_ID_NONE;
+    self->objectId = OBJECT_ID_NONE;
+    self->hitMarkId = OBJECT_ID_NONE;
+    self->colliderId = OBJECT_ID_NONE;
+    self->linkSourceId = OBJECT_ID_NONE;
     self->mode = SPAWNER_UNSET;
     self->rateMin = 10.0f;
     self->heldUntil = -1.0f;
-    self->sharedId = -1;
+    self->sharedId = OBJECT_ID_NONE;
     SetListLinkOffset(&self->feeders, FEEDER_LINK_OFFSET);
 }
 
@@ -320,25 +320,25 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
     PostLoadPlacedObject(self);
     // The spawner needs its own copy of the record when it names any object by id, when the
     // record is a ring of segments, or when it is a particle record with a member id.
-    if (self->firstIds != -1 || self->hitMarkId != -1 || self->linkSourceId != -1 || self->colliderId != -1
-        || self->rec->shape.kind == SPAWN_SHAPE_SEGMENTS || (self->rec->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES && self->rec->output.particles.memberId != -1)) {
+    if (self->firstIds != -1 || self->hitMarkId != OBJECT_ID_NONE || self->linkSourceId != OBJECT_ID_NONE || self->colliderId != OBJECT_ID_NONE
+        || self->rec->shape.kind == SPAWN_SHAPE_SEGMENTS || (self->rec->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES && self->rec->output.particles.memberId != OBJECT_ID_NONE)) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
-        if (self->targetId != -1) {
+        if (self->targetId != OBJECT_ID_NONE) {
             BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
             own->shape.target = (PlacedObject*)target;
             if (target != NULL) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
         }
-        if (self->objectId != -1) {
+        if (self->objectId != OBJECT_ID_NONE) {
             own->output.effects.shownObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->objectId, self);
         }
-        if (self->hitMarkId != -1) {
+        if (self->hitMarkId != OBJECT_ID_NONE) {
             own->output.effects.hitMarkObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->hitMarkId, self);
         }
-        if (self->colliderId != -1) {
+        if (self->colliderId != OBJECT_ID_NONE) {
             BaseObject* kind3 = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->colliderId, self);
             if (IsObjectOfKind(kind3, CLASS_COLLIDER)) own->output.effects.collider = (Collider*)kind3;
         }
-        if (self->linkSourceId != -1) {
+        if (self->linkSourceId != OBJECT_ID_NONE) {
             LinkSourceObject* source = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkSourceId, self);
             own->shape.linkCount = source->linkCount;
             own->shape.target = source->parent;
@@ -395,7 +395,7 @@ void StartEffectSpawner(EffectSpawner* self)
     EffectSpawnerRecord* rec = self->rec;
     if (rec->shape.kind == SPAWN_SHAPE_BOX) {
         Vec4* box = rec->shape.box;
-        if (self->targetId != -1) {
+        if (self->targetId != OBJECT_ID_NONE) {
             f32 dx = fabsf(box[1].x - box[0].x);
             f32 dy = fabsf(box[1].y - box[0].y);
             f32 dz = fabsf(box[1].z - box[0].z);
@@ -411,7 +411,7 @@ void StartEffectSpawner(EffectSpawner* self)
     }
     // Spawners with a shared id feed one spawner made for that id, a copy of the first one's
     // settings, and go on its list.
-    if (self->sharedId != -1) {
+    if (self->sharedId != OBJECT_ID_NONE) {
         EffectSpawner* copy = (EffectSpawner*)FindDescendantById(self->world, self->sharedId, NULL);
         if (copy == NULL) {
             copy = (EffectSpawner*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self->world, NULL, self->sharedId, -1);
@@ -589,7 +589,7 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
     }
     UpdatePlacedObject(self, dt);
     // A spawner that feeds a shared one spawns nothing itself.
-    if (self->sharedId != -1) {
+    if (self->sharedId != OBJECT_ID_NONE) {
         return;
     }
     // A shared spawner spawns for a feeder in range: attached, not frozen (PLACED_FLAG_FROZEN),
@@ -696,7 +696,7 @@ spawn:
         slot.effectOwnerCache = (s32*)&self->effectOwner;
         slot.ownerArgument = self;
         void* prev = self->rec->shape.target;
-        if (self->targetId == -1) {
+        if (self->targetId == OBJECT_ID_NONE) {
             self->rec->shape.target = self;
         }
         SpawnEffectsFromRecord(n, self->rec, &slot);
@@ -833,7 +833,7 @@ void SetSpawnRecordKind(EffectSpawnerRecord* self, s32 kind)
     FillMemory(&self->radius, 0, 12);
     if (kind != EFFECT_KIND_SPINNING) {
         if (kind == EFFECT_KIND_MESSAGE) {
-            self->targetId = -1;
+            self->targetId = OBJECT_ID_NONE;
             self->messageRate = 10.0f;
         }
     } else {
@@ -1389,7 +1389,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
     EffectSpawnerRecord* sub = member->rec;
     // The second set comes from the member's record, at the member's parent's frame.
     void* saved = sub->shape.target;
-    if (member->targetId == -1) {
+    if (member->targetId == OBJECT_ID_NONE) {
         sub->shape.target = member->parent;
     }
     if (member->rec->shape.target == member->parent) {
@@ -1562,7 +1562,7 @@ void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 
 // (average width times the distance) summed into linkWeight.
 void ResolveSpawnRecordTargets(EffectSpawnerRecord* rec, BaseObject* owner)
 {
-    if (rec->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES && rec->output.particles.memberId != -1) {
+    if (rec->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES && rec->output.particles.memberId != OBJECT_ID_NONE) {
         rec->output.particles.member = (RecordMember*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, rec->output.particles.memberId, owner);
     }
     if (rec->shape.kind == SPAWN_SHAPE_SEGMENTS) {
@@ -1767,8 +1767,8 @@ void BroadcastMessageToMembers(MemberGroup* self, void* message)
 void InitRecordMember(RecordMember* self)
 {
     InitTransformObject(self);
-    self->targetId = -1;
-    self->memberTargetId = -1;
+    self->targetId = OBJECT_ID_NONE;
+    self->memberTargetId = OBJECT_ID_NONE;
 }
 
 // RecordMember's load method: allocates and initializes the member's spawn record, then reads the
@@ -1817,19 +1817,19 @@ void ResolveRecordMemberTargets(RecordMember* self)
 
     // Without ids, a record needs an own copy only when it is a segments shape or a particle
     // record with a member id.
-    if (self->targetId == -1 && self->memberTargetId == -1) {
+    if (self->targetId == OBJECT_ID_NONE && self->memberTargetId == OBJECT_ID_NONE) {
         rec = self->rec;
         if (rec->shape.kind != SPAWN_SHAPE_SEGMENTS) {
             if (rec->output.effectMode != SPAWN_EFFECT_MODE_PARTICLES) goto resolve;
-            if (rec->output.particles.memberId == -1) goto reload;
+            if (rec->output.particles.memberId == OBJECT_ID_NONE) goto reload;
         }
     }
 
     owned = GetOwnedSpawnRecord(self, 1);
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         owned->shape.target = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
     }
-    if (self->memberTargetId != -1) {
+    if (self->memberTargetId != OBJECT_ID_NONE) {
         LinkSourceObject* memberTarget = (LinkSourceObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->memberTargetId, self);
         owned->shape.linkCount = memberTarget->linkCount;
         owned->shape.target = memberTarget->parent;
@@ -1866,9 +1866,9 @@ EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own)
 void InitHoldingMember(HoldingMember* self)
 {
     InitRecordMember(self);
-    self->firstFoundId = -1;
-    self->secondFoundId = -1;
-    self->thirdFoundId = -1;
+    self->firstFoundId = OBJECT_ID_NONE;
+    self->secondFoundId = OBJECT_ID_NONE;
+    self->thirdFoundId = OBJECT_ID_NONE;
 }
 
 // HoldingMember's post-load method (resolve after load): resolves the record member's targets, then
@@ -1879,17 +1879,17 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     void* third;
 
     ResolveRecordMemberTargets(self);
-    if (self->firstFoundId == -1 && self->secondFoundId == -1 && self->thirdFoundId == -1) {
+    if (self->firstFoundId == OBJECT_ID_NONE && self->secondFoundId == OBJECT_ID_NONE && self->thirdFoundId == OBJECT_ID_NONE) {
         return;
     }
     EffectSpawnerRecord* owned = GetOwnedSpawnRecord(self, 1);
-    if (self->firstFoundId != -1) {
+    if (self->firstFoundId != OBJECT_ID_NONE) {
         owned->output.effects.shownObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->firstFoundId, self);
     }
-    if (self->secondFoundId != -1) {
+    if (self->secondFoundId != OBJECT_ID_NONE) {
         owned->output.effects.hitMarkObject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->secondFoundId, self);
     }
-    if (self->thirdFoundId != -1) {
+    if (self->thirdFoundId != OBJECT_ID_NONE) {
         third = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->thirdFoundId, self);
         if (IsObjectOfKind((BaseObject*)third, CLASS_COLLIDER)) {
             owned->output.effects.collider = (Collider*)third;
@@ -2481,7 +2481,7 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
     ScopeMarker marker;
     // The id's hash slot is looked up here too, before the id is tested; the result goes unused.
     GetHashedSlot(host, id);
-    if (id == -1) {
+    if (id == OBJECT_ID_NONE) {
         return 0;
     }
     // The ancestor-walking scopes number root's ancestor chain (1 at root's own level); with no

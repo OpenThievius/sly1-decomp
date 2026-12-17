@@ -53,10 +53,10 @@ void InitObjectPool(ObjectPool* self)
 {
     InitObject(self);
     ObjectPoolLaunch* launch = &self->launch;
-    self->launchSourceId = -1;
-    self->targetId = -1;
-    self->headingSourceId = -1;
-    self->frameId = -1;
+    self->launchSourceId = OBJECT_ID_NONE;
+    self->targetId = OBJECT_ID_NONE;
+    self->headingSourceId = OBJECT_ID_NONE;
+    self->frameId = OBJECT_ID_NONE;
     FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
     launch->rot = g_identityMatrix;
     FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
@@ -219,7 +219,7 @@ void StartObjectPool(ObjectPool* self)
     }
     self->idsResolved = 1;
     // The launch source: a point, a frame or a placed object
-    if (self->launchSourceId != -1) {
+    if (self->launchSourceId != OBJECT_ID_NONE) {
         BaseObject* found = FindNearestObjectById(self->world, self->launchSourceId, self);
         if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_POINT_OBJECT)) {
@@ -232,7 +232,7 @@ void StartObjectPool(ObjectPool* self)
         }
     }
     // The target: a placed object or an aim spot
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         BaseObject* found = FindNearestObjectById(self->world, self->targetId, self);
         if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_PLACED_OBJECT)) {
@@ -243,7 +243,7 @@ void StartObjectPool(ObjectPool* self)
         }
     }
     // The heading source: a frame or a placed object
-    if (self->headingSourceId != -1) {
+    if (self->headingSourceId != OBJECT_ID_NONE) {
         BaseObject* found = FindNearestObjectById(self->world, self->headingSourceId, self);
         if (found != NULL) {
             if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT)) {
@@ -254,7 +254,7 @@ void StartObjectPool(ObjectPool* self)
         }
     }
     // The frame the whole launch happens in
-    if (self->frameId != -1) {
+    if (self->frameId != OBJECT_ID_NONE) {
         self->launchFrame = (PlacedObject*)FindNearestObjectById(self->world, self->frameId, self);
     }
 }

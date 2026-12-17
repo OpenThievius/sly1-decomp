@@ -100,6 +100,7 @@ typedef void (*StartupFn)(void);
 #include "functions/world.h"
 #include "kernel_calls.h"
 #include "vu_programs.h"
+#include "object_finder.h"
 
 s32 g_lightingChangeFrame = 0;
 s32 g_lightCount = 0;
@@ -322,7 +323,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
 void InitAim(AimAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
-    self->targetId = -1;
+    self->targetId = OBJECT_ID_NONE;
     self->aimRange = 800.0f;
     self->yaw.curve = g_defaultAimYawCurve;
     self->yaw.limits = g_defaultAimYawLimits;

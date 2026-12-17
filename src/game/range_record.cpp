@@ -43,6 +43,7 @@
 #include "math_constants.h"
 #include "vu_programs.h"
 #include "libm.h"
+#include "object_finder.h"
 
 // What the range record's first unpack holds: the view-projection matrix, the link's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
@@ -93,7 +94,7 @@ void InitRangeRecord(RangeRecord* self)
     self->upHint = g_unitYVector;
     self->innerDistance = 100.0f;
     self->outerDistance = 400.0f;
-    self->textureObjectId = -1;
+    self->textureObjectId = OBJECT_ID_NONE;
     Vu0::Q(self->direction) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-1.0f));
 }
 

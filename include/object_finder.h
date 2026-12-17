@@ -40,4 +40,8 @@ enum ObjectSearchFlags {
 // compare BaseObject::id.
 #define OBJECT_ID_PARTNER 7
 
+// The id that names no object: an object id field's value when level data gives none, which the
+// finders never match.
+#define OBJECT_ID_NONE -1
+
 #endif

@@ -77,7 +77,7 @@ void CopyPointObject(LeapTargetPoint* self, LeapTargetPoint* src)
 void StartPointObject(LeapTargetPoint* self)
 {
     StartObject(self);
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         self->target = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->targetId, self);
     }
 }

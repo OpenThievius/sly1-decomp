@@ -506,7 +506,7 @@ void RecordClueBottleFound(ClueBottle* self)
         level->clueBottlesFound++;
     }
     s32 found = g_currentLevel->clueBottlesFound;
-    s32 sequenceId = -1;
+    s32 sequenceId = OBJECT_ID_NONE;
     s32 onceFlag = 0;
     // The first-bottle scene not yet seen.
     if (((g_saveData->optionFlags ^ GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED) & GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED) != 0) {

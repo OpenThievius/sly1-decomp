@@ -92,8 +92,8 @@ VaultLinkTable g_vaultLinks = { {
 void InitVault(Vault* self)
 {
     InitSwitchedCollider(self);
-    self->triggerId = -1;
-    self->extraId = -1;
+    self->triggerId = OBJECT_ID_NONE;
+    self->extraId = OBJECT_ID_NONE;
 }
 
 // Starts one of the vault's dials: finds its digit wheel (VAULT_DIAL_OBJECT_ID) under the vault,

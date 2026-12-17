@@ -70,8 +70,8 @@ void ResetFlagTable(FlagTable* table)
     // The snapshot together with the two arrival keys after it
     FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalKeyA) + sizeof(table->checkpointArrivalKeyB));
     table->hasCheckpointArrival = 0;
-    table->checkpointArrivalKeyA = -1;
-    table->checkpointArrivalKeyB = -1;
+    table->checkpointArrivalKeyA = OBJECT_ID_NONE;
+    table->checkpointArrivalKeyB = OBJECT_ID_NONE;
 }
 
 // Saves a copy of the live flags (clearing the changed mark) together with the two fade values
@@ -97,8 +97,8 @@ void StartScreenFadeFromFlagTable(FlagTable* table)
         request.arrivalKeyB = table->checkpointArrivalKeyB;
         request.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
     } else {
-        request.arrivalKeyA = -1;
-        request.arrivalKeyB = -1;
+        request.arrivalKeyA = OBJECT_ID_NONE;
+        request.arrivalKeyB = OBJECT_ID_NONE;
         request.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
     }
     StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_SLOW);
@@ -185,7 +185,7 @@ void InitSignalRepeater(SignalRepeater* self)
 {
     InitCollider(self);
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
-    self->arrivalId = -1;
+    self->arrivalId = OBJECT_ID_NONE;
     self->ordinal = self->world->signalRepeaterCount++;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
@@ -245,14 +245,14 @@ void StartSignalRepeater(SignalRepeater* self)
         StartAndDetachObject(self->triggers[i]);
     // Without an arrival id, the arrival point is the last child of kind 0x74, known by its alias
     // id or its own id
-    if (self->arrivalId == -1) {
+    if (self->arrivalId == OBJECT_ID_NONE) {
         ListFrame it;
         BaseObject* obj;
         BeginListWalk(&it, &self->children);
         while ((obj = NextInList<BaseObject>(&it)) != NULL) {
             if (IsObjectOfKind(obj, CLASS_ARRIVAL_POINT)) {
                 self->arrivalId = GetAliasId(obj);
-                if (self->arrivalId == -1)
+                if (self->arrivalId == OBJECT_ID_NONE)
                     self->arrivalId = obj->id;
                 self->arrivalPoint = obj;
             }
@@ -356,7 +356,7 @@ void ActivateSignalRepeater(SignalRepeater* self)
         stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED : SIGNAL_REPEATER_STATE_ACTIVATED;
     }
     // The snapshot names the outermost alias of the repeater's tree when its arrival point is inside it
-    s32 aliasId = -1;
+    s32 aliasId = OBJECT_ID_NONE;
     SetFlagTableBit(&g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf(self->arrivalPoint, self)) {
         for (BaseObject* node = self; node != NULL; node = node->parent) {
@@ -365,7 +365,7 @@ void ActivateSignalRepeater(SignalRepeater* self)
                 aliasId = alias->id;
             }
         }
-        if (aliasId == -1) {
+        if (aliasId == OBJECT_ID_NONE) {
             aliasId = self->id;
         }
     }

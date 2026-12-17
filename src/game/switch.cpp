@@ -54,6 +54,7 @@
 #include "pickup.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "object_finder.h"
 
 #define MASKED_SLOT_CAPACITY 16
 #define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
@@ -100,7 +101,7 @@ void InitMaskedCollider(MaskedCollider* self)
     self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
     self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
-    self->receiverKey = -1;
+    self->receiverKey = OBJECT_ID_NONE;
 }
 
 // The load method: loads the collider, then finds the receiver of its blast by the receiver key and
@@ -108,7 +109,7 @@ void InitMaskedCollider(MaskedCollider* self)
 void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    if (self->receiverKey == -1) {
+    if (self->receiverKey == OBJECT_ID_NONE) {
         FindOrBuildMemberGroup((MemberObject**)&self->receiver, self);
         return;
     }
@@ -949,7 +950,7 @@ bool AppendToObjectQueue(IdQueue* queue, s32 value)
 void InitZoneRecord(TriggerZoneRecord* self)
 {
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
-    self->sequenceId = -1;
+    self->sequenceId = OBJECT_ID_NONE;
 }
 
 // The load method's part for a zone: records the collider as the record's owner and queues the
@@ -1106,7 +1107,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
         s32 seek;
         if (MatchesObjectId(self->owner, clip->subjectId)) {
             target = self->owner;
-        } else if (clip->subjectId != -1) {
+        } else if (clip->subjectId != OBJECT_ID_NONE) {
             target = FindNearestObjectById(self->owner->world, clip->subjectId, self->owner);
         } else {
             target = NULL;
@@ -1131,7 +1132,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
         }
     }
     SetGatheredWalkerTargets(self->owner->world, self->walkerTargetCount, self->walkerTargets, self->owner, side == ZONE_SIDE_ACTIVATE);
-    if (self->sequenceId != -1 && restored == 0) {
+    if (self->sequenceId != OBJECT_ID_NONE && restored == 0) {
         StepSequence* sequence = (StepSequence*)FindNearestObjectById(self->owner->world, self->sequenceId, self->owner);
         if (side != ZONE_SIDE_ACTIVATE) {
             if (side == ZONE_SIDE_DEACTIVATE) {
