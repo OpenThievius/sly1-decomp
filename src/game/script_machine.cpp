@@ -106,13 +106,11 @@ ScriptValue EvalScriptOr(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     ScriptValueNode* operand = expr->value.node->next;
-    if (operand != NULL) {
-        do {
-            result = EvalScriptExpression(operand, scope);
-            if (result.tag != SCRIPT_TAG_BOOL || result.i != 0)
-                return result;
-            operand = operand->next;
-        } while (operand != NULL);
+    while (operand != NULL) {
+        result = EvalScriptExpression(operand, scope);
+        if (result.tag != SCRIPT_TAG_BOOL || result.i != 0)
+            return result;
+        operand = operand->next;
     }
     SetScriptValueBool(&result, 0);
     return result;
@@ -190,26 +188,22 @@ ScriptValue EvalScriptCase(ScriptValueNode* expr, ScriptScope* scope)
         } else {
             found = 0;
             ScriptValueNode* constant = e->value.node;
-            if (constant) {
-                do {
-                    compared[1] = constant->value;
-                    same = TestScriptValuesIdentical(2, compared, scope);
-                    if (same.tag == SCRIPT_TAG_BOOL && same.i != 0) {
-                        found = 1;
-                        constant = NULL;
-                    } else {
-                        constant = constant->next;
-                    }
-                } while (constant);
+            while (constant) {
+                compared[1] = constant->value;
+                same = TestScriptValuesIdentical(2, compared, scope);
+                if (same.tag == SCRIPT_TAG_BOOL && same.i != 0) {
+                    found = 1;
+                    constant = NULL;
+                } else {
+                    constant = constant->next;
+                }
             }
         }
         if (found) {
             e = e->next;
-            if (e) {
-                do {
-                    result = EvalScriptExpression(e, scope);
-                    e = e->next;
-                } while (e);
+            while (e) {
+                result = EvalScriptExpression(e, scope);
+                e = e->next;
             }
             expr = NULL;
         } else {
@@ -233,13 +227,11 @@ ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope)
     if (bindings->value.tag == SCRIPT_TAG_LIST) {
         bodyScope = NewScriptScope();
         ScriptValueNode* binding = bindings->value.node;
-        if (binding) {
-            do {
-                ScriptValueNode* name = binding->value.node;
-                value = EvalScriptExpression(name->next, scope);
-                defined = DefineScriptVariable(bodyScope, name->value.i, &value);
-                binding = binding->next;
-            } while (binding);
+        while (binding) {
+            ScriptValueNode* name = binding->value.node;
+            value = EvalScriptExpression(name->next, scope);
+            defined = DefineScriptVariable(bodyScope, name->value.i, &value);
+            binding = binding->next;
         }
         SetScriptScopeParent(bodyScope, scope);
     } else {
@@ -441,9 +433,8 @@ ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     ScriptScope* imported;
-    s32 entry;
 
-    entry = expr->value.node->next->value.i;
+    s32 entry = expr->value.node->next->value.i;
     imported = GetScriptEntryScope(entry, g_currentWorld);
     if (imported == NULL) {
         result = EvalScriptEntry(entry, g_currentWorld);
@@ -516,9 +507,8 @@ void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent)
 ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue result;
-    KeyedScriptValue* variable;
 
-    variable = NewKeyedValue();
+    KeyedScriptValue* variable = NewKeyedValue();
     variable->key = key;
     variable->value = *value;
     variable->next = scope->head;
@@ -532,9 +522,8 @@ ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value
 ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue result;
-    ScriptValue* variable;
 
-    variable = FindScriptVariable(scope, key, 1);
+    ScriptValue* variable = FindScriptVariable(scope, key, 1);
     if (variable != NULL) {
         *variable = *value;
     }
@@ -701,31 +690,29 @@ void DrainMarkStacks(MarkStacks* self)
         scope = PopMarkObject(self);
         if (scope) {
             MarkEntry* variable = scope->keyedChain;
-            if (variable) {
-                do {
-                    MarkPoolEntryUsed(variable);
-                    MarkEntry* value = (MarkEntry*)&variable->payload;
-                    switch (value->tag) {
-                    case SCRIPT_TAG_LIST:
-                        entry = value->payload;
-                        if (IsPoolEntryUnmarked(entry)) {
-                            MarkPoolEntryUsed(entry);
-                            PushMarkChain(self, entry);
-                        }
-                        break;
-                    case SCRIPT_TAG_FUNCTION:
-                        held = value->payload;
-                        if (IsPoolEntryUnmarked(held)) {
-                            MarkPoolEntryUsed(held);
-                            PushMarkRecord(self, (MarkRecord*)held);
-                        }
-                        break;
-                    case SCRIPT_TAG_HOST_FUNCTION:
-                        MarkPoolEntryUsed(value->payload);
-                        break;
+            while (variable) {
+                MarkPoolEntryUsed(variable);
+                MarkEntry* value = (MarkEntry*)&variable->payload;
+                switch (value->tag) {
+                case SCRIPT_TAG_LIST:
+                    entry = value->payload;
+                    if (IsPoolEntryUnmarked(entry)) {
+                        MarkPoolEntryUsed(entry);
+                        PushMarkChain(self, entry);
                     }
-                    variable = variable->nextKeyed;
-                } while (variable);
+                    break;
+                case SCRIPT_TAG_FUNCTION:
+                    held = value->payload;
+                    if (IsPoolEntryUnmarked(held)) {
+                        MarkPoolEntryUsed(held);
+                        PushMarkRecord(self, (MarkRecord*)held);
+                    }
+                    break;
+                case SCRIPT_TAG_HOST_FUNCTION:
+                    MarkPoolEntryUsed(value->payload);
+                    break;
+                }
+                variable = variable->nextKeyed;
             }
             // A scope's tag word is its parent count, and its parents start at the payload word
             if (scope->tag > 0) {
@@ -747,11 +734,9 @@ void DrainMarkStacks(MarkStacks* self)
         MarkRecord* record = PopMarkRecord(self);
         if (record) {
             entry = record->nodes;
-            if (entry) {
-                do {
-                    MarkPoolEntryUsed(entry);
-                    entry = entry->next;
-                } while (entry);
+            while (entry) {
+                MarkPoolEntryUsed(entry);
+                entry = entry->next;
             }
             entry = record->body;
             if (IsPoolEntryUnmarked(entry)) {

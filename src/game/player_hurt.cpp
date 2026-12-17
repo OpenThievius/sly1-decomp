@@ -629,32 +629,30 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     SortElements(entries, count, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
     entries[count] = entries[0];
     // Fill each gap wider than g_hullAngleStep with points along its edge, and sort again
-    {
-        Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);
-        f32 prevAngle = entry[count].angle;
-        for (i = count - 1; i >= 0;) {
-            s32 down = i - 1;
-            Vu0::Vec from;
-            Vu0::Vec to;
-            from = prev;
-            to = Vu0::Vec::Of(entries[i].pos);
-            prev = to;
-            f32 angle = prevAngle;
-            prevAngle = entries[i].angle;
-            s32 steps = (s32)(fabsf(WrapAngle(angle - prevAngle)) / g_hullAngleStep);
-            if (steps > 0) {
-                for (i = 0; i < steps;) {
-                    i++;
-                    f32 fraction = (f32)i / (f32)(steps + 1);
-                    Vec4 fromCenter;
-                    entry = &entries[count++];
-                    Vu0::V(entry->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
-                    Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
-                    entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
-                }
+    Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);
+    f32 prevAngle = entry[count].angle;
+    for (i = count - 1; i >= 0;) {
+        s32 down = i - 1;
+        Vu0::Vec from;
+        Vu0::Vec to;
+        from = prev;
+        to = Vu0::Vec::Of(entries[i].pos);
+        prev = to;
+        f32 angle = prevAngle;
+        prevAngle = entries[i].angle;
+        s32 steps = (s32)(fabsf(WrapAngle(angle - prevAngle)) / g_hullAngleStep);
+        if (steps > 0) {
+            for (i = 0; i < steps;) {
+                i++;
+                f32 fraction = (f32)i / (f32)(steps + 1);
+                Vec4 fromCenter;
+                entry = &entries[count++];
+                Vu0::V(entry->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
+                Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+                entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
             }
-            i = down;
         }
+        i = down;
     }
     SortElements(entries, count, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
     entries[count] = entries[0];

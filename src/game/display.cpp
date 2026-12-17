@@ -377,9 +377,8 @@ void FadeScreenToBlack(f32 seconds)
     GifWriter writer;
     Quad16 packet[0x40];
     s32 i = 0;
-    s32 steps;
 
-    steps = (s32)(seconds * DISPLAY_FIELD_RATE);
+    s32 steps = (s32)(seconds * DISPLAY_FIELD_RATE);
     SignalDisplaySync();
     g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
     // Each step draws a black sprite over the screen, more opaque each time, and shows it

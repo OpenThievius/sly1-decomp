@@ -747,39 +747,37 @@ void StartNextStateWalkerEdge(StateWalker* self)
             }
             // Play the chosen edge's animation, forwards or backwards by the direction it is
             // taken in.
+            f32 startTime;
+            f32 rate;
+            if (chosen->from == current)
             {
-                f32 startTime;
-                f32 rate;
-                if (chosen->from == current)
-                {
-                    self->nextState = chosen->to;
-                    startTime = 0.0f;
-                    rate = self->speed;
-                }
-                else
-                {
-                    self->nextState = chosen->from;
-                    rate = -self->speed;
-                    startTime = chosen->anim->length;
-                }
-                AnimationPlayer* oldPlayer = self->player;
-                self->edge = chosen;
-                self->player = NULL;
-                if (chosen->anim != NULL)
-                {
-                    CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
-                    if (self->player != NULL)
-                    {
-                        AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
-                    }
-                }
-                if (oldPlayer != NULL)
-                {
-                    ApplyListedPoseSources(oldPlayer, 0);
-                    StopAnimationPlayer(oldPlayer);
-                }
-                goto done;
+                self->nextState = chosen->to;
+                startTime = 0.0f;
+                rate = self->speed;
             }
+            else
+            {
+                self->nextState = chosen->from;
+                rate = -self->speed;
+                startTime = chosen->anim->length;
+            }
+            AnimationPlayer* oldPlayer = self->player;
+            self->edge = chosen;
+            self->player = NULL;
+            if (chosen->anim != NULL)
+            {
+                CreateAnimationPlayerWithoutPresetTargets(chosen->anim, self->object, startTime, rate, self->playFlags, &self->player);
+                if (self->player != NULL)
+                {
+                    AddAnimationPlayerCallback(self->player, (void*)HandleStateWalkerTrackEnd, self);
+                }
+            }
+            if (oldPlayer != NULL)
+            {
+                ApplyListedPoseSources(oldPlayer, 0);
+                StopAnimationPlayer(oldPlayer);
+            }
+            goto done;
         }
     }
     self->edge = NULL;

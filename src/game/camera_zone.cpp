@@ -1194,39 +1194,37 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         key.second = requested.words[1] ^ requested.words[7];
         key.first = requested.words[0] ^ requested.words[5];
         if (key.second == 0) goto end;
-        {
-            IdentityKey* currentKey = &self->current;
-            // Read the new world under a load progress display (its four colors [inference]):
-            // reset the old one, enter the level and load the world record.
-            s32 isNewLevel = !SameIdentityKey(&requested, currentKey);
-            progressColor1.word = 0x3F00;
-            progressColor2.word = 0x3F3F3F;
-            progressColor3.word = 0x3F3F;
-            progressColor4.word = 0x3F;
-            InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
-            BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
-                                  BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
-            stream.SetProgress(&progress);
-            if (stream.progress != NULL) BeginLoadProgress(stream.progress);
-            if (OpenBufferedSectorStreamRange(&stream, &key) == 0) goto end;
-            ResetWorldSubsystems(g_currentWorld);
-            g_currentWorld = NULL;
-            ReadLevelFileHeader(isNewLevel, &stream);
-            SetGameClockTime(&g_gameClock, 0.0f);
-            SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
-            self->current = requested;
-            EnterLevel(currentKey, self->flags);
-            g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, NULL, NULL, 3, -1);
-            SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
-            g_currentWorld->desc->load(g_currentWorld, &stream);
-            CloseBufferedStream(&stream);
-            if (stream.progress != NULL) EndLoadProgress(stream.progress);
-            // After a change of level, save automatically once the autosave notice has been seen.
-            if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
-                CardSlot* saved = g_memoryCard.saveSlot;
-                if (saved != NULL && (saved->data.episodeIndex != g_saveData->episodeIndex || saved->data.levelIndex != g_saveData->levelIndex))
-                    StartMemoryCardSave(&g_memoryCard);
-            }
+        IdentityKey* currentKey = &self->current;
+        // Read the new world under a load progress display (its four colors [inference]):
+        // reset the old one, enter the level and load the world record.
+        s32 isNewLevel = !SameIdentityKey(&requested, currentKey);
+        progressColor1.word = 0x3F00;
+        progressColor2.word = 0x3F3F3F;
+        progressColor3.word = 0x3F3F;
+        progressColor4.word = 0x3F;
+        InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
+        BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
+                              BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
+        stream.SetProgress(&progress);
+        if (stream.progress != NULL) BeginLoadProgress(stream.progress);
+        if (OpenBufferedSectorStreamRange(&stream, &key) == 0) goto end;
+        ResetWorldSubsystems(g_currentWorld);
+        g_currentWorld = NULL;
+        ReadLevelFileHeader(isNewLevel, &stream);
+        SetGameClockTime(&g_gameClock, 0.0f);
+        SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
+        self->current = requested;
+        EnterLevel(currentKey, self->flags);
+        g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, NULL, NULL, 3, -1);
+        SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
+        g_currentWorld->desc->load(g_currentWorld, &stream);
+        CloseBufferedStream(&stream);
+        if (stream.progress != NULL) EndLoadProgress(stream.progress);
+        // After a change of level, save automatically once the autosave notice has been seen.
+        if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
+            CardSlot* saved = g_memoryCard.saveSlot;
+            if (saved != NULL && (saved->data.episodeIndex != g_saveData->episodeIndex || saved->data.levelIndex != g_saveData->levelIndex))
+                StartMemoryCardSave(&g_memoryCard);
         }
     }
     // Settle the world: camera, sound, the arrival point, the assist controller, the captions and

@@ -672,13 +672,11 @@ f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex)
 void AddButtonCode(ButtonCode* code)
 {
     ButtonCode* listed = g_buttonCodes;
-    if (listed != NULL) {
-        do {
-            if (code == listed) {
-                return;
-            }
-            listed = listed->next;
-        } while (listed != NULL);
+    while (listed != NULL) {
+        if (code == listed) {
+            return;
+        }
+        listed = listed->next;
     }
     code->next = g_buttonCodes;
     g_buttonCodes = code;
@@ -693,11 +691,9 @@ void AddButtonCode(ButtonCode* code)
 void ResetButtonCodes(void)
 {
     ButtonCode* code = g_buttonCodes;
-    if (code != NULL) {
-        do {
-            code->pos = 0;
-            code = code->next;
-        } while (code != NULL);
+    while (code != NULL) {
+        code->pos = 0;
+        code = code->next;
     }
 }
 

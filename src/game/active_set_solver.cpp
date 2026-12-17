@@ -220,12 +220,10 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         }
         FactorMatrixLU(self->activeCount, self->matrix, self->factor);
         // Solve for the change of each active item's value that brings its residual to 0
-        {
-            f32* out = self->rhs;
-            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-                *out = -rowItem->residual;
-                out++;
-            }
+        f32* out = self->rhs;
+        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+            *out = -rowItem->residual;
+            out++;
         }
         SolveTransposedLU(self->activeCount, self->factor, self->rhs, self->solution);
         // Each item's residual rate along that change
@@ -295,12 +293,10 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             ActiveSetItem* item = SolverItem(self, i);
             item->residual += bestStep * item->rate;
         }
-        {
-            solved = self->solution;
-            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-                rowItem->x += bestStep * *solved;
-                solved++;
-            }
+        solved = self->solution;
+        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+            rowItem->x += bestStep * *solved;
+            solved++;
         }
         // Move the item that cut the step short between the lists; a full step ends the pivot
         switch (stop) {

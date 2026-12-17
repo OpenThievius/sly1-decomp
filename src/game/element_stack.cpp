@@ -145,21 +145,19 @@ void UpdateElementStack(ElementStack* self)
     case ELEMENT_STACK_PLAY: {
         if (g_padSelectFlags & PAD_SELECT_SCENE) break;
         if (g_screenFade.mode) break;
-        {
-            u32 pressed = pad->pressed;
-            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= 5.0f)) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_START);
-            } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
-                WarpPageList* map = &g_mapScreenList;
-                WarpPage* page = map->current;
-                if (page == NULL) break;
-                if (page->mode) break;
-                PushStackElement(self, map);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
-            }
+        u32 pressed = pad->pressed;
+        if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= 5.0f)) {
+            SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
+            nextState = self->state;
+            ClearPadPressedBits(pad, PAD_BUTTON_START);
+        } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
+            WarpPageList* map = &g_mapScreenList;
+            WarpPage* page = map->current;
+            if (page == NULL) break;
+            if (page->mode) break;
+            PushStackElement(self, map);
+            nextState = self->state;
+            ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
         }
         break;
     }
@@ -190,15 +188,13 @@ void UpdateElementStack(ElementStack* self)
         break;
     }
     SetElementStackState(self, nextState);
-    {
-        ScreenElement* top = self->items[self->count - 1];
-        if (top) {
-            if (top->vt->handlePad) {
-                top->vt->handlePad(top, pad);
-            }
-        } else if (resumeWhenEmpty) {
-            SetElementStackState(self, ELEMENT_STACK_PLAY);
+    ScreenElement* top = self->items[self->count - 1];
+    if (top) {
+        if (top->vt->handlePad) {
+            top->vt->handlePad(top, pad);
         }
+    } else if (resumeWhenEmpty) {
+        SetElementStackState(self, ELEMENT_STACK_PLAY);
     }
     StepDiscSectorCheck();
     UpdateScreenElements();

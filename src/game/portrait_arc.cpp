@@ -236,17 +236,15 @@ void WriteArcPointVertices(PortraitArc* self, GifWriter* buf)
         f32 pointY = centerY + point->y * ARC_RADIUS;
         f32 nextY = centerY + point->nextY * ARC_RADIUS;
         Rgba color;
-        {
-            Rgba from = point->colorB;
-            Rgba to = g_arcGrayColor[0];
-            f32 amount = point->level;
-            Rgba mixed;
-            mixed.r = RoundedLerp(from.r, to.r, amount);
-            mixed.g = RoundedLerp(from.g, to.g, amount);
-            mixed.b = RoundedLerp(from.b, to.b, amount);
-            mixed.a = RoundedLerp(from.a, to.a, amount);
-            color = mixed;
-        }
+        Rgba from = point->colorB;
+        Rgba to = g_arcGrayColor[0];
+        f32 amount = point->level;
+        Rgba mixed;
+        mixed.r = RoundedLerp(from.r, to.r, amount);
+        mixed.g = RoundedLerp(from.g, to.g, amount);
+        mixed.b = RoundedLerp(from.b, to.b, amount);
+        mixed.a = RoundedLerp(from.a, to.a, amount);
+        color = mixed;
         AddGifRgbaEntry(buf, color.word);
         s32 gsEdgeX = ScreenToGs::X(edgeX);
         s32 gsPointY = ScreenToGs::Y(pointY);
@@ -314,16 +312,14 @@ void WriteArcTickVertices(PortraitArc* self, GifWriter* buf)
         break;
     }
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
-    {
-        GsColor from = g_binocucomBlueColor;
-        GsColor to = g_binocucomDarkBlue;
-        GsColor mixed;
-        mixed.r = RoundedLerp(from.r, to.r, amount);
-        mixed.g = RoundedLerp(from.g, to.g, amount);
-        mixed.b = RoundedLerp(from.b, to.b, amount);
-        mixed.a = RoundedLerp(from.a, to.a, amount);
-        tickColor = mixed;
-    }
+    GsColor from = g_binocucomBlueColor;
+    GsColor to = g_binocucomDarkBlue;
+    GsColor mixed;
+    mixed.r = RoundedLerp(from.r, to.r, amount);
+    mixed.g = RoundedLerp(from.g, to.g, amount);
+    mixed.b = RoundedLerp(from.b, to.b, amount);
+    mixed.a = RoundedLerp(from.a, to.a, amount);
+    tickColor = mixed;
     AddGifRgbaEntry(buf, tickColor.word);
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
     f32 centerX = self->x + self->centerOffsetX;
@@ -644,59 +640,55 @@ void QueueArcDraw(PortraitArc* self)
         SnapCameraFieldOfView(g_camera, self->current->arcZoom);
     }
     // The speaker's place in the arc's box, unprojected at its depth
-    {
-        CaptionSpeaker* speaker = self->current;
-        f32 screenX = ((1.0f - speaker->arcBoxU) * self->x + speaker->arcBoxU * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
-        f32 screenY = 1.0f - ((1.0f - speaker->arcBoxV) * self->y + speaker->arcBoxV * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
-        Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->closeUpDistance);
-        UnprojectCameraPoint(g_camera, &screen.x, &world);
-    }
+    CaptionSpeaker* speaker = self->current;
+    f32 screenX = ((1.0f - speaker->arcBoxU) * self->x + speaker->arcBoxU * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
+    f32 screenY = 1.0f - ((1.0f - speaker->arcBoxV) * self->y + speaker->arcBoxV * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
+    Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->closeUpDistance);
+    UnprojectCameraPoint(g_camera, &screen.x, &world);
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
     // square of the stick for a fine touch near the center), or place it in the special object's frame
-    {
-        f32 side = 150.0f;
-        f32 height = 20.0f;
-        switch (g_binocucomScreen.state) {
-        case BINOCUCOM_STATE_CONVERSATION:
-            if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
-                side = fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
-                height = fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
-            } else {
-                side = fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
-                height = fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
-            }
-            // fall through
-        case BINOCUCOM_STATE_FRAMED_CAPTION: {
-            Camera* camera;
-            if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
-                side = -side;
-            }
-            camera = g_camera;
-            Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->rotationRow2), Vu0::Scalar(height)));
-            Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
-            BuildBasisFromXAndZHint(&dir, &camera->rotationRow2, &basis);
-            BuildMatrixFromRotationAndTranslation(&world, &basis, &place.matrix);
-            // Its light at the aim point plus the speaker's offset turned into the camera's frame
-            Vec4 pos;
-            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->current->arcOffset)));
-            self->light->descriptor()->setPosition(self->light, &pos);
-            break;
+    f32 side = 150.0f;
+    f32 height = 20.0f;
+    switch (g_binocucomScreen.state) {
+    case BINOCUCOM_STATE_CONVERSATION:
+        if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+            side = fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
+            height = fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
+        } else {
+            side = fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
+            height = fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
         }
-        case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
-            PlacedObject* special = self->special;
-            Vec4 pos;
-            // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
-            // still goes back)
-            if (special == NULL) {
-                goto done;
-            }
-            BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, &place.matrix);
-            TransformPointBetweenFrames(self->special, NULL, &self->current->arcPoint, &pos);
-            self->light->descriptor()->setPosition(self->light, &pos);
-            break;
+        // fall through
+    case BINOCUCOM_STATE_FRAMED_CAPTION: {
+        Camera* camera;
+        if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
+            side = -side;
         }
+        camera = g_camera;
+        Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->rotationRow2), Vu0::Scalar(height)));
+        Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));
+        BuildBasisFromXAndZHint(&dir, &camera->rotationRow2, &basis);
+        BuildMatrixFromRotationAndTranslation(&world, &basis, &place.matrix);
+        // Its light at the aim point plus the speaker's offset turned into the camera's frame
+        Vec4 pos;
+        Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(self->current->arcOffset)));
+        self->light->descriptor()->setPosition(self->light, &pos);
+        break;
+    }
+    case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
+        PlacedObject* special = self->special;
+        Vec4 pos;
+        // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
+        // still goes back)
+        if (special == NULL) {
+            goto done;
         }
+        BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, &place.matrix);
+        TransformPointBetweenFrames(self->special, NULL, &self->current->arcPoint, &pos);
+        self->light->descriptor()->setPosition(self->light, &pos);
+        break;
+    }
     }
     // Queue the outline packet, draw the speaker (its flag lifted for the draw), then queue
     // the packet that ends the mask

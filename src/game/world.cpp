@@ -1126,13 +1126,11 @@ void ReleaseCallRecords(World* self, QueuedCall* node)
 void AppendQueuedCallOnce(World* self, void* code, void* arg, s32 secondArg, s32 thirdArg)
 {
     QueuedCall* call = self->queuedCallHead;
-    if (call != NULL) {
-        do {
-            if (call->code == code && call->arg == arg && call->secondArg == secondArg && call->thirdArg == thirdArg) {
-                return;
-            }
-            call = call->next;
-        } while (call != NULL);
+    while (call != NULL) {
+        if (call->code == code && call->arg == arg && call->secondArg == secondArg && call->thirdArg == thirdArg) {
+            return;
+        }
+        call = call->next;
     }
     AppendQueuedCall(self, code, arg, secondArg, thirdArg);
 }
@@ -1504,16 +1502,14 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
     BodyContactTable** usedHead = &world->usedTables;
     s32 tableIndex = table - world->tables;
     BodyContactTable* used = *usedHead;
-    if (used != NULL) {
-        do {
-            s32 usedIndex = used - world->tables;
-            u8* pairFlags = world->tablePairFlags;
-            u8* tableRow = &pairFlags[tableIndex * WORLD_CONTACT_TABLE_COUNT];
-            u8* usedRow = &pairFlags[usedIndex * WORLD_CONTACT_TABLE_COUNT];
-            usedRow[tableIndex] = 0;
-            tableRow[usedIndex] = 0;
-            used = used->next;
-        } while (used != NULL);
+    while (used != NULL) {
+        s32 usedIndex = used - world->tables;
+        u8* pairFlags = world->tablePairFlags;
+        u8* tableRow = &pairFlags[tableIndex * WORLD_CONTACT_TABLE_COUNT];
+        u8* usedRow = &pairFlags[usedIndex * WORLD_CONTACT_TABLE_COUNT];
+        usedRow[tableIndex] = 0;
+        tableRow[usedIndex] = 0;
+        used = used->next;
     }
     table->owner = NULL;
     UnlinkContactTable(table, usedHead);

@@ -58,11 +58,11 @@ src/game/iop_commands.cpp	}	54	void SetVoiceParam(s32 voice, s32 index, s32 valu
 src/game/iop_commands.cpp	}	56	void SendIopSoundLevel(s32 level)	\nLINKER_REMNANT(func_0011D920);\n\n	\n
 src/game/iop_commands.cpp	}	57	s32 SendIopCommandAndWait(s32 id, s32 size, void* data)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
 src/game/iop_commands.cpp	#ifdef VERSION_EU	7	#endif	LINKER_REMNANT(func_eu_0011E0C0);\n	
-src/game/iop_commands.cpp	}	75	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
+src/game/iop_commands.cpp	}	73	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
 src/game/iop_commands.cpp	#endif	8	void QueryIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
-src/game/iop_commands.cpp	}	93	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
+src/game/iop_commands.cpp	}	91	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
 src/game/iop_commands.cpp	}	96	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
-src/game/iop_commands.cpp	}	101	#else	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
+src/game/iop_commands.cpp	}	99	#else	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
 src/game/iop_commands.cpp	#else	8	#endif	\nLINKER_REMNANT(func_0011E520);\n	\n
 src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
 src/game/math_helpers.cpp	}	69		\nLINKER_REMNANT(func_001EB458);\n	

@@ -76,15 +76,11 @@ f32 WrapCurveTime(s32 count, f32* table, s32 wrap, f32 time)
     f32 lo = table[0];
     f32 hi = table[count - 1];
     f32 span = hi - lo;
-    if (time < lo) {
-        do {
-            time += span;
-        } while (time < lo);
+    while (time < lo) {
+        time += span;
     }
-    if (hi < time) {
-        do {
-            time -= span;
-        } while (hi < time);
+    while (hi < time) {
+        time -= span;
     }
     return time;
 }

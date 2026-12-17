@@ -77,33 +77,31 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
     }
     // The tint: pulse toward red while invulnerable after a charm, fading out over the pulse's
     // duration.
-    {
-        Rgba tint;
-        u8 pulseColor[4];
-        *(u32*)pulseColor = 0x800000A0; // red A0, alpha 80
-        if (self->pulseActive != 0) {
-            f32 fade;
-            if (self->state != PLAYER_STATE_HURT) {
-                fade = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
-            } else {
-                fade = 0.0f;
-            }
-            f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-            f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
-            f32 fadeWeight = ClampBetween(fadeCurve, g_unitRange.lo, g_unitRange.hi);
-            f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
-            f32 waveWeight = ClampBetween(waveCurve, g_unitRange.lo, g_unitRange.hi);
-            f32 pulseWeight = fadeWeight * waveWeight;
-            f32 baseWeight = 1.0f - pulseWeight;
-            tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);
-            tint.g = (u8)(baseWeight * g_defaultOutlineColor.g + pulseWeight * pulseColor[1]);
-            tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
-            tint.a = g_defaultOutlineColor.a;
+    Rgba tint;
+    u8 pulseColor[4];
+    *(u32*)pulseColor = 0x800000A0; // red A0, alpha 80
+    if (self->pulseActive != 0) {
+        f32 fade;
+        if (self->state != PLAYER_STATE_HURT) {
+            fade = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
         } else {
-            tint = g_defaultOutlineColor;
+            fade = 0.0f;
         }
-        SetObjectTreeOutlineColor(self, tint.word);
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
+        f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
+        f32 fadeWeight = ClampBetween(fadeCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
+        f32 waveWeight = ClampBetween(waveCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 pulseWeight = fadeWeight * waveWeight;
+        f32 baseWeight = 1.0f - pulseWeight;
+        tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);
+        tint.g = (u8)(baseWeight * g_defaultOutlineColor.g + pulseWeight * pulseColor[1]);
+        tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
+        tint.a = g_defaultOutlineColor.a;
+    } else {
+        tint = g_defaultOutlineColor;
     }
+    SetObjectTreeOutlineColor(self, tint.word);
 }
 
 // Whether the player is hurt: in PLAYER_STATE_HURT 1, or 2 once dying (PLAYER_SUBSTATE_DEATH_KNOCKED

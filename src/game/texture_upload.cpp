@@ -231,9 +231,8 @@ void* BuildMaskedImagesPacket(s32 mask)
 {
     GifWriter packet;
     BumpAllocator span;
-    u8* out;
 
-    out = NULL;
+    u8* out = NULL;
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&packet, MASKED_IMAGES_PACKET_SIZE(g_imageSlotsB, g_imageSlotsA));

@@ -1129,38 +1129,36 @@ void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries
 void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s32 restored)
 {
     s32 count = self->pairs[side].queued.count;
-    {
-        BaseObject** list = self->pairs[side].queued.values;
-        s32 i;
-        for (i = 0; i < count; i++) {
-            Animation* clip = (Animation*)list[i];
-            BaseObject* target;
-            s32 seek;
-            if (MatchesObjectId(self->owner, clip->subjectId)) {
-                target = self->owner;
-            } else if (clip->subjectId != -1) {
-                target = FindNearestObjectById(self->owner->world, clip->subjectId, self->owner);
-            } else {
-                target = NULL;
+    BaseObject** list = self->pairs[side].queued.values;
+    s32 i;
+    for (i = 0; i < count; i++) {
+        Animation* clip = (Animation*)list[i];
+        BaseObject* target;
+        s32 seek;
+        if (MatchesObjectId(self->owner, clip->subjectId)) {
+            target = self->owner;
+        } else if (clip->subjectId != -1) {
+            target = FindNearestObjectById(self->owner->world, clip->subjectId, self->owner);
+        } else {
+            target = NULL;
+        }
+        // On a restore a clip that holds at its end jumps to it; a looping one keeps its place
+        if (restoreSeek != 0 && clip->endMode == ANIM_END_HOLD) {
+            f32 speed = self->clipSpeed;
+            seek = ANIM_SEEK_ABSOLUTE;
+            if (speed >= 0.0f) {
+                seek = ANIM_SEEK_FROM_END;
             }
-            // On a restore a clip that holds at its end jumps to it; a looping one keeps its place
-            if (restoreSeek != 0 && clip->endMode == ANIM_END_HOLD) {
-                f32 speed = self->clipSpeed;
-                seek = ANIM_SEEK_ABSOLUTE;
-                if (speed >= 0.0f) {
-                    seek = ANIM_SEEK_FROM_END;
-                }
-                FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
-            } else if (self->reversed != 0) {
-                f32 speed = self->clipSpeed;
-                seek = ANIM_SEEK_ABSOLUTE;
-                if (speed < 0.0f) {
-                    seek = ANIM_SEEK_FROM_END;
-                }
-                FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
-            } else {
-                FindOrCreateSeekedAnimationPlayer(clip, target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
+            FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
+        } else if (self->reversed != 0) {
+            f32 speed = self->clipSpeed;
+            seek = ANIM_SEEK_ABSOLUTE;
+            if (speed < 0.0f) {
+                seek = ANIM_SEEK_FROM_END;
             }
+            FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
+        } else {
+            FindOrCreateSeekedAnimationPlayer(clip, target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
         }
     }
     SetGatheredWalkerTargets(self->owner->world, self->walkerTargetCount, self->walkerTargets, self->owner, side == ZONE_SIDE_ACTIVATE);

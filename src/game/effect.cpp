@@ -318,17 +318,15 @@ void CollideEffects(EffectOwner* self)
                 nearNodes = NULL;
             }
             // Sweep each started effect through the part; the first hit it accepts ends its tests.
-            {
-                Effect* effect;
-                for (effect = NextInList<Effect>(&effectWalk); effect != NULL; effect = NextInList<Effect>(&effectWalk)) {
-                    if (effect->start >= g_gameClock.time) continue;
-                    s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
-                    s32 i;
-                    for (i = 0; i < hitCount; i++) {
-                        ColliderSpan* hit = &hits[i];
-                        if (hit->time[0] == 0.0f) continue;
-                        if (effect->vt->handleContact(effect, part, &hit->q[0], &hit->q[2]) != 0) break;
-                    }
+            Effect* effect;
+            for (effect = NextInList<Effect>(&effectWalk); effect != NULL; effect = NextInList<Effect>(&effectWalk)) {
+                if (effect->start >= g_gameClock.time) continue;
+                s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
+                s32 i;
+                for (i = 0; i < hitCount; i++) {
+                    ColliderSpan* hit = &hits[i];
+                    if (hit->time[0] == 0.0f) continue;
+                    if (effect->vt->handleContact(effect, part, &hit->q[0], &hit->q[2]) != 0) break;
                 }
             }
         done:

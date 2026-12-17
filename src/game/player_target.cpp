@@ -1065,8 +1065,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         ComputePolarOffset(&sideDir, sideHeading, 1.0f, 0.0f);
         ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
         f32 cosine = g_sneakStickGain * Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
-        f32 side;
-        side = ClampBetween(cosine, -1.0f, 1.0f);
+        f32 side = ClampBetween(cosine, -1.0f, 1.0f);
         side *= self->stickLevel;
         if (fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
             side = 0.0f;

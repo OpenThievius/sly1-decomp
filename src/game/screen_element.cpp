@@ -1467,16 +1467,14 @@ void DrawGauge(GaugeBar* self)
         Rgba fillColor;
         fillColor.r = 0x20; fillColor.g = 0x20; fillColor.b = 0x20; fillColor.a = 0xC0;
         WriteColoredSpritePacket(0x20, 0x20, 0x20, 0xC0, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
-        {
-            layout.x = self->x + self->barX;
-            layout.y = self->y + self->barY + emptyHeight;
-            layout.w = self->barW;
-            layout.h = fillHeight;
-            Rgba settled, flashed;
-            settled.r = 0x60; settled.g = 0; settled.b = 0; settled.a = 0xC0;
-            flashed.r = 0xC0; flashed.g = 0xC0; flashed.b = 0xC0; flashed.a = 0xFF;
-            LerpRgba4(&fillColor, &settled, &flashed, flash);
-        }
+        layout.x = self->x + self->barX;
+        layout.y = self->y + self->barY + emptyHeight;
+        layout.w = self->barW;
+        layout.h = fillHeight;
+        Rgba settled, flashed;
+        settled.r = 0x60; settled.g = 0; settled.b = 0; settled.a = 0xC0;
+        flashed.r = 0xC0; flashed.g = 0xC0; flashed.b = 0xC0; flashed.a = 0xFF;
+        LerpRgba4(&fillColor, &settled, &flashed, flash);
         WriteColoredSpritePacket(fillColor.r, fillColor.g, fillColor.b, fillColor.a, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
     }
     // The gauge's icon, then its letter, shaking after a change

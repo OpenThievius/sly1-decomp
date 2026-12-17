@@ -251,11 +251,9 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
         // The volume itself is destroyed: let every floater go.
         if (msg == (void*)self) {
             ColliderAttachment* n = self->floaters;
-            if (n != NULL) {
-                do {
-                    RemoveColliderAttachment(n->target, n);
-                    n = n->nextOwn;
-                } while (n != NULL);
+            while (n != NULL) {
+                RemoveColliderAttachment(n->target, n);
+                n = n->nextOwn;
             }
             flag = 1;
             ReleaseAttachRecords(self->world, self->floaters);
@@ -309,11 +307,9 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
         group->items[0] = self;
         group->count = 1;
         ColliderAttachment* node = self->floaters;
-        if (node) {
-            do {
-                group->items[group->count++] = node->target;
-                node = node->nextOwn;
-            } while (node);
+        while (node) {
+            group->items[group->count++] = node->target;
+            node = node->nextOwn;
         }
         RegisterObjectGroup(self->world, (FoundList*)group);
     }

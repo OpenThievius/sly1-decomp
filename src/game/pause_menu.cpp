@@ -1365,21 +1365,19 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
         g_screenAdjustX = ClampBetween(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X, SCREEN_ADJUST_MAX_X);
         f32 newY = ClampBetween(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
         g_screenAdjustY = newY;
-        {
-            DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
-            s32 x = ConvertFloatToU32(g_screenAdjustX);
-            GsDisplayPosition64 displayB = sets[1].position64.display;
-            GsDisplayPosition displayA = sets[0].position.display;
-            displayB.x = x;
-            displayA.x = x;
-            sets[1].position64.display = displayB;
-            sets[0].position.display = displayA;
-            s32 y = ConvertFloatToU32(newY);
-            displayB.y = y & ~1;
-            displayA.y = y & 0x7FE;
-            sets[1].position64.display = displayB;
-            sets[0].position.display = displayA;
-        }
+        DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
+        s32 x = ConvertFloatToU32(g_screenAdjustX);
+        GsDisplayPosition64 displayB = sets[1].position64.display;
+        GsDisplayPosition displayA = sets[0].position.display;
+        displayB.x = x;
+        displayA.x = x;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
+        s32 y = ConvertFloatToU32(newY);
+        displayB.y = y & ~1;
+        displayA.y = y & 0x7FE;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
         break;
     }
     // Save, new and load game: close when the card goes; the hint names what Cross and Square do.
@@ -1703,17 +1701,15 @@ void DrawPauseMenu(PauseMenu* self)
         return;
     }
     // The box at the slide's blend: from a point at its center to its full size.
-    {
-        f32 fullWidth = self->w;
-        f32 fullHeight = self->h;
-        f32 slide = self->blend;
-        f32 centerX = self->shownX + fullWidth * 0.5f;
-        f32 centerY = self->shownY + fullHeight * 0.5f;
-        boxWidth = fullWidth * slide;
-        boxX = self->shownX * slide + centerX * (1.0f - slide);
-        boxY = self->shownY * slide + centerY * (1.0f - slide);
-        boxHeight = fullHeight * slide;
-    }
+    f32 fullWidth = self->w;
+    f32 fullHeight = self->h;
+    f32 slide = self->blend;
+    f32 centerX = self->shownX + fullWidth * 0.5f;
+    f32 centerY = self->shownY + fullHeight * 0.5f;
+    boxWidth = fullWidth * slide;
+    boxX = self->shownX * slide + centerX * (1.0f - slide);
+    boxY = self->shownY * slide + centerY * (1.0f - slide);
+    boxHeight = fullHeight * slide;
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
     // second stick is pushed (g_padRecord.secondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
@@ -1780,10 +1776,8 @@ void DrawPauseMenu(PauseMenu* self)
     // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
     ruleY = boxY + -1.0f;
-    {
-        f32 scale = menu->itemScale * self->blend;
-        PushFontScale(self->font, scale, scale);
-    }
+    f32 scale = menu->itemScale * self->blend;
+    PushFontScale(self->font, scale, scale);
     lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
@@ -1829,10 +1823,8 @@ void DrawPauseMenu(PauseMenu* self)
         if (menu->vertical != 0) {
             itemX = boxX + (boxWidth - width) * 0.5f;
         }
-        {
-            f32 scale = menu->itemScale * self->blend * grow;
-            PushFontScale(self->font, scale, scale);
-        }
+        f32 scale = menu->itemScale * self->blend * grow;
+        PushFontScale(self->font, scale, scale);
         PalTextReader reader(label, self->font, 0);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight(self->font);
@@ -1875,17 +1867,15 @@ void DrawPauseMenu(PauseMenu* self)
         return;
     }
     // The box at the slide's blend: from a point at its center to its full size.
-    {
-        f32 fullWidth = self->w;
-        f32 fullHeight = self->h;
-        f32 slide = self->blend;
-        f32 centerX = self->shownX + fullWidth * 0.5f;
-        f32 centerY = self->shownY + fullHeight * 0.5f;
-        boxWidth = fullWidth * slide;
-        boxX = self->shownX * slide + centerX * (1.0f - slide);
-        boxY = self->shownY * slide + centerY * (1.0f - slide);
-        boxHeight = fullHeight * slide;
-    }
+    f32 fullWidth = self->w;
+    f32 fullHeight = self->h;
+    f32 slide = self->blend;
+    f32 centerX = self->shownX + fullWidth * 0.5f;
+    f32 centerY = self->shownY + fullHeight * 0.5f;
+    boxWidth = fullWidth * slide;
+    boxX = self->shownX * slide + centerX * (1.0f - slide);
+    boxY = self->shownY * slide + centerY * (1.0f - slide);
+    boxHeight = fullHeight * slide;
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
     // second stick is pushed (g_padRecord.secondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
@@ -1948,10 +1938,8 @@ void DrawPauseMenu(PauseMenu* self)
     // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
     ruleY = boxY + -1.0f;
-    {
-        f32 scale = menu->itemScale * self->blend;
-        PushFontScale(self->font, scale, scale);
-    }
+    f32 scale = menu->itemScale * self->blend;
+    PushFontScale(self->font, scale, scale);
     lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
@@ -1996,10 +1984,8 @@ void DrawPauseMenu(PauseMenu* self)
         if (menu->vertical != 0) {
             itemX = boxX + (boxWidth - width) * 0.5f;
         }
-        {
-            f32 scale = menu->itemScale * self->blend * grow;
-            PushFontScale(self->font, scale, scale);
-        }
+        f32 scale = menu->itemScale * self->blend * grow;
+        PushFontScale(self->font, scale, scale);
         TextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight(self->font);

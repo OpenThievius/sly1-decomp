@@ -447,10 +447,8 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
         self->heldContacts = NULL;
     }
     // The primary part's springs, by the time since the hit.
-    {
-        f32 sinceHit = g_gameClock.time - self->tintStartTime;
-        springScale = g_unitRange.Limit(g_hoverBlasterSpringCurve[0] + sinceHit * (g_hoverBlasterSpringCurve[1] + sinceHit * g_hoverBlasterSpringCurve[2]));
-    }
+    f32 sinceHit = g_gameClock.time - self->tintStartTime;
+    springScale = g_unitRange.Limit(g_hoverBlasterSpringCurve[0] + sinceHit * (g_hoverBlasterSpringCurve[1] + sinceHit * g_hoverBlasterSpringCurve[2]));
     SetScaledPositionSpring(self->primaryPart, springScale * g_hoverBlasterPositionSpringScale[0]);
     SetScaledRotationSpring(self->primaryPart, springScale * g_hoverBlasterRotationSpringScale);
     if (self->tinted != 0 && self->state != HOVER_BLASTER_STATE_HIT) {

@@ -181,13 +181,11 @@ void StartPathFollower(PathFollower* self)
     }
     // Its partner, the object of id OBJECT_ID_PARTNER in its nearest group level, which it can
     // reach within 200
-    {
-        void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, OBJECT_ID_PARTNER, self);
-        if (partner != NULL) {
-            self->data.pickupReachRadius = 200.0f;
-            self->partner = (Agent*)partner;
-            self->data.pickupReachObject = (PlacedObject*)partner;
-        }
+    void* partner = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, OBJECT_ID_PARTNER, self);
+    if (partner != NULL) {
+        self->data.pickupReachRadius = 200.0f;
+        self->partner = (Agent*)partner;
+        self->data.pickupReachObject = (PlacedObject*)partner;
     }
     // The tally kind counts on the tally captions and hears the objects of id 0x426.
     if (self->kind == PATH_FOLLOWER_KIND_TALLY) {

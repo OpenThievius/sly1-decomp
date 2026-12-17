@@ -797,13 +797,11 @@ void SendDiveLandingEvents(Player* self)
         } else {
             ev.pos = collider->worldPos;
         }
-        {
-            Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(self->groundContactPoint));
-            Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
-            ev.strength = self->mass;
-            ev.strength *= g_diveLandingStrengthPerMass;
-            ev.attackMask = ATTACK_KIND_DIVE_LANDING;
-        }
+        Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(self->groundContactPoint));
+        Vu0::Set(ev.velocity, Vu0::MulX(NormalizeOrElse(away, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
+        ev.strength = self->mass;
+        ev.strength *= g_diveLandingStrengthPerMass;
+        ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         DeliverObjectEvent(&ev, 0, NULL);
     }
     for (i = 0; i < count; i++) {

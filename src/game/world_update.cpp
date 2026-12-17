@@ -119,14 +119,12 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
         }
         EndListWalk(&walk);
     }
-    {
-        ListFrame walk;
-        BeginListWalk(&walk, &self->worldClockNodes);
-        for (u8* node = NextInList<u8>(&walk); node != NULL; node = NextInList<u8>(&walk)) {
-            StepObjectLevelRamp((WorldObjectNode*)node, dt);
-        }
-        EndListWalk(&walk);
+    ListFrame walk;
+    BeginListWalk(&walk, &self->worldClockNodes);
+    for (u8* node = NextInList<u8>(&walk); node != NULL; node = NextInList<u8>(&walk)) {
+        StepObjectLevelRamp((WorldObjectNode*)node, dt);
     }
+    EndListWalk(&walk);
     DispatchDelayedMessages(self);
     UpdateSoundEmitters();
     RunQueuedCalls(self);
@@ -140,20 +138,16 @@ void UpdateUnflaggedParts(World* self)
 {
     ListFrame frame;
     Collider* object = (Collider*)self->updatedObjects.head;
-    if (object != NULL) {
-        do {
-            Collider* part = (Collider*)object->parts.head;
-            if (part != NULL) {
-                do {
-                    if ((part->colliderFlags & COLLIDER_FLAG_SWEPT_CONTACT) == 0) {
-                        part->descriptor()->savePreviousPosition(part);
-                    }
-                    part->colliderFlags &= ~COLLIDER_FLAG_SWEPT_CONTACT;
-                    part = (Collider*)part->partLink.next;
-                } while (part != NULL);
+    while (object != NULL) {
+        Collider* part = (Collider*)object->parts.head;
+        while (part != NULL) {
+            if ((part->colliderFlags & COLLIDER_FLAG_SWEPT_CONTACT) == 0) {
+                part->descriptor()->savePreviousPosition(part);
             }
-            object = (Collider*)object->updatedLink.next;
-        } while (object != NULL);
+            part->colliderFlags &= ~COLLIDER_FLAG_SWEPT_CONTACT;
+            part = (Collider*)part->partLink.next;
+        }
+        object = (Collider*)object->updatedLink.next;
     }
 }
 

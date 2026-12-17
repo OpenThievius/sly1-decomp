@@ -1144,11 +1144,9 @@ s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, MoviePlayer* self
         }
     }
 #endif
-    {
-        IpuDmaSink dma;
-        ConsumeSpan(&self->videoRing, 0);
-        DrainRingBuffer(&self->videoRing, 0, &dma);
-    }
+    IpuDmaSink dma;
+    ConsumeSpan(&self->videoRing, 0);
+    DrainRingBuffer(&self->videoRing, 0, &dma);
     return 1;
 }
 
@@ -1434,10 +1432,8 @@ void AdvanceCodeChecksum(MoviePlayer* self)
 // the code checksum; finally hands the picture to the thread and tops up the audio stream.
 void StepMovieFrame(MoviePlayer* self)
 {
-    if (self->threadStep == MOVIE_THREAD_UPLOADING) {
-        do {
-            FeedMovieDecoder(self, 0);
-        } while (self->threadStep == MOVIE_THREAD_UPLOADING);
+    while (self->threadStep == MOVIE_THREAD_UPLOADING) {
+        FeedMovieDecoder(self, 0);
     }
     if (DecodeMpegPicture(&self->decoder, self->picture, MOVIE_MAX_MACROBLOCKS) < 0) {
         return;
@@ -1447,11 +1443,9 @@ void StepMovieFrame(MoviePlayer* self)
         DrawMovieFrame(self->drawPacket, self->decoder.pictureWidth, self->decoder.pictureHeight);
         SyncDataCache(0);
     }
-    if (self->threadStep != MOVIE_THREAD_IDLE) {
-        do {
-            FeedMovieDecoder(self, 0);
-            AdvanceCodeChecksum(self);
-        } while (self->threadStep != MOVIE_THREAD_IDLE);
+    while (self->threadStep != MOVIE_THREAD_IDLE) {
+        FeedMovieDecoder(self, 0);
+        AdvanceCodeChecksum(self);
     }
     PostSemaphore(self->frameSemaphore);
     UpdateMovieStream(&self->stream);
@@ -1469,9 +1463,7 @@ void FinishMovie(MoviePlayer* self)
     StopMovieStream(&self->stream);
     ResetMpegDecoder(&self->decoder);
     DeleteMpegDecoder(&self->decoder);
-    if (self->threadStep != MOVIE_THREAD_IDLE) {
-        do {
-        } while (self->threadStep != MOVIE_THREAD_IDLE);
+    while (self->threadStep != MOVIE_THREAD_IDLE) {
     }
     g_fieldOffsetMode = DISPLAY_FIELD_MODE_FLIP_IN_VBLANK;
     SendResidentImages();

@@ -670,8 +670,7 @@ ScriptValue TestScriptPointInsideCollider(Collider* obj, s32 count, ScriptValue*
 {
     ScriptValue result;
     Vec4 point;
-    s32 kinds;
-    kinds = ARG_VECTOR;
+    s32 kinds = ARG_VECTOR;
     result = StoreScriptArgumentsVa(1, args, &kinds, &point);
     SetScriptValueBool(&result, IsPointInsideCollider(obj, &point));
     return result;
@@ -2366,8 +2365,7 @@ ScriptValue TestScriptPointAgainstObjectShape(PlacedObject* obj, s32 count, Scri
 {
     ScriptValue result;
     Quad4 vec;
-    s32 kinds;
-    kinds = ARG_VECTOR;
+    s32 kinds = ARG_VECTOR;
     result = StoreScriptArgumentsVa(1, args, &kinds, &vec);
     SetScriptValueBool(&result, TestPointAgainstObjectShape(obj, &vec));
     return result;
@@ -2379,8 +2377,7 @@ ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, 
 {
     ScriptValue result;
     Quad4 vec;
-    s32 kinds;
-    kinds = ARG_VECTOR;
+    s32 kinds = ARG_VECTOR;
     result = StoreScriptArgumentsVa(1, args, &kinds, &vec);
     SetScriptValueBool(&result, IsPointInsideObjectFaces(obj, &vec));
     return result;
