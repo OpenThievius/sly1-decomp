@@ -1756,7 +1756,7 @@ void FadeInPlacedObject(Collider* self, f32 time)
         self->desc->addToParent(self);
         if (time == 0.0f) {
             f32 minRate = 0.0f;
-            self->rampNode->rate = minRate >? 1.0f - self->rampNode->level + 0.0001f;
+            self->rampNode->rate = MaxF(minRate, 1.0f - self->rampNode->level + 0.0001f);
         } else {
             self->rampNode->rate = 1.0f / time;
         }
@@ -1772,7 +1772,7 @@ void FadeOutPlacedObject(Collider* self, f32 time)
         f32 rate;
         if (time == 0.0f) {
             f32 maxRate = 0.0f;
-            rate = maxRate <? -self->rampNode->level - 0.0001f;
+            rate = MinF(maxRate, -self->rampNode->level - 0.0001f);
         } else {
             rate = -1.0f / time;
         }
@@ -2543,7 +2543,7 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
     if (self->fadeDistanceNear == FADE_DISTANCE_UNSET) {
         f32 far = self->fadeDistanceFar;
         f32 near = DEFAULT_FADE_DISTANCE_NEAR;
-        self->fadeDistanceNear = near <? far;
+        self->fadeDistanceNear = MinF(near, far);
     }
     ReadPropertyRecords((Animation*)self, stream);
     ReadPlacedObjectModel(&self->model, stream, self);
@@ -4558,7 +4558,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     Vec4 sampled;
     f32 limit = self->length;
     f32 tenth = limit * 0.1f;
-    f32 step = tenth >? 0.5f;
+    f32 step = MaxF(tenth, 0.5f);
     AnimationTrack* track = FindEntryByObjectId(self, owner);
     if (track->pos == NULL) {
         if (outT != NULL) {
@@ -4586,7 +4586,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
             best = dist;
             bestT = t;
         }
-        t = limit <? t + step;
+        t = MinF(limit, t + step);
     }
     RefineNearestAnimationPathTime(self->length, F32_MAX, track, owner, point, bestT, outT, outPos, outDir);
 }

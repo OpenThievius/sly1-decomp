@@ -569,7 +569,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
     // The free turn fades out while the placement's pose asks it to.
     self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & COLLIDER_POSE_FLAG_NO_CAMERA_TURN) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp.ramp, NULL);
-    self->holdStartTime = placement->pose.stampTime >? self->holdStartTime;
+    self->holdStartTime = MaxF(placement->pose.stampTime, self->holdStartTime);
     Vec4 frame;
     Vec4 dir;
     Vec4 sidePos1;
@@ -782,10 +782,10 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             if (g_player != NULL) {
                 if (g_player->state == PLAYER_STATE_CONTEXT && g_player->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                     f32 fullSpeed = 1.0f;
-                    speed = fullSpeed <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.005f;
+                    speed = MinF(fullSpeed, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.005f);
                 } else {
                     f32 fullSpeed = 1.0f;
-                    speed = fullSpeed <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.0016666667f;
+                    speed = MinF(fullSpeed, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.0016666667f);
                 }
             } else {
                 speed = 0.0f;

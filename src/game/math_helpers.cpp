@@ -267,7 +267,7 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
 s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance)
 {
     f32 scale = 1.0f;
-    scale = scale >? fabsf(a);
+    scale = MaxF(scale, fabsf(a));
     return fabsf(a - b) / scale < tolerance;
 }
 
@@ -476,22 +476,22 @@ void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, 
     // and the high end.
     MinimumSample samples[5];
     x = x < lo ? lo : (hi < x ? hi : x);
-    samples[0].x = lo >? x - step;
+    samples[0].x = MaxF(lo, x - step);
     samples[0].y = fn(ctx, samples[0].x);
     samples[2].x = x;
     samples[2].y = fn(ctx, samples[2].x);
-    samples[4].x = hi <? x + step;
+    samples[4].x = MinF(hi, x + step);
     samples[4].y = fn(ctx, samples[4].x);
     for (;;) {
         if (samples[0].y < samples[2].y) {
             samples[4] = samples[2];
             samples[2] = samples[0];
-            samples[0].x = lo >? samples[2].x + samples[2].x - samples[4].x;
+            samples[0].x = MaxF(lo, samples[2].x + samples[2].x - samples[4].x);
             samples[0].y = fn(ctx, samples[0].x);
         } else if (samples[4].y < samples[2].y) {
             samples[0] = samples[2];
             samples[2] = samples[4];
-            samples[4].x = hi <? samples[2].x + samples[2].x - samples[0].x;
+            samples[4].x = MinF(hi, samples[2].x + samples[2].x - samples[0].x);
             samples[4].y = fn(ctx, samples[4].x);
         } else {
             break;

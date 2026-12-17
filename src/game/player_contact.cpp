@@ -132,7 +132,7 @@ void RecoverPlayerFromHit(Player* self)
         fn(self->lastHit.context, self);
     } else {
         Vec4 v = self->velocity;
-        v.z = g_hitRecoverHopSpeed >? v.z;
+        v.z = MaxF(g_hitRecoverHopSpeed, v.z);
         const TurningColliderDescriptor* d = self->descriptor();
         d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
@@ -299,7 +299,7 @@ void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt)
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
         ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, &g_swimSurfaceRamp, &nextSpeedZ);
-        force.z = (nextSpeedZ - self->velocity.z) / dt - self->gravity.z >? force.z;
+        force.z = MaxF((nextSpeedZ - self->velocity.z) / dt - self->gravity.z, force.z);
         AddColliderForce(self, &force);
         return;
     }

@@ -363,7 +363,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         MultiplyTransposedByMatrix3x3(&self->rot, &targetRot, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, (Vec4*)&axis.x);
-        f32 fraction = dt / (timeLeft >? dt);
+        f32 fraction = dt / MaxF(timeLeft, dt);
         BuildAxisAngleMatrix((const Vec4*)&axis.x, angle * fraction, &turn);
         SetRotationProductRows(self, turn, self->rot);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(targetPos), Vu0::Scalar(fraction), Vu0::Q(self->pos), Vu0::Scalar(1.0f - fraction));
@@ -373,7 +373,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     case PICKUP_STATE_PULLED: {
         Vec4 tipPos;
         f32 timeLeft = g_player->caneModeEndTime - g_gameTime;
-        timeLeft = timeLeft >? 0.0f;
+        timeLeft = MaxF(timeLeft, 0.0f);
         f32 fraction = dt / (timeLeft + dt);
         ComputeObjectFrameAtTime(g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(tipPos), Vu0::Scalar(fraction), Vu0::Q(self->pos), Vu0::Scalar(1.0f - fraction));
@@ -515,7 +515,7 @@ void BouncePickupOffSurfaces(Pickup* self)
                                           Vec::ScalarAt(self->slideRetention)).q;
             if (self->landed == 0 && Vu0::ToFloat(Vu0::Dot(Vec::Of(motion), Vec::Of(bestNormal))) < self->minBounceSpeed) {
                 f32 minUpward = 0.0f;
-                across.z = minUpward >? across.z;
+                across.z = MaxF(minUpward, across.z);
                 Vu0::Q(motion) = Vu0::MulAddX(Vec::Of(across), Vec::Of(g_unitZVector), Vec::Scalar(self->minBounceSpeed)).q;
                 self->landed = 1;
             }
@@ -615,7 +615,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                     effect->vt->init(effect, (u8*)&at->activeRootLink, 1.0f, NULL);
                     effect->host = self;
                     f32 minSpin = 1.0f;
-                    effect->life = 1.5f / (minSpin >? fabsf(self->angularVelocity.z));
+                    effect->life = 1.5f / MaxF(minSpin, fabsf(self->angularVelocity.z));
                 }
             }
         }
@@ -1455,7 +1455,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         Vec pushScale = Vec::ScalarAtValue(g_nitroPushScale);
         Vu0::Q(push) = Vu0::MulX(Vec::Of(vehicle->velocity), pushScale).q;
         f32 minUpward = 0.0f;
-        push.z = minUpward >? push.z;
+        push.z = MaxF(minUpward, push.z);
         self->descriptor()->setVelocity(self, &push);
         if (self->collectListener != NULL) {
             PickupListenerMessage msg;

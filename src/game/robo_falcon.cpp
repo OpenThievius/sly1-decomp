@@ -217,7 +217,7 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
         f32 chord = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
         speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / chord);
         ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp.ramp, &rampSpeed);
-        speeds[i] = rampSpeed <? speeds[i];
+        speeds[i] = MinF(rampSpeed, speeds[i]);
     }
     // A key per node: the time to reach it at those speeds (trapezoids: distance over the mean
     // speed), its distance, and the speed as its slope.

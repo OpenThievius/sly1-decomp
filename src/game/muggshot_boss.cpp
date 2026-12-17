@@ -500,7 +500,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q)));
             f32 leadTime = g_unitRange.Clamp(((QuadraticCurve*)&leadCurve)->Eval(dist));
-            ComputeObjectFrameAtTime(target, NULL, leadTime <? leadLimit, &self->launchPoint, NULL, NULL, NULL);
+            ComputeObjectFrameAtTime(target, NULL, MinF(leadTime, leadLimit), &self->launchPoint, NULL, NULL, NULL);
             Vu0::Q(toAim) = Vu0::Sub(Vec::Of(self->launchPoint), Vec::Of(self->worldPos)).q;
             SetAgentFacingAngles(self, ArctangentOfRatio(toAim.y, toAim.x), 0.0f);
         }

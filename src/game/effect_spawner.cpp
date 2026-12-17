@@ -399,7 +399,7 @@ void StartEffectSpawner(EffectSpawner* self)
             f32 dx = fabsf(box[1].x - box[0].x);
             f32 dy = fabsf(box[1].y - box[0].y);
             f32 dz = fabsf(box[1].z - box[0].z);
-            f32 largest = dy < dx ? (dz >? dx) : (dz >? dy);
+            f32 largest = dy < dx ? MaxF(dz, dx) : MaxF(dz, dy);
             self->margin = largest * 0.5f;
         }
         if (self->scaleByVolume != 0) {
@@ -1999,7 +1999,7 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
         rec.spawn.speed.lo *= ratio;
         rec.spawn.speed.hi *= ratio;
         f32 smallest = 0.5f;
-        scale = smallest >? scale;
+        scale = MaxF(smallest, scale);
         Quad16* size = (Quad16*)&rec.output.particles.sizeCurve;
         StoreFloatAsQuadword(&scaleQuad, scale);
         u128 scaleBits = scaleQuad;

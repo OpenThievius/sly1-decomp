@@ -7,6 +7,7 @@
 #include "common.h"
 
 inline s32 MinInt(s32 a, s32 b) { return a < b ? a : b; }
+inline s32 MaxInt(s32 a, s32 b) { return a >? b; }
 
 // The lesser and the greater of two floats (g++'s <? and >?), and the same with the operands the
 // other way round.

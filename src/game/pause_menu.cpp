@@ -804,7 +804,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         BreakTextIntoLines(&reader, &self->lines, 500.0f);
         PopFontScale(self->font);
         height = self->lines.height;
-        width = self->lines.width >? width;
+        width = MaxF(self->lines.width, width);
     }
     PushFontScale(self->font, row->itemScale, row->itemScale);
     if (row->vertical != 0) {
@@ -818,14 +818,14 @@ void BuildPauseMenuPage(PauseMenu* self)
         if (texts->count != 0) {
             for (s32 j = 0; j < texts->count; j++) {
                 PalTextReader reader(texts->textIds[j], self->font, 0);
-                labelWidth = SumTextWidth(&reader) >? labelWidth;
+                labelWidth = MaxF(SumTextWidth(&reader), labelWidth);
             }
         } else {
             PalTextReader reader(GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {
-            itemsWidth = itemsWidth >? labelWidth;
+            itemsWidth = MaxF(itemsWidth, labelWidth);
         } else {
             if (i != 0) {
                 itemsWidth += (f32)self->font->advance * self->font->sx * 2.0f;
@@ -834,7 +834,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         }
     }
     PopFontScale(self->font);
-    width = itemsWidth >? width;
+    width = MaxF(itemsWidth, width);
     SetScreenElementSize(self, width + 10.0f, height);
 }
 #else
@@ -1040,7 +1040,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         MeasureText(&reader, 500.0f, &titleWidth, &titleHeight);
         PopFontScale(self->font);
         height = titleHeight;
-        width = titleWidth >? width;
+        width = MaxF(titleWidth, width);
     }
     PushFontScale(self->font, row->itemScale, row->itemScale);
     if (row->vertical != 0) {
@@ -1055,14 +1055,14 @@ void BuildPauseMenuPage(PauseMenu* self)
             // A two-state choice is as wide as its wider text.
             for (s32 j = 0; j < texts->count; j++) {
                 TextReader reader(texts->labels[j], self->font);
-                labelWidth = SumTextWidth(&reader) >? labelWidth;
+                labelWidth = MaxF(SumTextWidth(&reader), labelWidth);
             }
         } else {
             TextReader reader(GetMenuChoiceLabel(row->items[i]), self->font);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {
-            itemsWidth = itemsWidth >? labelWidth;
+            itemsWidth = MaxF(itemsWidth, labelWidth);
         } else {
             // Side by side, two character widths apart.
             if (i != 0) {
@@ -1072,7 +1072,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         }
     }
     PopFontScale(self->font);
-    width = itemsWidth >? width;
+    width = MaxF(itemsWidth, width);
     SetScreenElementSize(self, width + 10.0f, height);
 }
 #endif

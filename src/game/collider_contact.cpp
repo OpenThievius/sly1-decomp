@@ -21,6 +21,7 @@
 #include "functions/pad_input.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"
+#include "scalar_math.h"
 
 // Contacts between colliders: the friction and bounce of a pair of surface kinds, the pooled
 // contact chains, the searches over a collider's edges, and Collider's contact method
@@ -770,7 +771,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
         Vu0::Vec s = Vu0::Vec::Scalar(-planeDist);
         Vu0::Vec p = Vu0::MulAddX(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal), s);
         f32 edgeDist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(p, Vu0::Vec::Of(mesh->faceCenters[index])))) - radii[index];
-        edgeDist = edgeDist >? 0.0f;
+        edgeDist = MaxF(edgeDist, 0.0f);
         if (radius * radius < edgeDist * edgeDist + planeDist * planeDist) {
             continue;
         }

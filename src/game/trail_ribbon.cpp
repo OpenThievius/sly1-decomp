@@ -103,7 +103,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
     if (scale != 0.0f) {
         f32 reach = 0.0f;
         for (i = 0; i < self->edgeCount; i++)
-            reach = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->edgeOffsets[i]))) >? reach;
+            reach = MaxF(Vu0::ToFloat(Vu0::Length(Vu0::Q(self->edgeOffsets[i]))), reach);
         speed += scale * reach;
     }
     // The point's alpha follows the speed (none while hidden); a run of invisible points is not

@@ -823,10 +823,10 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         angle = MinF(1.0f, angle);
         f32 pitchWeight = -angle * lookAxis.y;
         f32 yawWeight = angle * lookAxis.z;
-        f32 lookYawPos = yawWeight >? 0.0f;
-        f32 lookPitchPos = pitchWeight >? 0.0f;
-        f32 lookYawNeg = -yawWeight >? 0.0f;
-        f32 lookPitchNeg = -pitchWeight >? 0.0f;
+        f32 lookYawPos = MaxF(yawWeight, 0.0f);
+        f32 lookPitchPos = MaxF(pitchWeight, 0.0f);
+        f32 lookYawNeg = MaxF(-yawWeight, 0.0f);
+        f32 lookPitchNeg = MaxF(-pitchWeight, 0.0f);
         self->lookItems[3].weight = lookYawPos;
         self->lookItems[1].weight = lookPitchPos;
         self->lookItems[4].weight = lookYawNeg;

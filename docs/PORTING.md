@@ -106,8 +106,9 @@ change:
   src/game/matrix.cpp, and small inline helpers in two_bone_chain.cpp, player_aim.cpp,
   collider.cpp and hover_blaster.cpp) need them to keep retail's code. A port declares `r`
   at the top of the body and returns it.
-- **g++'s minimum and maximum operators**, `a <? b`, `a >? b`, `a >?= b`: a port writes them as
-  `a < b ? a : b` and the like.
+- **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,
+  `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
+  `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_arc.cpp.
 - **Functions defined `inline` in one file and called from others**: the text layout's five
   setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, written out by src/game/binocucom.cpp under
   `#pragma implementation`) and PAL's SetTextLayoutVerticalPlacement

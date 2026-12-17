@@ -167,7 +167,7 @@ void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Colli
         prev = start;
         f32 total = 1.0f;
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
-            EvaluateHermiteVectorSegment(g_targetArcDurations[i], g_targetArcDurations[i] <? (elapsed + 0.25f), 1.0f, &start, &launch, &endPos, &endMotion, &cur, NULL, NULL);
+            EvaluateHermiteVectorSegment(g_targetArcDurations[i], MinF(g_targetArcDurations[i], elapsed + 0.25f), 1.0f, &start, &launch, &endPos, &endMotion, &cur, NULL, NULL);
             s32 spanCount = CollectSpansFromList(&prev, &cur, count, list, 8, spans);
             for (s32 k = 0; k < spanCount; k++) {
                 total += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].q[0]), Vu0::Q(spans[k].q[1]))));
@@ -217,7 +217,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL || span.time[0] == score ||
             span.q[2].z < 0.7f) {
             f32 penalty = 2000.0f;
-            score = penalty >? score;
+            score = MaxF(penalty, score);
             hit.point = landing;
         } else {
             hit.point = span.q[0];
@@ -227,7 +227,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         bottom.z += 5.0f;
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span)) {
             f32 penalty = 2000.0f;
-            score = penalty >? score;
+            score = MaxF(penalty, score);
         }
         for (u32 i = 0; i < 8; i++) {
             Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_hitRingOffsets[i])).q;
@@ -235,7 +235,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
             bottom.z -= 30.0f;
             if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL) {
                 f32 penalty = 1500.0f;
-                score = penalty >? score;
+                score = MaxF(penalty, score);
                 break;
             }
         }
@@ -253,7 +253,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         f32 dist = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vec::Of(object->worldPos), Vec::Of(at))).q) - object->outerRadius;
         f32 cost = g_landingCrowdCostCurve[0] + dist * (g_landingCrowdCostCurve[1] + dist * g_landingCrowdCostCurve[2]);
         cost = ClampBetween(cost, g_landingCrowdCostRange[0], g_landingCrowdCostRange[1]);
-        score = cost >? score;
+        score = MaxF(cost, score);
     }
     f32 time;
     ChooseTargetArcTime(self, &hit, count, list, &time);

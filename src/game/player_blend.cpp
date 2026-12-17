@@ -262,7 +262,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         }
         f32 secondFraction = untilSecond / spans[0].ranges[1].length;
         middleRowWeight = firstFraction;
-        lastRowWeight = (secondFraction <? firstFraction);
+        lastRowWeight = MinF(secondFraction, firstFraction);
         InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 2, 3, &middleRowPos);
         InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 0, 1, &firstRowPos);
         if (FindObjectAlongSegment(self, &middleRowPos, &firstRowPos, &hitRatio)) {
@@ -383,12 +383,12 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
     f32 scaledLength2 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity2, velocity2));
     u128 velocity4 = Vu0::Q(slots[half + 4].velocity);
     f32 scaledLength4 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity4, velocity4));
-    f32 weight0 = along0 >? zero;
+    f32 weight0 = MaxF(along0, zero);
     slots[half + 0].weight = weight0;
     f32 along2 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity2)) / scaledLength2;
-    f32 weight2 = along2 >? zero;
+    f32 weight2 = MaxF(along2, zero);
     slots[half + 2].weight = weight2;
-    f32 weight4 = (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[half + 4].velocity))) / scaledLength4) >? zero;
+    f32 weight4 = MaxF(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[half + 4].velocity))) / scaledLength4, zero);
     slots[half + 4].weight = weight4;
     // More than 1 in all: scaled down to 1; else the rest goes to slot half + 6
     f32 sum = weight0 + weight2 + weight4;

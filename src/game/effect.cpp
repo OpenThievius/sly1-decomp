@@ -857,7 +857,7 @@ void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     f32 maxSize = 200.0f;
-    f32 capped = maxSize <? size;
+    f32 capped = MinF(maxSize, size);
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_IMPACT_EFFECT];
     self->scaleCurve[0] = capped;
     self->scaleCurve[1] = capped * 0.6f;
@@ -1303,7 +1303,7 @@ void MoveCameraSpaceEffect(Effect* self, f32 dt)
     Vec4 newPoint;
     Vec4 newVelocity;
     f32 timeLeft = self->start + self->life - g_gameTime;
-    timeLeft = timeLeft >? dt;
+    timeLeft = MaxF(timeLeft, dt);
     EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, (const Vec4*)&self->cameraPoint, &self->velocity, (const Vec4*)self->params, (const Vec4*)(self->params->rows + 4), &newPoint, &newVelocity, NULL);
     *(Vec4*)&self->cameraPoint = newPoint;
     self->velocity = newVelocity;
@@ -1531,17 +1531,17 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(pts[i + 1].at), Vu0::Q(p->at));
         f32 heading = ArctangentOfRatio(v.y, v.x) + PI;
         p->heading = heading;
-        f32 depth = cam->nearDistance >? p->at.z;
+        f32 depth = MaxF(cam->nearDistance, p->at.z);
         f32 alpha;
         f32 alphaByDepth;
         f32 scaleByDepth;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, t);
         ClampedQuadratic::Clamp(alphaByDepth, g_phaseAlphaDistanceCurve.Eval(depth), &g_phaseAlphaDistanceRange);
-        draw.outerFade = alpha * alphaByDepth >? draw.outerFade;
+        draw.outerFade = MaxF(alpha * alphaByDepth, draw.outerFade);
         f32 pieceScale = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, t);
         ClampedQuadratic::Clamp(scaleByDepth, g_phaseScaleDistanceCurve.Eval(depth), &g_phaseScaleDistanceRange);
         f32 length = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(v), Vu0::Q(v))));
-        scaleMin = pieceScale * scaleByDepth <? scaleMin;
+        scaleMin = MinF(pieceScale * scaleByDepth, scaleMin);
         p->length = length;
         total += length;
     }
@@ -2008,10 +2008,10 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     f32 a = peak;
     f32 b = sizeCurve[1];
     f32 c = sizeCurve[2];
-    peak = (a + b + c) >? peak;
+    peak = MaxF(a + b + c, peak);
     if (fabsf(c) > 0.0001f) {
         f32 vertex = -b / (2.0f * c);
-        peak = (a + vertex * (b + vertex * c)) >? peak;
+        peak = MaxF(a + vertex * (b + vertex * c), peak);
     }
     Vec4 end;
     ColliderSpan span;
@@ -2279,7 +2279,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
     if (!(g_gameClock.time < self->start)) {
         self->prevPos = self->pos;
         timeLeft = self->start + self->life - g_gameClock.time;
-        timeLeft = dt >? timeLeft;
+        timeLeft = MaxF(dt, timeLeft);
         ComputeObjectFrameAtTime((PlacedObject*)self->object, NULL, timeLeft, &endPos, &endRot, NULL, NULL);
         // The velocity to arrive with: 1.5 (end - pos) / timeLeft - velocity / 2
         // + acceleration * timeLeft / 4.

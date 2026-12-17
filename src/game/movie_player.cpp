@@ -73,6 +73,7 @@
 #endif
 #include "disc_sync.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 // The decode thread's step (MoviePlayer::threadStep): StepMovieFrame decodes the next picture
 // while the thread uploads one and waits for it to be idle before posting the next.
@@ -430,7 +431,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
         FindSegmentSphereSpan(&g_zeroVector, &halfBack, &reach, self->turnRate, 1, &hit);
         f32 exitTime = hit.time[1];
         f32 rate = 0.25f;
-        rate = rate >? exitTime;
+        rate = MaxF(rate, exitTime);
         self->arrivalTime = g_gameTime + 1.0f / rate;
     }
 }
@@ -450,7 +451,7 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
         Vec4 vel;
         Mat3 rot;
         f32 remain = self->arrivalTime - now + dt;
-        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_homingShotLookahead <? remain, &pos, &rot, NULL, NULL);
+        ComputeObjectFrameAtTime(self->anchorObject, NULL, MinF(g_homingShotLookahead, remain), &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         if (IsNearlyZeroVector(self->goalVelocity)) {
             Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));

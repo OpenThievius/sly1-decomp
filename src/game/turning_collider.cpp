@@ -32,6 +32,7 @@
 #include "math_constants.h"
 #include "normalize.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 s32 g_lastFootstepSoundId;
 
@@ -232,7 +233,7 @@ void DrawTurningCollider(TurningCollider* self, Camera* camera, ScaledTransform*
 // current heading; remembers the stick level.
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 {
-    g_previousStickLevel = (g_previousStickLevel - 0.25f >? 0.0f);
+    g_previousStickLevel = MaxF(g_previousStickLevel - 0.25f, 0.0f);
     if (g_previousStickLevel < pad->stickMagnitude) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->stickHeading);
     } else {
@@ -565,7 +566,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
         u128 endPoint = Vu0::Q(contact->end[side].point);
         f32 reach = (depth + 1.0f) / weight;
         f32 ground = self->mesh.verts[self->probeIndex].z + 10.0f;
-        f32 lift = ground >? reach;
+        f32 lift = MaxF(ground, reach);
         Vu0::Q(contact->end[side].point) = Vu0::MulAddX(endPoint, Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-lift));
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(contact->end[0].point), Vu0::Q(contact->end[1].point));
         Vu0::StoreX(contact->depth, Vu0::Dot(Vu0::Q(offset), Vu0::Q(contact->normal)));
@@ -779,7 +780,7 @@ void ScaleTurningColliderRamp(TurningCollider* self, f32 scale)
 void SetTurningColliderGravityScale(TurningCollider* self, f32 scale)
 {
     f32 clamped = TURNING_MIN_GRAVITY_SCALE;
-    clamped >?= scale;
+    clamped = MaxF(clamped, scale);
     SetColliderMass(self, self->mass * self->gravityScale / clamped);
     f32 ratio = clamped / self->gravityScale;
     Vec4 ratioVec;
