@@ -115,7 +115,7 @@ void StartVault(Vault* self)
 {
     u32 i;
     StartPlacedObject(self);
-    ResolveObjectLinks(self, sizeof(g_vaultLinks.e) / sizeof(g_vaultLinks.e[0]), g_vaultLinks.e);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_vaultLinks.e), g_vaultLinks.e);
     for (i = 0; i < VAULT_DIAL_COUNT; i++)
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
     StateWalker* walker = CreateStateWalker(self->stateGraph, self, VAULT_KEY_REST, 1);
@@ -151,7 +151,7 @@ void StartVault(Vault* self)
             // The blueprints only from the episode's third vault.
             s32 openVaults = 0;
             LevelRecord* level = g_currentEpisode->levels;
-            LevelRecord* end = level + sizeof(g_currentEpisode->levels) / sizeof(g_currentEpisode->levels[0]);
+            LevelRecord* end = level + ARRAY_COUNT(g_currentEpisode->levels);
             do {
                 if (level->flags & LEVEL_FLAG_VAULT)
                     openVaults++;
@@ -178,13 +178,13 @@ void StartVault(Vault* self)
     if (g_vaultRewardTable[0] != self->reward) {
         do {
             self->rewardIndex++;
-            if (self->rewardIndex >= (s32)(sizeof(g_vaultRewardTable) / sizeof(g_vaultRewardTable[0]))) {
+            if (self->rewardIndex >= (s32)(ARRAY_COUNT(g_vaultRewardTable))) {
                 self->rewardIndex = -1;
                 return;
             }
         } while (g_vaultRewardTable[self->rewardIndex] != self->reward);
     }
-    if (self->rewardIndex >= (s32)(sizeof(g_vaultRewardTable) / sizeof(g_vaultRewardTable[0])))
+    if (self->rewardIndex >= (s32)(ARRAY_COUNT(g_vaultRewardTable)))
         self->rewardIndex = -1;
 }
 

@@ -772,7 +772,7 @@ void ResetStepSequence(StepSequence* self)
 // sequence's extra played slots, at most four; any set counts it as played (TriggerStepSequence).
 void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
 {
-    if ((u32)self->extraPlayedSlotCount >= sizeof(self->extraPlayedSlots) / sizeof(self->extraPlayedSlots[0])) return;
+    if ((u32)self->extraPlayedSlotCount >= ARRAY_COUNT(self->extraPlayedSlots)) return;
     LevelRecord* level = GetLevelRecord(key);
     if (!level) return;
     s32* slot = GetSequencePlayedSlot(level, kind);

@@ -349,7 +349,7 @@ void PostLoadWarpPage(WarpPage* self)
     BaseObject* child;
 
     PostLoadPlacedObject(self);
-    ResolveObjectLinks(self, sizeof(g_warpPageLinks) / sizeof(g_warpPageLinks[0]), g_warpPageLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_warpPageLinks), g_warpPageLinks);
     BeginListWalk(&walk, &self->children);
     while ((child = NextInList<BaseObject>(&walk)) != NULL) {
         StartAndDetachObject(child);

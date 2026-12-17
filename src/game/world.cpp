@@ -245,7 +245,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
         Vu0::Set(spin, Vu0::MulX(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(push)), Vu0::ScalarAtCall(g_pushSpinScale)));
         other->descriptor()->setVelocity(other, &push);
         other->descriptor()->setSpin(other, &spin);
-        if ((u32)self->pushedCount < sizeof(self->pushed) / sizeof(self->pushed[0])) {
+        if ((u32)self->pushedCount < ARRAY_COUNT(self->pushed)) {
             self->pushed[self->pushedCount++] = other;
         }
         if (IsObjectOfKind(other, CLASS_PATH_FOLLOWER)) {
@@ -879,7 +879,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 // class's set-up, through CreateTypedRecord in pose_source.cpp).
 void InitWorldHashLists(World* self)
 {
-    for (u32 i = 0; i < sizeof(self->hashLists) / sizeof(ObjectList); i++) {
+    for (u32 i = 0; i < ARRAY_COUNT(self->hashLists); i++) {
         SetListLinkOffset(&self->hashLists[i], 0xC);
     }
 }

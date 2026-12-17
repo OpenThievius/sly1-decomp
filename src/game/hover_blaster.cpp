@@ -379,7 +379,7 @@ void StartHoverBlaster(HoverBlaster* self)
     s32 state;
 
     StartTurningCollider(self);
-    ResolveObjectLinks(self, sizeof(g_hoverBlasterLinks) / sizeof(g_hoverBlasterLinks[0]), g_hoverBlasterLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_hoverBlasterLinks), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
     AddMatrixAttachment(self->primaryPart, 5, &self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = POSE_SOURCE_MODE_SPRING;

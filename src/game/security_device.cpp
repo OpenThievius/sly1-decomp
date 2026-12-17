@@ -203,7 +203,7 @@ void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
 static inline void AddToIdList(ObjectIdList* list, s32 id)
 {
     u32 count = list->count;
-    if (count < sizeof(list->items) / sizeof(list->items[0])) {
+    if (count < ARRAY_COUNT(list->items)) {
         list->items[count] = id;
         list->count = count + 1;
     }
@@ -260,7 +260,7 @@ void PostLoadLaser(Laser* self)
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&frame)) != NULL) {
         if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT)) {
-            if ((u32)self->beamCount < sizeof(self->beams) / sizeof(self->beams[0])) {
+            if ((u32)self->beamCount < ARRAY_COUNT(self->beams)) {
                 PathCurve* curve = ((PathCurveObject*)child)->curve;
                 if (curve->kind == 0) {
                     s32 index = self->beamCount++;

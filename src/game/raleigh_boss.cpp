@@ -66,7 +66,7 @@ extern const f32 g_platformSearchStartDistance[4] = {F32_MAX, 0.0f, 0.0f, 0.0f};
 // table index each, and starts the cone guard.
 void StartRaleighBoss(RaleighBoss* self)
 {
-    ResolveObjectLinks(self, sizeof(g_raleighBossLinks) / sizeof(g_raleighBossLinks[0]), g_raleighBossLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_raleighBossLinks), g_raleighBossLinks);
     SetWorldActiveFollower(self->world, self);
     if (self->stateGraph != NULL) {
         self->stateWalker = CreateStateWalker(self->stateGraph, NULL, RALEIGH_PHASE_INTRO, 0);

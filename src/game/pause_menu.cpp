@@ -158,9 +158,6 @@ enum PauseMenuChoice {
 #define SCREEN_ADJUST_MAX_Y 90.0f
 #endif
 
-// The number of entries of an array.
-#define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
-
 #include "functions/substring.h"
 #include "runtime_float.h"
 #include "functions/camera_zone.h"

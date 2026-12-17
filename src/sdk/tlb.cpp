@@ -192,6 +192,6 @@ TlbEntry g_tlbExtendedEntries[8] = {
     { TLB_PAGE_4MB, 0x31800000, TLB_LO(0x1800000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x1C00000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) }
 };
 
-TlbSetup g_tlbSetup = { sizeof(g_tlbKernelEntries) / sizeof(TlbEntry), sizeof(g_tlbDefaultEntries) / sizeof(TlbEntry),
-                        sizeof(g_tlbExtendedEntries) / sizeof(TlbEntry), 0, g_tlbKernelEntries, g_tlbDefaultEntries,
+TlbSetup g_tlbSetup = { ARRAY_COUNT(g_tlbKernelEntries), ARRAY_COUNT(g_tlbDefaultEntries),
+                        ARRAY_COUNT(g_tlbExtendedEntries), 0, g_tlbKernelEntries, g_tlbDefaultEntries,
                         g_tlbExtendedEntries, g_destructorFunctions };

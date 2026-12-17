@@ -33,4 +33,7 @@ typedef u32 uptr;
 #define NULL 0
 #endif
 
+// The number of entries of an array.
+#define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
+
 #endif
