@@ -300,7 +300,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
     f32 h = d.z;
     f32 speedSq = speed * speed;
     d.z = 0.0f;
-    f32 up = h >? minRise;
+    f32 up = MaxF(h, minRise);
     f32 gu = grav * up;
     u128 lv = Vu0::Length(Vu0::Q(d));
     f32 up2 = up * up;

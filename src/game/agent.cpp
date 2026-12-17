@@ -360,7 +360,7 @@ void StepAgent(Agent* self, f32 dt)
         Vec4 hermiteVelocity;
         Vec4 force;
         f32 timeLeft = self->arrivalTime - g_gameClock.time;
-        EvaluateHermiteVectorSegment(timeLeft, timeLeft <? dt, 1.0f, &self->pos, &self->velocity, &self->hermiteEnd, &self->hermiteEndVelocity, &hermitePos, &hermiteVelocity, NULL);
+        EvaluateHermiteVectorSegment(timeLeft, MinF(timeLeft, dt), 1.0f, &self->pos, &self->velocity, &self->hermiteEnd, &self->hermiteEndVelocity, &hermitePos, &hermiteVelocity, NULL);
         Vu0::Q(force) = Vu0::DivX(Vu0::Sub(Vu0::Q(hermiteVelocity), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         ClampVectorLength(&force, &force, 20000.0f);
         AddColliderForce(self, &force);
@@ -867,11 +867,11 @@ void BuildAgentPath(Agent* self)
         } else {
             snappedEnd = leapEnd;
         }
-        f32 reach = (leapLength <? goalDistance) * 0.5f;
+        f32 reach = MinF(leapLength, goalDistance) * 0.5f;
         Vec4 landing = snappedEnd;
         while (IsNearPoint(Vu0::Vec::Of(landing), Vu0::Vec::Of(self->worldPos), reach)) {
             f32 longer = leapLength + 100.0f;
-            leapLength = longer <? goalDistance;
+            leapLength = MinF(longer, goalDistance);
             f32 fraction = leapLength / goalDistance;
             Vu0::Q(landing) = Vu0::MulXSum(Vu0::Q(self->snappedGoal), Vu0::Scalar(fraction), Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - fraction));
             SnapPointToOwnerGraph(self->pathGraph, &landing, &landing);
@@ -2278,7 +2278,7 @@ void DeliverAgentAttackHits(Agent* self)
                         ComputeObjectMotionInFrame(contact->end[mySide].part, NULL, &contact->end[1 - mySide].point, &vel, NULL, NULL, NULL);
                         Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
                         ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
-                        vel.z = g_agentHitMinUpSpeed >? vel.z;
+                        vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
                         request.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
                         self->launchVelocity = vel;
                         break;

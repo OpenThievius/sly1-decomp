@@ -93,6 +93,7 @@ enum ParticleVuAddress {
 #include "functions/world.h"
 #include "vu_programs.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 // The file's globals: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket.
 s32 g_blendStatePacket = 0;
@@ -530,7 +531,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
             }
             case PARTICLE_MOTION_CURVED: {
                 end -= g_gameClock.time;
-                EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &node->secondEnds[j].pos, &node->secondEnds[j].vel, newPos, newVel, NULL);
+                EvaluateHermiteVectorSegment(end, MinF(end, dt), 1.0f, pos, vel, &node->secondEnds[j].pos, &node->secondEnds[j].vel, newPos, newVel, NULL);
                 if (kept != j) {
                     node->secondEnds[kept] = node->secondEnds[j];
                 }

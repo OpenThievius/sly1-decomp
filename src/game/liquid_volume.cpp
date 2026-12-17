@@ -22,6 +22,7 @@
 #include "functions/liquid_volume.h"
 #include "functions/global_tables.h"
 #include "functions/player.h"
+#include "scalar_math.h"
 
 // The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
@@ -203,7 +204,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         }
         f32 speed = c->velocity.z;
         f32 fullStrengthSpeed = 6.0f;
-        f32 strength = (-speed <? fullStrengthSpeed) * 0.16666667f;
+        f32 strength = MinF(-speed, fullStrengthSpeed) * 0.16666667f;
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
         if (speed < 0.0f) {
             StartSoundEffect(0x22, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
@@ -335,7 +336,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
     if (o == g_player) {
         from.z += -75.0f;
         if (o->groundContact != 0) {
-            from.z = o->groundContactPoint.z >? from.z;
+            from.z = MaxF(o->groundContactPoint.z, from.z);
         }
     } else {
         from.z += (o->boundsMin.z - o->worldPos.z);

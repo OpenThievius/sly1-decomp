@@ -290,7 +290,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             // The view angle the object's size asks for, and the one that holds its whole path
             // (now to 0.1 s on) in the camera's view.
             f32 fov = 2.0f * Arctangent(size / (self->distanceFactor * dist));
-            fov = self->fieldOfViewMin >? fov;
+            fov = MaxF(self->fieldOfViewMin, fov);
             ComputeObjectFrameAtTime(kept, NULL, 0.1f, &pos, NULL, NULL, NULL);
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(kept->worldPos)).q;
             Camera* gc = g_camera;
@@ -306,11 +306,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             if (inView.z > 0.0001f) {
                 f32 across = 2.0f * Arctangent((fabsf(inView.x) + reach) / (inView.z * gc->aspectRatio));
                 f32 up = 2.0f * Arctangent((fabsf(inView.y) + reach) / inView.z);
-                fit = self->fieldOfViewMax <? (up >? across);
+                fit = MinF(self->fieldOfViewMax, MaxF(up, across));
             } else {
                 fit = self->fieldOfViewMax;
             }
-            zoom = ClampBetween(1.0f - RangeFraction(&self->fieldOfViewMin, fov >? fit), 0.0f, 1.0f);
+            zoom = ClampBetween(1.0f - RangeFraction(&self->fieldOfViewMin, MaxF(fov, fit)), 0.0f, 1.0f);
             if (fov < fit && zoom < self->zoomFraction) {
                 mustZoomOut = 1;
             }

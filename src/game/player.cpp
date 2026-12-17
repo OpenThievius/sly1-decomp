@@ -1028,8 +1028,8 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                     PlacedObject* key = padlock->keyTarget;
                     f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(key->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     keyEffect->object = key;
-                    distance = nearest >? distance;
-                    keyEffect->life = timeLeft <? (distance * (1.0f / KEY_EFFECT_OUT_SPEED));
+                    distance = MaxF(nearest, distance);
+                    keyEffect->life = MinF(timeLeft, distance * (1.0f / KEY_EFFECT_OUT_SPEED));
                     keyEffect->acceleration = g_currentWorld->gravity;
                     keyEffect->source = self->data.trailSources[0];
                 }
@@ -1102,8 +1102,8 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                     AddEffectListener(keyEffect, self);
                     f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(padlock->keyTarget->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     keyEffect->object = self->data.trailSources[0];
-                    distance = nearest >? distance;
-                    f32 life = timeLeft <? (distance * (1.0f / KEY_EFFECT_BACK_SPEED));
+                    distance = MaxF(nearest, distance);
+                    f32 life = MinF(timeLeft, distance * (1.0f / KEY_EFFECT_BACK_SPEED));
                     keyEffect->life = life;
                     keyEffect->acceleration = g_currentWorld->gravity;
                     keyEffect->source = padlock->keyTarget;
@@ -1319,8 +1319,8 @@ void PosePlayerTargetPart(Player* self)
                             turn = -turn;
                         f32 lean = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - fabsf(turn)), g_gameClock.dt, &g_hookTurnRamp, &self->pathLeanRate);
                         self->pathLean = lean;
-                        f32 right = lean >? 0.0f;
-                        f32 left = -lean >? 0.0f;
+                        f32 right = MaxF(lean, 0.0f);
+                        f32 left = MaxF(-lean, 0.0f);
                         self->pathLeanItems[PATH_LEAN_RIGHT].weight = right;
                         self->pathLeanItems[PATH_LEAN_LEFT].weight = left;
                         self->pathLeanItems[PATH_LEAN_CENTER].weight = 1.0f - right - left;
@@ -1357,9 +1357,9 @@ motion:
     f32 footLimitB = EvaluateQuadratic(g_followPullFootCurve.c, self->footAttachmentB->pos.z);
     f32 height;
     if (push.z < footLimitA)
-        height = footLimitB <? push.z;
+        height = MinF(footLimitB, push.z);
     else
-        height = footLimitB <? footLimitA;
+        height = MinF(footLimitB, footLimitA);
     self->rigAttachment->pos.z = height;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
         u128 armPush = Vu0::MulX(Vu0::Q(push), Vu0::ScalarAt(g_followPullArmScale[0]));
@@ -2085,7 +2085,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                     if (track->openEnds & TARGET_CURVE_OPEN_END) {
                         curveEnd += SNEAK_OPEN_END_MARGIN;
                     }
-                    lookLength = curveEnd <? lookLength;
+                    lookLength = MinF(curveEnd, lookLength);
                 }
             } else {
                 PathCurve* path = track->curve;
@@ -2095,7 +2095,7 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
                     if (track->openEnds & TARGET_CURVE_OPEN_START) {
                         curveStart -= SNEAK_OPEN_END_MARGIN;
                     }
-                    lookLength = curveStart >? lookLength;
+                    lookLength = MaxF(curveStart, lookLength);
                 }
             }
             // Look at that point of the curve, in world space.

@@ -12,6 +12,7 @@
 #include "functions/game_clock.h"
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
+#include "scalar_math.h"
 
 // The number of items a column owns (ItemColumn::items).
 #define ITEM_COLUMN_ITEM_COUNT 4
@@ -148,7 +149,7 @@ void PostItemColumnEntry(ItemColumn* self, s32 index, char* text, f32 hold)
 #endif
     f32 width = 0.0f;
     for (s32 i = 0; i < self->count; i++) {
-        width = self->items[i].w >? width;
+        width = MaxF(self->items[i].w, width);
     }
 #ifdef VERSION_EU
     Font* font = self->items[0].font;

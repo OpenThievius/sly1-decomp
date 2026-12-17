@@ -66,7 +66,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
         u128 offset = Vu0::Sub(Vu0::Q(screen), Vu0::Q(self->aim));
         f32 minScore = 0.0001f;
         f32 score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
-        score = minScore >? score;
+        score = MaxF(minScore, score);
         if (spot == self->target) {
             score *= 0.5f;
         }
@@ -87,7 +87,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     self->aim[0] = ClampBetween(self->aim[0] + g_gameClock.dt * self->rate[0] * g_turretVanAimRateScale, -1.0f, 1.0f);
     self->aim[1] = ClampBetween(self->aim[1] - g_gameClock.dt * self->rate[1] * g_turretVanAimRateScale, -1.0f, 1.0f);
     f32 minDepth = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, &g_turretVanAimDistanceRamp.ramp, NULL);
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], MaxF(minDepth, best.z), g_gameClock.dt, &g_turretVanAimDistanceRamp.ramp, NULL);
     self->target = chosen;
 }
 

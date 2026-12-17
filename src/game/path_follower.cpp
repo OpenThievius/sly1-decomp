@@ -298,7 +298,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
     // the same progress).
     f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
-    f32 gripLimit = g_gripLimitCap <? grip * supportForce / self->mass;
+    f32 gripLimit = MinF(g_gripLimitCap, grip * supportForce / self->mass);
     f32 gripScale = g_nitroGripRange.Clamp(g_nitroGripCurve.Eval(boost));
     if (self->pace > 1.0f) {
         gripScale *= self->pace * self->pace;
@@ -314,7 +314,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 wheelbase = self->wheels[0].obj->initialPos.x - self->wheels[2].obj->initialPos.x;
     f32 steerFactor = ClampBetween(self->targetSpeed / self->maxSpeed, 0.0f, 1.0f);
     steerFactor *= g_unitRange.Clamp(g_steerSpeedCurve.Eval(localVelocity.x / self->maxSpeed));
-    f32 yaw = (localVelocity.x <? g_steerSpeedCap) * self->steerAngle;
+    f32 yaw = MinF(localVelocity.x, g_steerSpeedCap) * self->steerAngle;
     f32 steerRate = steerFactor * self->steerAngle;
     Vec4 localSpin;
     Vu0::Q(localSpin) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->angularVelocity));
@@ -331,7 +331,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     // Speed: lean into a nitro (above 1, a share of top speed), else the target speed scaled by
     // how well it faces the target heading, turned by this frame's spin
     f32 lean = g_leanRange.Clamp(g_leanCurve.Eval(boost)) * self->pace;
-    f32 tilt = (g_leanRange.hi <? lean) / self->pace;
+    f32 tilt = MinF(g_leanRange.hi, lean) / self->pace;
     Vec4 heading;
     ComputePolarOffset(&heading, self->targetHeading, 1.0f, 0.0f);
     f32 alignFactor = g_headingAlignRange.Limit(g_headingAlignCurve.Eval(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(heading), Vu0::Q(self->rot.r[0])))));
@@ -354,15 +354,15 @@ void StepPathFollower(PathFollower* self, f32 dt)
     Vec4 localAccel;
     Vu0::Q(delta) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(wantedVelocity), Vu0::Vec::Of(localVelocity)), Vu0::Vec::ScalarInGpr(dt)).q;
     delta.z = 0.0f;
-    ClampVectorLength(&delta, &localAccel, gripLimit >? maxAccel);
+    ClampVectorLength(&delta, &localAccel, MaxF(gripLimit, maxAccel));
     if (self->targetSpeed != 0.0f && self->kind == PATH_FOLLOWER_KIND_RACE) {
         f32 rampAccel;
         if (localVelocity.x < self->targetSpeed) {
             ApproachValueWithRamp(localVelocity.x, self->targetSpeed, dt, &g_speedRampBelow.ramp, &rampAccel);
-            localAccel.x = (rampAccel >? maxAccel) <? localAccel.x;
+            localAccel.x = MinF(MaxF(rampAccel, maxAccel), localAccel.x);
         } else {
             ApproachValueWithRamp(localVelocity.x, self->targetSpeed, dt, &g_speedRampAbove.ramp, &rampAccel);
-            localAccel.x = rampAccel >? localAccel.x;
+            localAccel.x = MaxF(rampAccel, localAccel.x);
         }
     }
     Vu0::Q(worldAccel) = Vu0::Rotate(self->rot, Vu0::Q(localAccel));
@@ -571,7 +571,7 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         self->targetSpeed = self->pace * self->maxSpeed;
         PathEmitters* zone = self->activeZone;
         if (zone != NULL) {
-            self->targetSpeed = zone->maxSpeed <? self->targetSpeed;
+            self->targetSpeed = MinF(zone->maxSpeed, self->targetSpeed);
         }
         // The cornering speed: sqrt(factor * radius * grip * gravity), radius = length / angle
         if (bendAngle > 0.0f) {

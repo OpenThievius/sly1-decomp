@@ -184,7 +184,7 @@ void StepPlayerClimbing(Player* self)
         AnimationPlayer* watch = self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
         f32 clipLeft = watch->anim->length - watch->time;
-        BlendRotationsWithSpin(dt >? clipLeft, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, NULL, 0);
+        BlendRotationsWithSpin(MaxF(dt, clipLeft), dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, NULL, 0);
     } else {
         goal = placed;
     }

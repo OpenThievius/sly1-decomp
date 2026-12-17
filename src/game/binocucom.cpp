@@ -333,12 +333,12 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     g_binocucomCompassLabelWidth = 0.0f;
     for (u32 i = 0; i < 8; i++) {
         PalTextReader reader(((s32*)g_binocucomCompassPoints)[i], self->compassFont, 0);
-        g_binocucomCompassLabelWidth = SumTextWidth(&reader) >? g_binocucomCompassLabelWidth;
+        g_binocucomCompassLabelWidth = MaxF(SumTextWidth(&reader), g_binocucomCompassLabelWidth);
     }
 #else
     g_binocucomCompassLabelWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[0]);
     for (u32 i = 1; i < 8; i++) {
-        g_binocucomCompassLabelWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[i]) >? g_binocucomCompassLabelWidth;
+        g_binocucomCompassLabelWidth = MaxF(MeasureFontString(self->compassFont, g_binocucomCompassPoints[i]), g_binocucomCompassLabelWidth);
     }
 #endif
     self->state = -1;
@@ -2114,10 +2114,10 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
     if (g_leftArcElement.target != NULL) {
-        fade = g_leftArcElement.blend <? fade;
+        fade = MinF(g_leftArcElement.blend, fade);
     }
     if (g_rightArcElement.target != NULL) {
-        fade = g_rightArcElement.blend <? fade;
+        fade = MinF(g_rightArcElement.blend, fade);
     }
     if (fade < 1.0f) {
         u8 alpha = ByteLerp(0, color.a, fade);
@@ -2184,7 +2184,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         f32 textHeight = ((f32)lines.count + lineTyped) * ((f32)self->font->height * self->font->sy);
         TextBoxLayout layout;
         f32 noScroll = 0.0f;
-        SetPalPlacedLayout(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - (noScroll >? (textHeight - height)),
+        SetPalPlacedLayout(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - MaxF(noScroll, textHeight - height),
                                    width, textHeight, color.word, (s32)&lines);
         DrawWrappedAlignedText(&typed, &layout, (Vec4U*)&box, &g_gsPacketWriter);
     }
@@ -2277,10 +2277,10 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
     if (g_leftArcElement.target != NULL) {
-        fade = g_leftArcElement.blend <? fade;
+        fade = MinF(g_leftArcElement.blend, fade);
     }
     if (g_rightArcElement.target != NULL) {
-        fade = g_rightArcElement.blend <? fade;
+        fade = MinF(g_rightArcElement.blend, fade);
     }
     if (fade < 1.0f) {
         u8 alpha = ByteLerp(0, color.a, fade);
@@ -2346,7 +2346,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         f32 textHeight = ((f32)line + lineTyped) * ((f32)self->font->height * self->font->sy);
         TextBoxLayout layout;
         f32 noScroll = 0.0f;
-        SetPlacedLayout(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - (noScroll >? (textHeight - height)), width, textHeight,
+        SetPlacedLayout(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - MaxF(noScroll, textHeight - height), width, textHeight,
                           color.word);
         DrawAlignedText(&reader, &layout, (Vec4U*)&box, &g_gsPacketWriter);
     }

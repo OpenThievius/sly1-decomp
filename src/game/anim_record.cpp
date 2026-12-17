@@ -721,8 +721,8 @@ void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv)
     f32 r = ClampBetween(rgb->v[0], 0.0f, 1.0f);
     f32 g = ClampBetween(rgb->v[1], 0.0f, 1.0f);
     f32 b = ClampBetween(rgb->v[2], 0.0f, 1.0f);
-    f32 max = (r > g) ? (b >? r) : (b >? g);
-    f32 min = (r < g) ? (b <? r) : (b <? g);
+    f32 max = (r > g) ? MaxF(b, r) : MaxF(b, g);
+    f32 min = (r < g) ? MinF(b, r) : MinF(b, g);
     f32 delta = max - min;
     f32 saturation = (max == 0.0f) ? 0.0f : delta / max;
     f32 hue;

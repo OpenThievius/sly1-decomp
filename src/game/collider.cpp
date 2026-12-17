@@ -1960,13 +1960,13 @@ void ApplyColliderImpulseEvent(Collider* self, f32 strength, Vec4* position, Vec
 void ComputeColliderJumpVelocity(Collider* self, f32* target, f32* velocity, f32 rise)
 {
     f32 times[4];
-    f32 peakBase = target[2] >? self->worldPos.z;
+    f32 peakBase = MaxF(target[2], self->worldPos.z);
     velocity[2] = Fpu::Sqrt(self->gravity.z * ((peakBase + rise - self->worldPos.z) * -2.0f));
     SolveQuadratic(self->gravity.z * 0.5f, velocity[2], self->worldPos.z - target[2], times);
     f32 dx = target[0] - self->worldPos.x;
     f32 firstTime = times[0];
     f32 secondTime = times[1];
-    f32 flightTime = secondTime >? firstTime;
+    f32 flightTime = MaxF(secondTime, firstTime);
     velocity[0] = dx / flightTime;
     velocity[1] = (target[1] - self->worldPos.y) / flightTime;
 }

@@ -1181,7 +1181,7 @@ s32 SolveArrivalTimeAtHeight(Player* self, Vec4* start, Vec4* velocity, Vec4* ta
     case 1:
         break;
     case 2:
-        roots[0] = (roots[1] >? roots[0]);
+        roots[0] = MaxF(roots[1], roots[0]);
         break;
     }
     if (roots[0] <= 0.0f) {
@@ -1223,7 +1223,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     } else {
         velocity->z = speedZ;
     }
-    velocity->z = velocity->z >? self->velocity.z;
+    velocity->z = MaxF(velocity->z, self->velocity.z);
 }
 
 // The launch velocity of the Circle leaps up to a spire or a rail: the object's velocity with z
@@ -1234,7 +1234,7 @@ void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
     *velocity = self->velocity;
     f32 boosted = EvaluateClampedQuadratic(g_leapLaunchRiseCurve, g_leapLaunchRiseRange, velocity->z);
     velocity->z = boosted;
-    velocity->z = (boosted >? self->velocity.z);
+    velocity->z = MaxF(boosted, self->velocity.z);
 }
 
 // The double jump's velocity: the same with min(682 + z, 682) (g_doubleJumpRiseCurve), so the
@@ -1244,7 +1244,7 @@ void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
     *velocity = self->velocity;
     f32 boosted = EvaluateClampedQuadratic(g_doubleJumpRiseCurve, g_doubleJumpRiseRange, velocity->z);
     velocity->z = boosted;
-    velocity->z = (boosted >? self->velocity.z);
+    velocity->z = MaxF(boosted, self->velocity.z);
 }
 
 // Sets the link offset of the global leap target point list (LeapTargetPoint::link).

@@ -2577,7 +2577,7 @@ void DrawPromptElement(PromptElement* self)
     f32 pulse = Sine(g_gameClock.elapsed * 3.0f);
     pulsingColor = self->color;
     pulsingColor.a = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
-    f32 shown = g_titleElement.blend <? self->blend;
+    f32 shown = MinF(g_titleElement.blend, self->blend);
     f32 hidden = 1.0f - shown;
     f32 width = self->w;
     f32 height = self->h;
@@ -2699,7 +2699,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
     f32 age = g_gameClock.elapsed - self->since;
     if (!(peakTime + g_letterPopDuration < age)) {
         f32 sincePeak = age - peakTime;
-        size = (curve.floor >? curve.start + sincePeak * (sincePeak * curve.k));
+        size = MaxF(curve.floor, curve.start + sincePeak * (sincePeak * curve.k));
     }
     size *= self->scale;
     if (!(size <= 0.0f)) {
@@ -2732,7 +2732,7 @@ void DrawLetterGlyphElement(ScreenElement* self)
     f32 age = g_gameClock.elapsed - self->since;
     if (!(peakTime + g_letterPopDuration < age)) {
         f32 sincePeak = age - peakTime;
-        size = (curve.floor >? curve.start + sincePeak * (sincePeak * curve.k));
+        size = MaxF(curve.floor, curve.start + sincePeak * (sincePeak * curve.k));
     }
     size *= self->scale;
     if (!(size <= 0.0f)) {

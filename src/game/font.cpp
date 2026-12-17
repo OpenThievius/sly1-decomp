@@ -25,6 +25,7 @@
 #include "gs_registers.h"
 #include "bump_allocator.h"
 #include "screen_to_gs.h"
+#include "scalar_math.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_text_lines.h"
@@ -1304,7 +1305,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
                 }
                 line->width = width;
                 line++;
-                layout->width = width >? layout->width;
+                layout->width = MaxF(width, layout->width);
                 width = 0.0f;
                 if (line < end) {
                     line->start = pos + 1;
@@ -1364,7 +1365,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         }
         line->width = width;
         line++;
-        layout->width = width >? layout->width;
+        layout->width = MaxF(width, layout->width);
     }
     layout->limit = limit;
     s32 count = line - layout->lines;
@@ -1515,13 +1516,13 @@ f32 MeasureTextWidth(TextReader* self)
     s32 ch;
     while ((ch = ReadTextChar(self)) != 0) {
         if (ch == '\n') {
-            best = (width >? best);
+            best = Greater(best, width);
             width = 0.0f;
         } else {
             width += self->font->Width(ch);
         }
     }
-    best = (width >? best);
+    best = Greater(best, width);
     return best;
 }
 

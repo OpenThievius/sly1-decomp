@@ -153,6 +153,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 #include "functions/turning_collider.h"
 #include "functions/value.h"
 #include "functions/world.h"
+#include "scalar_math.h"
 
 Vec4 g_pushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
@@ -339,7 +340,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     HandleStepSequenceSkipButtons(self, pad);
     // A zone limits the speed
     if (self->activeZone != NULL) {
-        self->targetSpeed = self->activeZone->maxSpeed <? self->targetSpeed;
+        self->targetSpeed = MinF(self->activeZone->maxSpeed, self->targetSpeed);
     }
     // The contest, by kind
     switch (self->kind) {
@@ -614,8 +615,8 @@ void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale
         }
         BuildPlacedObjectTransform(self, scale, &transform);
         RotateMatrixUpright(&self->worldRot, NULL, &rot);
-        f32 scaleX = axisLength[2] >? axisLength[0];
-        f32 scaleY = axisLength[2] >? axisLength[1];
+        f32 scaleX = MaxF(axisLength[2], axisLength[0]);
+        f32 scaleY = MaxF(axisLength[2], axisLength[1]);
         Vu0::Q(rot.r[0]) = Vu0::MulX(Vu0::Q(rot.r[0]), Vu0::Scalar(scaleX));
         Vu0::Q(rot.r[1]) = Vu0::MulX(Vu0::Q(rot.r[1]), Vu0::Scalar(scaleY));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->bodyObject->pos)));

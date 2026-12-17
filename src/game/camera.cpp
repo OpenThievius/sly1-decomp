@@ -47,6 +47,7 @@
 #include "math_constants.h"
 #include "screen_to_gs.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 // The pose capture (capturePose) of a target's method table: CaptureColliderPose and its overrides
 // fill the placement's pose for the frame's time step.
@@ -239,7 +240,7 @@ void UpdateCameraProjection(Camera* self)
     f32 aspect = self->aspectRatio;
     self->projectionScaleY = halfTan;
     self->projectionScaleX = halfTan * aspect;
-    self->rangeScale = (minRangeScale >? self->distanceScale * inverseZoom);
+    self->rangeScale = MaxF(minRangeScale, self->distanceScale * inverseZoom);
     // The near plane's corner distance: the tangent to the frustum's corner times the distance.
     self->nearClearance = halfTan * Fpu::Sqrt(aspect * aspect + 1.0f) * self->nearDistance + 1.0f;
     BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);

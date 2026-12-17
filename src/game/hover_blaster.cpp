@@ -279,8 +279,8 @@ void SimulateChain(ChainLink* self)
             }
             // The damping factors are capped at 1 (they are negative for a positive drag).
             f32 maxDamp = 1.0f;
-            f32 relDamp = maxDamp <? -self->relDrag * subDt;
-            f32 damp = maxDamp <? -self->drag * subDt;
+            f32 relDamp = MinF(maxDamp, -self->relDrag * subDt);
+            f32 damp = MinF(maxDamp, -self->drag * subDt);
             f32 bend = self->bendStiffness * angle * subDt;
             Vu0::Set(pull, Vu0::Cross(Vec::Of(axis), Vec::Of(segment)));
             Vu0::Set(step->vel, Vu0::MulAddX3(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),

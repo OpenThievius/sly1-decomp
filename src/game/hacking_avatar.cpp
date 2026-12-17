@@ -277,10 +277,10 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         }
         f32 speedScale = g_hackingAvatarStickSpeedScale[0];
         f32 speedLimit = g_hackingAvatarMinSpeedLimit;
-        speedLimit = speedLimit >? pad->stickMagnitude;
+        speedLimit = MaxF(speedLimit, pad->stickMagnitude);
         self->speedLimit = speedLimit;
         ComputePolarOffset(&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
-        self->stickGain = (g_hackingAvatarMinStickGain >? pad->stickMagnitude);
+        self->stickGain = MaxF(g_hackingAvatarMinStickGain, pad->stickMagnitude);
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
         if (pad->secondStickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
@@ -506,7 +506,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
                 PlacedObject* other = self->items[j];
                 if (IsObjectAttached(other)) {
                     u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(other->pos));
-                    nearest = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) <? nearest;
+                    nearest = MinF(Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))), nearest);
                 }
             }
             if (bestDistance < nearest) {
@@ -527,5 +527,5 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
         }
     }
     self->items[slot] = item;
-    self->itemCount = countWithSlot >? self->itemCount;
+    self->itemCount = MaxInt(countWithSlot, self->itemCount);
 }

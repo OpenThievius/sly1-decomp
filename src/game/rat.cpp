@@ -305,7 +305,7 @@ void UpdateRat(Rat* self, f32 dt)
             u128 toPlace = Vu0::Sub(Vu0::Q(holePoint), Vu0::Q(self->worldPos));
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toPlace, toPlace)));
             if (dist < 500.0f) {
-                speed = self->fleeSpeed <? (g_ratApproachCurve[0] + dist * (g_ratApproachCurve[1] + dist * g_ratApproachCurve[2]));
+                speed = MinF(self->fleeSpeed, g_ratApproachCurve[0] + dist * (g_ratApproachCurve[1] + dist * g_ratApproachCurve[2]));
             }
             Vu0::Q(self->heading) = toPlace;
         }

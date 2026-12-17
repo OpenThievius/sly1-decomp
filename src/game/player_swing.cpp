@@ -240,7 +240,7 @@ void SwingPlayerOnHook(Player* self)
     // Keep the rope's length, easing it toward the hook's reach.
     f32 lengthRate;
     f32 length = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->swingHook->linkOffset, ClockDt(&g_gameClock), &g_linkLengthRamp, &lengthRate);
-    Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar((g_linkLengthMax <? dist) / (g_linkLengthMin >? length)));
+    Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar(MinF(g_linkLengthMax, dist) / MaxF(g_linkLengthMin, length)));
     // The anchor's velocity, with its springs' pull when it hangs from a link system.
     Vec4 anchorVel;
     Vec4 springLinear;
