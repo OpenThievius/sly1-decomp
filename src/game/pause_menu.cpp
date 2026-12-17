@@ -591,7 +591,7 @@ u16* GetMenuChoiceLabel(s32 page, s32 choice)
     case 2:
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            textId = g_memoryCard.saveSlot != NULL ? texts->textIds[1] : texts->textIds[0];
+            textId = g_memoryCard.saveSlot ? texts->textIds[1] : texts->textIds[0];
             break;
         case PAUSE_MENU_CHOICE_VIBRATION:
             textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
@@ -660,7 +660,7 @@ void FormatGameSummary(GameProgress* self, char* dst)
 StateWalker* FindRaceStateWalker(void)
 {
     StateGraph* graph = (StateGraph*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
-    return graph != NULL ? (StateWalker*)graph->walkers.head : NULL;
+    return graph ? (StateWalker*)graph->walkers.head : NULL;
 }
 
 // The label of a two-state choice: its second text when the setting is on, else its first.
@@ -687,7 +687,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             s32 show = 1;
             switch (choice) {
             case PAUSE_MENU_CHOICE_VIEW_MAP:
-                if (g_mapScreenList.current == NULL) {
+                if (!g_mapScreenList.current) {
                     show = 0;
                 }
                 break;
@@ -702,7 +702,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 }
                 show = 0;
                 StateWalker* walker = FindRaceStateWalker();
-                if (walker != NULL) {
+                if (walker) {
                     s32 raceState;
                     GetStateWalkerCurrentKey(walker, &raceState);
                     if (raceState < RACE_KEY_LOST) {
@@ -776,7 +776,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
-        if (g_memoryCard.saveSlot != NULL) {
+        if (g_memoryCard.saveSlot) {
             self->cursor = g_memoryCard.saveSlot - g_memoryCard.slots;
         }
         break;
@@ -1158,7 +1158,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
-        } else if (g_binocucomScreen.sequence != NULL) {
+        } else if (g_binocucomScreen.sequence) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_elementStack.state == ELEMENT_STACK_PLAY) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
@@ -1174,7 +1174,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
-        } else if (g_binocucomScreen.sequence != NULL) {
+        } else if (g_binocucomScreen.sequence) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (self->page != PAUSE_MENU_PAGE_PAUSED) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
@@ -1706,7 +1706,7 @@ void DrawPauseMenu(PauseMenu* self)
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
-    if (self->frame != NULL) {
+    if (self->frame) {
         TextBoxLayout layout;
         s32 backColor = 0xFF808080;
         layout.Pos(boxX, boxY);
@@ -2016,7 +2016,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         // The map opens over the game once a map page exists.
         case PAUSE_MENU_CHOICE_VIEW_MAP: {
-            if (g_mapScreenList.current != NULL) {
+            if (g_mapScreenList.current) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
                 PushStackElement(&g_elementStack, &g_mapScreenList);
                 return;
@@ -2030,7 +2030,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             s32 raceKey;
             StateWalker* race = FindRaceStateWalker();
             void* vehicle = GetActiveSwitchedCollider();
-            if (race != NULL && vehicle != NULL && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER)) {
+            if (race && vehicle && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER)) {
                 GetStateWalkerCurrentKey(race, &raceKey);
                 // Only while racing or after the rival has finished.
                 if (raceKey < RACE_KEY_LOST) {
@@ -2135,7 +2135,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // the save's end (UpdatePauseMenu) then fades out to the title.
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            if (g_memoryCard.saveSlot != NULL) {
+            if (g_memoryCard.saveSlot) {
                 self->savePage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
                 if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);

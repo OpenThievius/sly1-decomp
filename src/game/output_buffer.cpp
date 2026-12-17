@@ -50,7 +50,7 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
 
     // Into target memory: only what still fits. (A bug: the room left is subtracted from the
     // length where clamping the length to it was meant.)
-    if (self->target != NULL && self->capacity != 0 && length != 0) {
+    if (self->target && self->capacity != 0 && length != 0) {
         s32 room = self->capacity - self->used;
         if (room < length) {
             length -= room;
@@ -59,7 +59,7 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
     if (length == 0) {
         return 0;
     }
-    if (self->target != NULL) {
+    if (self->target) {
         CopyMemory(self->target + self->used, src, length);
         self->used += length;
         done = length;
@@ -95,7 +95,7 @@ void FlushOutputBuffer(OutputBuffer* self)
     if (self->pending == 0) {
         return;
     }
-    if (self->target != NULL) {
+    if (self->target) {
         return;
     }
     // With no file, print in pieces of at most 0x80 bytes, each made a string.

@@ -391,11 +391,11 @@ void ApplyArcTarget(PortraitArc* self)
     if (self->target == previous) {
         return;
     }
-    if (previous != NULL && !(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
+    if (previous && !(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
         previous->desc->removeFromParent(previous);
     }
     self->current = self->target;
-    if (self->current != NULL) {
+    if (self->current) {
         self->current->desc->addToParent(self->current);
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             SetObjectTreeRecordsValue(self->current, self);
@@ -477,9 +477,9 @@ void UpdateArc(PortraitArc* self)
     // Hidden: shown at once while it shows a speaker, sliding in for a target while the Binocucom
     // screen shows
     case SCREEN_ELEMENT_MODE_HIDDEN:
-        if (self->current != NULL) {
+        if (self->current) {
             mode = SCREEN_ELEMENT_MODE_SHOWN;
-        } else if (self->target != NULL) {
+        } else if (self->target) {
             mode = g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN;
         }
         break;
@@ -510,7 +510,7 @@ void UpdateArc(PortraitArc* self)
         }
         // Gone: grows again for a new target, else slides out
         case ARC_PHASE_GONE:
-            if (self->target != NULL) {
+            if (self->target) {
                 phase = ARC_PHASE_GROWING;
             } else {
                 mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
@@ -654,7 +654,7 @@ void QueueArcDraw(PortraitArc* self)
         Vec4 pos;
         // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
         // still goes back)
-        if (special == NULL) {
+        if (!special) {
             goto done;
         }
         BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, &place.matrix);
@@ -814,7 +814,7 @@ void EndArcMaskPacket(DeferredRequest* request)
 void SetArcTarget(PortraitArc* self, void* target)
 {
     if (target == self->target) return;
-    if (self->target == NULL) {
+    if (!self->target) {
 #ifdef VERSION_EU
         SetScreenElementByteText(&g_binocucomScreen, NULL);    // PAL's own, where US calls its setText method
 #else
@@ -824,7 +824,7 @@ void SetArcTarget(PortraitArc* self, void* target)
     self->target = (CaptionSpeaker*)target;
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
-        if (self->target != NULL) {
+        if (self->target) {
             self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
             SetArcPhase(self, ARC_PHASE_FULL);
             SetArcFade(self, ARC_FADE_DIMMED);
@@ -848,11 +848,11 @@ void SetArcTarget(PortraitArc* self, void* target)
 void SetArcSpecialObject(PortraitArc* self, PlacedObject* special)
 {
     PlacedObject* old = self->special;
-    if (old != NULL) {
+    if (old) {
         old->flags &= ~PLACED_FLAG_HIDDEN;
     }
     self->special = special;
-    if (special != NULL) {
+    if (special) {
         special->flags |= PLACED_FLAG_HIDDEN;
     }
 }

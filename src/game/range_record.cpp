@@ -103,7 +103,7 @@ void InitRangeRecord(RangeRecord* self)
 // reserves a cleared entry in the mesh queue while the queue has room.
 void PrepareRangeRecord(RangeRecord* self)
 {
-    if (self->link == NULL) {
+    if (!self->link) {
         LinkRangeRecord(self, RANGE_RECORD_DEFAULT_KEY);
     }
     if (!HasRangeRecordRanges(self)) {
@@ -286,7 +286,7 @@ void StoreRangeRecordVector(RangeRecord* self, const Vec4* upHint)
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags)
 {
     s32 matches = 0;
-    if (self->link != NULL && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+    if (self->link && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
         if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == ANIM_RECORD_BLENDED) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == ANIM_RECORD_BRIGHTENED)) {
             matches = 1;
         }
@@ -327,7 +327,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
         if (CollectTreeNodeSpans(collider->tree.nodes, &innerPoint, &outerPoint, NULL, 1, (ColliderSpan*)&hit) != 0) {
-            if (hit.entryFace != NULL) {
+            if (hit.entryFace) {
                 s32 face = hit.entryFace - collider->meshCopy.faces;
                 s32 end = collider->faceStarts[face + 1];
                 for (s32 j = collider->faceStarts[face]; j < end; j++) {
@@ -362,7 +362,7 @@ done:
 // color halved.
 void BuildRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link != NULL && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+    if (self->link && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
         VifWriter packet;
         FrameTarget spareEntry;
         Vec4 eye;
@@ -373,7 +373,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
         // A VIF packet in the record's own block: the uniforms, the linked mesh's data (copied
         // through its mesh queue entry, or a spare one) and the range microprogram
         FrameTarget* meshEntry = self->meshQueueEntry;
-        if (meshEntry == NULL) {
+        if (!meshEntry) {
             meshEntry = &spareEntry;
         }
         UsePacketBufferMemory(&packet, sizeof(self->packetBlock) / 16, self->packetBlock);
@@ -432,7 +432,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
 // none and appends a reference to it to the frame's VIF packet.
 void QueueRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link != NULL && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+    if (self->link && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
         // Build the packet the first time, then call it from the frame's VIF packet
         if (self->packetQuads == 0) {
             BuildRangeRecordPacket(self);
@@ -456,7 +456,7 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 // center lies within radius plus the record's boundsRadius of its boundsCenter.
 s32 RangeRecordReachesSphere(RangeRecord* node, void* center, f32 radius)
 {
-    if (node->link == NULL || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
+    if (!node->link || !IsRangeLinkInCameraArea(node->link->maskC, g_camera->areaMask)) {
         return 0;
     }
     s32 reaches = 1;
@@ -473,7 +473,7 @@ void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCoun
     ListFrame frame;
     s32 count = 0;
     RangeRecord* node;
-    for (node = (RangeRecord*)self->rangeRecords.head; node != NULL; node = node->next) {
+    for (node = (RangeRecord*)self->rangeRecords.head; node; node = node->next) {
         if (RangeRecordReachesSphere(node, center, radius) == 0) {
             continue;
         }
@@ -495,7 +495,7 @@ void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
     PathCurve* curve = CreatePathCurve(ReadBufferedU8(stream));
     self->curve = curve;
     void (*read)(PathCurve* self, BufferedStream* stream) = curve->vt->read;
-    if (read != NULL) {
+    if (read) {
         read(curve, stream);
     }
     ReadPropertyRecords(self, stream);

@@ -122,7 +122,7 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
         s32 episodeLevelBase = episode << 8;
 
         for (s32 i = 0; i < 9; i++) {
-            if (self->souvenirs[i] == NULL) {
+            if (!self->souvenirs[i]) {
                 continue;
             }
             s32 done;
@@ -456,7 +456,7 @@ void ConfirmHideoutChoice(Hideout* self)
             s32 popCaption = 1;
             UnlockEpisodeMovie(choice);
             Animation* animation = self->episodeStartAnimations[self->choice];
-            if (animation != NULL) {
+            if (animation) {
                 CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, NULL);
                 animation = self->episodeStartAnimations[self->choice];
             }
@@ -464,10 +464,10 @@ void ConfirmHideoutChoice(Hideout* self)
             // episode by itself; otherwise fade to the episode's first level (level 0) when its key
             // names a world: words 1 and 7 differ, the sector range RunPendingWorldLoad reads from
             // their XOR (every key of g_levelInfos passes).
-            if (animation == NULL || !HasAnimationScreenFade(animation)) {
+            if (!animation || !HasAnimationScreenFade(animation)) {
                 const IdentityKey* firstLevel = LookupLevelInfo(self->choice << 8);
                 s32 hasLevel = 0;
-                if (firstLevel != NULL) {
+                if (firstLevel) {
                     hasLevel = (firstLevel->signedWords[1] != firstLevel->signedWords[7]);
                 }
                 if (hasLevel) {
@@ -483,7 +483,7 @@ void ConfirmHideoutChoice(Hideout* self)
             // Murray's choice: send walker 3 to its target instead.
             StateWalker* murrayWalker = self->walkers[3].walker;
             walkToConfirmed = 0;
-            if (murrayWalker != NULL) {
+            if (murrayWalker) {
                 SetStateWalkerTarget(murrayWalker, g_hideoutChoiceKeys[choice].confirmKey);
             }
         }
@@ -604,7 +604,7 @@ void RestoreHideoutCamera(HideoutCaption* self)
 {
     if (self->open != 0) {
         CameraShot* shot = (CameraShot*)FindNearestObjectById(g_currentWorld, HIDEOUT_CAMERA_OBJECT_ID, NULL);
-        if (shot != NULL) {
+        if (shot) {
             PushObjectCameraController(shot);
         }
     }
@@ -626,10 +626,10 @@ void UpdateHideoutCaption(HideoutCaption* self)
 // moves the choice.
 void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
 {
-    if (self->hideout == NULL) {
+    if (!self->hideout) {
         return;
     }
-    if (self->hideout->walkers[0].walker == NULL) {
+    if (!self->hideout->walkers[0].walker) {
         return;
     }
     // Keep the voice stream fed while it plays.
@@ -642,13 +642,13 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
     if (g_letterboxElement.mode != 0) {
         return;
     }
-    if (g_binocucomScreen.sequence != NULL) {
+    if (g_binocucomScreen.sequence) {
         return;
     }
     // A pending step sequence starts first (saving to the memory card for the first one).
     Hideout* hideout = self->hideout;
     StateWalker* walker = hideout->walkers[0].walker;
-    if (hideout->pendingSequence != NULL) {
+    if (hideout->pendingSequence) {
         if (hideout->pendingSequence == hideout->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
@@ -737,7 +737,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     PalCaptionLayout layout;
     Rgba color;
 
-    if (self->hideout != NULL && self->wideText[0] != 0) {
+    if (self->hideout && self->wideText[0] != 0) {
         // The box, faded by the element's blend (byte 3 is the alpha).
         boxColor = self->color;
         FadeColorAlpha(&boxColor, self->blend);
@@ -754,7 +754,7 @@ void DrawHideoutCaption(HideoutCaption* self)
 
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
-        if (frame != NULL) {
+        if (frame) {
             color = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
@@ -966,7 +966,7 @@ void DrawMovieSelector(MovieSelector* self)
         layout.SetVerticalPlacement(0);
         // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
-        if (frame != NULL) {
+        if (frame) {
             slot = frame->color;
             frame->color.a = (u8)((f32)frame->color.a * self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);

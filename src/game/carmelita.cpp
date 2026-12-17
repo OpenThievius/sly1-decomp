@@ -152,10 +152,10 @@ void FollowObjectById(Carmelita* self, s32 objectId)
 {
     self->followedObjectId = objectId;
     CarmelitaPerchZone* followable = (CarmelitaPerchZone*)FindNearestObjectById(self->world, objectId, self);
-    if (followable != NULL) {
+    if (followable) {
         SetFollowedObject(self, followable);
         PlaceCarmelitaOnFollowed(self);
-        if (followable->tuneObject != NULL) {
+        if (followable->tuneObject) {
             SetCarmelitaMode(self, FOLLOWER_MODE_ATTACK);
         } else {
             SetCarmelitaMode(self, FOLLOWER_MODE_IDLE);
@@ -199,7 +199,7 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
     case FOLLOWER_MODE_ATTACK:
     case FOLLOWER_MODE_IDLE:
         Collider* player = GetActiveSwitchedCollider();
-        if (player == NULL) {
+        if (!player) {
             return;
         }
         Vec4 toPlayer;
@@ -224,11 +224,11 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         // 5 of a new one, it stays put; otherwise it turns to leap there.
         newest = (CarmelitaPerchZone*)self->followables.tail;
         if (newest != self->followedObject) {
-            if (newest == NULL) {
+            if (!newest) {
                 mode = FOLLOWER_MODE_IDLE;
-            } else if (self->followedObject != NULL && newest->anchor == self->followedObject->anchor) {
+            } else if (self->followedObject && newest->anchor == self->followedObject->anchor) {
                 mode = FOLLOWER_MODE_IDLE;
-                if (newest->tuneObject != NULL) {
+                if (newest->tuneObject) {
                     mode = FOLLOWER_MODE_ATTACK;
                 }
             } else {
@@ -238,7 +238,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
                 f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toAnchor, toAnchor)));
                 if (distance < 5.0f) {
                     mode = FOLLOWER_MODE_IDLE;
-                    if (newest->tuneObject != NULL) {
+                    if (newest->tuneObject) {
                         mode = FOLLOWER_MODE_ATTACK;
                     }
                 } else {
@@ -249,9 +249,9 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         }
         // It attacks only while the player can be hit.
         player = GetActiveSwitchedCollider();
-        if (player != NULL && player == g_player) {
+        if (player && player == g_player) {
             if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
-                if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL && self->followedObject->tuneObject != NULL) {
+                if (mode == FOLLOWER_MODE_IDLE && self->followedObject && self->followedObject->tuneObject) {
                     mode = FOLLOWER_MODE_ATTACK;
                 }
             } else if (mode == FOLLOWER_MODE_ATTACK) {
@@ -260,10 +260,10 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         }
         // When the launch interval is up and the pool has an item, launch at a target point of the
         // attack pattern.
-        if (player != NULL && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
-            if (self->launchPool != NULL && HasObjectPoolChoice(self->launchPool)) {
+        if (player && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
+            if (self->launchPool && HasObjectPoolChoice(self->launchPool)) {
                 void* target = ChooseAttackPatternTarget(self->followedObject->tuneObject);
-                if (target != NULL) {
+                if (target) {
                     self->lookTarget = (BaseObject*)target;
                     mode = FOLLOWER_MODE_LAUNCH;
                     break;
@@ -276,7 +276,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
     case FOLLOWER_MODE_LEAP:
         if (self->arrivalTime <= g_gameTime) {
             mode = FOLLOWER_MODE_IDLE;
-            if (self->followedObject->tuneObject != NULL) {
+            if (self->followedObject->tuneObject) {
                 mode = FOLLOWER_MODE_ATTACK;
             }
         }
@@ -302,7 +302,7 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
         return;
     }
     CarmelitaAttackPattern* tune = NULL;
-    if (followable != NULL) {
+    if (followable) {
         tune = followable->tuneObject;
     }
     // A new attack pattern: the trail countdown starts over; the pattern picks the pool's item, and
@@ -312,14 +312,14 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
         self->trailCountdown = 3;
     }
     self->followedObject = followable;
-    if (tune != NULL) {
+    if (tune) {
         self->launchPool->entryIndex = followable->tuneObject->followerMode;
         ChooseObjectPoolItem(self->launchPool);
-        if (self->soundLevel != NULL) {
+        if (self->soundLevel) {
             return;
         }
         self->soundLevel = PushSoundLevel(CARMELITA_SOUND_LEVEL);
-    } else if (self->soundLevel != NULL) {
+    } else if (self->soundLevel) {
         RemoveSoundLevelAndRecompute(self->soundLevel);
         self->soundLevel = NULL;
     }
@@ -339,7 +339,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
     SteeredShot* item = (SteeredShot*)pool->chosenObject;
     ObjectPoolLaunch* launch = &pool->launch;
     ObjectPoolTarget* poolTarget = &pool->target;
-    if (item == NULL) {
+    if (!item) {
         return;
     }
     GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
@@ -701,17 +701,17 @@ void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, vo
     HandlePlacedObjectNotification(self, kind, arg);
     switch (kind) {
     case OBJECT_NOTIFY_DETACHED:
-        if (g_currentCarmelita != NULL && IsInList(&g_currentCarmelita->followables, self)) {
+        if (g_currentCarmelita && IsInList(&g_currentCarmelita->followables, self)) {
             RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_ACTIVATED:
-        if (g_currentCarmelita != NULL) {
+        if (g_currentCarmelita) {
             AppendToList(&g_currentCarmelita->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_DEACTIVATED:
-        if (g_currentCarmelita != NULL) {
+        if (g_currentCarmelita) {
             RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;

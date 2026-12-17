@@ -257,7 +257,7 @@ void ShowHackingAvatarCounters()
 void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
 {
     AnimationPlayer* stateClip = self->animPlayer;
-    if (stateClip != NULL && stateClip->speed == 0.0f) {
+    if (stateClip && stateClip->speed == 0.0f) {
         switch (self->state) {
         case HACKING_AVATAR_STATE_SAVED:
             self->descriptor()->finishHit(self);
@@ -284,10 +284,10 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
         if (pad->secondStickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
-            if (self->walker != NULL) {
+            if (self->walker) {
                 SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_AIMING);
             }
-        } else if (self->walker != NULL) {
+        } else if (self->walker) {
             SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_IDLE);
         }
     }
@@ -325,7 +325,7 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
             self->hitPending = 1;
             return;
         }
-        if (self->hitPlayer == NULL) self->touchedObject = other->body;
+        if (!self->hitPlayer) self->touchedObject = other->body;
         return;
     }
     if (MatchesObjectId(other->body, HACKING_CODE_ID)) self->collectedObject = other->body;
@@ -336,7 +336,7 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
 void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end)
 {
     AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != NULL) {
+    if (hitPlayer) {
         u128 velocity = Vu0::Q(contact->end[end].velocity);
         u128 growthSpeed = Vu0::Scalar((g_hackingAvatarHitRadius - self->baseRadius) / hitPlayer->anim->length);
         u128 outward = Vu0::Sub(Vu0::Q(contact->end[end].point), Vu0::Q(self->worldPos));
@@ -360,7 +360,7 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
     HitNotice notice;
     if (self->descriptor()->isImmuneToHit(self, request->kind)) return 0;
     if (request->kind == HIT_KIND_KNOCKBACK) {
-        if (request->onHit != NULL) request->onHit(request->context, self);
+        if (request->onHit) request->onHit(request->context, self);
     }
     s32 state = self->state;
     if (state <= HACKING_AVATAR_STATE_TRY_AGAIN) {

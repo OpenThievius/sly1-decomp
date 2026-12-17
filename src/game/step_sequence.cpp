@@ -184,7 +184,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             ReleasePadSelectFlag(g_currentWorld);
         }
         PopStackValue(&g_camera->targetController);
-        if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer != NULL) {
+        if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer) {
             StopAnimationPlayer(self->animationPlayer);
         }
         if (self->mode == SEQUENCE_MODE_CUTSCENE && self->dimsVolume != 0) {
@@ -203,7 +203,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     switch (next) {
     case SEQUENCE_STATE_REPLAY_OFFERED:
         // Take the replay prompt from the sequence it offers.
-        if (g_replayPromptElement.owner != NULL) {
+        if (g_replayPromptElement.owner) {
             SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_IDLE);
         }
         g_replayPromptElement.owner = self;
@@ -284,7 +284,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     if (IsTopCameraController(&g_camera->baseController)) {
         interact[1] = 0;
         interact[0] = 0;
-    } else if (host != NULL) {
+    } else if (host) {
         host->descriptor()->getInteractFlags(host, self, interact);
     } else {
         interact[1] = 1;
@@ -319,7 +319,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         // time out while Sly does not allow it.
         if (interact[1] != 0) {
             StepSequence* active = g_binocucomScreen.sequence;
-            if (active == NULL) {
+            if (!active) {
                 ShowStepSequenceText(self, host);
                 nextState = self->state;
             } else if (active != self) {
@@ -581,14 +581,14 @@ s32 TestStepWaitConditions(StepSequence* self)
     s32 flags = self->waitFlags;
     if (flags & STEP_WAIT_LEFT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
-        if (nextStep != NULL && nextStep->type == STEP_RIGHT_SPEAKER) {
+        if (nextStep && nextStep->type == STEP_RIGHT_SPEAKER) {
             if (flags == STEP_WAIT_LEFT_PORTRAIT) return 0;
         }
         if (g_leftArcElement.target == self->leftSpeaker && g_leftArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
     }
     if (flags & STEP_WAIT_RIGHT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
-        if (nextStep != NULL && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) return 0;
+        if (nextStep && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) return 0;
         if (g_rightArcElement.target == self->rightSpeaker && g_rightArcElement.phase == ARC_PHASE_FULL) flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
     }
     if (flags & STEP_WAIT_VOICE_PENDING) {
@@ -598,7 +598,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (!HasStreamVoice()) flags &= ~(u32)STEP_WAIT_VOICE;
     }
     if (flags & STEP_WAIT_CLIP) {
-        if (self->animationPlayer == NULL) flags &= ~(u32)STEP_WAIT_CLIP;
+        if (!self->animationPlayer) flags &= ~(u32)STEP_WAIT_CLIP;
     }
     if (flags & STEP_WAIT_TEXT) {
         if (IsBinocucomTextTyped(&g_binocucomScreen)) flags &= ~(u32)STEP_WAIT_TEXT;
@@ -629,7 +629,7 @@ s32 TestStepWaitConditions(StepSequence* self)
             if (fabsf(pad->stickY) > STEP_KEY_STICK_THRESHOLD) done = 1;
             break;
         case STEP_KEY_DOUBLE_JUMP:
-            if (g_player != NULL && g_player->state == PLAYER_STATE_AIR) done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
+            if (g_player && g_player->state == PLAYER_STATE_AIR) done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
             break;
         case STEP_KEY_VAULT_OPENED:
         {
@@ -696,7 +696,7 @@ void RunStepSequence(StepSequence* self)
             if (TestStepWaitConditions(self)) {
                 return;
             }
-            if (self->animationPlayer != NULL) {
+            if (self->animationPlayer) {
                 StopAnimationPlayer(self->animationPlayer);
                 self->animationPlayer = NULL;
             }
@@ -716,7 +716,7 @@ void RunStepSequence(StepSequence* self)
 // the element stack. Pushing the screen starts the sequence running (StartBinocucomScreen).
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
-    if (host != NULL) {
+    if (host) {
         host->descriptor()->receiveNode(host, sequence);
     } else {
         g_binocucomScreen.sequence = sequence;

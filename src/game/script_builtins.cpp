@@ -261,7 +261,7 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
             sum = args[0].f;
             allInts = 0;
         }
-        for (; operand != NULL; operand = operand->next) {
+        for (; operand; operand = operand->next) {
             if (operand->value.tag == SCRIPT_TAG_INT) {
                 sum += (f32)operand->value.i;
             } else {
@@ -279,7 +279,7 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     case SCRIPT_TAG_VECTOR: {
         Vec4* sum = (Vec4*)AcquireVectorPayload();
         *sum = *args[0].vector;
-        for (; operand != NULL; operand = operand->next) {
+        for (; operand; operand = operand->next) {
             Vu0::Q(*sum) = Vu0::Add(Vu0::Q(*sum), Vu0::Q(*operand->value.vector));
         }
         SetScriptValueVector(&result, (f32*)sum);
@@ -288,7 +288,7 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     case SCRIPT_TAG_MATRIX: {
         Mat4A* sum = (Mat4A*)AcquireMatrixPayload();
         *sum = *args[0].matrix;
-        for (; operand != NULL; operand = operand->next) {
+        for (; operand; operand = operand->next) {
             AddMatrixElements((f32*)sum, operand->value.v);
         }
         SetScriptValueMatrix(&result, (f32*)sum);
@@ -317,7 +317,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
             difference = args[0].f;
             allInts = 0;
         }
-        for (; operand != NULL; operand = operand->next) {
+        for (; operand; operand = operand->next) {
             if (operand->value.tag == SCRIPT_TAG_INT) {
                 difference -= (f32)operand->value.i;
             } else {
@@ -335,7 +335,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     case SCRIPT_TAG_VECTOR: {
         Vec4* difference = (Vec4*)AcquireVectorPayload();
         *difference = *args[0].vector;
-        for (; operand != NULL; operand = operand->next) {
+        for (; operand; operand = operand->next) {
             Vu0::Q(*difference) = Vu0::Sub(Vu0::Q(*difference), Vu0::Q(*operand->value.vector));
         }
         SetScriptValueVector(&result, (f32*)difference);
@@ -344,7 +344,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     case SCRIPT_TAG_MATRIX: {
         Mat4A* difference = (Mat4A*)AcquireMatrixPayload();
         *difference = *args[0].matrix;
-        for (; operand != NULL; operand = operand->next) {
+        for (; operand; operand = operand->next) {
             SubtractMatrixElements((f32*)difference, operand->value.v);
         }
         SetScriptValueMatrix(&result, (f32*)difference);
@@ -438,7 +438,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
     if (args[1].tag != SCRIPT_TAG_EMPTY_LIST) {
         operand = args[1].node;
     }
-    for (; operand != NULL; operand = operand->next) {
+    for (; operand; operand = operand->next) {
         switch (tag) {
         // A number so far: times a number, or scaling the vector, matrix or pair
         case SCRIPT_TAG_FLOAT:
@@ -555,7 +555,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
         break;
     case SCRIPT_TAG_VECTOR:
         SetScriptValueVector(&result, (f32*)vector);
-        if (matrix != NULL) {
+        if (matrix) {
             FreeMatrixPayload(matrix);
         }
         break;
@@ -618,7 +618,7 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
     if (args[1].tag != SCRIPT_TAG_EMPTY_LIST) {
         operand = args[1].node;
     }
-    for (; operand != NULL; operand = operand->next) {
+    for (; operand; operand = operand->next) {
         switch (tag) {
         case SCRIPT_TAG_FLOAT:
             switch (operand->value.tag) {
@@ -858,7 +858,7 @@ ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
                 partEqual = CompareScriptValues(&cellA->value, &cellB->value);
                 if (partEqual.i == 0) {
                     equal = 0;
-                } else if (cellA->next == NULL) {
+                } else if (!cellA->next) {
                     equal = 1;
                 } else {
                     ScriptValue rest;
@@ -1109,7 +1109,7 @@ ScriptValue GetScriptListTail(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     ScriptValueNode* tail = args[0].node->next;
-    if (tail != NULL) {
+    if (tail) {
         SetScriptValueChain(&result, tail);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
@@ -1179,7 +1179,7 @@ ScriptValue GetScriptListItem(s32 count, ScriptValue* args, ScriptScope* scope)
         ScriptValueNode* node = args->node;
         ScriptValue* wanted = &args[1];
         s32 index = 0;
-        while (node != NULL) {
+        while (node) {
             if (index == wanted->i) {
                 result = node->value;
                 break;
@@ -1204,7 +1204,7 @@ ScriptValue TestScriptListContains(s32 count, ScriptValue* args, ScriptScope* sc
     if (args[1].tag == SCRIPT_TAG_LIST) {
         pair[0] = args[0];
         ScriptValueNode* cell = args[1].node;
-        while (cell != NULL) {
+        while (cell) {
             pair[1] = cell->value;
             equal = TestScriptEqual(2, pair, scope);
             if (equal.tag == SCRIPT_TAG_BOOL && equal.i != 0) {
@@ -1236,29 +1236,29 @@ ScriptValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValueNode* argument = args->node;
     ScriptValueNode* head = NULL;
     ScriptValueNode* last;
-    while (argument != NULL) {
+    while (argument) {
         if (argument->value.tag == SCRIPT_TAG_LIST) {
             ScriptValueNode* cells;
-            if (argument->next != NULL) {
+            if (argument->next) {
                 cells = NewScriptValueNode();
                 CopyScriptValueChain(argument->value.node, cells, NULL);
             } else {
                 cells = argument->value.node;
             }
-            if (head == NULL) {
+            if (!head) {
                 head = NewScriptValueNode();
                 SetScriptValueChain(&head->value, cells);
             } else {
                 last->next = cells;
             }
             last = cells;
-            while (last->next != NULL) {
+            while (last->next) {
                 last = last->next;
             }
         }
         argument = argument->next;
     }
-    if (head != NULL) {
+    if (head) {
         SetScriptValueChain(&result, head->value.node);
     } else {
         result.tag = SCRIPT_TAG_EMPTY_LIST;
@@ -1303,11 +1303,11 @@ ScriptValue MapScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
         call[4].next = slots[1];
         // Evaluate it for each element, collecting the results in order
         ScriptValue* list = &args[1];
-        for (ScriptValueNode* element = list->node; element != NULL; element = element->next) {
+        for (ScriptValueNode* element = list->node; element; element = element->next) {
             ScriptValueNode* cell = NewScriptValueNode();
             slots[1]->value = element->value;
             cell->value = EvalScriptExpression(&call[0], scope);
-            if (results->value.node == NULL) {
+            if (!results->value.node) {
                 SetScriptValueChain(&results->value, cell);
             } else {
                 last->next = cell;
@@ -1350,13 +1350,13 @@ ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
         call[4].next = slots[1];
         // Evaluate it for each element, keeping those it answers true for
         ScriptValue* list = &args[1];
-        for (ScriptValueNode* element = list->node; element != NULL; element = element->next) {
+        for (ScriptValueNode* element = list->node; element; element = element->next) {
             slots[1]->value = element->value;
             answer = EvalScriptExpression(&call[0], scope);
             if (answer.tag == SCRIPT_TAG_BOOL && answer.i != 0) {
                 ScriptValueNode* cell = NewScriptValueNode();
                 cell->value = element->value;
-                if (kept == NULL) {
+                if (!kept) {
                     kept = NewScriptValueNode();
                     SetScriptValueChain(&kept->value, cell);
                 } else {
@@ -1365,7 +1365,7 @@ ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
                 last = cell;
             }
         }
-        if (kept != NULL) {
+        if (kept) {
             SetScriptValueChain(&result, kept->value.node);
         } else {
             result.tag = SCRIPT_TAG_EMPTY_LIST;
@@ -1400,7 +1400,7 @@ ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* sco
         call[4].next = slots[1];
         // Evaluate it for each element
         ScriptValue* list = &args[1];
-        for (ScriptValueNode* element = list->node; element != NULL; element = element->next) {
+        for (ScriptValueNode* element = list->node; element; element = element->next) {
             slots[1]->value = element->value;
             result = EvalScriptExpression(&call[0], scope);
         }
@@ -2131,7 +2131,7 @@ ScriptValue GetScriptMaximum(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValue best;
     best = *args;
     ScriptValueNode* other = GetRestOperands(args);
-    while (other != NULL) {
+    while (other) {
         if (best.tag == SCRIPT_TAG_INT) {
             if (other->value.tag == SCRIPT_TAG_INT) {
                 if (best.i < other->value.i) {
@@ -2162,7 +2162,7 @@ ScriptValue GetScriptMinimum(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValue best;
     best = *args;
     ScriptValueNode* other = GetRestOperands(args);
-    while (other != NULL) {
+    while (other) {
         if (best.tag == SCRIPT_TAG_INT) {
             if (other->value.tag == SCRIPT_TAG_INT) {
                 if (other->value.i < best.i) {
@@ -2500,17 +2500,17 @@ ScriptValue SearchScriptObjectHits(s32 mode, s32 count, ScriptValue* args, Scrip
         ScriptValueNode* head = NULL;
         ScriptValueNode* tail;
         ScriptValueNode* it;
-        for (it = args[0].node; it != NULL; it = it->next) {
+        for (it = args[0].node; it; it = it->next) {
             ScriptValue* from = &args[1];
             ScriptValue* to = &args[2];
             ScriptValueNode* objectNode;
             ScriptValueNode* pointNode;         // the first vector of the hit
             ScriptValueNode* secondPointNode;   // the second, when there are two
             void* object = it->value.p;
-            if (object == NULL)
+            if (!object)
                 continue;
             tested = object;
-            if (FindNearestSpanObject(0, from->vector, to->vector, 1, (Collider**)&tested, &span) == NULL)
+            if (!FindNearestSpanObject(0, from->vector, to->vector, 1, (Collider**)&tested, &span))
                 continue;
             if (mode == collectAll) {
                 // Append the hit (object entry exit) to the result list
@@ -2524,7 +2524,7 @@ ScriptValue SearchScriptObjectHits(s32 mode, s32 count, ScriptValue* args, Scrip
                 SetScriptValueVector(&secondPointNode->value, NewScriptPointPayload(span.q[1]));
                 ScriptValueNode* hitNode = NewScriptValueNode();
                 SetScriptValueChain(&hitNode->value, objectNode);
-                if (head != NULL)
+                if (head)
                     tail->next = hitNode;
                 else
                     head = hitNode;
@@ -2540,7 +2540,7 @@ ScriptValue SearchScriptObjectHits(s32 mode, s32 count, ScriptValue* args, Scrip
                 return result;
             }
         }
-        if (head != NULL)
+        if (head)
             SetScriptValueChain(&result, head);
         else
             result.tag = SCRIPT_TAG_EMPTY_LIST;
@@ -2715,7 +2715,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
             continue;
         }
         ScriptValueNode* node = NewScriptValueNode();
-        if (tail != NULL) {
+        if (tail) {
             tail->next = node;
         } else {
             head = node;
@@ -2755,7 +2755,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
                 break;
             }
             }
-            if (last != NULL) {
+            if (last) {
                 last->next = node;
             } else {
                 SetScriptValueChain(&tail->value, node);
@@ -2764,7 +2764,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
         }
     }
     PopBackMemoryMark();
-    if (head != NULL) {
+    if (head) {
         SetScriptValueChain(&result, head);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);

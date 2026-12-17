@@ -79,7 +79,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
         PlacedObject* frameObject = (PlacedObject*)FindDescendantById(self->world, id, self);
-        if (frameObject != NULL) {
+        if (frameObject) {
             StartAndDetachObject(frameObject);
             if (id < RAT_FLEE_FRAME_FIRST_ID) {
                 self->wanderFrames[self->wanderFrameCount++] = frameObject;
@@ -180,7 +180,7 @@ void UpdateRat(Rat* self, f32 dt)
     UpdateCollider(self, dt);
     s32 state = self->state;
     // Where the active collider will be in half a second.
-    if (threat != NULL) {
+    if (threat) {
         u128 pos = Vu0::Q(threat->worldPos);
         Vu0::Q(threatPos) = Vu0::MulAddX(pos, Vu0::Q(threat->velocity), Vu0::Scalar(0.5f));
     }
@@ -192,11 +192,11 @@ void UpdateRat(Rat* self, f32 dt)
         }
     }
     // The collider comes near an idle or wandering rat: it and those near it flee.
-    if (threat != NULL && (u32)state <= RAT_STATE_WANDER && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+    if (threat && (u32)state <= RAT_STATE_WANDER && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
         BeginListWalk(&frame, &self->world->rats);
         Rat* other;
-        while ((other = NextInList<Rat>(&frame)) != NULL) {
+        while ((other = NextInList<Rat>(&frame))) {
             if (self != other) {
                 s32 near = RatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
@@ -254,7 +254,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_WANDER;
                 break;
             }
-            if (self->hole != NULL && TestPointAgainstObjectShape((PlacedObject*)self->hole, &self->worldPos)) {
+            if (self->hole && TestPointAgainstObjectShape((PlacedObject*)self->hole, &self->worldPos)) {
                 state = RAT_STATE_HIDDEN;
             }
             break;
@@ -265,11 +265,11 @@ void UpdateRat(Rat* self, f32 dt)
         // RAT_SAFE_RADIUS (the walk over the rats tests this rat's own distance,
         // under the scare radius, which then always fails); else stay still.
         case RAT_STATE_HIDDEN:
-            if (self->stateEndTime < g_gameClock.time && threat != NULL && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
+            if (self->stateEndTime < g_gameClock.time && threat && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
                 ListFrame frame;
                 s32 anyScared = 0;
                 BeginListWalk(&frame, &self->world->rats);
-                while (NextInList<Rat>(&frame) != NULL) {
+                while (NextInList<Rat>(&frame)) {
                     if (RatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
@@ -419,7 +419,7 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
     if (self->state != RAT_STATE_CAUGHT) {
         SetRatState(self, RAT_STATE_CAUGHT);
         BaseObject* groupObject = self->group;
-        if (groupObject != NULL) {
+        if (groupObject) {
             message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
             message.vb = event->pos;
             message.va = event->velocity;
@@ -440,14 +440,14 @@ void ChooseRatHole(Rat* self)
     f32 dist;
     f32 bestAlong;
     f32 bestLen;
-    if (GetActiveSwitchedCollider() == NULL) {
+    if (!GetActiveSwitchedCollider()) {
         return;
     }
     RatHole* best = NULL;
     f32 bestDist = 0.0f;
     BeginListWalk(&frame, &self->world->ratHoles);
     RatHole* place;
-    while ((place = NextInList<RatHole>(&frame)) != NULL) {
+    while ((place = NextInList<RatHole>(&frame))) {
         TransformPointBetweenFrames(place->parent, NULL, &place->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reachSquared = reach * reach;
@@ -488,7 +488,7 @@ void SetRatHidden(Rat* self, s32 suspend)
     SetColliderPartListed(self, suspend == 0);
     ListWalk parts(&self->parts);
     void* part = parts.Next();
-    while (part != NULL) {
+    while (part) {
         SetColliderPartListed((Rat*)part, suspend == 0);
         part = parts.Next();
     }

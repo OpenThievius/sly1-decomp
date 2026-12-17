@@ -108,7 +108,7 @@ void EnterSecurityDeviceState(SecurityDevice* self, s32 state)
 {
     if (self->state == state) return;
     if (self->state == SECURITY_DEVICE_STATE_ARMED && state == SECURITY_DEVICE_STATE_TRIPPED) {
-        if (self->alarm != NULL) {
+        if (self->alarm) {
             SetAlarmStateFromMessage(self->alarm, ALARM_MESSAGE_SOUND);
             if (self->state != SECURITY_DEVICE_STATE_ARMED) state = self->state;
         }
@@ -162,7 +162,7 @@ s32 IsObjectExcluded(SecurityDevice* self, BaseObject* object)
 // to trace its beams against him alone).
 s32 IsSoleAcceptedObject(SecurityDevice* self, BaseObject* object)
 {
-    if (object == NULL) return 0;
+    if (!object) return 0;
     if (self->acceptsAll == 0 && self->acceptedObjectIds.count == 1 && self->acceptedClassIds.count == 0
         && MatchesObjectId(object, self->acceptedObjectIds.items[0]) != 0) {
         return 1;
@@ -176,7 +176,7 @@ void StopTrackPlayer(SecurityDevice* self)
 {
     AnimationPlayer* track = FindTrackPlayer(self);
 
-    if (track != NULL) {
+    if (track) {
         self->heldTrackSpeed = track->speed;
         track->speed = 0.0f;
         self->heldTrack = track;
@@ -189,9 +189,9 @@ void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
 {
     UpdateCollider(self, dt);
     AnimationPlayer* track = self->heldTrack;
-    if (track != NULL) {
+    if (track) {
         Player* player = g_player;
-        if (player != NULL && player->state != PLAYER_STATE_HURT) {
+        if (player && player->state != PLAYER_STATE_HURT) {
             track->speed = self->heldTrackSpeed;
             self->heldTrack = NULL;
             self->heldTrackSpeed = 0.0f;
@@ -258,7 +258,7 @@ void PostLoadLaser(Laser* self)
     PostLoadPlacedObject(self);
     BeginListWalk(&frame, &self->children);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&frame)) != NULL) {
+    while ((child = NextInList<BaseObject>(&frame))) {
         if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT)) {
             if ((u32)self->beamCount < ARRAY_COUNT(self->beams)) {
                 PathCurve* curve = ((PathCurveObject*)child)->curve;
@@ -297,7 +297,7 @@ void PostLoadLaser(Laser* self)
         QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
     }
     PlacedObject* object = self;
-    if (object->parent != NULL) {
+    if (object->parent) {
         do {
             f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Q(object->pos))) + object->boundRadius;
             PlacedObject* parent = object->parent;
@@ -309,7 +309,7 @@ void PostLoadLaser(Laser* self)
                 QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, &parent->worldPos, &parent->visibilityMask);
             }
             object = object->parent;
-        } while (object->parent != NULL);
+        } while (object->parent);
     }
     g_activeListFrames = frame.prev;
 }
@@ -332,7 +332,7 @@ void StartLaser(Laser* self)
                 LaserCutEffect* copy = beam->cutEffects + j;
                 BaseObject* spawner = CreateObjectCopy(source->spawner, self->world, self);
                 copy->spawner = (EffectSpawner*)spawner;
-                if (spawner->desc->postLoad != NULL) {
+                if (spawner->desc->postLoad) {
                     spawner->desc->postLoad(spawner);
                 }
                 spawner = copy->spawner;
@@ -353,7 +353,7 @@ void StaggerLaserSteps()
     ListFrame frame;
     s32 count = 0;
     Laser* laser = (Laser*)g_currentWorld->lasers.head;
-    while (laser != NULL) {
+    while (laser) {
         if (laser->state != SECURITY_DEVICE_STATE_OFF) {
             count++;
         }
@@ -362,7 +362,7 @@ void StaggerLaserSteps()
     if (count != 0) {
         s32 index = 0;
         laser = (Laser*)g_currentWorld->lasers.head;
-        while (laser != NULL) {
+        while (laser) {
             if (laser->state != SECURITY_DEVICE_STATE_OFF) {
                 laser->nextStepTime = g_gameClock.time + (LASER_TRACE_INTERVAL / (f32)count) * (f32)index;
                 index++;
@@ -477,9 +477,9 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
     } else {
         return;
     }
-    if (beamObject == NULL) {
+    if (!beamObject) {
         beamObject = (PlacedObject*)self->world->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
-        if (beamObject == NULL) return;
+        if (!beamObject) return;
     }
     PushBackMemoryMark();
     Vec4* points = (Vec4*)AllocateBackMemory(self->maxBeamPoints * sizeof(Vec4));
@@ -490,7 +490,7 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
         s32 pointCount = curve->count;
         f32 rampLength = ComputeLaserBeamReach(self, beam);
         // A beam that hit something ends at the hit point
-        if (beam->cutBy != NULL) {
+        if (beam->cutBy) {
             s32 cutCount = beam->cutSegment + 2;
             if (cutCount < pointCount) pointCount = cutCount;
         }
@@ -498,7 +498,7 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
         for (k = 0; k < pointCount; k++) {
             TransformPointBetweenFrames(self, NULL, &curve->points[k], &points[k]);
         }
-        if (beam->cutBy != NULL) {
+        if (beam->cutBy) {
             points[beam->cutSegment + 1] = beam->cutPoint;
         }
         for (k = 0; k < pointCount - 1; k++) {
@@ -514,7 +514,7 @@ void DrawLaser(Laser* self, Camera* camera, ScaledTransform* transform)
                 u128 end = Vu0::Q(points[k + 1]);
                 Vu0::Q(points[k + 1]) = Vu0::MulXSum(start, startWeight, end, endWeight);
             }
-            DrawBeamBetweenPoints(beamObject, camera, &points[k], &points[k + 1], 1.0f, transform != NULL ? transform->outerFade : 1.0f);
+            DrawBeamBetweenPoints(beamObject, camera, &points[k], &points[k + 1], 1.0f, transform ? transform->outerFade : 1.0f);
             drawnLength += segmentLength;
             if (rampLength < drawnLength) break;
         }
@@ -597,7 +597,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(camera->position));
                 u32 outside = Vu0::PlaneSigns(Vu0::Q(camera->planes[0]), Vu0::Q(camera->planes[1]), Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE;
                 searchAround = outside == 0;
-                if (searchAround && g_player != NULL && self->sensesPlayer == 1) {
+                if (searchAround && g_player && self->sensesPlayer == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
                         hit = FindNearestSpanObject(0, &start, &end, 1, (Collider**)&g_player, &span);
                         searchAround = 0;
@@ -612,7 +612,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 hit = FindNearestSpanObject(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
-            if (hit != NULL) {
+            if (hit) {
                 s32 withinRamp = walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(span.q[0])))) < rampLength;
                 if (withinRamp) {
                     beam->cutPoint = span.q[0];
@@ -656,7 +656,7 @@ void TraceLaserBeams(Laser* self, s32* state)
         for (s32 j = 0; j < beam->cutEffectCount; j++) {
             LaserCutEffect* entry = &beam->cutEffects[j];
             Collider* hit;
-            if (holdSpawners && (hit = beam->cutBy) != NULL && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
+            if (holdSpawners && (hit = beam->cutBy) && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->needsLockedBody == 0)) {
                 // the record's direction takes the surface normal at the cut
                 EffectSpawnerRecord* record = GetOwnSpawnRecord(entry->spawner, 1);
                 record->shape.direction = span.q[2];
@@ -811,13 +811,13 @@ void StartSearchlight(Searchlight* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 2, g_searchlightLinks);
-    if (self->alarmModel == NULL) {
+    if (!self->alarmModel) {
         self->alarmModel = self;
     }
-    if (self->zapBeamObject == NULL) {
+    if (!self->zapBeamObject) {
         self->zapBeamObject = (PlacedObject*)self->world->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
     }
-    if (self->aimAttachment != NULL) {
+    if (self->aimAttachment) {
         self->aimAttachment->nearKey = 0;
     }
     self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
@@ -963,7 +963,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, ScaledTransform* transfo
                 scale.z = scale.y = width;
                 break;
             case SEARCHLIGHT_ZAP_STEP_BEAM:
-                if (g_player != NULL && self->zapBeamObject != NULL) {
+                if (g_player && self->zapBeamObject) {
                     // The beam's tail runs from the object to the player
                     f32 reached;
                     if (self->beamDuration == 0.0f) {
@@ -1027,7 +1027,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     Vec4 toPlayer;
     Collider** list;
     s32 count;
-    if (g_player == NULL) {
+    if (!g_player) {
         return;
     }
     if (g_player->descriptor()->isImmuneToHit(g_player, HIT_KIND_BURN) != 0) {
@@ -1066,7 +1066,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     PushBackMemoryMark();
     Vec4* playerPos = &player->worldPos;
     GatherCollidersInBox(self->world, NULL, playerPos, &self->root->worldPos, (s32 (*)(void*, Collider*))CanColliderBlockSearchlight, self, &count, &list);
-    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, &self->worldPos, playerPos, count, list, NULL) == NULL) {
+    if (!FindNearestSpanObject(NEAREST_SPAN_LEAVING, &self->worldPos, playerPos, count, list, NULL)) {
         *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }
     PopBackMemoryMark();
@@ -1093,7 +1093,7 @@ void ShutDownSearchlight(Searchlight* self)
         self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
-    if (alarm != NULL && alarm->state == ALARM_STATE_DISABLED) {
+    if (alarm && alarm->state == ALARM_STATE_DISABLED) {
         if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
             self->keptOff = alarm->state;
         }
@@ -1161,7 +1161,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
     case SEARCHLIGHT_ZAP_STEP_NONE:
         break;
     case SEARCHLIGHT_ZAP_STEP_SHRINK:
-        if (self->aimAttachment != NULL) {
+        if (self->aimAttachment) {
             self->aimAttachment->nearKey = 4;
         }
         break;
@@ -1169,7 +1169,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         StartSoundEffect(SEARCHLIGHT_ZAP_SOUND, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
-        if (self->aimAttachment != NULL) {
+        if (self->aimAttachment) {
             self->aimAttachment->nearKey = 0;
         }
         break;
@@ -1199,7 +1199,7 @@ void StartFloorSensor(FloorSensor* self)
     StartPlacedObject(self);
     for (s32 i = 0; i < self->model.animatorCount; i++) {
         CursorAnimator* animator = self->model.animators[i];
-        if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.record != NULL) {
+        if (animator->type == ANIMATOR_FRAME_RUN && animator->cursor.record) {
             self->frameAnimator = animator;
             break;
         }
@@ -1291,9 +1291,9 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
     Collider* body = (Collider*)self->root;
     s32 lastSide = 1;       // a contact has two ends: end[lastSide - side] is the other one
     ContactRow* row = body->contacts->head;
-    while (row != NULL) {
+    while (row) {
         BodyContact* contact = row->head;
-        while (contact != NULL) {
+        while (contact) {
             s32 side = body != contact->end[0].body;
             ContactEnd* other = &contact->end[lastSide - side];
             ContactEnd* own = &contact->end[side];
@@ -1335,7 +1335,7 @@ void ShutDownFloorSensor(FloorSensor* self)
         self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
-    if (alarm != NULL && alarm->state == ALARM_STATE_DISABLED) {
+    if (alarm && alarm->state == ALARM_STATE_DISABLED) {
         if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
             self->keptOff = alarm->state;
         }

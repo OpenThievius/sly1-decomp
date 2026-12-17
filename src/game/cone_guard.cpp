@@ -68,12 +68,12 @@ void StartConeGuard(ConeGuard* self)
     if (self->sightZoneId != OBJECT_ID_NONE) {
         self->sightZone = (PlacedObject*)FindNearestObjectById(self->world, self->sightZoneId, self);
     }
-    if (self->patrolClip != NULL) {
+    if (self->patrolClip) {
         PushBackMemoryMark();
         GatherAnimationEventObjects(self->patrolClip, self, &gathered.count, (BaseObject***)&gathered.items);
         for (s32 i = 0; i < gathered.count; i++) {
             PatrolStop* stop = gathered.items[i];
-            if (stop->group == NULL) {
+            if (!stop->group) {
                 PatrolStopGroup* group = CreatePatrolStopGroup();
                 stop->group = group;
                 AddPatrolStopToGroup(group, stop);
@@ -111,12 +111,12 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     // above or below, or too far from home
     Collider* target = (Collider*)self->descriptor()->selectTarget(self);
     s32 offLeash;
-    if (self->disabled != 0 || target == NULL) {
+    if (self->disabled != 0 || !target) {
         offLeash = 1;
     } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER)
                && ((SwitchedCollider*)target)->descriptor()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
         offLeash = 1;
-    } else if (self->zone != NULL) {
+    } else if (self->zone) {
         offLeash = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
     } else if (fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         offLeash = 1;
@@ -135,7 +135,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     if (self->engagedOrLaunched != 0) {
         return 1;
     }
-    if (self->sightZone == NULL || !TestPointAgainstObjectShape(self->sightZone, &target->worldPos)) {
+    if (!self->sightZone || !TestPointAgainstObjectShape(self->sightZone, &target->worldPos)) {
         u128 toTarget = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
         f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toTarget, toTarget)));
         if (!(distance < self->farRange)) {

@@ -231,7 +231,7 @@ void ActivateRenderFrame(RenderFrame* self)
 {
     g_drawLightCaptures = self->lightCaptures;
     SwitchActiveImageMask(self->imageMask);
-    if (self->hasMaskedImages != 0 && g_maskedImagesPacket != NULL) {
+    if (self->hasMaskedImages != 0 && g_maskedImagesPacket) {
         // PATH3 intermittent, so the images flow between the VIF1's packets
         *(volatile s32*)GIF_MODE = GIF_MODE_IMT;
         StartDmaChain(g_gifChannel, g_maskedImagesPacket);
@@ -312,7 +312,7 @@ void ReleaseFrameNodes(RenderFrame* self)
     // Released objects go back to their owner's unregistered list.
     if (!IsListEmpty(&self->releasedObjects)) {
         BeginListWalk(&it, &self->releasedObjects);
-        while ((node = NextInList<BaseObject>(&it)) != NULL) {
+        while ((node = NextInList<BaseObject>(&it))) {
             RemoveFromList(&self->releasedObjects, node);
             AppendToList(&node->world->freeParticleSystems, node);
         }
@@ -323,8 +323,8 @@ void ReleaseFrameNodes(RenderFrame* self)
     if (!IsListEmpty(&self->detachedRecords)) {
         BeginListWalk(&it, &self->detachedRecords);
         ParticleChunk* chunk;
-        while ((chunk = NextInList<ParticleChunk>(&it)) != NULL) {
-            if (chunk->secondEnds != NULL) {
+        while ((chunk = NextInList<ParticleChunk>(&it))) {
+            if (chunk->secondEnds) {
                 PushFreeSlot(&g_currentWorld->particleSecondEndPool, chunk->secondEnds);
             }
             RemoveFromList(&self->detachedRecords, chunk);
@@ -337,7 +337,7 @@ void ReleaseFrameNodes(RenderFrame* self)
     if (!IsListEmpty(&self->deferredReleases)) {
         BeginListWalk(&it, &self->deferredReleases);
         RangeRecord* record;
-        while ((record = NextInList<RangeRecord>(&it)) != NULL) {
+        while ((record = NextInList<RangeRecord>(&it))) {
             RemoveFromList(&self->deferredReleases, record);
             PushFreeSlot(&g_currentWorld->rangeRecordPool, record);
         }
@@ -358,7 +358,7 @@ void DrainRenderFrames(s32 flag)
     }
     while (g_renderThreadWaiting == 0) {
     }
-    if (flag != 0 && g_drawingFrame != NULL) {
+    if (flag != 0 && g_drawingFrame) {
         for (s32 redraw = 0; redraw < 3; redraw++) {
             SendRenderFrameToDma(g_drawingFrame, 1);
             BlendPreviousFrame();

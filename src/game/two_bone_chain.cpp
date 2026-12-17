@@ -108,13 +108,13 @@ void SolveTwoBoneChain(PlacedObject* self)
     // Start from the bones' rest rotations.
     upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
     LinkRecord* lowerRecord = lowerBone->linkRecord;
-    if (lowerRecord != NULL && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
+    if (lowerRecord && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
         MulRotationCopied(&lowerBone->rot, lowerRecord->m[1], lowerRecord->m[0]);
     } else {
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
     }
-    if (upperBone->desc->recomputeFrame != NULL) {
+    if (upperBone->desc->recomputeFrame) {
         upperBone->desc->recomputeFrame(upperBone);
     }
     // The target and the joints (end, elbow, shoulder) in the top's frame.
@@ -170,7 +170,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
     MulRotation(&upper, swing, rot[2]);
     upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
-    if (upperBone->desc->recomputeFrame != NULL) {
+    if (upperBone->desc->recomputeFrame) {
         upperBone->desc->recomputeFrame(upperBone);
     }
     // Spins that follow the target's motion (elbow rate from the closing speed, the

@@ -56,7 +56,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = NULL;
     // The aim spot in front of the camera nearest the reticle (the current one counts half)
-    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = (AimSpot*)spot->link.next) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot; spot = (AimSpot*)spot->link.next) {
         GetObjectWorldPosition(spot, &screen);
         ProjectPointToCamera(g_camera, &screen, &screen);
         if (screen.z < 100.0f) {
@@ -99,7 +99,7 @@ void DrawSpinningSpriteElement(AimReticle* self)
     Rgba color;
     Mat3 spin;
     Vec4 corner;
-    if (self->icon == NULL) {
+    if (!self->icon) {
         return;
     }
     // Fade in and out with the menus

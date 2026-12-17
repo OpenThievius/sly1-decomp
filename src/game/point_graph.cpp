@@ -54,7 +54,7 @@ s32 GetNeighborTriangle(s32 child)
 // descended into; 0 when the walk ends without a triangle.
 s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 {
-    while (node != NULL) {
+    while (node) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (height > 1e-4f) {
             s32 triangle = GetNeighborTriangle(node->above);
@@ -78,7 +78,7 @@ s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 // triangle is returned as soon as one is found; 0 when none.
 s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
 {
-    while (node != NULL) {
+    while (node) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (!(height < -1.0f)) {
             s32 triangle;
@@ -162,9 +162,9 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
     for (;;) {
         // A side ended: a part that reached a triangle becomes a span (joined to the last one when
         // they touch); then take the next far side from the stack.
-        while (cur.node == NULL) {
+        while (!cur.node) {
             if (cur.leaf != 0) {
-                if (last != NULL && cur.t == last->time[1]) {
+                if (last && cur.t == last->time[1]) {
                     Vu0::Q(last->q[1]) = SegmentPointAt(*a, *b, top->t);
                     last->time[1] = top->t;
                 } else {
@@ -336,7 +336,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 // Insert it after every entry that scores no worse.
                 SearchNode** prevNext = &open;
                 SearchNode* after = open;
-                while (after != NULL && !(node->score < after->score)) {
+                while (after && !(node->score < after->score)) {
                     prevNext = &after->next;
                     after = after->next;
                 }
@@ -344,14 +344,14 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 *prevNext = node;
             }
             cur = open;
-            if (cur == NULL) break;
+            if (!cur) break;
             open = cur->next;
         } while (cur->point != goal);
     }
     // Walk back from the goal through the parents to write the path.
-    if (cur != NULL) {
+    if (cur) {
         *outCount = cur->depth;
-        while (cur != NULL) {
+        while (cur) {
             outPath[cur->depth - 1] = cur->point;
             cur = cur->parent;
         }
@@ -420,14 +420,14 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     Vec4 goalOnGraph;
     PlaneNode* tree = graph->faces;
     GraphPoint** startTri = (GraphPoint**)FindPointGraphTriangle(tree, start);
-    if (startTri != NULL) {
+    if (startTri) {
         startOnGraph = *start;
     } else {
         SnapPointToPointGraph(graph, start, &startOnGraph);
         startTri = (GraphPoint**)FindPointGraphTriangleWithin(tree, &startOnGraph);
     }
     GraphPoint** goalTri = (GraphPoint**)FindPointGraphTriangle(tree, goal);
-    if (goalTri != NULL) {
+    if (goalTri) {
         goalOnGraph = *goal;
     } else {
         SnapPointToPointGraph(graph, goal, &goalOnGraph);

@@ -351,7 +351,7 @@ void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
 {
     u8 padChar;
 
-    if (str == NULL) {
+    if (!str) {
         str = "(null)";
     }
     s32 trailing = 0;
@@ -832,7 +832,7 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
             // Copy the text up to the next '%' (or the end), then format that conversion
             char* percent = FindCharInString(cursor, '%');
             s32 textLength = percent - cursor;
-            if (percent == NULL) {
+            if (!percent) {
                 textLength = GetStringLength(cursor);
                 percent = (char*)cursor + textLength;
             }

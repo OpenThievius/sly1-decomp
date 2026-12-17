@@ -135,7 +135,7 @@ const LevelEntry* FindLevelEntry(s32 levelKey)
 // maskB differ while it names a stream, as StartStreamVoice tests their XOR.
 static inline s32 HasCommentaryVoice(const KeyRecord* record)
 {
-    if (record == NULL) return 0;
+    if (!record) return 0;
     return record->maskedSecond != record->maskB;
 }
 
@@ -160,7 +160,7 @@ void InitSprintCaption(SprintCaption* self)
             g_currentWorld->commentaryRecord = (KeyRecord*)&entry->commentary;
         }
 #endif
-        if (g_currentWorld->creditsText == NULL || !GetStringLength(g_currentWorld->creditsText)) {
+        if (!g_currentWorld->creditsText || !GetStringLength(g_currentWorld->creditsText)) {
             g_currentWorld->creditsText = entry->credits;
         }
     }
@@ -215,7 +215,7 @@ void UpdateSprintCaption(SprintCaption* self)
         if (g_padRecord.pressed & PAD_BUTTON_L1) {
             ClearPadPressedBits(&g_padRecord, PAD_BUTTON_L1);
             StartLockedStreamVoice(g_currentWorld->commentaryRecord);
-            if (g_currentWorld->creditsText != NULL) {
+            if (g_currentWorld->creditsText) {
                 SetScreenElementHoldTime(self, 15.0f);
 #ifdef VERSION_EU
                 SetScreenElementByteText(self, g_currentWorld->creditsText);
@@ -391,7 +391,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
 // Draws a frame style's box through its font, when the style has a font.
 static inline void DrawFrameStyleBox(FrameStyle* style, LayoutBuilder* layout, GifWriter* packet)
 {
-    if (style->font != NULL) {
+    if (style->font) {
         style->font->DrawFrame(style, layout, packet);
     }
 }
@@ -431,7 +431,7 @@ void DrawSprintCaption(SprintCaption* self)
         layout.SetVerticalPlacement(0);
 
         FrameStyle* frame = self->frame;
-        if (frame != NULL) {
+        if (frame) {
             savedColor = frame->color;
             FadeAlpha(&frame->color, self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);

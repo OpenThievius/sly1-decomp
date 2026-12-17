@@ -89,7 +89,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
     HitRequest hit;
     s32 key;
     UpdateMaskedCollider(self, dt);
-    if (self->curveTable != NULL) {
+    if (self->curveTable) {
         // The active switched collider, or for a turret the object it stands for.
         target = GetActiveSwitchedCollider();
         if (IsObjectOfKind(target, CLASS_TURRET)) {
@@ -105,7 +105,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
             GetStateWalkerCurrentKey(self->walker, &key);
         }
         s32 done = 0;
-        if (key == ROBO_FALCON_KEY_NEAR_END && target != NULL &&
+        if (key == ROBO_FALCON_KEY_NEAR_END && target &&
             Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < g_roboFalconHitRange) {
             done = 1;
         } else if (self->travelTime >= self->travelDuration) {
@@ -122,7 +122,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
             return;
         }
         // Close to the end: send the walker to the near-end key.
-        if (self->walker != NULL && self->travelDuration - self->travelTime < g_roboFalconNearEndTime) {
+        if (self->walker && self->travelDuration - self->travelTime < g_roboFalconNearEndTime) {
             SetStateWalkerTarget(self->walker, ROBO_FALCON_KEY_NEAR_END);
         }
     }
@@ -135,7 +135,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 // children, and lets the class rebuild its frame unless skipRecompute is set.
 void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
 {
-    if (self->curveTable != NULL) {
+    if (self->curveTable) {
         Vec4 pos;
         Vec4 dir;
         Vec4 vel;
@@ -168,7 +168,7 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
     void* head = *(void**)&self->children;
     frame.link = (u8*)((s32)head + frame.offset);
     BaseObject* child = (BaseObject*)head;
-    while (child != NULL) {
+    while (child) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             PlacedObject* placed = (PlacedObject*)child;
             placed->descriptor()->move(placed, dt, 1);
@@ -179,7 +179,7 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
     }
     if (skipRecompute == 0) {
         void (*recompute)(BaseObject*) = self->desc->recomputeFrame;
-        if (recompute != NULL) {
+        if (recompute) {
             recompute(self);
         }
     }
@@ -208,9 +208,9 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
     // At each node, the limit sqrt(maxAccel / chord) (the chord across the node is 1 on a
     // straight run and shorter in a bend), and no more than a ramp toward the end allows.
     for (i = 0; i < nodeCount; i++) {
-        if (curve->vt->sampleAtLength != NULL) {
+        if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, NULL, &before);
-            if (curve->vt->sampleAtLength != NULL) {
+            if (curve->vt->sampleAtLength) {
                 curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
             }
         }

@@ -269,10 +269,10 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
             }
         }
     }
-    if (outEpisode != NULL) {
+    if (outEpisode) {
         *outEpisode = episode;
     }
-    if (outLevel != NULL) {
+    if (outLevel) {
         *outLevel = level;
     }
     return available;
@@ -350,7 +350,7 @@ void PostLoadWarpPage(WarpPage* self)
     PostLoadPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_warpPageLinks), g_warpPageLinks);
     BeginListWalk(&walk, &self->children);
-    while ((child = NextInList<BaseObject>(&walk)) != NULL) {
+    while ((child = NextInList<BaseObject>(&walk))) {
         StartAndDetachObject(child);
     }
     WarpEntry* entry = self->entries;
@@ -418,17 +418,17 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
     // Hold the entry's animation where the warp left it (rate 0), and bring back what the close hides.
     Animation* animation = self->entries[g_pendingWarpEntry].animation;
-    if (animation != NULL) {
+    if (animation) {
         f32 startTime = 0.0f;
         if (g_pendingWarpEntryReversed == 0) startTime = animation->length;
         ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, startTime, 0.0f);
     }
-    if (self->closeAnimation != NULL) {
+    if (self->closeAnimation) {
         for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
             AnimEvent* event = &self->closeAnimation->startList[i];
             if (event->kind == ANIM_EVENT_HIDE_OBJECT) {
                 BaseObject* object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self);
-                if (object != NULL) object->desc->addToParent(object);
+                if (object) object->desc->addToParent(object);
             }
         }
     }
@@ -445,15 +445,15 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     UpdatePlacedObject(self, dt);
     switch (self->mode) {
     case WARP_PAGE_CLOSED:
-        if (self->closePlayer != NULL) {
+        if (self->closePlayer) {
             StopAnimationPlayer(self->closePlayer);
             self->closePlayer = NULL;
         }
-        if (self->entryPlayer != NULL) {
+        if (self->entryPlayer) {
             StopAnimationPlayer(self->entryPlayer);
             self->entryPlayer = NULL;
         }
-        if (self->closePlayer == NULL && self->entryPlayer == NULL) {
+        if (!self->closePlayer && !self->entryPlayer) {
             self->desc->removeFromParent(self);
         }
         break;
@@ -497,7 +497,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 self->entries[self->cursor].availableLevel = 1.0f;
                 self->entries[WARP_ENTRY_HUB_GATE].cursorLevel = self->entries[WARP_ENTRY_HUB].cursorLevel;
             }
-            if (animation != NULL) {
+            if (animation) {
                 f32 start = 0.0f;
                 if (reverse != 0) {
                     start = animation->length;
@@ -521,11 +521,11 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             entry->phase = WrapAngle(entry->phase + entry->speed * g_gameClock.step);
             PlacedObject* availableMark = entry->availableObject;
             PlacedObject* cursorMark = entry->cursorObject;
-            if (availableMark != NULL) {
+            if (availableMark) {
                 availableMark->rampNode->level = ApproachValueWithRamp(availableMark->rampNode->level, entry->availableLevel, dt,
                                                        self->openKind == WARP_OPEN_FROM_MENU ? &g_warpMarkRampFromMenu.ramp : &g_warpMarkRamp.ramp, NULL);
             }
-            if (cursorMark != NULL) {
+            if (cursorMark) {
                 cursorMark->rampNode->level = ApproachValueWithRamp(cursorMark->rampNode->level, entry->cursorLevel, dt,
                                                        self->openKind == WARP_OPEN_FROM_MENU ? &g_warpMarkRampFromMenu.ramp : &g_warpMarkRamp.ramp, NULL);
             }
@@ -689,7 +689,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         }
         self->lastCursor = self->cursor;
         Animation* pageAnimation = self->openAnimation;
-        if (pageAnimation != NULL) {
+        if (pageAnimation) {
             ReplaceAnimationPlayer(pageAnimation, self, 0, &self->closePlayer, 0.0f, 1.0f);
         } else {
             next = WARP_PAGE_CLOSED;
@@ -707,7 +707,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         }
         AnnouncePendingWarpEntry(self);
         Animation* pageAnimation = self->closeAnimation;
-        if (pageAnimation != NULL) {
+        if (pageAnimation) {
             ReplaceAnimationPlayer(pageAnimation, self, 0, &self->closePlayer, 0.0f, 1.0f);
         } else {
             next = WARP_PAGE_CLOSED;
@@ -794,7 +794,7 @@ enum WarpCursorDirection { WARP_CURSOR_UP = 0, WARP_CURSOR_DOWN = 1, WARP_CURSOR
 void MoveWarpCursor(WarpPage* self, s32 direction)
 {
     s32 (*table)[4] = g_warpCursorTables[self->slot];
-    if (table == NULL) {
+    if (!table) {
         StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         return;
     }
@@ -822,7 +822,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
     } else {
         anchor = self->entries[entry].firstAnchor;
     }
-    if (anchor != NULL) {
+    if (anchor) {
         TransformPointBetweenFrames(anchor->parent, self, &((TransformObject*)anchor)->pos, &point);
         Camera* camera = g_camera;
         Vu0::Q(point) = Vu0::Rotate(camera->rotationMatrix, Vu0::Q(point));
@@ -846,7 +846,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
         return;
     }
     BaseObject* anchor = self->entries[entry].firstAnchor;
-    if (anchor != NULL) {
+    if (anchor) {
         TransformPointBetweenFrames(anchor->parent, self, &((TransformObject*)anchor)->pos, &self->targetPoint);
     } else {
         self->targetPoint = g_zeroVector;
@@ -899,7 +899,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad)
 {
     s32 place[2];   // the cursor entry's episode and level
 
-    if (self->current == NULL) return;
+    if (!self->current) return;
     if (self->current->mode != WARP_PAGE_BROWSING) return;
     if (self->current->warpChosen != 0) return;
     if ((pad->pressed & WARP_MENU_BACK_BUTTONS) != 0 || pad->connectionMode == PAD_MODE_SEARCHING) {
@@ -965,7 +965,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
         self->scaleTarget = 1.0f;
         self->scale = 1.0f;
         Animation* animation = self->current->openAnimation;
-        if (animation != NULL) {
+        if (animation) {
             SetScreenElementSlideInTime(self, animation->length);
         }
         GameProgress* progress = g_saveData;
@@ -981,7 +981,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
         if (self->current->warpChosen == 0) {
             BeginWarpPageClose(self->current);
             Animation* animation = self->current->closeAnimation;
-            if (animation != NULL) {
+            if (animation) {
                 SetScreenElementSlideOutTime(self, animation->length);
             }
             ClearPadSelectFlags(PAD_SELECT_MENU);
@@ -1053,7 +1053,7 @@ struct WarpColor : Rgba {
 // get no glyph here.
 void DrawWarpMenu(WarpPageList* self)
 {
-    if (self->current == NULL) {
+    if (!self->current) {
         return;
     }
     // Draw with the camera zoom at 1, as the page itself is (ApplyWarpPageTransform).
@@ -1062,7 +1062,7 @@ void DrawWarpMenu(WarpPageList* self)
     f32 savedZoomGoal = camera->fieldOfViewGoal;
     SnapCameraFieldOfView(camera, 1.0f);
     // The marker: a dark spinning shadow ring under the pulsing triangle set, at the smoothed point.
-    if (g_coloredTriangleSet != NULL) {
+    if (g_coloredTriangleSet) {
         Vec4 v;
         f32 out[2];
         WarpColor inner;

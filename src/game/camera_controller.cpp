@@ -99,9 +99,9 @@ void UpdateIdleCameraController(CameraController* self, CameraPlacement* placeme
 Vec4 GetCameraControllerTargetPoint(TargetCameraController* self)
 {
     Vec4 r;
-    if (self->anchorObject != NULL) {
+    if (self->anchorObject) {
         ConvertPositionToWorld(self->anchorObject, &r);
-    } else if (GetActiveSwitchedCollider() != NULL) {
+    } else if (GetActiveSwitchedCollider()) {
         r = GetActiveSwitchedCollider()->worldPos;
         r.z += g_cameraTargetHeight;
     } else {
@@ -117,7 +117,7 @@ Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self)
     Vec4 r;
     Mat3 m;
     Vec4* offset;
-    if (g_player != NULL && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+    if (g_player && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         offset = &g_binocucomEyeOffset;
     } else {
         offset = &g_cameraEyeOffset;
@@ -133,7 +133,7 @@ Vec4 GetTargetCameraControllerEyePoint(TargetCameraController* self)
 void StartCameraSounds(TargetCameraController* self)
 {
     StartSoundEffect(CAMERA_SOUND_ZOOM, &self->zoomSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
-    if (self->zoomSound != NULL) {
+    if (self->zoomSound) {
         PauseIopVoice(self->zoomSound->voice);
     }
     StartSoundEffect(CAMERA_SOUND_SECOND, &self->secondSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
@@ -278,7 +278,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         PlacedObject* kept = self->keptObject;
         s32 mustZoomOut = 0; // the object leaves the view at the present zoom
         f32 zoom;
-        if (kept != NULL) {
+        if (kept) {
             Vec4 pos;
             Vec4 span;
             Vec4 mid;
@@ -356,7 +356,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
 
     // The zoom sound plays while the zoom moves, louder and higher the faster.
     PlayingSound* sound = self->zoomSound;
-    if (sound != NULL) {
+    if (sound) {
         if (self->zoomSpeed != 0.0f) {
             if (self->soundPaused != 0) {
                 ResumeIopVoice(sound->voice);
@@ -384,7 +384,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     case TARGET_CAMERA_MODE_KEEP_IN_VIEW: {
         f32 stickX = ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f);
         f32 stickY = ClampToMagnitude(pad->stickY, 1.0f);
-        if (g_player != NULL && g_player == GetActiveSwitchedCollider() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+        if (g_player && g_player == GetActiveSwitchedCollider() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             stickY = 0.0f;
             stickX = 0.0f;
         }
@@ -418,7 +418,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         // Over half a second from the switch, from the default springs to the mode's.
         f32 sinceSwitch = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
         blend = ClampBetween(sinceSwitch, 0.0f, 1.0f);
-        if (g_player != NULL && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
+        if (g_player && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             orbitFlags = 0;
             orbitDamping = 0.0f;
             orbitStiffness = 0.0f;
@@ -482,7 +482,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // Mode 3: look at g_binocucomScreen.subject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
         PlacedObject* obj = g_binocucomScreen.subject;
-        if (obj != NULL) {
+        if (obj) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
             self->yaw = ArctangentOfRatio(toObject.y, toObject.x);
@@ -506,10 +506,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             s = (g_rightArcElement.fade == ARC_FADE_SPEAKING) ? &g_rightArcElement : NULL;
         }
         PlacedObject* obj = g_binocucomScreen.subject;
-        if (obj == NULL && s != NULL) {
+        if (!obj && s) {
             obj = s->special;
         }
-        if (s == NULL || s->target == NULL || obj == NULL) {
+        if (!s || !s->target || !obj) {
             return;
         }
         Vec4 pos = obj->worldPos;
@@ -518,7 +518,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         f32 sx = s->target->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = s->target->closeUpDistance * 0.22222222f;
         Vec4 dir;
-        if (self->anchorObject != NULL) {
+        if (self->anchorObject) {
             ConvertPositionToWorld(self->anchorObject, &target);
             Vu0::Q(dir) = Normalized(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
         } else {
@@ -642,10 +642,10 @@ void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* p
     // The look vector starts at the shot's anchor and ends at what it looks at; else the basis is
     // the shot's stored forward and up turned by its matrix.
     TransformPointBetweenFrames(shot, NULL, &shot->anchor, &lookFrom);
-    if (shot->lookObject != NULL) {
+    if (shot->lookObject) {
         Vu0::Q(lookVector) = Vu0::Sub(Vu0::Q(shot->lookObject->worldPos), Vu0::Q(lookFrom));
         BuildBasisFromX(&lookVector, &basis);
-    } else if (shot->lookPoint != NULL) {
+    } else if (shot->lookPoint) {
         ConvertPositionToWorld(shot->lookPoint, &lookVector);
         Vu0::Q(lookDirection) = Vu0::Sub(Vu0::Q(lookVector), Vu0::Q(lookFrom));
         BuildBasisFromX(&lookDirection, &basis);

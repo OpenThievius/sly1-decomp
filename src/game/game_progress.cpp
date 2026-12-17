@@ -212,7 +212,7 @@ void MergeObjectLinkLists(World* world, PlacedObject* self, PlacedObject* other)
 {
     ListFrame frame;
     if (self != other) {
-        for (PlacedObject* member = (PlacedObject*)other->linkList.head; member != NULL; member = (PlacedObject*)member->linkListEntry.next) {
+        for (PlacedObject* member = (PlacedObject*)other->linkList.head; member; member = (PlacedObject*)member->linkListEntry.next) {
             member->linkListOwner = self;
         }
         SpliceListToEnd(&self->linkList, &other->linkList);
@@ -226,7 +226,7 @@ void DissolveObjectLinkList(World* world, PlacedObject* owner)
     ListFrame walk;
     PlacedObject* member;
     BeginListWalk(&walk, &owner->linkList);
-    while ((member = NextInList<PlacedObject>(&walk)) != NULL) {
+    while ((member = NextInList<PlacedObject>(&walk))) {
         if (member != owner) {
             RemoveFromList(&owner->linkList, member);
             member->linkListOwner = member;
@@ -306,7 +306,7 @@ void UnregisterObjectGroup(World* world, FoundList* group)
         }
         for (i = 0; i < group->count; i++) {
             member = group->objects[i];
-            if (member->linkListOwner != NULL) {
+            if (member->linkListOwner) {
                 DissolveObjectLinkList(world, member->linkListOwner);
                 break;
             }
@@ -339,9 +339,9 @@ void RegroupQueuedObjects(World* world)
 void SetObjectTreeFrozen(PlacedObject* self, s32 frozen)
 {
     ListFrame frame;
-    if (self->desc->setFrozen != NULL)
+    if (self->desc->setFrozen)
         self->desc->setFrozen(self, frozen);
-    for (PlacedObject* child = (PlacedObject*)self->children.head; child != NULL; child = (PlacedObject*)child->next) {
+    for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT)
             SetObjectTreeFrozen(child, frozen);
     }
@@ -365,7 +365,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->frozenVelocity = self->velocity;
         self->frozenAngularVelocity = self->angularVelocity;
         self->eventTimer = 0.0f;
-        if (self->soundRecord != NULL) {
+        if (self->soundRecord) {
             StopSoundRecord(self->soundRecord->sound, 0);
         }
         self->descriptor()->setVelocity(self, &g_zeroVector);
@@ -376,7 +376,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->descriptor()->setVelocity(self, &self->frozenVelocity);
         self->descriptor()->setSpin(self, &self->frozenAngularVelocity);
         SoundRecord* sound = self->soundRecord;
-        if (sound != NULL) {
+        if (sound) {
             StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
         }
     }
@@ -407,7 +407,7 @@ void SetColliderFrozen(Collider* self, s32 frozen)
 // the world's activeRoots (and updatedObjects), or frozen and taken out.
 void UpdateGroupsNearCamera(World* world)
 {
-    for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root != NULL; root = (PlacedObject*)root->rootListLink.next) {
+    for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root; root = (PlacedObject*)root->rootListLink.next) {
         if (root->linkListOwner != root) {
             continue;
         }
@@ -416,7 +416,7 @@ void UpdateGroupsNearCamera(World* world)
         PlacedObject* member = (PlacedObject*)root->linkList.head;
         PlacedObject* first = member;
         s32 active;
-        for (; member != NULL; member = (PlacedObject*)member->linkListEntry.next) {
+        for (; member; member = (PlacedObject*)member->linkListEntry.next) {
             Camera* cam = g_camera;
             s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
             if (mode == PLACED_GROUP_MODE_FORCE_ON) {
@@ -439,12 +439,12 @@ void UpdateGroupsNearCamera(World* world)
     decided:
         active = member != NULL;
         member = first;
-        if (member == NULL) {
+        if (!member) {
             continue;
         }
         u64 activeBit = (u64)active << PLACED_FLAG_IN_ACTIVE_LISTS_BIT;
         u64 keepMask = ~PLACED_FLAG_IN_ACTIVE_LISTS;
-        while (member != NULL) {
+        while (member) {
             if (active != ((member->flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0)) {
                 if (active != 0) {
                     SetObjectTreeFrozen(member, 0);
@@ -485,7 +485,7 @@ void ResolveLookupIds(ActivationGroup* self)
     found->items = (BaseObject**)AllocateFrontMemory(self->idCount * sizeof(BaseObject*));
     for (s32 i = 0; i < self->idCount; i++) {
         BaseObject* obj = FindDescendantById(world, self->ids[i], self->parent);
-        if (obj != NULL) {
+        if (obj) {
             found->items[found->count++] = obj;
         }
     }
@@ -549,9 +549,9 @@ const LevelInfo* FindLevelInfoByAnyKey(const IdentityKey* wanted)
         do {
             if (wanted == levelKey) {
                 same = 1;
-            } else if (wanted == NULL) {
+            } else if (!wanted) {
                 same = 0;
-            } else if (levelKey == NULL) {
+            } else if (!levelKey) {
                 same = 0;
             } else {
                 s32 wantedWords = wanted->signedWords[2] ^ wanted->signedWords[6];
@@ -621,7 +621,7 @@ const LevelInfo* FindLevelInfo(s32 id)
 u16* GetLevelName(s32 id)
 {
     const LevelInfo* level = FindLevelInfo(id);
-    if (level != NULL) {
+    if (level) {
         return GetTextTableEntry(level->nameId);
     }
     return g_emptyText;
@@ -643,7 +643,7 @@ char* GetLevelName(s32 id)
 const IdentityKey* LookupLevelInfo(s32 id)
 {
     const LevelInfo* level = FindLevelInfo(id);
-    if (level == NULL) {
+    if (!level) {
         return NULL;
     }
     return &level->keys[g_languageIndex];
@@ -663,14 +663,14 @@ s32 GetLevelIdByKey(const IdentityKey* worldKey)
 #else
     const LevelInfo* level = FindLevelInfoByKey(worldKey);
 #endif
-    return level != NULL ? level->id : -1;
+    return level ? level->id : -1;
 }
 
 // What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
 u32 GetLevelFlags(s32 id)
 {
     const LevelInfo* level = FindLevelInfo(id);
-    return level != NULL ? level->flags : 0;
+    return level ? level->flags : 0;
 }
 
 // Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
@@ -887,7 +887,7 @@ LevelRecord* GetLevelRecord(s32 id)
 s32 GetLevelRecordFlags(s32 id)
 {
     LevelRecord* level = GetLevelRecord(id);
-    return level != NULL ? level->flags : 0;
+    return level ? level->flags : 0;
 }
 
 // Resets the whole game session: clears the save record, forgets the memory card's save slot
@@ -938,7 +938,7 @@ void ResumeAtSavedLevel(void)
 {
     // The saved level's key, the front end's level's when there is none.
     const IdentityKey* key = LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
-    if (key == NULL) {
+    if (!key) {
 #ifdef VERSION_EU
         key = &g_frontEndLevelKey[g_languageIndex];
 #else
@@ -955,9 +955,9 @@ void ResumeAtSavedLevel(void)
             ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
             ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
-            if (animation != NULL) {
+            if (animation) {
                 ListWalk walk(&animation->players);
-                for (void* player = walk.Next(); player != NULL; player = walk.Next()) {
+                for (void* player = walk.Next(); player; player = walk.Next()) {
                     StopAnimationPlayer((AnimationPlayer*)player);
                 }
             }
@@ -1151,7 +1151,7 @@ void CopyMeshTransformed(CollisionMesh* src, const Mat4A* matrix, CollisionMesh*
     dst->faceRadii = (f32*)CopyToFrontMemory(src->faceCount * sizeof(u32), src->faceRadii);
     dst->edgeCount = src->edgeCount;
     dst->edges = src->edges;
-    if (matrix != NULL) {
+    if (matrix) {
         // Vertices and face centers move as points (w 1), face normals as directions (w 0); each
         // face's distance is recomputed from its first vertex.
         for (s32 i = 0; i < dst->vertCount; i++) {
@@ -1190,11 +1190,11 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
     if (hitCount > 0) {
         for (; i < hitCount; i++) {
             MeshEdge* edge = hits[i].face->edges;
-            if (edge == NULL) {
+            if (!edge) {
                 continue;
             }
             MeshEdge** slot = (MeshEdge**)(found * sizeof(MeshEdge*) + (uptr)out);
-            while (edge != NULL) {
+            while (edge) {
                 if (key == edge->x || key == edge->y) {
                     s32 m;
                     for (m = 0; m < found; m++) {
@@ -1229,7 +1229,7 @@ GifWriter::GifWriter()
 // register A+D tag so the packet still ends properly.
 void EndGifPacket(GifWriter* self)
 {
-    if (self->openTag != NULL) {
+    if (self->openTag) {
         self->Close(1);
     } else {
         BeginGifTag(self, 0, 1, GIF_REG_AD);
@@ -1241,7 +1241,7 @@ void EndGifPacket(GifWriter* self)
 // (entries / registers) and, if endPacket is set, the end-of-packet bit.
 void GifWriter::Close(s32 endPacket)
 {
-    if (openTag == NULL)
+    if (!openTag)
         return;
     u32 loops = entryCount / registerCount;
     u8* cursor = cur;
@@ -1285,7 +1285,7 @@ void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 register
     // the tag's two doublewords: packet data, not an object
     *(u64*)(tagStart + 8) = registers;
     *(u64*)tagStart = tag;
-    if (out != NULL) {
+    if (out) {
         *out = self->cur;
     }
     self->cur += loopCount * registerCount * 16;
@@ -1586,7 +1586,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         FrameSource* frameData = &batch->record->sources[frameIndex];
         ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
         s32 frame = 0;
-        if (batch->record->owner != NULL) {
+        if (batch->record->owner) {
             frame = batch->record->owner->cursor.frame;
         }
         CopyMemory(tags, frameData->frames + frame * frameData->stride, copySize);
@@ -1709,7 +1709,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
 // unpack header and adds the vertices by the record kind's packet; then the batch is reset.
 void FlushVertexBatch(VertexBatch* batch)
 {
-    if (batch->record == NULL) {
+    if (!batch->record) {
         return;
     }
     // Fewer than three vertices make no triangle: drop them.
@@ -1795,7 +1795,7 @@ void CollectNonNullRefs(PlacedObjectModel* owner)
     s32 found = 0;
     for (s32 i = 0; i < owner->count; i++) {
         CursorAnimator* animator = owner->parts[i].animator;
-        if (animator != NULL)
+        if (animator)
             owner->animators[found++] = animator;
     }
 }

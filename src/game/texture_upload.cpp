@@ -155,7 +155,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
 {
     u8* packetStart;
 
-    if (packet != NULL) {
+    if (packet) {
         packetStart = packet->cur;
     } else {
         packetStart = NULL;
@@ -166,7 +166,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
         if ((record->flags & mask) == mask) {
             s32 address = AllocateBump(allocator, record->bumpSize);
             BuildPaletteTexRegister(record, address);
-            if (packet != NULL) {
+            if (packet) {
                 StartPaletteUpload(record, address, packet);
                 AddDmaRefTag(packet, record->blockCount, record->data);
             }
@@ -184,13 +184,13 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
             }
             s32 address = AllocateBump(allocator, record->bumpSize);
             BuildImageTexRegister(record, address);
-            if (packet != NULL) {
+            if (packet) {
                 StartImageUpload(record, address, packet);
                 AddDmaRefTag(packet, record->blockCount, record->data);
             }
         }
     }
-    if (packet == NULL) {
+    if (!packet) {
         return 0;
     }
     return packet->cur != packetStart;
@@ -273,11 +273,11 @@ void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size
     // A strip of a shared mesh that no frame cursor moves, or any strip once the pool is full, is
     // copied through a local entry (and never linked); the others take a pool entry.
     s32 link = 0;
-    if (cursor != NULL) {
+    if (cursor) {
         link = cursor->flags & ANIM_CURSOR_FRAMES;
     }
     s32 queued = g_meshQueueCount;
-    if (queued >= MESH_QUEUE_CAPACITY || (mesh != NULL && (mesh->maskC & STRIP_MESH_SHARED) != 0 && link == 0)) {
+    if (queued >= MESH_QUEUE_CAPACITY || (mesh && (mesh->maskC & STRIP_MESH_SHARED) != 0 && link == 0)) {
         link = (queued < MESH_QUEUE_CAPACITY) ? link : 0;
         entry = &localEntry;
     } else {
@@ -286,7 +286,7 @@ void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size
     // The data of the cursor's frame (the first frame without a cursor), stride quadwords apart.
     entry->count = size;
     s32 frame = 0;
-    if (cursor != NULL) {
+    if (cursor) {
         frame = cursor->frame;
     }
     s32 stride = source->stride;
@@ -298,7 +298,7 @@ void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size
     SubmitMeshQueueEntry(entry);
     if (link != 0) {
         FrameLink* frameLink = (FrameLink*)AllocateZeroedFrontMemory(FRAME_LINK_SIZE);
-        if (frameLink != NULL) {
+        if (frameLink) {
             frameLink->src = source;
             frameLink->dst = entry;
             frameLink->next = cursor->links;

@@ -107,7 +107,7 @@ ContactRow* FindContactRow(Collider* self, Collider* other)
 {
     ContactRow* row = self->body()->contacts->head;
     PlacedObject* wanted = other->root;
-    for (; row != NULL; row = row->next) {
+    for (; row; row = row->next) {
         if (row->other == wanted) {
             return row;
         }
@@ -120,7 +120,7 @@ BodyContact* GetContactRowHead(Collider* self, Collider* other)
 {
     ContactRow* row = FindContactRow(self, other);
     BodyContact* head = NULL;
-    if (row != NULL) {
+    if (row) {
         head = row->head;
     }
     return head;
@@ -358,7 +358,7 @@ void InitContactPairFlags(World* self, Collider* obj)
 {
     obj->stateBits = 0;
     BodyContactTable* table = self->usedTables;
-    while (table != NULL) {
+    while (table) {
         if (table->owner != obj) {
             s32 excluded = 0;
             if (obj->descriptor()->ignoresContact(obj, table->owner) || table->owner->descriptor()->ignoresContact(table->owner, obj)) {

@@ -117,7 +117,7 @@ u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
     if (table->record->kind == ANIM_RECORD_LAYERED) cellsPerEntry = 3;
     PaletteRecord* palette = table->cells[entry * cellsPerEntry + cell];
     u64 bits = image->texWord;
-    if (palette != NULL) bits |= palette->texWord;
+    if (palette) bits |= palette->texWord;
     return bits;
 }
 
@@ -833,7 +833,7 @@ AnimRecord* FindAnimRecord(s32 key)
 // list's last (the first pushed).
 void SetCursorFrame(AnimCursor* cursor, s32 frame)
 {
-    if (cursor->record != NULL) {
+    if (cursor->record) {
         s32 lastFrame = cursor->record->count - 1;
         if (frame < 0) {
             frame = 0;
@@ -844,8 +844,8 @@ void SetCursorFrame(AnimCursor* cursor, s32 frame)
             AnimCursor* next = cursor->next;
             cursor->frame = frame;
             // Queued unless it is already: it has a next one, or it is the list's last.
-            if (next == NULL && cursor != g_lastPendingCursor) {
-                if (g_lastPendingCursor == NULL) {
+            if (!next && cursor != g_lastPendingCursor) {
+                if (!g_lastPendingCursor) {
                     g_lastPendingCursor = cursor;
                 }
                 cursor->next = g_pendingCursors;
@@ -859,14 +859,14 @@ void SetCursorFrame(AnimCursor* cursor, s32 frame)
 // FlushCursors as SetCursorFrame does.
 void SetCursorCoords(AnimCursor* cursor, f32 u, f32 v)
 {
-    if (cursor->record == NULL) return;
+    if (!cursor->record) return;
     if (cursor->u == u && cursor->v == v) return;
     cursor->u = u;
     AnimCursor* next = cursor->next;
     cursor->v = v;
-    if (next != NULL) return;
+    if (next) return;
     if (cursor == g_lastPendingCursor) return;
-    if (g_lastPendingCursor == NULL) g_lastPendingCursor = cursor;
+    if (!g_lastPendingCursor) g_lastPendingCursor = cursor;
     cursor->next = g_pendingCursors;
     g_pendingCursors = cursor;
 }
@@ -877,8 +877,8 @@ void SetCursorCoords(AnimCursor* cursor, f32 u, f32 v)
 void FlushCursors(void)
 {
     AnimCursor* cursor = g_pendingCursors;
-    while (cursor != NULL) {
-        for (FrameLink* link = cursor->links; link != NULL; link = link->next) {
+    while (cursor) {
+        for (FrameLink* link = cursor->links; link; link = link->next) {
             if (cursor->flags & ANIM_CURSOR_FRAMES) {
                 link->dst->source = (u8*)link->src->frames + ((cursor->frame * link->src->stride) << 4);
             }
@@ -900,7 +900,7 @@ void StepAnimators(f32 dt)
         CursorAnimator* animator = g_cursorAnimators[i];
         if (ClaimAnimatorStep(animator) != 0) {
             void (*step)(CursorAnimator*, f32) = animator->methods->step;
-            if (step != NULL) {
+            if (step) {
                 step(animator, dt);
             }
         }
@@ -980,7 +980,7 @@ void LoadAnimatorBase(CursorAnimator* self, const AnimatorParams* params)
 // The bind method's shared part: looks up the animator's record by its key if it has none yet.
 void BindAnimatorRecord(CursorAnimator* self)
 {
-    if (self->cursor.record == NULL) {
+    if (!self->cursor.record) {
         self->cursor.record = FindAnimRecord(self->recordKey);
     }
 }
@@ -1036,7 +1036,7 @@ void LoadFrameRunAnimator(FrameRunAnimator* self, const AnimatorParams* params)
 void BindFrameRunAnimator(FrameRunAnimator* self)
 {
     BindAnimatorRecord(self);
-    if (self->cursor.record != NULL) {
+    if (self->cursor.record) {
         ChooseFrameRun(self);
     }
 }
@@ -1046,7 +1046,7 @@ void BindFrameRunAnimator(FrameRunAnimator* self)
 // frame (wrapped).
 void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
 {
-    if (self->cursor.record == NULL) {
+    if (!self->cursor.record) {
         return;
     }
     if (self->cursor.record->count < 2) {
@@ -1098,7 +1098,7 @@ void LoadFramePingPongAnimator(FramePingPongAnimator* self, const AnimatorParams
 void BindFramePingPongAnimator(FramePingPongAnimator* self)
 {
     BindAnimatorRecord(self);
-    if (self->cursor.record != NULL) {
+    if (self->cursor.record) {
         ChoosePingPongRun(self);
     }
 }
@@ -1109,7 +1109,7 @@ void BindFramePingPongAnimator(FramePingPongAnimator* self)
 void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
 {
     AnimRecord* record = self->cursor.record;
-    if (record == NULL) return;
+    if (!record) return;
     if (record->count < 2) return;
     if (self->wait > 0.0f) {
         self->wait -= dt;
@@ -1158,7 +1158,7 @@ void LoadRandomJumpAnimator(RandomJumpAnimator* self, const AnimatorParams* para
 void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
 {
     AnimRecord* record = self->cursor.record;
-    if (record == NULL)
+    if (!record)
         return;
     s32 count = record->count;
     if (count < 2)
@@ -1191,7 +1191,7 @@ void LoadAngleFrameAnimator(AngleFrameAnimator* self, const AnimatorParams* para
 void BindAngleFrameAnimator(AngleFrameAnimator* self)
 {
     BindAnimatorRecord(self);
-    if (self->cursor.record != NULL) {
+    if (self->cursor.record) {
         s32 frameCount = self->cursor.record->count;
         if (frameCount >= 2) {
             self->step = self->sector / (f32)frameCount;
@@ -1204,7 +1204,7 @@ void BindAngleFrameAnimator(AngleFrameAnimator* self)
 // start phase, wrapped to one sector, divided by one frame's angle.
 void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* unused, ModelPartRequest* drawn)
 {
-    if (self->cursor.record == NULL) {
+    if (!self->cursor.record) {
         return;
     }
     if (self->cursor.record->count < 2) {
@@ -1243,7 +1243,7 @@ void LoadScrollAnimator(ScrollAnimator* self, const AnimatorParams* params)
 // dt, wrapped.
 void StepScrollAnimator(ScrollAnimator* self, f32 dt)
 {
-    if (self->cursor.record != NULL) {
+    if (self->cursor.record) {
         f32 u = FloatRemainder(self->cursor.u + self->velU * self->mulU * dt, self->wrapU);
         f32 v = FloatRemainder(self->cursor.v + self->velV * self->mulV * dt, self->wrapV);
         SetCursorCoords(&self->cursor, u, v);
@@ -1289,7 +1289,7 @@ void LoadCircleAnimator(CircleAnimator* self, const AnimatorParams* params)
 // the game time and the angular speed give.
 void StepCircleAnimator(CircleAnimator* self, f32 dt)
 {
-    if (self->cursor.record != NULL) {
+    if (self->cursor.record) {
         f32 coords[2];
         f32 angle = WrapAngle(g_gameTime * self->omega);
         ComputeSinCos(angle, &coords[0], &coords[1]);

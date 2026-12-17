@@ -331,7 +331,7 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
     reply->client = client;
     reply->cmd = REMOTE_CMD_BIND;
     ServiceRecord* service = FindRemoteService(src->cmd, pools);
-    if (service == NULL) {
+    if (!service) {
         reply->iopAddrOrRecord = 0;
         reply->countOrCallAddr = 0;
         reply->replyWord = 0;
@@ -351,7 +351,7 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     self->bindStatus = 0;
     self->server = 0;
     RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
-    if (packet == NULL) return REMOTE_CALL_NO_PACKET;
+    if (!packet) return REMOTE_CALL_NO_PACKET;
     s32 id = packet->id;
     self->packet.ptr = packet;
     self->id = id;
@@ -424,7 +424,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
                       RemoteCallEndFn callback, void* callbackArg)
 {
     RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
-    if (packet == NULL) return REMOTE_CALL_NO_PACKET;
+    if (!packet) return REMOTE_CALL_NO_PACKET;
     s32 id = packet->id;
     self->packet.ptr = packet;
     self->id = id;
@@ -447,7 +447,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
         }
     }
     if (mode & REMOTE_MODE_NO_WAIT) {
-        if (callback == NULL) {
+        if (!callback) {
             packet->wantsReply = 0;
         } else {
             packet->wantsReply = 1;
@@ -483,7 +483,7 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
 extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 {
     RemoteCallPacket* packet = self->packet.ptr;
-    if (packet == NULL || self->id != packet->id || (packet->flags & REMOTE_PACKET_IN_USE) == 0)
+    if (!packet || self->id != packet->id || (packet->flags & REMOTE_PACKET_IN_USE) == 0)
         return 0;
     return 1;
 }

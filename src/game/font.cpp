@@ -118,7 +118,7 @@ void ClearDefaultFont(void)
 // True when the id is not -1 and a font is registered under it.
 s32 IsFontLoaded(s32 id)
 {
-    if (id == -1 || g_fonts[id] == NULL) {
+    if (id == -1 || !g_fonts[id]) {
         return 0;
     }
     return 1;
@@ -131,7 +131,7 @@ Font* GetFontById(s32 id)
         return NULL;
     }
     Font* font = g_fonts[id];
-    if (font != NULL) {
+    if (font) {
         return font;
     }
     return g_defaultFont;
@@ -187,7 +187,7 @@ void CopyFontMetrics(Font* src, Font* dst)
 // units, y converted to the field's lines); does nothing for a null rectangle.
 void FontBase::Begin(Vec4U* rect, GifWriter* writer)
 {
-    if (rect != NULL) {
+    if (rect) {
         s32 right = (s32)(rect->x + rect->z) - 1;
         s32 bottom = (s32)((rect->y + rect->w) * GS_LINES_PER_UNIT) - 1;
         s32 top = (s32)(rect->y * GS_LINES_PER_UNIT);
@@ -200,7 +200,7 @@ void FontBase::Begin(Vec4U* rect, GifWriter* writer)
 // Ends a text draw by restoring the full-screen scissor when a clip rectangle was set.
 void FontBase::End(Vec4U* clip, GifWriter* writer)
 {
-    if (clip != NULL) {
+    if (clip) {
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(writer, GS_SCISSOR_1, FONT_FULL_SCISSOR);
     }
@@ -211,7 +211,7 @@ void FontBase::End(Vec4U* clip, GifWriter* writer)
 // PAL: the same sum of the characters' advances, reading the bytes unsigned.
 f32 MeasureFontString(Font* self, const char* text)
 {
-    if (text == NULL) {
+    if (!text) {
         return 0.0f;
     }
     const u8* cursor = (const u8*)text;
@@ -478,7 +478,7 @@ s32 Font::Has(s32 key)
 f32 Font::Width(s32 key)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    return glyph == NULL ? sx * (f32)advance : (f32)(glyph->w + 1) * sx;
+    return !glyph ? sx * (f32)advance : (f32)(glyph->w + 1) * sx;
 }
 
 // Adds the font's image and palette transfers to the packet unless this frame already has them
@@ -490,7 +490,7 @@ s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
         CloseDmaTag(writer);
         AddDmaRefTag(writer, self->imageTagCount, self->imageTagData);
         AddDmaRefTag(writer, self->imgA->blockCount, self->imgA->data);
-        if (self->imgB != NULL) {
+        if (self->imgB) {
             AddDmaRefTag(writer, self->paletteTagCount, self->paletteTagData);
             AddDmaRefTag(writer, self->imgB->blockCount, self->imgB->data);
         }
@@ -552,7 +552,7 @@ void Font::Flush(GifWriter* writer)
 f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    if (glyph != NULL) {
+    if (glyph) {
         s32 texHeight = FontTextureHeight(this);
         f32 drawHeight = (f32)height * sy;
         f32 drawWidth = (f32)glyph->w * sx;
@@ -577,7 +577,7 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    if (glyph != NULL) {
+    if (glyph) {
         s32 texHeight = FontTextureHeight(this);
         f32 drawHeight = (f32)height * sy;
         f32 drawWidth = (f32)glyph->w * sx;
@@ -630,7 +630,7 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
 void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, style->glyph);
-    if (glyph != NULL) {
+    if (glyph) {
         PushFontScale(style->font, style->scaleX, style->scaleY);
         // The frame's grid: x0 to x3 and y0 to y3 are the outer and inner edges of its corners,
         // the padding outside the layout's rectangle; u0 to u2 and v0 to v2 cut the glyph's
@@ -716,7 +716,7 @@ void UploadFontImages(Font* self, BumpAllocator* vram)
     UsePacketBufferMemory(&packet, sizeof(memory) / 16, memory);
     StartImageUpload(self->imgA, address, &packet);
     DetachPacketBufferCopy(&packet, &self->imageTagCount, NULL, &self->imageTagData, 7);
-    if (self->imgB != NULL) {
+    if (self->imgB) {
         address = AllocateBump(vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
         self->texWord |= self->imgB->texWord;
@@ -1390,7 +1390,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     s32 ch;
     // The lines: the layout's record, or one line of the whole text
     PalTextLines* lineRecord = box->lines;
-    if (lineRecord != NULL) {
+    if (lineRecord) {
         s32 count = lineRecord->count;
         line = lineRecord->lines;
         end = line + count;
@@ -1438,7 +1438,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             line++;
             lineStart = 0;
         }
-        if (started == NULL) {
+        if (!started) {
             self->font->Begin(clip, writer);
             started = self->font;
         } else if (self->fontChanged != 0) {

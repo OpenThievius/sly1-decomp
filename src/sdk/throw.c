@@ -136,7 +136,7 @@ typedef char check_ExceptionBlock[sizeof(ExceptionBlock) == 0x18 ? 1 : -1];
 ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
 {
     ExceptionBlock* block = (ExceptionBlock*)AllocateRuntimeMemory(sizeof(ExceptionBlock));
-    if (block == NULL) {
+    if (!block) {
         RunTerminateHook();
     }
     FillMemory(block, 0, sizeof(ExceptionBlock));
@@ -191,7 +191,7 @@ u8* GetHandlerChainSlot(void)
  * argument). */
 static inline void RunCleanupList(void*** cleanups)
 {
-    while (cleanups[0] != NULL) {
+    while (cleanups[0]) {
         void (*fn)(void*, s32) = (void (*)(void*, s32))cleanups[0][1];
         void* cleanupArg = cleanups[0][2];
         cleanups[0] = (void**)cleanups[0][0];
@@ -209,7 +209,7 @@ void ThrowToTopHandler(void)
 
     /* Run the top handler's cleanups under a handler of their own: a cleanup that throws ends the
      * program */
-    if (cleanups[0] != NULL) {
+    if (cleanups[0]) {
         double space[200];
         void** frame = (void**)space;
         frame[1] = NULL;
@@ -224,7 +224,7 @@ void ThrowToTopHandler(void)
     }
 
     /* No exception or no handler left: terminate */
-    if (ctx->active == NULL || (*chain)[0] == NULL) {
+    if (!ctx->active || !((*chain)[0])) {
         RunTerminateHook();
     }
 
@@ -242,7 +242,7 @@ void PopHandlerAndThrow(void)
     void*** cleanups = (void***)&(*chain)[1];
 
     /* Run the top handler's cleanups as ThrowToTopHandler does */
-    if (cleanups[0] != NULL) {
+    if (cleanups[0]) {
         double space[200];
         void** frame = (void**)space;
         frame[1] = NULL;
@@ -266,7 +266,7 @@ s32 ActiveExceptionMatches(void* type)
 {
     ExceptionRecordHeader* info = *GetActiveExceptionSlot();
     s32 (*match)(ExceptionRecordHeader*, void*, void*) = info->match;
-    if (match == NULL) {
+    if (!match) {
         return 0;
     }
     return match(info, type, NULL) != 0;
@@ -296,7 +296,7 @@ typedef struct UnwindRange {
 s32 FindInnermostRangeValue(u32 key, UnwindRange* ranges)
 {
     s32 best, i;
-    if (ranges != NULL) {
+    if (ranges) {
         /* The ranges are sorted by their start: past the key's ranges, nothing else holds it */
         best = -1;
         for (i = 0; ranges[i].lo != UNWIND_TABLE_END; i++) {
@@ -333,7 +333,7 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
 
     /* Resuming starts after the span the last search stopped at, with the key it kept */
     *cleanupOnly = 1;
-    if (table != NULL) {
+    if (table) {
         idx = 0;
         base = ((HandlerSpanTable*)table)->spans;
         if (resuming != 0) {
@@ -349,8 +349,8 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
          * matcher takes the exception, which makes it a handler and not only a cleanup */
         while (base[idx].lo != UNWIND_TABLE_END) {
             if ((u32)key >= base[idx].lo && (u32)key < base[idx].hi) {
-                if (base[idx].typeFn != NULL) {
-                    if (exception->match != NULL) {
+                if (base[idx].typeFn) {
+                    if (exception->match) {
                         taken = exception->match(exception, base[idx].typeFn, table);
                         if (taken != 0) {
                             if (result == 0) {
@@ -404,7 +404,7 @@ UnwindFrame* UnwindOneFrame(CodeAddress* pc, UnwindFrame* inner, UnwindFrame* bu
 {
     UnwindFrame* frame = FindFrameUnwindState(pc, buffer);
     u16 cfaReg;
-    if (frame == NULL) {
+    if (!frame) {
         return NULL;
     }
     cfaReg = frame->cfaReg;
@@ -469,10 +469,10 @@ void* FindHandlerAndRestoreRegisters(EhContext* context, void* startAddress, Unw
         s32 isNew;
         frame = UnwindOneFrame(pc, frame, scratch);
         scratch = previous;
-        if (frame == NULL) {
+        if (!frame) {
             break;
         }
-        if (frame->entry == NULL) {
+        if (!frame->entry) {
             isNew = 0;
         } else {
             isNew = frame->entry->word == UNWIND_ENTRY_SPAN_TABLE;
@@ -555,13 +555,13 @@ void RethrowActiveException(void)
     void* handler;
     s32 offset;
 
-    if (ctx->active == NULL)
+    if (!ctx->active)
         RunTerminateHook();
 
     __builtin_unwind_init();
 here:
     cur = FindFrameUnwindState(&&here, cur);
-    if (cur == NULL)
+    if (!cur)
         RunTerminateHook();
     cur->cfa = __builtin_dwarf_cfa();
     *cp = *cur;
@@ -580,14 +580,14 @@ void ThrowException(void* index)
     void* handler;
     s32 offset;
 
-    if (ctx->active == NULL)
+    if (!ctx->active)
         RunTerminateHook();
     ctx->pending = (s32)index;
 
     __builtin_unwind_init();
 here:
     cur = FindFrameUnwindState(&&here, cur);
-    if (cur == NULL)
+    if (!cur)
         RunTerminateHook();
     cur->cfa = __builtin_dwarf_cfa();
     *cp = *cur;

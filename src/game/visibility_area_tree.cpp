@@ -97,7 +97,7 @@ void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f3
 // tree; VISIBILITY_ALL_AREAS when there is no tree object or no plane tree.
 void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, Vec4* point, s32* out)
 {
-    if (self != NULL && self->root != NULL) {
+    if (self && self->root) {
         u128 quad = Vu0::Q(*point);
         *out = 0;
         QueryVisibilityTreeMask(self, (sptr)self->root, quad, radius, out);
@@ -113,7 +113,7 @@ void LookupVisibilityTreeLeaf(VisibilityAreaTree* self, Vec4* point, s32* out)
     s32 mask;
     sptr node;
     PlaneNode* n;
-    if (self == NULL || (n = (PlaneNode*)(node = (sptr)self->root)) == NULL) {
+    if (!self || !(n = (PlaneNode*)(node = (sptr)self->root))) {
         mask = VISIBILITY_ALL_AREAS;
     } else if ((u32)node & VISIBILITY_LEAF) {
         mask = node & VISIBILITY_LEAF_AREAS;

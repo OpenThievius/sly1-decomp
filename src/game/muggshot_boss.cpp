@@ -196,7 +196,7 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
             if (hit->time[0] < bestEntry) {
                 bestEntry = hit->time[0];
                 best = collider;
-                if (hitOut != NULL) {
+                if (hitOut) {
                     *hitOut = *hit;
                 }
             }
@@ -261,7 +261,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
         return 0;
     }
     SwitchedCollider* target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
-    if (target == NULL) {
+    if (!target) {
         return 0;
     }
     if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER && target->descriptor()->getHitPhase(target)) {
@@ -293,7 +293,7 @@ s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
     s32 stage;
     if (IsPadSelectFlagHeld(self->world) || self->disabled != 0 || self->state == AGENT_STATE_HURT
-        || self->state == AGENT_STATE_DEFEATED || self->descriptor()->selectTarget(self) == NULL) {
+        || self->state == AGENT_STATE_DEFEATED || !self->descriptor()->selectTarget(self)) {
         return 0;
     }
     GetStateWalkerCurrentKey(self->walker, &stage);
@@ -390,7 +390,7 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
 {
     switch (self->state) {
     case AGENT_STATE_RETURN:
-        if (self->returnObject != NULL) {
+        if (self->returnObject) {
             Vec4 pos;
             GetObjectWorldPosition(self->returnObject, &pos);
             SetAgentGoalPoint(self, &pos);
@@ -435,17 +435,17 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
     UpdateAgentState(self);
     switch (self->state) {
     case AGENT_STATE_CHASE: {
-        if (self->statePlayer == NULL) {
+        if (!self->statePlayer) {
             break;
         }
-        if (g_player != NULL && g_player->stunActive != 0) {
+        if (g_player && g_player->stunActive != 0) {
             return;
         }
         // The walk-to-run amount: from the target's distance, mixed by the level factor and scaled
         // down while his heading still turns
         Agent* target = (Agent*)self->descriptor()->selectTarget(self);
         f32 weight;
-        if (target != NULL) {
+        if (target) {
             f32 dist = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q)));
             f32 pace = g_unitRange.Limit(g_muggshotBossPaceCurve.Eval(dist));
@@ -490,7 +490,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 rest = 1.0f - level;
         f32 leadLimit = (1.0f - rest) * g_muggshotBossLeadTimeLimits[0] + rest * g_muggshotBossLeadTimeLimits[1];
         Agent* target = (Agent*)self->descriptor()->selectTarget(self);
-        if (target != NULL) {
+        if (target) {
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q)));
             f32 leadTime = g_unitRange.Clamp(((QuadraticCurve*)&leadCurve)->Eval(dist));

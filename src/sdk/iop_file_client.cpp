@@ -378,7 +378,7 @@ void UnlockFileRequests() { PostSemaphore(g_fileRequestSemaphore); }
 // The handler of command 0x80000013: runs the call it is given, if any, and ends the handler.
 void RunFileClientCallback(void* packet, FileCommandCall* call)
 {
-    if (call->fn != NULL) {
+    if (call->fn) {
         call->fn(call->arg);
     }
     SyncAndEnableInterrupts();
@@ -478,7 +478,7 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
         return FILE_ERROR_UNKNOWN_SERVICE;
     }
     entry = ClaimFreeFileHandle();
-    if (entry == NULL) {
+    if (!entry) {
         UnlockFileRequests();
         return FILE_ERROR_NO_HANDLE;
     }
@@ -546,7 +546,7 @@ extern "C" s32 CloseFile(s32 fd)
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (entry == NULL || entry->used == 0) {
+    if (!entry || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -592,7 +592,7 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (entry == NULL || entry->used == 0) {
+    if (!entry || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -661,7 +661,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
         UnlockFileRequests();
         return FILE_ERROR_NOT_OPEN;
     }
-    if (entry == NULL || entry->used == 0) {
+    if (!entry || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -735,7 +735,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     if (g_fileClientOpen == 0) {
         OpenFileClient();
     }
-    if (entry == NULL || entry->used == 0) {
+    if (!entry || entry->used == 0) {
         UnlockFileRequests();
         return FILE_ERROR_BAD_HANDLE;
     }
@@ -774,7 +774,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     request->id = entry->id;
     request->mode = mode;
     s32 controlResult;
-    if (out == NULL) {
+    if (!out) {
         request->size = 0;
     } else {
         request->size = FILE_CONTROL_DATA_SIZE;

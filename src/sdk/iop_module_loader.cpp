@@ -110,7 +110,7 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
     CopyStringBounded((char*)nameField, (const char*)name, MODULE_LOADER_BLOB_SIZE);
     ModuleLoadBuffer* request = &g_moduleLoaderBuffer;
     request->name.b[MODULE_LOADER_BLOB_SIZE - 1] = 0;
-    if (args != NULL) {
+    if (args) {
         if (size > MODULE_LOADER_BLOB_SIZE) {
             request->data = *args;
             g_moduleLoaderBuffer.size = MODULE_LOADER_BLOB_SIZE;

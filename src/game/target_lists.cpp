@@ -139,7 +139,7 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
     Vec4 pos;
     Vec4 tangent;
     PathCurve* curve = self->curve;
-    if (curve->vt->sampleAtLength != NULL) {
+    if (curve->vt->sampleAtLength) {
         curve->vt->sampleAtLength(curve, length, &pos, &tangent);
     }
     TransformPointBetweenFrames(self->parent, NULL, &pos, &pos);
@@ -183,7 +183,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
     probe.anchor.kind = ANCHOR_OFF_AXIS;
     TransformPointBetweenFrames(NULL, self->parent, &player->worldPos, &probe.pos);
     TransformDirectionBetweenFrames(NULL, self->parent, &g_unitZVector, &probe.anchor.axis);
-    if (curve->vt->findNearestPoint != NULL) {
+    if (curve->vt->findNearestPoint) {
         curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, NULL, NULL, NULL, &probe.length);
     }
     if (curve->wrap == 0) {
@@ -298,7 +298,7 @@ void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
 
     LoadCollider(self, stream);
-    if (self->linkRecord == NULL) {
+    if (!self->linkRecord) {
         self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
     }
     self->linkRecord->flags |= LINK_FIRST_OFFSET;
@@ -393,7 +393,7 @@ s32 CountDartsInBarrel(PlacedObject* self)
     ListWalk walk(&self->children);
     s32 count = 0;
     void* child = walk.Next();
-    while (child != NULL) {
+    while (child) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
             s32 state = ((Dart*)child)->state;
             if (state == DART_STATE_SETTLING || state == DART_STATE_LANDED) {
@@ -413,7 +413,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
     void* earliest = NULL;
     f32 earliestTime = TARGET_NO_LIMIT;
     void* child = walk.Next();
-    while (child != NULL) {
+    while (child) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
             Dart* dart = (Dart*)child;
             if (dart->state == DART_STATE_LANDED && dart->stateTime < earliestTime) {

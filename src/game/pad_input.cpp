@@ -489,7 +489,7 @@ s32 PollPadInput(PadRecord* self)
         }
         // The d-pad stands in for the left stick (diagonals shortened), unless the camera's base
         // controller is in charge.
-        if (g_camera == NULL || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
+        if (!g_camera || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
             if ((self->buttons & PAD_BUTTONS_DPAD) != 0) {
                 self->stickX = self->stickY = self->stickMagnitude = 0.0f;
                 if ((self->buttons & PAD_BUTTON_LEFT) != 0) {
@@ -668,7 +668,7 @@ f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex)
 void AddButtonCode(ButtonCode* code)
 {
     ButtonCode* listed = g_buttonCodes;
-    while (listed != NULL) {
+    while (listed) {
         if (code == listed) {
             return;
         }
@@ -687,7 +687,7 @@ void AddButtonCode(ButtonCode* code)
 void ResetButtonCodes(void)
 {
     ButtonCode* code = g_buttonCodes;
-    while (code != NULL) {
+    while (code) {
         code->pos = 0;
         code = code->next;
     }
@@ -716,7 +716,7 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
 {
     u16 previous = (u16)previousButtons;
     ButtonCode* first = g_buttonCodes;
-    if (first == NULL) return;
+    if (!first) return;
     if (self != &g_padRecord) return;
     u16 held = self->buttons;
     if (previous == held || held == 0) return;
@@ -739,7 +739,7 @@ void RunCompletedButtonCode(void)
     ButtonCode* longest = NULL;
     ButtonCode** link = &g_buttonCodes;
     ButtonCode* code = g_buttonCodes;
-    while (code != NULL) {
+    while (code) {
         if (code->drop != 0) {
             *link = code->next;
             code->pos = 0;
@@ -748,14 +748,14 @@ void RunCompletedButtonCode(void)
         } else if (code->pos < code->length) {
             link = &code->next;
         } else {
-            if (longest == NULL || longest->length < code->length) {
+            if (!longest || longest->length < code->length) {
                 longest = code;
             }
             link = &code->next;
         }
         code = *link;
     }
-    if (longest != NULL) {
+    if (longest) {
         StartSoundEffect(BUTTON_CODE_SOUND, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         longest->fn(longest->arg);
     }

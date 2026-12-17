@@ -129,7 +129,7 @@ ThrownException* BeginCatchHandler(void)
 void* AllocateRuntimeBlockOrTerminate(u32 size)
 {
     void* block = AllocateRuntimeMemory(size);
-    if (block == NULL)
+    if (!block)
         InvokeTerminateHandler();
     return block;
 }
@@ -146,14 +146,14 @@ void FreeRuntimeBlock(void* block)
 // record's type and value and remembers a hit.
 void* MatchPendingThrowType(ThrownException* self, void* handlerTypeFn, HandlerSpanTable* table)
 {
-    if (table != NULL && table->kind != THROWN_KIND_CXX) {
+    if (table && table->kind != THROWN_KIND_CXX) {
         return NULL;
     }
     if (handlerTypeFn == MATCH_PREVIOUS) {
         return self->object;
     }
     void* match = MatchThrownType(((HandlerTypeFn)handlerTypeFn)(), self->type, self->value);
-    if (match != NULL) {
+    if (match) {
         self->object = match;
     }
     return match;
@@ -192,16 +192,16 @@ void PopThrownException(ThrownException* self)
         return;
     }
     // Unlink it from the chain, then destroy the object and free both blocks
-    for (; *link != NULL; link = &(*link)->next) {
+    for (; *link; link = &(*link)->next) {
         if (*link == self) {
             break;
         }
     }
-    if (*link == NULL) {
+    if (!*link) {
         InvokeTerminateHandler();
     }
     *link = self->next;
-    if (self->cleanup != NULL) {
+    if (self->cleanup) {
         self->cleanup(self->object, CLEANUP_DESTROY_ONLY);
     }
     if (!IsPointerType(self->type)) {
@@ -215,7 +215,7 @@ void PopThrownException(ThrownException* self)
 void AbandonCatchHandler(void)
 {
     ThrownException* record = ActiveException();
-    if (record == NULL)
+    if (!record)
         InvokeTerminateHandler();
     record->caught = 0;
 }
@@ -273,7 +273,7 @@ s32 HasUncaughtException(void)
 {
     ThrownException* record = ActiveException();
     s32 uncaught = 0;
-    if (record != NULL) {
+    if (record) {
         uncaught = record->caught == 0;
     }
     return uncaught;

@@ -267,7 +267,7 @@ void UpdateBee(Bee* self, f32 dt)
     case BEE_STATE_LAND: {
         switch (self->mode) {
         case BEE_MODE_LOOP:
-            if (self->handle == NULL) {
+            if (!self->handle) {
                 StartBeeLoopSound(self);
             }
             self->index = (self->index + 1) % self->count;
@@ -304,9 +304,9 @@ void UpdateBee(Bee* self, f32 dt)
         // Touching anything ends the flight
         if (g_gameClock.time - self->stateStart > BEE_CONTACT_GRACE) {
             ContactRow* row = self->contacts->head;
-            if (row != NULL) {
-                for (; row != NULL; row = row->next) {
-                    if (row->head != NULL) {
+            if (row) {
+                for (; row; row = row->next) {
+                    if (row->head) {
                         self->stateEnd = g_gameClock.time;
                         break;
                     }
@@ -398,7 +398,7 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
         if ((event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
             ApplyColliderImpulseEvent(self, event->strength, &event->pos, &event->velocity);
         }
-        if (self->group != NULL) {
+        if (self->group) {
             SlotMessage message;
             message.flags = BEE_SPAWN_FLAGS;
             message.vb = event->pos;
@@ -541,12 +541,12 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
     ListFrame frame;
     Vec4 hit;
     f32 best = g_beeNoLandingDistance[0];
-    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != NULL; entry = (PerchCurve*)entry->link.next) {
+    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry; entry = (PerchCurve*)entry->link.next) {
         Vec4 from;
         Vec4 nearest;
         TransformPointBetweenFrames(NULL, entry->parent, &self->worldPos, &from);
         PathCurve* curve = entry->curve;
-        if (curve->vt->findNearestPoint != NULL) {
+        if (curve->vt->findNearestPoint) {
             curve->vt->findNearestPoint(curve, &from, NULL, &nearest, NULL, NULL, NULL);
         }
         f32 distance = Vu0::Distance(from, nearest);
@@ -566,7 +566,7 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
         below.z -= BEE_LANDING_DROP;
         Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
-        if (ground != NULL) {
+        if (ground) {
             *groundPoint = Vu0::Q(span.q[0]);
             return 1;
         }
@@ -582,8 +582,8 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
 s32 ChooseBeeNextState(Bee* self)
 {
     s32 touching = 0;
-    for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
-        if (row->head != NULL) {
+    for (ContactRow* row = self->contacts->head; row; row = row->next) {
+        if (row->head) {
             touching = 1;
             break;
         }
@@ -613,7 +613,7 @@ s32 IsActiveColliderNearBee(Bee* self)
 {
     Vec4 point;
     PlacedObject* active = GetActiveSwitchedCollider();
-    if (active != NULL) {
+    if (active) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(BEE_APPROACH_LOOKAHEAD));
         s32 near = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;

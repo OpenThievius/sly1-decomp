@@ -118,7 +118,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     for (s32 listIndex = 0; listIndex < 5; listIndex++) {
         TriangleColor* animColors = (TriangleColor*)FindAnimRecord(listIndex + TRIANGLE_LIST_COLOR_RECORD);
         TriangleList* list = &self->lists[listIndex];
-        if (animColors != NULL) {
+        if (animColors) {
             list->col = animColors[1];
             for (k = 0; k < 4; k++) {
                 list->col.channel[k] = (list->col.channel[k] + 1) >> 1;
@@ -188,7 +188,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     SwitchedCollider* collider = GetActiveSwitchedCollider();
-    if (collider != NULL && (collider = collider->descriptor()->getTarget(collider)) != NULL && collider->descriptor()->getHitPhase(collider) == 2) {
+    if (collider && (collider = collider->descriptor()->getTarget(collider)) && collider->descriptor()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, &screenPos);

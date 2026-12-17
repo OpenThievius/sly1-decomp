@@ -126,7 +126,7 @@ void RecoverPlayerFromHit(Player* self)
         FinishSwitchedCollider(self);
         self->hitCounted = 0;
     }
-    if (self->lastHit.onPlayerHit != NULL) {
+    if (self->lastHit.onPlayerHit) {
         void (*fn)(void*, Player*) = self->lastHit.onPlayerHit;
         self->lastHit.onPlayerHit = NULL;
         fn(self->lastHit.context, self);
@@ -150,7 +150,7 @@ void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
     // the liquid volume the player is in (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
-    if (self->containingCollider != NULL && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
+    if (self->containingCollider && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
         Vec4 feet;
         Vec4 moved;
         feet = self->worldPos;
@@ -159,7 +159,7 @@ void UpdatePlayerWaterContact(Player* self)
             feet.z -= 10.0f;
         }
         // Take the volume's wave motion back out of the point: feet - (moved - feet)
-        if (self->containingCollider->model.links != NULL) {
+        if (self->containingCollider->model.links) {
             ComputeOscillatorDisplacement(self->containingCollider->model.links->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
             Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
@@ -185,7 +185,7 @@ void UpdatePlayerWaterContact(Player* self)
     for (u32 i = 0; i < 8; i++) {
         HitStamp* stamp = &self->hitStamps[i];
         MemberObject* struck = stamp->obj;
-        if (struck == NULL) {
+        if (!struck) {
             continue;
         }
         if (g_gameClock.time - stamp->time < minInterval) {
@@ -247,7 +247,7 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     Vec4 top;
     ColliderSpan span;
     // How far the collider's wave motion moves the player's position
-    if (collider->model.links != NULL) {
+    if (collider->model.links) {
         ComputeOscillatorDisplacement(collider->model.links->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {

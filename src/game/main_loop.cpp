@@ -170,7 +170,7 @@ void UploadLightVolumes(World* world)
     Light* light;
     // Sort the lights so that each run of one kind and flags is together.
     for (light = (Light*)world->lights.head;
-         light != NULL && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
+         light && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
         g_sortedLights[count++] = light;
     }
     HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareObjectsForSort);
@@ -195,7 +195,7 @@ void UploadLightVolumes(World* world)
         if ((light->flags & PLACED_FLAG_FROZEN) != 0) {
             flags |= LIGHT_GROUP_FROZEN;
         }
-        if (group != NULL && group->count < LIGHT_GROUP_MAX_LIGHTS && group->kind == kind && group->flags == flags) {
+        if (group && group->count < LIGHT_GROUP_MAX_LIGHTS && group->kind == kind && group->flags == flags) {
             group->count++;
         } else {
             if (g_lightGroupCount >= ARRAY_COUNT(g_lightGroups)) {
@@ -337,7 +337,7 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
 // no target and the zero point.
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 {
-    if (obj == NULL || obj == GetActiveSwitchedCollider()) {
+    if (!obj || obj == GetActiveSwitchedCollider()) {
         self->hasTarget = 0;
         self->target = NULL;
         self->point = g_zeroVector;
@@ -364,7 +364,7 @@ void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
     PlacedObject* target = ResolveAimTarget(self);
-    if (target != NULL) {
+    if (target) {
         u128 offset = Vu0::Sub(Vu0::Q(owner->worldPos), Vu0::Q(target->worldPos));
         s32 key;
         if (self->aimRange * self->aimRange < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset))) {
@@ -437,7 +437,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
     RunStartupInitializers();
     while (1) {
         // A movie queued and no fade-out running plays now, before and after any world load.
-        if (g_moviePlayer.queued != NULL && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
+        if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
@@ -445,7 +445,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
             DrainRenderFrames(1);
             RunPendingWorldLoad(&g_worldLoadRequest);
         }
-        if (g_moviePlayer.queued != NULL && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
+        if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
@@ -456,11 +456,11 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
         UpdateElementStack(&g_elementStack);
         AddElapsedTime(g_gameClock.dt);
         // The world's frame: clock, camera, objects, deferred requests, screen elements.
-        if (g_currentWorld != NULL) {
+        if (g_currentWorld) {
             UpdateCameraLocation(g_camera);
             BeginRenderFrame();
             AdvanceGameClock(&g_gameClock);
-            if (g_currentWorld->desc->update != NULL)
+            if (g_currentWorld->desc->update)
                 g_currentWorld->desc->update(g_currentWorld, g_gameClock.dt);
             RunWorldFrameLists(g_currentWorld, g_camera);
             QueueScreenElementDraws(&g_elementStack);
@@ -566,7 +566,7 @@ void RunStartupInitializers(void)
     u32 i = 0;
     do {
 #ifdef VERSION_EU
-        if (g_gifChannel != NULL) {
+        if (g_gifChannel) {
             UpdateLoadProgress(&progress, stepsLeft);
         }
 #else

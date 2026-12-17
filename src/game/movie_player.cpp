@@ -257,7 +257,7 @@ void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream)
 void UnregisterExplosiveShot(ExplosiveShot* self)
 {
     UnregisterCollider(self);
-    if (self->animationPlayer != NULL) {
+    if (self->animationPlayer) {
         StopAnimationPlayer(self->animationPlayer);
         self->animationPlayer = NULL;
     }
@@ -286,7 +286,7 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
 {
     self->anchorObject = anchor;
     self->anchorOffset = *offset;
-    if (self->animation != NULL) {
+    if (self->animation) {
         CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
     }
     if (self->ready != 0 && !IsNearlyZeroVector(self->velocity)) {
@@ -309,16 +309,16 @@ void ApplyExplosiveShotAttachments(ExplosiveShot* self, Camera* camera, ScaledTr
     ScaledTransform objectTransform;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
-        if (self->positionAttachment == NULL && self->orientationAttachment == NULL) {
+        if (!self->positionAttachment && !self->orientationAttachment) {
             ApplyPlacedObjectTransform(self, camera, parentTransform);
         } else {
             // What the attachments give, or the origin and the identity in their place.
-            if (self->positionAttachment != NULL) {
+            if (self->positionAttachment) {
                 self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &position, &positionVector);
             } else {
                 position = g_zeroVector;
             }
-            if (self->orientationAttachment != NULL) {
+            if (self->orientationAttachment) {
                 self->orientationAttachment->vt->getRot(self->orientationAttachment, 0.0f, &rotation, &rotationVector);
             } else {
                 rotation = g_identityMatrix;
@@ -482,12 +482,12 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
     }
     // Move the children that move with it, then let the class rebuild the frame.
     ListWalk walk(&self->children);
-    for (PlacedObject* child = (PlacedObject*)walk.First(); child != NULL; child = (PlacedObject*)walk.Next()) {
+    for (PlacedObject* child = (PlacedObject*)walk.First(); child; child = (PlacedObject*)walk.Next()) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->descriptor()->move(child, dt, 1);
         }
     }
-    if (hold == 0 && self->desc->recomputeFrame != NULL) {
+    if (hold == 0 && self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
 }
@@ -1232,7 +1232,7 @@ void QueueMovie(MoviePlayer* self, const void* key)
 {
     s32 bit;
 
-    if (self->queued != NULL) {
+    if (self->queued) {
         return;
     }
     self->queued = (const IdentityKey*)key;
@@ -1254,7 +1254,7 @@ void PlayQueuedMovies(MoviePlayer* self)
     self->queued = NULL;
     self->queuedNext = NULL;
     PlayMovie(self, first);
-    if (pending != NULL) {
+    if (pending) {
         PlayMovie(self, pending);
     }
 }
