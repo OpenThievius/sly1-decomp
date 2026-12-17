@@ -231,7 +231,7 @@ void UpdatePadConnection(PadRecord* self)
     }
     s32 step = self->connectionStep;
     if (self->connectionMode != PAD_MODE_READY && step != PAD_STEP_IDENTIFY
-        && PAD_SETUP_TIMEOUT <= g_gameClock.elapsed - self->connectionChangeTime) {
+        && g_gameClock.elapsed - self->connectionChangeTime >= PAD_SETUP_TIMEOUT) {
         slotState = PAD_SLOT_STATE_DISCONNECT;
     }
     if (step != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_STATE_DISCONNECT) {
@@ -437,7 +437,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // Past the dead zone, doubled.
     f32 scaled = furthest - STICK_DEAD_ZONE;
-    scaled += scaled;
+    scaled *= 2.0f;
     response = ClampBetween(scaled, 0.0f, 1.0f);
     *outMagnitude = response;
     // The direction at that response.
@@ -577,7 +577,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         } else if (pressed & AxisPositiveButton(vertical)) {
             ClearPadPressedBits(self, AxisPositiveButton(vertical));
             AxisStep(self, vertical) = 1;
-        } else if (STEP_START_REACH <= self->stickMagnitude) {
+        } else if (self->stickMagnitude >= STEP_START_REACH) {
             f32 alongReach = fabsf(AxisAlong(self, vertical));
             f32 acrossReach = fabsf(AxisAcross(self, vertical));
             if (acrossReach < alongReach) {
@@ -599,7 +599,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         if (AxisStep(self, vertical) < 0) {
             if (self->buttons & AxisNegativeButton(vertical)) {
                 held = 1;
-            } else if (STEP_HOLD_REACH <= self->stickMagnitude) {
+            } else if (self->stickMagnitude >= STEP_HOLD_REACH) {
                 f32 alongReach = fabsf(AxisAlong(self, vertical));
                 f32 acrossReach = fabsf(AxisAcross(self, vertical));
                 if (acrossReach < alongReach) {
@@ -608,7 +608,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
             }
         } else if (self->buttons & AxisPositiveButton(vertical)) {
             held = 1;
-        } else if (STEP_HOLD_REACH <= self->stickMagnitude) {
+        } else if (self->stickMagnitude >= STEP_HOLD_REACH) {
             f32 alongReach = fabsf(AxisAlong(self, vertical));
             f32 acrossReach = fabsf(AxisAcross(self, vertical));
             if (acrossReach < alongReach) {

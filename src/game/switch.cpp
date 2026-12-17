@@ -1302,13 +1302,13 @@ void StartSwitch(Switch* self)
         // By the hinge axis (X, Y or else Z): the limit normals are the next row of the first and
         // last rotations, the side directions the row after, and the test point lies along the
         // next unit axis.
-        if (SWITCH_AXIS_PICK < axis.x) {
+        if (axis.x > SWITCH_AXIS_PICK) {
             rows.r[0] = self->leverRotations[0].rot.r[2];
             side = &self->leverRotations[0].rot.r[1];
             up = &g_unitYVector;
             last = RowOf(&self->leverRotations[lastIndex].rot, 1);
             rows.r[1] = self->leverRotations[lastIndex].rot.r[2];
-        } else if (SWITCH_AXIS_PICK < axis.y) {
+        } else if (axis.y > SWITCH_AXIS_PICK) {
             rows.r[0] = self->leverRotations[0].rot.r[0];
             side = &self->leverRotations[0].rot.r[2];
             up = &g_unitZVector;

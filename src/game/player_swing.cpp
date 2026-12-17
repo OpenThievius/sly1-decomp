@@ -337,12 +337,12 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
     f32 stickOffset = WrapAngle(stickHeading - self->heading);
     // The stick pushes toward (within 60 degrees of the heading) or away (beyond 120).
-    if (LINK_STICK_DEAD_ZONE < self->stickLevel) {
+    if (self->stickLevel > LINK_STICK_DEAD_ZONE) {
         f32 stickAngle = fabsf(stickOffset);
         if (stickAngle < LINK_STICK_TOWARD_ANGLE) {
             toward = 1;
             self->linkPushTime = g_gameTime;
-        } else if (LINK_STICK_AWAY_ANGLE < stickAngle) {
+        } else if (stickAngle > LINK_STICK_AWAY_ANGLE) {
             away = 1;
             self->linkPushTime = g_gameTime;
         }

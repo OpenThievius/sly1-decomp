@@ -1670,7 +1670,7 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     if (spring != NULL) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetPos), Vu0::Q(self->pos));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
-        if (POSE_EPSILON < len) {
+        if (len > POSE_EPSILON) {
             f32 strength = spring[2] * len + spring[1] + spring[0] / len;
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(strength));
         }
@@ -1679,7 +1679,7 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     if (damping != NULL) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
-        if (POSE_EPSILON < len) {
+        if (len > POSE_EPSILON) {
             f32 strength = damping[2] * len + damping[1] + damping[0] / len;
             f32 limit = 1.0f / dt;
             if (limit < strength) {
@@ -1820,7 +1820,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         f32 angle;
         MultiplyTransposedByMatrix3x3(&self->rot, targetRot, &turn);
         MatrixToAxisAngle(&turn, &angle, &axis);
-        if (POSE_EPSILON < angle) {
+        if (angle > POSE_EPSILON) {
             f32* spring = self->rotationSpring->gains;
             f32 strength = spring[2] * angle * angle + spring[1] * angle + spring[0];
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(strength));
@@ -1830,7 +1830,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         Vec4 offset;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->angularVelocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
-        if (POSE_EPSILON < len) {
+        if (len > POSE_EPSILON) {
             f32* spring = self->spinSpring->gains;
             f32 strength = spring[2] * len + spring[1] + spring[0] / len;
             f32 limit = 1.0f / dt;

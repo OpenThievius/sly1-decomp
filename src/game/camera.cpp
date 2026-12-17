@@ -576,7 +576,7 @@ void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
     local.x = screen[2];
     local.y = -screen[0];
     local.z = screen[1];
-    if (CAMERA_MIN_DEPTH < screen[2]) {
+    if (screen[2] > CAMERA_MIN_DEPTH) {
         local.y = -screen[0] * screen[2];
         local.z = screen[1] * screen[2];
     }
@@ -597,7 +597,7 @@ void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out)
     out->x = -local.y;
     out->x /= camera->projectionScaleX;
     out->y /= camera->projectionScaleY;
-    if (CAMERA_MIN_DEPTH < local.x) {
+    if (local.x > CAMERA_MIN_DEPTH) {
         out->x /= local.x;
         out->y /= local.x;
     }

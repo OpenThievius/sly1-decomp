@@ -490,7 +490,7 @@ void DetonateExplosive(Explosive* self)
             Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
             collider->descriptor()->setVelocity(collider, &newVelocity);
             // A random spin in proportion to the push.
-            if (EXPLOSIVE_MIN_SPIN_IMPULSE < impulse) {
+            if (impulse > EXPLOSIVE_MIN_SPIN_IMPULSE) {
                 f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
                 f32 negJitter = -jitter;
                 f32 spinX = RandomFloatInRange(negJitter, jitter);

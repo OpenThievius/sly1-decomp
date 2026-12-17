@@ -237,7 +237,7 @@ s32 CanChickenSeeTarget(Chicken* self)
         u128 motion = Vu0::NormalizeOr(Vu0::Q(target->velocity), Vu0::Q(g_unitXVector));
         u128 heading = motion;
         u128 toward = Vu0::NormalizeOr(toChicken, Vu0::Q(g_unitXVector));
-        if (CHICKEN_SEE_FACING_COS < Vu0::ToFloat(Vu0::Dot(heading, toward))) {
+        if (Vu0::ToFloat(Vu0::Dot(heading, toward)) > CHICKEN_SEE_FACING_COS) {
             self->targetNear = 1;
         }
     }

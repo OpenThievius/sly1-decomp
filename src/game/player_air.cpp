@@ -148,7 +148,7 @@ void StepPlayerInAir(Player* self)
     switch (self->subState) {
     // Launched: steer toward the stick's push added to the launch direction.
     case PLAYER_SUBSTATE_LAUNCHED:
-        if (AIR_MIN_STICK_LEVEL < self->stickLevel) {
+        if (self->stickLevel > AIR_MIN_STICK_LEVEL) {
             ComputePolarOffset(&work, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
             Vu0::Q(wanted) = Vu0::Add(Vu0::Q(self->steerDirection), Vu0::Q(work));
             wanted.z = self->velocity.z;
@@ -436,9 +436,9 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdge* edge, Vec
     MeshFace* faceA = &faces[edge->face[0]];
     MeshFace* faceB = &faces[edge->face[1]];
     MeshFace* flat;
-    if (LEDGE_FLOOR_NORMAL_Z < faceA->normal.z && faceB->normal.z < LEDGE_WALL_NORMAL_Z) {
+    if (faceA->normal.z > LEDGE_FLOOR_NORMAL_Z && faceB->normal.z < LEDGE_WALL_NORMAL_Z) {
         flat = faceB;
-    } else if (faceA->normal.z < LEDGE_WALL_NORMAL_Z && LEDGE_FLOOR_NORMAL_Z < faceB->normal.z) {
+    } else if (faceA->normal.z < LEDGE_WALL_NORMAL_Z && faceB->normal.z > LEDGE_FLOOR_NORMAL_Z) {
         flat = faceA;
     } else {
         return 0;
@@ -497,7 +497,7 @@ s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Vec4* src)
                 if (CollectColliderSpans(part, &segStart, &segEnd, 1, &span) > 0) {
                     if (end < PROBE_BLOCKING_SEGMENTS * 2) return 0;
                     if (span.time[0] == 0.0f) return 0;
-                    if (LEDGE_FLOOR_NORMAL_Z < span.q[2].z) floorHits++;
+                    if (span.q[2].z > LEDGE_FLOOR_NORMAL_Z) floorHits++;
                 }
             }
         }
@@ -1005,7 +1005,7 @@ void UpdatePlayerInAir(Player* self)
         break;
     case PLAYER_SUBSTATE_JUMP_RISE:
     case PLAYER_SUBSTATE_BARREL_EXIT:
-        if (self->groundContact != 0 && AIR_LAND_DELAY < g_gameTime - self->stateStartTime) {
+        if (self->groundContact != 0 && g_gameTime - self->stateStartTime > AIR_LAND_DELAY) {
             SetPlayerState(self, ChoosePlayerNextState(self), PLAYER_SUBSTATE_NONE);
         } else if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);

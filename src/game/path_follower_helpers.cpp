@@ -105,7 +105,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
         // the wheel's contact at the follower's speed, turned and tilted at random (the front
         // wheels also by the steering).
         if (slot->firstEmitterOwed >= 1.0f) {
-            if (WHEEL_PARTICLE_MIN_SPEED < self->targetSpeed) {
+            if (self->targetSpeed > WHEEL_PARTICLE_MIN_SPEED) {
                 Vec4 radiusOffset;
                 Vec4 direction;
                 Mat3 rotation;
