@@ -1051,6 +1051,17 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
     GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
+// How far through the blend the time is: a fraction of its whole length, or with a sequence, of
+// the current range of its cycle (whose index goes to rangeIndex).
+static inline f32 GetBlendPhase(BlendSequence* sequence, BlendAnimation* blend, f32 time, s32* rangeIndex)
+{
+    f32 rangeTime;
+    if (!sequence)
+        return time / blend->length;
+    *rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
+    return rangeTime / sequence->ranges[*rangeIndex].length;
+}
+
 // Evaluates a weighted blend of position curves (kind 2, its eval method) at the blend's time:
 // outPosition gets the weighted sum of the items' positions (in the target object's parent frame,
 // as every track gives) and outVelocity of their velocities, per second of game time (each item's
@@ -1068,22 +1079,14 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
     Vec4 position;
     Vec4 velocity;
     Vec4 weightVector;
-    f32 rangeTime;
     if (outPosition)
         Vu0::Q(*outPosition) = Vu0::Zero();
     if (outVelocity)
         Vu0::Q(*outVelocity) = Vu0::Zero();
     BlendSequence* sequence = self->sequence;
     BlendAnimation* blend = self->blend;
-    f32 phase;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
         BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
@@ -1151,22 +1154,14 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     Vec4 angleSum;
     Vec4 rate;
     Vec4 rateSum;
-    f32 rangeTime;
     if (outRotation)
         Vu0::Q(angleSum) = Vu0::Zero();
     if (outSpin)
         Vu0::Q(rateSum) = Vu0::Zero();
     BlendSequence* sequence = self->sequence;
     BlendAnimation* blend = self->blend;
-    f32 phase;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     f32 totalWeight = 0.0f;
     // Add each weighted curve at its own time: Euler angles summed, or rotations composed with
     // each new one's share of the weight so far.
@@ -1245,7 +1240,6 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
     f32 angle = 0.0f;
     f32 value;
     f32 slope;
-    f32 rangeTime;
     f32* valueOut;
     f32* slopeOut;
     if (outAngle) {
@@ -1263,15 +1257,8 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
     BlendSequence* sequence = self->sequence;
     BlendAnimation* blend = self->blend;
     f32 totalWeight = 0.0f;
-    f32 phase;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     // Blend each weighted curve's angle into the running mean by its share of the weight.
     for (s32 i = 0; i < blend->itemCount; i++) {
         BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
@@ -1327,7 +1314,6 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, f
     f32 valueSum = 0.0f;
     f32 value;
     f32 slope;
-    f32 rangeTime;
     f32* valueOut;
     f32* slopeOut;
     if (outValue) {
@@ -1344,15 +1330,8 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, f
     }
     BlendSequence* sequence = self->sequence;
     BlendAnimation* blend = self->blend;
-    f32 phase;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
         BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
@@ -1691,6 +1670,22 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     *out = force;
 }
 
+// The owner's frame step: on the frame-step clock or the game clock.
+static inline f32 GetOwnerClockStep(PlacedObject* owner)
+{
+    if (owner->frameStepClock != 0)
+        return g_gameClock.step;
+    return g_gameClock.dt;
+}
+
+// The owner's time: on the frame-step clock or the game clock.
+static inline f32 GetOwnerClockTime(PlacedObject* owner)
+{
+    if (owner->frameStepClock != 0)
+        return g_gameClock.elapsed;
+    return g_gameClock.time;
+}
+
 // Moves the owner's position toward what the pose source gives, once per frame, by the position
 // mode: snap and settled copy it; spring integrates a spring acceleration; the ramp modes move
 // toward it with a speed limited by the position ramp (ramp-by-end must also arrive by the end
@@ -1704,16 +1699,8 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
     Vec4 sourcePos;
     Vec4 sourceVelocity;
     // The owner's clock: the frame-step clock or the game clock.
-    if (owner->frameStepClock != 0) {
-        dt = g_gameClock.step;
-    } else {
-        dt = g_gameClock.dt;
-    }
-    if (owner->frameStepClock != 0) {
-        now = g_gameClock.elapsed;
-    } else {
-        now = g_gameClock.time;
-    }
+    dt = GetOwnerClockStep(owner);
+    now = GetOwnerClockTime(owner);
     self->vt->getPos(self, 0.0f, &sourcePos, &sourceVelocity);
     switch (self->positionMode) {
     // Snap to the source.
@@ -1860,16 +1847,8 @@ void ApplyPoseSourceRotation(Attachment* self)
     s32 hasValue;
     // The owner's clock, the source's rotation and spin, and the source's chain twist when the
     // owner's link record poses a two-segment chain.
-    if (owner->frameStepClock != 0) {
-        dt = g_gameClock.step;
-    } else {
-        dt = g_gameClock.dt;
-    }
-    if (owner->frameStepClock != 0) {
-        now = g_gameClock.elapsed;
-    } else {
-        now = g_gameClock.time;
-    }
+    dt = GetOwnerClockStep(owner);
+    now = GetOwnerClockTime(owner);
     self->vt->getRot(self, 0.0f, &sourceRot, &sourceSpin);
     if (owner->linkRecord != NULL && (owner->linkRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
         self->vt->getValue(self, &value, &slope);
@@ -2348,6 +2327,19 @@ void CopyTrackPoseSource(TrackFollowAttachment* self, Attachment* src)
     self->player = savedPlayer;
 }
 
+// The player's time moved ahead by lead seconds, with the loop mode applied.
+static inline void GetPlayerTimeAhead(AnimationPlayer* player, f32 lead, f32* sampleTime)
+{
+    f32 sampleSpeed;
+    if (lead != 0.0f) {
+        sampleSpeed = player->speed;
+        *sampleTime = player->time + lead * sampleSpeed;
+        ApplyAnimationLoopMode(player, sampleTime, &sampleSpeed);
+    } else {
+        *sampleTime = player->time;
+    }
+}
+
 // Gives the position and velocity of the pose source's animation track at the player's time (moved
 // ahead by lead seconds, with the loop mode applied, and while in the timed blend further ahead by
 // the time left to its end); if the track has no position curve it gives the owner's own.
@@ -2357,14 +2349,7 @@ void GetTrackPosition(TrackFollowAttachment* self, f32 lead, Vec4* outPosition, 
     AnimationTrack* track = &player->anim->tracks[self->index];
     if (track->pos != NULL) {
         f32 sampleTime;
-        f32 sampleSpeed;
-        if (lead != 0.0f) {
-            sampleSpeed = player->speed;
-            sampleTime = player->time + lead * sampleSpeed;
-            ApplyAnimationLoopMode(player, &sampleTime, &sampleSpeed);
-        } else {
-            sampleTime = player->time;
-        }
+        GetPlayerTimeAhead(player, lead, &sampleTime);
         if (self->positionMode == POSE_SOURCE_MODE_TIMED_BLEND) {
             f32 remaining = self->endTime - g_gameClock.time - player->delay;
             if (remaining > 0.0f) {
@@ -2387,14 +2372,7 @@ void GetTrackRotation(TrackFollowAttachment* self, f32 lead, Mat3* outRotation, 
     AnimationTrack* track = &player->anim->tracks[self->index];
     if (track->rot != NULL) {
         f32 sampleTime;
-        f32 sampleSpeed;
-        if (lead != 0.0f) {
-            sampleSpeed = player->speed;
-            sampleTime = player->time + lead * sampleSpeed;
-            ApplyAnimationLoopMode(player, &sampleTime, &sampleSpeed);
-        } else {
-            sampleTime = player->time;
-        }
+        GetPlayerTimeAhead(player, lead, &sampleTime);
         if (self->rotationMode == POSE_SOURCE_MODE_TIMED_BLEND) {
             f32 remaining = self->endTime - g_gameClock.time - player->delay;
             if (remaining > 0.0f) {

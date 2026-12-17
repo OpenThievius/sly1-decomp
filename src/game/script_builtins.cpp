@@ -231,6 +231,15 @@ static inline void SubtractMatrixElements(f32* matrix, const f32* operand)
     matrix[15] -= operand[15];
 }
 
+// The further operands of a built-in: the chain of the rest list args[1], none when it is empty.
+static inline ScriptValueNode* GetRestOperands(ScriptValue* args)
+{
+    if (args[1].tag == SCRIPT_TAG_EMPTY_LIST)
+        return NULL;
+    ScriptValue* rest = &args[1];
+    return rest->node;
+}
+
 // The script's + built-in (table slot 0): the first argument plus every further argument (the rest
 // list in args[1]). Numbers add as floats and the result stays an int only if every operand was
 // one; a vector adds component by component on the VU0 and a matrix element by element. Any other
@@ -239,14 +248,7 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     s32 tag = args[0].tag;
-    // The further operands: the chain of the rest list args[1], none when it is empty
-    ScriptValueNode* operand;
-    if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        operand = NULL;
-    } else {
-        ScriptValue* rest = &args[1];
-        operand = rest->node;
-    }
+    ScriptValueNode* operand = GetRestOperands(args);
     switch (tag) {
     case SCRIPT_TAG_INT:
     case SCRIPT_TAG_FLOAT: {
@@ -302,14 +304,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
 {
     ScriptValue result;
     s32 tag = args[0].tag;
-    // The further operands: the chain of the rest list args[1], none when it is empty
-    ScriptValueNode* operand;
-    if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        operand = NULL;
-    } else {
-        ScriptValue* rest = &args[1];
-        operand = rest->node;
-    }
+    ScriptValueNode* operand = GetRestOperands(args);
     switch (tag) {
     case SCRIPT_TAG_INT:
     case SCRIPT_TAG_FLOAT: {
@@ -2135,13 +2130,7 @@ ScriptValue GetScriptMaximum(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue best;
     best = *args;
-    // args now walks the rest list
-    if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        args = NULL;
-    } else {
-        args = &args[1].node->value;
-    }
-    ScriptValueNode* other = (ScriptValueNode*)args;
+    ScriptValueNode* other = GetRestOperands(args);
     while (other != NULL) {
         if (best.tag == SCRIPT_TAG_INT) {
             if (other->value.tag == SCRIPT_TAG_INT) {
@@ -2172,13 +2161,7 @@ ScriptValue GetScriptMinimum(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue best;
     best = *args;
-    // args now walks the rest list
-    if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        args = NULL;
-    } else {
-        args = &args[1].node->value;
-    }
-    ScriptValueNode* other = (ScriptValueNode*)args;
+    ScriptValueNode* other = GetRestOperands(args);
     while (other != NULL) {
         if (best.tag == SCRIPT_TAG_INT) {
             if (other->value.tag == SCRIPT_TAG_INT) {

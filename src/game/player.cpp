@@ -2740,6 +2740,18 @@ static inline f32 StateAnimationPhase(Player* self)
     return WrapModulo((anim->time + g_phaseTimeOffset * anim->speed) / anim->anim->length, 1.0f);
 }
 
+// Turns the player's heading to face the key lock of a key scene, or the camera when there is none.
+static inline void FaceKeySceneFocus(Player* self)
+{
+    Vec4 toFocus;
+    if (self->keyLock != NULL) {
+        Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->keyLock->worldPos), Vu0::Q(g_player->worldPos));
+    } else {
+        Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
+    }
+    self->heading = ArctangentOfRatio(toFocus.y, toFocus.x);
+}
+
 // The player's per-frame update: the turning collider's, pending state requests, the
 // animation-driven case and the per-state update (blend weights and footstep sounds, the ledge hold,
 // facing the host or camera). In aim mode 0 it tests the bounds points against the bound object or
@@ -2791,16 +2803,9 @@ void UpdatePlayer(Player* self, f32 dt)
         self->heading = ArctangentOfRatio(-self->ledgeOffset.y, -self->ledgeOffset.x);
         break;
     }
-    case PLAYER_STATE_KEY_SCENE: {
-        Vec4 toFocus;
-        if (self->keyLock != NULL) {
-            Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->keyLock->worldPos), Vu0::Q(g_player->worldPos));
-        } else {
-            Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
-        }
-        self->heading = ArctangentOfRatio(toFocus.y, toFocus.x);
+    case PLAYER_STATE_KEY_SCENE:
+        FaceKeySceneFocus(self);
         break;
-    }
     case PLAYER_STATE_HURT:
         UpdatePlayerHurt(self);
         break;
@@ -3660,19 +3665,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
         // Key scene: face the key lock, or the camera.
-        case PLAYER_STATE_KEY_SCENE: {
-            Vec4 toFocus;
-            if (self->keyLock != NULL) {
-                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(self->keyLock->worldPos), Vu0::Q(g_player->worldPos));
-            } else {
-                Vu0::Q(toFocus) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(g_player->worldPos));
-            }
-            self->heading = ArctangentOfRatio(toFocus.y, toFocus.x);
+        case PLAYER_STATE_KEY_SCENE:
+            FaceKeySceneFocus(self);
             TurnColliderTowardHeading(self);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             break;
-        }
         // Held by a script: anchored, contacts dropped, motion stopped.
         case PLAYER_STATE_SCRIPTED:
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);

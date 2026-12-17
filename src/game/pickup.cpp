@@ -901,6 +901,23 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
     AppendQueuedCall(self->world, (void*)(void (*)(void*))Finish, self, 0, 0);
 }
 
+// Updates a pickup that can be dropped (a coin or an extra life); a dropped one at rest counts its
+// life down by the frame time (not while the Binocucom screen shows a conversation) and starts
+// vanishing when it runs out.
+template <class PickupClass>
+static inline void UpdateDroppedPickup(PickupClass* self, f32 dt)
+{
+    UpdatePickup(self, dt);
+    if (self->state != PICKUP_STATE_IDLE) return;
+    if (self->pooled == 0) return;
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
+        self->lifetimeLeft -= g_gameClock.dt;
+    }
+    if (self->lifetimeLeft <= 0.0f) {
+        self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
+    }
+}
+
 // A coin's notification handler: queues FinishCoinVanish when its vanish animation ends.
 void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target)
 {
@@ -912,15 +929,7 @@ void HandleCoinPickupNotification(CoinPickup* self, s32 kind, void* target)
 // it runs out.
 void UpdateCoinPickup(CoinPickup* self, f32 dt)
 {
-    UpdatePickup(self, dt);
-    if (self->state != PICKUP_STATE_IDLE) return;
-    if (self->pooled == 0) return;
-    if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
-        self->lifetimeLeft -= g_gameClock.dt;
-    }
-    if (self->lifetimeLeft <= 0.0f) {
-        self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
-    }
+    UpdateDroppedPickup(self, dt);
 }
 
 // Gives Sly the lucky charm his 100th coin bought (CollectCoin sets this as the coin counter's done
@@ -1335,15 +1344,7 @@ void HandleExtraLifePickupNotification(ExtraLifePickup* self, s32 kind, void* ta
 // when it runs out.
 void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
 {
-    UpdatePickup(self, dt);
-    if (self->state != PICKUP_STATE_IDLE) return;
-    if (self->pooled == 0) return;
-    if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
-        self->lifetimeLeft -= g_gameClock.dt;
-    }
-    if (self->lifetimeLeft <= 0.0f) {
-        self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
-    }
+    UpdateDroppedPickup(self, dt);
 }
 
 // Adds the life an extra-life pickup (ExtraLifePickup) gives, up to 99, and shows the lives counter

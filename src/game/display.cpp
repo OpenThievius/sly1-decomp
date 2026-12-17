@@ -139,6 +139,22 @@ void SignalDisplaySync(void)
     AwaitSemaphore(g_vblankSemaphore);
 }
 
+// Shifts the next buffer's drawing by half a line on an odd draw field, then advances the frame
+// counter and shows the frame just drawn.
+static inline void FlipToNextDrawBuffer(void)
+{
+    DrawRegisterWrites* packet;
+    if (g_displayFrameCounter & 1) {
+        packet = &g_displayDoubleBuffer.draw0.writes;
+    } else {
+        packet = &g_displayDoubleBuffer.draw1;
+    }
+    SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
+    SyncDataCache(0);
+    g_displayFrameCounter++;
+    FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
+}
+
 // Ends a frame: waits for the vertical blank, picks the next draw field parity (even for a few
 // frames after a reset, then opposite to the GS's current field), sets the field draw offset packet
 // of the next buffer, advances the frame counter and swaps the double buffer, correcting the shown
@@ -158,18 +174,7 @@ void FlipDisplayFrame(void)
         u32 field = GS_SHOWN_FIELD();
         g_drawFieldParity = field == 0;
     }
-    // Shift the next buffer's drawing by half a line on an odd field, then show the frame just
-    // drawn
-    DrawRegisterWrites* packet;
-    if (g_displayFrameCounter & 1) {
-        packet = &g_displayDoubleBuffer.draw0.writes;
-    } else {
-        packet = &g_displayDoubleBuffer.draw1;
-    }
-    SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
-    SyncDataCache(0);
-    g_displayFrameCounter++;
-    FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
+    FlipToNextDrawBuffer();
     if (g_fieldOffsetMode == DISPLAY_FIELD_MODE_REARM || g_fieldOffsetMode == DISPLAY_FIELD_MODE_CORRECT) {
         ApplyFieldDisplayOffset();
     }
@@ -225,16 +230,7 @@ void ResetDisplayBuffers(void)
     g_displayFieldCountdown = 0;
     g_displayFieldParity = field;
     g_drawFieldParity = (field == 0);
-    DrawRegisterWrites* packet;
-    if (g_displayFrameCounter & 1) {
-        packet = &g_displayDoubleBuffer.draw0.writes;
-    } else {
-        packet = &g_displayDoubleBuffer.draw1;
-    }
-    SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
-    SyncDataCache(0);
-    g_displayFrameCounter++;
-    FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
+    FlipToNextDrawBuffer();
 }
 
 // The GS interrupt handler: when SendGsPacketAndWait is waiting and the CSR shows FINISH, clears

@@ -421,6 +421,19 @@ static inline void SendPointsToScratchpad(Vec4* points, s32 count)
     StartToSprChain(count * 16, points, count * 16, points + PARTICLE_CHUNK_VELOCITIES, count * 16, points + PARTICLE_CHUNK_LOOKS, 0, 0);
 }
 
+// Ends a system with no particles left; otherwise sets its center (written to center) and radius
+// from the particles' bounds lo and hi.
+static inline void FitParticleSystemToBounds(ParticleSystem* self, Quadratic16& lo, Quadratic16& hi, Vec4& center)
+{
+    if (self->particleCount <= 0) {
+        self->desc->removeFromParent(self);
+    } else {
+        Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
+        self->descriptor()->setPosition(self, &center);
+        self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
+    }
+}
+
 // Steps a moving system's particles: each chunk's three arrays go to the scratchpad (the next
 // chunk's are sent while this one's are filtered), FilterParticleVerticesVu0 drops the expired
 // particles and moves the rest (velocity through the system's velocity step, then position plus
@@ -469,15 +482,8 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         }
         record = next;
     }
-    // No particles left: the object ends; otherwise the bounds give its center and radius.
-    if (self->particleCount <= 0) {
-        self->desc->removeFromParent(self);
-    } else {
-        Vec4 center;
-        Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
-        self->descriptor()->setPosition(self, &center);
-        self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
-    }
+    Vec4 center;
+    FitParticleSystemToBounds(self, lo, hi, center);
 }
 
 // ParticleSystem's move slot. A moving system steps its particles (StepMovingParticles).
@@ -552,15 +558,8 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
         }
         node = (ParticleChunk*)walk.Next();
     }
-    // No points left: the object ends; otherwise the bounds give its center and radius.
-    if (self->particleCount <= 0) {
-        self->desc->removeFromParent(self);
-    } else {
-        Vec4 center;
-        Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
-        self->descriptor()->setPosition(self, &center);
-        self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
-    }
+    Vec4 center;
+    FitParticleSystemToBounds(self, lo, hi, center);
 }
 
 // The particle system's draw method: queues the deferred request that draws its particles in
