@@ -49,7 +49,6 @@ struct ThrownException {
 // [inference: the destructor's in-charge flag].
 #define CLEANUP_DESTROY_ONLY 2
 
-
 typedef char check_ThrownException[sizeof(ThrownException) == 0x30 ? 1 : -1];
 
 // The exception in flight: the record in the runtime's slot (GetActiveExceptionSlot, throw.c).

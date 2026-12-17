@@ -184,8 +184,6 @@ struct TakeFrameLocals {
 // their product.
 struct ScaledSpringFrame { SpringGains r; u128 a; u128 b; };
 
-
-
 s32 g_checksumMismatch[4];
 
 // Sets an attachment's valueMode and tells whether it changed.

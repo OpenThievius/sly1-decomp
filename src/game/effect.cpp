@@ -599,8 +599,6 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* norma
     return 1;
 }
 
-
-
 // The move method of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
 // over dt about its axis (when it is not negligible); then, when the effect moves or accelerates,
 // the velocity is carried through a step (drag and acceleration, BuildVelocityStepMatrix) and the position
