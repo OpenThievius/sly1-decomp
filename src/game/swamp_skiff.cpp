@@ -163,7 +163,6 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     PlacedObject* target;
     PlacedObject* member;
     s32 i;
-    s32 j;
     s32 id;
     PlacedObject* child;
     PlacedObject* first;
@@ -196,7 +195,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     }
     // Per-member overrides, each naming a member (or an object found under one) by id
     s32 overrideCount = ReadBufferedU8(stream);
-    for (j = 0; j < overrideCount; j++) {
+    for (s32 j = 0; j < overrideCount; j++) {
         f32 noFadeLimit = 1.0e10f;
         target = NULL;
         id = ReadBufferedS16(stream);
@@ -447,7 +446,6 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     Vec4 normal;
     s32 colliderCount;
     Collider** colliders;
-    u32 i;
 
     UpdateSwitchedCollider(self, dt);
     if (FindColliderFloorContact(self, 0, NULL) != NULL) {
@@ -462,7 +460,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     // The ground normal: the mean of the surface normals under the four probes (a moving
     // surface's moved by its oscillator); a hit steeper than 0.7 keeps the old normal
     sum = g_zeroVector;
-    for (i = 0; i < 4; i++) {
+    for (u32 i = 0; i < 4; i++) {
         // The colliders in a vertical box around the probe, and the nearest surface in it
         ConvertPositionToWorld(self->groundProbes[i], &probePos);
         boxTop = probePos;

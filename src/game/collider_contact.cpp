@@ -394,13 +394,12 @@ void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit
 {
     MeshHit* unmatched = NULL;
     s32 groupCount = 0;
-    s32 i;
     s32 j;
     MeshHit* hit;
     *head = NULL;
     // A hit that enters and leaves goes to the head list and one that does neither is kept apart;
     // the others are flipped so their inside end comes first and grouped by that end's vertex
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         hit = &base[i];
         if (hit->entryFace) {
             if (hit->exitFace) {

@@ -544,7 +544,6 @@ ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
 {
     ScriptValue* found = NULL;
     KeyedScriptValue* variable;
-    s32 i;
 
     scope->busy = 1;
     for (variable = scope->head; variable != NULL; variable = variable->next) {
@@ -554,7 +553,7 @@ ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
         }
     }
     if (searchParents != 0) {
-        for (i = 0; i < scope->count; i++) {
+        for (s32 i = 0; i < scope->count; i++) {
             ScriptScope* parent = scope->parents[i];
             if (parent->busy == 0) {
                 found = FindScriptVariable(parent, key, searchParents);

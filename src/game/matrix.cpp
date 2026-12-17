@@ -304,8 +304,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     // last takes the rest
     f32 rem = 1.0f;
     f32 oneMinusCos = rem - c;
-    s32 i;
-    for (i = 0; i < 2; i++) {
+    for (s32 i = 0; i < 2; i++) {
         f32 ratio = (e[i][i] - c) / oneMinusCos;
         f32 squared = fabsf(ratio);
         if (rem < squared) squared = rem;

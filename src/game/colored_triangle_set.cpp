@@ -94,8 +94,6 @@ void InitColoredTriangles(ColoredTriangleSet* self)
 // animated record 0x48E plus the list number (halved), or gray when there is none.
 void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 {
-    s32 i;
-    s32 listIndex;
     s32 j;
     s32 k;
 
@@ -103,7 +101,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     // The points, flipped to screen y, and the bounds.
     self->pointCount = ReadBufferedU16(reader);
     self->points = (TrianglePoint*)AllocateZeroedFrontMemory(self->pointCount * sizeof(TrianglePoint));
-    for (i = 0; i < self->pointCount; i++) {
+    for (s32 i = 0; i < self->pointCount; i++) {
         self->points[i].x = ReadBufferedFloat(reader);
         self->points[i].y = -ReadBufferedFloat(reader);
         self->points[i].w = 1.0f;
@@ -117,7 +115,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     self->boundsMax.w = 1.0f;
     // Five lists of triangles, each with its color from the animated record (halved to GS
     // brightness) or gray.
-    for (listIndex = 0; listIndex < 5; listIndex++) {
+    for (s32 listIndex = 0; listIndex < 5; listIndex++) {
         TriangleColor* animColors = (TriangleColor*)FindAnimRecord(listIndex + TRIANGLE_LIST_COLOR_RECORD);
         TriangleList* list = &self->lists[listIndex];
         if (animColors != NULL) {
@@ -147,7 +145,6 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
     Mat4A matrix;
-    s32 group;
     BuildUniformScaleAboutPoint(NULL, &matrix, scale);
     matrix.m[3][0] = screenX;
     matrix.m[3][1] = screenY;
@@ -155,7 +152,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    for (group = 4; group > 0; group--) {
+    for (s32 group = 4; group > 0; group--) {
         TriangleList* list = &self->lists[group];
         if (list->count > 0) {
             TriangleColor color;
@@ -204,13 +201,12 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         matrix.m[3][1] = SCREEN_CENTER_Y;
     }
     TriangleColor base;
-    s32 group;
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
     // The lists, list 0 darkening toward black as the shape shrinks; all fade in at first.
     s32 visible = 0;
-    for (group = 4; group >= 0; group--) {
+    for (s32 group = 4; group >= 0; group--) {
         TriangleList* list = &self->lists[group];
         TriangleColor col = list->col;
         if (group == 0) {

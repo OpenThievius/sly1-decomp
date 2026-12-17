@@ -109,13 +109,12 @@ void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
 // in the pending list.
 void ResetActiveSetSolver(ActiveSetSolver* self)
 {
-    s32 i;
     self->activeCount = 0;
     ClearList(&self->active);
     ClearList(&self->atLow);
     ClearList(&self->atHigh);
     ClearList(&self->pending);
-    for (i = 0; i < self->count; i++) {
+    for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* item = SolverItem(self, i);
         item->x = item->residual = 0.0f;
         FillMemory(&item->next, 0, 8);

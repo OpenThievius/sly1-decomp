@@ -60,7 +60,6 @@ void InitConeGuard(ConeGuard* self)
 void StartConeGuard(ConeGuard* self)
 {
     GatheredObjects gathered;
-    s32 i;
 
     StartAgent(self);
     if (self->zoneId != -1) {
@@ -72,7 +71,7 @@ void StartConeGuard(ConeGuard* self)
     if (self->patrolClip != NULL) {
         PushBackMemoryMark();
         GatherAnimationEventObjects(self->patrolClip, self, &gathered.count, (BaseObject***)&gathered.items);
-        for (i = 0; i < gathered.count; i++) {
+        for (s32 i = 0; i < gathered.count; i++) {
             PatrolStop* stop = gathered.items[i];
             if (stop->group == NULL) {
                 PatrolStopGroup* group = CreatePatrolStopGroup();

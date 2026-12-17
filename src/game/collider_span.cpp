@@ -392,14 +392,13 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
 // end's time, point and normal, SPAN_KIND_MERGED). Gives the number left.
 s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 {
-    s32 i;
     s32 j;
 
     // Every span's start and end as an event.
     PushBackMemoryMark();
     SpanEvent* events = (SpanEvent*)AllocateBackMemory(count * 2 * sizeof(SpanEvent));
     SpanEvent* event = events;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         for (j = 0; j < 2; j++) {
             event->end = j;
             event->time = spans[i].time[j];

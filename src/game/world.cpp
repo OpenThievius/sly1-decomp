@@ -1608,8 +1608,7 @@ u16* GetTextTableEntry(s32 i)
 void FillPickupDropPool(World* self)
 {
     ClassCopyCount copyCounts[2] = { { CLASS_COIN_PICKUP, 0x23 }, { CLASS_LUCKY_CHARM_PICKUP, 0x5 } };
-    u32 i;
-    for (i = 0; i < 2; i++) {
+    for (u32 i = 0; i < 2; i++) {
         // The first pooled pickup of the class, if the world has one
         Pickup* source;
         for (source = (Pickup*)self->pickupList.head; source != NULL; source = source->link.next) {
@@ -1663,7 +1662,6 @@ void LoadWorld(World* self, BufferedStream* stream)
     Rgba clearColor;
     ListFrame unusedFrame;
     ListFrame frame;
-    s32 i;
     // 1. Script state and the stream's header
     ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
@@ -1675,11 +1673,11 @@ void LoadWorld(World* self, BufferedStream* stream)
 #endif
     // 2. The camera and the pooled helper records
     g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, NULL, 4, -1);
-    for (i = 0; i < 10; i++) {
+    for (s32 i = 0; i < 10; i++) {
         BaseObject* pooled = CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, 0xA, -1);
         pooled->desc->removeFromParent(pooled);
     }
-    for (i = 0; i < 0x28; i++) {
+    for (s32 i = 0; i < 0x28; i++) {
         BaseObject* pooled = CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }
@@ -1773,8 +1771,7 @@ KeyRecord* GetLoadedKeyRecord(u32 i)
 // the whole segment is outside, 1 otherwise.
 s32 ClipSegmentToPlanes(Vec4* ends)
 {
-    u32 i;
-    for (i = 0; i < 6; i++) {
+    for (u32 i = 0; i < 6; i++) {
         const Vec4* plane = &g_clipVolumePlanes[i];
         f32 distance[2];
         s32 k;

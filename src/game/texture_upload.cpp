@@ -353,9 +353,8 @@ void RemapMeshQueueValues(s32 first, u32 size, u8* oldBase, u8* newBase)
 // Submits every entry of the mesh queue.
 void FlushMeshQueue(void)
 {
-    s32 i;
 
-    for (i = 0; i < g_meshQueueCount; i++) {
+    for (s32 i = 0; i < g_meshQueueCount; i++) {
         SubmitMeshQueueEntry(&g_meshQueueEntries[i]);
     }
 }
@@ -369,7 +368,6 @@ void* UploadImagesByMask(u32 mask)
     BumpAllocator span;
     s32 packetCount;
     u8* packetBegin;
-    s32 i;
 
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     GifWriter gifWriter;
@@ -381,7 +379,7 @@ void* UploadImagesByMask(u32 mask)
     BeginDmaTag(&vifWriter);
     WriteVifFlush(&vifWriter);
     // The palettes.
-    for (i = 0; i < g_imageRecordCountB; i++) {
+    for (s32 i = 0; i < g_imageRecordCountB; i++) {
         PaletteRecord* record = &g_imageRecordsB[i];
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
@@ -399,7 +397,7 @@ void* UploadImagesByMask(u32 mask)
         }
     }
     // The images.
-    for (i = 0; i < g_imageRecordCountA; i++) {
+    for (s32 i = 0; i < g_imageRecordCountA; i++) {
         ImageRecord* record = &g_imageRecordsA[i];
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);

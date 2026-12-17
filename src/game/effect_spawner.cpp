@@ -1005,8 +1005,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         Vec4 at;
         Vec4 side;
         f32 roots[2];
-        s32 i;
-        for (i = 0; i < shape->linkCount; i++) {
+        for (s32 i = 0; i < shape->linkCount; i++) {
             seg = &shape->links[i];
             along -= seg->weight;
             if (along < 0.0f) {
@@ -1048,8 +1047,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         f32 areaLeft = RandomFloatInRange(0.0f, 1.0f) * mesh->totalArea;
         SpawnTriangle* tri;
         Vec4 corner[3];
-        s32 i;
-        for (i = 0; i < mesh->triangleCount; i++) {
+        for (s32 i = 0; i < mesh->triangleCount; i++) {
             tri = &mesh->triangles[i];
             areaLeft -= tri->area;
             if (areaLeft <= 0.0f) {
@@ -1203,7 +1201,6 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
     PlacedObject* followed = self->shape.target;
     EffectOwner* owner = NULL;
     SpawnOutput* output = &self->output;
-    s32 i;
     // The effect owner: the slot's cached one, or a new one set up from the record.
     if (slot) {
         if (slot->effectOwnerCache) owner = (EffectOwner*)*slot->effectOwnerCache;
@@ -1221,7 +1218,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
         }
     }
     if (owner) {
-        for (i = 0; i < n; i++) {
+        for (s32 i = 0; i < n; i++) {
             Effect* effect = CreateEffect(output->effects.kind, owner);
             if (!effect) break;
             Quad16* at = pos + i;
@@ -1686,11 +1683,10 @@ void SendMemberObjectMessage()
 void LoadGroupMembers(MemberGroup* self, BufferedStream* stream)
 {
     void* created[MEMBER_GROUP_CAPACITY];
-    s32 i;
     ReadTransformObject(self, stream);
     s32 total = ReadBufferedS16(stream);
     // Each member: created by kind and id, then reads its own data.
-    for (i = 0; i < total; i++) {
+    for (s32 i = 0; i < total; i++) {
         s32 kind = ReadBufferedS16(stream);
         s32 id = ReadBufferedS16(stream);
         s32 scriptEntry = ReadBufferedS16(stream);
@@ -2061,7 +2057,6 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
 {
     void* found[32];
-    s32 i;
 
     s32 foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, owner, ARRAY_COUNT(found), found);
     switch (foundCount) {
@@ -2081,7 +2076,7 @@ void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
     }
     group->count = kept;
     CopyMemory(group->members, found, kept * sizeof(found[0]));
-    for (i = 0; i < foundCount; i++) {
+    for (s32 i = 0; i < foundCount; i++) {
         MemberObject* member = (MemberObject*)found[i];
         if (i < group->count) {
             member->group = group;
@@ -2601,7 +2596,6 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
     PlacedObject* chainStart;
     PlacedObject* chain;
     s32 depth;
-    u32 classIndex;
 
     if (id == -1) {
         return 0;
@@ -2666,7 +2660,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
             chainStart = NULL;
             break;
         }
-        for (classIndex = id; classIndex < ARRAY_COUNT(world->objectsByClass) && IsClassOfKind(classIndex, id); classIndex++) {
+        for (u32 classIndex = id; classIndex < ARRAY_COUNT(world->objectsByClass) && IsClassOfKind(classIndex, id); classIndex++) {
             for (obj = (PlacedObject*)world->objectsByClass[classIndex]; obj != NULL; obj = (PlacedObject*)obj->nextOfClass) {
                 CollectObjectInSearchScope(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
             }

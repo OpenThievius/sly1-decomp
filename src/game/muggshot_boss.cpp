@@ -107,8 +107,6 @@ void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* reader)
 // one's object by its id.
 void StartMuggshotBoss(MuggshotBoss* self)
 {
-    s32 phase;
-    s32 i;
 
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
@@ -116,11 +114,11 @@ void StartMuggshotBoss(MuggshotBoss* self)
     CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
     self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_START, 0);
-    for (phase = 0; phase < MUGGSHOT_PHASES; phase++)
+    for (s32 phase = 0; phase < MUGGSHOT_PHASES; phase++)
         self->phaseEndClips[phase] = ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
     self->ringAnchorCount = MUGGSHOT_RING_ANCHOR_COUNT;
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);
-    for (i = 0; i < self->ringAnchorCount; i++) {
+    for (s32 i = 0; i < self->ringAnchorCount; i++) {
         RingAnchor* anchor = &self->ringAnchors[i];
         anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
     }
@@ -185,9 +183,8 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
     ColliderSpan hits[2];
     Collider* best = NULL;
     f32 bestEntry = F32_MAX;
-    s32 i;
 
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
         s32 hitCount = TestColliderSegmentHit(collider, start, end, range, 2, hits);
         s32 first = 0;

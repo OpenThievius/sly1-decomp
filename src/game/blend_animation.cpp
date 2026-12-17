@@ -19,8 +19,7 @@
 // sequences, with the combined blend's timed list and the first source's, which it has just made the same list.
 void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void* listB)
 {
-    s32 i;
-    for (i = 0; i < (countA < countB ? countA : countB); i++) {
+    for (s32 i = 0; i < (countA < countB ? countA : countB); i++) {
     }
 }
 
@@ -173,8 +172,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
 // BuildCombinedBlendAnimation, so that the blend's key sequences line the clips up by marker.
 void FillBlendItemKeyRanges(s32 stride, s32 count, u8* items, s32 rangeOffset, s32 markerCount, s32* markers)
 {
-    s32 i;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         BlendEntry* item = (BlendEntry*)(items + i * stride);
         if (item->clip == NULL) {
             continue;
@@ -319,7 +317,6 @@ s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges,
 void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* items)
 {
     AnimationPlayer* player = (AnimationPlayer*)self->players.head;
-    s32 i;
     BlendSequence* sequence;
     ListFrame frame;
 
@@ -333,7 +330,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
     if (count == 0) {
         ComputeBlendedDuration(stride, itemCount, items, 0, 0, NULL, &self->length);
     } else {
-        for (i = 0; i < count; i++) {
+        for (s32 i = 0; i < count; i++) {
             sequence = &self->sequences[i];
             ComputeBlendedDuration(stride, itemCount, items, sequence->rangeOffset, sequence->rangeCount, sequence->ranges, &self->length);
         }

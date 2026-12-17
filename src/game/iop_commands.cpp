@@ -290,7 +290,6 @@ void InitIopCommandChannels(void)
 // read that has completed with its callback.
 s32 PollIopCommands(void)
 {
-    s32 i;
     s32 bufferIndex;
     s32 bankResult;
     IopNotifyFn discCallback;
@@ -304,7 +303,7 @@ s32 PollIopCommands(void)
             g_iopReplyCallbackPending = 0;
         } else {
             bufferIndex = g_iopBufferIndex != 1;  // the other buffer
-            for (i = 0; i < g_iopCommandBuffers[bufferIndex][0]; i++) {
+            for (s32 i = 0; i < g_iopCommandBuffers[bufferIndex][0]; i++) {
                 IopCallback* entry = (IopCallback*)(i * sizeof(IopCallback) + (u32)g_iopCallbackTables[bufferIndex]);
                 if (entry->fn != NULL)
                     entry->fn(g_iopReplyTables[bufferIndex][i + 1], entry->arg);
@@ -660,10 +659,9 @@ void SendIopSoundLevel(s32 level)
 // other traffic meanwhile, then flushes a waiting command buffer. Gives the reply's result.
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
-    s32 i;
     // Copy the arguments, wait for any reply in flight, then call and spin until this reply
     // arrives.
-    for (i = 0; i < size; i++)
+    for (s32 i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
     while (g_iopReplyBuffer != NULL) {
         PollIopCommands();
@@ -733,12 +731,11 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     // Write the command after the buffer's used bytes, and its callback in the callback table at
     // its index.
     s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
-    s32 byte;
     *cursor = cmd;
     cursor++;
     *cursor = len;
     cursor++;
-    for (byte = 0; byte < len; byte++)
+    for (s32 byte = 0; byte < len; byte++)
         ((u8*)cursor)[byte] = ((u8*)data)[byte];
     s32 bufferIndex = g_iopBufferIndex;
     g_iopCommandSpace[bufferIndex] -= size;

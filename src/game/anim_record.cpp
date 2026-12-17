@@ -184,12 +184,11 @@ void ReadImageRecordB(BufferedStream* stream, PaletteRecord* record)
 // the resident palettes' count and the others' count.
 void LoadImageRecordsB(BufferedStream* stream)
 {
-    s32 i;
     s32 count = ReadBufferedU16(stream);
     g_imageRecordCountB = count;
     g_imageRecordsB = (PaletteRecord*)AllocateZeroedFrontMemory(count * sizeof(PaletteRecord));
     g_imageSlotsB = 0;
-    for (i = 0; i < g_imageRecordCountB; i++) {
+    for (s32 i = 0; i < g_imageRecordCountB; i++) {
         ReadImageRecordB(stream, &g_imageRecordsB[i]);
         if (g_imageRecordsB[i].flags & IMAGE_MASK_RESIDENT) {
             g_imageSlotsB++;
@@ -214,12 +213,11 @@ void ReadImageRecordA(BufferedStream* stream, ImageRecord* record)
 // LoadImageRecordsB does: the larger of the resident images' count and the others' count.
 void LoadImageRecordsA(BufferedStream* stream)
 {
-    s32 i;
     s32 count = ReadBufferedU16(stream);
     g_imageRecordCountA = count;
     g_imageRecordsA = (ImageRecord*)AllocateZeroedFrontMemory(count * sizeof(ImageRecord));
     g_imageSlotsA = 0;
-    for (i = 0; i < g_imageRecordCountA; i++) {
+    for (s32 i = 0; i < g_imageRecordCountA; i++) {
         ReadImageRecordA(stream, &g_imageRecordsA[i]);
         if (g_imageRecordsA[i].flags & IMAGE_MASK_RESIDENT) {
             g_imageSlotsA++;
@@ -276,7 +274,6 @@ void ReadTextureTable(BufferedStream* stream, TextureTable* table)
 // uploads of the six image masks and the masked-images packet.
 void LoadScreenResources(BufferedStream* stream)
 {
-    s32 i;
     s32 j;
     AnimRecord* record;
     BumpAllocator residentBlocks;
@@ -288,7 +285,7 @@ void LoadScreenResources(BufferedStream* stream)
     g_cursorAnimatorCount = ReadBufferedU16(stream);
     g_cursorAnimators = (CursorAnimator**)AllocateZeroedFrontMemory(g_cursorAnimatorCount * sizeof(CursorAnimator*));
     CursorAnimator** nextAnimator = g_cursorAnimators;
-    for (i = 0; i < g_animRecordCount; i++) {
+    for (s32 i = 0; i < g_animRecordCount; i++) {
         // The record, its animator (if it has one) and its texture tables.
         record = &g_animRecords[i];
         ReadBufferedStreamBytes(stream, ANIM_RECORD_STREAM_SIZE, record);
@@ -462,7 +459,6 @@ static inline void StartNextFramePacket(GifWriter* packet, FrameSource* entry, s
 // Layered records get three packets a frame, four-pass ones four. Does nothing for a mask of 0.
 void BuildAnimRecordGifPackets(s32 mask)
 {
-    s32 i;
     s32 frame;
     AnimRecord* record;
     FrameSource* entry;
@@ -472,7 +468,7 @@ void BuildAnimRecordGifPackets(s32 mask)
     if (mask == 0) {
         return;
     }
-    for (i = 0; i < g_animRecordCount; i++) {
+    for (s32 i = 0; i < g_animRecordCount; i++) {
         record = &g_animRecords[i];
         if ((record->maskC & mask) != (u32)mask) {
             continue;

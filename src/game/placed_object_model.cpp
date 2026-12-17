@@ -474,7 +474,6 @@ static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
 void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt)
 {
-    s32 i;
     Vec3* out;
     s32 unpackOffset = 0x2B;
 
@@ -527,7 +526,7 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* h
     if (self->valueCount != 0) {
         hdr->unpack[5] = unpackOffset;
         hdr->unpack[6] = self->valueCount + unpackOffset;
-        for (i = 0; i < self->valueCount; i++) {
+        for (s32 i = 0; i < self->valueCount; i++) {
             CopyWordsToWriter(pkt, VIF_UNPACK_S_32, 1, (u32*)&i, 0x1D);
             ReserveVifUnpack(pkt, VIF_UNPACK_V3_32, vertexCount, hdr->unpack[6], NULL, (u8**)&out);
             u16* idx = ents[i].pos;
@@ -562,7 +561,6 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     s32 nodeLinkSize;
     u8* nodeLinkCursor;
     f32* wOut;
-    s32 k;
     Vec3* dOut;
     s32 stripSize;
     u8* stripCursor;
@@ -696,7 +694,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         hdr->unpack->off[3] = off;
         off += self->valueCount;
         hdr->unpack->strip[3] = off;
-        for (k = 0; k < self->valueCount; k++) {
+        for (s32 k = 0; k < self->valueCount; k++) {
             if (k > 0) {
                 WriteVifFlushE(pkt);
             }
@@ -779,7 +777,6 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     u32 buf[4];
     f32* posOut;
     f32* wOut;
-    s32 k;
     Vec3* dOut;
     QuadLanes* quads;
     f32* nOut;
@@ -864,7 +861,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     if (self->valueCount != 0) {
         hdr->unpack->off[3] = off;
         off += self->valueCount;
-        for (k = 0; k < self->valueCount; k++) {
+        for (s32 k = 0; k < self->valueCount; k++) {
             CopyWordsToWriter(&pkt[0], VIF_UNPACK_S_32, 1, (u32*)&k, 0x16);
             ReserveVifUnpack(&pkt[0], VIF_UNPACK_V3_32, vertexCount, hdr->unpack->strip[3], NULL, (u8**)&dOut);
             u16* idx = ents[k].pos;
@@ -1084,9 +1081,8 @@ void BindAttachmentTargets(PlacedObjectModel* self, PlacedObject* ctx)
 {
     Mat4A ownerFrame;
     Mat4A targetInverse;
-    s32 i;
 
-    for (i = 0; i < self->targetCount; i++) {
+    for (s32 i = 0; i < self->targetCount; i++) {
         AttachmentTarget* entry = &self->targets[i];
         PlacedObject* found = (PlacedObject*)FindNearestObjectById(ctx->world, self->targetIds[i], ctx);
         entry->target = found;
@@ -1239,9 +1235,8 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
 // of the model's link records (from head).
 void UpdateAttachments(PlacedObjectModel* self, PlacedObject* sub, f32 frameTime)
 {
-    s32 i;
 
-    for (i = 0; i < sub->model.animatorCount; i++) {
+    for (s32 i = 0; i < sub->model.animatorCount; i++) {
         CursorAnimator* animator = sub->model.animators[i];
         if (ClaimAnimatorStep(animator) != 0) {
             void (*step)(CursorAnimator*, f32) = animator->methods->step;
@@ -1271,7 +1266,6 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
     Mat4A toParent;
     Mat4A attachedFrame;
     Mat4A inObjectSpace;
-    s32 i;
     PlacedObjectModel* model = &self->model;
 
     if (model->targetCount > 0) {
@@ -1283,7 +1277,7 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* parent)
         }
         // Each attachment's matrix in the object's space: from its own drawn matrix relative to the
         // parent when it has one, else from its world placement.
-        for (i = 0; i < model->targetCount; i++) {
+        for (s32 i = 0; i < model->targetCount; i++) {
             AttachmentTarget* entry = &model->targets[i];
             if (entry->target != NULL) {
                 entry->target->descriptor()->updateLinkConstraint(entry->target);
@@ -1314,7 +1308,6 @@ void BuildAttachmentDmaChain(PlacedObjectModel* model, ModelPart* part, ModelPar
 {
     VifWriter writer;
     GifAdWrite colorWrite;
-    s32 pass;
     s32 i, k;
     s32 batchCount;
     s32 bufferBase;
@@ -1328,7 +1321,7 @@ void BuildAttachmentDmaChain(PlacedObjectModel* model, ModelPart* part, ModelPar
     for (k = 0; k < part->noutlines; k++) {
         if (part->outlines[k].nbones) return;
     }
-    for (pass = 0; pass < 2; pass++) {
+    for (s32 pass = 0; pass < 2; pass++) {
         // The base before the first batch: the first batch flips it to 0x28 in pass 0 and to the
         // other buffer in pass 1.
         bufferBase = VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE;
@@ -1564,7 +1557,6 @@ void DrawModelPart(ModelPartRequest* self)
     ModelPartState* cache = self->state;
     PlacedObjectModel* skin = self->model;
     s32 i;
-    s32 outlineIndex;
     u32* tag;
     ModelStrip* strip;
     MeshRangeCache* stripCache;
@@ -1808,7 +1800,7 @@ slow:
     if (self->block.innerFade <= 0.0f) {
         return;
     }
-    for (outlineIndex = 0; outlineIndex < part->noutlines; outlineIndex++) {
+    for (s32 outlineIndex = 0; outlineIndex < part->noutlines; outlineIndex++) {
         ModelOutline* outline = &part->outlines[outlineIndex];
         if (skin != NULL && (skin->outlineFlags & MODEL_OUTLINE_OWN_COLOR)) {
             u8 alpha = LimitModelAlpha((s32)(skin->outlineColor[3] * self->block.innerFade));

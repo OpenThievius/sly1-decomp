@@ -50,7 +50,6 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     Vec4 startPos;
     Vec4 endPos;
     BlendAnimation* blend;
-    s32 i;
 
     if (items[0].anim == NULL) {
         *out = NULL;
@@ -61,7 +60,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     FillBlendItemKeyRanges(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, offsetof(PlayerBlendItem, timeAtSecondKey), 2, g_playerBlendMarkerIdsB);
     // Each item's motion over its animation, as a velocity, and the midpoint of its two link
     // parts' key positions
-    for (i = 0; i < SIX_BLEND_ITEMS; i++) {
+    for (s32 i = 0; i < SIX_BLEND_ITEMS; i++) {
         PlayerBlendItem* item = &items[i];
         Animation* slotObject = item->anim;
         if (slotObject != NULL) {
@@ -325,11 +324,10 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
     Vec4 there;
     Vec4 delta;
     Vec4 scale;
-    s32 i;
     slots[6].weight = 1.0f;
     // Each slot's velocity: its animation's motion over its duration, or its foot's (footA for
     // the even slots, footB for the odd)
-    for (i = 0; i < EIGHT_BLEND_SLOTS; i++) {
+    for (s32 i = 0; i < EIGHT_BLEND_SLOTS; i++) {
         BlendSlot* slot = &slots[i];
         Animation* slotObject = slot->anim;
         if (slotObject->movedTrack && slotObject->movedTrack->pos) {
@@ -408,7 +406,6 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
 {
     Vec4 acc;
     f32 scale = self->stateAnimPlayer->speed;
-    s32 i;
     // The half (forward or back) is chosen once, by the heading velocity against the first slot's
     if (self->eightWayHalf == EIGHT_WAY_HALF_UNCHOSEN) {
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[0].velocity))) < 0.0f)
@@ -416,7 +413,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
         else
             self->eightWayHalf = EIGHT_WAY_HALF_EVEN;
     }
-    for (i = 0; i < EIGHT_BLEND_SLOTS; i++)
+    for (s32 i = 0; i < EIGHT_BLEND_SLOTS; i++)
         slots[i].weight = 0.0f;
     switch (self->eightWayHalf) {
     case EIGHT_WAY_HALF_UNCHOSEN:
@@ -431,7 +428,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     // The heading velocity follows the weighted slots at the animation's rate
     Vu0::Q(acc) = Vu0::Zero();
     BlendSlot* slot = slots;
-    for (i = 0; i < EIGHT_BLEND_SLOTS; i++) {
+    for (s32 i = 0; i < EIGHT_BLEND_SLOTS; i++) {
         Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(slot->velocity), Vu0::ScalarAt(slot->weight));
         slot++;
     }

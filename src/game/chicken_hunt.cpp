@@ -543,7 +543,6 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
     f32* roosterWait = &self->roosterWaitMin;
     s32 pass;
     s32 best;
-    s32 i;
     f32 bestDist;
     ChickenHuntSpawn* spawn;
     PlacedObject* player;
@@ -566,7 +565,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         // The free spawn farthest from Sly (and from the first rooster's spawn): on screen in
         // the first pass, anywhere in the second
         do {
-            for (i = 0; i < self->spawnCount; i++) {
+            for (s32 i = 0; i < self->spawnCount; i++) {
                 ChickenHuntSpawn* candidate = &self->spawns[i];
                 if (candidate->taken != 0 || candidate->key != NULL) {
                     continue;

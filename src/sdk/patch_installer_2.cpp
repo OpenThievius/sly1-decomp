@@ -26,8 +26,7 @@ extern "C" s32 FindPatchedHandlerSecondPatch(s32 key);
 s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
 {
     u32 wordCount = bytes >> 2;
-    u32 i;
-    for (i = 0; i < wordCount; i++) {
+    for (u32 i = 0; i < wordCount; i++) {
         *dst++ = *src++;
     }
     return 0;
@@ -139,7 +138,6 @@ SyscallPatchSlot g_secondKernelPatchHandlers[3] = {
 void InstallSecondKernelPatch(void)
 {
     SyscallPatchSlot* slot;
-    u32 i;
     if (IsSecondKernelPatchNeeded()) {
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[0].key, g_secondKernelPatchHandlers[0].value);
         CopyKernelWordsSyscallSecondPatch(SECOND_PATCH_CODE_ADDRESS, g_secondKernelPatchCode, sizeof(g_secondKernelPatchCode));
@@ -148,7 +146,7 @@ void InstallSecondKernelPatch(void)
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[1].key, g_secondKernelPatchHandlers[1].value);
         // The remaining entries (one)
         slot = &g_secondKernelPatchHandlers[2];
-        for (i = 2; i < 3; i++, slot++) {
+        for (u32 i = 2; i < 3; i++, slot++) {
             SetSystemCallHandlerSecondPatch(slot->key, FindPatchedHandlerSecondPatch(slot->key));
         }
     }

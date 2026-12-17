@@ -344,7 +344,6 @@ s32 HandleCommandInterrupt(s32 cause)
     volatile CommandPacket* packet;
     volatile Quadword* source;
     CommandHandler handler;
-    s32 i;
 
     EnableInterrupts();
     CommandChannel* channel = &g_commandChannel;
@@ -357,7 +356,7 @@ s32 HandleCommandInterrupt(s32 cause)
     sizeOrIndex = (sizeOrIndex + 15) / 16;
     buffer[0] = 0;
     source = (volatile Quadword*)buffer;
-    for (i = 0; i < sizeOrIndex; i++) {
+    for (s32 i = 0; i < sizeOrIndex; i++) {
         copy[i] = *source++;
     }
     ArmIopDmaChainFromInterrupt();

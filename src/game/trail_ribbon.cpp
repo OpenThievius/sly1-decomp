@@ -130,7 +130,6 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
         MatrixToAxisAngle(&turn, &angle, &axis);
         if (fabsf(angle) > TRAIL_TURN_STEP && self->oldest != self->next) {
             s32 steps = (s32)(fabsf(angle) * TRAIL_TURN_STEPS_PER_RADIAN) + 1;
-            s32 step;
             Mat3 stepRot = self->lastRot;
             TrailFrame frame;
             Vec4 posStep;
@@ -143,7 +142,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
             u128 shareScalar = Vu0::Scalar(share);
             u128 end = Vu0::Q(*pos);
             Vu0::Q(posStep) = Vu0::MulXSum(end, shareScalar, Vu0::Q(frame.pos), Vu0::Scalar(negShare));
-            for (step = 0; step < steps; step++) {
+            for (s32 step = 0; step < steps; step++) {
                 Mat3 nextRot;
                 Mat3 frameRot;
                 Vu0::Q(nextRot.r[0]) = Vu0::Q(frameRot.r[0]) = Vu0::RotateRows(Vu0::Q(turn.r[0]), Vu0::Q(turn.r[1]), Vu0::Q(turn.r[2]), Vu0::Q(stepRot.r[0]));

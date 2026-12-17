@@ -95,7 +95,6 @@ void AddTurretLinkedId(Turret* self, void* id)
 void StartTurret(Turret* self)
 {
     BaseObject* linked;
-    s32 i;
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_turretLinks);
@@ -110,7 +109,7 @@ void StartTurret(Turret* self)
         agent->partner = self;
         self->data.pickupReachObject = agent;
         self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, TURRET_CHARM_ANCHOR_ID, agent);
-        for (i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
+        for (s32 i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
             self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + TURRET_FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;
@@ -140,14 +139,13 @@ void UpdateTurret(Turret* self, f32 dt)
 {
     Agent* guards[8];
     s32 found;
-    s32 i;
 
     UpdateSwitchedCollider(self, dt);
     SwitchedCollider* target = self->target;
     if (target != NULL) {
         if (target->descriptor()->getHitPhase(target)) {
             found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 8, guards);
-            for (i = 0; i < found; i++) {
+            for (s32 i = 0; i < found; i++) {
                 Agent* guard = guards[i];
                 if (guard != self->target && guard->state != AGENT_STATE_DEFEATED) {
                     ChangeAgentState(guard, AGENT_STATE_TAUNT, NULL);

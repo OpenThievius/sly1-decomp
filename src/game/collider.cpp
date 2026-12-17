@@ -1377,7 +1377,6 @@ void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 
 // own part; lists the collider as a part and, for a body, adds its contact pair flags.
 void LoadCollider(Collider* self, BufferedStream* in)
 {
-    s32 j;
     CollisionRefPair* pair;
     // The first mesh and its face tree, used as loaded when the stream says it needs no copy.
     u8 shared = ReadBufferedU8(in) & 1;
@@ -1411,7 +1410,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
     }
     s32 nodeGroupCount = ReadBufferedU32(in);
     self->nodeGroups = (s32*)AllocateFrontMemory(nodeGroupCount * sizeof(s32));
-    for (j = 0; j < nodeGroupCount; j++) {
+    for (s32 j = 0; j < nodeGroupCount; j++) {
         self->nodeGroups[j] = ReadBufferedS16(in);
     }
     self->refCount = ReadBufferedU32(in);
@@ -1425,7 +1424,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
     }
     if (self->refCount > 0) {
         self->faceStarts = (s32*)AllocateFrontMemory((self->meshCopy.faceCount + 1) * sizeof(s32));
-        for (j = 0; j <= self->meshCopy.faceCount; j++) {
+        for (s32 j = 0; j <= self->meshCopy.faceCount; j++) {
             self->faceStarts[j] = ReadBufferedS16(in);
         }
     }

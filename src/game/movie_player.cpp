@@ -1168,7 +1168,6 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
     s32 columns = width / 16;
     s32 rows = height / 16;
     s32 row;
-    s32 column;
     GifWriter packet;
 
     // The transfers' destination buffer and size.
@@ -1178,7 +1177,7 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
     AddGifRegisterWrite(&packet, GS_BITBLTBUF, GS_BITBLTBUF_DEST(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32));
     AddGifRegisterWrite(&packet, GS_TRXREG, GS_TRXREG(16, 16));
     // One image transfer per macroblock, its pixels referenced where the decoder put them.
-    for (column = 0; column < columns; column++) {
+    for (s32 column = 0; column < columns; column++) {
         for (row = 0; row < rows; row++) {
             BeginGifTag(&packet, 0, 1, GIF_REG_AD);
             AddGifRegisterWrite(&packet, GS_TRXPOS, GS_TRXPOS_DEST(column << 4, row << 4));

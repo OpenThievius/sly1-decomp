@@ -1850,8 +1850,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
 // object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_LIQUID_VOLUME, and removes itself (gives 1).
 s32 HandleEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    u32 i;
-    for (i = 0; i < 4; i++) {
+    for (u32 i = 0; i < 4; i++) {
         if (IsObjectOfKind(other->root, g_effectImpactIgnoredKinds[i])) {
             return 0;
         }

@@ -719,8 +719,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         }
         // Enough copies of each template (the template itself first) for the larger of the two
         // poses' counts
-        s32 i;
-        for (i = 0; (f32)i < Greater(self->poseA[1], self->poseB[1]); i++) {
+        for (s32 i = 0; (f32)i < Greater(self->poseA[1], self->poseB[1]); i++) {
             void* copy;
             if (i == 0) {
                 copy = firstTemplate;
@@ -729,7 +728,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             }
             AppendToList(&self->spareChests, copy);
         }
-        for (i = 0; (f32)i < Greater(self->poseA[9], self->poseB[9]); i++) {
+        for (s32 i = 0; (f32)i < Greater(self->poseA[9], self->poseB[9]); i++) {
             void* copy;
             if (i == 0) {
                 copy = secondTemplate;
@@ -739,7 +738,7 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
             AppendToList(&self->spareCrabs, copy);
         }
         // For each id, its spawn point, a free tube
-        for (i = 0; i < self->idCount; i++) {
+        for (s32 i = 0; i < self->idCount; i++) {
             void* found[4];
             s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
             void* tube = NULL;

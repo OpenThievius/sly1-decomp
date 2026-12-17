@@ -66,7 +66,6 @@ s32 SetUpTlbEntries(void)
 {
     register s32 index __asm__("$25");
     TlbEntry* entry;
-    s32 unused;
     PrintToOutputHook(g_tlbReportFormat, g_tlbSetup.kernelCount - 1, g_tlbSetup.kernelCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount - 1,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount,
@@ -105,7 +104,7 @@ s32 SetUpTlbEntries(void)
         }
     }
     // Every remaining entry maps an empty page pair
-    for (unused = index; unused < TLB_ENTRY_COUNT; unused++) {
+    for (s32 unused = index; unused < TLB_ENTRY_COUNT; unused++) {
         WriteTlbEntryForSetUp(unused, 0, TLB_UNUSED_BASE + (unused << TLB_PAGE_PAIR_SHIFT), 0, 0);
     }
     return index;

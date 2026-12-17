@@ -131,8 +131,7 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
         StopSoundRecord(self->playingSound, 0);
         break;
     case OBJECT_NOTIFY_EFFECT_ENDED: {
-        s32 i;
-        for (i = 0; i < self->data.effectCount; i++) {
+        for (s32 i = 0; i < self->data.effectCount; i++) {
             if (self->data.effects[i] == msg) {
                 self->data.effects[i] = NULL;
                 break;
@@ -281,8 +280,7 @@ SwitchedCollider* GetCurrentSwitchedCollider(void)
 // The index of obj in the global list of switched colliders, or -1.
 s32 FindSwitchedColliderIndex(void* obj)
 {
-    s32 i;
-    for (i = 0; i < g_switchedColliderCount; i++) {
+    for (s32 i = 0; i < g_switchedColliderCount; i++) {
         if (obj == g_switchedColliders[i]) {
             return i;
         }

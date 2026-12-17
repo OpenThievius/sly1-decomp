@@ -1167,17 +1167,15 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
 {
     ColliderSpan spans[64];
     s32 total = 0;
-    s32 i;
-    s32 k;
     f32 start;
     f32 end;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         total += CollectTreeNodeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, 0x40 - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
     // Walk the gaps: before the first span, between spans, and after the last.
     s32 j = 0;
-    for (k = 0;; k++) {
+    for (s32 k = 0;; k++) {
         if (total < k) return 0;
         start = 0.0f;
         if (k > 0) start = spans[j - 1].time[1];

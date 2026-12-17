@@ -388,10 +388,9 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
                 ReadBits(bs, 16);
             }
             if (hasExtension2 == 1) {
-                u32 i;
                 ReadBit(bs);
                 u32 count = ReadBits(bs, 7);
-                for (i = 0; i < count; i++) {
+                for (u32 i = 0; i < count; i++) {
                     ReadBits(bs, 8);
                 }
             }

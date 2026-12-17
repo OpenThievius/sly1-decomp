@@ -402,7 +402,6 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
 void InitGroupMarkers(void)
 {
     GifWriter writer;
-    s32 i;
 
     // The GIF tag of the projection constants: textured, fogged, blended gouraud fans of
     // coordinates, color and position.
@@ -429,7 +428,7 @@ void InitGroupMarkers(void)
     g_groupMarkers[16].callback = PrepareStandardGroup;
     g_groupMarkers[17].callback = PrepareUnzoomedGroup;
 
-    for (i = GROUP_MARKER_COUNT - 1; i >= 0; i--) {
+    for (s32 i = GROUP_MARKER_COUNT - 1; i >= 0; i--) {
         g_groupMarkers[i].group = -1;
     }
 }

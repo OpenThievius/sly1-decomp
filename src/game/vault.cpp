@@ -113,10 +113,9 @@ void StartVaultDial(VaultDial* self, s32 startKey)
 // first page Sly lacks, from Dive on. Last it finds the reward's row of g_vaultRewardTable.
 void StartVault(Vault* self)
 {
-    u32 i;
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_vaultLinks.e), g_vaultLinks.e);
-    for (i = 0; i < VAULT_DIAL_COUNT; i++)
+    for (u32 i = 0; i < VAULT_DIAL_COUNT; i++)
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
     StateWalker* walker = CreateStateWalker(self->stateGraph, self, VAULT_KEY_REST, 1);
     self->rewardIndex = -1;
