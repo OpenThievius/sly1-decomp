@@ -709,10 +709,8 @@ void HandlePathFollowerActivation(PathFollower* self, void* active)
         g_racePlaceCaption.target = &self->place;
         g_racePlaceCaption.limit = &self->placeCount;
         SetWorldActiveFollower(self->world, self);
-    } else {
-        if (self->mode == PATH_FOLLOWER_MODE_PAD) {
-            SetPathFollowerMode(self, PATH_FOLLOWER_MODE_IDLE);
-        }
+    } else if (self->mode == PATH_FOLLOWER_MODE_PAD) {
+        SetPathFollowerMode(self, PATH_FOLLOWER_MODE_IDLE);
     }
 }
 

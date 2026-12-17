@@ -462,18 +462,16 @@ void ForgetReleasedGrabTargets(Player* self)
             self->releasedHook = NULL;
             self->stateBits = 0;
         }
-    } else {
-        if (self->releasedClimbable != NULL) {
-            TransformPointBetweenFrames(NULL, self->releasedClimbable->parent, &self->caneTip->worldPos, &hookPos);
-            PathCurve* curve = self->releasedClimbable->curve;
-            void (*findNearest)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestNearLength;
-            if (findNearest != NULL) {
-                findNearest(curve, self->releasedClimbablePos, &hookPos, NULL, &nearest, NULL, NULL, &self->releasedClimbablePos);
-            }
-            // The squared distance against 50 squared
-            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > 2500.0f) {
-                self->releasedClimbable = NULL;
-            }
+    } else if (self->releasedClimbable != NULL) {
+        TransformPointBetweenFrames(NULL, self->releasedClimbable->parent, &self->caneTip->worldPos, &hookPos);
+        PathCurve* curve = self->releasedClimbable->curve;
+        void (*findNearest)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestNearLength;
+        if (findNearest != NULL) {
+            findNearest(curve, self->releasedClimbablePos, &hookPos, NULL, &nearest, NULL, NULL, &self->releasedClimbablePos);
+        }
+        // The squared distance against 50 squared
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > 2500.0f) {
+            self->releasedClimbable = NULL;
         }
     }
 }

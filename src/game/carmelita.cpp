@@ -321,11 +321,9 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
             return;
         }
         self->soundLevel = PushSoundLevel(CARMELITA_SOUND_LEVEL);
-    } else {
-        if (self->soundLevel != NULL) {
-            RemoveSoundLevelAndRecompute(self->soundLevel);
-            self->soundLevel = NULL;
-        }
+    } else if (self->soundLevel != NULL) {
+        RemoveSoundLevelAndRecompute(self->soundLevel);
+        self->soundLevel = NULL;
     }
 }
 

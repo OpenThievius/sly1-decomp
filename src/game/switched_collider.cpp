@@ -438,10 +438,8 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
             if (display != NULL) {
                 display->desc->addToParent(display);
             }
-        } else {
-            if (display != NULL) {
-                display->desc->removeFromParent(display);
-            }
+        } else if (display != NULL) {
+            display->desc->removeFromParent(display);
         }
     }
 

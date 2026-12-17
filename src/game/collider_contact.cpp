@@ -1140,11 +1140,9 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
                             part->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
                             continue;
                         }
-                    } else {
-                        if (AddSweptPartMeshContact(part, other, faceCount, faceList, cursor, contacts) != 0) {
-                            part->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
-                            continue;
-                        }
+                    } else if (AddSweptPartMeshContact(part, other, faceCount, faceList, cursor, contacts) != 0) {
+                        part->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
+                        continue;
                     }
                 }
             }
@@ -1156,11 +1154,9 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
                             other->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
                             continue;
                         }
-                    } else {
-                        if (AddSweptPartMeshContact(other, part, part->tree.count, part->tree.nodes, part->tree.nodes, contacts) != 0) {
-                            other->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
-                            continue;
-                        }
+                    } else if (AddSweptPartMeshContact(other, part, part->tree.count, part->tree.nodes, part->tree.nodes, contacts) != 0) {
+                        other->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
+                        continue;
                     }
                 }
             }

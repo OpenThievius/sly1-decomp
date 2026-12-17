@@ -232,15 +232,13 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
             luma->rows = height;
             luma->rest = 0;
         }
+    } else if (offsetY + (height << half) > 16) {
+        firstRows = (16 >> half) - (offsetY >> half);
+        luma->rows = firstRows;
+        luma->rest = height - firstRows;
     } else {
-        if (offsetY + (height << half) > 16) {
-            firstRows = (16 >> half) - (offsetY >> half);
-            luma->rows = firstRows;
-            luma->rest = height - firstRows;
-        } else {
-            luma->rows = height;
-            luma->rest = 0;
-        }
+        luma->rows = height;
+        luma->rest = 0;
     }
     // The rows are read from the macroblock's work area; the routine is chosen by blending
     // (average) and the vector's half-pixel bits.
@@ -277,15 +275,13 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
             chroma->rows = chromaHeight;
             chroma->rest = 0;
         }
+    } else if (offsetY + (chromaHeight << half) > 8) {
+        firstRows = (8 >> half) - (offsetY >> half);
+        chroma->rows = firstRows;
+        chroma->rest = chromaHeight - firstRows;
     } else {
-        if (offsetY + (chromaHeight << half) > 8) {
-            firstRows = (8 >> half) - (offsetY >> half);
-            chroma->rows = firstRows;
-            chroma->rest = chromaHeight - firstRows;
-        } else {
-            chroma->rows = chromaHeight;
-            chroma->rest = 0;
-        }
+        chroma->rows = chromaHeight;
+        chroma->rest = 0;
     }
     chromaWork = work + ((chromaBlockColumn - blockColumn) * 2 + (chromaBlockRow - blockRow)) * MPEG_MACROBLOCK_BYTES;
     chroma->src0 = chromaWork + ((offsetY << 3) + MACROBLOCK_CHROMA_OFFSET);

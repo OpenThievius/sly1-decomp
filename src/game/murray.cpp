@@ -111,10 +111,8 @@ void LeaveMurrayState(Murray* self, s32 mode)
                 partner->descriptor()->finishHit(partner);
             }
         }
-    } else {
-        if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING) {
-            self->descriptor()->setMode(self, KEY_SCENE_MODE_NONE);
-        }
+    } else if (self->keySceneMode == KEY_SCENE_MODE_COLLECTING) {
+        self->descriptor()->setMode(self, KEY_SCENE_MODE_NONE);
     }
 }
 

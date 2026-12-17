@@ -5078,12 +5078,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             } else {
                 FadeOutPlacedObject(target, event->secondArg.f);
             }
+        } else if (show) {
+            target->desc->addToParent(target);
         } else {
-            if (show) {
-                target->desc->addToParent(target);
-            } else {
-                target->desc->removeFromParent(target);
-            }
+            target->desc->removeFromParent(target);
         }
         break;
     }

@@ -349,11 +349,9 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
                 self->errored = 0;
                 return SLICE_STATUS_ERROR;
             }
-        } else {
-            if (HandleSkippedMacroblock(self, vectors, &motionType, select, &type) == 0) {
-                self->errored = 0;
-                return SLICE_STATUS_ABORT;
-            }
+        } else if (HandleSkippedMacroblock(self, vectors, &motionType, select, &type) == 0) {
+            self->errored = 0;
+            return SLICE_STATUS_ABORT;
         }
         // Predict it, add the previous macroblock's residual (double-buffered), and move on.
         if (PrepareMacroblockPrediction(self, index, pending, type, motionType, vectors, select, dualPrime) == 0) {

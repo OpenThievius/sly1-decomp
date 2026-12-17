@@ -234,14 +234,12 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
             if (heightAtPart < 0.0f || (heightAtPart == 0.0f && heightAtPartEnd <= 0.0f)) {
                 cur.leaf = (s32)cur.node;
                 cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
+            } else if (GetNeighborTriangle(cur.node->above) != 0) {
+                cur.leaf = (s32)cur.node;
+                cur.node = NULL;
             } else {
-                if (GetNeighborTriangle(cur.node->above) != 0) {
-                    cur.leaf = (s32)cur.node;
-                    cur.node = NULL;
-                } else {
-                    cur.node = (PlaneNode*)cur.node->above;
-                    cur.leaf = 0;
-                }
+                cur.node = (PlaneNode*)cur.node->above;
+                cur.leaf = 0;
             }
         }
     }

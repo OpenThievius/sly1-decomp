@@ -1137,12 +1137,10 @@ ScriptValue SetScriptListCell(s32 count, ScriptValue* args, ScriptScope* scope, 
     ScriptValueNode* cell = args[0].node;
     if (part == SCRIPT_LIST_CELL_HEAD) {
         cell->value = args[1];
+    } else if (args[1].tag == SCRIPT_TAG_LIST) {
+        cell->next = args[1].node;
     } else {
-        if (args[1].tag == SCRIPT_TAG_LIST) {
-            cell->next = args[1].node;
-        } else {
-            cell->next = NULL;
-        }
+        cell->next = NULL;
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
@@ -2152,21 +2150,17 @@ ScriptValue GetScriptMaximum(s32 count, ScriptValue* args, ScriptScope* scope)
                 if (best.i < other->value.i) {
                     best = other->value;
                 }
-            } else {
-                if ((f32)best.i < other->value.f) {
-                    best = other->value;
-                }
+            } else if ((f32)best.i < other->value.f) {
+                best = other->value;
+            }
+        } else if (other->value.tag == SCRIPT_TAG_INT) {
+            if (best.f < (f32)other->value.i) {
+                best = other->value;
             }
         } else {
-            if (other->value.tag == SCRIPT_TAG_INT) {
-                if (best.f < (f32)other->value.i) {
-                    best = other->value;
-                }
-            } else {
-                f32 otherFloat = other->value.f;
-                if (best.f < otherFloat) {
-                    best = other->value;
-                }
+            f32 otherFloat = other->value.f;
+            if (best.f < otherFloat) {
+                best = other->value;
             }
         }
         other = other->next;
@@ -2193,21 +2187,15 @@ ScriptValue GetScriptMinimum(s32 count, ScriptValue* args, ScriptScope* scope)
                 if (other->value.i < best.i) {
                     best = other->value;
                 }
-            } else {
-                if (other->value.f < (f32)best.i) {
-                    best = other->value;
-                }
+            } else if (other->value.f < (f32)best.i) {
+                best = other->value;
             }
-        } else {
-            if (other->value.tag == SCRIPT_TAG_INT) {
-                if ((f32)other->value.i < best.f) {
-                    best = other->value;
-                }
-            } else {
-                if (other->value.f < best.f) {
-                    best = other->value;
-                }
+        } else if (other->value.tag == SCRIPT_TAG_INT) {
+            if ((f32)other->value.i < best.f) {
+                best = other->value;
             }
+        } else if (other->value.f < best.f) {
+            best = other->value;
         }
         other = other->next;
     }

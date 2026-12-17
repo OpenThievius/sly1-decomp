@@ -1765,14 +1765,12 @@ void PrunePlayerContacts(Player* self)
                 s32 side = (self != contact->end[0].body);
                 if (contact->kind == CONTACT_KIND_TWO_SIDED) {
                     slot = &contact->next;
+                } else if ((void*)contact->end[1 - side].body == self->ledgeCollider->root) {
+                    *slot = contact->next;
+                    contact->next = head;
+                    head = contact;
                 } else {
-                    if ((void*)contact->end[1 - side].body == self->ledgeCollider->root) {
-                        *slot = contact->next;
-                        contact->next = head;
-                        head = contact;
-                    } else {
-                        slot = &contact->next;
-                    }
+                    slot = &contact->next;
                 }
                 contact = *slot;
             }

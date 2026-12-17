@@ -858,12 +858,10 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
                 } else {
                     dYaw -= TWO_PI;
                 }
+            } else if (dHeading < 0.0f) {
+                dHeading += TWO_PI;
             } else {
-                if (dHeading < 0.0f) {
-                    dHeading += TWO_PI;
-                } else {
-                    dHeading -= TWO_PI;
-                }
+                dHeading -= TWO_PI;
             }
         }
         // Scale the five differences down together so that none exceeds its own limit, keeping
