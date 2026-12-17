@@ -1165,12 +1165,10 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_binocucomScreen.sequence != NULL) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
+        } else if (g_elementStack.state == ELEMENT_STACK_PLAY) {
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
         } else {
-            if (g_elementStack.state == ELEMENT_STACK_PLAY) {
-                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
-            } else {
-                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
-            }
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         }
         ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
         self->vt->show(self);
@@ -1405,12 +1403,10 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_NEW));
                     }
+                } else if (slot->data.totalTime != 0.0f) {
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_OVERWRITE));
                 } else {
-                    if (slot->data.totalTime != 0.0f) {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_OVERWRITE));
-                    } else {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_SAVE));
-                    }
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_SAVE));
                 }
 #else
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
@@ -1425,12 +1421,10 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
+                } else if (slot->data.totalTime != 0.0f) {
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
                 } else {
-                    if (slot->data.totalTime != 0.0f) {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
-                    } else {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
-                    }
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
                 }
 #endif
                 g_buttonHintElement.vt->show(&g_buttonHintElement);
@@ -1589,10 +1583,8 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
         if (self->open != 0) {
             PopStackElement(&g_elementStack);
         }
-    } else {
-        if (self->open == 0) {
-            PushStackElement(&g_elementStack, self);
-        }
+    } else if (self->open == 0) {
+        PushStackElement(&g_elementStack, self);
     }
 }
 
@@ -1612,10 +1604,8 @@ void SetPauseMenuMode(PauseMenu* self, s32 mode)
             nextMode = SCREEN_ELEMENT_MODE_SLIDING_IN;
             self->queued = 0;
             self->queuedPage = PAUSE_MENU_PAGE_NONE;
-        } else {
-            if (self->page == PAUSE_MENU_PAGE_PAUSED) {
-                BuildPauseMenuPage(self);
-            }
+        } else if (self->page == PAUSE_MENU_PAGE_PAUSED) {
+            BuildPauseMenuPage(self);
         }
     }
     SetScreenElementMode(self, nextMode);

@@ -473,10 +473,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
         if (animationId != -1) {
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, animationId, self);
             self->waitFlags |= STEP_WAIT_CLIP;
-        } else {
-            if (speaker) {
-                animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
-            }
+        } else if (speaker) {
+            animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
         }
         if (animation) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->animationPlayer);

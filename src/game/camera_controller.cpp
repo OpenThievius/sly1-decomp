@@ -101,13 +101,11 @@ Vec4 GetCameraControllerTargetPoint(TargetCameraController* self)
     Vec4 r;
     if (self->anchorObject != NULL) {
         ConvertPositionToWorld(self->anchorObject, &r);
+    } else if (GetActiveSwitchedCollider() != NULL) {
+        r = GetActiveSwitchedCollider()->worldPos;
+        r.z += g_cameraTargetHeight;
     } else {
-        if (GetActiveSwitchedCollider() != NULL) {
-            r = GetActiveSwitchedCollider()->worldPos;
-            r.z += g_cameraTargetHeight;
-        } else {
-            r = g_camera->position;
-        }
+        r = g_camera->position;
     }
     return r;
 }

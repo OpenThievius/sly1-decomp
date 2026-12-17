@@ -683,12 +683,10 @@ void UpdatePickup(Pickup* self, f32 dt)
             Vu0::Q(pushVelocity) = Vu0::Add(Vu0::Vec::Of(reachObject->velocity), Vu0::Rotate(reachObject->rot, Vu0::Vec::Of(g_charmPushOffOffset))).q;
             self->descriptor()->setVelocity(self, &pushVelocity);
             self->descriptor()->setState(self, PICKUP_STATE_FALLING);
-        } else {
-            if (g_pickupArriveTime < g_gameTime - self->stateSince) {
-                g_saveData->luckyCharms++;
-                self->descriptor()->setState(self, PICKUP_STATE_GONE);
-                RemoveLuckyCharmPickups(g_currentWorld);
-            }
+        } else if (g_pickupArriveTime < g_gameTime - self->stateSince) {
+            g_saveData->luckyCharms++;
+            self->descriptor()->setState(self, PICKUP_STATE_GONE);
+            RemoveLuckyCharmPickups(g_currentWorld);
         }
         break;
     }

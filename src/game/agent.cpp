@@ -2108,15 +2108,13 @@ void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
         f32 bounce = g_agentDisabledContactBounce[0];
         out->friction = friction;
         out->bounce = bounce;
+    } else if (self->descriptor()->isGroundContact(self, out, end) != 0) {
+        f32 friction = self->groundFriction;
+        out->bounce = 0.0f;
+        out->friction = friction;
     } else {
-        if (self->descriptor()->isGroundContact(self, out, end) != 0) {
-            f32 friction = self->groundFriction;
-            out->bounce = 0.0f;
-            out->friction = friction;
-        } else {
-            out->friction = 0.0f;
-            out->bounce = 0.0f;
-        }
+        out->friction = 0.0f;
+        out->bounce = 0.0f;
     }
 }
 

@@ -683,10 +683,8 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
     s32 count = self->chickenCount + chicken->gaugeValue;
     if (count < 0) {
         count = 0;
-    } else {
-        if (goal < count) {
-            count = goal;
-        }
+    } else if (goal < count) {
+        count = goal;
     }
     self->chickenCount = count;
     if (count >= self->chickenGoal) {

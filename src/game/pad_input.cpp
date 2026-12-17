@@ -608,15 +608,13 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
                     if (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f)) held = 1;
                 }
             }
-        } else {
-            if (self->buttons & AxisPositiveButton(vertical)) {
-                held = 1;
-            } else if (STEP_HOLD_REACH <= self->stickMagnitude) {
-                f32 alongReach = fabsf(AxisAlong(self, vertical));
-                f32 acrossReach = fabsf(AxisAcross(self, vertical));
-                if (acrossReach < alongReach) {
-                    if (vertical ? (self->stickY < 0.0f) : (self->stickX > 0.0f)) held = 1;
-                }
+        } else if (self->buttons & AxisPositiveButton(vertical)) {
+            held = 1;
+        } else if (STEP_HOLD_REACH <= self->stickMagnitude) {
+            f32 alongReach = fabsf(AxisAlong(self, vertical));
+            f32 acrossReach = fabsf(AxisAcross(self, vertical));
+            if (acrossReach < alongReach) {
+                if (vertical ? (self->stickY < 0.0f) : (self->stickX > 0.0f)) held = 1;
             }
         }
         if (held == 0) {

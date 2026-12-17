@@ -153,10 +153,8 @@ void CopyBee(Bee* self, Bee* src)
     self->beeLink = link;
     if (self->mode == BEE_MODE_LOOP) {
         StartBeeLoopSound(self);
-    } else {
-        if (IsInList(&self->world->bees, self)) {
-            RemoveFromList(&self->world->bees, self);
-        }
+    } else if (IsInList(&self->world->bees, self)) {
+        RemoveFromList(&self->world->bees, self);
     }
 }
 

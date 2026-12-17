@@ -360,10 +360,8 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
                             return result;
                         }
                     }
-                } else {
-                    if (result == 0) {
-                        result = base[idx].value;
-                    }
+                } else if (result == 0) {
+                    result = base[idx].value;
                 }
             }
             idx++;
