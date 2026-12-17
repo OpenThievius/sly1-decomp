@@ -1040,5 +1040,5 @@ s32 GetIopRingBlockIndex(void)
 // Converts a relative speed to a pitch offset (speed * 1524 / 741) for the Doppler effect.
 s32 ConvertSpeedToPitchOffset(s32 speed)
 {
-    return (speed * 0x5F4) / 0x2E5;
+    return (speed * 1524) / 741;
 }

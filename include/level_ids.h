@@ -8,6 +8,16 @@
 #define LEVEL_IDS_H
 
 enum LevelId {
+    // The ids of the records the code creates itself (CreateTypedRecord): the world, the camera, and
+    // the pooled effect owners and particle systems the world keeps.
+    WORLD_RECORD_ID = 0x003,
+    CAMERA_RECORD_ID = 0x004,
+    EFFECT_OWNER_RECORD_ID = 0x00A,
+    PARTICLE_SYSTEM_RECORD_ID = 0x00B,
+
+    // The animation of collecting a key: the player's sub-state animation for it and an agent's clip.
+    KEY_COLLECTED_CLIP = 0x0EF,
+
     // The marker in a jump clip where its fall begins: a fall that does not follow the jump's rise
     // starts its clip there.
     JUMP_CLIP_MARKER_FALL = 0x134,
@@ -61,14 +71,25 @@ enum LevelId {
     PLAYER_WALKER_ENTRY_RAIL_ENTER = 0x14D,       // turning onto a rail without its lean blend
     PLAYER_WALKER_ENTRY_STANDING_ATTACK = 0x14F,  // PLAYER_CANE_MODE_ATTACK_A/B_STANDING, when the graph has it
 
+    // The animation record of the cane's swoosh trail (Player::trail).
+    CANE_TRAIL_RECORD = 0x15A,
+
     // The textures (animation records) of the player's hurt rings [inference: the shock and burn
     // effects]; Muggshot's burn ring draws the fire one too.
     RING_TEXTURE_ELECTRIC = 0x15C,
     RING_TEXTURE_FIRE = 0x15D,
 
-    // The turret's links: its agent's charm anchor and the three charm displays after it.
-    TURRET_CHARM_ANCHOR_ID = 0x160,
-    TURRET_FIRST_CHARM_DISPLAY_ID = 0x161,
+    // A charm anchor and the three charm displays after it, which the turret (through its agent), the
+    // jetpack and the hacking avatar link.
+    CHARM_ANCHOR_ID = 0x160,
+    FIRST_CHARM_DISPLAY_ID = 0x161,
+
+    // Murray's clips for a hit that defeats him and one that only hurts him, each with the alternate
+    // for a HIT_KIND_SINK hit.
+    MURRAY_DEFEAT_SINK_CLIP = 0x16A,
+    MURRAY_HURT_SINK_CLIP = 0x16B,
+    MURRAY_DEFEAT_CLIP = 0x16C,
+    MURRAY_HURT_CLIP = 0x16D,
 
     // The animation of charmLossObject that FinishSwitchedCollider plays (its id).
     SWITCHED_CHARM_LOSS_ANIMATION_ID = 0x18C,
@@ -81,8 +102,22 @@ enum LevelId {
     // The arrival point in the hub that an episode's intro level leads to (BeginLevelExit).
     HUB_ARRIVAL_FROM_INTRO = 0x1BD,
 
+    // The arrival point the game starts at, in level 3, once PAL's language is chosen.
+    LANGUAGE_CHOSEN_ARRIVAL = 0x1BE,
+
+    // The warp pages of the map screen's episodes 1 to 5 (WarpPage::slot).
+    WARP_PAGE_EPISODE_4 = 0x1C6,
+    WARP_PAGE_EPISODE_1 = 0x1C7,
+    WARP_PAGE_EPISODE_2 = 0x1C8,
+    WARP_PAGE_EPISODE_3 = 0x1C9,
+    WARP_PAGE_EPISODE_5 = 0x1CA,
+
     // A switch's markers: the one with this id goes first in its list, the off end.
-    SWITCH_OFF_MARKER_ID = 0x200,       // a marker matching this id goes first in its list: the off end
+    SWITCH_OFF_MARKER_ID = 0x200,
+
+    // The ids of the lights and the member groups the code creates (CreateTypedRecord).
+    CREATED_LIGHT_ID = 0x201,
+    MEMBER_GROUP_ID = 0x202,
 
     // The nodes of an alarm's state graph its walker heads for in each AlarmState (alarm.h).
     ALARM_GRAPH_IDLE = 0x21A,
@@ -172,6 +207,12 @@ enum LevelId {
     FOLLOWER_MARKER_ATTACK = 0x2FF,      // back to attacking
     FOLLOWER_MARKER_LEAP = 0x300,        // leap at the followed object
 
+    // The id of the object the follower's trail follows (Carmelita::trailObject).
+    FOLLOWER_TRAIL_OBJECT_ID = 0x302,
+
+    // The id of the player's own camera zone (Player::ownCameraZone).
+    PLAYER_CAMERA_ZONE_ID = 0x316,
+
     // The first of a clue bottle's 32 keyframe objects (its bob).
     CLUE_BOTTLE_KEYFRAME_FIRST = 0x318,
 
@@ -224,7 +265,7 @@ enum LevelId {
 
     // The vault's state walker keys: at rest, each of the three dials selected and turned up or down,
     // opening and open; a dial's own walker rests on VAULT_KEY_DIGIT0 plus its digit.
-    VAULT_KEY_REST = 0x384,
+    WALKER_KEY_REST = 0x384,            // the vault's at rest, and where a path follower not of the tally kind starts
     VAULT_KEY_DIAL0 = 0x385,
     VAULT_KEY_DIAL0_UP = 0x386,
     VAULT_KEY_DIAL0_DOWN = 0x387,
@@ -278,6 +319,9 @@ enum LevelId {
     RACE_KEY_RETRY = 0x434,             // "Try again?" answered Yes (ActivatePauseMenuSelection)
     RACE_KEY_GIVE_UP = 0x435,           // "Try again?" answered No
 
+    // The id of the guard squads the code creates (CreateGuardSquad).
+    GUARD_SQUAD_ID = 0x436,
+
     // Muggshot (MuggshotBoss::walker's key): he fights from three places in turn and retreats after
     // each fight, which the level's script ends (AdvanceMuggshotBossPhase,
     // g_muggshotBossRetreatStages).
@@ -309,9 +353,10 @@ enum LevelId {
     // charm hit opens and closes on ANIMATION_MARKER_PRESS_ARM and ANIMATION_MARKER_PRESS_DISARM).
     JETPACK_CLIP_EVENT_RELEASE = 0x467,
 
-    // The hacking avatar's state walker keys while the right stick rests and while it aims
-    // [inference: its idle and firing states].
-    HACKING_AVATAR_WALKER_IDLE = 0x484,
+    // The hacking avatar's state walker keys while the right stick rests and while it aims, which a
+    // tally path follower's walker also uses: it starts at the first, and Square sends it to the
+    // second [inference: idle, and firing or attacking].
+    WALKER_KEY_IDLE = 0x484,
     WALKER_KEY_ATTACK = 0x485,          // a hacking avatar's walker while the right stick aims, a tally path follower's
                                         // on Square [inference: firing, attacking]
 

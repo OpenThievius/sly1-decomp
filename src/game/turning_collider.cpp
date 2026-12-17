@@ -89,7 +89,7 @@ void InitTurningCollider(TurningCollider* self)
 void StartTurningCollider(TurningCollider* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 6, g_turningColliderLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_turningColliderLinks), g_turningColliderLinks);
     SetTurningColliderArmReachLimit(self, 1);
     if (self->footTipA) {
         self->footA = self->footTipA;

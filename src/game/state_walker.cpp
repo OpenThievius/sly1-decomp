@@ -302,7 +302,7 @@ void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
 void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
     s32 addr = (s32)AllocateFrontMemory(size * count + 0x30);
-    pool->base = (u8*)((addr + 0x3F) & -0x40);
+    pool->base = (u8*)((addr + 0x3F) & ~0x3F);
     BuildFreeList(pool, size, count);
 }
 

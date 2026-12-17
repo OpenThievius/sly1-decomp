@@ -578,15 +578,15 @@ KeyedScriptValueList* NewKeyedList(void)
 void InitScriptValuePools(void)
 {
     ResetMarkRoots(&g_markStacks);
-    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), 0x2000);
+    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), 8192);
     g_valueNodePool.removeCallback = (PoolRemoveFn)DestroyScriptValueNode;
-    InitEntryPool(&g_scopePool, sizeof(ScriptScope), 0x190);
+    InitEntryPool(&g_scopePool, sizeof(ScriptScope), 400);
     g_scopePool.removeCallback = (PoolRemoveFn)ReleaseScriptScope;
-    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), 0x800);
+    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), 2048);
     g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
-    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), 0x800);
+    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), 2048);
     InitPayloadPools();
-    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, 0x80);
+    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, 128);
 }
 
 // Shuts down the pools InitScriptValuePools set up, in the same order, and the mark roots.

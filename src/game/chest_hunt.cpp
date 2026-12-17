@@ -229,7 +229,7 @@ void InitSubmarine(Submarine* self)
 void LoadSubmarine(Submarine* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 2, g_submarineLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_submarineLoadLinks), g_submarineLoadLinks);
 }
 
 // Starts the submarine. Only a walker some chest hunt manager watches takes part: it resolves
@@ -240,7 +240,7 @@ void StartSubmarine(Submarine* self)
 {
     StartPlacedObject(self);
     if (self->controller) {
-        ResolveObjectLinks(self, 6, g_submarineStartLinks);
+        ResolveObjectLinks(self, ARRAY_COUNT(g_submarineStartLinks), g_submarineStartLinks);
         SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
         if (self->stateGraph) {
             self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
@@ -1428,7 +1428,7 @@ void InitCrab(Crab* self)
 void LoadCrab(Crab* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 6, g_crabLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_crabLinks), g_crabLinks);
     FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
@@ -1771,7 +1771,7 @@ void InitTreasureChest(TreasureChest* self)
 void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_treasureChestLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_treasureChestLoadLinks), g_treasureChestLoadLinks);
     FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
@@ -1789,7 +1789,7 @@ void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 void StartTreasureChest(TreasureChest* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, g_treasureChestStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_treasureChestStartLinks), g_treasureChestStartLinks);
     if (self->scaledObject) {
         self->spawnerInterval = self->scaledObject->rateRange;
     }
@@ -1940,7 +1940,7 @@ void InitSpawnPoint(SpawnPoint* self)
 void LoadSpawnPoint(SpawnPoint* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_spawnPointLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_spawnPointLinks), g_spawnPointLinks);
 }
 
 // The spawn point's copy method: copies as a
@@ -2015,7 +2015,7 @@ void InitChestHuntKeyHolder(ChestHuntKeyHolder* self)
 void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_chestHuntKeyHolderLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_chestHuntKeyHolderLinks), g_chestHuntKeyHolderLinks);
     FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 

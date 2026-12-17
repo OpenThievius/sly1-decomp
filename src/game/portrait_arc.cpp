@@ -42,6 +42,7 @@
 #include "scaled_transform.h"
 #include "rounded_lerp.h"
 #include "libm.h"
+#include "level_ids.h"
 
 // The arc: 57 points down a half circle of radius 62.7 (PAL's 69, of radius 63.15). Its ticks reach
 // out ARC_TICK_LENGTH past the radius, and a pulse running up it is scaled to just under the point
@@ -147,7 +148,7 @@ void InitArcPoints(PortraitArc* self, s32 kind)
 void CreateArcLight(PortraitArc* self)
 {
     SetupScreenElementText(self);
-    self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, 0x201, -1);
+    self->light = (Light*)CreateTypedRecord(CLASS_LIGHT, g_currentWorld, NULL, CREATED_LIGHT_ID, -1);
     SetLightKind(self->light, LIGHT_KIND_POINT);
     SetLightColor(self->light, &g_lightColor);
     SetLightFirstAngle(self->light, g_lightFirstAngle);
@@ -774,7 +775,7 @@ void EndArcMaskPacket(DeferredRequest* request)
     }
     PushBackMemoryMark();
     GifWriter buf;
-    AllocateTempPacketBuffer(&buf, 0x200);
+    AllocateTempPacketBuffer(&buf, 512);
     f32 left, top, boxRight, boxBottom;
     ClipArcBoxToScreen(self, &left, &top, &boxRight, &boxBottom);
     BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));

@@ -306,7 +306,7 @@ void CollectPersistentCollectible(PersistentCollectible* self)
 void LoadPadlock(Padlock* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    ResolveObjectLinks(self, 1, g_padlockLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_padlockLoadLinks), g_padlockLoadLinks);
 }
 
 // Starts a padlock: the placed object, and its start link (keyTarget, where the key scene's key
@@ -314,14 +314,14 @@ void LoadPadlock(Padlock* self, BufferedStream* stream)
 void StartPadlock(Padlock* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, g_padlockStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_padlockStartLinks), g_padlockStartLinks);
 }
 
 // Loads a key lock: the placed object, and its load link (its state graph).
 void LoadKeyLock(KeyLock* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    ResolveObjectLinks(self, 1, g_keyLockLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_keyLockLoadLinks), g_keyLockLoadLinks);
 }
 
 // Starts a key lock: gathers its padlocks (those under it, then those its ids name, up to
@@ -390,7 +390,7 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
 {
     LoadCollectible(self, stream);
     s32 id = CLUE_BOTTLE_KEYFRAME_FIRST;
-    ResolveObjectLinks(self, 1, g_clueBottleLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_clueBottleLinks), g_clueBottleLinks);
     self->keyframes = (BaseObject**)AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
         BaseObject* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);

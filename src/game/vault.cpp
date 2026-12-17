@@ -95,7 +95,7 @@ void StartVault(Vault* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_vaultLinks.e), g_vaultLinks.e);
     for (u32 i = 0; i < VAULT_DIAL_COUNT; i++)
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
-    StateWalker* walker = CreateStateWalker(self->stateGraph, self, VAULT_KEY_REST, 1);
+    StateWalker* walker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, 1);
     self->rewardIndex = -1;
     self->stateWalker = walker;
 
@@ -208,7 +208,7 @@ void HandleVaultActivation(Vault* self, void* active)
         }
     } else {
         if (key != VAULT_KEY_OPEN) {
-            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_REST);
+            SetStateWalkerTarget(self->stateWalker, WALKER_KEY_REST);
         }
         self->queueCount = 0;
         if ((ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0) {

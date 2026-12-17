@@ -111,7 +111,7 @@ void HandleDartNotification(Dart* self, s32 kind, void* msg)
 void StartDart(Dart* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, g_dartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_dartLinks), g_dartLinks);
 }
 
 // Dart's update method, every frame: a thrown object flies on; a landed one starts fading
@@ -341,7 +341,7 @@ void SyncDartShooterWithPlayer(DartShooter* self)
 void StartDartShooter(DartShooter* self)
 {
     StartMaskedCollider(self);
-    ResolveObjectLinks(self, 3, g_takerLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_takerLinks), g_takerLinks);
     self->aimPart->aimAttachment->hold = 1;
     PlacedObject* original = (PlacedObject*)FindDescendantById(self->world, self->templateId, self);
     self->savedPos = original->initialPos;

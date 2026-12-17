@@ -281,7 +281,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
                 SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
             }
         } else if (self->walker) {
-            SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_IDLE);
+            SetStateWalkerTarget(self->walker, WALKER_KEY_IDLE);
         }
     }
     HandleStepSequenceSkipButtons(self, pad);

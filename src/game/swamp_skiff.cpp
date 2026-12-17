@@ -318,7 +318,7 @@ void InitSwampSkiff(SwampSkiff* self)
 void LoadSwampSkiff(SwampSkiff* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_swampSkiffLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_swampSkiffLoadLinks), g_swampSkiffLoadLinks);
 }
 
 // Starts the swamp skiff: resolves its links, takes the heading from its rotation, creates the
@@ -329,7 +329,7 @@ void StartSwampSkiff(SwampSkiff* self)
 {
     s32 spawnNodes[32];
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 0xD, g_swampSkiffStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_swampSkiffStartLinks), g_swampSkiffStartLinks);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     self->carryWalker = CreateStateWalker(self->carryGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
 
@@ -1075,7 +1075,7 @@ s32 CanPiranhaSeeTarget(Piranha* self)
 // skiff found in the world (so the count to light is the number of torches).
 void StartTikiTorch(TikiTorch* self)
 {
-    ResolveObjectLinks(self, 3, g_tikiTorchLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_tikiTorchLinks), g_tikiTorchLinks);
     StartPlacedObject(self);
     SwampSkiff* skiff = (SwampSkiff*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SWAMP_SKIFF, NULL);
     if (skiff) {

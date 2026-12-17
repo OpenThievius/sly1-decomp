@@ -1599,7 +1599,7 @@ void ChoosePoseSourceModes(Attachment* self)
     s8 positionMode = owner->defaultPositionMode;
     if (positionMode != POSE_SOURCE_MODE_UNSET) {
         self->positionMode = positionMode;
-    } else if (!collider || collider->linearAnchor.kind == 3) {
+    } else if (!collider || collider->linearAnchor.kind == ANCHOR_LOCKED) {
         self->positionMode = POSE_SOURCE_MODE_SNAP;
     } else {
         self->positionMode = POSE_SOURCE_MODE_RAMP;
@@ -1607,7 +1607,7 @@ void ChoosePoseSourceModes(Attachment* self)
     s8 rotationMode = owner->defaultOrientationMode;
     if (rotationMode != POSE_SOURCE_MODE_UNSET) {
         self->rotationMode = rotationMode;
-    } else if (!collider || collider->angularAnchor.kind == 3) {
+    } else if (!collider || collider->angularAnchor.kind == ANCHOR_LOCKED) {
         self->rotationMode = POSE_SOURCE_MODE_SNAP;
     } else {
         self->rotationMode = POSE_SOURCE_MODE_RAMP;

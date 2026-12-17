@@ -46,6 +46,7 @@
 #include "gs_registers.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
+#include "level_ids.h"
 
 // The camera zoom the warp page is built at (ApplyWarpPageTransform).
 #ifdef VERSION_EU
@@ -328,11 +329,11 @@ void StartWarpPage(WarpPage* self)
         ((PtrP*)&list->current)->v = self;
     }
     switch (self->id) {
-    case 0x1C7: self->slot = 1; break;
-    case 0x1C8: self->slot = 2; break;
-    case 0x1C9: self->slot = 3; break;
-    case 0x1C6: self->slot = 4; break;
-    case 0x1CA: self->slot = 5; break;
+    case WARP_PAGE_EPISODE_1: self->slot = 1; break;
+    case WARP_PAGE_EPISODE_2: self->slot = 2; break;
+    case WARP_PAGE_EPISODE_3: self->slot = 3; break;
+    case WARP_PAGE_EPISODE_4: self->slot = 4; break;
+    case WARP_PAGE_EPISODE_5: self->slot = 5; break;
     default: self->slot = g_saveData->episodeIndex; break;
     }
     g_mapScreenList.nodes[self->slot] = self;

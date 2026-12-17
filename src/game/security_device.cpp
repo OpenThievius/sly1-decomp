@@ -240,7 +240,7 @@ void InitLaser(Laser* self)
 void LoadLaser(Laser* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 2, g_laserLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_laserLinks), g_laserLinks);
 }
 
 // Laser's post-load method, after loading: sorts the laser's children. Each path curve of kind
@@ -806,7 +806,7 @@ void InitSearchlight(Searchlight* self)
 void StartSearchlight(Searchlight* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 2, g_searchlightLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_searchlightLinks), g_searchlightLinks);
     if (!self->alarmModel) {
         self->alarmModel = self;
     }

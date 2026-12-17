@@ -380,7 +380,7 @@ void InitChickenHuntManager(ChickenHuntManager* self)
 void StartChickenHuntManager(ChickenHuntManager* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_chickenHuntManagerLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_chickenHuntManagerLinks), g_chickenHuntManagerLinks);
     self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_START, 0);
     GetStateWalkerCurrentKey(self->stageWalker, &self->lastStage);
     AddStateWalkerListener(self->stageWalker, (PlacedObject**)self);
