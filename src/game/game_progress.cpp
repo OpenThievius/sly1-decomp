@@ -606,7 +606,7 @@ const LevelInfo* FindLevelInfo(s32 id)
     for (;;) {
         if (id != level->id) {
             level++;
-            if ((u32)level < (u32)end) {
+            if (level < end) {
                 continue;
             }
             return NULL;

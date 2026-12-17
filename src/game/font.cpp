@@ -1232,10 +1232,7 @@ void SeekTextReader(PalTextReader* self, s32 count)
 void SeekTextReader(TextReader* self, s32 count)
 {
     RewindTextReader(self);
-    for (;;) {
-        if (ReadTextChar(self) == 0) {
-            break;
-        }
+    while (ReadTextChar(self) != 0) {
         if (count == 0) {
             break;
         }
@@ -1332,10 +1329,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         charWidth = width - charWidth;
         f32 before = charWidth;
         s32 back = -1;
-        for (;;) {
-            if (pos + back < line->start) {
-                break;
-            }
+        while (pos + back >= line->start) {
             s32 ch = PeekTextReaderChar(self, back - 1);
             if (ch == '\n') {
                 break;
