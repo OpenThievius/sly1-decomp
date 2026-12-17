@@ -1832,8 +1832,8 @@ void DrawAgent(Agent* self, Camera* camera, ScaledTransform* matrix)
 // The agent's clip tables: one state clip and one secondary clip slot per state (17), and short
 // lists of at most 4 hit clips and attack parts.
 enum {
-    AGENT_CLIP_SLOT_COUNT = 17,
     AGENT_SHORT_LIST_CAPACITY = 4,
+    AGENT_CLIP_SLOT_COUNT = 17,
 };
 
 // True for a valid clip slot index (0 to 16).

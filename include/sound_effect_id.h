@@ -6,8 +6,8 @@
 #define SOUND_EFFECT_ID_H
 
 enum SoundEffectId {
-    SOUND_EFFECT_NONE = -1,                 // plays nothing
     SOUND_EFFECT_STREAM_VOICE = -2,         // the stream voice already playing (StartStreamVoice)
+    SOUND_EFFECT_NONE = -1,                 // plays nothing
     SOUND_EFFECT_JUMP_ATTACK = 0xA,         // the player's jump attack [inference]
     SOUND_EFFECT_DIVE = 0xE,                // the player's dive [inference]
     SOUND_EFFECT_NITRO_PICKUP = 0x2C,       // a nitro pickup taken

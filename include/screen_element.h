@@ -54,6 +54,7 @@ struct __attribute__((packed)) F32P { f32 v; };
 
 // The elements' indices in g_screenElements (ScreenElement::index, ElementPlace::anchor).
 enum ScreenElementIndex {
+    SCREEN_ELEMENT_NONE = -1,       // ElementPlace::anchor: placed against the screen alone
     SCREEN_ELEMENT_LETTERBOX = 0,
     SCREEN_ELEMENT_BINOCUCOM = 1,
     SCREEN_ELEMENT_SPINNING_SPRITE = 2,
@@ -92,7 +93,6 @@ enum ScreenElementIndex {
     SCREEN_ELEMENT_SAVING_ICON = 35,
     SCREEN_ELEMENT_COMPLETION_PERCENT = 36,
     SCREEN_ELEMENT_COUNT = 37,
-    SCREEN_ELEMENT_NONE = -1        // ElementPlace::anchor: placed against the screen alone
 };
 
 // A screen element's mode (ScreenElement::mode, SetScreenElementMode).

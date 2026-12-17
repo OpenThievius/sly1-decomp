@@ -34,8 +34,8 @@ ObjectLink g_raleighBossLinks[8] = {
 // placed, initialPos).
 enum {
     RALEIGH_HIT_COUNT = 4,
-    RALEIGH_PLATFORM_COUNT = 6,
     RALEIGH_BOUNCES = 5,
+    RALEIGH_PLATFORM_COUNT = 6,
     RALEIGH_BOUNCES_FROM_HOME = 8,
 };
 #define RALEIGH_HOME_RADIUS 300.0f
