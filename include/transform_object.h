@@ -102,10 +102,9 @@ struct HoldingMember : RecordMember {
     u8 reserved[8];
 };
 
-// The list link of an aim spot (AimSpot::link; g_aimSpotList links through it), an unaligned doubleword
-// that a copy keeps.
+// The list link of an aim spot (AimSpot::link; g_aimSpotList links through it), which a copy keeps.
 struct AimSpot;
-struct __attribute__((packed)) AimSpotLink {
+struct AimSpotLink {
     AimSpot* next;
     AimSpot* prev;
 };

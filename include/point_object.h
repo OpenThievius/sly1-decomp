@@ -18,9 +18,8 @@ struct CameraZone;    // CLASS_CAMERA_ZONE (camera_zone.h)
 
 // The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, its field link (g_targetPointList,
 // g_pointObjects, World::spirePoints), which a copy keeps (the copy method: saved, the parent's
-// copy, restored); the copy moves it as one unaligned doubleword, and a walk of the list reads its
-// first word as the next object (ChoosePlayerTargetByCost).
-struct __attribute__((packed)) PointObjectLink {
+// copy, restored).
+struct PointObjectLink {
     PointObject* next;
     PointObject* prev;
 };

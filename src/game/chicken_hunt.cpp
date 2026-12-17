@@ -169,7 +169,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 // costs up to a half each
                 f32 nextAngle = angle + step;
                 for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other != NULL;
-                     other = *(Chicken**)&other->listLink) {
+                     other = (Chicken*)other->listLink.next) {
                     if (other == self) {
                         continue;
                     }
@@ -312,7 +312,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     }
     // The chain reaction through the roosters it touches (World::chickenHuntAgents)
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
-         other = *(ChickenHuntAgent**)&other->listLink) {
+         other = (ChickenHuntAgent*)other->listLink.next) {
         if (other != (void*)self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && IsContactBetweenParts(self, other)) {
             ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
         }

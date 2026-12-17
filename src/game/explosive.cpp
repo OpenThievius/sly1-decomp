@@ -200,7 +200,7 @@ void RecordExplosiveAimSpotHits(Explosive* self)
     self->aimSpotHitCount = 0;
     // Aim spots open to projectiles, owned by an attached collider, whose sphere the object's
     // last move passed through.
-    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = (AimSpot*)spot->link.next) {
         if (spot->enabled == 0) {
             continue;
         }

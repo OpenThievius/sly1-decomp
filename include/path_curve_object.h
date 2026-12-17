@@ -16,10 +16,9 @@ struct CameraZone;    // CLASS_CAMERA_ZONE (camera_zone.h)
 
 // The link (next, previous) of a subclass in its list, its first field (g_targetCurveList,
 // g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
-// parent's copy, restored); the copy moves it as one unaligned doubleword, and a walk of the list
-// reads its first word as the next object (ChoosePlayerTargetByCost).
+// parent's copy, restored).
 struct PathCurveObject;
-struct __attribute__((packed)) PathCurveObjectLink {
+struct PathCurveObjectLink {
     PathCurveObject* next;
     PathCurveObject* prev;
 };

@@ -935,7 +935,7 @@ void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance)
 {
     // Clear the record but keep its list link; an object's position overrides the one given.
-    U64P keep = self->link;
+    ListLink keep = self->link;
     FillMemory(self, 0, sizeof(PlayingSound));
     self->link = keep;
     if (object) position = (Quad16*)&object->worldPos;

@@ -224,10 +224,9 @@ void LoadPickup(Pickup* self, BufferedStream* stream)
 void CopyPickup(Pickup* self, PlacedObject* other)
 {
     s32 flagIndex = self->collectedFlagIndex;
-    u64 savedLink;
-    __builtin_memcpy(&savedLink, self->listLink, 8);
+    PickupLink savedLink = self->link;
     CopyPlacedObject(self, other);
-    __builtin_memcpy(self->listLink, &savedLink, 8);
+    self->link = savedLink;
     self->collectedFlagIndex = flagIndex;
 }
 
@@ -1235,7 +1234,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     // as can be
     n = 0;
     recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
-    for (Pickup* pickup = (Pickup*)self->pickupList.head; pickup != NULL; pickup = pickup->nextPickup) {
+    for (Pickup* pickup = (Pickup*)self->pickupList.head; pickup != NULL; pickup = pickup->link.next) {
         if (pickup->pooled != 0 && pickup->desc->head.id == kind) {
             PickupCandidate* candidate = &recs[n++];
             candidate->obj = pickup;
@@ -1311,7 +1310,7 @@ void RemoveLuckyCharmPickups(World* world)
         if (IsObjectOfKind(pickup, CLASS_LUCKY_CHARM_PICKUP)) {
             pickup->descriptor()->setState(pickup, PICKUP_STATE_GONE);
         }
-        pickup = pickup->nextPickup;
+        pickup = pickup->link.next;
     } while (pickup != NULL);
 }
 

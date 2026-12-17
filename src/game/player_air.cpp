@@ -322,7 +322,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         f32 bestTime;
         f32 time;
         f32 cost;
-        for (Barrel* part = (Barrel*)g_barrelList.head; part != NULL; part = *(Barrel**)&part->listLink) {
+        for (Barrel* part = (Barrel*)g_barrelList.head; part != NULL; part = (Barrel*)part->listLink.next) {
             if (LEAP_SEARCH_RADIUS * LEAP_SEARCH_RADIUS < GroundDistanceSquared(part->worldPos, self->worldPos)) {
                 continue;
             }
@@ -355,7 +355,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             bestTime = time;
             bestCost = cost;
         }
-        for (LeapTargetPoint* point = (LeapTargetPoint*)g_pointObjects.head; point != NULL; point = *(LeapTargetPoint**)&point->link) {
+        for (LeapTargetPoint* point = (LeapTargetPoint*)g_pointObjects.head; point != NULL; point = (LeapTargetPoint*)point->link.next) {
             Vec4 pos;
             Vec4 vel;
             Vec4 relPos;

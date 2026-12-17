@@ -519,7 +519,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     Vu0::Q(shift) = Vu0::Sub(Vu0::Q(offsetLater), Vu0::Q(offsetNow));
     // Each spot of the attack kind: its distance from the eye's line (biased for spots on
     // switched colliders), within the turn limit.
-    for (AimSpot* spot = (AimSpot*)list->head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+    for (AimSpot* spot = (AimSpot*)list->head; spot != NULL; spot = (AimSpot*)spot->link.next) {
         Vec4 toSpot;
         f32 measure[2]; // the segment parameter and the distance
         if ((spot->attackMask & attackMask) == 0) {
