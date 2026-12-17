@@ -654,7 +654,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip)
         switch (slamStage) {
         case MZ_RUBY_STAGE_SLAM_1:
             startTime = 0.083333336f; // 1/12 s
-            self->statePlayer->speed = self->statePlayer->anim->length / (self->beatLength + self->beatLength);
+            self->statePlayer->speed = self->statePlayer->anim->length / (2.0f * self->beatLength);
             break;
         case MZ_RUBY_STAGE_SLAM_2:
         case MZ_RUBY_STAGE_SLAM_3:

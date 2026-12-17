@@ -1670,7 +1670,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
     }
     // The model's length axis is 100 units, so 0.01 of the span [inference]; the third axis
     // completes the basis
-    if (0.01f < Vu0::ToFloatFromGpr(len)) {
+    if (Vu0::ToFloatFromGpr(len) > 0.01f) {
         u128 across = Vu0::Cross(Vu0::Q(basis.r[1]), Vu0::Q(basis.r[2]));
         Vu0::Q(basis.r[0]) = across;
         Vu0::Q(basis.r[0]) = Vu0::DivX(across, Vu0::Length(across));
@@ -2900,7 +2900,7 @@ void GetRangeRecordAngle(PlacedObject* self, f32* out)
 {
     RangeRecord* record = GetRangeRecord(self);
     f32 halfAngle = ArctangentOfRatio(record->nearRange / record->innerDistance, 1.0f) * DEGREES_PER_RADIAN;
-    *out = halfAngle + halfAngle;
+    *out = 2.0f * halfAngle;
 }
 
 // Gives the range record's vector (default record when none).
@@ -5651,7 +5651,7 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
             break;
         case ANIM_END_PING_PONG: {
             // A round trip lasts twice the length; on its way back the time mirrors
-            f32 roundTrip = length + length;
+            f32 roundTrip = 2.0f * length;
             s32 onWayBack = 1;
             if (roundTrip <= now) {
                 *time = FloatRemainder(now, roundTrip);
@@ -5682,7 +5682,7 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
                 *time = now;
                 *speed = -*speed;
             } else {
-                f32 roundTrip = length + length;
+                f32 roundTrip = 2.0f * length;
                 *speed = fabsf(*speed);
                 f32 wrapped = WrapModulo(*time, roundTrip);
                 *time = wrapped;

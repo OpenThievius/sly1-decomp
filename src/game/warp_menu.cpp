@@ -684,7 +684,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                 s32 reachable = IsWarpEntryReachable(self, i);
                 entry->reachable = reachable;
                 s32 bright = 0;
-                if (reachable != 0 && ((u32)(i - 2) < 6 || i == 0)) {
+                if (reachable != 0 && ((i >= 2 && i < 8) || i == 0)) {
                     bright = 1;
                 }
                 entry->brightColors = bright;

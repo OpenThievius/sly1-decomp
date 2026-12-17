@@ -281,7 +281,7 @@ s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size,
     IopDmaTransfer transfers[2];
     s32 transferCount;
 
-    if ((u32)(size - COMMAND_PACKET_MIN_SIZE) > COMMAND_PACKET_MAX_SIZE - COMMAND_PACKET_MIN_SIZE) {
+    if (size < COMMAND_PACKET_MIN_SIZE || size > COMMAND_PACKET_MAX_SIZE) {
         return 0;
     }
     // The data, when there is any, goes first; the header records its size and address.

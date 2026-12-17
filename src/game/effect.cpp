@@ -1337,7 +1337,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     MatrixToAxisAngle(&toCamera, &angle, &axis);
     age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
-    BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (age + age) * PI, &spin);
+    BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (2.0f * age) * PI, &spin);
     MulRotationThenCopy(&turnAndSpin, follow, spin);
     MulRotationRowsIntoIndexed(&rotated, turnAndSpin, *rotation);
     out = rotated;
@@ -2016,7 +2016,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     f32 c = sizeCurve[2];
     peak = (a + b + c) >? peak;
     if (fabsf(c) > 0.0001f) {
-        f32 vertex = -b / (c + c);
+        f32 vertex = -b / (2.0f * c);
         peak = (a + vertex * (b + vertex * c)) >? peak;
     }
     Vec4 end;

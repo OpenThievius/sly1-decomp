@@ -86,10 +86,10 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, 
     }
     // Inside the ramp: solve for the time to go from here, step dt along it, and read the
     // distance and speed left at that point (none, at endSpeed, once it arrives).
-    SolveQuadratic((ramp->maxSpeed - ramp->endSpeed) / (ramp->rampTime + ramp->rampTime), ramp->endSpeed, -distance, roots);
+    SolveQuadratic((ramp->maxSpeed - ramp->endSpeed) / (2.0f * ramp->rampTime), ramp->endSpeed, -distance, roots);
     timeToGo = roots[0] - dt;
     if (timeToGo > 0.0f) {
-        remaining = (ramp->maxSpeed - ramp->endSpeed) * timeToGo * timeToGo / (ramp->rampTime + ramp->rampTime) + ramp->endSpeed * timeToGo;
+        remaining = (ramp->maxSpeed - ramp->endSpeed) * timeToGo * timeToGo / (2.0f * ramp->rampTime) + ramp->endSpeed * timeToGo;
         velocity = -(ramp->endSpeed + (ramp->maxSpeed - ramp->endSpeed) * timeToGo / ramp->rampTime);
     } else {
         velocity = -ramp->endSpeed;
@@ -298,7 +298,7 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
 void RemapQuadraticParameter(Vec3* in, f32 scale, f32 shift, Vec3* out)
 {
     out->z = in->z * scale * scale;
-    out->y = (in->z + in->z) * scale * shift + in->y * scale;
+    out->y = (2.0f * in->z) * scale * shift + in->y * scale;
     out->x = (in->z * shift * shift + in->y * shift) + in->x;
 }
 

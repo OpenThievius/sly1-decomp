@@ -80,7 +80,7 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         f32 startTimeTangent = startHandleTime * 3.0f;
         coeff[2] = startTimeTangent;
         coeff[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + segmentLength * 3.0f;
-        coeff[1] = startTimeTangent * -4.0f + (endTimeTangent + endTimeTangent);
+        coeff[1] = startTimeTangent * -4.0f + (2.0f * endTimeTangent);
         f32 timeRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
         *outSlope = valueRate * scale / timeRate;
     }

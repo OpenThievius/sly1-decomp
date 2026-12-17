@@ -452,7 +452,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry)
     // Done once a leap to a curve or a point ends; a ledge sneak it led to is left for standing.
     case QUEUE_ENTRY_WAIT_LEAP_END:
         if (player->state == PLAYER_STATE_AIR
-            && (u32)(player->subState - PLAYER_SUBSTATE_LEAP_TO_CURVE) < 2) {
+            && (player->subState == PLAYER_SUBSTATE_LEAP_TO_CURVE || player->subState == PLAYER_SUBSTATE_LEAP_TO_POINT)) {
             done = 0;
         } else if (player->state == PLAYER_STATE_CONTEXT && (u32)player->contextMode < PLAYER_CONTEXT_MODE_BARREL) {
             SetPlayerState(player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);

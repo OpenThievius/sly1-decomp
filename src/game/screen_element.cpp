@@ -90,7 +90,7 @@
 // Whether an element in this mode is sliding in or shown.
 static inline s32 IsArrivingOrShown(s32 mode)
 {
-    return (u32)(mode - SCREEN_ELEMENT_MODE_SLIDING_IN) < 2;
+    return mode == SCREEN_ELEMENT_MODE_SLIDING_IN || mode == SCREEN_ELEMENT_MODE_SHOWN;
 }
 
 struct GlyphCycleTable { const char* p; s32 pad; };
@@ -865,7 +865,7 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     // Treasure keys of the episode, in episodes 1 to 4
     case SCREEN_ELEMENT_KEYS:
-        if ((u32)(g_saveData->episodeIndex - 1) < 4) {
+        if (g_saveData->episodeIndex >= 1 && g_saveData->episodeIndex <= 4) {
             FormatToStringBounded(text, sizeof(text), "%d%c", self->shown, COUNTER_GLYPH_KEY);
         } else {
             text[0] = 0;
@@ -942,7 +942,7 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     // Treasure keys of the episode, in episodes 1 to 4
     case SCREEN_ELEMENT_KEYS:
-        if ((u32)(g_saveData->episodeIndex - 1) < 4) {
+        if (g_saveData->episodeIndex >= 1 && g_saveData->episodeIndex <= 4) {
             FormatToStringBounded(self->text, sizeof(self->text), "%d%c", self->shown, COUNTER_GLYPH_KEY);
         } else {
             self->text[0] = 0;
@@ -1440,7 +1440,7 @@ void DrawGauge(GaugeBar* self)
     s32 shaking = 0;
     if (self->changedAt != 0.0f) {
         f32 sinceChange = g_gameClock.time - self->changedAt;
-        if (sinceChange < 0.5f) flash = 1.0f - (sinceChange + sinceChange);
+        if (sinceChange < 0.5f) flash = 1.0f - (2.0f * sinceChange);
         shaking = sinceChange < 0.75f;
     }
     u32 gray = 0xFF808080;
@@ -2118,7 +2118,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     // Hidden under the Binocucom's view
     BinocucomScreen* binocucom = &g_binocucomScreen;
     if (binocucom->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
-        if ((u32)(binocucom->state - BINOCUCOM_STATE_LOOK) < 2) {
+        if (binocucom->state == BINOCUCOM_STATE_LOOK || binocucom->state == BINOCUCOM_STATE_CONVERSATION) {
             return;
         }
     }
@@ -2186,7 +2186,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         return;
     }
     // Hidden under the Binocucom's view
-    if (g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN && (u32)(g_binocucomScreen.state - BINOCUCOM_STATE_LOOK) < 2) {
+    if (g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN && (g_binocucomScreen.state == BINOCUCOM_STATE_LOOK || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION)) {
         return;
     }
     // An announcement drops with the letterbox's bar; a message fades with its blend

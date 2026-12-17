@@ -1015,7 +1015,7 @@ void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, f32* gain)
     // the top spin.
     f32 limit = gain[0];
     f32 rate = (limit - gain[1]) / gain[2];
-    f32 zone = limit * limit / (rate + rate);
+    f32 zone = limit * limit / (2.0f * rate);
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->angularVelocity)));
     // Brake a spin above the limit.
     if (limit < speed) {

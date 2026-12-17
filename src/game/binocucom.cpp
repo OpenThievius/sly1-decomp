@@ -2119,7 +2119,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         shiftY = -8.0f;
         break;
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
-        height = lineHeight + lineHeight;
+        height = 2.0f * lineHeight;
         width = TEXT_WIDTH_CUTSCENE;
         shiftX = -50.0f;
         shiftY = 54.0f;
@@ -2282,7 +2282,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         shiftY = -8.0f;
         break;
     case BINOCUCOM_STATE_CUTSCENE_CAPTION:
-        height = lineHeight + lineHeight;
+        height = 2.0f * lineHeight;
         width = TEXT_WIDTH_CUTSCENE;
         shiftX = -50.0f;
         shiftY = 40.0f;

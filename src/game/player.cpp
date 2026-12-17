@@ -1230,7 +1230,7 @@ void PosePlayerTargetPart(Player* self)
     // Cane attack while idle on a rail: hold the rig in the slide or the walk attack pose, the
     // walk pose tilted by the height difference of the feet.
     s32 mode;
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->caneMode - PLAYER_CANE_MODE_ATTACK_A) < 2) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (self->caneMode == PLAYER_CANE_MODE_ATTACK_A || self->caneMode == PLAYER_CANE_MODE_ATTACK_B)) {
         void* angles;
         mode = POSE_SOURCE_MODE_SNAP;
         if (self->rail->slides != 0) {
@@ -1629,7 +1629,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         return;
     }
-    if (g_mapScreenList.current != NULL && (u32)(g_mapScreenList.current->mode - WARP_PAGE_BROWSING) < 2) {
+    if (g_mapScreenList.current != NULL && (g_mapScreenList.current->mode == WARP_PAGE_BROWSING || g_mapScreenList.current->mode == WARP_PAGE_WARPING)) {
         return;
     }
     ApplyPlacedObjectTransform(self, camera, transform);

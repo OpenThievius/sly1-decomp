@@ -1034,7 +1034,7 @@ s32 HasLuckyCharm()
 // record, or 0 outside that range (the sequence then keeps its own word, StartStepSequence).
 s32* GetSequencePlayedSlot(LevelRecord* self, s32 id)
 {
-    if ((u32)(id - PLAYED_FLAG_FIRST_ID) >= PLAYED_FLAG_COUNT) return NULL;
+    if (id < PLAYED_FLAG_FIRST_ID || id >= PLAYED_FLAG_FIRST_ID + PLAYED_FLAG_COUNT) return NULL;
     return &self->playedFlags[id - PLAYED_FLAG_FIRST_ID];
 }
 

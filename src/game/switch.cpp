@@ -269,7 +269,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 // MASKED_SLOT_AT_REST, adjacent values).
 static inline bool IsReleasedAtRest(s32 kind)
 {
-    return (u32)(kind - MASKED_SLOT_HIDDEN_AT_REST) < 2;
+    return kind == MASKED_SLOT_HIDDEN_AT_REST || kind == MASKED_SLOT_AT_REST;
 }
 
 // The activation handler: the collider breaks open, once. Each object it holds is put back

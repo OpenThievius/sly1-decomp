@@ -106,7 +106,7 @@ void InitArcPoints(PortraitArc* self, s32 kind)
     ArcPointPair* pair;
     for (pair = (ArcPointPair*)(self->pts - 1); i < ARC_POINT_COUNT; i++) {
         f32 t = (f32)i * step;
-        f32 y = t + t - 1.0f;
+        f32 y = 2.0f * t - 1.0f;
         pair->point.y = y;
         pair->point.x = sign * Fpu::Sqrt(1.0f - y * y);
         pair->point.colorA.word = pair->point.colorB.word = (i & 1) ? darkColor : 0x30808080;

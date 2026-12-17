@@ -436,7 +436,7 @@ void StartClueBottle(ClueBottle* self)
     }
     f32 jitter = RandomFloatInRange(g_clueBottleBobJitterRange[0], g_clueBottleBobJitterRange[1]);
     self->halfCycle *= jitter;
-    self->cycleTime = RandomFloatInRange(0.0f, self->halfCycle + self->halfCycle);
+    self->cycleTime = RandomFloatInRange(0.0f, 2.0f * self->halfCycle);
 
     {
         s32 number = self->bottleNumber;
@@ -644,8 +644,8 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
     if (self->keyframeCount > 0) {
         Mat4A bob;
         self->cycleTime += g_gameClock.dt;
-        while (self->halfCycle + self->halfCycle <= self->cycleTime) {
-            self->cycleTime -= (self->halfCycle + self->halfCycle);
+        while (2.0f * self->halfCycle <= self->cycleTime) {
+            self->cycleTime -= (2.0f * self->halfCycle);
         }
         // Forward through the keyframes in the first half of the cycle, back in the second.
         s32 index = (s32)((f32)self->keyframeCount * self->cycleTime / self->halfCycle);

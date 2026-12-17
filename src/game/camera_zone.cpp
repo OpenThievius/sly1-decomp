@@ -899,7 +899,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                     }
                 }
                 blend = (self->angle - angle2) / (angle1 - angle2);
-                blend = blend * blend * (3.0f - (blend + blend));
+                blend = blend * blend * (3.0f - (2.0f * blend));
             }
             f32 otherBlend = 1.0f - blend;
             f32 screenOffsetX = block->screenOffsetX;

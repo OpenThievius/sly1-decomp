@@ -270,7 +270,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         }
         for (ActiveSetItem* resting = (ActiveSetItem*)self->atLow.head; resting; resting = resting->next) {
             f32 change = resting->rate;
-            if (!(-ACTIVE_SET_EPSILON < change)) {
+            if (!(change > -ACTIVE_SET_EPSILON)) {
                 f32 step = -resting->residual / change;
                 if (step < bestStep) {
                     bestStep = step;

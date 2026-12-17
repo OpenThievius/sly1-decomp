@@ -117,7 +117,7 @@ void StartSouvenirDisplay(SouvenirDisplay* self)
     ResolveObjectLinks(self, 9, g_souvenirDisplayLinks.links);
 
     // The five episode displays show their souvenirs by the save's progress.
-    if ((u32)(self->id - SOUVENIR_DISPLAY_FIRST_EPISODE_ID) < SOUVENIR_DISPLAY_EPISODE_COUNT) {
+    if (self->id >= SOUVENIR_DISPLAY_FIRST_EPISODE_ID && self->id < SOUVENIR_DISPLAY_FIRST_EPISODE_ID + SOUVENIR_DISPLAY_EPISODE_COUNT) {
         s32 episode = self->id - (SOUVENIR_DISPLAY_FIRST_EPISODE_ID - 1);
         s32 episodeLevelBase = episode << 8;
 

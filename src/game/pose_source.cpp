@@ -892,7 +892,7 @@ void ReadVectorKeyPositionCurve(VectorKeyPositionCurve* self, BufferedStream* st
         self->closed = 1;
     } else {
         u128 gap = Vu0::Sub(Vu0::Q(self->keys->value), Vu0::Q(self->keys[self->count - 1].value));
-        self->closed = (Vu0::ToFloat(Vu0::Dot(gap, gap)) < 1.0f) ? 1 : 0;
+        self->closed = Vu0::ToFloat(Vu0::Dot(gap, gap)) < 1.0f;
     }
 }
 
@@ -940,7 +940,7 @@ void ReadAxisRotationCurve(AxisRotationCurve* self, BufferedStream* stream)
         self->vt->eval(self, NULL, 0, &ends.lastRotation, NULL, ends.times[ends.count - 1], 1.0f);
         MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
-        result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
+        result = ends.angle < CURVE_CLOSED_ANGLE;
     } else {
         result = 1;
     }
@@ -997,7 +997,7 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
         BuildEulerRotationMatrix(&self->keys[self->count - 1].value, &ends.lastRotation);
         MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
-        result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
+        result = ends.angle < CURVE_CLOSED_ANGLE;
     }
     self->closed = result;
 }

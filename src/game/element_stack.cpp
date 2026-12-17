@@ -174,7 +174,7 @@ void UpdateElementStack(ElementStack* self)
     // The game speeds back up over 0.5 seconds after the pause menu closes.
     case ELEMENT_STACK_UNPAUSING:
         if (sinceStateSet <= 0.5f) {
-            ApplyStackTimeScale(self, sinceStateSet + sinceStateSet);
+            ApplyStackTimeScale(self, 2.0f * sinceStateSet);
         } else {
             nextState = ELEMENT_STACK_PLAY;
         }

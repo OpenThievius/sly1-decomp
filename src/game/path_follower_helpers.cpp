@@ -104,7 +104,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
         // The first emitter, when it owes a particle and the follower is fast: thrown back from
         // the wheel's contact at the follower's speed, turned and tilted at random (the front
         // wheels also by the steering).
-        if (1.0f <= slot->firstEmitterOwed) {
+        if (slot->firstEmitterOwed >= 1.0f) {
             if (WHEEL_PARTICLE_MIN_SPEED < self->targetSpeed) {
                 Vec4 radiusOffset;
                 Vec4 direction;
@@ -164,7 +164,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             slot->firstEmitterOwed -= (f32)(s32)slot->firstEmitterOwed;
         }
         // The second emitter: plain particles at the contact.
-        if (1.0f <= slot->secondEmitterOwed) {
+        if (slot->secondEmitterOwed >= 1.0f) {
             Vec4 direction;
             SlotMessage emission;
             FillMemory(&spawn, 0, sizeof(spawn));

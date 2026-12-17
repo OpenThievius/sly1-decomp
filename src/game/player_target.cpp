@@ -493,10 +493,10 @@ void ScorePlayerLeapToPoint(Player* self, PlacedObject* frame, f32 t, Vec4* poin
     toTarget.z = 0.0f;
     f32 sideDistance = NormalizeVector(toTarget, g_zeroVector);
     f32 gap = sideDistance - Fpu::Sqrt(g_caneReach * g_caneReach - heightGap * heightGap);
-    Vu0::Set(sideAccel, Vu0::MulX(Vu0::Q(toTarget), Vu0::Scalar((gap + gap) / (t * t))));
+    Vu0::Set(sideAccel, Vu0::MulX(Vu0::Q(toTarget), Vu0::Scalar((2.0f * gap) / (t * t))));
     Vu0::Set(vel, Vu0::MulAddX2(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(t), Vu0::Q(sideAccel), Vu0::Scalar(t)));
     if (outCost != NULL) {
-        *outCost = ((g_leapGapCostWeight + g_leapGapCostWeight) * gap / t) <? TARGET_COST_CAP;
+        *outCost = ((2.0f * g_leapGapCostWeight) * gap / t) <? TARGET_COST_CAP;
     }
     if (outPoint != NULL) {
         Vu0::Q(*outPoint) = Vu0::MulAddX(Vu0::Q(fallPos), Vu0::Q(sideAccel), Vu0::Scalar(t * (t * 0.5f)));

@@ -148,12 +148,12 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out)
         text++;
         count = 1;
     }
-    if ((u32)(*text - '0') < 10) {
+    if ('0' <= *text && *text <= '9') {
         do {
             value = value * 10 + (*text - '0');
             text++;
             count++;
-        } while ((u32)(*text - '0') < 10);
+        } while ('0' <= *text && *text <= '9');
     }
     *out = value * sign;
     return count;
@@ -174,7 +174,7 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out)
         count = 1;
     }
     ch = *text;
-    while ((u32)(ch - '0') < 10) {
+    while ('0' <= ch && ch <= '9') {
         value = value * 10 + ((s8)ch - '0');
         text++;
         ch = *text;

@@ -260,7 +260,7 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, C
     }
     f32 theta = a + (HALF_PI - a) * steepness;
     f32 e = h - dist * Tangent(theta);
-    f32 q = gravity->z / (e + e);
+    f32 q = gravity->z / (2.0f * e);
     if (q <= 0.0f) {
         return 0;
     }
@@ -319,7 +319,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
         return 0;
     }
     disc = Fpu::Sqrt(disc);
-    f32 den = c + c;
+    f32 den = 2.0f * c;
     f32 longer = b + disc;
     f32 shorter = b - disc;
     f32 firstRoot = shorter / den;

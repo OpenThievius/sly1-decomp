@@ -373,7 +373,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         } else {
             // The speed goes from s to e s over the fraction f of the flight time T, then holds:
             // distance = s T (f (1 + e) / 2 + e (1 - f)); turnRate is the acceleration
-            f32 speed = (distance + distance) / ((speedChange - endRatio * speedChange + (endRatio + endRatio)) * tune->flightTime);
+            f32 speed = (2.0f * distance) / ((speedChange - endRatio * speedChange + (2.0f * endRatio)) * tune->flightTime);
             item->initialSpeed = speed;
             item->glideSpeed = speed * endRatio;
             item->turnRate = (item->glideSpeed - speed) / (speedChange * tune->flightTime);
