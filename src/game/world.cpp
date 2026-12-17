@@ -939,7 +939,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->delayedMessages, offsetof(DelayedMessage, link));
     SetListLinkOffset(&self->objectGroups, offsetof(ObjectGroup, kept));
     SetListLinkOffset(&self->bees, offsetof(Bee, beeLink));
-    SetListLinkOffset(&self->pickupList, offsetof(Pickup, nextPickup));
+    SetListLinkOffset(&self->pickupList, offsetof(Pickup, link));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
     SetListLinkOffset(&self->ratHoles, 0x90);
     SetListLinkOffset(&self->darts, offsetof(Dart, ownWords));
@@ -1625,7 +1625,7 @@ void FillPickupDropPool(World* self)
     for (i = 0; i < 2; i++) {
         // The first pooled pickup of the class, if the world has one
         Pickup* source;
-        for (source = (Pickup*)self->pickupList.head; source != NULL; source = source->nextPickup) {
+        for (source = (Pickup*)self->pickupList.head; source != NULL; source = source->link.next) {
             if (source->notPooled == 0 && source->desc->head.id == copyCounts[i].classId) {
                 break;
             }

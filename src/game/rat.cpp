@@ -116,7 +116,7 @@ void RemoveRat(Rat* self)
 // Copies the collider but keeps this rat's own link in the world's list of rats.
 void CopyRat(Rat* self, Rat* src)
 {
-    U64P link = self->ratLink;
+    ListLink link = self->ratLink;
     CopyCollider(self, src);
     self->ratLink = link;
 }

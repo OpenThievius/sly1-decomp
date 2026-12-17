@@ -159,7 +159,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     f32 dist;
 
     // Each kind's distance from the player; a nearer one (or the given target) replaces the best.
-    for (TargetCurve* candidateCurve = (TargetCurve*)g_targetCurveList.head; candidateCurve != NULL; candidateCurve = *(TargetCurve**)&candidateCurve->link) {
+    for (TargetCurve* candidateCurve = (TargetCurve*)g_targetCurveList.head; candidateCurve != NULL; candidateCurve = (TargetCurve*)candidateCurve->link.next) {
         TransformPointBetweenFrames(NULL, candidateCurve->parent, &self->worldPos, &localPos);
         PathCurve* shape = candidateCurve->curve;
         if (shape->vt->findNearestPoint != NULL) {
@@ -173,7 +173,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             kind = PLAYER_TARGET_KIND_CURVE;
         }
     }
-    for (TargetPoint* candidatePoint = (TargetPoint*)g_targetPointList.head; candidatePoint != NULL; candidatePoint = *(TargetPoint**)&candidatePoint->link) {
+    for (TargetPoint* candidatePoint = (TargetPoint*)g_targetPointList.head; candidatePoint != NULL; candidatePoint = (TargetPoint*)candidatePoint->link.next) {
         ConvertPositionToWorld(candidatePoint, &localPos);
         dist = Vu0::Distance(localPos, self->worldPos);
         dist = __builtin_fabsf(dist - candidatePoint->circleRadius);
@@ -183,7 +183,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             kind = PLAYER_TARGET_KIND_POINT;
         }
     }
-    for (Barrel* candidatePart = (Barrel*)g_barrelList.head; candidatePart != NULL; candidatePart = *(Barrel**)&candidatePart->listLink) {
+    for (Barrel* candidatePart = (Barrel*)g_barrelList.head; candidatePart != NULL; candidatePart = (Barrel*)candidatePart->listLink.next) {
         dist = Vu0::Distance(candidatePart->worldPos, self->worldPos);
         dist = __builtin_fabsf(dist - candidatePart->ringRadius);
         if (dist < best || candidatePart == target) {
@@ -193,7 +193,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
         }
     }
     // Hooks and climbables count from the edge of the cane's reach, and only within it.
-    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = (AimSpot*)spot->link.next) {
         if (spot != self->releasedHook && (spot->attackMask & ATTACK_KIND_HOOK) && (target == NULL || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT)) {
             GetObjectWorldPosition(spot, &localPos);
             f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_caneReach;
@@ -204,7 +204,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
             }
         }
     }
-    for (Climbable* candidateClimbable = (Climbable*)g_climbables.list.head; candidateClimbable != NULL; candidateClimbable = *(Climbable**)&candidateClimbable->link) {
+    for (Climbable* candidateClimbable = (Climbable*)g_climbables.list.head; candidateClimbable != NULL; candidateClimbable = (Climbable*)candidateClimbable->link.next) {
         TransformPointBetweenFrames(NULL, candidateClimbable->parent, &self->worldPos, &localPos);
         PathCurve* shape = candidateClimbable->curve;
         if (shape->vt->findNearestPoint != NULL) {
@@ -672,7 +672,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // Spires: the leap's cost to each one not too far below; each kind of target below is scored
     // the same way, given its own bias, and dropped over the cost limit or when the arc is blocked.
     ComputeLeapLaunchVelocity(self, &launchVel);
-    for (SpirePoint* candidate = (SpirePoint*)self->world->spirePoints.head; candidate != NULL; candidate = *(SpirePoint**)&candidate->link) {
+    for (SpirePoint* candidate = (SpirePoint*)self->world->spirePoints.head; candidate != NULL; candidate = (SpirePoint*)candidate->link.next) {
         ConvertPositionToWorld(candidate, &targetPos);
         if (candidate != keep && candidate->maxHeightAbove < self->pos.z - targetPos.z) {
             continue;
@@ -700,7 +700,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     }
     // Rails: the cheapest place along each rail, searched from the point nearest the player and
     // kept clear of the ends.
-    for (Rail* rail = (Rail*)self->world->rails.head; rail != NULL; rail = *(Rail**)&rail->link) {
+    for (Rail* rail = (Rail*)self->world->rails.head; rail != NULL; rail = (Rail*)rail->link.next) {
         Vec4 nearestPos;
         TargetCostContext ctx;
         Vec4 railOffset;
@@ -747,7 +747,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     }
     // Hooks: the aim spots that answer to the hook (HookSpot), within reach and not the one just
     // left; the leap's time is searched.
-    for (AimSpot* candidate = (AimSpot*)g_aimSpotList.list.head; candidate != NULL; candidate = *(AimSpot**)&candidate->link) {
+    for (AimSpot* candidate = (AimSpot*)g_aimSpotList.list.head; candidate != NULL; candidate = (AimSpot*)candidate->link.next) {
         if (candidate != keep) {
             if (keep != NULL) {
                 continue;
@@ -801,7 +801,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestLeapTime = leapTime;
     }
     // Climbing paths: the cheapest place along each one, then the leap's time to it.
-    for (Climbable* candidate = (Climbable*)g_climbables.list.head; candidate != NULL; candidate = *(Climbable**)&candidate->link) {
+    for (Climbable* candidate = (Climbable*)g_climbables.list.head; candidate != NULL; candidate = (Climbable*)candidate->link.next) {
         Vec4 nearestPos;
         ClimbableScoreContext nearSearch;
         LeapTimeScoreArgs args;
@@ -856,7 +856,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestClimbLength = climbBestLength;
     }
     // Target points: the cheapest place round each point's circle, from the player's bearing.
-    for (TargetPoint* candidate = (TargetPoint*)g_targetPointList.head; candidate != NULL; candidate = *(TargetPoint**)&candidate->link) {
+    for (TargetPoint* candidate = (TargetPoint*)g_targetPointList.head; candidate != NULL; candidate = (TargetPoint*)candidate->link.next) {
         TargetCostContext ctx;
         Vec4 fromPoint;
         // The weight the point and curve searches put on their cost, and the limit it is held to.
@@ -898,7 +898,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestPointPlace = pointBestPlace;
     }
     // Target curves: the cheapest place along each curve, clear of its ends.
-    for (TargetCurve* candidate = (TargetCurve*)g_targetCurveList.head; candidate != NULL; candidate = *(TargetCurve**)&candidate->link) {
+    for (TargetCurve* candidate = (TargetCurve*)g_targetCurveList.head; candidate != NULL; candidate = (TargetCurve*)candidate->link.next) {
         Vec4 nearestPos;
         TargetCostContext ctx;
         const f32& weight = g_sneakTargetCostWeight;

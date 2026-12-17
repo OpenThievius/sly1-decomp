@@ -19,10 +19,9 @@
 
 #include "shapes.h"   // Quad16
 
-// The world list's link (next, previous), which the copy method keeps through the parent's copy
-// as one unaligned doubleword.
+// The world list's link (next, previous), which the copy method keeps through the parent's copy.
 struct Light;
-struct __attribute__((packed)) LightListLink { Light* next; Light* prev; };
+struct LightListLink { Light* next; Light* prev; };
 
 // What kind of light a light is (Light::mode): what RefreshLightShape uploads,
 // which bounds UpdateLightBounds finds and which VU0 test CollectLightsForSphere gives its

@@ -548,7 +548,7 @@ s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
     ListFrame frame;
     Vec4 hit;
     f32 best = g_beeNoLandingDistance[0];
-    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != NULL; entry = *(PerchCurve**)&entry->link) {
+    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != NULL; entry = (PerchCurve*)entry->link.next) {
         Vec4 from;
         Vec4 nearest;
         TransformPointBetweenFrames(NULL, entry->parent, &self->worldPos, &from);

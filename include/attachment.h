@@ -59,8 +59,8 @@ enum ReleaseFlag {
     RELEASE_KEEP_ALL = RELEASE_KEEP_VELOCITY | RELEASE_KEEP_SPIN | RELEASE_UNREAD,
 };
 
-// The link in the owner's list (an unaligned doubleword, as PlacedObject::activeRootLink and the others).
-struct __attribute__((packed)) AttachmentListLink {
+// The link in the owner's list: the next and the previous attachment.
+struct AttachmentListLink {
     Attachment* next;
     Attachment* prev;
 };
@@ -181,9 +181,8 @@ struct AnimationPlayer {
 
 typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   // the pool's records (InitWorldPools)
 
-// A follower's link in its player's list (AnimationPlayer::followers), kept across a copy as one
-// unaligned doubleword.
-struct __attribute__((packed)) TrackFollowerLink {
+// A follower's link in its player's list (AnimationPlayer::followers), kept across a copy.
+struct TrackFollowerLink {
     TrackFollowAttachment* next;
     TrackFollowAttachment* prev;
 };

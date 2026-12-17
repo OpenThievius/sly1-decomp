@@ -34,7 +34,7 @@ struct PlayingSound {
     f32 pitch;              // in octaves, 1524 units each (SetSoundRecordPitch)
     f32 dopplerScale;       // how strongly the object's motion shifts the sound's pitch
     s32 pitchOffset;        // added to the pitch (SetSoundRecordPitch)
-    U64P link;              // kept when InitSoundRecord clears the record
+    ListLink link;          // kept when InitSoundRecord clears the record
     s32 pitchBaseValid;
     s32 pitchBase;          // the entry's pitch from GetSoundPitchBase, cached
     f32 nextTime;           // when an ambient repeat plays next

@@ -51,8 +51,8 @@ struct __attribute__((aligned(16))) SpringGains {
     f32 gains[4];
 };
 
-// A link (next, previous) kept as one unaligned doubleword by the copy method (CopyPlacedObject).
-struct __attribute__((packed)) ObjectListLink {
+// A link (next, previous) that the copy method keeps (CopyPlacedObject).
+struct ObjectListLink {
     void* next;
     void* prev;
 };

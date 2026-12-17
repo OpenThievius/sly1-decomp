@@ -232,9 +232,11 @@ struct AgentHitClip {
 };
 
 // The chicken hunt agent's link in World::chickenHuntAgents (listLink), which its copy
-// method keeps across the copy as an unaligned doubleword.
-struct __attribute__((packed)) AgentListLink {
-    u64 value;
+// method keeps across the copy.
+struct ChickenHuntAgent;
+struct AgentListLink {
+    ChickenHuntAgent* next;
+    ChickenHuntAgent* prev;
 };
 
 // The types of the switched collider's slots, each taking the object as SwitchedCollider.

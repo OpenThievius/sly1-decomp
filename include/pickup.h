@@ -81,6 +81,12 @@ struct PickupDescriptor {
 };
 
 // 0x55: the base pickup.
+// A pickup's link in the world's pickup list: the next and the previous pickup.
+struct PickupLink {
+    Pickup* next;
+    Pickup* prev;
+};
+
 struct Pickup : PlacedObject {
     s32 state;              // a PickupState
     f32 stateSince;         // the clock when the state was set
@@ -111,10 +117,7 @@ struct Pickup : PlacedObject {
     f32 spinAngle;          // an angle about spinAxis, eased to 0 while orbiting (MovePickup)
     Vec4 spinAxis;          // its axis: the turn still to make toward facing the charm anchor as the orbit starts (SetPickupState)
     s32 orbitSettled;       // set once an orbiting charm has come to rest beside Sly (MovePickup)
-    union {
-        u8 listLink[8];     // the whole 8-byte list link, which CopyPickup saves and puts back unaligned
-        Pickup* nextPickup; // the link in the world's pickup list (World::pickupList)
-    };
+    PickupLink link;        // the link in the world's pickup list (World::pickupList), which CopyPickup keeps
     s32 collectedFlagIndex; // its flag-table bit (InitPickup takes it), set when an extra life is collected
     PickupListener* collectListener; // told when it is collected
     PickupListener* countListener; // told the whole units countAccum counts while pulled (UpdatePickup)

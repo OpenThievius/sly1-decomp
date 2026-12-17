@@ -31,8 +31,8 @@ struct ObjectList {
 
 // An item's link in an ObjectList (ObjectList::offset bytes into the item): the next and the
 // previous item (ClearListLinks, GetListLinks), of the kind the list holds. Generic as the list
-// is; an element that keeps its link across a copy declares it as a typed or word view of its own
-// (AttachmentListLink, ObjectListLink, AgentListLink).
+// is; an element whose list holds one kind declares a link typed for it (AttachmentListLink,
+// PointObjectLink, AgentListLink).
 struct ListLink {
     void* next;     // the next item, of whatever kind the list holds
     void* prev;     // the previous one

@@ -44,8 +44,8 @@ struct Rat : Collider {
     MemberObject* group;    // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0
                             //        (FindOrBuildMemberGroup, the load method); HandleRatObjectEvent sends it a message
     PlacedObject* companionObject; // the object turned on and off with the rat
-    U64P ratLink;           // its link in the world's list of rats (World::rats' link offset), next and
-                            //        previous, which CopyRat keeps across the copy as one unaligned doubleword
+    ListLink ratLink;       // its link in the world's list of rats (World::rats' link offset), which
+                            // CopyRat keeps across the copy
     f32 idleTimeMin;        // 0.5 at set-up
     f32 idleTimeMax;        // 1.0 at set-up
     f32 wanderRadius;       // the radius about initialPos it picks its wander point within

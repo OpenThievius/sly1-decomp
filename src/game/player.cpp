@@ -4558,7 +4558,7 @@ void ApplyPlayerAttackHits(Player* self)
         count = 0;
         if (IsObjectAttached(volume)) {
             AimSpot* spot;
-            for (spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+            for (spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = (AimSpot*)spot->link.next) {
                 if (spot->enabled == 0) {
                     continue;
                 }
