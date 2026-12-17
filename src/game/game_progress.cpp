@@ -200,8 +200,7 @@ extern const PalSystemLanguageCodes g_systemLanguageCodes = { {
 void QueueObjectForRegroup(World* world, PlacedObject* obj)
 {
     u64 flags = obj->flags;
-    if (!(flags & PLACED_FLAG_REGROUP_QUEUED))
-    {
+    if (!(flags & PLACED_FLAG_REGROUP_QUEUED)) {
         obj->flags = flags | PLACED_FLAG_REGROUP_QUEUED;
         world->regroupObjects[world->regroupCount++] = obj;
     }

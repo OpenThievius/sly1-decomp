@@ -1659,31 +1659,26 @@ void DrawPlayer(Player* self, Camera* camera, ScaledTransform* transform)
     Mat3 spinRotation;
     ScaledTransform matrix;
 
-    if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT))
-    {
+    if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT)) {
         PlaceFootAtProbeHit(self, self->footA, self->footA, &self->footProbeA);
         PlaceFootAtProbeHit(self, self->footB, self->footB, &self->footProbeB);
     }
-    if (self->spinAngle != 0.0f || self->spinRate != 0.0f)
-    {
+    if (self->spinAngle != 0.0f || self->spinRate != 0.0f) {
         self->armPartB->flags &= ~PLACED_FLAG_HIDDEN;
         BuildPlacedObjectTransform(self, transform, &matrix);
         matrix.outerFade *= 0.25f; // each copy a quarter as opaque
-        for (s32 i = 0; i < 4; i++)
-        {
+        for (s32 i = 0; i < 4; i++) {
             OrientPlayerSpinPart(self, &spinRotation, (f32)i * 0.25f);
             BuildMatrixFromRotationAndTranslation(&self->armPartB->worldPos, &spinRotation, &matrix.matrix);
             self->armPartB->descriptor()->applyTransform(self->armPartB, camera, &matrix);
         }
         self->armPartB->flags |= PLACED_FLAG_HIDDEN;
     }
-    if (self->state == PLAYER_STATE_SWING)
-    {
+    if (self->state == PLAYER_STATE_SWING) {
         UpdateHookArmPose(self);
     }
     DrawTurningCollider(self, camera, transform);
-    if (self->trailEnabled)
-    {
+    if (self->trailEnabled) {
         QueueTrailRibbonDraw(&self->trail, (u8*)camera);
     }
     QueuePlayerEffectRingDraw(self, camera, transform);
@@ -1868,13 +1863,10 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
     Collider* cur;
 
     // Probe contacts, according to the state.
-    switch (self->state)
-    {
+    switch (self->state) {
     case PLAYER_STATE_HURT:
-        if (self->probeContactsDisabled == 0)
-        {
-            switch (self->subState)
-            {
+        if (self->probeContactsDisabled == 0) {
+            switch (self->subState) {
             case PLAYER_SUBSTATE_HURT_RECOVER:
             case PLAYER_SUBSTATE_KNOCKED_DOWN:
             case PLAYER_SUBSTATE_KNOCKED_BACK:
@@ -1888,8 +1880,7 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
     case PLAYER_STATE_ROLL:
         break;
     default:
-        if (self->probeContactsDisabled == 0)
-        {
+        if (self->probeContactsDisabled == 0) {
             AddTurningColliderProbeContact(self, part, last, result);
         }
         break;
@@ -1898,18 +1889,13 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
     KeepNearestFootProbeHit(self, part, last, &self->footProbeB);
     // An active attack volume meets a collider that reacts to that attack: add their contacts.
     volume = FindFirstAttachedAttackVolume(self, &group);
-    if (volume)
-    {
-        for (cur = part; cur; cur = (Collider*)cur->parent)
-        {
-            if (cur->eventFlagsByAttack[group])
-            {
-                if (part->colliderFlags & COLLIDER_FLAG_SPHERE) // [inference: a sphere collider]
-                {
+    if (volume) {
+        for (cur = part; cur; cur = (Collider*)cur->parent) {
+            if (cur->eventFlagsByAttack[group]) {
+                // [inference: a sphere collider]
+                if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
                     AddMeshContacts(part, part->sphereRadius, &part->worldPos, volume, volume->tree.count, volume->tree.nodes, NULL, &self->queryContacts);
-                }
-                else if (nodes)
-                {
+                } else if (nodes) {
                     CreateMeshPairContacts(volume, part, count, nodes, last, &self->queryContacts);
                 }
                 return;

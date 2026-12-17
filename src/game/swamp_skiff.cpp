@@ -175,21 +175,16 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     memberCount = ReadBufferedU8(stream);
-    if (self->desc->recomputeFrame != NULL)
-    {
+    if (self->desc->recomputeFrame != NULL) {
         self->desc->recomputeFrame(self);
     }
     // Its members: a clone of a spawned object, or a new record that loads itself
-    for (i = 0; i < memberCount; i++)
-    {
+    for (i = 0; i < memberCount; i++) {
         GroupCell* cell;
         id = ReadBufferedS16(stream);
-        if (id == OBJECT_ID_NONE)
-        {
+        if (id == OBJECT_ID_NONE) {
             member = PopSpawnedClone(self->world, ReadBufferedS16(stream));
-        }
-        else
-        {
+        } else {
             s32 recordArg = ReadBufferedS16(stream);
             member = (PlacedObject*)CreateTypedRecord(id, self->world, NULL, recordArg, ReadBufferedS16(stream));
             member->desc->load(member, stream);
@@ -204,73 +199,58 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     }
     // Per-member overrides, each naming a member (or an object found under one) by id
     overrideCount = ReadBufferedU8(stream);
-    for (j = 0; j < overrideCount; j++)
-    {
+    for (j = 0; j < overrideCount; j++) {
         f32 noFadeLimit = 1.0e10f;
         target = NULL;
         id = ReadBufferedS16(stream);
-        for (i = 0; i < memberCount; i++)
-        {
+        for (i = 0; i < memberCount; i++) {
             member = members[i];
-            if (member->id == id)
-            {
+            if (member->id == id) {
                 target = member;
-            }
-            else if (member->desc->flags & CLASS_FLAG_PLACED_OBJECT)
-            {
+            } else if (member->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 target = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, id, member);
             }
-            if (target != NULL)
-            {
+            if (target != NULL) {
                 break;
             }
         }
         // Its script scope, chained in front of the one it had
         s32 scopeId = ReadBufferedS16(stream);
-        if (scopeId != OBJECT_ID_NONE)
-        {
+        if (scopeId != OBJECT_ID_NONE) {
             ScriptScope* scope = GetScriptEntryScope(scopeId, self->world);
-            if (target->scriptScope != NULL)
-            {
+            if (target->scriptScope != NULL) {
                 AddScriptScopeParent(scope, target->scriptScope);
             }
             target->scriptScope = scope;
         }
         s32 visibilityMask = ReadBufferedU32(stream);
-        if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT)
-        {
+        if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             target->visibilityMask = visibilityMask;
         }
         // PLACED_FADE_CULL_WHOLE reads a far fade distance; the largest float stands for no limit
         s32 fadeMode = ReadBufferedS8(stream);
-        if (fadeMode == PLACED_FADE_CULL_WHOLE)
-        {
+        if (fadeMode == PLACED_FADE_CULL_WHOLE) {
             target->fadeCullMode = fadeMode;
             target->fadeDistanceFar = ReadBufferedFloat(stream);
-            if (target->fadeDistanceFar == F32_MAX)
-            {
+            if (target->fadeDistanceFar == F32_MAX) {
                 target->fadeDistanceFar = noFadeLimit;
             }
         }
         ReadPropertyRecords(target, stream);
     }
     // Attach every member to the group's parent
-    for (i = 0; i < memberCount; i++)
-    {
+    for (i = 0; i < memberCount; i++) {
         member = members[i];
-        if (member->desc->reframe != NULL)
-        {
+        if (member->desc->reframe != NULL) {
             member->desc->reframe(member, self);
         }
         member->desc->reparent(member, self->parent);
     }
     // A group of one member takes the slot objects that follow as its children
-    if (memberCount == 1)
-    {
+    if (memberCount == 1) {
         ObjectList* list = &self->children;
         ReadSlotObjects(self->world, self, stream);
-        if (!IsListEmpty(list))
-        {
+        if (!IsListEmpty(list)) {
             // Walk the children under a list frame (list_iter.h)
             frame.list = list;
             frame.prev = g_activeListFrames;
@@ -280,8 +260,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
             first = *(PlacedObject**)list;
             frame.link = (u8*)first + frame.offset;
             child = first;
-            while (child != NULL)
-            {
+            while (child != NULL) {
                 child->desc->reparent(child, member);
                 PlacedObject* nextChild = *(PlacedObject**)frame.link;
                 frame.link = (u8*)nextChild + frame.offset;
