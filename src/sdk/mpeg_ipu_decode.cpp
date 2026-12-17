@@ -955,7 +955,6 @@ void ReadQuantizerMatrixExtension(MpegDecoder *self)
 void ReadPictureDisplayExtension(MpegDecoder* self)
 {
     s32 offsetCount;
-    s32 i;
     if (self->progressiveSequence != 0) {
         if (self->repeatFirstField != 0) offsetCount = (self->topFieldFirst != 0) ? 3 : 2;
         else offsetCount = 1;
@@ -964,7 +963,7 @@ void ReadPictureDisplayExtension(MpegDecoder* self)
     } else {
         offsetCount = (self->repeatFirstField != 0) ? 3 : 2;
     }
-    for (i = 0; i < offsetCount; i++) {
+    for (s32 i = 0; i < offsetCount; i++) {
         self->centerHorizontal[i] = ReadIpuBits(self, 16);
         ReadIpuBits(self, 1);
         self->centerVertical[i] = ReadIpuBits(self, 16);
@@ -1180,7 +1179,6 @@ void CopyPictureThroughScratchpad(MpegDecoder* self, MpegPicture* picture)
     s32 sourceStride;
     s32 destinationStride;
     s32 qwc;
-    s32 pass;
     s32 column;
     u32 to;
 
@@ -1198,7 +1196,7 @@ void CopyPictureThroughScratchpad(MpegDecoder* self, MpegPicture* picture)
         passes = 2;
         qwc = sourceStride >> 4;
     }
-    for (pass = 0; pass < passes; pass++) {
+    for (s32 pass = 0; pass < passes; pass++) {
         to = destination;
         // Each column of macroblocks: into the scratchpad at 0, wait, then out to the output.
         for (column = 0; column < picture->mbWidth; column++) {

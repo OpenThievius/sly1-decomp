@@ -275,14 +275,13 @@ static inline bool IsReleasedAtRest(s32 kind)
 // tells itself and its script (restored if it was broken before).
 void HandleMaskedColliderActivation(MaskedCollider* self)
 {
-    s32 i;
 
     if (self->hold != 0) {
         return;
     }
     s32 wasBroken = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
     if (self->quiet == 0) {
-        for (i = 0; i < self->slotCount; i++) {
+        for (s32 i = 0; i < self->slotCount; i++) {
             MaskedQueueEntry* slot = &self->slots[i];
             ObjectNotice msg;
             if (slot->kind == MASKED_SLOT_IGNORED) {
@@ -976,11 +975,10 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
 // table (on a reload) queued to activate again.
 void StartZoneRecord(TriggerZoneRecord* self)
 {
-    s32 side;
 
     self->mode = ZONE_MODE_UNSET;
     void* world = self->owner->world;
-    for (side = 0; side < 2; side++) {
+    for (s32 side = 0; side < 2; side++) {
         ResolveZoneObjects(world, &self->pairs[side], self->owner);
     }
     if (self->persistent != 0 && TestFlagTableBit(&g_flagTable, self->flagIndex)) {
@@ -1102,8 +1100,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
 {
     s32 count = self->pairs[side].queued.count;
     BaseObject** list = self->pairs[side].queued.values;
-    s32 i;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         Animation* clip = (Animation*)list[i];
         BaseObject* target;
         s32 seek;
@@ -1269,8 +1266,7 @@ void StartSwitch(Switch* self)
     }
     switch (kind) {
     case SWITCH_KIND_SLIDER: {
-        s32 i;
-        for (i = 0; i < self->slidePointCount; i++) {
+        for (s32 i = 0; i < self->slidePointCount; i++) {
             Vu0::Q(work) = Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos));
             ConstrainColliderVector(self, &self->linearAnchor, &work, &work, NULL);
             Vu0::Q(self->slidePoints[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(work));
@@ -1436,12 +1432,11 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
     Mat3 product;
     f32 bestCosine = 0.0f;
     s32 bestIndex;
-    s32 i;
 
     if (self->leverRotationCount == 0) {
         return 0;
     }
-    for (i = self->leverRotationCount - 1; i >= 0; i--) {
+    for (s32 i = self->leverRotationCount - 1; i >= 0; i--) {
         ZoneRotationEntry* entry = &self->leverRotations[i];
         MultiplyTransposedByMatrix3x3(&self->rot, &entry->rot, &product);
         f32 cosine = GetMatrixRotationCosine(&product);
@@ -1498,7 +1493,6 @@ void RebuildSwitchLimitContacts(Switch* self)
     f32 secondAlong;
     f32 firstLimit;         // and where the limit is
     f32 secondLimit;
-    s32 i;
 
     if (self->slidePointCount == 0 && self->leverRotationCount == 0) {
         return;
@@ -1507,7 +1501,7 @@ void RebuildSwitchLimitContacts(Switch* self)
         FreePooledContactChain(self->world, self->extraContacts);
         self->extraContacts = NULL;
     }
-    for (i = 0; i < 2; i++) {
+    for (s32 i = 0; i < 2; i++) {
         if (i < self->slidePointCount) {
             TransformPointBetweenFrames(self->parent, NULL, (Vec4*)&self->slidePoints[i], &limitPoints[i]);
         }

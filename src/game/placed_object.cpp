@@ -455,8 +455,7 @@ void ResetAlarmDevices(Alarm* self)
 // Disabled: shuts each device down (its shutDown method, when it has one).
 void ShutDownAlarmDevices(Alarm* self)
 {
-    s32 i;
-    for (i = 0; i < self->deviceCount; i++) {
+    for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
         void (*shutDown)(SecurityDevice*) = output->descriptor()->shutDown;
         if (shutDown != NULL) {
@@ -468,8 +467,7 @@ void ShutDownAlarmDevices(Alarm* self)
 // Sounding: switches each device to alarm mode (its switchToAlarm method, when it has one).
 void SwitchAlarmDevicesToAlarm(Alarm* self)
 {
-    s32 i;
-    for (i = 0; i < self->deviceCount; i++) {
+    for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* output = self->devices[i];
         void (*switchToAlarm)(SecurityDevice*) = output->descriptor()->switchToAlarm;
         if (switchToAlarm != NULL) {
@@ -519,8 +517,7 @@ void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 // Script getter: appends each device to the script list being built; false as soon as one is refused.
 s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list)
 {
-    s32 i;
-    for (i = 0; i < self->deviceCount; i++) {
+    for (s32 i = 0; i < self->deviceCount; i++) {
         if (AppendPropertyToScriptList(list, &self->devices[i]) == 0) {
             return 0;
         }
@@ -4050,14 +4047,12 @@ void InitAnimation(Animation* self)
 // (movedTrack: the root motion). Then the start, timed and end events and the properties.
 void LoadAnimation(Animation* self, BufferedStream* stream)
 {
-    s32 k;
     AnimationTrack* lastTrack = NULL;
     AnimationTrack* track;
     PositionCurve* positionCurve;
     RotationCurve* rotationCurve;
     ScaleCurve* scaleCurve;
     ScalarCurve* scalarCurve;
-    s32 i;
     s32 j;
     s32 type;
     s32 flags;
@@ -4068,7 +4063,7 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     s32 targetCount = ReadBufferedU16(stream);
     self->targetCount = targetCount;
     self->targets = (s32*)AllocateFrontMemory(targetCount * sizeof(s32));
-    for (k = 0; k < self->targetCount; k++) {
+    for (s32 k = 0; k < self->targetCount; k++) {
         self->targets[k] = ReadBufferedS16(stream);
     }
     // Each track: its target and the curves its flags say it has, each made by its type and
@@ -4076,7 +4071,7 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     s32 trackCount = ReadBufferedS8(stream);
     self->trackCount = trackCount;
     self->tracks = (AnimationTrack*)AllocateZeroedFrontMemory(trackCount * sizeof(AnimationTrack));
-    for (i = 0; i < self->trackCount; i++) {
+    for (s32 i = 0; i < self->trackCount; i++) {
         track = &self->tracks[i];
         track->target = ReadBufferedS16(stream);
         flags = ReadBufferedS8(stream);
@@ -4130,11 +4125,10 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
 void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32* count, AnimEvent** out)
 {
     AnimEvent* event;
-    s32 i;
     s32 merged;
     *count = ReadBufferedS8(stream);
     *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * sizeof(AnimEvent));
-    for (i = 0; i < *count; i++) {
+    for (s32 i = 0; i < *count; i++) {
         event = &(*out)[i];
         // Each event: its kind, its time when the list is timed, and its kind's payload
         event->kind = ReadBufferedS8(stream);
@@ -5503,11 +5497,10 @@ void StopAnimationPlayer(AnimationPlayer* self)
 {
     WordListFrame fr;
     EndEventLocals locals;
-    s32 i;
     Animation* anim = self->anim;
     World* world = anim->world;
     // The end events and the callbacks, then out of every list
-    for (i = 0; i < anim->endCount; i++) {
+    for (s32 i = 0; i < anim->endCount; i++) {
         AnimEvent* event = &anim->endList[i];
         locals.stop = 0;
         RunAnimationEvent(self, event, &locals.stop);
@@ -5663,7 +5656,6 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     ListFrame frame;
     Animation* anim = self->anim;
     TrackFollowAttachment* follower;
-    s32 i;
 
     if (anim->world->beatBossLoaded == 0) {
         for (follower = (TrackFollowAttachment*)self->followers.head; follower != NULL; follower = follower->playerLink.next) {
@@ -5747,7 +5739,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         return;
     }
     // The roots may move again; a loop puts the followers of open curves back at their start
-    for (i = 0; i < self->roots.count; i++) {
+    for (s32 i = 0; i < self->roots.count; i++) {
         ResetRootRestFrames(self->roots.objects[i]);
     }
     if (looped != 0) {

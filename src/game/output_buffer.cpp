@@ -88,7 +88,6 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
 void FlushOutputBuffer(OutputBuffer* self)
 {
     u8 piece[0x90];
-    s32 done;
     u8* read;
     s32 chunk;
     s32 left;
@@ -102,7 +101,7 @@ void FlushOutputBuffer(OutputBuffer* self)
     // With no file, print in pieces of at most 0x80 bytes, each made a string.
     if (self->handle < 0) {
         read = self->buf;
-        for (done = 0; done < self->pending; done += chunk) {
+        for (s32 done = 0; done < self->pending; done += chunk) {
             left = self->pending - done;
             chunk = OUTPUT_BUFFER_PRINT_PIECE;
             if (left < OUTPUT_BUFFER_PRINT_PIECE) {

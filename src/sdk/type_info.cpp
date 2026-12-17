@@ -65,13 +65,12 @@ void* __si_type_info::findBase(const type_info& target, int publicOnly, void* ob
 void* __class_type_info::findBase(const type_info& target, int publicOnly, void* object, const type_info* sub,
                                void* subObject) const
 {
-    size_t i;
 
     if (*this == target)
         return object;
     void* found = NULL;
     // Ask each base in turn, at its place in the object.
-    for (i = 0; i < count_; i++) {
+    for (size_t i = 0; i < count_; i++) {
         if (publicOnly && bases_[i].access != PUBLIC)
             continue;
         void* inBase = (char*)object + bases_[i].offset;

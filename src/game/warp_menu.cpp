@@ -584,7 +584,6 @@ void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
 // without one.
 void SetWarpPageMode(WarpPage* self, u32 next)
 {
-    s32 i;
     s32 current = self->mode;
     if (current == (s32)next) {
         return;
@@ -676,7 +675,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
             // Entries 0 and 2 to 7 get the bright rings.
-            for (i = 0; i < WARP_ENTRY_COUNT; i++) {
+            for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
                 WarpEntry* entry = &self->entries[i];
                 s32 reachable = IsWarpEntryReachable(self, i);
                 entry->reachable = reachable;
@@ -728,7 +727,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         break;
     // CLOSED: take the entries' marks off the page.
     case WARP_PAGE_CLOSED:
-        for (i = 0; i < WARP_ENTRY_COUNT; i++) {
+        for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
             PlacedObject* availableMark = self->entries[i].availableObject;
             PlacedObject* cursorMark = self->entries[i].cursorObject;
             if (availableMark) {
@@ -1007,7 +1006,6 @@ enum CircleFlag {
 void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* c1, const u32* c2, s32 flags)
 {
     FanPoint rim;   // the rim point, and the transparent black of the alternate rim points
-    s32 i;
     f32 step = TWO_PI / (f32)n;   // 2 pi / n
     // The alpha test never passes but still writes the frame (no depth); the depth test always
     // passes; normal or additive blend.
@@ -1021,7 +1019,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, const u32* 
     AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(cx),
                   ScreenToGs::Y(cy), 0, 0);
     rim.k = 0;
-    for (i = 0; i < n + 1; i++) {
+    for (s32 i = 0; i < n + 1; i++) {
         ComputeSinCos(WrapAngle(angle), &rim.x, &rim.y);
         rim.x = rim.x * radius + cx;
         rim.y = rim.y * radius + cy;

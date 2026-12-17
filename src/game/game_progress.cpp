@@ -978,10 +978,8 @@ s32 ComputeCompletionPercent(GameProgress* progress)
 {
     s32 total = 0;
     s32 done = 0;
-    u32 levelIndex;
-    s32 boss;
     // A point per level outside episode 0 for its visit, and one per goal it has that is done.
-    for (levelIndex = 0; levelIndex < LEVEL_INFO_COUNT; levelIndex++) {
+    for (u32 levelIndex = 0; levelIndex < LEVEL_INFO_COUNT; levelIndex++) {
         const LevelInfo* level = &g_levelInfos[levelIndex];
         u32 id = level->id;
         s32 episode = (s32)id >> 8;
@@ -1000,7 +998,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
         }
     }
     // A point per boss beaten (episodes 1 to 5).
-    for (boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
+    for (s32 boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
         total++;
         if ((&progress->episodes[1])[boss].flags & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
@@ -1544,7 +1542,6 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     s32 copySize;
     CopiedGifTags* tags;
     s32 i;
-    s32 frameIndex;
     BatchVertex* vertex;
 
     // The header: three arrays per vertex and where the frame data starts.
@@ -1585,7 +1582,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     }
     // The record's GIF tags of its animator's current frame, closed with the vertex count, then the
     // last microprogram.
-    for (frameIndex = 0; frameIndex < batch->record->sourceCount; frameIndex++) {
+    for (s32 frameIndex = 0; frameIndex < batch->record->sourceCount; frameIndex++) {
         FrameSource* frameData = &batch->record->sources[frameIndex];
         ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, frameData->stride, address, &copySize, (u8**)&tags);
         s32 frame = 0;

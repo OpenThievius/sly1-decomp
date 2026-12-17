@@ -130,12 +130,11 @@ static inline void ParkPoolObject(PlacedObject* object)
 // objects with copies of itself), parking each one and recording them in the entry's list.
 void SpawnObjectPoolCopies(ObjectPool* self)
 {
-    s32 i;
     // A pool shared with copies of itself keeps each entry's starting pose
     if (self->share != NULL && self->share->shared != 0) {
         self->share->savedPoses = (ObjectPoolPose*)AllocateFrontMemory(self->entryCount * sizeof(ObjectPoolPose));
     }
-    for (i = 0; i < self->entryCount; i++) {
+    for (s32 i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
         PlacedObject* prototype = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
         s32 slots;

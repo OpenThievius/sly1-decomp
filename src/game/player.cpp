@@ -4457,7 +4457,6 @@ void ApplyPlayerAttackHits(Player* self)
     Collider* volume;
     s32 attackKind;
     s32 count;
-    s32 i;
 
     if (self->state != PLAYER_STATE_HURT) {
         // The move's attack volume and the kind of attack it makes.
@@ -4536,7 +4535,7 @@ void ApplyPlayerAttackHits(Player* self)
         }
         // Deliver the events in order along the volume's axis.
         HeapSortRecords(events, count, sizeof(ObjectEvent), (s32 (*)(void*, void*))CompareKeysAscending);
-        for (i = 0; i < count; i++) {
+        for (s32 i = 0; i < count; i++) {
             event = &events[i];
             PlacedObject* node = DeliverObjectEvent(event, self->foundNodeCount, self->foundNodes);
             if (node == NULL) {

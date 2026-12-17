@@ -119,10 +119,9 @@ void LoadCollectible(Collectible* self, BufferedStream* stream)
 // After loading: adds the object each stored key names (AddCollectibleKey) to the member animations.
 void PostLoadCollectible(Collectible* self)
 {
-    s32 i;
 
     PostLoadPlacedObject(self);
-    for (i = 0; i < self->keyCount; i++) {
+    for (s32 i = 0; i < self->keyCount; i++) {
         BaseObject* member = FindNearestObjectById(self->world, self->keys[i], self);
         if (member != NULL) {
             self->found[self->foundCount++] = member;
@@ -134,10 +133,9 @@ void PostLoadCollectible(Collectible* self)
 // screen fade), and takes the collectible out of its parent when it is detached.
 void StartCollectible(Collectible* self)
 {
-    s32 i;
 
     StartPlacedObject(self);
-    for (i = 0; i < self->foundCount; i++) {
+    for (s32 i = 0; i < self->foundCount; i++) {
         BaseObject* member = self->found[i];
         if (HasAnimationScreenFade((Animation*)member)) {
             self->hasScreenFadeMember = 1;
@@ -338,9 +336,8 @@ void StartKeyLock(KeyLock* self)
 {
     StartPlacedObject(self);
     self->objectCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self, KEY_LOCK_MAX_PADLOCKS, self->objects);
-    s32 i;
     Padlock* object;
-    for (i = 0; i < self->idCount; i++) {
+    for (s32 i = 0; i < self->idCount; i++) {
         object = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
         if (object != NULL) {
             u32 count = self->objectCount;
@@ -351,7 +348,7 @@ void StartKeyLock(KeyLock* self)
         }
     }
     s32 startKey = (g_currentEpisode->flags & self->flagMask) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
-    for (i = 0; i < self->objectCount; i++) {
+    for (s32 i = 0; i < self->objectCount; i++) {
         object = self->objects[i];
         object->walker = CreateStateWalker(object->stateGraph, object, -1, 0);
         SetStateWalkerTarget(object->walker, startKey);

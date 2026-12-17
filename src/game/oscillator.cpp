@@ -682,7 +682,6 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     TransformSet* mapArrival;
     TransformSet* fallback;
     s32 count;
-    s32 i;
 
     if (id != -1) {
         BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, scopeId, NULL);
@@ -693,7 +692,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
         mapArrival = NULL;
         count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, 0x100, points);
         count = MinInt(count, GATHER_CAPACITY);
-        for (i = 0; i < count; i++) {
+        for (s32 i = 0; i < count; i++) {
             TransformSet* point = points[i];
             if (id != -1 && id == point->arrivalId) {
                 found = point;
@@ -1386,7 +1385,6 @@ void FillTrackedNodes(HazardReturnPoints* self)
 {
     ListFrame walk;
     BaseObject* node;
-    s32 i;
 
     BeginListWalk(&walk, &self->owner->children);
     while ((node = NextInList<BaseObject>(&walk)) != NULL) {
@@ -1395,7 +1393,7 @@ void FillTrackedNodes(HazardReturnPoints* self)
             self->nodes[self->found++] = node;
         }
     }
-    for (i = 0; i < self->count; i++) {
+    for (s32 i = 0; i < self->count; i++) {
         node = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->keys[i], self->owner);
         if (node != NULL) {
             AddTrackedNode(self, node);

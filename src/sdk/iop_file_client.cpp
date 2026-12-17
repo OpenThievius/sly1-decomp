@@ -583,7 +583,6 @@ extern "C" s32 CloseFile(s32 fd)
 extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
 {
     FileReadRequest* request = &g_fileRequestBuffer.read;
-    s32 i;
     s32 bytesRead;
 
     // The handle, once the client is open.
@@ -611,7 +610,7 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
     // reply clears.
     if (mode & FILE_MODE_NO_WAIT) {
         AwaitSemaphore(g_fileReplySemaphore);
-        for (i = 0; i < FILE_SEMAPHORE_SLOT_COUNT; i++) {
+        for (s32 i = 0; i < FILE_SEMAPHORE_SLOT_COUNT; i++) {
             if (g_semaphoreSlots[i] == -1) {
                 g_semaphoreSlots[i] = request->sema;
                 request->sema = -request->sema;
@@ -652,7 +651,6 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
 s32 WriteFile(s32 fd, void* buf, s32 size)
 {
     FileWriteRequest* request = &g_fileRequestBuffer.write;
-    s32 i;
     s32 bytesWritten;
     s32 head;
 
@@ -681,7 +679,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
     // reply clears.
     if (mode & FILE_MODE_NO_WAIT) {
         AwaitSemaphore(g_fileReplySemaphore);
-        for (i = 0; i < FILE_SEMAPHORE_SLOT_COUNT; i++) {
+        for (s32 i = 0; i < FILE_SEMAPHORE_SLOT_COUNT; i++) {
             if (g_semaphoreSlots[i] == -1) {
                 g_semaphoreSlots[i] = request->sema;
                 request->sema = -request->sema;

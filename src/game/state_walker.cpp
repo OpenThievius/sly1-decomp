@@ -346,18 +346,17 @@ void PushFreeSlot(FreeListPool* pool, void* slot)
 // and the animation object of each edge that has one (created, loaded and started).
 void LoadStateGraph(StateGraph* self, BufferedStream* stream)
 {
-    s32 i;
     s32 j;
     SetListLinkOffset(&self->walkers, offsetof(StateWalker, next));
     // The states, then their next targets turned from keys into indexes.
     self->stateCount = ReadBufferedU8(stream);
     self->states = (StateEntry*)AllocateFrontMemory(self->stateCount * sizeof(StateEntry));
-    for (i = 0; i < self->stateCount; i++) {
+    for (s32 i = 0; i < self->stateCount; i++) {
         StateEntry* state = &self->states[i];
         state->key = ReadBufferedS16(stream);
         state->nextTarget = ReadBufferedS16(stream);
     }
-    for (i = 0; i < self->stateCount; i++) {
+    for (s32 i = 0; i < self->stateCount; i++) {
         StateEntry* state = &self->states[i];
         if (state->nextTarget != -1) {
             state->nextTarget = FindStateEntryIndexOrZero(self, state->nextTarget);

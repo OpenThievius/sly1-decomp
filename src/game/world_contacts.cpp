@@ -158,12 +158,11 @@ void AddColliderToSweepAxes(World* self, Collider* collider)
 // at its end entry, and MoveMemory closes the two gaps.
 void RemoveColliderFromSweepAxes(World* self, void* owner)
 {
-    s32 axis;
     SweepEntry* entries;
     SweepEntry* cur;
     SweepEntry* start;
 
-    for (axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
+    for (s32 axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
         entries = (SweepEntry*)(self->sweepAxes + axis * (SWEEP_AXIS_ENTRIES * sizeof(SweepEntry)));
         cur = entries;
         for (;;) {

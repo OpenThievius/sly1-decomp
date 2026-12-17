@@ -227,10 +227,9 @@ void AbandonCatchHandler(void)
 void CheckExceptionSpecification(s32 count, void** allowed)
 {
     ThrownException* info = ActiveException();
-    s32 i;
 
     // A type the specification allows passes the exception on unchanged
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         if (MatchThrownType((const type_info*)allowed[i], info->type, info->object)) {
             throw;
         }
@@ -242,14 +241,14 @@ void CheckExceptionSpecification(s32 count, void** allowed)
     } catch (...) {
         if (info != (ThrownException*)__exception_info) {
             info = (ThrownException*)__exception_info;
-            for (i = 0; i < count; i++) {
+            for (s32 i = 0; i < count; i++) {
                 if (MatchThrownType((const type_info*)allowed[i], info->type, info->object)) {
                     throw;
                 }
             }
         }
         const type_info* type = &typeid(bad_exception);
-        for (i = 0; i < count; i++) {
+        for (s32 i = 0; i < count; i++) {
             if (MatchThrownType((const type_info*)allowed[i], type, info->object)) {
                 throw bad_exception();
             }

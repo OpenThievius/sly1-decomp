@@ -249,8 +249,7 @@ void SimulateChain(ChainLink* self)
         Vu0::Set(step->vel, Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockDt(&g_gameClock))));
     }
     f32 subDt = ClockDt(&g_gameClock) / (f32)self->iterations;
-    s32 iteration;
-    for (iteration = 0; iteration < self->iterations; iteration++) {
+    for (s32 iteration = 0; iteration < self->iterations; iteration++) {
         // The direction the first free link bends from: the head's rest offset in its frame, or
         // the fixed first segment.
         if (self->headSwings != 0) {

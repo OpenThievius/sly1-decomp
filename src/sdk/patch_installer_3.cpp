@@ -33,8 +33,7 @@ extern "C" void ResumeFromSavedContext(void);
 s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
 {
     u32 words = bytes >> 2;
-    u32 i;
-    for (i = 0; i < words; i++) {
+    for (u32 i = 0; i < words; i++) {
         *dst++ = *src++;
     }
     return 0;

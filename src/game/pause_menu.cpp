@@ -1835,7 +1835,6 @@ void DrawPauseMenu(PauseMenu* self)
 void DrawPauseMenu(PauseMenu* self)
 {
     f32 itemX;
-    s32 i;
 
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
@@ -1926,7 +1925,7 @@ void DrawPauseMenu(PauseMenu* self)
         }
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
     }
-    for (i = 0; i < menu->count; i++) {
+    for (s32 i = 0; i < menu->count; i++) {
         Rgba itemColor;
         f32 grow;
         f32 width;

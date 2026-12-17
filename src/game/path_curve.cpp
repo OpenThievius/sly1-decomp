@@ -623,10 +623,9 @@ void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, u8* ca
 void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
 {
     Mat4A matrix;
-    s32 i;
     MultiplyInverseFrameByMatrix(to, from, &matrix);
     Mat3* rotation = (Mat3*)&matrix;
-    for (i = 0; i < self->count; i++) {
+    for (s32 i = 0; i < self->count; i++) {
         Vec4* point = &self->points[i];
         TransformByMatrixWithW(&matrix, point, 1.0f, point);
         Vu0::Q(self->inTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->inTan[i]));

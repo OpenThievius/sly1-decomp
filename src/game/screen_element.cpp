@@ -645,9 +645,8 @@ void PlaceScreenElement(ScreenElement* self)
 void PlaceAnchoredScreenElements(ScreenElement* moved)
 {
     ElementPlace* place = g_elementPlaces.e;
-    s32 i;
 
-    for (i = 0; i < SCREEN_ELEMENT_COUNT; i++, place++) {
+    for (s32 i = 0; i < SCREEN_ELEMENT_COUNT; i++, place++) {
         s32 anchor = place->anchor;
         if (anchor != SCREEN_ELEMENT_NONE && g_screenElements[anchor] == moved) {
             PlaceScreenElement(g_screenElements[i]);
@@ -1710,7 +1709,6 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
 {
     LayoutBuilder layout;
     s32 length;
-    s32 i;
     f32 progress;  // how far the current character is along its slide, 0 to 1
 
     switch (self->mode) {
@@ -1755,7 +1753,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     }
     // Each character slides in a step after the one before it
     self->font->Begin(NULL, &g_gsPacketWriter);
-    for (i = 0; i < length; i++) {
+    for (s32 i = 0; i < length; i++) {
 #ifdef VERSION_EU
         s32 ch = self->wideText[i];
 #else
@@ -2872,14 +2870,13 @@ GlyphChar GetSavingIconGlyph(void)
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
     if (priority == 0xFFFF && initialize) {
-        s32 i;
         // the three arrays' element constructions, empty: by their lengths [inference] the two
         // portrait arcs' points (57, PAL's 69) and the item column's four items
-        for (i = ARRAY_COUNT(g_leftArcElement.pts) - 1; i != -1; i--) {
+        for (s32 i = ARRAY_COUNT(g_leftArcElement.pts) - 1; i != -1; i--) {
         }
-        for (i = ARRAY_COUNT(g_rightArcElement.pts) - 1; i != -1; i--) {
+        for (s32 i = ARRAY_COUNT(g_rightArcElement.pts) - 1; i != -1; i--) {
         }
-        for (i = 3; i != -1; i--) {
+        for (s32 i = 3; i != -1; i--) {
         }
         // Each style: zeroed, its glyph, padding, scale 0.3 and the frame color (blue 0x4B,
         // green 0x7D, opaque)

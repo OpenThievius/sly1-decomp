@@ -38,7 +38,6 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         f32 startTimeTangent = startHandleTime * 3.0f;
         f32 lo = 0.0f;
         f32 hi = 1.0f;
-        s32 step;
         coeff[2] = startTimeTangent;
         coeff[3] = -time;
         f32 leading = startTimeTangent - endTimeTangent;
@@ -47,7 +46,7 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         leading += segmentLength;
         coeff[1] = quadratic;
         coeff[0] = leading;
-        for (step = 0; step < 16; step++) {
+        for (s32 step = 0; step < 16; step++) {
             f32 mid = lo + 1.0f / (f32)(1 << (step + 1));
             f32 residual = mid * (mid * (mid * coeff[0] + coeff[1]) + coeff[2]) + coeff[3];
             if (residual < 0.0f) {
@@ -238,8 +237,7 @@ void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4*
 {
     f32 step = (end - start) / (f32)(count - 1);
     f32 time = start;
-    s32 i;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         EvaluateHermiteVectorSegment(duration, time, 1.0f, p0, m0, p1, m1, &out[i], NULL, NULL);
         time += step;
     }
@@ -267,7 +265,6 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
     f32 windows[40];
     f32* windowEnd = windows;
     char* args = VA_START(curveCount);
-    s32 i;
     s32 j;
     s32 count;
     s32 cursor;
@@ -275,7 +272,7 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
     // Each curve's four limit quadratics (two slopes, each against +scale and -scale); each pair
     // of roots is a window outside the limits, kept in order. The arguments are read as va_arg
     // does, 8 bytes each.
-    for (i = 0; i < curveCount; i++) {
+    for (s32 i = 0; i < curveCount; i++) {
         f32* coeff = *(f32**)((args += 8) - 8);
         f32 scale = ConvertDoubleToFloat(*(double*)((args += 8) - 8));
         for (j = 0; j < 4; j++) {
@@ -312,8 +309,7 @@ next:
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];
         cursor += 2;
         if (!(earliest < candidate)) {
-            s32 window;
-            for (window = 0; window < count; window += 2) {
+            for (s32 window = 0; window < count; window += 2) {
                 if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
                     goto next;
             }

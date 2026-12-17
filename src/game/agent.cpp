@@ -1132,7 +1132,6 @@ void ForceAgentState(Agent* self, s32 state, void* context)
 // clears the lose-target deadline. The state player is stopped last.
 void LeaveAgentState(Agent* self, s32 nextState)
 {
-    s32 i;
     // Remember how far the state clip got, so a related clip can resume there.
     if (self->statePlayer != NULL) {
         self->lastClipPhase = self->statePlayer->time / self->statePlayer->anim->length;
@@ -1141,7 +1140,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
     self->facingLocked = 0;
     self->stateLocked = 0;
     self->loopBackArmed = 0;
-    for (i = 0; i < self->attackPartCount; i++) {
+    for (s32 i = 0; i < self->attackPartCount; i++) {
         self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
     }
     switch (self->state) {
@@ -1308,9 +1307,8 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             } else if (clip == lastClip) {
                 phase = self->lastClipPhase;
             } else {
-                s32 i;
                 phase = 0.0f;
-                for (i = 0; i < self->clipGroupCount; i++) {
+                for (s32 i = 0; i < self->clipGroupCount; i++) {
                     AgentClipGroup* group = &self->clipGroups[i];
                     u32 j;
                     for (j = 0; j < 4; j++) {

@@ -36,7 +36,6 @@ void InitTextureRenderObject(TextureRenderObject* self)
 // draw group, which runs before the frame's own projection constants are uploaded.
 void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 {
-    s32 i;
 
     self->drawRange = range;
     if (range == NULL) {
@@ -103,7 +102,7 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     s32 bottom = tex->h << 4;
     s32 rightHalf = right + 8;
     s32 bottomHalf = bottom + 8;
-    for (i = 1; i >= 0; i--) {
+    for (s32 i = 1; i >= 0; i--) {
         AddGifUvEntry(&gifWriter, 0x10, 8);
         AddGifXyzEntry(&gifWriter, 0, 0, 0);
         AddGifUvEntry(&gifWriter, right + 0x10, bottomHalf);

@@ -298,10 +298,9 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
 // clamped alone, any other's prediction plus decoded residual, clamped.
 void AddMacroblockResiduals(MpegDecoder* self, s32 index)
 {
-    s32 i;
 
     if (self->macroblock[index].predicted != 0) {
-        for (i = 0; i < self->macroblock[index].count; i++) {
+        for (s32 i = 0; i < self->macroblock[index].count; i++) {
             self->macroblock[index].luma[i](&self->macroblock[index].lumaPart[i]);
             self->macroblock[index].chroma[i](&self->macroblock[index].chromaPart[i]);
         }
