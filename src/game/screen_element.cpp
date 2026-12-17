@@ -1191,23 +1191,17 @@ void StepTimer(TimerElement* self, f32 dt)
     s32 tenthOfSecond = (s32)((shownTime - (f32)oldSecond) * 10.0f);
 
     // Tick sounds: one each second, or two a second in the last ten seconds of a countdown
-    if (self->state == TIMER_STATE_COUNTING)
-    {
+    if (self->state == TIMER_STATE_COUNTING) {
         f32 rate = self->rate;
-        if (rate != 0.0f)
-        {
-            if (rate < 0.0f && self->time >= 0.0f && self->time < 10.0f)
-            {
-                if (tenthOfSecond != self->lastTenth)
-                {
+        if (rate != 0.0f) {
+            if (rate < 0.0f && self->time >= 0.0f && self->time < 10.0f) {
+                if (tenthOfSecond != self->lastTenth) {
                     if (tenthOfSecond == 9)
                         PlaySoundEffect(TIMER_SOUND_COUNTDOWN_TICK);
                     else if (tenthOfSecond == 4)
                         PlaySoundEffect(TIMER_SOUND_COUNTDOWN_TOCK);
                 }
-            }
-            else if (oldSecond != self->lastSecond)
-            {
+            } else if (oldSecond != self->lastSecond) {
                 PlaySoundEffect((oldSecond & 1) ? TIMER_SOUND_TICK_ODD : TIMER_SOUND_TICK_EVEN);
             }
         }
@@ -1216,34 +1210,28 @@ void StepTimer(TimerElement* self, f32 dt)
     self->lastSecond = oldSecond;
 
     // Advance the time while the game runs; warn once at warnAt, and end at the limit
-    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_PLAYER))
-    {
+    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_PLAYER)) {
         s32 warn = 0;
         s32 end = 0;
         f32 rate = self->rate;
         self->time += dt * rate;
-        if (rate < 0.0f)
-        {
+        if (rate < 0.0f) {
             if (self->warnAt != TIMER_NO_WARNING && self->time <= self->warnAt)
                 warn = 1;
             if (self->time <= self->limit)
                 end = 1;
-        }
-        else if (rate > 0.0f)
-        {
+        } else if (rate > 0.0f) {
             if (self->warnAt != TIMER_NO_WARNING && self->warnAt <= self->time)
                 warn = 1;
             if (self->time >= self->limit)
                 end = 1;
         }
-        if (warn && self->warned == 0)
-        {
+        if (warn && self->warned == 0) {
             self->warned = 1;
             if (self->onWarn != NULL)
                 self->onWarn(self, TIMER_EVENT_WARNED);
         }
-        if (end)
-        {
+        if (end) {
             self->time = self->limit;
             PlaySoundEffect(TIMER_SOUND_END);
             SetTimerState(self, TIMER_STATE_STOPPED);
@@ -1261,16 +1249,13 @@ void StepTimer(TimerElement* self, f32 dt)
     s32 low;
     s32 separator;
     s32 tenths;
-    if (shownTime < 10.0f && (tenths = (s32)(shownTime * 10.0f)) != oldTenths)
-    {
+    if (shownTime < 10.0f && (tenths = (s32)(shownTime * 10.0f)) != oldTenths) {
         high = tenths / 10;
         low = tenths % 10;
         separator = '.';
         withTenths = 1;
         show = 1;
-    }
-    else
-    {
+    } else {
         s32 seconds = (s32)shownTime;
         if (seconds != oldSecond
             || (self->state == TIMER_STATE_SHOWN && g_gameClock.time - self->stateSince <= g_gameClock.dt))
@@ -1281,8 +1266,7 @@ void StepTimer(TimerElement* self, f32 dt)
             show = 1;
         }
     }
-    if (show)
-    {
+    if (show) {
 #ifdef VERSION_EU
         FormatToStringBounded(text, sizeof(text), "%c%d%c%s%d", TIMER_GLYPH_CLOCK, high, separator,
                               (low < 10 && !withTenths) ? "0" : "", low);

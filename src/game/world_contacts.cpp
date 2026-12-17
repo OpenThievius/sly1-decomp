@@ -275,33 +275,27 @@ void UpdateWorldContacts(World* w, s32 pass)
     Collider* body;
     Collider* part;
     SortSweepAxes(w);
-    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next)
-    {
+    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
         pair[0] = body;
-        if (body->stateBits == CONTACT_STATE_SETTLED)
-        {
+        if (body->stateBits == CONTACT_STATE_SETTLED) {
             continue;
         }
-        if (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE)
-        {
+        if (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
             continue;
         }
         body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
         ContactRow* row = pair[0]->contacts->head;
-        for (; row; row = row->next)
-        {
+        for (; row; row = row->next) {
             s32 settled = CONTACT_STATE_SETTLED;
             u64 inActiveLists = PLACED_FLAG_IN_ACTIVE_LISTS;
             u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE;
             u64 touched = COLLIDER_FLAG_CONTACTS_TOUCHED;
             pair[1] = row->other;
             // A lower body that is itself unsettled in the pass handles the pair [inference]
-            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->flags & inActiveLists))
-            {
+            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->flags & inActiveLists)) {
                 continue;
             }
-            if (pair[1]->colliderFlags & untouchable)
-            {
+            if (pair[1]->colliderFlags & untouchable) {
                 continue;
             }
             pair[1]->colliderFlags |= touched;
@@ -310,60 +304,45 @@ void UpdateWorldContacts(World* w, s32 pass)
             {
                 // Out of date: replace the pair's contacts, in both rows
                 BodyContact* oldContacts = row->head;
-                if (oldContacts)
-                {
+                if (oldContacts) {
                     FreePooledContactChain(w, oldContacts);
                 }
                 BodyContact* newContacts = BuildObjectPairContacts(w, pair, pass);
                 row->head = newContacts;
                 *row->link = newContacts;
-                if ((oldContacts == NULL) != (row->head == NULL))
-                {
-                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
-                    {
+                if ((oldContacts == NULL) != (row->head == NULL)) {
+                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                         ResetRootRestFrames(pair[0]);
                     }
-                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
-                    {
+                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                         ResetRootRestFrames(pair[1]);
                     }
                 }
-            }
-            else
-            {
+            } else {
                 ContactCursor cursor;
-                for (cursor.it = row->head; cursor.it; cursor.it = cursor.it->next)
-                {
+                for (cursor.it = row->head; cursor.it; cursor.it = cursor.it->next) {
                     NotifyContactEnds(w, 1, &cursor.it);
                 }
             }
         }
     }
     // Parts out of date release their contacts
-    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next)
-    {
-        if (body->stateBits & CONTACT_STATE_PARTS_CURRENT)
-        {
+    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
+        if (body->stateBits & CONTACT_STATE_PARTS_CURRENT) {
             continue;
         }
-        for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next)
-        {
-            if (part->descriptor()->releaseContacts)
-            {
+        for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+            if (part->descriptor()->releaseContacts) {
                 part->descriptor()->releaseContacts(part);
             }
         }
         body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
     }
     // Touched bodies' parts collect their contacts; every body is settled again
-    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next)
-    {
-        if (body->colliderFlags & COLLIDER_FLAG_CONTACTS_TOUCHED)
-        {
-            for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next)
-            {
-                if (part->descriptor()->collectContacts)
-                {
+    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
+        if (body->colliderFlags & COLLIDER_FLAG_CONTACTS_TOUCHED) {
+            for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+                if (part->descriptor()->collectContacts) {
                     part->descriptor()->collectContacts(part);
                 }
             }

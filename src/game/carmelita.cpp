@@ -139,8 +139,7 @@ void ResolveCarmelitaLinks(Carmelita* self)
     self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
-    if (self->followedObjectId != -1)
-    {
+    if (self->followedObjectId != -1) {
         FollowObjectById(self, self->followedObjectId);
     }
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
@@ -707,26 +706,21 @@ void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self)
 void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg)
 {
     HandlePlacedObjectNotification(self, kind, arg);
-    switch (kind)
-    {
+    switch (kind) {
     case OBJECT_NOTIFY_DETACHED:
-        if (g_currentCarmelita != NULL)
-        {
-            if (IsInList(&g_currentCarmelita->followables, self))
-            {
+        if (g_currentCarmelita != NULL) {
+            if (IsInList(&g_currentCarmelita->followables, self)) {
                 RemoveFromList(&g_currentCarmelita->followables, self);
             }
         }
         break;
     case OBJECT_NOTIFY_ZONE_ACTIVATED:
-        if (g_currentCarmelita != NULL)
-        {
+        if (g_currentCarmelita != NULL) {
             AppendToList(&g_currentCarmelita->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_DEACTIVATED:
-        if (g_currentCarmelita != NULL)
-        {
+        if (g_currentCarmelita != NULL) {
             RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;

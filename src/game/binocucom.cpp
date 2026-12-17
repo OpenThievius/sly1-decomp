@@ -1085,8 +1085,7 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     AddGifRgbaEntry(gs, middleColor.word);
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(84.0f), 0, 0);
     u = stepWidth;
-    for (i = 1; i < 24; i++)
-    {
+    for (i = 1; i < 24; i++) {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomTopEdge, i);
         f32 x = u * SCREEN_WIDTH;
         f32 innerY = edgeY + 4.0f;
@@ -1107,8 +1106,7 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     AddGifRgbaEntry(gs, middleColor.word);
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y - 4.0f), 0, 0);
     u = stepWidth;
-    for (i = 1; i < 24; i++)
-    {
+    for (i = 1; i < 24; i++) {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomBottomEdge, i);
         f32 x = u * SCREEN_WIDTH;
         f32 innerY = edgeY - 4.0f;
@@ -1130,8 +1128,7 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     AddGifRgbaEntry(gs, outerColor.word);
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(88.0f), 0, 0);
     u = stepWidth;
-    for (i = 1; i < 24; i++)
-    {
+    for (i = 1; i < 24; i++) {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomTopEdge, i);
         f32 x = u * SCREEN_WIDTH;
         f32 innerY = edgeY + 4.0f;
@@ -1153,8 +1150,7 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     AddGifRgbaEntry(gs, outerColor.word);
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(LENS_BOTTOM_Y - 8.0f), 0, 0);
     u = stepWidth;
-    for (i = 1; i < 24; i++)
-    {
+    for (i = 1; i < 24; i++) {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomBottomEdge, i);
         f32 x = u * SCREEN_WIDTH;
         f32 innerY = edgeY - 4.0f;
@@ -1428,16 +1424,13 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
 // pulsing.
 void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
 {
-    if (self->state == BINOCUCOM_STATE_LOOK)
-    {
-        if ((u32)GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING)
-        {
+    if (self->state == BINOCUCOM_STATE_LOOK) {
+        if ((u32)GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
             DrawBinocucomPointLabels(self, gs);
         }
         u32 mask;
         GetEpisodeBlueprintsReward(&mask);
-        if ((u32)GetUsableVaultRewards() & mask)
-        {
+        if ((u32)GetUsableVaultRewards() & mask) {
             Rgba paleOlive;
             Rgba darkOlive;
             Rgba gray;
@@ -1448,12 +1441,10 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
             darkOlive.word = 0xFF406060;
             gray.word = 0xFF404040;
             f32 pulse = Cosine(g_gameClock.time * g_binocucomArrowPulseRate[0]) * 0.5f + 0.5f;
-            for (u32 i = 0; i < 4; i++)
-            {
+            for (u32 i = 0; i < 4; i++) {
                 f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, &g_binocucomArrowGlowRamp, NULL);
                 self->arrowGlow[i] = glow;
-                for (s32 channel = 0; channel < 4; channel++)
-                {
+                for (s32 channel = 0; channel < 4; channel++) {
                     color.channel[channel] = (s32)((1.0f - glow) * (f32)gray.channel[channel] + glow * pulse * (f32)darkOlive.channel[channel] + glow * (1.0f - pulse) * (f32)paleOlive.channel[channel]);
                 }
                 color.a = (color.a + 1) >> 1;
@@ -1461,8 +1452,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
                 // the screen's middle.
                 BeginGifTag(gs, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
                 AddGifRgbaEntry(gs, color.word);
-                for (s32 corner = 0; corner < 4; corner++)
-                {
+                for (s32 corner = 0; corner < 4; corner++) {
                     s32 gsX = ScreenToGs::X(g_binocucomArrowCornersX[i][corner] + SCREEN_CENTER_X);
                     s32 gsY = ScreenToGs::Y(g_binocucomArrowCornersY[i][corner] + (SCREEN_HEIGHT - 77.0f));
                     AddGifXyzfEntry(gs, gsX, gsY, 0, 0);

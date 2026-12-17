@@ -360,25 +360,20 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
         headerDataLength = ReadBits(bs, 8);
         headerDataStart = bs->consumed;
         // The presentation time stamp, then the decoding time stamp
-        if (timeStampFlags & MPEG_PTS_PRESENT)
-        {
+        if (timeStampFlags & MPEG_PTS_PRESENT) {
             hdr->pts = ReadTimeStamp(bs);
         }
-        if (timeStampFlags == MPEG_PTS_AND_DTS)
-        {
+        if (timeStampFlags == MPEG_PTS_AND_DTS) {
             hdr->dts = ReadTimeStamp(bs);
         }
         // The optional fields the game does not use are skipped
-        if (hasEscr == 1)
-        {
+        if (hasEscr == 1) {
             ReadBits(bs, 48);
         }
-        if (optionalFlags != 0)
-        {
+        if (optionalFlags != 0) {
             ReadBits(bs, optionalBits.bits[optionalFlags]);
         }
-        if (hasExtension == 1)
-        {
+        if (hasExtension == 1) {
             s32 hasPrivateData = ReadBits(bs, 1);
             s32 hasPackHeader = ReadBits(bs, 1);
             s32 hasSequenceCounter = ReadBits(bs, 1);
@@ -386,34 +381,28 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             s32 hasExtension2;
             ReadBits(bs, 3);
             hasExtension2 = ReadBits(bs, 1);
-            if (hasPrivateData == 1)
-            {
+            if (hasPrivateData == 1) {
                 // 128 bits of private data
                 ReadBits(bs, 48);
                 ReadBits(bs, 48);
                 ReadBits(bs, 32);
             }
-            if (hasPackHeader == 1)
-            {
+            if (hasPackHeader == 1) {
                 ReportMpegError(decoder, "pack_header_field_flag needs to be '0' in PS\n");
                 return 0;
             }
-            if (hasSequenceCounter == 1)
-            {
+            if (hasSequenceCounter == 1) {
                 ReadBits(bs, 16);
             }
-            if (hasStdBuffer == 1)
-            {
+            if (hasStdBuffer == 1) {
                 ReadBits(bs, 16);
             }
-            if (hasExtension2 == 1)
-            {
+            if (hasExtension2 == 1) {
                 u32 i;
                 u32 count;
                 ReadBit(bs);
                 count = ReadBits(bs, 7);
-                for (i = 0; i < count; i++)
-                {
+                for (i = 0; i < count; i++) {
                     ReadBits(bs, 8);
                 }
             }
@@ -422,21 +411,18 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
         // with a 32-bit sub-stream id, which joins the stream id. The packet length counts the
         // three bytes of flags and length after it
         skip = headerDataLength - (s32)((bs->consumed - headerDataStart) >> 3);
-        if (skip != 0)
-        {
+        if (skip != 0) {
             SkipBytes(bs, skip);
         }
         rest = hdr->length - headerDataLength;
         payload = rest - 3;
         hdr->payloadSize = payload;
         hdr->payloadPosition = bs->consumed;
-        if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_1))
-        {
+        if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_1)) {
             hdr->id |= ReadBits(bs, 32);
             payload = rest - 3 - 4;
         }
-        if (payload != 0)
-        {
+        if (payload != 0) {
             SkipBytes(bs, payload);
         }
     } else {
@@ -447,20 +433,15 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             || hdr->id == MPEG_STREAM_ID(MPEG_STREAM_TYPE_E))
         {
             s32 remaining = hdr->length;
-            if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2))
-            {
+            if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PRIVATE_2)) {
                 hdr->id |= ReadBits(bs, 32);
                 remaining -= 4;
             }
-            if (remaining != 0)
-            {
+            if (remaining != 0) {
                 SkipBytes(bs, remaining);
             }
-        }
-        else if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PADDING))
-        {
-            if (hdr->length != 0)
-            {
+        } else if (hdr->id == MPEG_STREAM_ID(MPEG_STREAM_PADDING)) {
+            if (hdr->length != 0) {
                 SkipBytes(bs, hdr->length);
             }
         }

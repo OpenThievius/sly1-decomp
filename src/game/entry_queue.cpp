@@ -76,29 +76,25 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor
     f32 heading;
 
     // A point: its world position, the player's heading.
-    if (node != NULL && IsObjectOfKind(node, CLASS_POINT_OBJECT))
-    {
+    if (node != NULL && IsObjectOfKind(node, CLASS_POINT_OBJECT)) {
         ConvertPositionToWorld(node, &anchor);
         heading = player->heading;
     }
     // A frame: its position and the heading of its x axis.
-    else if (node != NULL && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT))
-    {
+    else if (node != NULL && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT)) {
         Mat3 rotation;
         GetObjectWorldPosition(node, &anchor);
         GetObjectWorldRotation(node, &rotation);
         heading = ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x);
     }
     // A path curve: the point nearest the player and the heading along the curve there.
-    else if (node != NULL && IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT))
-    {
+    else if (node != NULL && IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
         Vec4 local;
         Vec4 tangent;
         Vec4 worldTangent;
         TransformPointBetweenFrames(NULL, node->parent, &player->pos, &local);
         PathCurve* curve = ((PathCurveObject*)node)->curve;
-        if (curve->vt->findNearestPoint)
-        {
+        if (curve->vt->findNearestPoint) {
             curve->vt->findNearestPoint(curve, &local, NULL, &local, &tangent, NULL, NULL);
         }
         TransformPointBetweenFrames(node->parent, NULL, &local, &anchor);
@@ -106,23 +102,18 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor
         heading = ArctangentOfRatio(worldTangent.y, worldTangent.x);
     }
     // A placed object: its position and the heading of its world x axis.
-    else if (node != NULL && IsObjectOfKind(node, CLASS_PLACED_OBJECT))
-    {
+    else if (node != NULL && IsObjectOfKind(node, CLASS_PLACED_OBJECT)) {
         anchor = ((PlacedObject*)node)->worldPos;
         heading = ArctangentOfRatio(((PlacedObject*)node)->worldRot.r[0].y, ((PlacedObject*)node)->worldRot.r[0].x);
-    }
-    else
-    {
+    } else {
         anchor = player->pos;
         anchor.z -= QUEUE_PLAYER_ANCHOR_DROP;
         heading = player->heading;
     }
-    if (outAnchor)
-    {
+    if (outAnchor) {
         *outAnchor = anchor;
     }
-    if (outHeading)
-    {
+    if (outHeading) {
         *outHeading = heading;
     }
 }

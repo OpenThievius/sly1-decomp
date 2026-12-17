@@ -445,25 +445,19 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     s32 lo = 1;
 
     // The first key after key (at least the second key).
-    if (count != 1)
-    {
-        do
-        {
+    if (count != 1) {
+        do {
             s32 mid = (hi + lo) / 2;
             f32 time = *(f32*)(base + stride * mid);
-            if (key < time)
-            {
+            if (key < time) {
                 hi = mid;
-            }
-            else
-            {
+            } else {
                 lo = mid + 1;
             }
         } while (lo != hi);
     }
 
-    if (lo >= count)
-    {
+    if (lo >= count) {
         lo = count - 1;
     }
     // On a boundary with flag 1, take the segment before (wrapping to the last).
@@ -471,25 +465,20 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     lo--;
     u8* segment = base + stride * lo;
 
-    if (exact)
-    {
-        if (*(f32*)segment == key)
-        {
+    if (exact) {
+        if (*(f32*)segment == key) {
             segment -= stride;
-            if (segment < base)
-            {
+            if (segment < base) {
                 segment += (count - 1) * stride;
                 key = *(f32*)(segment + stride);
             }
         }
     }
 
-    if (outDiff != NULL)
-    {
+    if (outDiff != NULL) {
         *outDiff = key - *(f32*)segment;
     }
-    if (outDelta != NULL)
-    {
+    if (outDelta != NULL) {
         *outDelta = *(f32*)(segment + stride) - *(f32*)segment;
     }
     *outPtr = segment;

@@ -521,8 +521,7 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* h
     unpackOffset += vertexCount;
     hdr->unpack[1] = unpackOffset;
     CopyWordsToWriter(pkt, VIF_UNPACK_V3_32, vertexCount, (u32*)vecs, hdr->unpack[0]);
-    if (hdr->nbones > 0)
-    {
+    if (hdr->nbones > 0) {
         hdr->unpack[4] = unpackOffset;
         unpackOffset += hdr->nbones * 4;
         hdr->unpack[5] = unpackOffset;
@@ -534,17 +533,14 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* h
         WriteVifStmask(pkt, 0);
     }
     s32 end = unpackOffset + extra;
-    if (self->valueCount != 0)
-    {
+    if (self->valueCount != 0) {
         hdr->unpack[5] = unpackOffset;
         hdr->unpack[6] = self->valueCount + unpackOffset;
-        for (i = 0; i < self->valueCount; i++)
-        {
+        for (i = 0; i < self->valueCount; i++) {
             CopyWordsToWriter(pkt, VIF_UNPACK_S_32, 1, (u32*)&i, 0x1D);
             ReserveVifUnpack(pkt, VIF_UNPACK_V3_32, vertexCount, hdr->unpack[6], NULL, (u8**)&out);
             u16* idx = ents[i].pos;
-            for (s32 k = 0; k < vertexCount; k++)
-            {
+            for (s32 k = 0; k < vertexCount; k++) {
                 Vec3* target = &verts[idx[k]];
                 out[k].x = target->x - vecs[k].x;
                 out[k].y = target->y - vecs[k].y;
