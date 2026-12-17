@@ -10,8 +10,6 @@
 #include "shapes.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "hit_request.h"
-#include "ramp_profile.h"
 #include "camera.h"
 #include "vu0.h"
 #include "texture_table.h"

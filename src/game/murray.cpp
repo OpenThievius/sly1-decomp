@@ -10,7 +10,6 @@
 #include "base_object.h"
 #include "placed_object.h"
 #include "switched_collider.h"
-#include "shapes.h"
 #include "camera.h"
 #include "functions/base_object.h"
 #include "functions/game_progress.h"

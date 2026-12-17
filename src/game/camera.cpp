@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
-#include "asm_functions.h"
 #include "shapes.h"
 #include "collider.h"
 #include "world.h"
@@ -16,8 +15,6 @@
 #include "value_range.h"
 #include "mesh_hit_entry.h"
 #include "model_part.h"
-#include "globals.h"
-#include "packet_writer.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
 #include "functions/camera_controller.h"

@@ -8,7 +8,6 @@
 // thread is the one running, queues the wake on the ring and signals the semaphore. Its data: the
 // message, the thread id g_requestThreadId, the stack, the semaphore id and the ring.
 #include "common.h"
-#include "asm_functions.h"
 #include "system.h"
 #include "semaphore_params.h"
 #include "thread_params.h"

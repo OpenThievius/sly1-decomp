@@ -6,8 +6,6 @@
 #include "aim_blend_grid.h"
 #include "anim_curve.h"
 #include "attachment.h"
-#include "vu0.h"
-#include "placed_object.h"
 #include "collider.h"
 #include "class_id.h"
 #include "functions/heap.h"

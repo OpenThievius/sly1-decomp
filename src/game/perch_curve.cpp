@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The perch curve (include/path_curve_object.h), with no data: its register, unregister
 // and copy methods, which keep it in the world's perch curves that FindBeeLandingPoint walks.
-#include "common.h"
 #include "path_curve_object.h"
 #include "world.h"
 #include "functions/base_object.h"

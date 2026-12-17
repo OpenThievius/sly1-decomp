@@ -2,13 +2,8 @@
 // A guard's patrol stop (include/patrol_stop.h) and the groups that update them. PAL's
 // link table runs 16 zero bytes longer (PATROL_STOP_LINKS_WORDS).
 #include "common.h"
-#include "asm_functions.h"
 #include "base_object.h"
-#include "placed_object.h"
 #include "switched_collider.h"
-#include "world.h"
-#include "shapes.h"
-#include "ramp_profile.h"
 #include "game_clock.h"
 #include "patrol_stop.h"
 #include "guard_squad.h"

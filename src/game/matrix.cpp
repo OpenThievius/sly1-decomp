@@ -4,7 +4,6 @@
 #include "shapes.h"
 #include "vu0.h"
 #include "placed_object.h"
-#include "globals.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/math_helpers.h"

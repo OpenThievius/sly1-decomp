@@ -5,7 +5,6 @@
 #include "system.h"
 #include "packet_writer.h"
 #include "shapes.h"
-#include "vu0.h"
 #include "functions/group_marker.h"
 #include "functions/system_calls.h"
 #include "functions/text_format.h"

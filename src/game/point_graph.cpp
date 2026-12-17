@@ -2,10 +2,7 @@
 // The point graph (PointGraphObject), a plane tree over a walkable mesh's triangles with its point
 // searches, paths, snapping and random points, and the screen owner with its two setters.
 #include "common.h"
-#include "hit_request.h"
 #include "point_graph_object.h"
-#include "globals.h"
-#include "value_range.h"
 #include "collider.h"
 #include "vu0.h"
 #include "plane_node.h"

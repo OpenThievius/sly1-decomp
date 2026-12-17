@@ -13,7 +13,6 @@
 
 // The EE's data cache line: 64 bytes.
 #define DATA_CACHE_LINE_SIZE 64
-#define DATA_CACHE_LINE_SHIFT 6
 
 // cache 0x18 (DHWBIN, data cache hit writeback invalidate): if the line holding the address
 // (plus a constant offset) is in the data cache, writes it back to memory when dirty and

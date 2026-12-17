@@ -2,7 +2,6 @@
 // the hacking avatar Bentley drives in Bentley Comes Through [inference: 13 codes to
 // collect, five hits, twin sticks; HackingAvatar in switched_collider.h gives the evidence].
 #include "common.h"
-#include "assist_controller.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "button_code.h"
@@ -11,7 +10,6 @@
 #include "vu0.h"
 #include "base_object.h"
 #include "switched_collider.h"
-#include "globals.h"
 #include "camera.h"
 #include "screen_element.h"
 #include "shapes.h"

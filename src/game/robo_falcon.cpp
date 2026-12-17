@@ -10,7 +10,6 @@
 #include "path_curve_object.h"
 #include "masked_collider.h"
 #include "object_link.h"
-#include "shapes.h"
 #include "game_progress.h"
 #include "fpu.h"
 #include "collider.h"

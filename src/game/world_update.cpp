@@ -9,7 +9,6 @@
 #include "placed_object.h"
 #include "switched_collider.h"
 #include "world.h"
-#include "camera.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "functions/anim_record.h"

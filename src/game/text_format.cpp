@@ -5,7 +5,6 @@
 #include "output_buffer.h"
 #include "semaphore_params.h"
 #include "thread_params.h"
-#include "vu0.h"
 #include "functions/heap.h"
 #include "functions/output_buffer.h"
 #include "functions/render_frame.h"

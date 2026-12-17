@@ -4,7 +4,6 @@
  * table (signal.c). A file with no code: the record, and the string "C" its currentLocale points
  * to. C, built by the Linux cc1 of 2.9-ee-991111-01 like the C library's other files
  * (config/cflags.tsv, docs/TOOLCHAIN.md). */
-#include "common.h"
 #include "library_state.h"
 
 /* The record (include/library_state.h): its streams point at the three stream records at its end

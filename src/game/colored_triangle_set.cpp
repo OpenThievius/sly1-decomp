@@ -2,11 +2,8 @@
 // Two methods of the leap target point (include/point_object.h) and the colored
 // triangle set (ColoredTriangleSet, include/colored_triangle_set.h) with its drawing.
 #include "common.h"
-#include "asm_functions.h"
 #include "point_object.h"
 #include "colored_triangle_set.h"
-#include "camera.h"
-#include "globals.h"
 #include "switched_collider.h"
 #include "object_finder.h"
 #include "scalar_math.h"
@@ -24,7 +21,6 @@
 #include "functions/colored_triangle_set.h"
 #include "functions/effect_spawner.h"
 #include "functions/render_frame.h"
-#include "rounded_lerp.h"
 #include "level_ids.h"
 
 // The triangles draw whatever the depth (the alpha test always fails but still writes the

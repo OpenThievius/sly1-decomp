@@ -8,7 +8,6 @@
 // client record, the result pointers, and the 64-byte aligned request, name, transfer and reply
 // buffers.
 #include "common.h"
-#include "asm_functions.h"
 #include "system.h"
 #include "ee_registers.h"
 #include "remote_call_client.h"

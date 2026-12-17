@@ -6,8 +6,6 @@
 // with the static initializer that constructs them. The payloads of the vector, matrix, quadratic,
 // pair and triple values come from the reference-counted slot pools of value_pools.cpp.
 #include "common.h"
-#include "mark_stacks.h"
-#include "asm_functions.h"
 #include "entry_pool.h"
 #include "script_value.h"
 #include "script_builtin.h"

@@ -7,7 +7,6 @@
 #include "common.h"
 #include "switched_collider.h"
 #include "attachment.h"
-#include "shapes.h"
 #include "aim_blend_grid.h"
 #include "placed_object.h"
 #include "vu0.h"

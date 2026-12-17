@@ -5,7 +5,6 @@
 // library's calls, each finished through FinishMemoryCardCall.
 #include "common.h"
 #include "pause_menu_page.h"
-#include "asm_functions.h"
 #include "memory_card.h"
 #include "thread_params.h"
 #include "background_job.h"

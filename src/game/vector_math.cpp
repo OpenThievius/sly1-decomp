@@ -3,7 +3,6 @@
 // the closest points of two segments, ballistic launch velocities, a length clamp).
 #include "common.h"
 #include "fpu.h"
-#include "globals.h"
 #include "collider.h"
 #include "world.h"
 #include "functions/math_helpers.h"

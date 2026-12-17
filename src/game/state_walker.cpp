@@ -4,7 +4,6 @@
 // pools, and the state graph with its walkers, which move an object along the graph's edges by
 // their animations toward a target state and tell the script of each change.
 #include "common.h"
-#include "asm_functions.h"
 #include "transform_object.h"
 #include "shapes.h"
 #include "cursor_animator.h"
@@ -16,7 +15,6 @@
 #include "state_walker.h"
 #include "animation.h"
 #include "queued_call.h"
-#include "value_range.h"
 #include "ramp_profile.h"
 #include "camera.h"
 #include "placed_object.h"

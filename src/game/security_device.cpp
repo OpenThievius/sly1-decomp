@@ -33,7 +33,6 @@
 #include "security_device.h"
 #include "switched_collider.h"
 #include "world.h"
-#include "globals.h"
 #include "camera.h"
 #include "object_link.h"
 #include "alarm.h"

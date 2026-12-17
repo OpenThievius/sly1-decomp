@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "class_id.h"
-#include "assist_controller.h"
 #include "game_clock.h"
 #include "asm_functions.h"
 #include "list_iter.h"
@@ -18,9 +17,7 @@
 #include "vu0.h"
 #include "list_walk.h"
 #include "animation.h"
-#include "pad_record.h"
 #include "mesh_collision.h"
-#include "globals.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"

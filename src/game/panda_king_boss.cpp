@@ -7,9 +7,7 @@
 #include "agent_state.h"
 #include "attachment.h"
 
-#include "globals.h"
 #include "switched_collider.h"
-#include "memory_card.h"
 #include "functions/agent.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"

@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 // Sir Raleigh's fight (RaleighBoss), a cone guard that leaps around his ring of platforms.
 #include "common.h"
-#include "assist_controller.h"
 #include "agent_state.h"
-#include "boss_stage.h"
 #include "base_object.h"
 #include "placed_object.h"
 #include "switched_collider.h"
 #include "shapes.h"
-#include "ramp_profile.h"
 #include "object_link.h"
-#include "memory_card.h"
 #include "functions/collider.h"
 #include "functions/cone_guard.h"
 #include "functions/signal_repeater.h"

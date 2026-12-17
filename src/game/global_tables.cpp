@@ -8,7 +8,6 @@
 #include "screen_element.h"
 #include "level_entry.h"
 #include "sound_entry.h"
-#include "attachment.h"
 #include "math_constants.h"
 #include "game_progress.h"
 #include "functions/class_descriptors.h"

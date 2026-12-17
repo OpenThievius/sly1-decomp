@@ -3,10 +3,8 @@
 // link table g_turretLinks.
 #include "common.h"
 #include "class_id.h"
-#include "world.h"
 #include "switched_collider.h"
 #include "screen_element.h"
-#include "element_stack.h"
 #include "object_message.h"
 #include "camera.h"
 #include "camera_controller.h"
@@ -17,7 +15,6 @@
 #include "object_finder.h"
 #include "object_link.h"
 #include "attachment.h"
-#include "globals.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"

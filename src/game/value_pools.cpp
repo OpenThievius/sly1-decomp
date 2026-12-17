@@ -2,7 +2,6 @@
 // The pools that follow value.cpp: the entry pool, the keyed values and the five payload pools,
 // with the payload pools' slot counts.
 #include "common.h"
-#include "mark_stacks.h"
 #include "entry_pool.h"
 #include "script_value.h"
 #include "functions/script_machine.h"

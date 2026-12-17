@@ -41,7 +41,6 @@
 #include "point_object.h"
 #include "value_range.h"
 #include "scalar_math.h"
-#include "globals.h"
 #include "collider.h"
 #include "functions/effect.h"
 #include "functions/font.h"

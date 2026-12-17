@@ -30,7 +30,6 @@
 #include "attachment.h"
 #include "vu0.h"
 #include "mul_rotation.h"
-#include "game_clock.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/collider.h"
@@ -57,7 +56,6 @@
 #include "script_value.h"
 
 #include "ramp_profile.h"
-#include "globals.h"
 #include "collider.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"

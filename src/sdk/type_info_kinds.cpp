@@ -5,7 +5,6 @@
 // the builtin types, with the classes of those kinds, their vtables and type information. The
 // classes are named as the program's type-name strings spell them (docs/NAMING.md).
 #include "common.h"
-#include "placement.h"
 #include "new.h"
 #include "typeinfo.h"
 #include "functions/string_compare.h"

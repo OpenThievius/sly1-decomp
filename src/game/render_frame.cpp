@@ -5,8 +5,6 @@
 #include "common.h"
 #include "particle_chunk.h"
 #include "crc32.h"
-#include "asm_functions.h"
-#include "vu0.h"
 #include "system.h"
 #include "shapes.h"
 #include "list_iter.h"

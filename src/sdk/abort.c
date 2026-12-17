@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's abort: raises SIGABRT and leaves the program with status 1. */
-#include "common.h"
 #include "functions/entry.h"
 #include "functions/signal.h"
 

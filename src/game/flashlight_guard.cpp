@@ -7,7 +7,6 @@
 #include "class_id.h"
 #include "agent_state.h"
 #include "attachment.h"
-#include "globals.h"
 #include "switched_collider.h"
 #include "flashlight_beam.h"
 #include "game_clock.h"

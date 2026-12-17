@@ -2,7 +2,6 @@
 // The oscillator, the transform objects, arrival points, level exits, the camera shot, and the
 // contact hazard and hazard zone.
 #include "transform_object.h"
-#include "asm_functions.h"
 #include "oscillator.h"
 #include "model_part.h"
 #include "model_build.h"
@@ -13,7 +12,6 @@
 #include "list_iter.h"
 #include "screen_element.h"
 #include "shapes.h"
-#include "globals.h"
 #include "world.h"
 #include "game_progress.h"
 #include "screen_fade.h"
@@ -67,9 +65,6 @@
 #include "mesh_collision.h"
 #include "math_constants.h"
 #include "libm.h"
-#ifdef VERSION_EU
-#include "pal_language.h"
-#endif
 #include "level_ids.h"
 
 // The most ids and return points a hazard's record holds (HazardReturnPoints::keys, nodes).

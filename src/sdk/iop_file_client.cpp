@@ -23,9 +23,6 @@
 #include "ee_registers.h"
 #include "scalar_math.h"
 #include "varargs.h"
-#ifdef VERSION_EU
-#include "asm_functions.h"
-#endif
 
 #define UNCACHED(p) ((void*)((u32)(p) | EE_UNCACHED))
 

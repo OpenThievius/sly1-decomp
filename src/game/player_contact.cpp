@@ -10,7 +10,6 @@
 #include "deferred_request.h"
 #include "group_marker.h"
 #include "effect.h"
-#include "globals.h"
 #include "switched_collider.h"
 #include "game_progress.h"
 #include "class_id.h"

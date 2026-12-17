@@ -20,7 +20,6 @@
 #include "scaled_transform.h"
 #include "object_finder.h"
 #include "layout_builder.h"
-#include "font_frame.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/colored_triangle_set.h"

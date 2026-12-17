@@ -3,8 +3,6 @@
 // target (the cane's swing, BlendPlayerPose), and the ribbon drawn through them: a vertex batch of
 // two vertices a point, fading with the point's age, queued in the translucent draw group.
 #include "common.h"
-#include "globals.h"
-#include "packet_writer.h"
 #include "camera.h"
 #include "shapes.h"
 #include "vertex_batch.h"

@@ -15,7 +15,6 @@
 #include "path_curve_object.h"
 #include "object_link.h"
 #include "object_message.h"
-#include "globals.h"
 #include "camera.h"
 #include "collider.h"
 #include "state_walker.h"
