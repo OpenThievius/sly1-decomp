@@ -871,7 +871,7 @@ void UpdateIopRingSink(IopRingSink* self)
     s32 iopPosition = GetIopRingPosition();
     s32 freeBytes = (iopPosition & 0xFFFFFF) - self->iopBase;   // the IOP address's 24 bits
     freeBytes -= self->writePosition;
-    freeBytes = freeBytes - MOVIE_IOP_RING_SPARE;
+    freeBytes -= MOVIE_IOP_RING_SPARE;
     freeBytes += self->capacity;
     self->freeBytes = freeBytes;
     self->freeBytes = freeBytes % self->capacity;

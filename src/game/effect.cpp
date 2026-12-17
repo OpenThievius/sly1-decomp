@@ -2239,9 +2239,9 @@ void TakeDelayedEffectSourcePose(Effect* self)
     MultiplyTransposedByMatrix3x3(&endRot, &self->rotation, &turn);
     MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
     if (self->turnAngle > 0.0f) {
-        self->turnAngle = self->turnAngle + TWO_PI;
+        self->turnAngle += TWO_PI;
     } else {
-        self->turnAngle = self->turnAngle - TWO_PI;
+        self->turnAngle -= TWO_PI;
     }
     self->source->desc->removeFromParent(self->source);
     self->source = NULL;

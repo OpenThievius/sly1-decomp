@@ -113,8 +113,8 @@ void ReconcileColliderAttachments(World* world, ColliderAttachment** head)
         }
         // Clear both marks for the next frame.
         Collider* marked = node->target;
-        marked->colliderFlags = marked->colliderFlags & ~COLLIDER_FLAG_IN_LIQUID_AFTER;
-        marked->colliderFlags = marked->colliderFlags & ~COLLIDER_FLAG_IN_LIQUID_BEFORE;
+        marked->colliderFlags &= ~COLLIDER_FLAG_IN_LIQUID_AFTER;
+        marked->colliderFlags &= ~COLLIDER_FLAG_IN_LIQUID_BEFORE;
         node = next;
     }
     ReleaseAttachRecords(world, removed);

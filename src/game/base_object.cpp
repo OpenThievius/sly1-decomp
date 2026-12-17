@@ -813,7 +813,7 @@ void SetLightKind(Light* self, s32 mode)
     if (mode == LIGHT_KIND_DIRECTIONAL) {
         self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     } else {
-        self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK;
+        self->flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     }
     RefreshLightShape(self);
     UpdateLightBounds(self);

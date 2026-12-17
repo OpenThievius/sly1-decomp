@@ -835,7 +835,7 @@ void InitMovieSelector(MovieSelector* self)
     Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
     width = cellFont->Width('_') * MOVIE_GRID_SIDE + width;
-    height = height + (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
+    height += (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
     PopFontScale(cellFont);
     SetScreenElementSize(self, width, height);
 }

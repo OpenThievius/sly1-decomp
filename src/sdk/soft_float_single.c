@@ -50,7 +50,7 @@ f32 PackFloat(UnpackedFloat* parts)
 
     if (IS_NAN(parts)) {
         expo = FLOAT_EXP_ALL_ONES;
-        mant = mant | FLOAT_QUIET_NAN_BIT;
+        mant |= FLOAT_QUIET_NAN_BIT;
     } else if (IS_INF(parts)) {
         expo = FLOAT_EXP_ALL_ONES;
         mant = 0;
@@ -68,7 +68,7 @@ f32 PackFloat(UnpackedFloat* parts)
             } else {
                 mant >>= shift;
             }
-            mant = mant >> FLOAT_GUARD_BITS;
+            mant >>= FLOAT_GUARD_BITS;
         } else if (exponent >= FLOAT_EXP_LIMIT) {
             expo = FLOAT_EXP_ALL_ONES;
             mant = 0;
@@ -77,7 +77,7 @@ f32 PackFloat(UnpackedFloat* parts)
             /* A tie rounds up only when the last kept bit is odd; anything else rounds to nearest */
             if ((mant & FLOAT_GUARD_MASK) == FLOAT_GUARD_HALF) {
                 if ((mant & (1 << FLOAT_GUARD_BITS)) != 0) {
-                    mant = mant + FLOAT_GUARD_HALF;
+                    mant += FLOAT_GUARD_HALF;
                 }
             } else {
                 mant += (FLOAT_GUARD_HALF - 1);
@@ -87,7 +87,7 @@ f32 PackFloat(UnpackedFloat* parts)
                 mant >>= 1;
                 expo++;
             }
-            mant = mant >> FLOAT_GUARD_BITS;
+            mant >>= FLOAT_GUARD_BITS;
         }
     }
 

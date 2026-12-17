@@ -1139,7 +1139,7 @@ void UpdateSoundEmitters(void)
                     f32 kept = depth * 0.6666667f;
                     SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, (1.0f - depth) + kept);
                 }
-                g_soundLevelStepCountdown = g_soundLevelStepCountdown + SOUND_LEVEL_STEP_FRAMES;
+                g_soundLevelStepCountdown += SOUND_LEVEL_STEP_FRAMES;
             }
         }
         // Reached (or passed) the wanted level: send it exactly and settle.

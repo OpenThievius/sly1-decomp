@@ -505,8 +505,8 @@ s32 PollPadInput(PadRecord* self)
                     self->stickY = -1.0f;
                 }
                 if (self->stickX * self->stickY != 0.0f) {
-                    self->stickX = self->stickX * DPAD_DIAGONAL_SCALE;
-                    self->stickY = self->stickY * DPAD_DIAGONAL_SCALE;
+                    self->stickX *= DPAD_DIAGONAL_SCALE;
+                    self->stickY *= DPAD_DIAGONAL_SCALE;
                 }
                 self->stickMagnitude = 1.0f;
             }

@@ -68,7 +68,7 @@ u64 PackDouble(UnpackedDouble* parts)
 
     if (IS_NAN(parts)) {
         expo = DOUBLE_EXP_ALL_ONES;
-        mant = mant | DOUBLE_QUIET_NAN_BIT;
+        mant |= DOUBLE_QUIET_NAN_BIT;
     } else if (IS_INF(parts)) {
         expo = DOUBLE_EXP_ALL_ONES;
         mant = 0;
@@ -85,7 +85,7 @@ u64 PackDouble(UnpackedDouble* parts)
             } else {
                 mant >>= shift;
             }
-            mant = mant >> DOUBLE_GUARD_BITS;
+            mant >>= DOUBLE_GUARD_BITS;
         } else if (exponent >= DOUBLE_EXP_LIMIT) {
             expo = DOUBLE_EXP_ALL_ONES;
             mant = 0;
@@ -94,7 +94,7 @@ u64 PackDouble(UnpackedDouble* parts)
             /* A tie rounds up only from an odd last bit; anything else adds just under half. */
             if ((mant & DOUBLE_GUARD_MASK) == DOUBLE_GUARD_HALF) {
                 if ((mant & (DOUBLE_GUARD_MASK + 1)) != 0) {
-                    mant = mant + DOUBLE_GUARD_HALF;
+                    mant += DOUBLE_GUARD_HALF;
                 }
             } else {
                 mant += (DOUBLE_GUARD_HALF - 1);
@@ -103,7 +103,7 @@ u64 PackDouble(UnpackedDouble* parts)
                 mant >>= 1;
                 expo++;
             }
-            mant = mant >> DOUBLE_GUARD_BITS;
+            mant >>= DOUBLE_GUARD_BITS;
         }
     }
 
