@@ -191,12 +191,11 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
 {
     typedef Vu0::Vec Vec;
     // The colliders around the path from Sly to the landing point.
-    f32 sevenTenths = 0.7f;
     PushBackMemoryMark();
     Vec4 lo;
     Vec4 hi;
     Vec4 landing;
-    ComputeTargetArc(self, cand, sevenTenths, NULL, &landing, NULL);
+    ComputeTargetArc(self, cand, 0.7f, NULL, &landing, NULL);
     f32 score = 0.0f;
     Vu0::Q(hi) = Vu0::Max(Vec::Of(self->worldPos), Vec::Of(landing)).q;
     Vu0::Q(lo) = Vu0::Min(Vec::Of(self->worldPos), Vec::Of(landing)).q;
@@ -216,7 +215,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         top.z += 125.0f;
         bottom.z -= 175.0f;
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL || span.time[0] == score ||
-            span.q[2].z < sevenTenths) {
+            span.q[2].z < 0.7f) {
             f32 penalty = 2000.0f;
             score = penalty >? score;
             hit.point = landing;

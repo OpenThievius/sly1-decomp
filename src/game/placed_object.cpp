@@ -1670,13 +1670,12 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* viewer, Vec4* from, Vec4*
     }
     // The model's length axis is 100 units, so 0.01 of the span [inference]; the third axis
     // completes the basis
-    f32 minLen = 0.01f;
-    if (minLen < Vu0::ToFloatFromGpr(len)) {
+    if (0.01f < Vu0::ToFloatFromGpr(len)) {
         u128 across = Vu0::Cross(Vu0::Q(basis.r[1]), Vu0::Q(basis.r[2]));
         Vu0::Q(basis.r[0]) = across;
         Vu0::Q(basis.r[0]) = Vu0::DivX(across, Vu0::Length(across));
         Vu0::Q(basis.r[1]) = Vu0::MulX(Vu0::Q(basis.r[1]), Vu0::Scalar(width));
-        Vu0::Q(basis.r[2]) = Vu0::MulX(Vu0::Q(basis.r[2]), Vu0::Scalar(minLen));
+        Vu0::Q(basis.r[2]) = Vu0::MulX(Vu0::Q(basis.r[2]), Vu0::Scalar(0.01f));
         BuildMatrixFromRotationAndTranslation(from, &basis, &out.matrix);
         out.innerFade = fade;
         out.outerFade = fade;
