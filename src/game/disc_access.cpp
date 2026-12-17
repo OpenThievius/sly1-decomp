@@ -174,22 +174,16 @@ void StepDiscSectorCheck(void)
     switch (g_discSectorCheckState) {
     // Waiting for a disc change; a drive no longer ready shows the disc-removed page
     case DISC_CHECK_STATE_WAIT_CHANGE:
-        if (CheckDiscChanged(2, changed)) {
-            if (changed[0] != 0) {
-                if (RefreshDiscStatus() == 0) {
-                    SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_DISC_REMOVED);
-                    g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
-                }
-            }
+        if (CheckDiscChanged(2, changed) && changed[0] != 0 && RefreshDiscStatus() == 0) {
+            SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_DISC_REMOVED);
+            g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
         }
         break;
     // The drive is back: read the check sector
     case DISC_CHECK_STATE_READ_SECTOR:
-        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN) {
-            if (RefreshDiscStatus() != 0) {
-                if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
-                    g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
-                }
+        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN && RefreshDiscStatus() != 0) {
+            if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
+                g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
             }
         }
         break;

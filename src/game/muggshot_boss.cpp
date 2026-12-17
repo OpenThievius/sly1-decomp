@@ -191,10 +191,8 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
         Collider* collider = colliders[i];
         s32 hitCount = TestColliderSegmentHit(collider, start, end, range, 2, hits);
         s32 first = 0;
-        if (hitCount > 0) {
-            if (hits[0].time[0] == 0.0f && (flags & NEAREST_HIT_SKIP_TOUCHING)) {
-                first = 1;
-            }
+        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_HIT_SKIP_TOUCHING)) {
+            first = 1;
         }
         if (first < hitCount) {
             ColliderSpan* hit = &hits[first];
@@ -270,10 +268,8 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     if (target == NULL) {
         return 0;
     }
-    if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-        if (target->descriptor()->getHitPhase(target)) {
-            return 0;
-        }
+    if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER && target->descriptor()->getHitPhase(target)) {
+        return 0;
     }
     // Only the first two fights check the line; the third fires without one
     GetStateWalkerCurrentKey(self->walker, &stage);

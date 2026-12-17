@@ -147,11 +147,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
 {
     s32 idle;
     // Drop a selection the world no longer allows
-    if (g_selectedPowerUp >= 0) {
-        if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
-            SelectPowerUp(POWER_UP_NONE);
-            g_saveData->lastPowerUp = POWER_UP_NONE;
-        }
+    if (g_selectedPowerUp >= 0 && (g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+        SelectPowerUp(POWER_UP_NONE);
+        g_saveData->lastPowerUp = POWER_UP_NONE;
     }
     // Whether the selected power-up is idle, so that the selection may change
     switch (g_selectedPowerUp) {
@@ -278,11 +276,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_STUN:
-        if ((u32)self->state < PLAYER_STATE_AIR) {
-            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
-                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
-            }
+        if ((u32)self->state < PLAYER_STATE_AIR && pad->pressed & PAD_BUTTON_TRIANGLE) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
         }
         // The stun wears off after 3 seconds
         if (self->stunActive != 0 && g_gameClock.time - self->stunTime > 3.0f) {

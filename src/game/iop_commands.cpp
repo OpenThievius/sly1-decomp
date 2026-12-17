@@ -363,11 +363,9 @@ s32 IsIopReplyReady(void)
         return 0;
     }
     reply = (u32*)g_iopReplyBuffer;
-    if (reply[0] == IOP_RESULT_PENDING) {
-        if (reply[g_iopReplyWordCount + 1] == reply[0]) {
-            g_iopReplyBuffer = NULL;
-            return 1;
-        }
+    if (reply[0] == IOP_RESULT_PENDING && reply[g_iopReplyWordCount + 1] == reply[0]) {
+        g_iopReplyBuffer = NULL;
+        return 1;
     }
     PRINT_IOP_DEBUG(g_rpcNotBusyMessage);
     return 0;

@@ -51,12 +51,10 @@ s32 g_memoryChecksumFailed = 0;
 // value that brings an untouched CRC to 0].
 void StepMemoryChecksum(void)
 {
-    if (g_memoryChecksumFailed == 0) {
-        if (g_memoryChecksumRemaining == 0) {
-            g_memoryChecksumCursor = MEMORY_CHECKSUM_START;
-            g_memoryChecksumRemaining = (s32)g_memoryChecksumLength;   // a linker symbol whose address is the byte count
-            g_memoryChecksumValue = CRC32_INITIAL;
-        }
+    if (g_memoryChecksumFailed == 0 && g_memoryChecksumRemaining == 0) {
+        g_memoryChecksumCursor = MEMORY_CHECKSUM_START;
+        g_memoryChecksumRemaining = (s32)g_memoryChecksumLength;   // a linker symbol whose address is the byte count
+        g_memoryChecksumValue = CRC32_INITIAL;
     }
     if (g_memoryChecksumRemaining == 0) {
         return;

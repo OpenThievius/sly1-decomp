@@ -465,11 +465,9 @@ void RecordPlayerTargetMemo(Player* self)
     for (i = 1; i < self->targetMemoCount; i++) {
         TargetMemo* entry = &self->targetMemo[i];
         s32 match = 0;
-        if (key == entry->key) {
-            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(entry->pos)))) < 50.0f) {
-                if (fabsf(along - entry->along) < 50.0f) {
-                    match = 1;
-                }
+        if (key == entry->key && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(entry->pos)))) < 50.0f) {
+            if (fabsf(along - entry->along) < 50.0f) {
+                match = 1;
             }
         }
         if (match) {

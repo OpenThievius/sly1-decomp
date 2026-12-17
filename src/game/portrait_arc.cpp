@@ -392,10 +392,8 @@ void ApplyArcTarget(PortraitArc* self)
     if (self->target == previous) {
         return;
     }
-    if (previous != NULL) {
-        if (!(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
-            previous->desc->removeFromParent(previous);
-        }
+    if (previous != NULL && !(g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION && previous == self->special)) {
+        previous->desc->removeFromParent(previous);
     }
     self->current = self->target;
     if (self->current != NULL) {

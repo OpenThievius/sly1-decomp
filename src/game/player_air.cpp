@@ -388,20 +388,18 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             bestTime = time;
             bestCost = cost;
         }
-        if (bestPart != NULL) {
-            if (self->state != PLAYER_STATE_AIR || self->subState != PLAYER_SUBSTATE_BARREL_EXIT) {
-                void* held = self->heldObject;
-                if (held != bestPart) {
-                    InitContactPairFlags(self->world, bestPart);
-                    if (held != NULL) {
-                        InitContactPairFlags(self->world, (Collider*)held);
-                    }
+        if (bestPart != NULL && (self->state != PLAYER_STATE_AIR || self->subState != PLAYER_SUBSTATE_BARREL_EXIT)) {
+            void* held = self->heldObject;
+            if (held != bestPart) {
+                InitContactPairFlags(self->world, bestPart);
+                if (held != NULL) {
+                    InitContactPairFlags(self->world, (Collider*)held);
                 }
-                StartPlayerLeap(self, bestTime, bestAim, bestLand);
-                self->heldObject = bestPart;
-                SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_INTO_BARREL);
-                return;
             }
+            StartPlayerLeap(self, bestTime, bestAim, bestLand);
+            self->heldObject = bestPart;
+            SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_INTO_BARREL);
+            return;
         }
         if (bestPoint != NULL) {
             StartPlayerLeap(self, bestTime, bestAim, bestLand);

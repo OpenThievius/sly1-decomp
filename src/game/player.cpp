@@ -1476,12 +1476,10 @@ s32 ProbePlayerFootGround(Player* self, FootProbe* record, OwnerSnapshotAttachme
 void UpdatePlayerStanding(Player* self)
 {
     Vec3 spin;
-    if (AimPlayerAtTarget(self) == 0) {
-        if (self->groundContact != 0) {
-            ComputeObjectMotionInFrame(self->groundContactPart, NULL, &self->groundContactPoint, NULL, (Vec4*)&spin, NULL, NULL);
-            spin.z = ClampToMagnitude(spin.z, 10.0f);
-            self->heading += spin.z * g_gameClock.dt;
-        }
+    if (AimPlayerAtTarget(self) == 0 && self->groundContact != 0) {
+        ComputeObjectMotionInFrame(self->groundContactPart, NULL, &self->groundContactPoint, NULL, (Vec4*)&spin, NULL, NULL);
+        spin.z = ClampToMagnitude(spin.z, 10.0f);
+        self->heading += spin.z * g_gameClock.dt;
     }
     if (self->footAttachmentA == NULL) {
         return;
@@ -1690,10 +1688,8 @@ void DrawPlayer(Player* self, Camera* camera, ScaledTransform* transform)
 void UpdatePlayerSpin(Player* self)
 {
     // Not spinning and at rest: nothing to do.
-    if (self->spinTargetRate == 0.0f) {
-        if (self->spinAngle == 0.0f) {
-            return;
-        }
+    if (self->spinTargetRate == 0.0f && self->spinAngle == 0.0f) {
+        return;
     }
     if (self->spinTargetRate != 0.0f) {
         self->spinRate = self->spinTargetRate;
@@ -2422,11 +2418,9 @@ held:
         switch (state) {
         // Hurt: the Lucky Charm lets X stamp a press that ends the hit early.
         case PLAYER_STATE_HURT:
-            if (HasLuckyCharm()) {
-                if (pad->pressed & PAD_BUTTON_CROSS) {
-                    ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
-                    self->buttonPressTime = g_gameClock.time;
-                }
+            if (HasLuckyCharm() && pad->pressed & PAD_BUTTON_CROSS) {
+                ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
+                self->buttonPressTime = g_gameClock.time;
             }
             if (self->pressArmed != 0 && g_gameClock.time - self->buttonPressTime < g_hurtRecoverPressWindow[0]) {
                 RunPlayerCallback(self);
@@ -4258,10 +4252,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
             }
             stateAnim = self->subStateAnims[sub];
-            if (sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) {
-                if (self->tailChain != NULL) {
-                    self->tailChain->gravity = g_waterChainGravity;
-                }
+            if ((sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) && self->tailChain != NULL) {
+                self->tailChain->gravity = g_waterChainGravity;
             }
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN) {
                 FaceCamera(self);

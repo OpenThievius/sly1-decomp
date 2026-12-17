@@ -134,10 +134,8 @@ void DrawScreenFade(ScreenFade* self)
 void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     if (self->mode == SCREEN_FADE_MODE_IDLE) {
-        if (g_binocucomScreen.sequence != NULL) {
-            if (g_binocucomScreen.sequence->mode != SEQUENCE_MODE_CUTSCENE) {
-                PopActiveSequenceElement(g_currentWorld);
-            }
+        if (g_binocucomScreen.sequence != NULL && g_binocucomScreen.sequence->mode != SEQUENCE_MODE_CUTSCENE) {
+            PopActiveSequenceElement(g_currentWorld);
         }
         if (request->key == NULL || SameIdentityKey(&g_worldLoadRequest.current, request->key)) {
             request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
@@ -188,10 +186,8 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
     if (self->mode == mode) return;
-    if (self->mode == SCREEN_FADE_MODE_LOADING) {
-        if (g_mapScreenList.current != NULL) {
-            SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSED);
-        }
+    if (self->mode == SCREEN_FADE_MODE_LOADING && g_mapScreenList.current != NULL) {
+        SetWarpPageMode(g_mapScreenList.current, WARP_PAGE_CLOSED);
     }
     switch (mode) {
     case SCREEN_FADE_MODE_IDLE:

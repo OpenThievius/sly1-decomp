@@ -1435,12 +1435,10 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     RewindTextReader(self);
     while ((ch = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
-        if (lineStart == 0) {
-            if (line < end && pos >= line->start) {
-                lineStart = 1;
-                pending = 1;
-                y += (f32)self->defaultFont->height * self->defaultFont->sy;
-            }
+        if (lineStart == 0 && line < end && pos >= line->start) {
+            lineStart = 1;
+            pending = 1;
+            y += (f32)self->defaultFont->height * self->defaultFont->sy;
         }
         if (lineStart != 0) {
             if (box->verticalAlign == TEXT_ALIGN_START) {
@@ -1460,10 +1458,8 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             self->font->Flush(writer);
             self->fontChanged = 0;
         }
-        if (pending != 0) {
-            if (IsWideCharSpace(ch)) {
-                continue;
-            }
+        if (pending != 0 && IsWideCharSpace(ch)) {
+            continue;
         }
         pending = 0;
         u32 drawColor = self->color.word;

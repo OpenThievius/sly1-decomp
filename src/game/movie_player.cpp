@@ -288,12 +288,10 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
     if (self->animation != NULL) {
         CreateAnimationPlayerWithoutPresetTargets(self->animation, self, 0.0f, 1.0f, 0, &self->animationPlayer);
     }
-    if (self->ready != 0) {
-        if (!IsNearlyZeroVector(self->velocity)) {
-            Mat3 facing;
-            BuildBasisFromX(&self->velocity, &facing);
-            self->descriptor()->setRotation(self, &facing);
-        }
+    if (self->ready != 0 && !IsNearlyZeroVector(self->velocity)) {
+        Mat3 facing;
+        BuildBasisFromX(&self->velocity, &facing);
+        self->descriptor()->setRotation(self, &facing);
     }
 }
 
@@ -469,19 +467,17 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     }
     // Face the velocity, banked by the sideways part of the acceleration against gravity.
-    if (self->ready != 0) {
-        if (!IsNearlyZeroVector(self->velocity)) {
-            Vec4 dir;
-            Vec4 upHint;
-            Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
-            SplitVectorAlongAxis(&accel, &self->rot.r[0], NULL, &upHint);
-            u128 upFromGravity = Vu0::Scalar(-1.0f);
-            u128 sideways = Vu0::Q(upHint);
-            u128 gravity = Vu0::Q(g_currentWorld->gravity);
-            u128 bank = Vu0::ScalarAt(self->bankScale);
-            Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
-            BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
-        }
+    if (self->ready != 0 && !IsNearlyZeroVector(self->velocity)) {
+        Vec4 dir;
+        Vec4 upHint;
+        Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
+        SplitVectorAlongAxis(&accel, &self->rot.r[0], NULL, &upHint);
+        u128 upFromGravity = Vu0::Scalar(-1.0f);
+        u128 sideways = Vu0::Q(upHint);
+        u128 gravity = Vu0::Q(g_currentWorld->gravity);
+        u128 bank = Vu0::ScalarAt(self->bankScale);
+        Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
+        BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
     }
     // Move the children that move with it, then let the class rebuild the frame.
     ListWalk walk(&self->children);
@@ -490,10 +486,8 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
             child->descriptor()->move(child, dt, 1);
         }
     }
-    if (hold == 0) {
-        if (self->desc->recomputeFrame != NULL) {
-            self->desc->recomputeFrame(self);
-        }
+    if (hold == 0 && self->desc->recomputeFrame != NULL) {
+        self->desc->recomputeFrame(self);
     }
 }
 
@@ -997,10 +991,8 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
     // seen of track 0 (a movie's only audio) or of the language being played
     // (g_languageIndex + 1, the five language tracks) chooses it; the others are taken and dropped.
     blockStream = data[3];
-    if (self->streamId == MOVIE_STREAM_ID_UNKNOWN) {
-        if (blockStream == 0 || blockStream == g_languageIndex + 1) {
-            self->streamId = blockStream;
-        }
+    if (self->streamId == MOVIE_STREAM_ID_UNKNOWN && (blockStream == 0 || blockStream == g_languageIndex + 1)) {
+        self->streamId = blockStream;
     }
     if (self->streamId != blockStream) {
         return 1;

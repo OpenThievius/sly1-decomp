@@ -262,10 +262,8 @@ s32 ApplyHitToMurray(Murray* self, HitRequest* request)
     }
     self->hitByTurretShot = 0;
     self->hitKind = request->kind;
-    if (request->kind == HIT_KIND_KNOCKBACK && request->source != NULL) {
-        if (IsObjectInPool(self->partner->pool, request->source)) {
-            self->hitByTurretShot = 1;
-        }
+    if (request->kind == HIT_KIND_KNOCKBACK && request->source != NULL && IsObjectInPool(self->partner->pool, request->source)) {
+        self->hitByTurretShot = 1;
     }
     return ApplyHitToAgent(self, request);
 }
@@ -331,14 +329,12 @@ s32 CanMurrayAttackTarget(void)
 // defeated agent; gives 1 when added.
 s32 AddMurrayObject(Murray* self, Agent* item)
 {
-    if (item != NULL && IsObjectAttached(item)) {
-        if (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED) {
-            s32 count = self->objectCount;
-            if ((u32)count < 4) {
-                self->objects[count] = item;
-                self->objectCount = count + 1;
-                return 1;
-            }
+    if (item != NULL && IsObjectAttached(item) && (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED)) {
+        s32 count = self->objectCount;
+        if ((u32)count < 4) {
+            self->objects[count] = item;
+            self->objectCount = count + 1;
+            return 1;
         }
     }
     return 0;
@@ -381,11 +377,7 @@ s32 GetMurrayStateKind(Murray* self)
 void HandleMurrayNotification(Murray* self, s32 code, ObjectNotice* req)
 {
     HandleAgentNotification(self, code, req);
-    if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {
-        if (req->player == self->statePlayer) {
-            if (req->code == SEEK_MARKER_LOSE_LIFE) {
-                LoseLife();
-            }
-        }
+    if (code == OBJECT_NOTIFY_ANIMATION_MARKER && req->player == self->statePlayer && req->code == SEEK_MARKER_LOSE_LIFE) {
+        LoseLife();
     }
 }

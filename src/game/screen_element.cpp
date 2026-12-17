@@ -158,10 +158,8 @@ void UpdateScreenElementSlide(ScreenElement* self)
     // Shown: slide out once the hold time has passed (a hold of 0 stays for ever)
     case SCREEN_ELEMENT_MODE_SHOWN: {
         f32 hold = self->vt->holdTime(self);
-        if (hold != 0.0f) {
-            if (hold <= now - self->since) {
-                mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
-            }
+        if (hold != 0.0f && hold <= now - self->since) {
+            mode = SCREEN_ELEMENT_MODE_SLIDING_OUT;
         }
         break;
     }
@@ -651,10 +649,8 @@ void PlaceAnchoredScreenElements(ScreenElement* moved)
 
     for (i = 0; i < SCREEN_ELEMENT_COUNT; i++, place++) {
         s32 anchor = place->anchor;
-        if (anchor != SCREEN_ELEMENT_NONE) {
-            if (g_screenElements[anchor] == moved) {
-                PlaceScreenElement(g_screenElements[i]);
-            }
+        if (anchor != SCREEN_ELEMENT_NONE && g_screenElements[anchor] == moved) {
+            PlaceScreenElement(g_screenElements[i]);
         }
     }
 }
@@ -1033,10 +1029,8 @@ void UpdateTimerElement(TimerElement* self)
     }
     if (self->state == TIMER_STATE_STOPPED) {
         s32 stoppedASecondAgo = (g_gameTime - self->stateSince >= 1.0f);
-        if (IsArrivingOrShown(self->mode)) {
-            if (self->hideWhenStopped != 0 || stoppedASecondAgo) {
-                self->vt->hide(self);
-            }
+        if (IsArrivingOrShown(self->mode) && (self->hideWhenStopped != 0 || stoppedASecondAgo)) {
+            self->vt->hide(self);
         }
     } else {
         StepTimer(self, g_gameClock.dt);
@@ -2835,21 +2829,15 @@ void DrawSavingIconElement(SavingIconElement* self)
     }
     // With the letterbox it stays 2 s; otherwise it hides a second after the save job ends
     age = g_gameClock.elapsed - self->since;
-    if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
-        if (g_letterboxElement.mode == self->mode) {
-            self->withLetterbox = age < 2.0f;
-        }
+    if (self->mode == SCREEN_ELEMENT_MODE_SHOWN && g_letterboxElement.mode == self->mode) {
+        self->withLetterbox = age < 2.0f;
     }
     if (self->withLetterbox != 0) {
         dropY = (1.0f - g_letterboxElement.blend) * LETTERBOX_HEIGHT;
     } else {
         dropY = 0.0f;
-        if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
-            if (age > 1.0f) {
-                if (!IsBackgroundJobRunning(&g_backgroundJob)) {
-                    self->vt->hide(self);
-                }
-            }
+        if (self->mode == SCREEN_ELEMENT_MODE_SHOWN && age > 1.0f && !IsBackgroundJobRunning(&g_backgroundJob)) {
+            self->vt->hide(self);
         }
     }
     colorBits = self->color.word;

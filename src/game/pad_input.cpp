@@ -362,10 +362,8 @@ void UpdatePadConnection(PadRecord* self)
 void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
 {
     s32 newMode = mode;
-    if (mode == self->connectionMode) {
-        if (step == self->connectionStep) {
-            return;
-        }
+    if (mode == self->connectionMode && step == self->connectionStep) {
+        return;
     }
     if (step == PAD_STEP_IDENTIFY) {
         self->deviceType = 0;

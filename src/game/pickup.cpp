@@ -513,13 +513,11 @@ void BouncePickupOffSurfaces(Pickup* self)
             SplitVectorAlongAxis(&self->motionVel, &g_unitZVector, &along, &across);
             Vu0::Q(motion) = Vu0::MulXSum(Vec::Of(along), Vec::Scalar(-self->bounceRetention), Vec::Of(across),
                                           Vec::ScalarAt(self->slideRetention)).q;
-            if (self->landed == 0) {
-                if (Vu0::ToFloat(Vu0::Dot(Vec::Of(motion), Vec::Of(bestNormal))) < self->minBounceSpeed) {
-                    f32 minUpward = 0.0f;
-                    across.z = minUpward >? across.z;
-                    Vu0::Q(motion) = Vu0::MulAddX(Vec::Of(across), Vec::Of(g_unitZVector), Vec::Scalar(self->minBounceSpeed)).q;
-                    self->landed = 1;
-                }
+            if (self->landed == 0 && Vu0::ToFloat(Vu0::Dot(Vec::Of(motion), Vec::Of(bestNormal))) < self->minBounceSpeed) {
+                f32 minUpward = 0.0f;
+                across.z = minUpward >? across.z;
+                Vu0::Q(motion) = Vu0::MulAddX(Vec::Of(across), Vec::Of(g_unitZVector), Vec::Scalar(self->minBounceSpeed)).q;
+                self->landed = 1;
             }
         } else {
             SplitVectorAlongAxis(&self->motionVel, &bestNormal, &along, &across);
@@ -583,10 +581,8 @@ void CollectPickupNearPlayer(Pickup* self)
 // Dive Collection's landing) collects a collectible pickup; always returns 1.
 s32 HandlePickupContact(Pickup* self, ObjectEvent* ev)
 {
-    if (self->collectible != 0) {
-        if (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
-            self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
-        }
+    if (self->collectible != 0 && ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
+        self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
     }
     return 1;
 }

@@ -563,11 +563,9 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     f32 t = 0.0f;
     for (;;) {
         EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &arcPoint, NULL, NULL);
-        if (t != 0.0f) {
-            if (FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, &hit) != NULL) {
-                if (OBSTRUCTION_END_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end))))) {
-                    break;
-                }
+        if (t != 0.0f && FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, &hit) != NULL) {
+            if (OBSTRUCTION_END_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end))))) {
+                break;
             }
         }
         prevPoint = arcPoint;
@@ -577,13 +575,11 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
         t = duration <? (t + OBSTRUCTION_TIME_STEP);
     }
     // The line on to the point after the arc must be clear too.
-    if (afterPoint != NULL) {
-        if (FindNearestSpanObject(0, &prevPoint, afterPoint, count, list, &hit) != NULL) {
-            if (hit.time[1] != 1.0f) {
-                if (OBSTRUCTION_AFTER_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*afterPoint))))) {
-                    // Mark the arc blocked.
-                    t = duration - 1.0f;
-                }
+    if (afterPoint != NULL && FindNearestSpanObject(0, &prevPoint, afterPoint, count, list, &hit) != NULL) {
+        if (hit.time[1] != 1.0f) {
+            if (OBSTRUCTION_AFTER_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*afterPoint))))) {
+                // Mark the arc blocked.
+                t = duration - 1.0f;
             }
         }
     }

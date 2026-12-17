@@ -408,10 +408,8 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
         self->pictureIndex = 0;
         decoder->phase = MPEG_PHASE_DECODING;
     }
-    if (SelectPictureBuffer(decoder, 0) != 0) {
-        if (belowLimit != 0) {
-            DecodePictureData(decoder);
-        }
+    if (SelectPictureBuffer(decoder, 0) != 0 && belowLimit != 0) {
+        DecodePictureData(decoder);
     }
     // The second field: its header, of the other parity, then its data.
     one = 1;
@@ -432,10 +430,8 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
         haveBuffer = one;
     }
     result = 0;
-    if (haveBuffer != 0) {
-        if (belowLimit != 0) {
-            result = (DecodePictureData(decoder) != 0) ? one : 0;
-        }
+    if (haveBuffer != 0 && belowLimit != 0) {
+        result = (DecodePictureData(decoder) != 0) ? one : 0;
     }
     // Output the pair and count the picture.
     OutputPictureIfDecoded(decoder, decoder->pictureNumber, decoder->pending);
@@ -456,13 +452,11 @@ s32 FlushPendingPicture(MpegHandle* self)
     s32 flushed = 0;
     MpegDecoder* decoder = self->decoder;
 
-    if (decoder->pending != 0) {
-        if (decoder->phase != MPEG_PHASE_IDLE) {
-            OutputPendingPicture(decoder);
-            self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
-            decoder->pending = 0;
-            flushed = 1;
-        }
+    if (decoder->pending != 0 && decoder->phase != MPEG_PHASE_IDLE) {
+        OutputPendingPicture(decoder);
+        self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
+        decoder->pending = 0;
+        flushed = 1;
     }
     return flushed;
 }

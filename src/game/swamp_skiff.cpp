@@ -563,14 +563,12 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
 void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason)
 {
     s32 keys[4];
-    if (reason == TIMER_EVENT_EXPIRED) {
-        if (g_swampSkiff->stageWalker != NULL) {
-            GetStateWalkerTargetKey(g_swampSkiff->stageWalker, &keys[0]);
-            GetStateWalkerCurrentKey(g_swampSkiff->stageWalker, &keys[1]);
-            if (keys[0] != SWAMP_SKIFF_STAGE_WON && keys[1] != SWAMP_SKIFF_STAGE_WON) {
-                SetStateWalkerTarget(g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
-                RaiseAssistForSwampSkiffResult(g_swampSkiff);
-            }
+    if (reason == TIMER_EVENT_EXPIRED && g_swampSkiff->stageWalker != NULL) {
+        GetStateWalkerTargetKey(g_swampSkiff->stageWalker, &keys[0]);
+        GetStateWalkerCurrentKey(g_swampSkiff->stageWalker, &keys[1]);
+        if (keys[0] != SWAMP_SKIFF_STAGE_WON && keys[1] != SWAMP_SKIFF_STAGE_WON) {
+            SetStateWalkerTarget(g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
+            RaiseAssistForSwampSkiffResult(g_swampSkiff);
         }
     }
 }
@@ -604,14 +602,12 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     if (pad->pressed & SWAMP_SKIFF_FIRE_BUTTONS) {
         GetStateWalkerCurrentKey(self->carryWalker, &carryKey);
         GetStateWalkerTargetKey(self->carryWalker, &carryTarget);
-        if (carryKey == SWAMP_SKIFF_CARRY_AT_REST && carryTarget == carryKey) {
-            if (self->fuelShots > 0) {
-                self->targetTorch = NULL;
-                self->carrier->rec->output.particles.member = self->freeFlameMember;
-                SetStateWalkerTarget(self->carryWalker, SWAMP_SKIFF_CARRY_FIRING);
-                self->fuelShots--;
-                self->fireTime = g_gameClock.time;
-            }
+        if (carryKey == SWAMP_SKIFF_CARRY_AT_REST && carryTarget == carryKey && self->fuelShots > 0) {
+            self->targetTorch = NULL;
+            self->carrier->rec->output.particles.member = self->freeFlameMember;
+            SetStateWalkerTarget(self->carryWalker, SWAMP_SKIFF_CARRY_FIRING);
+            self->fuelShots--;
+            self->fireTime = g_gameClock.time;
         }
     }
     // After the light delay the target torch catches fire; the last one wins the game

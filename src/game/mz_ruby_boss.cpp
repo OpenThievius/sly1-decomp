@@ -936,12 +936,10 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_AFTER_HIT_3:
         // Face the way the face object points.
         if (self->state <= AGENT_STATE_ATTACK) {
-            if (self->state >= AGENT_STATE_FACE_TARGET) {
-                if (self->faceObject != NULL) {
-                    GetObjectWorldRotation(self->faceObject, &rotation);
-                    SetAgentFacingAngles(self, ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x), 0.0f);
-                    return;
-                }
+            if (self->state >= AGENT_STATE_FACE_TARGET && self->faceObject != NULL) {
+                GetObjectWorldRotation(self->faceObject, &rotation);
+                SetAgentFacingAngles(self, ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x), 0.0f);
+                return;
             }
         }
         break;

@@ -748,10 +748,8 @@ s32 IsEffectSpawnerHeld(EffectSpawner* self)
         return 1;
     }
     if (self->mode <= SPAWNER_KEEP_COUNT) {
-        if (self->mode >= SPAWNER_STEADY) {
-            if (self->remaining == 0) {
-                return 1;
-            }
+        if (self->mode >= SPAWNER_STEADY && self->remaining == 0) {
+            return 1;
         }
     }
     return 0;
@@ -1210,11 +1208,9 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             if (slot->effectOwnerCache) *slot->effectOwnerCache = (s32)owner;
         }
         CopyEffectOwnerMargin(owner, self);
-        if (slot) {
-            if (slot->ownerArgument) {
-                typedef void (*AddListenerFn)(EffectOwner*, void*);
-                ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
-            }
+        if (slot && slot->ownerArgument) {
+            typedef void (*AddListenerFn)(EffectOwner*, void*);
+            ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
         }
     }
     if (owner) {
@@ -1285,11 +1281,9 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             if (slot->particleOwnerCache) *slot->particleOwnerCache = (s32)owner;
         }
         ApplySpawnRecordLook(owner, self);
-        if (slot) {
-            if (slot->ownerArgument) {
-                typedef void (*AddListenerFn)(ParticleSystem*, void*);
-                ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
-            }
+        if (slot && slot->ownerArgument) {
+            typedef void (*AddListenerFn)(ParticleSystem*, void*);
+            ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
         }
         if (!owner) return;
     }
@@ -1992,27 +1986,25 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
     // A scale (or a percent when it is 0) changes the spawn: fewer particles either way (count times
     // the scale below 1, over it above 1, never under half the member's most), the speed scaled by
     // the scale kept to 0.5..2 and the size curve by the scale (at least 0.5).
-    if (message->flags & SPAWN_MESSAGE_SCALE) {
-        if (rec.output.effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
-            f32 given = message->scale;
-            f32 scale;
-            if (given == 0.0f) scale = message->percent * 0.01f;
-            else scale = given;
-            if (scale < 1.0f) count = (s32)((f32)count * scale);
-            else count = (s32)((f32)count / scale);
-            s32 least = (s32)member->countMax / 2;
-            count = least < count ? count : least;
-            f32 ratio = ClampToRange(&g_spawnScaleRatioRange, scale);
-            rec.spawn.speed.lo *= ratio;
-            rec.spawn.speed.hi *= ratio;
-            f32 smallest = 0.5f;
-            scale = smallest >? scale;
-            Quad16* size = (Quad16*)&rec.output.particles.sizeCurve;
-            StoreFloatAsQuadword(&scaleQuad, scale);
-            u128 scaleBits = scaleQuad;
-            CopyQuadword(&original, size);
-            StoreQuadword((u128*)size, ScaleQuadword(scaleBits, original));
-        }
+    if (message->flags & SPAWN_MESSAGE_SCALE && rec.output.effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
+        f32 given = message->scale;
+        f32 scale;
+        if (given == 0.0f) scale = message->percent * 0.01f;
+        else scale = given;
+        if (scale < 1.0f) count = (s32)((f32)count * scale);
+        else count = (s32)((f32)count / scale);
+        s32 least = (s32)member->countMax / 2;
+        count = least < count ? count : least;
+        f32 ratio = ClampToRange(&g_spawnScaleRatioRange, scale);
+        rec.spawn.speed.lo *= ratio;
+        rec.spawn.speed.hi *= ratio;
+        f32 smallest = 0.5f;
+        scale = smallest >? scale;
+        Quad16* size = (Quad16*)&rec.output.particles.sizeCurve;
+        StoreFloatAsQuadword(&scaleQuad, scale);
+        u128 scaleBits = scaleQuad;
+        CopyQuadword(&original, size);
+        StoreQuadword((u128*)size, ScaleQuadword(scaleBits, original));
     }
     if (rec.output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
         if (message->flags & SPAWN_MESSAGE_EFFECT_SCALE) {
@@ -2143,12 +2135,8 @@ void BindCrossfadeAnimator(CrossfadeAnimator* self)
     BindAnimatorRecord(self);
     AnimRecord* second = FindAnimRecord(self->secondRecordKey);
     self->secondCursor.record = second;
-    if (second != NULL) {
-        if (second->owner == NULL) {
-            if (self->cursor.record->owner == self) {
-                second->owner = self;
-            }
-        }
+    if (second != NULL && second->owner == NULL && self->cursor.record->owner == self) {
+        second->owner = self;
     }
     s32 firstFrames = 0;
     if (self->cursor.record != NULL) {
@@ -2278,11 +2266,9 @@ AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 // the owner is no longer attached.
 void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
 {
-    if (self->rate != 0.0f) {
-        if (!IsObjectAttached(self->owner)) {
-            RemoveObjectNodeFromWorld(self);
-            return;
-        }
+    if (self->rate != 0.0f && !IsObjectAttached(self->owner)) {
+        RemoveObjectNodeFromWorld(self);
+        return;
     }
     f32 old = self->level;
     self->level = old + self->rate * dt;

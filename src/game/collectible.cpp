@@ -248,11 +248,9 @@ void HandleCollectibleNotification(Collectible* self, s32 msg, ObjectNotice* mes
             }
         }
         Player* player = g_player;
-        if (player != NULL) {
-            if ((void*)message == player->stateAnimPlayer) {
-                player->desc->removeListener(player, self);
-                self->playerAnimationEnded = 1;
-            }
+        if (player != NULL && (void*)message == player->stateAnimPlayer) {
+            player->desc->removeListener(player, self);
+            self->playerAnimationEnded = 1;
         }
     }
 }
@@ -444,17 +442,15 @@ void StartClueBottle(ClueBottle* self)
         self->desc->removeFromParent(self);
     }
 
-    if (g_memoryChecksumFailed != 0) {
-        if (RandomIntInRange(0, 100) < 20) {
-            LevelRecord* level = g_currentLevel;
-            s32 number = self->bottleNumber;
-            s32 mask = 1 << (number & 7);
-            if (level->clueBottleBits[number / 8] & mask) {
-                level->clueBottleBits[number / 8] &= ~mask;
-                level->clueBottlesFound--;
-            }
-            self->desc->removeFromParent(self);
+    if (g_memoryChecksumFailed != 0 && RandomIntInRange(0, 100) < 20) {
+        LevelRecord* level = g_currentLevel;
+        s32 number = self->bottleNumber;
+        s32 mask = 1 << (number & 7);
+        if (level->clueBottleBits[number / 8] & mask) {
+            level->clueBottleBits[number / 8] &= ~mask;
+            level->clueBottlesFound--;
         }
+        self->desc->removeFromParent(self);
     }
 }
 
@@ -671,11 +667,9 @@ void CollectAllClueBottles(s32 arg)
         BaseObject** slot = (BaseObject**)(i * 4 + (s32)bottles);
         do {
             MarkClueBottleFound((ClueBottle*)*slot);
-            if ((*slot)->parent != NULL) {
-                if (IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER)) {
-                    BaseObject* holder = (*slot)->parent;
-                    holder->desc->removeFromParent(holder);
-                }
+            if ((*slot)->parent != NULL && IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER)) {
+                BaseObject* holder = (*slot)->parent;
+                holder->desc->removeFromParent(holder);
             }
             i--;
             slot--;

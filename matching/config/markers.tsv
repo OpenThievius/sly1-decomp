@@ -58,11 +58,11 @@ src/game/iop_commands.cpp	}	54	void SetVoiceParam(s32 voice, s32 index, s32 valu
 src/game/iop_commands.cpp	}	56	void SendIopSoundLevel(s32 level)	\nLINKER_REMNANT(func_0011D920);\n\n	\n
 src/game/iop_commands.cpp	}	57	s32 SendIopCommandAndWait(s32 id, s32 size, void* data)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
 src/game/iop_commands.cpp	#ifdef VERSION_EU	7	#endif	LINKER_REMNANT(func_eu_0011E0C0);\n	
-src/game/iop_commands.cpp	}	73	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
+src/game/iop_commands.cpp	}	72	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
 src/game/iop_commands.cpp	#endif	8	void QueryIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
-src/game/iop_commands.cpp	}	91	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
+src/game/iop_commands.cpp	}	90	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
 src/game/iop_commands.cpp	}	96	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
-src/game/iop_commands.cpp	}	99	#else	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
+src/game/iop_commands.cpp	}	98	#else	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
 src/game/iop_commands.cpp	#else	8	#endif	\nLINKER_REMNANT(func_0011E520);\n	\n
 src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
 src/game/math_helpers.cpp	}	69		\nLINKER_REMNANT(func_001EB458);\n	
@@ -106,7 +106,7 @@ src/game/switch.cpp	}	130	sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode
 src/game/switched_collider.cpp	}	43	void SetSwitchedColliderEnabled(SwitchedCollider* self, s32 value)	\nLINKER_REMNANT(func_00192988);\n\n	\n
 src/game/text_format.cpp	}	109	s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)	\nLINKER_REMNANT(func_001E20B0);\n\n	\n
 src/game/text_format.cpp	}	110	extern "C" s32 GetStringLength(const char* s) { s32 length = 0; while (*(const FormatChar*)s) { s++; length++; } return length; }	\nLINKER_REMNANT(func_001E20F8);\n\n	\n
-src/game/text_format.cpp	}	115	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210);\n\n	\n
+src/game/text_format.cpp	}	114	#ifdef VERSION_EU	\nLINKER_REMNANT(func_001E2210);\n\n	\n
 src/game/text_format.cpp	}	137	void InitRecursiveLock(RecursiveLock* self)	\nLINKER_REMNANT(func_001E22B8);\n\n	\n
 src/game/text_format.cpp	}	142	#define MAIN_THREAD_PRIORITY 4	\nLINKER_REMNANT(func_001E2390);\n\n	\n
 src/game/two_bone_chain.cpp	}	2	void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, ScaledTransform* quads)	\nLINKER_REMNANT(func_0016C4D8);\n\n	\n

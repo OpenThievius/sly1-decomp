@@ -703,11 +703,9 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
 void StepCollider(Collider* self, f32 dt)
 {
     Vec4U force;
-    if (self->parent == NULL) {
-        if ((self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
-            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, NULL);
-            AddColliderForce(self, (Vec4*)&force);
-        }
+    if (self->parent == NULL && (self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
+        ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, NULL);
+        AddColliderForce(self, (Vec4*)&force);
     }
     for (ColliderAttachment* node = self->attached; node != NULL; node = node->next) {
         Collider* owner = node->owner;
@@ -1556,10 +1554,8 @@ BodyContact* FindColliderFloorContact(Collider* self, s32 key, s32* ownEnd)
         ContactRow* nextRow = row->next;
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
             s32 end = contact->end[0].body != self;
-            if (key != 0) {
-                if ((s32)contact->end[end].part != key) {
-                    continue;
-                }
+            if (key != 0 && (s32)contact->end[end].part != key) {
+                continue;
             }
             f32 z = contact->normal.z;
             if (!(end == 0 ? FLOOR_NORMAL_MIN_Z < z : z < -FLOOR_NORMAL_MIN_Z)) {
