@@ -232,7 +232,7 @@ void UploadCameraOncePerFrame(void)
 }
 
 // The clear packets' size in quadwords (WriteVifDirect's count).
-#define SCREEN_CLEAR_PACKET_QWORDS 0x2C
+#define SCREEN_CLEAR_PACKET_QWORDS 44
 
 // The clear the handlers of rows 2 to 16 run before their group (PreparePortraitGroup,
 // PrepareStandardGroup, PrepareAlternateBlockGroup; a frame that draws only groups 0, 1 or 17 is

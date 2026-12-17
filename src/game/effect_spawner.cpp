@@ -84,7 +84,7 @@ struct SpawnSetup {
     s32 flag;
     s32 pad[3];
     sptr pair[2];
-    u8 tail[0x18];
+    u8 tail[24];
 };
 
 // The angles of a ring spawn (InitSpawnRing): spawns go round a ring of slots, ring after ring
@@ -106,7 +106,7 @@ struct LinkSourceObject : BaseObject {
 };
 
 // The packet DrawScreenFill fills the screen with (FillScreenColor) and the fade's color word after it.
-struct ScreenFillPacket { u8 buf[0x2C0]; AlignedRgba color; };
+struct ScreenFillPacket { u8 buf[704]; AlignedRgba color; };
 
 // The sounds SpawnSurfaceContactEffects picks from, followed by two particle looks laid out as a
 // spawn record from motionMode to trailKind: the larger particles and the smaller.
@@ -1525,7 +1525,7 @@ void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 }
 
 // The most links a kind 3 spawn record holds (AddRangeEntry).
-#define RANGE_EMITTER_CAPACITY 0x20
+#define RANGE_EMITTER_CAPACITY 32
 
 // Adds an entry to the range emitter (at most RANGE_EMITTER_CAPACITY, allocating the table on first
 // use): the two ids, the start widths and radii, and end ones, where a negative end takes the

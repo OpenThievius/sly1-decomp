@@ -1337,7 +1337,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
     for (i = 0; i < shown; i++) {
         BinocucomLabel* point = points[i];
         ConvertPositionToWorld(point, &position);
-        char text[0x100];
+        char text[256];
         TextBoxLayout layout;
         const char* source = (const char*)point->text;
         char* dest = text;
@@ -2126,7 +2126,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         PalTextReader all(self->wideText, self->font, 0);
         s32 total = CountTextChars((TextReader*)&all);
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
-        u16 text[0x200];
+        u16 text[512];
         PalTextLines lines = self->lines;
         if (shown >= total) {
             shown = total;
@@ -2310,7 +2310,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         }
         // A copy cut at the typed length, the cursor appended: shown while typing, and blinking
         // four times a second once all is typed.
-        char text[0x200];
+        char text[512];
         CopyString(text, self->text);
         line++;     // the lines shown: those typed and the one being typed
         TextReader reader(text, self->font);

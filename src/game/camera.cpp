@@ -447,7 +447,7 @@ void FadeCameraObstructingParts(Camera* self)
 {
     Vec4 boxMin;
     Vec4 boxMax;
-    ColliderSpan spans[0x20];
+    ColliderSpan spans[32];
     s32 colliderCount;
     Collider** colliders;
     PushBackMemoryMark();

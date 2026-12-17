@@ -262,7 +262,7 @@ void SetScreenElementWideText(ScreenElement* self, const u16* s)
 // through SetScreenElementByteText, which widens it.
 void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
 {
-    char buf[0x200];
+    char buf[512];
     char* dst = buf;
     u8 c;
     for (; *s != 0; s++) {
@@ -304,7 +304,7 @@ void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
 #else
 void SubstituteScreenElementGlyphs(ScreenElement* self)
 {
-    char rewritten[0x200];
+    char rewritten[512];
     char* src = self->text;
     char* dst = rewritten;
     for (; *src != 0; src++) {
@@ -844,7 +844,7 @@ void DrawCounterCaption(CounterCaption* self)
 // PAL: the text is built in a buffer of its own, which SubstituteScreenElementGlyphs sets.
 void FormatCounterCaption(CounterCaption* self)
 {
-    char text[0x200];
+    char text[512];
     switch (self->index) {
     case SCREEN_ELEMENT_LIVES:
         FormatToStringBounded(text, sizeof(text), "%c%d", COUNTER_GLYPH_LIFE, self->shown);
@@ -1934,8 +1934,8 @@ void SetElementTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 // passes it to the element's setText method.
 // The two buffers the text is built in.
 struct LevelEntryText {
-    u16 name[0x80];             // the level's name, then the glyphs
-    char glyphs[0x40];          // the goals' glyphs (FormatFlagGlyphs)
+    u16 name[128];              // the level's name, then the glyphs
+    char glyphs[64];            // the goals' glyphs (FormatFlagGlyphs)
 };
 
 void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
@@ -1978,7 +1978,7 @@ const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "V
 // totals in pale gold, the glyphs as FormatFlagGlyphs draws them).
 void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 {
-    char text[0x200];
+    char text[512];
     s32 keys, vaults, sprints;
     CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
     EpisodeRecord* record = &g_saveData->episodes[episode];
@@ -2001,8 +2001,8 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 // element's setText method.
 void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
 {
-    char counts[0x80];
-    u16 text[0x80];
+    char counts[128];
+    u16 text[128];
     s32 keys, vaults, sprints;
     CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
     EpisodeRecord* record = &g_saveData->episodes[episode];
@@ -2806,7 +2806,7 @@ void DrawSavingIconElement(SavingIconElement* self)
 {
     TextBoxLayout layout;
     Rgba color;
-    char text[0x20];
+    char text[32];
     f32 dropY;
 
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {

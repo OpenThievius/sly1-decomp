@@ -15,8 +15,8 @@ typedef struct ReadHeadTail {
     s32 tailSize;
     u8* headDst;
     u8* tailDst;
-    u8 head[0x40];
-    u8 tail[0x40];
+    u8 head[64];
+    u8 tail[64];
 } ReadHeadTail;
 
 #endif

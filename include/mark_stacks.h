@@ -37,15 +37,15 @@ struct MarkRecord {
 // items; ResetMarkRoots clears the two root counts, CollectScriptPools the three stack counts.
 struct MarkStacks {
     s32 rootCount;              // AddUniqueMarkRoot
-    MarkEntry* roots[0x140];
+    MarkEntry* roots[320];
     s32 listCount;              // AddMarkRootList
-    KeyedScriptValueList* lists[0x80];
+    KeyedScriptValueList* lists[128];
     s32 objectCount;            // PushMarkObject, PopMarkObject
-    MarkEntry* objects[0x200];
+    MarkEntry* objects[512];
     s32 chainCount;             // PushMarkChain, PopMarkChain
-    MarkEntry* chains[0x100];
+    MarkEntry* chains[256];
     s32 recordCount;            // PushMarkRecord, PopMarkRecord
-    MarkRecord* records[0x400];
+    MarkRecord* records[1024];
     u8 reserved[4];             // to the label's end
     MarkStacks();
     ~MarkStacks();

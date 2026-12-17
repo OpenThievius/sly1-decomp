@@ -38,7 +38,7 @@ enum MemoryCardDisplayMode {
 // A card file's directory information as the game keeps it (0x5C bytes), made from the card's
 // directory entry by ConvertMemoryCardDirEntry: the name, the size, the flags and the two times.
 struct CardFileInfo {
-    u8 name[0x44];          // the entry's name (CardDirEntry::name)
+    u8 name[68];            // the entry's name (CardDirEntry::name)
     s32 size;               // the size
     union {
         s32 flags;          // the attributes, rearranged

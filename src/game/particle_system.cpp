@@ -51,11 +51,11 @@
 
 // The size of the extra record a curved system's chunk carries (World::particleSecondEndPool): the two
 // vectors of each particle's second end.
-#define PARTICLE_CHUNK_EXTRA_SIZE 0x580
+#define PARTICLE_CHUNK_EXTRA_SIZE 1408
 // The far fade distance a particle system starts with: never faded.
 #define PARTICLE_FADE_DISTANCE_NONE 1e10f
 // The texture frames a particle system keeps at most (ParticleSystem::frames).
-#define PARTICLE_TEXTURE_FRAME_LIMIT 0x20
+#define PARTICLE_TEXTURE_FRAME_LIMIT 32
 
 // The draw settings at PARTICLE_VU_DRAW.
 // ParticleDrawParams::flags.

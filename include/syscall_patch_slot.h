@@ -12,7 +12,7 @@
 
 // The system calls every installer sets first: the word copy into kernel memory, then the copied
 // code's lookup, which gives the handler of a call number.
-#define SYSCALL_COPY_KERNEL_WORDS 0x5A
+#define SYSCALL_COPY_KERNEL_WORDS 90
 #define SYSCALL_FIND_PATCHED_HANDLER 0x5B
 
 // SyncDataCache's two modes [inference, from its callers: 0 before buffers go to DMA, 0 then 2

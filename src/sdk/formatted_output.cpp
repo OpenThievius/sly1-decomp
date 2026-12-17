@@ -26,7 +26,7 @@ extern "C" double ConvertDoubleToU64(double a);
 #define SIO_TXFIFO 0x1000F180
 
 // The buffered output line: a line is printed once it holds OUTPUT_LINE_SIZE - 2 characters.
-#define OUTPUT_LINE_SIZE 0x80
+#define OUTPUT_LINE_SIZE 128
 
 static u8 g_outputLine[OUTPUT_LINE_SIZE];
 s32 g_outputLineLength = 0;

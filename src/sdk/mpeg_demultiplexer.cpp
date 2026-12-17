@@ -40,7 +40,7 @@
 // The id of the private stream 1 catch-all handler DemultiplexPacks looks for.
 #define MPEG_STREAM_ID_CATCH_ALL 0xBDFF000000ULL
 #define MPEG_STREAM_ID_KINDS 10      // entries of g_streamIds
-#define MPEG_STREAM_TABLE_SIZE 0x40  // entries of the decoder's streamTable
+#define MPEG_STREAM_TABLE_SIZE 64    // entries of the decoder's streamTable
 
 // A PES header's PTS_DTS_flags (ISO/IEC 13818-1): which time stamps follow.
 #define MPEG_PTS_PRESENT 0x2        // a presentation time stamp

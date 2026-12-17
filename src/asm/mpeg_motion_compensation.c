@@ -54,9 +54,9 @@
 typedef unsigned int u128 __attribute__((mode(TI)));
 
 // The reference macroblocks' layout in the work area.
-#define MACROBLOCK_BYTES 0x180
-#define LUMA_BYTES 0x100
-#define CHROMA_BLOCK_BYTES 0x40
+#define MACROBLOCK_BYTES 384
+#define LUMA_BYTES 256
+#define CHROMA_BLOCK_BYTES 64
 // What a luma source skips after the rows of one macroblock: its chroma, up to the luma of the
 // macroblock below. A chroma source skips the rest of that macroblock after its Cb or Cr rows.
 #define LUMA_TO_NEXT_MACROBLOCK (MACROBLOCK_BYTES - LUMA_BYTES)

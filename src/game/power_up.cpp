@@ -79,7 +79,7 @@ float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_decoyLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
 // The agents the stun reaches at most.
-#define STUN_AGENT_LIMIT 0x100
+#define STUN_AGENT_LIMIT 256
 
 // The decoy's sound, played when it goes away.
 #define DECOY_SOUND_SPENT 0x67

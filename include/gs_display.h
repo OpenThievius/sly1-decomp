@@ -22,7 +22,7 @@ struct GsPrivRegs {
     GsDispFb dispfb1;
     u8 dispfb1Upper[8];
     GsDisplay display1;
-    u8 outputRegisters[0xF78];  // DISPLAY1's upper half, DISPFB2, DISPLAY2, EXTBUF, EXTDATA, EXTWRITE, BGCOLOR
+    u8 outputRegisters[3960];   // DISPLAY1's upper half, DISPFB2, DISPLAY2, EXTBUF, EXTDATA, EXTWRITE, BGCOLOR
     u32 csr;
 };
 

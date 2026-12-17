@@ -2562,7 +2562,7 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
 }
 
 // Bytes LoadFollowRecord allocates for a LinkRecord (more than the record's own size).
-#define LINK_RECORD_ALLOC_SIZE 0xC0
+#define LINK_RECORD_ALLOC_SIZE 192
 
 // Reads the object's follow (link) record (from LoadPlacedObject): a flag word, and if it is
 // non-zero a zeroed record holding the two fixed rotations, the object followed (by id, or a raw

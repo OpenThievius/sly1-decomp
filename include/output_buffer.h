@@ -15,7 +15,7 @@ struct OutputBuffer {
     s32 handle;             // FlushOutputBuffer (negative: no output)
     s32 count;              // FormatConversionArg, FormatToOutputBuffer
     s32 pending;            // FlushOutputBuffer, AppendToOutputBuffer (bytes buffered)
-    u8 buf[0x400];          // the staging area (AppendToOutputBuffer, FlushOutputBuffer)
+    u8 buf[1024];           // the staging area (AppendToOutputBuffer, FlushOutputBuffer)
 
     OutputBuffer(s32 handle);
     OutputBuffer(u8* target, s32 capacity);

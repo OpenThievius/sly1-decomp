@@ -48,8 +48,8 @@
 #define TURRET_CHARM_ANCHOR_ID 0x160
 #define TURRET_FIRST_CHARM_DISPLAY_ID 0x161
 #define TURRET_CHARM_DISPLAY_COUNT 3
-#define TURRET_ID_LIMIT 0x11 // the linked ids it keeps (one more than its 0x40-byte tables hold)
-#define TURRET_TABLE_SIZE 0x40
+#define TURRET_ID_LIMIT 17   // the linked ids it keeps (one more than its 0x40-byte tables hold)
+#define TURRET_TABLE_SIZE 64
 
 // The keys of the turret's state walker and the message it reacts to.
 enum TurretKey {

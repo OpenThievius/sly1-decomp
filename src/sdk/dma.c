@@ -32,17 +32,17 @@
  * hardware clears STR. */
 typedef struct DmaChannel {
     volatile s32 chcr;
-    u8 chcrRest[0x0C];
+    u8 chcrRest[12];
     s32 madr;
-    u8 madrRest[0x0C];
+    u8 madrRest[12];
     s32 qwc;
-    u8 qwcRest[0x0C];
+    u8 qwcRest[12];
     u32 tadr;
-    u8 tadrRest[0x0C];
+    u8 tadrRest[12];
     s32 asr0;
-    u8 asr0Rest[0x0C];
+    u8 asr0Rest[12];
     s32 asr1;
-    u8 asr1Rest[0x2C];
+    u8 asr1Rest[44];
     s32 sadr;
 } DmaChannel;
 

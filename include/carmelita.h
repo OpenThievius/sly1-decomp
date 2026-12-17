@@ -70,7 +70,7 @@ struct Carmelita : Collider {
     f32 phaseOneEndTime;    // FLT_MAX in FOLLOWER_MODE_TURN
     f32 arrivalTime;
     union {
-        u8 tuningBytes[0x28];    // handed whole to TurnColliderTowardRotation by the step method
+        u8 tuningBytes[40];      // handed whole to TurnColliderTowardRotation by the step method
         struct {
             ChaserTuning tuning;
             SoundLevelEntry* soundLevel;

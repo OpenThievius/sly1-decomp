@@ -39,10 +39,10 @@ typedef struct UnwindState {
     void* handlerData;
     s64 cfaOffset;
     s64 cfaReg;
-    s64 value[0x50];
+    s64 value[80];
     s16 cfaColumn;
     s16 returnColumn;
-    u8 how[0x54];
+    u8 how[84];
 } UnwindState;
 
 /* The interpreter's state: the caller's, and the saved one. */

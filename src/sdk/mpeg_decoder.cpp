@@ -21,12 +21,12 @@
 #define MPEG_SCRATCHPAD 0x70000000
 // Each of the two macroblock buffers in the scratchpad: a work area, then an output area.
 #define MPEG_SPR_WORK_BYTES 0x1800
-#define MPEG_SPR_OUTPUT_BYTES 0x300
+#define MPEG_SPR_OUTPUT_BYTES 768
 #define MPEG_SPR_BUFFER_BYTES (MPEG_SPR_WORK_BYTES + MPEG_SPR_OUTPUT_BYTES)
 #define MPEG_SCRATCH_DESTINATION (MPEG_SCRATCHPAD + 2 * MPEG_SPR_BUFFER_BYTES)  // just past the two macroblock buffers
 // The work area CreateMpegDecoder keeps for the decoder before its ring buffer starts.
 #define MPEG_DECODER_AREA_SIZE 0x10C0
-#define MPEG_STREAM_TABLE_SIZE 0x600       // the stream table taken from the ring
+#define MPEG_STREAM_TABLE_SIZE 1536        // the stream table taken from the ring
 // The limits ReadSequenceHeader and ReadSequenceExtension check.
 #define MPEG_MAX_HEIGHT 2800
 #define MPEG_PROFILE_LEVEL_MAIN_MAIN 0x48      // main profile at main level
@@ -34,8 +34,8 @@
 #define MPEG_PROFILE_LEVEL_MAIN_HIGH 0x44      // main profile at high level
 #define MPEG_CHROMA_420 1
 #define MPEG_MATRIX_BT470_BG 5             // matrix coefficients of ITU-R BT.470-2 System B, G (ISO/IEC 13818-2), MPEG-1's colors
-#define MPEG_PICTURE_ALIGN 0x40            // output and picture buffers start on 64 bytes
-#define MPEG_MACROBLOCK_BYTES 0x180        // one decoded macroblock (16x16 pixels, 4:2:0, 8-bit)
+#define MPEG_PICTURE_ALIGN 64              // output and picture buffers start on 64 bytes
+#define MPEG_MACROBLOCK_BYTES 384          // one decoded macroblock (16x16 pixels, 4:2:0, 8-bit)
 #define MPEG_PICTURE_LOOP_END 0            // RunMpegPictureLoop's header: the stream ended
 #define MPEG_PICTURE_D 4                   // a D picture (MPEG-1's DC-only pictures), decoded as a B
 
@@ -522,7 +522,7 @@ void PrintMpegError(const char* msg)
 // Formats a message into a buffer and reports it with ReportMpegError.
 void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value)
 {
-    char message[0x100];
+    char message[256];
     FormatToString(message, fmt, value);
     ReportMpegError(self, message);
 }

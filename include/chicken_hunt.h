@@ -56,7 +56,7 @@ struct __attribute__((aligned(16))) ChickenHuntParams {
     ChickenHuntPair waitFrom; // the wait before the next pair of roosters (3.5 to 5 s; 12 s
                             //       in the assisted set, InitChickenHuntManager)
     ChickenHuntPair waitTo; // (2 to 2.5 s; 12 s assisted)
-    u8 waitRest[0xC];
+    u8 waitRest[12];
     ChickenHuntQuadratic waitCurve;
     u8 waitCurveRest[4];
     f32 roosterSpeedFrom;   // the speed a running bomb rooster's clip plays at (0.85)

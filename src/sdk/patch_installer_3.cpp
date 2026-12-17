@@ -25,7 +25,7 @@ extern "C" void ResumeFromSavedContext(void);
 #define SYSCALL_TLB_PROBE 0x58
 
 #define THIRD_PATCH_CODE_ADDRESS 0x80075000 // kernel memory the patch code is copied to
-#define THIRD_PATCH_CODE_BYTES 0x328        // the code part of g_thirdKernelPatchCode
+#define THIRD_PATCH_CODE_BYTES 808          // the code part of g_thirdKernelPatchCode
 #define THIRD_PATCH_HANDLER_SLOTS 8         // (call, handler) pairs in g_thirdKernelPatchHandlers
 
 // Copies bytes / 4 words from src to dst and returns 0; the third patch installer installs it as

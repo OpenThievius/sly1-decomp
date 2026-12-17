@@ -1414,7 +1414,7 @@ struct PartHeaderBatch {
     };
 };
 // The header batch's size in quadwords (PartHeaderBatch).
-#define PART_HEADER_QWORDS 0xB
+#define PART_HEADER_QWORDS 11
 
 namespace VifPacketWriter {
     // Opens a CNT tag whose count Close fills in.

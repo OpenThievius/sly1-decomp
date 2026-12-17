@@ -59,7 +59,7 @@
 #define MASKED_SLOT_CAPACITY 16
 #define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
 #define MASKED_EVENT_KIND_CAPACITY 3
-#define MASKED_SOUND_PARAMS_SIZE 0x24       // the block soundParams points at
+#define MASKED_SOUND_PARAMS_SIZE 36         // the block soundParams points at
 #define MASKED_RECEIVER_LOOKUP 0x101        // FindFirstObjectById's mode for the receiver
 #define MASKED_RELEASE_MESSAGE 9            // SlotMessage::kind of the blast the receiver is sent
 #define MASKED_HIT_PAD_PATTERN 9            // the pad rumble a strike by Sly starts

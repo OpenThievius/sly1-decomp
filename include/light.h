@@ -104,7 +104,7 @@ struct Light : PlacedObject {
     };
     s32 packetSize;         // DetachPacketBuffer's count for the packet below
     u8 reservedAfterPacketSize[4];
-    Quad16 packet[0x20];    // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
+    Quad16 packet[32];      // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
                             // and the start of its kind's microprogram), which the lit draws reference
                             // (DrawModelPart, BuildLitVertexPacket)
 };

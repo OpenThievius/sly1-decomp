@@ -16,7 +16,7 @@ struct ThreadParams {
     s32 stackSize;
     u8* gp;                 // the global pointer it runs with
     s32 priority;
-    u8 kernelReserved[0x18]; // never set; only the kernel reads it
+    u8 kernelReserved[24];   // never set; only the kernel reads it
 };
 
 typedef char check_ThreadParams[sizeof(ThreadParams) == 0x30 ? 1 : -1];

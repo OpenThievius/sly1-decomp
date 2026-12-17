@@ -20,7 +20,7 @@
 #include "functions/system_calls.h"
 
 // A name or a block of data of the request: 0xFC bytes.
-struct ModuleBlob { u8 b[0xFC]; };
+struct ModuleBlob { u8 b[252]; };
 // The buffer of the request and of its reply: the size of the data it carries (the reply's
 // result, in the same word), the reply's second word, the name and the data.
 struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; };
@@ -28,7 +28,7 @@ struct ModuleLoadBuffer { s32 size; s32 word; ModuleBlob name; ModuleBlob data; 
 #define MODULE_LOADER_SERVICE_ID 0x80000006  // the IOP service of the module loader
 #define MODULE_LOADER_CMD_LOAD_FILE 0         // load a module from a file
 #define MODULE_LOADER_CMD_VERSION 0xFF        // reply with the service's version word
-#define MODULE_LOADER_BLOB_SIZE 0xFC          // sizeof(ModuleBlob): the longest name or data
+#define MODULE_LOADER_BLOB_SIZE 252           // sizeof(ModuleBlob): the longest name or data
 // SendModuleLoadRequest's results.
 #define MODULE_LOADER_ERROR_BIND -0x10000
 #define MODULE_LOADER_ERROR_CALL -0x10001

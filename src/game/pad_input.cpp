@@ -36,8 +36,8 @@
 #include "functions/screen_element_set.h"
 
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
-#define PAD_BUFFER_SIZE 0x100
-#define PAD_BUFFER_ALIGN 0x40
+#define PAD_BUFFER_SIZE 256
+#define PAD_BUFFER_ALIGN 64
 // How long a set-up step may take before the connection starts over, in seconds; and how long no
 // read may work before the pad counts as lost.
 #define PAD_SETUP_TIMEOUT 2.0f
@@ -58,7 +58,7 @@ enum PadReportByte {
     PAD_REPORT_LEFT_X = 6,       // the left stick
     PAD_REPORT_LEFT_Y = 7,
     PAD_REPORT_PRESSURE = 8,     // the twelve pressure bytes (PadPressure order)
-    PAD_REPORT_SIZE = 0x40,      // the buffer PollPadInput reads into
+    PAD_REPORT_SIZE = 64,        // the buffer PollPadInput reads into
 };
 #define PAD_BUTTONS_DPAD (PAD_BUTTON_UP | PAD_BUTTON_RIGHT | PAD_BUTTON_DOWN | PAD_BUTTON_LEFT)
 // A d-pad diagonal standing in for the stick reaches this far along each axis.
@@ -786,8 +786,8 @@ void SetButtonCodeFlags(s32 flags)
 // seconds. The word is kept scrambled (each byte xor PASSWORD_SCRAMBLE) and decoded here.
 void ShowPasswordMessage(s32 arg)
 {
-    char text[0x40];
-    PasswordLetter password[0x10];
+    char text[64];
+    PasswordLetter password[16];
 
     if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PASSWORD_LEVEL) {
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {

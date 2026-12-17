@@ -27,13 +27,13 @@
 // block count in words 0 and 1).
 #define CARD_INFO_FORMATTED_WORD 0x24
 // The longest name a request carries (its buffer holds one more byte, the terminator).
-#define CARD_NAME_MAX 0x3FF
+#define CARD_NAME_MAX 1023
 // The open flag that makes a directory instead of a file.
 #define CARD_OPEN_DIRECTORY 0x40
 // The size of an entry a directory read writes, as a shift (64 bytes).
 #define CARD_DIRECTORY_ENTRY_SHIFT 6
 // The transfer buffer's part a completion handler reads (written back before each request).
-#define CARD_REPLY_COPY_SIZE 0xC0
+#define CARD_REPLY_COPY_SIZE 192
 // SyncCardRequest's poll interval, in alarm ticks.
 #define CARD_SYNC_POLL_TICKS 60
 
@@ -114,7 +114,7 @@ union CardRequest {
     CardWriteRequest write;
     CardInfoRequest info;
     CardFormatRequest format;
-    u8 bytes[0x30];
+    u8 bytes[48];
 };
 
 // A request that carries a name: five words, then the name.
@@ -125,7 +125,7 @@ struct CardNameRequest {
                       // listing (ListMemoryCardDirectory)
     s32 entryCount;   // the entries a directory read asks for
     s32 entries;      // the address the IOP writes the entries to
-    char name[0x400];
+    char name[1024];
 };
 
 // The server's reply: the result of the call, then the versions in the binding's reply.

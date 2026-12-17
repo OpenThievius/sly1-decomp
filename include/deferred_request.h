@@ -45,6 +45,6 @@ struct __attribute__((aligned(16))) DeferredRequest {
 typedef char check_DeferredRequest[sizeof(DeferredRequest) == 0x80 ? 1 : -1];
 
 // The deferred request table holds this many entries; requests beyond it are dropped.
-#define DEFERRED_REQUEST_CAPACITY 0x400
+#define DEFERRED_REQUEST_CAPACITY 1024
 
 #endif

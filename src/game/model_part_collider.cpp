@@ -50,7 +50,7 @@ void InitContactlessCollider(ContactlessCollider* self)
 
 // The parts streamed into the scratchpad at a time: 0x34 parts (0x16C0 bytes) and their states
 // (0x820 bytes) fill one block of each of the two transfer buffers.
-#define PART_BLOCK_COUNT 0x34
+#define PART_BLOCK_COUNT 52
 
 // A part's sort distance that asks for its distance to the camera instead.
 #define PART_DIST_FROM_CAMERA F32_MAX

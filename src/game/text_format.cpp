@@ -98,7 +98,7 @@ s32 ParseSignedDecimal(FormatChar* text, s32* out);
 s32 GetConversionRadix(FormatChar conv);
 
 // The file's globals.
-u8 g_hexDigits[0x18] = "0123456789abcdef";
+u8 g_hexDigits[24] = "0123456789abcdef";
 ThreadIds g_mainAndRenderThreads = { 0, 0 };
 s32 g_backgroundJobThread[1] = { 0 };
 s32 g_movieDecodeThread = 0;
@@ -464,8 +464,8 @@ s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg)
 // case, and the case of a zero value with an explicit precision of zero printing nothing.
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
 {
-    char digits[0x50];
-    char prefix[0x10];
+    char digits[80];
+    char prefix[16];
     char padScratch[0x10];
     s32 zeros;
     s32 prefixLength;
@@ -676,7 +676,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
 // or zeros, or to the right when left-aligned.
 void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
 {
-    char digits[0x1C0];
+    char digits[448];
     char sign[16];
     char padScratch[16];
     s32 zeros = 0;

@@ -1025,7 +1025,7 @@ enum
     MZ_RUBY_GLYPH_HIDDEN = 0,
     MZ_RUBY_GLYPH_SHOWN = 2,
 };
-#define MZ_RUBY_TIMELINE_CAPACITY 0xC0 // entries
+#define MZ_RUBY_TIMELINE_CAPACITY 192  // entries
 
 // The timeline's init method: base init, then allocates room for its 0xC0 entries.
 void InitMzRubyTimeline(MzRubyTimeline* self)

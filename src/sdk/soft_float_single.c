@@ -11,7 +11,7 @@
 #define FLOAT_EXP_BIAS 0x7F       /* the exponent field's bias */
 #define FLOAT_EXP_ALL_ONES 0xFF   /* the exponent field of infinity and NaN */
 #define FLOAT_EXP_MIN (-0x7E)     /* the smallest normal unbiased exponent */
-#define FLOAT_EXP_LIMIT 0x80      /* unbiased exponents from here on overflow to infinity */
+#define FLOAT_EXP_LIMIT 128      /* unbiased exponents from here on overflow to infinity */
 #define FLOAT_FRAC_MASK 0x7FFFFF  /* the 23 stored fraction bits */
 #define FLOAT_QUIET_NAN_BIT 0x100000 /* the fraction bit fp-bit takes as "quiet" (its QUIET_NAN) */
 #define FLOAT_GUARD_BITS 7        /* a taken-apart fraction carries 7 rounding bits below the stored ones */

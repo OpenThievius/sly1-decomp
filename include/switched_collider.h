@@ -575,9 +575,9 @@ struct Player : TurningCollider {
     s32 edgeEntered;        // set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
     FootProbe footProbeA;   // footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
     FootProbe footProbeB;   // the same for footB
-    Collider* stateNodes[0x11]; // the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
-    Collider* contextModeNodes[0x11]; // those of state 6, by contextMode
-    Collider* subStateNodes[0x15]; // those of state 4, by sub-state
+    Collider* stateNodes[17];   // the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
+    Collider* contextModeNodes[17];   // those of state 6, by contextMode
+    Collider* subStateNodes[21];   // those of state 4, by sub-state
     Collider* specialNode;  // the mesh of state 6's special cases
     u8 reserved4[56];
     Collider* unreadNodes[14]; // links 0x6E to 0x75 in [0] to [7], 0x76, 0x78, 0x77, 0x79 and 0x7A in [9] to [13] ([8] none); nothing reads them
@@ -1357,12 +1357,12 @@ struct PathFollower : SwitchedCollider {
     f32 sideLimit;          // the furthest it keeps from the path's center line
     Vec4 paceBlendCurve;    // x, y, z the blend's curve over the entry's clock (ResetPathFollower)
     union {
-        u8 blendEnds[0x40]; // InitPathFollower copies them from g_pathFollowerDefaultBlendEnds
+        u8 blendEnds[64];   // InitPathFollower copies them from g_pathFollowerDefaultBlendEnds
         struct {
-            u8 firstEnd[0x10]; // the blend's first end (ResetPathFollower)
+            u8 firstEnd[16];   // the blend's first end (ResetPathFollower)
             ValueRange firstRange; // its range
             u8 reserved1[8];
-            u8 secondEnd[0x10]; // the second end
+            u8 secondEnd[16];   // the second end
             ValueRange secondRange; // its range
             u8 reserved2[8];
         };
@@ -1374,7 +1374,7 @@ struct PathFollower : SwitchedCollider {
             f32 paceCurveC;
             u8 reserved3[4];
         };
-        u8 blendedEnd[0x10]; // the blend of the two ends
+        u8 blendedEnd[16];   // the blend of the two ends
     };
     ValueRange paceRange;   // the blend of the two ranges
     u8 reserved4[8];

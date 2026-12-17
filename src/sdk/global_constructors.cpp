@@ -8,7 +8,7 @@
 #include "common.h"
 #include "functions/global_constructors.h"
 
-static u8 g_constructorSavedRegisters[0x200];
+static u8 g_constructorSavedRegisters[512];
 static u64 g_constructorSavedHi;
 static u64 g_constructorSavedHi1;
 static u64 g_constructorSavedLo;

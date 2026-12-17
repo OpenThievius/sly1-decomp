@@ -89,7 +89,7 @@ enum LevelMusicState {
 // The sound level: entries hold -20..0x6B, the IOP is sent the level plus 20, and -100 in
 // g_previousSoundLevel means the IOP's level has caught up with the wanted one.
 #define SOUND_LEVEL_MIN (-20)
-#define SOUND_LEVEL_MAX 0x6B
+#define SOUND_LEVEL_MAX 107
 #define SOUND_LEVEL_IOP_BIAS 0x14
 #define SOUND_LEVEL_SETTLED (-100)
 #define SOUND_LEVEL_STEP_FRAMES 3   // frames between two one-notch steps of the IOP's level
@@ -100,7 +100,7 @@ enum LevelMusicState {
 #define VOICE_PITCH_SCALE 1524.0f
 
 #define SOUND_BANK_COUNT 7
-#define SOUND_ENTRY_COUNT 0x303     // the entries the first load of a bank scans
+#define SOUND_ENTRY_COUNT 771       // the entries the first load of a bank scans
 #define MUSIC_PARAM_COUNT 8          // the parameters ClearMusicParams resets
 #define WORLD_SOUND_ENTRY_MAX 16
 #define IOP_CHANNEL2_STACK_MAX 4

@@ -43,7 +43,7 @@
 // before it is 4 too.
 #define ROBO_FALCON_KEY_KIND 4
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
-#define ROBO_FALCON_CURVE_BYTES 0xC00
+#define ROBO_FALCON_CURVE_BYTES 3072
 
 // The file's data.
 ObjectLink g_roboFalconLinks[2] = { { 0, 0x36B, offsetof(RoboFalcon, stateGraph) }, { 0x20, 0x36C, offsetof(RoboFalcon, messageTarget) } };

@@ -127,7 +127,7 @@ struct ClassCopyCount { s32 classId; s32 count; };
 #define PATH_FOLLOWER_MAX_MARKERS 16
 
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
-#define WORLD_BODY_LIMIT 0xF7
+#define WORLD_BODY_LIMIT 247
 
 // The four World::allowedVaultRewards bits above VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no reward
 // uses; a new world allows them too.
@@ -1432,7 +1432,7 @@ void UnlinkContactTable(BodyContactTable* table, BodyContactTable** head)
 
 // Allocates the world's WORLD_CONTACT_TABLE_COUNT contact tables (one per body that has contacts)
 // and links them all into the free list.
-#define WORLD_CONTACT_TABLE_COUNT 0x100
+#define WORLD_CONTACT_TABLE_COUNT 256
 void InitContactTables(World* self)
 {
     BodyContactTable* tables = (BodyContactTable*)AllocateZeroedFrontMemory(WORLD_CONTACT_TABLE_COUNT * sizeof(BodyContactTable));
@@ -1677,7 +1677,7 @@ void LoadWorld(World* self, BufferedStream* stream)
         BaseObject* pooled = CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, 0xA, -1);
         pooled->desc->removeFromParent(pooled);
     }
-    for (s32 i = 0; i < 0x28; i++) {
+    for (s32 i = 0; i < 40; i++) {
         BaseObject* pooled = CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }

@@ -29,7 +29,7 @@
 #define REMOTE_PACKET_IN_USE 0x1
 #define REMOTE_PACKET_TAKEN 0x5             // what TakeRequestPacket sets beside the index (bit 2 [inference: the request kind])
 #define REMOTE_PACKET_INDEX_SHIFT 16
-#define REMOTE_PACKET_SIZE 0x40
+#define REMOTE_PACKET_SIZE 64
 #define REMOTE_POOL_PACKETS 0x20            // packets in each pool (0x800 bytes)
 
 // The mode bits of BindRemoteService and CallRemoteService.

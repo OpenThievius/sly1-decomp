@@ -48,7 +48,7 @@
 // What the range record's first unpack holds: the view-projection matrix, the link's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
 struct RangeUniforms {
-    u8 viewProjection[0x40];
+    u8 viewProjection[64];
     s32 color[4];
     f32 nearZ;
     f32 farZ;

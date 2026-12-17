@@ -279,7 +279,7 @@ s32 CompareDistanceFromPlayer(TargetHit* a, TargetHit* b)
 // memo. With no candidate at all it gives a point 75 below the player and time 0.75.
 void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, TargetHit* out, f32* outTime)
 {
-    TurningCollider* nearby[0x20];
+    TurningCollider* nearby[32];
     TargetHit hit;
     Vec4 playerInFrame;
     f32 arcTime;

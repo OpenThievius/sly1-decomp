@@ -18,11 +18,11 @@
 // The slot sizes of the five payload pools: a vector, a 4x4 matrix, a quadratic's coefficients, a
 // pair and a triple of floats.
 enum PayloadSlotSize {
-    PAYLOAD_VECTOR_SIZE = 0x10,
-    PAYLOAD_MATRIX_SIZE = 0x40,
-    PAYLOAD_QUADRATIC_SIZE = 0x10,
-    PAYLOAD_PAIR_SIZE = 0x08,
-    PAYLOAD_TRIPLE_SIZE = 0x0C,
+    PAYLOAD_VECTOR_SIZE = 16,
+    PAYLOAD_MATRIX_SIZE = 64,
+    PAYLOAD_QUADRATIC_SIZE = 16,
+    PAYLOAD_PAIR_SIZE = 8,
+    PAYLOAD_TRIPLE_SIZE = 12,
 };
 
 // The payload pools (a free-list pool each: the slot size, then the first slot's address, from

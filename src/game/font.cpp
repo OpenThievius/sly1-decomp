@@ -708,7 +708,7 @@ void LoadFont(Font* font, BufferedStream* stream)
 void UploadFontImages(Font* self, BumpAllocator* vram)
 {
     GifWriter packet;
-    Quad16 memory[0x10];
+    Quad16 memory[16];
 
     s32 address = AllocateBump(vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);

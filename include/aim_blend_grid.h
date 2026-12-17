@@ -46,7 +46,7 @@ struct GridBlendSlot {
     SlotObject* object;         // the object named by the id
     u8 reserved[4];
     s32 id;                 // the id read from the stream
-    u8 keyRanges[0x10];     // the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)
+    u8 keyRanges[16];       // the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)
 };
 
 struct AimBlendGrid : BaseObject {

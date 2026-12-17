@@ -41,7 +41,7 @@ enum DiscSectorCheckState {
 };
 
 // The sector size the check's CRC-32 covers.
-#define DISC_SECTOR_SIZE 0x800
+#define DISC_SECTOR_SIZE 2048
 
 // The type NormalizeDiscPath reads the path's characters as: PAL reads them unsigned.
 #ifdef VERSION_EU

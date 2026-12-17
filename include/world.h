@@ -101,8 +101,8 @@ struct World : BaseObject {
     ObjectList activeRoots; // the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame with game time
     ObjectList updatedObjects; // the objects updated every frame
     ObjectList steppedRootObjects; // the placed objects without a parent that are on the frame step clock (PlacedObject::frameStepClock set)
-    ObjectList hashLists[0x200]; // the 0x200 hash lists (linked at BaseObject::nextHashed, InitWorldHashLists)
-    BaseObject* objectsByClass[0x95]; // the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
+    ObjectList hashLists[512];   // the 0x200 hash lists (linked at BaseObject::nextHashed, InitWorldHashLists)
+    BaseObject* objectsByClass[149];  // the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
     u8* sweepAxes;          // 0x4800 bytes, the three sweep axes (world_contacts.cpp)
     u8* tablePairFlags;     // 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
     BodyContactTable* tables; // the bodies' contact tables (ReleaseContactTable numbers one by its place)

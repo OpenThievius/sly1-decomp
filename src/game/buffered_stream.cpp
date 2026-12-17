@@ -27,10 +27,10 @@ struct LoadProgress;
 #include "functions/cdvd.h"
 #include "functions/memory_copy.h"
 
-#define BUFFERED_STREAM_ALIGN 0x40          // the buffer's start alignment
+#define BUFFERED_STREAM_ALIGN 64            // the buffer's start alignment
 #define BUFFERED_STREAM_CHUNK_UNIT 0x100000 // a sector stream gets one ring chunk per MiB of buffer
 #define BUFFERED_STREAM_MIN_CHUNKS 2
-#define DISC_SECTOR_BYTES 0x800
+#define DISC_SECTOR_BYTES 2048
 #define BUFFERED_STREAM_REFILL_MAX 0x8000   // the most bytes one refill hands over
 
 // The unpacker's window: 8 KiB of the scratchpad, with the overflow of a full window written past

@@ -406,7 +406,7 @@ void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
 #define GRAPH_LINK_SIZE 12
 
 // The most points a search's path holds.
-#define PATH_SEARCH_MAX 0x80
+#define PATH_SEARCH_MAX 128
 
 // A path from start to goal over the point graph, at most maxOut points written to out; its
 // count is returned. Each end is placed in its triangle (snapped onto the graph when outside

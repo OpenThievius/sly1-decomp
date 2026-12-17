@@ -35,7 +35,7 @@ FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 // The alignments PlaceMaskedImages keeps in GS memory, in blocks: the images start on a four-page
 // boundary after the palettes, and a 32-bit image on a page (8 KB).
 #define GS_PAGE_BLOCKS 0x20
-#define TEXTURE_IMAGES_ALIGN 0x80
+#define TEXTURE_IMAGES_ALIGN 128
 // A packet of masked images: room for 3 * 8 quadwords per palette slot and 8 per image slot, and
 // the tags around them.
 #define MASKED_IMAGES_PACKET_SIZE(paletteSlots, imageSlots) ((((paletteSlots) * 2 + (paletteSlots) + (imageSlots)) * 8) | 4)
@@ -373,7 +373,7 @@ void* UploadImagesByMask(u32 mask)
     GifWriter gifWriter;
     u8* result = NULL;
     VifWriter vifWriter;
-    u8 scratch[0xA0];
+    u8 scratch[160];
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&vifWriter, (g_imageSlotsB * 2 + g_imageSlotsB + g_imageSlotsA) * 10 + 4);
     BeginDmaTag(&vifWriter);
