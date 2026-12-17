@@ -1526,8 +1526,8 @@ static inline u128 Normalized(Vec4 v)
     return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));
 }
 
-// How far off its goal (3 degrees, in radians) a crab may face and still drive at it.
-#define CRAB_FACING_TOLERANCE 0.05235988f
+// How far off its goal a crab may face and still drive at it.
+#define CRAB_FACING_TOLERANCE DEGREES_TO_RADIANS(3.0f)
 
 // Steers the object toward goal in the horizontal plane around the controller's inner circle (a
 // path that would cross it goes instead to 1.5 inner radii from the center, on the side it

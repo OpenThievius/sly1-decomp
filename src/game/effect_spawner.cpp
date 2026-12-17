@@ -917,7 +917,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             SpawnEffectParams effects = { EFFECT_KIND_FALLING, -1, { 0 }, { 1.0f, 0.0f, 0.0f }, { 8.0f, 12.0f }, NULL, NULL, liquid };
             EffectSpawnData spawn = {
                 { speed * 0.5f, speed * 0.75f }, 1.0f, { 0 }, self->world->gravity, 0.0f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
-                { 0.3926991f, 1.0471976f }, 0, 1.0f, 5.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, 0.0f, -1.0f }
+                { DEGREES_TO_RADIANS(22.5f), DEGREES_TO_RADIANS(60.0f) }, 0, 1.0f, 5.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, 0.0f, -1.0f }
             };
             Vec4 pos = *contactPoint;
             pos.z += 30.0f;
