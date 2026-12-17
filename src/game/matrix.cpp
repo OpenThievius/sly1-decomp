@@ -197,7 +197,7 @@ void BuildRotationFromVector(Vec4* v, Mat3* mat)
 {
     u128 rotationVector = Vu0::Q(*v);
     f32 angle = Vu0::ToFloat(Vu0::Length(rotationVector));
-    if (0.0001f < angle) {
+    if (angle > 0.0001f) {
         Vec4 axis;
         Vec4 inverseLength;
         Vu0::Q(inverseLength) = Vu0::FromFloat(1.0f / angle);
@@ -295,7 +295,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     f32 (*e)[4] = (f32 (*)[4])m;
     f32* v = &axis->x;
     f32 c = (e[0][0] + e[1][1] + e[2][2] - 1.0f) * 0.5f;
-    if (0.999999f < c) {
+    if (c > 0.999999f) {
         *angle = 0.0f;
         Vu0::Q(*axis) = Vu0::FromFloats(1.0f, *angle, *angle);
         return;

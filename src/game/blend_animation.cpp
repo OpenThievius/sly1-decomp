@@ -266,7 +266,7 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
                 f32 phaseOffset = key->start / item->clip->length - firstPhase;
                 if (phaseOffset <= -0.5f) {
                     phaseOffset += 1.0f;
-                } else if (0.5f < phaseOffset) {
+                } else if (phaseOffset > 0.5f) {
                     phaseOffset -= 1.0f;
                 }
                 phase += phaseOffset * item->weight;
@@ -325,7 +325,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
 
     // The players' times as phases of the old duration, then back to times of the new one.
     while (player != NULL) {
-        player->time = player->time / self->length;
+        player->time /= self->length;
         player = player->animNext;
     }
     CopyMemory(self->itemWeights, items, itemCount * stride);
@@ -339,7 +339,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
         }
     }
     for (player = (AnimationPlayer*)self->players.head; player != NULL; player = player->animNext) {
-        player->time = player->time * self->length;
+        player->time *= self->length;
         SettleListedPoseSources(player);
     }
 }

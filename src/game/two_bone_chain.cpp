@@ -156,7 +156,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     Vec4 axis;
     f32 angle = ComputeAngleBetweenVectors(&upperSeg, &lowerSeg, &axis);
     f32 cosine = (targetLen * targetLen - upperLen * upperLen - lowerLen * lowerLen) / (2.0f * upperLen * lowerLen);
-    if (1.0f < cosine) {
+    if (cosine > 1.0f) {
         cosine = 1.0f;
     } else if (cosine < -1.0f) {
         cosine = -1.0f;

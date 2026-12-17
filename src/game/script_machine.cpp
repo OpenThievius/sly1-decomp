@@ -417,7 +417,7 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
         ScriptValueNode* param = function->params;
         for (i = 0; i < paramTotal; i++) {
             ScriptValue bound;
-            if (SCRIPT_FORM_REST == param->value.tag) {
+            if (param->value.tag == SCRIPT_FORM_REST) {
                 param = param->next;
             }
             bound = DefineScriptVariable(callScope, param->value.i, &args[i]);

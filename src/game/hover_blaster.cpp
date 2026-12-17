@@ -469,7 +469,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     SetScaledRotationSpring(self->primaryPart, springScale * g_hoverBlasterRotationSpringScale);
     if (self->tinted != 0 && self->state != HOVER_BLASTER_STATE_HIT) {
         f32 sinceFade = g_gameClock.time - self->tintFadeTime;
-        if (2.0f < sinceFade) {
+        if (sinceFade > 2.0f) {
             self->tinted = 0;
         }
     }
@@ -586,7 +586,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     // direction scaled by a curve of its deflection.
     f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
     f32 speedWeight;
-    if (0.0f < speed) {
+    if (speed > 0.0f) {
         speedWeight = g_hoverBlasterSpeedInfluenceGain * g_unitRange.Clamp(EvaluateQuadratic(g_hoverBlasterSpeedInfluenceCurve, speed)) / speed;
     } else {
         speedWeight = 0.0f;

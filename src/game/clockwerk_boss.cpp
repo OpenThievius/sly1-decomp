@@ -306,9 +306,9 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     }
     // The four lean weights share at most a total weight of 1 with the rest weight.
     f32 sum = __builtin_fabsf(leanX) + __builtin_fabsf(leanY);
-    if (1.0f < sum) {
-        leanX = leanX / sum;
-        leanY = leanY / sum;
+    if (sum > 1.0f) {
+        leanX /= sum;
+        leanY /= sum;
     }
     self->negXWeight = ClampBetween(-leanX, 0.0f, 1.0f);
     self->posXWeight = ClampBetween(leanX, 0.0f, 1.0f);
@@ -801,7 +801,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
                 f32 forwardWeight = ClampBetween(lookaheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
                 f32 sideWeight = ClampBetween(lookaheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
                 f32 scale = 1.0f / MaxF(1.0f, __builtin_fabsf(forwardWeight) + __builtin_fabsf(sideWeight));
-                scale = scale * (1.0f - g_clockwerkFourthBlendWeight);
+                scale *= (1.0f - g_clockwerkFourthBlendWeight);
                 sideWeight *= scale;
                 forwardWeight *= scale;
                 self->hoverItems[1].weight = forwardWeight;
@@ -1014,7 +1014,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
     if (event->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
         // One hit off, not below zero.
         s32 remaining = self->hitsLeft - 1;
-        s32 positive = (0 < remaining);
+        s32 positive = (remaining > 0);
         self->hitsLeft = positive ? remaining : 0;
         DecrementGaugeCount(&g_gaugeBarElement);
         if (self->hitsLeft == 0) {

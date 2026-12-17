@@ -417,7 +417,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* target, Vec4* offset)
     ColliderSpan hit;
     LaunchExplosiveShot(self, target, offset);
     f32 speed = self->glideSpeed;
-    if (0.0f < speed) {
+    if (speed > 0.0f) {
         self->arrivalTime = g_gameTime + speed;
     } else {
         // Where the anchor point will be a moment from now.
@@ -741,7 +741,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
         total += written;
         left -= written;
         writePosition += written;
-        writePosition = writePosition % capacity;
+        writePosition %= capacity;
         usedBytes += written;
         freeBytes -= written;
         totalWritten += written;
@@ -772,7 +772,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
         total += written;
         left -= written;
         writePosition += written;
-        writePosition = writePosition % capacity;
+        writePosition %= capacity;
         usedBytes += written;
         freeBytes -= written;
         totalWritten += written;
@@ -829,7 +829,7 @@ void UpdateIopRingSinkByFormat(IopRingSink* self)
                 self->freeBytes = self->capacity;
             } else {
                 self->freeBytes = readPosition - self->writePosition + self->capacity;
-                self->freeBytes = self->freeBytes % self->capacity;
+                self->freeBytes %= self->capacity;
             }
         }
         self->usedBytes = self->capacity - self->freeBytes;
@@ -840,10 +840,10 @@ void UpdateIopRingSinkByFormat(IopRingSink* self)
         s32 capacity = self->capacity;
         s32 freeBytes = iopPosition - base - writePosition - MOVIE_IOP_RING_SPARE;
         self->freeBytes = freeBytes + capacity;
-        self->freeBytes = self->freeBytes % capacity;
+        self->freeBytes %= capacity;
         self->usedBytes = capacity - self->freeBytes;
         self->readPosition = writePosition - self->usedBytes + capacity;
-        self->readPosition = self->readPosition % capacity;
+        self->readPosition %= capacity;
     }
 }
 #else
@@ -869,9 +869,9 @@ void UpdateIopRingSink(IopRingSink* self)
 {
     s32 iopPosition = GetIopRingPosition();
     s32 freeBytes = (iopPosition & 0xFFFFFF) - self->iopBase;   // the IOP address's 24 bits
-    freeBytes = freeBytes - self->writePosition;
+    freeBytes -= self->writePosition;
     freeBytes = freeBytes - MOVIE_IOP_RING_SPARE;
-    freeBytes = freeBytes + self->capacity;
+    freeBytes += self->capacity;
     self->freeBytes = freeBytes;
     self->freeBytes = freeBytes % self->capacity;
     s32 usedBytes = self->capacity - self->freeBytes;
@@ -1386,7 +1386,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
         s32 offset = crc * 4;
         next = crc + 1;
         for (s32 bit = 7; bit >= 0; bit--) {
-            if (crc & 1) crc = (crc >> 1) ^ CRC32_POLYNOMIAL; else crc = crc >> 1;
+            if (crc & 1) crc = (crc >> 1) ^ CRC32_POLYNOMIAL; else crc >>= 1;
         }
         *(u32*)(table + offset) = crc;
         i = next;

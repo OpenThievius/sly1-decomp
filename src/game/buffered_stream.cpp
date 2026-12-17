@@ -170,7 +170,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
     if (self->filledChunks > 0) {
         s32 chunk = self->readChunk + 1;
         if (self->next == self->bufferBytes + chunk * chunkBytes) {
-            chunk = chunk % self->chunkCount;
+            chunk %= self->chunkCount;
             self->filledChunks--;
             self->readChunk = chunk;
             self->next = chunk * chunkBytes + self->bufferBytes;

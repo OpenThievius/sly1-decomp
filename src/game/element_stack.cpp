@@ -87,7 +87,7 @@ void UpdateElementStack(ElementStack* self)
     }
     resumeWhenEmpty = 0;
     if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) {
-        if (0.1f < g_gameClock.time) {
+        if (g_gameClock.time > 0.1f) {
             ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
         }
     }
@@ -147,7 +147,7 @@ void UpdateElementStack(ElementStack* self)
         if (g_screenFade.mode) break;
         {
             u32 pressed = pad->pressed;
-            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && 5.0f <= g_gameClock.time)) {
+            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= 5.0f)) {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
                 nextState = self->state;
                 ClearPadPressedBits(pad, PAD_BUTTON_START);
@@ -335,7 +335,7 @@ void SetElementStackState(ElementStack* self, s32 state)
 // way to 1), so that sound dims as the game slows to a pause.
 void ApplyStackTimeScale(ElementStack* self, f32 scale)
 {
-    if (0.0f < g_gameClock.time) {
+    if (g_gameClock.time > 0.0f) {
         float volume = (1.0f - scale) * 0.6f + scale;
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_MUSIC, volume);
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_EFFECTS, volume);

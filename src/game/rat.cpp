@@ -354,7 +354,7 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
     if (contact->normal.z * g_contactSideSigns[index] < 0.7f) {
         return;
     }
-    if (0.0001f < self->currentSpeed) {
+    if (self->currentSpeed > 0.0001f) {
         Vec4 push;
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(-self->currentSpeed));
         Vu0::Q(push) = Vu0::Sub(Vu0::Q(push), Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Dot(Vu0::Q(push), Vu0::Q(self->worldRot.r[2]))));
@@ -522,7 +522,7 @@ void SetRatState(Rat* self, s32 state)
     self->stateEndTime = g_gameClock.time;
     switch (state) {
     case RAT_STATE_IDLE:
-        self->stateEndTime = self->stateEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
+        self->stateEndTime += RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
         self->frame = 0;
         Vu0::Q(self->frameAdvancePos) = Vu0::Q(self->worldPos);
         break;
@@ -532,12 +532,12 @@ void SetRatState(Rat* self, s32 state)
         ComputePolarOffset(&offset, angle, radius, 0.0f);
         Vu0::Q(self->wanderPoint) = Vu0::Add(Vu0::Q(self->initialPos), Vu0::Q(offset));
         self->frame = 0;
-        self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 5.0f);
+        self->stateEndTime += RandomFloatInRange(3.0f, 5.0f);
         break;
     }
     case RAT_STATE_FLEE:
         ChooseRatHole(self);
-        self->stateEndTime = self->stateEndTime + 10.0f;
+        self->stateEndTime += 10.0f;
         self->frame = 0;
         break;
     case RAT_STATE_CAUGHT:
@@ -547,7 +547,7 @@ void SetRatState(Rat* self, s32 state)
         break;
     case RAT_STATE_HIDDEN:
         SetRatHidden(self, 1);
-        self->stateEndTime = self->stateEndTime + RandomFloatInRange(3.0f, 15.0f);
+        self->stateEndTime += RandomFloatInRange(3.0f, 15.0f);
         break;
     }
     self->state = state;

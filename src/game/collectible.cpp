@@ -435,7 +435,7 @@ void StartClueBottle(ClueBottle* self)
         self->spinSpeed = -self->spinSpeed;
     }
     f32 jitter = RandomFloatInRange(g_clueBottleBobJitterRange[0], g_clueBottleBobJitterRange[1]);
-    self->halfCycle = self->halfCycle * jitter;
+    self->halfCycle *= jitter;
     self->cycleTime = RandomFloatInRange(0.0f, self->halfCycle + self->halfCycle);
 
     {
@@ -452,7 +452,7 @@ void StartClueBottle(ClueBottle* self)
             s32 number = self->bottleNumber;
             s32 mask = 1 << (number & 7);
             if (level->clueBottleBits[number / 8] & mask) {
-                level->clueBottleBits[number / 8] = level->clueBottleBits[number / 8] & ~mask;
+                level->clueBottleBits[number / 8] &= ~mask;
                 level->clueBottlesFound--;
             }
             self->desc->removeFromParent(self);
@@ -530,7 +530,7 @@ void RecordClueBottleFound(ClueBottle* self)
     if (found >= g_currentWorld->clueBottleCount) {
         StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
-    g_saveData->optionFlags = g_saveData->optionFlags | onceFlag;
+    g_saveData->optionFlags |= onceFlag;
     StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, NULL);
     if (scene != NULL) {
         TriggerStepSequence(scene);
@@ -633,7 +633,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
     if (self->flags & PLACED_FLAG_HIDDEN) {
         return;
     }
-    self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
+    self->spinAngle += self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &spin);
     MulRotationRowsX(&turned, self->worldRot, spin);
     if (self->parent != NULL) {
@@ -643,9 +643,9 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, &transform.matrix);
     if (self->keyframeCount > 0) {
         Mat4A bob;
-        self->cycleTime = self->cycleTime + g_gameClock.dt;
+        self->cycleTime += g_gameClock.dt;
         while (self->halfCycle + self->halfCycle <= self->cycleTime) {
-            self->cycleTime = self->cycleTime - (self->halfCycle + self->halfCycle);
+            self->cycleTime -= (self->halfCycle + self->halfCycle);
         }
         // Forward through the keyframes in the first half of the cycle, back in the second.
         s32 index = (s32)((f32)self->keyframeCount * self->cycleTime / self->halfCycle);

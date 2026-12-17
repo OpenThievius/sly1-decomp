@@ -372,8 +372,8 @@ s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit)
     }
     self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
     if (decoder->secondField == 0) {
-        decoder->pictureNumber = decoder->pictureNumber + 1;
-        decoder->pending = decoder->pending + 1;
+        decoder->pictureNumber++;
+        decoder->pending++;
     }
     return result;
 }
@@ -441,8 +441,8 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
     OutputPictureIfDecoded(decoder, decoder->pictureNumber, decoder->pending);
     decoder->secondField = 0;
     self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
-    decoder->pictureNumber = decoder->pictureNumber + 1;
-    decoder->pending = decoder->pending + 1;
+    decoder->pictureNumber++;
+    decoder->pending++;
     if (belowLimit == 0) {
         RunMpegStallCallback(self);
     }

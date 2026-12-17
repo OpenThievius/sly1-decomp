@@ -384,7 +384,7 @@ void ApplySoundRecordVolumePan(PlayingSound* self)
 {
     s32 volume = (s32)(self->volume * VOICE_VOLUME_SCALE);
     s32 panAngle;
-    if (0.0f < self->pan) {
+    if (self->pan > 0.0f) {
         panAngle = (s32)((self->pan + 2.0f) * 179.5f) - 359;
     } else {
         panAngle = (s32)((self->pan + 2.0f) * 179.5f);
@@ -904,7 +904,7 @@ void SetSoundRecordPitch(PlayingSound* self, f32 pitch)
         if (self->object == NULL) {
             return;
         }
-        if (!(0.0001f < self->dopplerScale)) {
+        if (!(self->dopplerScale > 0.0001f)) {
             return;
         }
     }
@@ -922,7 +922,7 @@ void SetSoundRecordPitch(PlayingSound* self, f32 pitch)
 void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 {
     if (self != NULL) {
-        self->volume = self->volume * (volume / self->baseVolume);
+        self->volume *= (volume / self->baseVolume);
         self->baseVolume = volume;
         ApplySoundRecordVolumePan(self);
     }
@@ -1054,7 +1054,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
         }
         // A repeating sound starts at a random time within its first interval.
         if (record) {
-            if (0.0f <= record->interval.value) {
+            if (record->interval.value >= 0.0f) {
                 ScheduleAmbientSoundRecord(record);
                 record->nextTime = g_gameTime + RandomFloatInRange(0.0f, record->interval.value);
             }
@@ -1126,7 +1126,7 @@ void UpdateSoundEmitters(void)
             SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
             g_soundLevelBelowZero = 0;
         } else {
-            g_soundLevelStepCountdown = g_soundLevelStepCountdown - 1;
+            g_soundLevelStepCountdown--;
             if (g_soundLevelStepCountdown < 0) {
                 s32 iopLevel = g_previousSoundLevel;
                 s32 stepped = (g_currentSoundLevel < iopLevel) ? iopLevel - 1 : iopLevel + 1;
@@ -1163,7 +1163,7 @@ void UpdateSoundEmitters(void)
         // polled.
         if (sound->silent == 0) {
             if (sound->finished != 0) {
-                if (0.0f <= sound->interval.value) {
+                if (sound->interval.value >= 0.0f) {
                     sound->voice = 0;
                 } else {
                     if (sound->object != NULL) sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
@@ -1181,7 +1181,7 @@ void UpdateSoundEmitters(void)
             }
         }
         // A repeating sound plays again at its next time (silent ones at most one a second).
-        if (0.0f <= sound->interval.value) {
+        if (sound->interval.value >= 0.0f) {
             GameClock* clock = &g_gameClock;
             if (clock->time < sound->nextTime) {
                 if (sound->silent != 0) continue;
@@ -1200,9 +1200,9 @@ void UpdateSoundEmitters(void)
         if (sound->object != NULL) soundPos = &sound->object->worldPos;
         distance = measureDistance(listener, soundPos);
         if (sound->farRange < distance) {
-            if (0.0f <= sound->interval.value) continue;
+            if (sound->interval.value >= 0.0f) continue;
             if (sound->silent != 0) continue;
-            if (sound->keepWhenFar != 0 || 0.0f < sound->nextTime) {
+            if (sound->keepWhenFar != 0 || sound->nextTime > 0.0f) {
                 StopSoundVoice(sound->voice);
                 sound->voice = 0;
                 sound->silent = 1;
@@ -1240,7 +1240,7 @@ void ApplyVolumeChannelFactors(s32 column)
 {
     f32 product = 1.0f;
     for (s32 row = 0; row < VOLUME_ROW_COUNT; row++) {
-        product = product * g_volumeChannelFactors[row][column];
+        product *= g_volumeChannelFactors[row][column];
     }
     SetIopVolumeChannel(column, (s32)(ClampBetween(product, 0.0f, 1.0f) * VOICE_VOLUME_SCALE));
 }

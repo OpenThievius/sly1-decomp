@@ -440,7 +440,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 argCount, void* args)
         if (timer <= 0.0f) return 0;
         f32 remaining = timer - *(f32*)argList[0];
         ((PlacedObject*)self)->eventTimer = remaining;
-        return 0.0f < remaining;
+        return remaining > 0.0f;
     }
     case SCRIPT_EVENT_REGISTERED:
         oppositeEvent = SCRIPT_EVENT_UNREGISTERED;
@@ -693,9 +693,9 @@ void FitUnitRampBetweenPair(LightFalloff* self, f32* intercept, f32* slope)
 void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope)
 {
     f32 sample0 = Cosine(angle0 * HALF_RADIANS_PER_DEGREE);
-    sample0 = sample0 + sample0 * sample0 * sample0;
+    sample0 += sample0 * sample0 * sample0;
     f32 sample1 = Cosine(angle1 * HALF_RADIANS_PER_DEGREE);
-    sample1 = sample1 + sample1 * sample1 * sample1;
+    sample1 += sample1 * sample1 * sample1;
     FitLineThroughPoints(sample0, level0 * LEVEL_255_TO_UNIT, sample1, level1 * LEVEL_255_TO_UNIT, intercept, slope);
 }
 

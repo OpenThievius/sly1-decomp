@@ -764,7 +764,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
         out->friction = 0.0f;
         out->bounce = 0.0f;
     }
-    out->friction = out->friction / self->gravityScale;
+    out->friction /= self->gravityScale;
 }
 
 // The player's contact-limit method (Player). Hurt, for a friction item, the limit drops to at
@@ -1345,7 +1345,7 @@ motion:
     TransformPointAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
     Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)), Vu0::ScalarAt(g_motionLookaheadTime));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
-    if (0.0001f < dist) {
+    if (dist > 0.0001f) {
         f32 pull = g_unitRange.Limit(EvaluateQuadratic(g_followPullCurve, MinF(1.0f, dist / g_followPullRange)));
         Vu0::Q(work) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(work));
         Vu0::Q(push) = Vu0::FromFloats(work.x * g_followPullOffset * pull / dist, work.y * g_followPullOffset * pull / dist, g_followPullDrop * pull);
@@ -1419,7 +1419,7 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     // segment through the foot point against the world.
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, footTip, self, 1, &footPoint, NULL, NULL, NULL);
     LinkRecord* legChain = leg->linkRecord;
-    footPoint.z = footPoint.z - footLift;
+    footPoint.z -= footLift;
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->linkParent, self, 1, &probeOrigin, NULL, NULL, NULL);
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, leg, self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->linkRecord->chainTarget))).q;
@@ -1429,7 +1429,7 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;
-    rec->hit = 0 < CollectBoundsSpans(&rec->probeStart, &segmentTop, &segmentBottom, rec->radius, 1, &span);
+    rec->hit = CollectBoundsSpans(&rec->probeStart, &segmentTop, &segmentBottom, rec->radius, 1, &span) > 0;
     rec->footPoint = footPoint;
     rec->segmentStart = span.q[0];
     rec->segmentEnd = span.q[1];
@@ -1482,7 +1482,7 @@ void UpdatePlayerStanding(Player* self)
         if (self->groundContact != 0) {
             ComputeObjectMotionInFrame(self->groundContactPart, NULL, &self->groundContactPoint, NULL, (Vec4*)&spin, NULL, NULL);
             spin.z = ClampToMagnitude(spin.z, 10.0f);
-            self->heading = self->heading + spin.z * g_gameClock.dt;
+            self->heading += spin.z * g_gameClock.dt;
         }
     }
     if (self->footAttachmentA == NULL) {
@@ -1509,13 +1509,13 @@ void UpdatePlayerStanding(Player* self)
 void LaunchPlayerOnArc(Player* self, void* target, f32 angle, f32 scale)
 {
     Vec4 start = self->worldPos;
-    start.z = start.z - 75.0f;
+    start.z -= 75.0f;
     Vec4 launch;
     ComputeBallisticLaunchVelocity(angle, &start, (Vec4*)target, &launch, self);
     self->descriptor()->setVelocity(self, &launch);
     if (self->state != PLAYER_STATE_HURT) {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
-        self->airSteerSpeed = self->airSteerSpeed * scale;
+        self->airSteerSpeed *= scale;
         if (scale == 0.0f) {
             self->canDoubleJump = 0;
         }
@@ -1582,7 +1582,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedGuardSquad(self)) {
         f32 since = g_gameClock.time - self->stateStartTime;
         f32 blend;
-        if (0.5f <= since) {
+        if (since >= 0.5f) {
             blend = 1.0f;
         } else {
             blend = g_gameClock.dt / (0.5f - since);
@@ -1600,7 +1600,7 @@ void BlendPlayerPose(Player* self, Camera* camera, ScaledTransform* transform)
         BuildPlacedObjectTransform(self, transform, &out);
         transform = &out;
         out.innerFade = self->innerFadeScale;
-        out.outerFade = out.outerFade * self->outerFadeScale;
+        out.outerFade *= self->outerFadeScale;
     }
     // The cane's swoosh trail: a point from the spinning cane, or a break in the trail.
     self->boundRadius = 500.0f;
@@ -2050,7 +2050,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
     case PLAYER_STATE_STAND: {
         f32 turnRate = __builtin_fabsf(self->angularVelocity.z);
         f32 weight = g_standPoseWeightCurve[0] + turnRate * (g_standPoseWeightCurve[1] + turnRate * g_standPoseWeightCurve[2]);
-        pose->lookAheadDistance = pose->lookAheadDistance * ClampBetween(weight, g_unitRange.lo, g_unitRange.hi);
+        pose->lookAheadDistance *= ClampBetween(weight, g_unitRange.lo, g_unitRange.hi);
         break;
     }
     case PLAYER_STATE_HURT:
@@ -2247,7 +2247,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     // A stick push or a face button lets go of anything the animation carries; otherwise the
     // frame is ignored.
     if (HasAnimationDrivenAttachment(self)) {
-        if (!(0.0f < pad->stickMagnitude) && (pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) == 0) {
+        if (!(pad->stickMagnitude > 0.0f) && (pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) == 0) {
             return;
         }
         ReleaseAnimationDrivenAttachments(self);
@@ -2401,7 +2401,7 @@ held:
         noFloor = 0;
         break;
     }
-    moving = 0.0f < self->stickLevel;
+    moving = self->stickLevel > 0.0f;
     s32 circleHeld = pad->buttons & PAD_BUTTON_CIRCLE;
     s32 divePressed = 0;
     // Gather the other inputs: the stick, Circle held (0x20) and Triangle with the Dive power-up.
@@ -4299,7 +4299,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_DEATH_DROWN:
             if (sub == PLAYER_SUBSTATE_DEATH_KNOCKED) {
                 u128 vel = Vu0::Q(self->velocity);
-                if (-250.0f < Vu0::ToFloat(Vu0::Dot(vel, Vu0::Q(self->headingMatrix.r[0])))) {
+                if (Vu0::ToFloat(Vu0::Dot(vel, Vu0::Q(self->headingMatrix.r[0]))) > -250.0f) {
                     // Not knocked backward fast: he collapses where he stands.
                     sub = PLAYER_SUBSTATE_DEATH_COLLAPSE;
                 } else {

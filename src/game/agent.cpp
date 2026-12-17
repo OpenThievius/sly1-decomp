@@ -371,7 +371,7 @@ void StepAgent(Agent* self, f32 dt)
         f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentTurnBlendCoefficients.c, turnAngle));
         if (self->state == AGENT_STATE_CHASE) {
             f32 goalDistance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos))));
-            blend = blend * LimitToUnitRange(EvaluateQuadratic(self->chaseTurnCoefficients, goalDistance));
+            blend *= LimitToUnitRange(EvaluateQuadratic(self->chaseTurnCoefficients, goalDistance));
         }
         // The heading velocity (root motion, reversed) taken into the world frame and scaled by
         // -blend.
@@ -469,7 +469,7 @@ void SteerAgentAlongPatrolClip(Agent* self)
 
     ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
     f32 realSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
-    if (0.0001f < speed && 0.0001f < realSpeed) {
+    if (speed > 0.0001f && realSpeed > 0.0001f) {
         self->patrolPlayer->speed *= realSpeed / speed;
     }
     SetAgentFacingAngles(self, heading, pitch);
@@ -983,7 +983,7 @@ void FaceAgentAlongPath(Agent* self)
         Vu0::Set(dir, Vu0::Sub(Vu0::Q(self->pathPoints[count - 1]), Vu0::Q(self->pathPoints[count - 2])));
     }
     f32 yaw;
-    if (1.0f < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))))) {
+    if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir)))) > 1.0f) {
         yaw = ArctangentOfRatio(dir.y, dir.x);
     } else {
         yaw = self->heading;
@@ -1346,7 +1346,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         // group, else 0.
         if (self->state == AGENT_STATE_IDLE && self->usesStartPhase != 0) {
             f32 fixedPhase = self->startPhase;
-            phase = (0.0f <= fixedPhase) ? fixedPhase : RandomFloatInRange(0.0f, 1.0f);
+            phase = (fixedPhase >= 0.0f) ? fixedPhase : RandomFloatInRange(0.0f, 1.0f);
         } else {
             Animation* lastClip = self->lastClip;
             if (lastClip == NULL) {
@@ -1442,7 +1442,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         }
     }
     if (self->turnsToPush != 0) {
-        if (0.0001f < Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity)))) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity))) > 0.0001f) {
             self->facingLocked = 0;
             f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
             f32 turn = WrapAngle(heading - self->heading);
@@ -1555,7 +1555,7 @@ void LeapAgentToPathPoint(Agent* self)
     u128 endVelocity = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(self->gravity), Vu0::Scalar(time));
     Vu0::Q(self->hermiteEndVelocity) = endVelocity;
     // Face the direction of travel and take the heading velocity from the launch.
-    if (1.0f < speed) {
+    if (speed > 1.0f) {
         f32 heading = ArctangentOfRatio(toTarget.y, toTarget.x);
         if (self->leapSpan < 0.0f) heading += PI;
         SetAgentFacingAngles(self, heading, 0.0f);
@@ -2162,7 +2162,7 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
     ClampTurningColliderContactLimit(self, flags, item);
     if (self->contactsDisabled != 0) {
         if ((flags & (SOLVE_VELOCITY | SOLVE_ITEM_FRICTION)) == (SOLVE_VELOCITY | SOLVE_ITEM_FRICTION)) {
-            if (0.7f < item->contact->normal.z) {
+            if (item->contact->normal.z > 0.7f) {
                 item->limit = 0;
             }
         }
@@ -2369,7 +2369,7 @@ void SetAgentPatrolClip(Agent* self, void* clip)
     self->patrolClip = (Animation*)clip;
     if (GetGuardSquadState(self) == AGENT_SQUAD_STATE_CALM) {
         self->requestedState = AGENT_STATE_DECIDE;
-        self->requestBits = self->requestBits | AGENT_REQUEST_CHANGE_STATE;
+        self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
     }
     Animation* newClip = self->patrolClip;
     if (newClip != NULL) {

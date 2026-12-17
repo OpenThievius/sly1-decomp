@@ -243,7 +243,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                         point.v = self->points[*corner].v;
                         projected.v = TransformVector4(&matrix, point.v);
                         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
-                        visible = visible || 0.0f < projected.x || projected.x < SCREEN_WIDTH || 0.0f < projected.y || projected.y < SCREEN_HEIGHT;
+                        visible = visible || projected.x > 0.0f || projected.x < SCREEN_WIDTH || projected.y > 0.0f || projected.y < SCREEN_HEIGHT;
                     }
                 }
             }

@@ -596,7 +596,7 @@ f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias)
 {
     f32 total = cost + bias;
     if (target == self->penalizedTarget) {
-        total = total + g_repeatTargetPenalty;
+        total += g_repeatTargetPenalty;
     }
     return total;
 }
@@ -873,7 +873,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.player = self;
         ctx.target = candidate;
         FindLocalMinimum(scorer, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius, g_pointSearchStep, -F32_MAX, F32_MAX, &pointBestPlace, &cost);
-        cost = cost * weight;
+        cost *= weight;
         if (candidate != keep) {
             if (cost >= maxCost) {
                 continue;
@@ -916,7 +916,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.target = candidate;
         FindLocalMinimum(ScoreTargetCurveAt, &ctx, curveStartLength, g_curveSearchStep, CURVE_EDGE_INSET, candidate->curve->vt->endLength(candidate->curve) - CURVE_EDGE_INSET,
                          &curveBestLength, &cost);
-        cost = cost * weight;
+        cost *= weight;
         if (candidate != keep) {
             if (cost >= maxCost) {
                 continue;
@@ -1067,7 +1067,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         f32 cosine = g_sneakStickGain * Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir)));
         f32 side;
         side = ClampBetween(cosine, -1.0f, 1.0f);
-        side = side * self->stickLevel;
+        side *= self->stickLevel;
         if (__builtin_fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
             side = 0.0f;
         }
@@ -1128,7 +1128,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
     }
     case PLAYER_CONTEXT_MODE_BARREL:
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE || self->subState == PLAYER_SUBSTATE_CONTEXT_MOVE) {
-            if (0.0f < self->stickLevel) {
+            if (self->stickLevel > 0.0f) {
                 substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
                 SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, self->barrelItems, self->barrelBlend);
             } else {
@@ -1139,7 +1139,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         break;
     case PLAYER_CONTEXT_MODE_INVISIBLE:
         if (GetUsableVaultRewards() & VAULT_REWARD_INVISIBLE_MOVE) {
-            if (0.0f < self->stickLevel) {
+            if (self->stickLevel > 0.0f) {
                 substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
                 SetPlayerBlendWeights(self->stickHeading, self->stickLevel * g_invisibleMoveStickScale, self, self->sixWayItems, self->sixWayBlend);
             } else {
@@ -1212,7 +1212,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             break;
         case PATH_STICK_NONE:
             if (PATH_STICK_ENGAGE < pad->stickMagnitude) {
-                if (0.0f <= along) {
+                if (along >= 0.0f) {
                     self->pathStickSide = PATH_STICK_FORWARD;
                 } else {
                     self->pathStickSide = PATH_STICK_BACKWARD;
@@ -1251,7 +1251,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         if (self->railReversed != 0) {
             angle = WrapAngle(angle + PI);
         }
-        if (0.0f < along) {
+        if (along > 0.0f) {
             substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
             SetPlayerBlendWeights(angle, along, self, self->railItems, self->railBlend);
         } else {
@@ -1438,7 +1438,7 @@ void PinPlayerToSpireOrRail(Player* self)
                 }
                 TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
                 contactAxes = PLAYER_CONTACT_RAIL_END;
-            } else if (2.0f < along || -2.0f < side) {
+            } else if (along > 2.0f || side > -2.0f) {
                 f32 endLimit = shape->lengths[shape->count - 1] - g_railEdgeInset;
                 if (endLimit < self->railDistance) {
                     if (shape->vt->sampleAtLength != NULL) {

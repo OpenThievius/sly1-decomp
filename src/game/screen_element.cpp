@@ -549,10 +549,10 @@ s32 AreScreenElementsTogether(ScreenElement* self, ScreenElement* other)
 // again.
 void SetScreenElementSize(ScreenElement* self, f32 width, f32 height)
 {
-    if (0.0f <= width) {
+    if (width >= 0.0f) {
         self->w = width;
     }
-    if (0.0f <= height) {
+    if (height >= 0.0f) {
         self->h = height;
     }
     PlaceScreenElement(self);
@@ -603,7 +603,7 @@ void PlaceScreenElement(ScreenElement* self)
     f32 dx = self->place->dx;
     if (dx == 0.0f) {
         self->shownX = (right - left - self->w) * 0.5f;
-    } else if (0.0f < dx) {
+    } else if (dx > 0.0f) {
         self->shownX = left + dx;
     } else {
         self->shownX = right + dx - self->w;
@@ -611,7 +611,7 @@ void PlaceScreenElement(ScreenElement* self)
     f32 dy = self->place->dy;
     if (dy == 0.0f) {
         self->shownY = (bottom - top - self->h) * 0.5f;
-    } else if (0.0f < dy) {
+    } else if (dy > 0.0f) {
         self->shownY = top + dy;
     } else {
         self->shownY = bottom + dy - self->h;
@@ -1031,7 +1031,7 @@ void UpdateTimerElement(TimerElement* self)
         return;
     }
     if (self->state == TIMER_STATE_STOPPED) {
-        s32 stoppedASecondAgo = (1.0f <= g_gameTime - self->stateSince);
+        s32 stoppedASecondAgo = (g_gameTime - self->stateSince >= 1.0f);
         if (IsArrivingOrShown(self->mode)) {
             if (self->hideWhenStopped != 0 || stoppedASecondAgo) {
                 self->vt->hide(self);
@@ -1195,7 +1195,7 @@ void StepTimer(TimerElement* self, f32 dt)
         f32 rate = self->rate;
         if (rate != 0.0f)
         {
-            if (rate < 0.0f && 0.0f <= self->time && self->time < 10.0f)
+            if (rate < 0.0f && self->time >= 0.0f && self->time < 10.0f)
             {
                 if (tenthOfSecond != self->lastTenth)
                 {
@@ -1220,7 +1220,7 @@ void StepTimer(TimerElement* self, f32 dt)
         s32 warn = 0;
         s32 end = 0;
         f32 rate = self->rate;
-        self->time = self->time + dt * rate;
+        self->time += dt * rate;
         if (rate < 0.0f)
         {
             if (self->warnAt != TIMER_NO_WARNING && self->time <= self->warnAt)
@@ -2862,7 +2862,7 @@ void DrawSavingIconElement(SavingIconElement* self)
     } else {
         dropY = 0.0f;
         if (self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
-            if (1.0f < age) {
+            if (age > 1.0f) {
                 if (!IsBackgroundJobRunning(&g_backgroundJob)) {
                     self->vt->hide(self);
                 }

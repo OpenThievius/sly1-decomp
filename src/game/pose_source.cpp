@@ -394,7 +394,7 @@ s32 MapKeyToSlotIndex(s32 key)
 {
     s32 slot = key - FIRST_SLOT_KEY;
     // One unsigned comparison catches keys below the range too.
-    return ((u32)(SLOT_KEY_COUNT - 1) < (u32)slot) ? -1 : slot;
+    return ((u32)slot > (u32)(SLOT_KEY_COUNT - 1)) ? -1 : slot;
 }
 
 // Reads a level's objects (the world's load): a count, then for each a class index, a key and a
@@ -467,17 +467,17 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     }
     // On a boundary with flag 1, take the segment before (wrapping to the last).
     s32 exact = flags & 1;
-    lo = lo - 1;
+    lo--;
     u8* segment = base + stride * lo;
 
     if (exact)
     {
         if (*(f32*)segment == key)
         {
-            segment = segment - stride;
+            segment -= stride;
             if (segment < base)
             {
-                segment = segment + (count - 1) * stride;
+                segment += (count - 1) * stride;
                 key = *(f32*)(segment + stride);
             }
         }
@@ -1127,7 +1127,7 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, positionOut, outVelocity ? &velocity : NULL);
             if (outPosition) {
@@ -1204,7 +1204,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->get(target, owner, flags, outRotation ? &angles : NULL, outSpin ? &rate : NULL, targetTime, targetSpeed * scale);
             if (outSpin)
@@ -1308,7 +1308,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             if (totalWeight == 0.0f) {
@@ -1387,7 +1387,7 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, f
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             valueSum += entry->weight * value;
@@ -2387,8 +2387,8 @@ void GetTrackPosition(TrackFollowAttachment* self, f32 lead, Vec4* outPosition, 
         }
         if (self->positionMode == POSE_SOURCE_MODE_TIMED_BLEND) {
             f32 remaining = self->endTime - g_gameClock.time - player->delay;
-            if (0.0f < remaining) {
-                sampleTime = sampleTime + remaining * player->speed;
+            if (remaining > 0.0f) {
+                sampleTime += remaining * player->speed;
             }
         }
         track->pos->vt->eval(track->pos, self->owner, sampleTime, player->speed, 0, outPosition, outVelocity);
@@ -2417,8 +2417,8 @@ void GetTrackRotation(TrackFollowAttachment* self, f32 lead, Mat3* outRotation, 
         }
         if (self->rotationMode == POSE_SOURCE_MODE_TIMED_BLEND) {
             f32 remaining = self->endTime - g_gameClock.time - player->delay;
-            if (0.0f < remaining) {
-                sampleTime = sampleTime + remaining * player->speed;
+            if (remaining > 0.0f) {
+                sampleTime += remaining * player->speed;
             }
         }
         track->rot->vt->eval(track->rot, owner, 0, outRotation, outSpin, sampleTime, player->speed);

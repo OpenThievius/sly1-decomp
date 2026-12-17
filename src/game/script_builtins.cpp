@@ -193,41 +193,41 @@ ScriptBuiltin g_scriptBuiltins[125] = {
 // matrix += operand and matrix -= operand, element by element over the 16 floats.
 static inline void AddMatrixElements(f32* matrix, const f32* operand)
 {
-    matrix[0] = matrix[0] + operand[0];
-    matrix[1] = matrix[1] + operand[1];
-    matrix[2] = matrix[2] + operand[2];
-    matrix[3] = matrix[3] + operand[3];
-    matrix[4] = matrix[4] + operand[4];
-    matrix[5] = matrix[5] + operand[5];
-    matrix[6] = matrix[6] + operand[6];
-    matrix[7] = matrix[7] + operand[7];
-    matrix[8] = matrix[8] + operand[8];
-    matrix[9] = matrix[9] + operand[9];
-    matrix[10] = matrix[10] + operand[10];
-    matrix[11] = matrix[11] + operand[11];
-    matrix[12] = matrix[12] + operand[12];
-    matrix[13] = matrix[13] + operand[13];
-    matrix[14] = matrix[14] + operand[14];
-    matrix[15] = matrix[15] + operand[15];
+    matrix[0] += operand[0];
+    matrix[1] += operand[1];
+    matrix[2] += operand[2];
+    matrix[3] += operand[3];
+    matrix[4] += operand[4];
+    matrix[5] += operand[5];
+    matrix[6] += operand[6];
+    matrix[7] += operand[7];
+    matrix[8] += operand[8];
+    matrix[9] += operand[9];
+    matrix[10] += operand[10];
+    matrix[11] += operand[11];
+    matrix[12] += operand[12];
+    matrix[13] += operand[13];
+    matrix[14] += operand[14];
+    matrix[15] += operand[15];
 }
 static inline void SubtractMatrixElements(f32* matrix, const f32* operand)
 {
-    matrix[0] = matrix[0] - operand[0];
-    matrix[1] = matrix[1] - operand[1];
-    matrix[2] = matrix[2] - operand[2];
-    matrix[3] = matrix[3] - operand[3];
-    matrix[4] = matrix[4] - operand[4];
-    matrix[5] = matrix[5] - operand[5];
-    matrix[6] = matrix[6] - operand[6];
-    matrix[7] = matrix[7] - operand[7];
-    matrix[8] = matrix[8] - operand[8];
-    matrix[9] = matrix[9] - operand[9];
-    matrix[10] = matrix[10] - operand[10];
-    matrix[11] = matrix[11] - operand[11];
-    matrix[12] = matrix[12] - operand[12];
-    matrix[13] = matrix[13] - operand[13];
-    matrix[14] = matrix[14] - operand[14];
-    matrix[15] = matrix[15] - operand[15];
+    matrix[0] -= operand[0];
+    matrix[1] -= operand[1];
+    matrix[2] -= operand[2];
+    matrix[3] -= operand[3];
+    matrix[4] -= operand[4];
+    matrix[5] -= operand[5];
+    matrix[6] -= operand[6];
+    matrix[7] -= operand[7];
+    matrix[8] -= operand[8];
+    matrix[9] -= operand[9];
+    matrix[10] -= operand[10];
+    matrix[11] -= operand[11];
+    matrix[12] -= operand[12];
+    matrix[13] -= operand[13];
+    matrix[14] -= operand[14];
+    matrix[15] -= operand[15];
 }
 
 // The script's + built-in (table slot 0): the first argument plus every further argument (the rest
@@ -260,10 +260,10 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
         }
         for (; operand != NULL; operand = operand->next) {
             if (operand->value.tag == SCRIPT_TAG_INT) {
-                sum = sum + (f32)operand->value.i;
+                sum += (f32)operand->value.i;
             } else {
                 allInts = 0;
-                sum = sum + operand->value.f;
+                sum += operand->value.f;
             }
         }
         if (allInts != 0) {
@@ -323,10 +323,10 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
         }
         for (; operand != NULL; operand = operand->next) {
             if (operand->value.tag == SCRIPT_TAG_INT) {
-                difference = difference - (f32)operand->value.i;
+                difference -= (f32)operand->value.i;
             } else {
                 allInts = 0;
-                difference = difference - operand->value.f;
+                difference -= operand->value.f;
             }
         }
         if (allInts != 0) {

@@ -279,7 +279,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
     Vec4 velocity;
     Mat3 facing;
     aimPoint = self->flightTarget->worldPos;
-    aimPoint.z = aimPoint.z + self->aimHeight;
+    aimPoint.z += self->aimHeight;
     f32 leadTime = Vu0::Distance(aimPoint, self->worldPos) / self->flightSpeed;
     f32 maxLeadTime = DART_MAX_LEAD_TIME;
     if (leadTime < 0.0f) {

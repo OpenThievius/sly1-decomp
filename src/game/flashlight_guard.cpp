@@ -367,7 +367,7 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
         return AGENT_SEARCH_DONE;
     }
     if (self->state == AGENT_STATE_SEARCH && self->searchLoopCount > 0) {
-        if (5.0f < g_gameTime - self->stateTime) {
+        if (g_gameTime - self->stateTime > 5.0f) {
             return AGENT_SEARCH_OVER_NOW;
         }
         return AGENT_SEARCH_DONE;

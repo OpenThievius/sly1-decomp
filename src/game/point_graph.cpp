@@ -687,7 +687,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         if (TestOwnerGraphSpan(self, pos, &end, 1, &span) && best < span.time[1]) {
             best = span.time[1];
             Vu0::Q(reached) = Vu0::Q(span.q[1]);
-            if (1.0f <= best) break;
+            if (best >= 1.0f) break;
         }
     }
     Vu0::Q(*step) = Vu0::DivX(Vu0::Sub(Vu0::Q(reached), Vu0::Q(*pos)), Vu0::ScalarGprMoveSlot(scale));
@@ -726,7 +726,7 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
     // A uniform point inside it: fold the square's far half back over the triangle.
     f32 u = RandomFloatInRange(0.0f, 1.0f);
     f32 v = RandomFloatInRange(0.0f, 1.0f);
-    if (1.0f < u + v) {
+    if (u + v > 1.0f) {
         u = 1.0f - u;
         v = 1.0f - v;
     }

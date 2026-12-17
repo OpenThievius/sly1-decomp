@@ -158,10 +158,10 @@ void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Colli
     f32 bestTime = F32_MAX;
     f32 bestScore = bestTime;
     start = self->worldPos;
-    start.z = start.z - 75.0f;
+    start.z -= 75.0f;
     for (u32 i = 0; i < 9; i++) {
         ComputeTargetArc((Player*)self, target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
-        endPos.z = endPos.z - 75.0f;
+        endPos.z -= 75.0f;
         prev = start;
         f32 total = 1.0f;
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
@@ -198,7 +198,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
     f32 score = 0.0f;
     Vu0::Q(hi) = Vu0::Max(Vec::Of(self->worldPos), Vec::Of(landing)).q;
     Vu0::Q(lo) = Vu0::Min(Vec::Of(self->worldPos), Vec::Of(landing)).q;
-    hi.z = hi.z + 200.0f;
+    hi.z += 200.0f;
     Vu0::Q(lo) = Vu0::Sub(Vec::Of(lo), Vec::Of(g_searchBoxMargin)).q;
     Vu0::Q(hi) = Vu0::Add(Vec::Of(hi), Vec::Of(g_searchBoxMargin)).q;
     s32 count;
@@ -211,8 +211,8 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         Vec4 bottom;
         ColliderSpan span;
         top = bottom = landing;
-        top.z = top.z + 125.0f;
-        bottom.z = bottom.z - 175.0f;
+        top.z += 125.0f;
+        bottom.z -= 175.0f;
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL || span.time[0] == score ||
             span.q[2].z < sevenTenths) {
             f32 penalty = 2000.0f;
@@ -222,16 +222,16 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
             hit.point = span.q[0];
         }
         top = bottom = hit.point;
-        top.z = top.z + 180.0f;
-        bottom.z = bottom.z + 5.0f;
+        top.z += 180.0f;
+        bottom.z += 5.0f;
         if (FindNearestSpanObject(0, &top, &bottom, count, list, &span)) {
             f32 penalty = 2000.0f;
             score = penalty >? score;
         }
         for (u32 i = 0; i < 8; i++) {
             Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_hitRingOffsets[i])).q;
-            top.z = top.z + 50.0f;
-            bottom.z = bottom.z - 30.0f;
+            top.z += 50.0f;
+            bottom.z -= 30.0f;
             if (FindNearestSpanObject(0, &top, &bottom, count, list, &span) == NULL) {
                 f32 penalty = 1500.0f;
                 score = penalty >? score;

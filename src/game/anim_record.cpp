@@ -750,7 +750,7 @@ void ConvertRgbToHsv(ColorQuad* rgb, ColorQuad* hsv)
 void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
 {
     f32 hue;
-    if (0.0f <= hsv->v[0]) {
+    if (hsv->v[0] >= 0.0f) {
         hue = ClampBetween(hsv->v[0], 0.0f, 360.0f);
     } else {
         hue = -1.0f;
@@ -798,12 +798,12 @@ void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
 void ConvertHsv255ToRgb255(ColorQuad* hsv, f32* rgb)
 {
     ColorQuad scaled = *hsv;
-    scaled.v[1] = scaled.v[1] * (1.0f / 255.0f);
-    scaled.v[2] = scaled.v[2] * (1.0f / 255.0f);
+    scaled.v[1] *= (1.0f / 255.0f);
+    scaled.v[2] *= (1.0f / 255.0f);
     ConvertHsvToRgb(&scaled, (ColorQuad*)rgb);
-    rgb[0] = rgb[0] * 255.0f;
-    rgb[1] = rgb[1] * 255.0f;
-    rgb[2] = rgb[2] * 255.0f;
+    rgb[0] *= 255.0f;
+    rgb[1] *= 255.0f;
+    rgb[2] *= 255.0f;
 }
 
 // Converts a color from red, green, blue (0 to 255) to hue, saturation, value with the last two
@@ -815,8 +815,8 @@ void ConvertRgb255ToHsv255(ColorQuad* rgb, f32* hsv)
     Vu0::Q(scale) = Vu0::FromFloat(1.0f / 255.0f);
     Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*rgb), Vu0::Q(scale));
     ConvertRgbToHsv(&scaled, (ColorQuad*)hsv);
-    hsv[1] = hsv[1] * 255.0f;
-    hsv[2] = hsv[2] * 255.0f;
+    hsv[1] *= 255.0f;
+    hsv[2] *= 255.0f;
 }
 
 // Looks up the animated image record with this key; null for the key -1 (none) or no match.
@@ -1060,10 +1060,10 @@ void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
         return;
     }
     if (self->wait > 0.0f) {
-        self->wait = self->wait - dt;
+        self->wait -= dt;
         return;
     }
-    self->pos = self->pos + self->rate * dt;
+    self->pos += self->rate * dt;
     if ((f32)self->cursor.record->count <= self->pos) {
         ChooseFrameRun(self);
     }
@@ -1118,8 +1118,8 @@ void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
     AnimRecord* record = self->cursor.record;
     if (record == NULL) return;
     if (record->count < 2) return;
-    if (0.0f < self->wait) {
-        self->wait = self->wait - dt;
+    if (self->wait > 0.0f) {
+        self->wait -= dt;
         return;
     }
     f32 advance = self->rate * dt;
@@ -1170,8 +1170,8 @@ void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
     s32 count = record->count;
     if (count < 2)
         return;
-    if (0.0f < self->wait) {
-        self->wait = self->wait - dt;
+    if (self->wait > 0.0f) {
+        self->wait -= dt;
         return;
     }
     s32 jump = RandomIntInRange(1, count - 1);

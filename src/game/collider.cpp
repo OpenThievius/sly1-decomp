@@ -481,7 +481,7 @@ void NotifyContactHandlers(Collider* self)
     for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
         BodyContact* contact = row->head;
         while (contact != NULL) {
-            if (0.0001f < contact->impulse) {
+            if (contact->impulse > 0.0001f) {
                 for (s32 end = 0; end < 2; end++) {
                     Collider* handler = FindHandlerForSlot(contact->end[end].part, offsetof(ColliderDescriptor, handleContact));
                     if (handler != NULL) {
@@ -635,7 +635,7 @@ void SteerColliderTowardPosition(Collider* self, const Vec4* target, f32* positi
     if (positionGains != NULL) {
         Vu0::Q(gap) = Vu0::Sub(Vu0::Q(*target), Vu0::Q(self->pos));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(gap)));
-        if (0.0001f < len) {
+        if (len > 0.0001f) {
             Vu0::Q(gain) = Vu0::FromFloat(positionGains[2] * len + positionGains[1] + positionGains[0] / len);
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(gap), Vu0::Q(gain));
         }
@@ -644,7 +644,7 @@ void SteerColliderTowardPosition(Collider* self, const Vec4* target, f32* positi
     if (velocityGains != NULL) {
         Vu0::Q(gap) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(gap)));
-        if (0.0001f < len) {
+        if (len > 0.0001f) {
             f32 amount = velocityGains[2] * len + velocityGains[1] + velocityGains[0] / len;
             f32 cap = 1.0f / limit;
             if (cap < amount) {
@@ -672,7 +672,7 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
         f32 angle;
         MultiplyTransposedByMatrix3x3(&self->rot, target, &difference);
         MatrixToAxisAngle(&difference, &angle, &axis);
-        if (0.0001f < angle) {
+        if (angle > 0.0001f) {
             Vu0::Q(gain) = Vu0::FromFloat(rotationGains[2] * angle * angle + rotationGains[1] * angle + rotationGains[0]);
             Vu0::Q(torque) = Vu0::MulX(Vu0::Q(axis), Vu0::Q(gain));
         }
@@ -683,7 +683,7 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
         Vec4 gain;
         Vu0::Q(gap) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->angularVelocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(gap)));
-        if (0.0001f < len) {
+        if (len > 0.0001f) {
             f32 amount = spinGains[2] * len + spinGains[1] + spinGains[0] / len;
             f32 cap = 1.0f / limit;
             if (cap < amount) {
@@ -829,7 +829,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
     note.before = self->worldPos;
     // A camera-followed collider (flag 45) that jumps more than 10 units makes the camera cut.
     if ((self->colliderFlags & COLLIDER_FLAG_ACTIVE_SWITCHED) != 0) {
-        if (10.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos))))) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos)))) > 10.0f) {
             Camera* cam = g_camera;
             cam->currentTarget = NULL;
             RequestCameraSnap(cam, NULL);
@@ -1321,7 +1321,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
         Vu0::Q(force) = Vu0::Sub(Vu0::Q(flowVelocity), Vu0::Q(self->velocity));
         f32 dot = SplitVectorAlongAxis(&force, &normal, &along, &across);
         f32 scale = 1.0f;
-        if (depth != 1.0f && !(0.0f < dot)) {
+        if (depth != 1.0f && !(dot > 0.0f)) {
             scale = depth * 0.5f + 0.5f;
         }
         for (s32 i = 0; i < 3; i++) {
@@ -1363,7 +1363,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* other, f32 dt)
     }
     // Splashes while partly under a near-horizontal surface; otherwise silence a switched
     // collider's sound.
-    if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
+    if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
         SpawnSurfaceContactEffects(self, other, &flowVelocity, dt, &point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
@@ -2198,7 +2198,7 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
                     Vu0::Set(axis, Vu0::DivX(Vu0::Vec::Of(axis), axisLength).q);
                 }
                 // ...and the spin about it: (v x r) / |r|^2, scaled by m / (m + I_axis / |offset|^2).
-                if (0.0001f < Vu0::ToFloat(axisLength)) {
+                if (Vu0::ToFloat(axisLength) > 0.0001f) {
                     Vu0::Q(inertiaAxis) = Vu0::RotateUntied(part->inertia, Vu0::Vec::Of(axis)).q;
                     f32 axisInertia = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(inertiaAxis), Vu0::Vec::Of(axis)));
                     f32 offsetSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Vec::Of(part->offset), Vu0::Vec::Of(part->offset)));
@@ -2253,7 +2253,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             for (i = 0; i < n; i++) {
                 BodyContact* c = contacts[i];
                 if (c->kind == CONTACT_KIND_TWO_SIDED) {
-                    if (0.1f < __builtin_fabsf(c->depth)) {
+                    if (__builtin_fabsf(c->depth) > 0.1f) {
                         break;
                     }
                 } else if (c->depth < -2.0f) {
@@ -2270,7 +2270,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                 do {
                     BodyContact* c = contacts[i];
                     if (c->kind == CONTACT_KIND_TWO_SIDED) {
-                        if (5.0f < __builtin_fabsf(Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))))) {
+                        if (__builtin_fabsf(Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)))) > 5.0f) {
                             break;
                         }
                     } else if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))) < -5.0f) {
@@ -2733,7 +2733,7 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp)
             if (cmp(base + parent * size, base + child * size) < 0) {
                 SwapSortRecords(base, size, parent, child);
                 parent = child;
-                child = child + (child + 1);
+                child += (child + 1);
                 if (last < child) break;
                 continue;
             }

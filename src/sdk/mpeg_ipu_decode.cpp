@@ -240,7 +240,7 @@ s32 DecodeAllMacroblocks(MpegDecoder* self)
     self->currentMacroblock = 0;
     self->pictureStartFlag = 0;
     count = self->mbWidth * self->mbHeight;
-    if (self->pictureStructure != MPEG_STRUCTURE_FRAME) count = count >> 1;
+    if (self->pictureStructure != MPEG_STRUCTURE_FRAME) count >>= 1;
     do {
         status = DecodeSliceMacroblocks(self, count);
     } while (status == SLICE_STATUS_ERROR || status == SLICE_STATUS_SLICE_END);
@@ -362,9 +362,9 @@ s32 DecodeSliceMacroblocks(MpegDecoder* self, s32 count)
             return SLICE_STATUS_ABORT;
         }
         if (index != 0) AddMacroblockResiduals(self, self->currentMacroblock ^ 1);
-        index = index + 1;
-        self->currentMacroblock = self->currentMacroblock ^ 1;
-        pending = pending - 1;
+        index++;
+        self->currentMacroblock ^= 1;
+        pending--;
     }
 }
 
@@ -593,11 +593,11 @@ void ReadMotionVector(MpegDecoder* self, MpegMotionVector* vector, s32* dualPrim
         residual = 0;
     }
     if (fieldInFrame != 0) {
-        vector->y = vector->y >> 1;
+        vector->y >>= 1;
     }
     ApplyMotionVectorDelta(&vector->y, rsizeY, code, residual, half);
     if (fieldInFrame != 0) {
-        vector->y = vector->y << 1;
+        vector->y <<= 1;
     }
     if (isDualPrime != 0) {
         dualPrime[1] = DecodeIpuMotionCode(self);

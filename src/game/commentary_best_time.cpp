@@ -352,7 +352,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         TimerElement* timer = &g_timerElement;
         s32 page;
         f32 timeLeft = timer->time;
-        if (0.0f < timeLeft) {
+        if (timeLeft > 0.0f) {
             LevelRecord* level = g_currentLevel;
             if (level->flags & LEVEL_FLAG_SPRINT) {
                 if (level->sprintBestTimeLeft < timeLeft) {

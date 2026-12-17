@@ -455,7 +455,7 @@ void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAni
     // way, which drops the y
     ComputePolarOffset(&local, heading - self->heading, speed, 0.0f);
     f32 half;
-    if (10.0f < local.y) {
+    if (local.y > 10.0f) {
         if (self->eightWayHalf == EIGHT_WAY_HALF_EVEN) {
             local.y = 0.0f;
             half = 0.0f;

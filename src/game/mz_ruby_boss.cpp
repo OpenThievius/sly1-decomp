@@ -868,7 +868,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
         self->beatInBar = beatInBar;
         if (beatInBar >= 4) {
             self->beatInBar = 0;
-            self->bar = self->bar + 1;
+            self->bar++;
             if (self->beatLength != self->pendingBeatLength) {
                 self->beatLength = self->pendingBeatLength;
                 self->responseDelaySeconds = self->pendingBeatLength * (f32)self->responseDelayBeats;
@@ -879,7 +879,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
             // In a slam stage.
             if (stage == MZ_RUBY_STAGE_SLAM_2 || (stage < MZ_RUBY_STAGE_AFTER_HIT_2 ? stage == MZ_RUBY_STAGE_SLAM_1 : (stage == MZ_RUBY_STAGE_SLAM_3 || stage == MZ_RUBY_STAGE_SLAM_4))) self->slamGate = MZ_RUBY_SLAM_GATE_OPEN;
         }
-        self->nextBeatTime = self->nextBeatTime + self->beatLength;
+        self->nextBeatTime += self->beatLength;
     }
     self->barPosition = (f32)self->beatInBar + (g_gameClock.time - self->lastBeatTime) / self->beatLength;
     if (self->timeline != NULL) RunDueMzRubyTimelineEntries(self->timeline);
@@ -1037,7 +1037,7 @@ void RemoveMzRubyBossSyncedPlayer(MzRubyBoss* self, AnimationPlayer* key)
         if (index < self->syncedPlayerCount) {
             BeatSyncedPlayer* entry = self->syncedPlayers + index;
             CopyMemory(entry, entry + 1, (self->syncedPlayerCount - index - 1) * sizeof(BeatSyncedPlayer));
-            self->syncedPlayerCount = self->syncedPlayerCount - 1;
+            self->syncedPlayerCount--;
         }
     }
 }
@@ -1145,7 +1145,7 @@ TimelineEntry* AppendMzRubyTimelineEntry(MzRubyTimeline* self, s32 kind, s32 bar
 {
     if (self->entryCount >= MZ_RUBY_TIMELINE_CAPACITY) return &g_mzRubySpareTimelineEntry;
     TimelineEntry* entry = &self->entries[self->entryCount];
-    self->entryCount = self->entryCount + 1;
+    self->entryCount++;
     FillMemory(entry, 0, sizeof(TimelineEntry));
     entry->kind = kind;
     entry->bar = bar;

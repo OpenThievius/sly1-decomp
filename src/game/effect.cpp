@@ -312,7 +312,7 @@ void CollideEffects(EffectOwner* self)
             if (part->tree.count > 0) {
                 nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
                 if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != PLANE_TREE_CUT) goto done;
-                nearNodes = nearNodes - 1;
+                nearNodes--;
             } else {
                 nearNodes = NULL;
             }
@@ -622,7 +622,7 @@ void MoveEffect(Effect* self, f32 dt)
         Mat3 turned;
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
         rate = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->spin)));
-        if (0.0001f < rate) {
+        if (rate > 0.0001f) {
             Vu0::Q(frame.spin.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
             BuildAxisAngleMatrix(&frame.spin.axis, rate * dt, &frame.spin.turn);
             MulRotationRowsIndexed(&turned, frame.spin.turn, self->rotation);
@@ -711,7 +711,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
     draw.innerFade = 1.0f;
     object->descriptor()->queueModelParts(object, cam, &draw);
     f32 xyScale = object->xyScale;
-    if (0.0f < xyScale) {
+    if (xyScale > 0.0f) {
         object->xyScale = xyScale * size;
         SubmitScaledPlacedObjectTransform(object, cam, &draw);
         object->xyScale = xyScale;
@@ -918,7 +918,7 @@ void DrawDroppingEffect(Effect* self, Camera* camera)
 {
     DrawEffect(self, camera);
     u128 step = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->prevPos));
-    if (100.0f < Vu0::ToFloat(Vu0::Dot(step, step))) {
+    if (Vu0::ToFloat(Vu0::Dot(step, step)) > 100.0f) {
         f32 lifeFraction = (g_gameTime - self->start) / self->life;
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
@@ -1091,7 +1091,7 @@ void SplitTrailSegment(Effect* self)
             f32 sizeThen = anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]);
             f32 width = self->scaleCurve[0] / sizeThen;
             fraction = (g_gameTime - anchor->start) / anchor->life;
-            width = width * (anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]));
+            width *= (anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]));
             next->scaleCurve[0] = width;
             next->scaleCurve[1] = -width;
         } else {
@@ -1142,7 +1142,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
         return;
     }
     u128 gap = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*anchorPos));
-    if (625.0f < Vu0::ToFloat(Vu0::Dot(gap, gap))) {
+    if (Vu0::ToFloat(Vu0::Dot(gap, gap)) > 625.0f) {
         SplitTrailSegment(self);
     }
 }
@@ -1175,7 +1175,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     f32 alpha;
     ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
     f32 size = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, lifeFraction);
-    if (0.0001f < alpha && 0.0001f < size) {
+    if (alpha > 0.0001f && size > 0.0001f) {
         void* farEnd;
         switch (self->mode) {
         case TRAIL_ANCHOR_EFFECT:
@@ -1233,7 +1233,7 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
     f32 sinceSpawn = g_gameTime - self->start - 0.15f;
-    if (0.0f <= sinceSpawn && sinceSpawn < dt) {
+    if (sinceSpawn >= 0.0f && sinceSpawn < dt) {
         f32 size = -self->scaleCurve[2];
         Effect* followUp = CreateEffect(EFFECT_KIND_FOLLOW_UP, NULL);
         if (followUp != NULL) {
@@ -1396,8 +1396,8 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
     BuildAxisAngleMatrix(&g_unitZVector, self->velocity.y * dt, &turn);
     MulRotationRowsIndexed(&turned, turn, self->rotation);
     Vec4* view = &g_camera->forward;
-    s32 flash = 0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) &&
-        Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && 0.5f < g_gameTime - self->start;
+    s32 flash = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) > 0.0f &&
+        Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && g_gameTime - self->start > 0.5f;
     if (flash) {
         Vec4 pos;
         u128 offset = Vu0::Rotate(turned, Vu0::Q(self->pos));
@@ -1470,8 +1470,8 @@ void AdvanceEffectPhases(Effect* self, f32 dt)
     }
     f32 phase = self->phase + speed * dt;
     self->phase = phase;
-    if (1.0f <= phase) self->phase = phase - 1.0f;
-    if (1.0f < age) {
+    if (phase >= 1.0f) self->phase = phase - 1.0f;
+    if (age > 1.0f) {
         switch (self->mode) {
         case EFFECT_PHASE_FADE_IN: SetEffectPhase(self, EFFECT_PHASE_STEADY); break;
         case EFFECT_PHASE_STEADY: SetEffectPhase(self, EFFECT_PHASE_FADE_OUT); break;
@@ -2029,7 +2029,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     f32 b = sizeCurve[1];
     f32 c = sizeCurve[2];
     peak = (a + b + c) >? peak;
-    if (0.0001f < __builtin_fabsf(c)) {
+    if (__builtin_fabsf(c) > 0.0001f) {
         f32 vertex = -b / (c + c);
         peak = (a + vertex * (b + vertex * c)) >? peak;
     }
@@ -2045,7 +2045,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, from, &end, (s32 (*)(void*, Collider*))IsEffectAimCandidate, src, &count, &list);
     if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, from, &end, count, list, &span) != NULL) {
-        speed = speed * span.time[0];
+        speed *= span.time[0];
     }
     PopBackMemoryMark();
     ScaleCurveInto(&self->scaleCurveQuad, speed, sizeCurve);
@@ -2254,7 +2254,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
                                      Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
     MultiplyTransposedByMatrix3x3(&endRot, &self->rotation, &turn);
     MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
-    if (0.0f < self->turnAngle) {
+    if (self->turnAngle > 0.0f) {
         self->turnAngle = self->turnAngle + TWO_PI;
     } else {
         self->turnAngle = self->turnAngle - TWO_PI;
@@ -2360,7 +2360,7 @@ void SendEffectMessagesAtRate(Effect* self, f32 dt)
     if (self->host == NULL) return;
     f32 due = self->messageCarry + dt * self->messageRate;
     self->messageCarry = due;
-    if (!(1.0f <= due)) return;
+    if (!(due >= 1.0f)) return;
     f32 left;
     do {
         SlotMessage message;
@@ -2370,5 +2370,5 @@ void SendEffectMessagesAtRate(Effect* self, f32 dt)
         host->desc->receiveMessage(host, &message);
         left = self->messageCarry - 1.0f;
         self->messageCarry = left;
-    } while (1.0f <= left);
+    } while (left >= 1.0f);
 }

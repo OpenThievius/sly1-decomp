@@ -156,9 +156,9 @@ void UpdatePlayerWaterContact(Player* self)
         Vec4 feet;
         Vec4 moved;
         feet = self->worldPos;
-        feet.z = feet.z + g_waterFeetLift;
+        feet.z += g_waterFeetLift;
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
-            feet.z = feet.z - 10.0f;
+            feet.z -= 10.0f;
         }
         // Take the volume's wave motion back out of the point: feet - (moved - feet)
         if (self->containingCollider->model.links != NULL) {

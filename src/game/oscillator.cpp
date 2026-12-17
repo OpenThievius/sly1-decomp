@@ -398,10 +398,10 @@ f32 SampleSmoothNoise(f32 frequency, f32 offset, f32 damping)
     f32 low = HashToUnitFloat(below);
     f32 high = HashToUnitFloat(below + 1);
     if (below & 1) {
-        low = low * damping;
+        low *= damping;
         high = damping * (high - 1.0f) + 1.0f;
     } else {
-        high = high * damping;
+        high *= damping;
         low = damping * (low - 1.0f) + 1.0f;
     }
     f32 fraction = t - (f32)below;
@@ -512,7 +512,7 @@ void AddOscillatorWave(Oscillator* self)
     OscillatorEntry* entry;
 
     self->entryCount = index + 1;
-    self->currentEntry = self->currentEntry + 1;
+    self->currentEntry++;
     entry = &self->entries[index];
     entry->kind = OSC_ENTRY_KIND_WAVE;
     entry->waveAxis = g_unitXVector;
@@ -534,8 +534,8 @@ void AddOscillatorWobble(Oscillator* self)
     s32 current = self->currentEntry;
     s32 index = self->entryCount;
     OscillatorEntry* entry = &self->entries[index];
-    current = current + 1;
-    index = index + 1;
+    current++;
+    index++;
     self->entryCount = index;
     self->currentEntry = current;
     entry->kind = OSC_ENTRY_KIND_WOBBLE;
@@ -543,7 +543,7 @@ void AddOscillatorWobble(Oscillator* self)
     entry->tiltAxis = g_unitZVector;
     entry->angleNoise.bias = 0.5f;
     entry->tiltNoise.bias = 0.5f;
-    self->nextId = self->nextId + 1;
+    self->nextId++;
 }
 
 // The oscillator's current entry (0 when it has none). forWrite 1 means the caller will change
@@ -815,7 +815,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
     // Every exit not finished goes back to its first state.
     s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, GATHER_CAPACITY, exits);
     n = MinInt(n, GATHER_CAPACITY);
-    for (n = n - 1; n >= 0; n--) {
+    for (n -= 1; n >= 0; n--) {
         if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
             SetLevelExitState(exits[n], LEVEL_EXIT_STATE_STARTED_INSIDE);
         }
@@ -1080,7 +1080,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     UpdatePlacedObject(self, dt);
     switch (self->state) {
     case LEVEL_EXIT_STATE_LEAVING:
-        if (0.0f < self->fadeTime && self->fadeTime < g_gameClock.time) {
+        if (self->fadeTime > 0.0f && self->fadeTime < g_gameClock.time) {
             StartLevelExitFade(self);
             self->fadeTime = 0.0f;
         }
@@ -1319,7 +1319,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     // A pit: it takes only a player falling or at rest wholly inside it (his sphere, or every
     // edge of his mesh).
     if (self->rec.hitKind == HIT_KIND_PIT) {
-        if (0.0f < player->velocity.z) {
+        if (player->velocity.z > 0.0f) {
             return;
         }
         if (FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes) == 0) {

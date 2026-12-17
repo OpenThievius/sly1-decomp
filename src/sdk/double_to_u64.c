@@ -26,7 +26,7 @@ u64 ConvertDoubleToU64(double a)
         highPart = ConvertS64ToDouble(result);
     } else {
         highPart = ConvertS64ToDouble((result & 1) | (result >> 1));
-        highPart = highPart + highPart;
+        highPart += highPart;
     }
     a -= highPart;
     if (a < 0)

@@ -551,7 +551,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectN
                 break;
             case MUGGSHOT_STAGE_FIGHT_3:
                 pool->target.point = self->launchPoint;
-                pool->target.point.z = pool->target.point.z + g_muggshotBossShotRaise;
+                pool->target.point.z += g_muggshotBossShotRaise;
                 break;
             }
             LaunchChosenPoolObject(pool, 1);

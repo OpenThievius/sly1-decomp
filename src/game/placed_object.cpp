@@ -1465,7 +1465,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
             }
         }
     }
-    if (0.0f < self->xyScale) {
+    if (self->xyScale > 0.0f) {
         SubmitScaledPlacedObjectTransform(self, cam, xf);
     }
 }
@@ -1573,7 +1573,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             }
             Vu0::Set(axis, facingAxis);
             f32 facing = __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->rotation))));
-            request.block.outerFade = request.block.outerFade * ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
+            request.block.outerFade *= ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
         if (state != NULL) {
@@ -1584,7 +1584,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             if (goal != state->fade) {
                 state->fade = ApproachValueWithRamp(state->fade, goal, g_gameClock.dt, &g_fadeRampProfile.ramp, NULL);
             }
-            request.block.outerFade = request.block.outerFade * state->fade;
+            request.block.outerFade *= state->fade;
         }
         if (request.block.outerFade <= 0.0f) {
             continue;
@@ -1597,7 +1597,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
             request.dist = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
         }
         request.kind = part->kind;
-        request.block.innerFade = request.block.innerFade * request.block.outerFade;
+        request.block.innerFade *= request.block.outerFade;
         s32 kind = request.kind;
         // A partly faded part draws in a translucent group: 3, 4, 7 and 8 in one, 5 and 9 in the
         // alternate one [inference]
@@ -2485,7 +2485,7 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
         }
         break;
     case FOLLOW_ARRIVED:
-        if (50.0f < distance || 10.0f < targetSpeed) {
+        if (distance > 50.0f || targetSpeed > 10.0f) {
             self->followState = FOLLOW_MOVING;
         }
         break;
@@ -2495,7 +2495,7 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
     switch (self->followState) {
     case FOLLOW_MOVING: {
         // speed = curve[0] + curve[1] offset + curve[2] offset^2, clamped
-        if (0.0001f < distance) {
+        if (distance > 0.0001f) {
             f32 pullSpeed = ClampBetween(curve[0] + distance * (curve[1] + distance * curve[2]), limits[0], limits[1]);
             Vu0::Q(pull) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(pullSpeed / distance));
         } else {
@@ -3929,7 +3929,7 @@ void SetObjectCameraTracked(PlacedObject* self, s32 flag)
 void SetPlacedObjectFrameStepClock(PlacedObject* self, s32 flag)
 {
     // Nothing to do when the flag already has the requested value
-    if ((0 < (u32)flag) != (self->frameStepClock == 0)) {
+    if (((u32)flag > 0) != (self->frameStepClock == 0)) {
         return;
     }
     if (IsObjectAttached(self) && self->parent == NULL) {
@@ -3977,15 +3977,15 @@ void SetFollowObjects(PlacedObject* self, PlacedObject* positionTarget, PlacedOb
         LinkRecord* record = self->linkRecord;
         if (positionTarget != self->parent) {
             record->followed = positionTarget;
-            record->flags = record->flags | LINK_FOLLOW_POSITION;
+            record->flags |= LINK_FOLLOW_POSITION;
         } else {
-            record->flags = record->flags & LINK_FOLLOW_POSITION;
+            record->flags &= LINK_FOLLOW_POSITION;
         }
         if (rotationTarget != self->parent) {
             record->followed = rotationTarget;
-            record->flags = record->flags | LINK_FOLLOW_ROTATION;
+            record->flags |= LINK_FOLLOW_ROTATION;
         } else {
-            record->flags = record->flags & LINK_FOLLOW_ROTATION;
+            record->flags &= LINK_FOLLOW_ROTATION;
         }
         TransformPointBetweenFrames(NULL, positionTarget, &self->worldPos, &self->pos);
         TransformRotationBetweenFrames(NULL, rotationTarget, &self->worldRot, &self->rot);
@@ -4197,7 +4197,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
                 if (earlier->time.f != event->time.f || j < 0) break;
                 if (earlier->kind != ANIM_EVENT_PLAY_SOUND) continue;
                 // Drop this event: the next one is read into its slot
-                *count = *count - 1;
+                (*count)--;
                 i--;
                 merged = 1;
                 joined = earlier->firstArg.sound;
@@ -4847,7 +4847,7 @@ void MoveAnimationTrackToEnd(Animation* self, AnimationTrack* track)
 {
     AnimationTrack moved = *track;
     s32 index = track - self->tracks;
-    self->trackCount = self->trackCount - 1;
+    self->trackCount--;
     if (index < self->trackCount) {
         MoveMemory(track, track + 1, (self->trackCount - index) * sizeof(AnimationTrack));
     }
@@ -5524,9 +5524,9 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop)
     for (;;) {
         // The next event is behind the time (or at it, playing forward): run it and step forward
         if (self->nextEventIndex < anim->timedCount) {
-            if (anim->timedList[self->nextEventIndex].time.f < self->time || (self->time == anim->timedList[self->nextEventIndex].time.f && 0.0f < self->speed)) {
+            if (anim->timedList[self->nextEventIndex].time.f < self->time || (self->time == anim->timedList[self->nextEventIndex].time.f && self->speed > 0.0f)) {
                 AnimEvent* event = &anim->timedList[self->nextEventIndex];
-                self->nextEventIndex = self->nextEventIndex + 1;
+                self->nextEventIndex++;
                 RunAnimationEvent(self, event, stop);
                 if (*stop != 0) return;
                 continue;
@@ -5535,7 +5535,7 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop)
         // The previous event is ahead of the time (or at it, playing backward): step back and run it
         if (self->nextEventIndex <= 0) return;
         if (self->time < anim->timedList[self->nextEventIndex - 1].time.f || (self->time == anim->timedList[self->nextEventIndex - 1].time.f && self->speed < 0.0f)) {
-            self->nextEventIndex = self->nextEventIndex - 1;
+            self->nextEventIndex--;
             RunAnimationEvent(self, &anim->timedList[self->nextEventIndex], stop);
             if (*stop != 0) return;
             continue;
@@ -5776,7 +5776,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         }
     }
     // The delay takes its part of dt first
-    if (0.0f < self->delay) {
+    if (self->delay > 0.0f) {
         f32 left = self->delay - dt;
         self->delay = left;
         if (left <= 0.0f) {
@@ -5787,7 +5787,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         }
     }
     // Advance, run the events passed, apply the end mode and run the events again
-    self->time = self->time + dt * self->speed * weight;
+    self->time += dt * self->speed * weight;
     stop = 0;
     looped = 0;
     ended = 0;
@@ -5927,7 +5927,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
         dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
         if (!(__builtin_fabsf(dot) < ANIM_TIME_EPSILON)) {
             // Bracket the crossing with steps of 0.2 toward it
-            if (0.0f < dot) {
+            if (dot > 0.0f) {
                 loDot = dot;
                 Vu0::Q(loPos) = Vu0::Q(pos);
                 Vu0::Q(loDir) = Vu0::Q(dir);
@@ -5948,7 +5948,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(pos));
                 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
                 if (behind != 0) {
-                    if (0.0f < dot || t == 0.0f) {
+                    if (dot > 0.0f || t == 0.0f) {
                         Vu0::Q(loPos) = Vu0::Q(pos);
                         loT = t;
                         Vu0::Q(loDir) = Vu0::Q(dir);
@@ -5965,12 +5965,12 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 t = ClampBetween(t + step, 0.0f, end);
             }
             // Halve the bracket down to 0.05
-            while (0.05f < hiT - loT) {
+            while (hiT - loT > 0.05f) {
                 t = (hiT + loT) * 0.5f;
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);
                 Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(pos));
                 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
-                if (0.0f < dot) {
+                if (dot > 0.0f) {
                     loT = t;
                     loDot = dot;
                     Vu0::Q(loPos) = Vu0::Q(pos);
@@ -6019,7 +6019,7 @@ void SetAnimationPlayerSpeedScale(AnimationPlayer* self, f32 scale)
     f32 oldFactor = self->speedScale * self->anim->assistSpeed;
     f32 baseSpeed = self->speed;
     if (oldFactor != 0.0f) {
-        baseSpeed = baseSpeed / oldFactor;
+        baseSpeed /= oldFactor;
     }
     self->speedScale = scale;
 

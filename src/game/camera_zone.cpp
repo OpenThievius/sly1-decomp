@@ -633,7 +633,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         self->lastTurnTime = g_gameClock.time - FOLLOW_CAMERA_TURN_DELAY;
     }
     // A side the object does not allow falls back to free turning.
-    if ((self->mode & allowedModes) == 0 && FOLLOW_CAMERA_MODE_START < self->mode && self->mode < FOLLOW_CAMERA_MODE_SIDES) {
+    if ((self->mode & allowedModes) == 0 && self->mode > FOLLOW_CAMERA_MODE_START && self->mode < FOLLOW_CAMERA_MODE_SIDES) {
         self->mode = FOLLOW_CAMERA_MODE_FREE;
     }
     Vec4 lead;
@@ -671,11 +671,11 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         self->lastTurnTime = g_gameClock.time;
         self->userTurned = 1;
     } else if (!(pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE) &&
-               (0.0f < pad->secondStickMagnitude || self->angleVelocity != 0.0f || self->turningToGoal != 0)) {
+               (pad->secondStickMagnitude > 0.0f || self->angleVelocity != 0.0f || self->turningToGoal != 0)) {
         if (self->mode != FOLLOW_CAMERA_MODE_FREE) {
             StartSoundEffect(FOLLOW_CAMERA_SOUND_TURN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
-        if (0.0f < pad->secondStickMagnitude) {
+        if (pad->secondStickMagnitude > 0.0f) {
             self->turningToGoal = 0;
         }
         if (self->turningToGoal != 0) {
@@ -775,7 +775,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                 weight = facing * facing * (3.0f - __builtin_fabsf(facing));
                 if (!(allowedModes & FOLLOW_CAMERA_MODE_SIDE_2)) {
                     goal = angle1;
-                } else if (0.0f < facing) {
+                } else if (facing > 0.0f) {
                     goal = angle1;
                 } else {
                     goal = angle2;
@@ -802,10 +802,10 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                 f32 sinceTurnDelay = g_gameClock.time - (self->lastTurnTime + FOLLOW_CAMERA_TURN_DELAY);
                 f32 ramp = object->limitRampTime;
                 f32 limitSpeed = 0.0f;
-                if (0.0f < ramp) {
+                if (ramp > 0.0f) {
                     limitSpeed = ClampToRange(&g_unitRange, sinceHold / ramp);
                     limitSpeed *= ClampToRange(&g_unitRange, sinceTurnDelay / object->limitRampTime);
-                } else if (0.0f < sinceHold && 0.0f < sinceTurnDelay) {
+                } else if (sinceHold > 0.0f && sinceTurnDelay > 0.0f) {
                     limitSpeed = 1.0f;
                 }
                 limitSpeed *= object->limitSpeed;
@@ -816,7 +816,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             }
             if (holdEnabled != 0 && self->userTurned == 0) {
                 f32 holdRamp;
-                if (0.0f < object->holdRampTime) {
+                if (object->holdRampTime > 0.0f) {
                     holdRamp = ClampToRange(&g_unitRange, (g_gameClock.time - object->stateChangeTime) / object->holdRampTime);
                 } else {
                     holdRamp = 1.0f;
@@ -1007,7 +1007,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
         ProjectPointToCamera(cam, &probes[i], &nearPoint);
         nearPoint.z = cam->nearDistance;
         UnprojectCameraPoint(cam, (f32*)&nearPoint, &nearPoint);
-        if (FindFirstFreeSpan(count, list, &probes[i], &nearPoint, 0.0f, NULL, &spanEnd) != 0 && 1.0f <= spanEnd) {
+        if (FindFirstFreeSpan(count, list, &probes[i], &nearPoint, 0.0f, NULL, &spanEnd) != 0 && spanEnd >= 1.0f) {
             controller->lastMoveTime = g_gameClock.time;
             break;
         }
@@ -1075,7 +1075,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
             }
             next = -angle;
             if (angle <= 0.0f) {
-                next = next + 0.28559935f;
+                next += 0.28559935f;
             }
             angle = next;
             if (bestScore < (__builtin_fabsf(next) + 0.47123894f) * 0.25f) {

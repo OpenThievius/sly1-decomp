@@ -233,7 +233,7 @@ f32 MeasureFontString(Font* self, const char* text)
     const char* cursor = text;
     f32 width = 0.0f;
     while (*cursor != 0) {
-        width = width + self->Width(*cursor++);
+        width += self->Width(*cursor++);
     }
     return width;
 }
@@ -329,7 +329,7 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
     // Draw each line, starting it at x from the horizontal alignment of its own width
     const u8* cursor = (const u8*)text;
     s32 byte;
-    for (; (byte = *cursor) != 0; cursor = cursor + 1) {
+    for (; (byte = *cursor) != 0; cursor++) {
         s32 ch = byte & 0xff;
         const u8* next = cursor + 1;
         if (ch == '\n') {
@@ -999,7 +999,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 s32 digit = PeekTextReaderChar(self, 1);
                 while (digit != 0 && i < 7) {
                     if ((u16)(digit - '0') < 10) {
-                        digit = digit - '0';
+                        digit -= '0';
                     } else if ((u16)(digit - 'A') < 6) {
                         digit = digit - 'A' + 10;
                     } else if ((u16)(digit - 'a') < 6) {
@@ -1369,7 +1369,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
                 charWidth -= self->font->Width(ch);
             }
             // None: break before the character that does not fit, unless it is the line's first
-            if (!(0.0f < charWidth)) {
+            if (!(charWidth > 0.0f)) {
                 continue;
             }
             AdvanceTextReader(self, -1);

@@ -165,7 +165,7 @@ void StartVault(Vault* self)
             self->reward = VAULT_REWARD_DIVE;
             if (g_saveData->vaultRewards & VAULT_REWARD_DIVE) {
                 do {
-                    self->reward = self->reward << 1;
+                    self->reward <<= 1;
                 } while ((self->reward & VAULT_REWARD_ALL_MASK) && (g_saveData->vaultRewards & self->reward));
             }
             self->reward &= VAULT_REWARD_ALL;

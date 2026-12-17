@@ -1049,7 +1049,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
         case PLAYER_CONTEXT_MODE_INVISIBLE:
             return;
         case PLAYER_CONTEXT_MODE_SNEAK:
-            if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(toPlayer), Vu0::Q(g_player->worldRot.r[0])))) {
+            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(toPlayer), Vu0::Q(g_player->worldRot.r[0]))) > 0.0f) {
                 return;
             }
             break;
@@ -1230,7 +1230,7 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ARMED:
-        if (0.0f <= self->armedDuration) {
+        if (self->armedDuration >= 0.0f) {
             if (self->armedDuration < g_gameClock.time - self->stateStartTime) {
                 state = SECURITY_DEVICE_STATE_ENDING;
                 break;
@@ -1249,7 +1249,7 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        if (0.0f <= self->armedDuration) {
+        if (self->armedDuration >= 0.0f) {
             if (self->armedDuration < g_gameClock.time - self->stateStartTime) {
                 state = SECURITY_DEVICE_STATE_ALARM_ENDING;
                 break;

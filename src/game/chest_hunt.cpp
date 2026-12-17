@@ -379,7 +379,7 @@ s32 ChooseSubmarineState(Submarine* self)
     s32 next = self->state;
     switch (next) {
     case SUBMARINE_STATE_IDLE:
-        if (0.0f < self->stickLength) {
+        if (self->stickLength > 0.0f) {
             next = SUBMARINE_STATE_MOVING;
         }
         break;
@@ -576,7 +576,7 @@ void ComputeSubmarineContactValue(Submarine* self, BodyContact* contact)
     if (HasAnimationDrivenAttachment(self)) {
         return;
     }
-    if (0.7f < contact->normal.z) {
+    if (contact->normal.z > 0.7f) {
         contact->friction = 20.0f;
     }
 }
@@ -1004,7 +1004,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
         collider = (Crab*)GetActiveSwitchedCollider();
         ComputePolarOffset(&spot, angle, radius, 0.0f);
-        spot.y = spot.y * self->yScale;
+        spot.y *= self->yScale;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
         if (collider != NULL && IsNearSpot(spot, collider, spawning)) {
             continue;
@@ -1436,7 +1436,7 @@ void RandomizeCrabRoamPoint(ChestHuntManager* self, Crab* obj)
     f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     f32 radius = RandomFloatInRange(0.0f, self->offsetRadius);
     ComputePolarOffset(&obj->steerTarget, angle, radius, 0.0f);
-    obj->steerTarget.y = obj->steerTarget.y * self->yScale;
+    obj->steerTarget.y *= self->yScale;
 }
 
 // The controller's current pose (a property target of the object host: its fields are read and
@@ -1560,7 +1560,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     to = *goal;
     to.z = 0.0f;
     ChestHuntManager* area = self->controller;
-    if (0.0001f < area->innerRadius) {
+    if (area->innerRadius > 0.0001f) {
         ColliderSpan span;
         if (CollectBoundsSpans(&area->spawnCenter, &from, &to, area->innerRadius, 1, &span)) {
             Vec4 mid;
@@ -1854,7 +1854,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
     }
     if (self->scaledObject != NULL) {
         f32 fallSpeed = -self->velocity.z;
-        if (0.0001f < fallSpeed) {
+        if (fallSpeed > 0.0001f) {
             ResumeEffectSpawner(self->scaledObject);
             TimePolynomial* poly = &self->scalePoly;
             f32 scale = poly->x + fallSpeed * (poly->y + fallSpeed * poly->z);
@@ -1894,7 +1894,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
 // The treasure chest's contact-value method: its contacts bounce at 0.6 of the usual.
 void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
 {
-    contact->bounce = contact->bounce * 0.6f;
+    contact->bounce *= 0.6f;
 }
 
 // Handles an event on a treasure chest: a strike on a free (not held), unbroken target at least

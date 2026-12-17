@@ -510,7 +510,7 @@ void BouncePickupOffSurfaces(Pickup* self)
         Vec4 along;
         Vec4 across;
         Vec4 motion;
-        if (0.7f < bestNormal.z && self->state == PICKUP_STATE_FALLING) {
+        if (bestNormal.z > 0.7f && self->state == PICKUP_STATE_FALLING) {
             SplitVectorAlongAxis(&self->motionVel, &g_unitZVector, &along, &across);
             Vu0::Q(motion) = Vu0::MulXSum(Vec::Of(along), Vec::Scalar(-self->bounceRetention), Vec::Of(across),
                                           Vec::ScalarAt(self->slideRetention)).q;
@@ -563,7 +563,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     u128 fallback = Vu0::Q(g_zeroVector);
                     u128 rel = Vu0::Sub(Vu0::Q(ownVelocity), Vu0::Q(reachVelocity));
                     u128 dir = Vu0::NormalizeOr(offset, fallback);
-                    if (-50.0f < Vu0::ToFloat(Vu0::Dot(rel, dir))) {
+                    if (Vu0::ToFloat(Vu0::Dot(rel, dir)) > -50.0f) {
                         self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
                         return;
                     }
@@ -629,20 +629,20 @@ void UpdatePickup(Pickup* self, f32 dt)
     // While pulled, the count accumulates at countRate and goes to the listener in whole units
     // (PICKUP_MESSAGE_COUNTED)
     if (self->state == PICKUP_STATE_PULLED && self->countListener != NULL) {
-        self->countAccum = self->countAccum + dt * self->countRate;
-        if (1.0f <= self->countAccum) {
+        self->countAccum += dt * self->countRate;
+        if (self->countAccum >= 1.0f) {
             PickupListenerMessage msg;
             msg.units = (s32)self->countAccum;
             msg.state = PICKUP_MESSAGE_COUNTED;
             msg.sender = self;
             self->countListener->vtbl[31](self->countListener, &msg);
-            self->countAccum = self->countAccum - (f32)(s32)self->countAccum;
+            self->countAccum -= (f32)(s32)self->countAccum;
         }
     }
     switch (self->state) {
     // At rest: bounce while moving fast, and wait for the player
     case PICKUP_STATE_IDLE:
-        if (10000.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->motionVel), Vu0::Q(self->motionVel)))) {
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->motionVel), Vu0::Q(self->motionVel))) > 10000.0f) {
             BouncePickupOffSurfaces(self);
         }
         CollectPickupNearPlayer(self);
@@ -660,7 +660,7 @@ void UpdatePickup(Pickup* self, f32 dt)
             break;
         }
         BouncePickupOffSurfaces(self);
-        if (!(1.0f < g_gameClock.time - self->stateSince)) {
+        if (!(g_gameClock.time - self->stateSince > 1.0f)) {
             break;
         }
         self->aimSpot->desc->addToParent(self->aimSpot);
@@ -810,7 +810,7 @@ void SetPickupState(Pickup* self, s32 state)
         self->motionVel = g_awardedCharmStartVelocity;
         self->motionAccel = g_zeroVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(active->charmAnchor->worldPos), Vu0::Q(self->worldPos));
-        dir.z = dir.z * g_pickupAimZScale;
+        dir.z *= g_pickupAimZScale;
         BuildBasisFromX(&dir, &basis);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &turned);
         MulRotation(&basis, basis, turned);
@@ -856,7 +856,7 @@ void SetPickupState(Pickup* self, s32 state)
         if (walker == NULL) {
             StateWalker* made = CreateStateWalker(self->stateGraph, self, event, 0);
             self->stateWalker = made;
-            if (0.0f < self->walkerTimeOffset) {
+            if (self->walkerTimeOffset > 0.0f) {
                 AdvanceStateWalkerTime(made, self->walkerTimeOffset);
             }
         } else {
@@ -928,7 +928,7 @@ void UpdateCoinPickup(CoinPickup* self, f32 dt)
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
-        self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
+        self->lifetimeLeft -= g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
         self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
@@ -1351,7 +1351,7 @@ void UpdateExtraLifePickup(ExtraLifePickup* self, f32 dt)
     if (self->state != PICKUP_STATE_IDLE) return;
     if (self->pooled == 0) return;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CONVERSATION) {
-        self->lifetimeLeft = self->lifetimeLeft - g_gameClock.dt;
+        self->lifetimeLeft -= g_gameClock.dt;
     }
     if (self->lifetimeLeft <= 0.0f) {
         self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
@@ -1367,7 +1367,7 @@ void CollectExtraLife(ExtraLifePickup* pickup)
     caption->vt->show(caption);
     GameProgress* save = g_saveData;
     if (save->lives < PICKUP_MAX_LIVES) {
-        save->lives = save->lives + 1;
+        save->lives++;
         caption->rate = 250.0f;
         caption->onDone = NULL;
         caption->doneArg = NULL;
@@ -1447,7 +1447,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     for (s32 i = 0; i < n; i++) {
         PathFollower* vehicle = (PathFollower*)found[i];
         Vec offset = Vu0::Sub(Vec::Of(vehicle->worldPos), Vec::Of(probe));
-        if (250000.0f < Vu0::ToFloat(Vu0::Dot(offset, offset))) {
+        if (Vu0::ToFloat(Vu0::Dot(offset, offset)) > 250000.0f) {
             continue;
         }
         if (CollectMeshHits(&probe, 100.0f, vehicle->tree.cutNodeCapacity, vehicle->tree.nodes, NULL, &vehicle->meshCopy, 1, &hit) <= 0) {

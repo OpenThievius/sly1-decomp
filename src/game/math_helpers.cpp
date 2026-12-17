@@ -79,14 +79,14 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, 
             velocity = -ramp->maxSpeed;
             goto done;
         }
-        dt = dt - cruiseTime;
+        dt -= cruiseTime;
         distance = rampDistance;
     }
     // Inside the ramp: solve for the time to go from here, step dt along it, and read the
     // distance and speed left at that point (none, at endSpeed, once it arrives).
     SolveQuadratic((ramp->maxSpeed - ramp->endSpeed) / (ramp->rampTime + ramp->rampTime), ramp->endSpeed, -distance, roots);
     timeToGo = roots[0] - dt;
-    if (0.0f < timeToGo) {
+    if (timeToGo > 0.0f) {
         remaining = (ramp->maxSpeed - ramp->endSpeed) * timeToGo * timeToGo / (ramp->rampTime + ramp->rampTime) + ramp->endSpeed * timeToGo;
         velocity = -(ramp->endSpeed + (ramp->maxSpeed - ramp->endSpeed) * timeToGo / ramp->rampTime);
     } else {
@@ -101,7 +101,7 @@ done:
             *outVelocity = -velocity;
         }
     } else {
-        remaining = remaining + target;
+        remaining += target;
         if (outVelocity) {
             *outVelocity = velocity;
         }
@@ -118,7 +118,7 @@ f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, R
     f32 newVelocity;
     f32 result = ApproachValueWithRamp(value, target, dt, &ramp->ramp, &newVelocity);
     f32 maxAccel = ramp->maxAccel;
-    if (0.0f < maxAccel) {
+    if (maxAccel > 0.0f) {
         f32 highest = velocity + maxAccel * dt;
         f32 lowest = velocity - maxAccel * dt;
         // value + v dt +- a dt^2 / 2
@@ -165,7 +165,7 @@ u128 ApproachPointWithRamp(u128 from, u128 to, f32 dt, RampProfileHead* ramp, Ve
     Vu0::Vec delta;
     delta = Vu0::Sub(toVec, fromVec);
     f32 len = Vu0::ToFloat(Vu0::Length(delta));
-    if (0.0001f < len) {
+    if (len > 0.0001f) {
         f32 travel = ApproachValueWithRamp(0.0f, len, dt, ramp, &step);
         if (vel != NULL) {
             Vu0::Q(*vel) = Vu0::MulX(delta, Vu0::Vec::Scalar(step / len)).q;
@@ -218,8 +218,8 @@ s32 RandomIntInRange(s32 lo, s32 hi)
     }
     s32 value = (s32)NextRandom();
     s32 span = hi - lo + 1;
-    value = value % 0x95675; // first reduced modulo 611957
-    value = value % span;
+    value %= 0x95675; // first reduced modulo 611957
+    value %= span;
     return lo + value;
 }
 
@@ -285,9 +285,9 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
         return 0;
     }
     // roots = -b/2a +- sqrt(discriminant)/2a; discriminant goes on to hold the second term.
-    a = a + a;
+    a += a;
     discriminant = Fpu::Sqrt(discriminant) / a;
-    b = b / a;
+    b /= a;
     if (__builtin_fabsf(discriminant) < 0.0001f) {
         roots[0] = -b;
         return 1;
@@ -388,7 +388,7 @@ f32 TruncateFloat(f32 x)
         if ((fraction & mask) == mask) {
             u64 kept = (u64)(s64)(fraction & ~mask);
             *bitsPtr = (bits & (s32)0xFF800000) | kept;
-            buf[0] = buf[0] + 1.0f;
+            buf[0] += 1.0f;
         } else {
             u64 kept = (u64)(s64)(fraction & ~mask);
             *bitsPtr = (bits & (s32)0xFF800000) | kept;
@@ -415,7 +415,7 @@ void FitQuadraticCurve(f32* coeffs, f32 value0, f32 value1, f32 at, f32 valueAt)
     f32 riseAtOne = value1 - value0;
     coeffs[0] = value0;
     f32 curvature = riseAt / at - riseAtOne;
-    curvature = curvature / (at - 1.0f);
+    curvature /= (at - 1.0f);
     coeffs[2] = curvature;
     coeffs[1] = riseAtOne - curvature;
 }
