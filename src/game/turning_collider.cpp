@@ -7,7 +7,6 @@
 #include "switched_collider.h"
 #include "fpu.h"
 #include "vu0.h"
-#include "globals.h"
 #include "camera.h"
 #include "object_link.h"
 #include "attachment.h"

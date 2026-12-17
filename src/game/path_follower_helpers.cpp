@@ -6,12 +6,10 @@
 // from the wheels' particle ranges to the sound's curves;
 // g_nitroBoostTime and g_nitroEffectFadeCurve belong to path_follower.cpp.
 #include "common.h"
-#include "assist_controller.h"
 #include "game_clock.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "switched_collider.h"
-#include "globals.h"
 #include "world.h"
 #include "game_progress.h"
 #include "value_range.h"
@@ -19,7 +17,6 @@
 #include "state_graph.h"
 #include "effect_spawner.h"
 #include "object_message.h"
-#include "path_race.h"
 #include "functions/signal_repeater.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"

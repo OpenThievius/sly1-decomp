@@ -21,7 +21,6 @@
 #include "animation.h"
 #include "collider.h"
 #include "effect.h"
-#include "globals.h"
 #include "world.h"
 #include "object_message.h"
 #include "attachment.h"

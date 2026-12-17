@@ -3,9 +3,7 @@
 // methods (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading
 // and image upload, and the text reader with its color, font and scale codes.
 #include "common.h"
-#include "vu0.h"
 #include "shapes.h"
-#include "globals.h"
 #include "base_object.h"
 #include "packet_writer.h"
 #include "font.h"

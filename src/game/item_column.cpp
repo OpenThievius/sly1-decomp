@@ -5,7 +5,6 @@
 #include "screen_element.h"
 #include "element_stack.h"
 #include "font.h"
-#include "vu0.h"
 #include "functions/world.h"
 #include "functions/class_descriptors.h"
 #include "functions/element_stack.h"

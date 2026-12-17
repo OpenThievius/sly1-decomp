@@ -8,7 +8,6 @@
 #include "glyph_char.h"
 #include "rounded_lerp.h"
 #include "frame_style_box.h"
-#include "background_job.h"
 #include "switched_collider.h"
 #include "world.h"
 #include "screen_element.h"
@@ -18,7 +17,6 @@
 #include "game_clock.h"
 #include "game_progress.h"
 #include "text_reader.h"
-#include "globals.h"
 #include "packet_writer.h"
 #include "screen_fade.h"
 #include "text_box_layout.h"
@@ -38,7 +36,6 @@
 #include "memory_card.h"
 #include "functions/math_helpers.h"
 #include "functions/anim_record.h"
-#include "functions/sound_system.h"
 #include "functions/text_format.h"
 #include "functions/font.h"
 #include "functions/game_progress.h"
@@ -66,7 +63,6 @@
 #include "level_ids.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
-#include "pal_language.h"
 #include "pal_text.h"
 #include "movie.h"
 #endif

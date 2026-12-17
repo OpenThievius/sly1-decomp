@@ -5,7 +5,6 @@
 #include "switched_collider.h"
 #include "trigger_volume.h"
 #include "fpu.h"
-#include "globals.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
 #include "functions/heap.h"

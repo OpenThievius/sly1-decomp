@@ -6,15 +6,9 @@
 #include "sound_volume_channel.h"
 #include "pause_menu_page.h"
 #include "warp_page.h"
-#include "base_object.h"
-#include "placed_object.h"
-#include "shapes.h"
-#include "value_range.h"
-#include "world.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "memory_card.h"
-#include "sound_level.h"
 #include "screen_fade.h"
 #include "functions/disc_access.h"
 #include "functions/game_clock.h"
@@ -31,9 +25,6 @@
 #include "functions/element_stack.h"
 #include "functions/screen_fade.h"
 #include "pad_pattern.h"
-#ifdef VERSION_EU
-#include "pal_language.h"
-#endif
 
 // Other files' data.
 #include "functions/pause_menu.h"

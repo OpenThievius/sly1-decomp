@@ -5,7 +5,6 @@
 #include "common.h"
 #include "minimum_fn.h"
 #include "fpu.h"
-#include "globals.h"
 #include "ramp_profile.h"
 #include "value_range.h"
 #include "shapes.h"

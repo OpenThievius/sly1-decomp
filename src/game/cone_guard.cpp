@@ -2,7 +2,6 @@
 // The cone guard: its set-up, start, draw and sight test.
 #include "common.h"
 #include "class_id.h"
-#include "shapes.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/agent.h"

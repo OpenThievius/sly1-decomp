@@ -14,8 +14,6 @@
 #include "shapes.h"
 #include "attachment.h"
 #include "hit_request.h"
-#include "globals.h"
-#include "packet_writer.h"
 #include "game_clock.h"
 #include "placed_object.h"
 #include "barrel.h"

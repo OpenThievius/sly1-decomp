@@ -11,7 +11,6 @@
 #include "gs_display.h"
 #include "screen_fade.h"
 #include "movie.h"
-#include "asm_functions.h"
 #include "vu0.h"
 #include "explosive.h"
 #include "attachment.h"
@@ -22,12 +21,10 @@
 #include "identity_key.h"
 #include "pad_record.h"
 #include "game_progress.h"
-#include "globals.h"
 #include "world.h"
 #include "movie_player.h"
 #include "thread_params.h"
 #include "packet_writer.h"
-#include "list_iter.h"
 #include "list_walk.h"
 #include "gs_registers.h"
 #include "iop_dma_transfer.h"
@@ -68,7 +65,6 @@
 #include "kernel_calls.h"
 #include "link_symbols.h"
 #ifdef VERSION_EU
-#include "pal_language.h"
 #include "pal_text.h"
 #endif
 #include "disc_sync.h"
@@ -916,8 +912,6 @@ s32 IpuDmaSink::ReadsInPlace()
 // Declared to return a value it never sets; its one caller, InitMoviePlayback, ignores it.
 s32 StartMovieStream(MovieStream* self)
 {
-#ifndef VERSION_EU
-#endif
     SuspendIopVoices(IOP_ALL_VOICES);
     PushIopChannel2Setting(g_currentWorld, 0, 0);
     StopAllIopSounds();

@@ -15,7 +15,6 @@
 #include "vu0.h"
 #include "object_event.h"
 #include "attack_kind.h"
-#include "globals.h"
 #include "world.h"
 #include "transform_object.h"
 #include "attachment.h"

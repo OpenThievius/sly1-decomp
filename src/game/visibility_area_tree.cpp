@@ -5,7 +5,6 @@
 #include "common.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "shapes.h"
 #include "world.h"
 #include "visibility_area_tree.h"
 #include "plane_node.h"

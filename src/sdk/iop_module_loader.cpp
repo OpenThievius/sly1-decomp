@@ -9,7 +9,6 @@
 // data in the buffer g_moduleLoaderBuffer, and returns the reply's size and its word;
 // LoadIopModuleFile sends one with the command 0.
 #include "common.h"
-#include "asm_functions.h"
 #include "remote_call_client.h"
 #include "unaligned_word.h"
 #include "functions/memory_compare.h"

@@ -12,7 +12,6 @@
 #include "ee_registers.h"
 #include "list_iter.h"
 #include "shapes.h"
-#include "globals.h"
 #include "camera.h"
 #include "range_record.h"
 #include "model_part.h"

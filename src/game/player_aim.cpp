@@ -7,8 +7,6 @@
 #include "attack_kind.h"
 #include "player_state.h"
 #include "switched_collider.h"
-#include "shapes.h"
-#include "globals.h"
 #include "pad_record.h"
 #include "attachment.h"
 #include "list_iter.h"

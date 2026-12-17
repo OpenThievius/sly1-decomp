@@ -10,8 +10,6 @@
 #include "point_object.h"
 #include "collider.h"
 #include "shapes.h"
-#include "globals.h"
-#include "camera.h"
 #include "switched_collider.h"
 #include "mesh_hit_entry.h"
 #include "placed_object.h"

@@ -11,7 +11,6 @@
 #include "attachment.h"
 #include "fpu.h"
 #include "draw_forwarding_collider.h"
-#include "globals.h"
 #include "functions/aim_spot.h"
 #include "functions/collider.h"
 #include "functions/matrix.h"

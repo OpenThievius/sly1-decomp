@@ -2,9 +2,7 @@
 // The world's contact pairs: SetContactPairFlags and the contact rows, the three sweep axes (add,
 // remove, sort) and UpdateWorldContacts.
 #include "common.h"
-#include "asm_functions.h"
 #include "world.h"
-#include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"
 #include "functions/collider_contact.h"

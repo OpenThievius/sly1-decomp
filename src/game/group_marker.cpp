@@ -9,11 +9,9 @@
 // which it is named.
 #include "common.h"
 #include "screen_element.h"
-#include "sort_compare_fn.h"
 #include "functions/collider.h"
 #include "world.h"
 #include "list_iter.h"
-#include "globals.h"
 #include "camera.h"
 #include "packet_writer.h"
 #include "ee_registers.h"

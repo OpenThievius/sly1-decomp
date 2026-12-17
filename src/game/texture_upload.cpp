@@ -9,7 +9,6 @@
 #include "cursor_animator.h"
 #include "bump_allocator.h"
 #include "texture_header.h"
-#include "vu0.h"
 #include "functions/anim_record.h"
 #include "functions/display.h"
 #include "functions/heap.h"

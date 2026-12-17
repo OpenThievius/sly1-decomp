@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "button_code.h"
-#include "asm_functions.h"
 #include "fpu.h"
 #include "vu0.h"
 #include "collider.h"
 #include "scope_marker.h"
 #include "placed_object.h"
-#include "shapes.h"
 #include "world.h"
 #include "mesh_collision.h"
 #include "functions/collider.h"
