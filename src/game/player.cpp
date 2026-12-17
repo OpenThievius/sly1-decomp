@@ -3151,7 +3151,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     f32 animSpeed = 1.0f;
     s32 animFlags = 1;
     s32 partLayers = 0;
-    s32 walkerEntry = -1;
+    s32 walkerEntry = STATE_WALKER_KEY_NONE;
     s32 keepPlaying = 0;
 
     if (self->state == state && self->subState == sub) {
@@ -4714,7 +4714,7 @@ void RunPlayerQueuedActivations(Player* self)
     if (cur != KEY_LOCK_LOCKED) {
         return;
     }
-    if (target != cur && target != -1) {
+    if (target != cur && target != STATE_WALKER_KEY_NONE) {
         return;
     }
     if (g_currentEpisode->keysFound > 0) {
@@ -4739,7 +4739,7 @@ void QueuePlayerWalkerActivation(Player* self, KeyLock* other)
     if (self->state != PLAYER_STATE_KEY_SCENE) {
         GetStateWalkerCurrentKey(other->walker, &current);
         GetStateWalkerTargetKey(other->walker, &target);
-        if (current == KEY_LOCK_LOCKED && (target == current || target == -1)) {
+        if (current == KEY_LOCK_LOCKED && (target == current || target == STATE_WALKER_KEY_NONE)) {
             self->keyLockActivation = other;
         }
     }

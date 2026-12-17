@@ -56,8 +56,8 @@
 #include "math_constants.h"
 #include "libm.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
-#define MUGGSHOT_NO_WALKER_TARGET -1            // pendingWalkerTarget when no stage waits for the hurt state to end
 #define MUGGSHOT_PHASES 3                       // the fights before he is beaten
 #define MUGGSHOT_RING_REQUEST_GROUP 0xD         // the deferred request group the ring is drawn in
 #define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: skip a first hit at the segment's start
@@ -85,7 +85,7 @@ RingAnchor g_muggshotBossRingAnchors[MUGGSHOT_RING_ANCHOR_COUNT] = {
 void InitMuggshotBoss(MuggshotBoss* self)
 {
     InitAgent(self);
-    self->pendingWalkerTarget = MUGGSHOT_NO_WALKER_TARGET;
+    self->pendingWalkerTarget = STATE_WALKER_KEY_NONE;
 }
 
 // Muggshot's load method: loads him as an agent and resolves his two load links.
@@ -504,9 +504,9 @@ void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
     LeaveAgentState(self, mode);
     if (self->state == AGENT_STATE_HURT) {
         s32 stage = self->pendingWalkerTarget;
-        if (stage == MUGGSHOT_NO_WALKER_TARGET) return;
+        if (stage == STATE_WALKER_KEY_NONE) return;
         SetStateWalkerTarget(self->walker, stage);
-        self->pendingWalkerTarget = MUGGSHOT_NO_WALKER_TARGET;
+        self->pendingWalkerTarget = STATE_WALKER_KEY_NONE;
     }
 }
 

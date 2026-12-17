@@ -56,6 +56,7 @@
 #include "scalar_math.h"
 #include "object_finder.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
 #define MASKED_SLOT_CAPACITY 16
 #define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
@@ -1085,7 +1086,7 @@ void SetGatheredWalkerTargets(World* self, s32 count, WalkerTargetEntry* entries
             } else {
                 state = entry->offState;
             }
-            if (state != -1) {
+            if (state != STATE_WALKER_KEY_NONE) {
                 SetStateWalkerTarget(walker, state);
             }
         }

@@ -161,7 +161,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
     }
     // On the ready or fire key (an unsigned compare), not on the way elsewhere
     if (currentKey == TURRET_VAN_KEY_READY || currentKey == TURRET_VAN_KEY_FIRE) {
-        if (targetKey == -1 || targetKey == TURRET_VAN_KEY_READY || targetKey == TURRET_VAN_KEY_FIRE) {
+        if (targetKey == STATE_WALKER_KEY_NONE || targetKey == TURRET_VAN_KEY_READY || targetKey == TURRET_VAN_KEY_FIRE) {
             if (self->walkerMode == TURRET_VAN_MODE_HIT) {
                 pad = &g_blankPadRecord;
             }

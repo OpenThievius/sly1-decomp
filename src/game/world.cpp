@@ -198,17 +198,6 @@ s32 g_levelImageTailBytes = 0;
 KeyRecord* g_loadedKeyRecords[14] = { NULL };
 #endif
 
-// The key the race's walker heads for, or the one it stands at when it heads for none.
-static inline s32 GetRaceWalkerKey(StateWalker* walker)
-{
-    s32 key;
-    GetStateWalkerTargetKey(walker, &key);
-    if (key == -1) {
-        GetStateWalkerCurrentKey(walker, &key);
-    }
-    return key;
-}
-
 // PathFollower, after its update: for each contact of the follower with a body it has not pushed
 // yet, gives that body a push (g_pushVelocity turned into the follower's frame plus a share of the
 // follower's own velocity) and a spin from it, and records it as pushed; then gives the contacts
@@ -342,7 +331,8 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     case PATH_FOLLOWER_KIND_RACE: {
         StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
         if (graph) {
-            s32 key = GetRaceWalkerKey((StateWalker*)graph->walkers.head);
+            s32 key;
+            GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
             if (key <= RACE_KEY_RIVAL_FINISHED) {
                 if (key >= RACE_KEY_RACING && g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
                     PathFollower* vehicles[16];
@@ -369,7 +359,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
         if (graph) {
             StateWalker* walker = (StateWalker*)graph->walkers.head;
-            if (GetRaceWalkerKey(walker) == RACE_KEY_RACING) {
+            s32 key;
+            GetStateWalkerDestinationKey(walker, &key);
+            if (key == RACE_KEY_RACING) {
                 if (g_firstTallyCaption.own >= g_pathFollowerTallyGoal) {
                     SetStateWalkerTarget(walker, RACE_KEY_WON);
                 } else if (g_secondTallyCaption.own >= g_pathFollowerTallyGoal) {
@@ -396,7 +388,8 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
     case PATH_FOLLOWER_KIND_RACE: {
         StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
         if (graph) {
-            s32 key = GetRaceWalkerKey((StateWalker*)graph->walkers.head);
+            s32 key;
+            GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
             if (key <= RACE_KEY_RIVAL_FINISHED) {
                 if (key >= RACE_KEY_RACING) {
                     showRace = AreMenusAndFadeClear();
