@@ -14,10 +14,8 @@ struct BaseObject;      // base_object.h
 
 struct VelocityStep {
     f32 drag;           // the velocity's change per second, as a share of it (negative slows it)
-    u8 dragPadding[0xC]; // the rest of drag's quadword
     Vec4 acceleration;  // added per second
     f32 swirlRate;      // the turn of the velocity about swirlAxis, in radians a second
-    u8 swirlRatePadding[0xC]; // the rest of swirlRate's quadword
     Vec4 swirlAxis;     // unit length
     s32 swirlMode;      // 1 takes swirlAxis in swirlFrame's axes
     PlacedObject* swirlFrame; // the object the axis is given in (the spawn record's target, SpawnShape::target;

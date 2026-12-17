@@ -32,7 +32,6 @@ struct LiquidVolumeGroup {
 struct LiquidVolume : Collider {
     ColliderAttachment* floaters; // the colliders floating in it (linked at ColliderAttachment::nextOwn)
     LiquidVolumeGroup group;
-    u8 groupPadding[12]; // to the 16-aligned flowVelocity
     Vec4 flowVelocity;      // the liquid's own velocity, in the volume's frame (a script property);
                             //        GetLiquidFlowAtPoint starts from it, and floaters are dragged toward it
     s32 splashes;           // nonzero (the class default), a collider falling in makes a splash

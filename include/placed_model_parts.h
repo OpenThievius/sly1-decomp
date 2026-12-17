@@ -69,7 +69,6 @@ struct StripUnpack {
 struct AttachmentTarget { PlacedObject* target; u8 reserved[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
 struct PacketSlot {
-    u8 pad[0x24];
 };
 struct QuadLanes {
     f32 x[4];

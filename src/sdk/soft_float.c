@@ -34,7 +34,6 @@ typedef struct UnpackedDouble {
     u32 kind;
     s32 sign;
     s32 exponent;
-    s32 pad;
     union {
         u64 ll;
         u32 l[2];

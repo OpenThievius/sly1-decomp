@@ -19,7 +19,6 @@ struct PlayingSound {
     f32 startTime;          // g_gameTime when its voice started; never read
     f32 baseVolume;         // the volume before distance; SetSoundRecordVolume rescales by it
     s32 voice;              // the IOP voice handle, 0 while silent
-    u8 voicePadding[4]; // to the 16-aligned position
     Quad16 position;        // where it plays when it follows no object
     PlacedObject* object;     // the object it follows (its PlacedObject::worldPos)
     f32 farRange;           // beyond it the sound is silenced or ended (UpdateSoundEmitters)

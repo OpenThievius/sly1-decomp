@@ -14,7 +14,6 @@ struct HoldingMember;   // transform_object.h
 // DispatchDelayedMessages hands the member and the message to HandleSpawnMessage when it is due.
 struct DelayedMessage {
     HoldingMember* receiver; // SendMessageAfterDelay's member
-    u8 receiverPadding[0xC]; // to the 16-aligned message
     SlotMessage body;       // a copy of the spawn message
     f32 due;
     ListLink link;          // the link in World::delayedMessages

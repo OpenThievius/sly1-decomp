@@ -68,7 +68,6 @@ struct Parabola {
     f32 constant;
     f32 linear;
     f32 quadratic;
-    f32 unused;
 
     f32 At(f32 u) const { return constant + u * (linear + u * quadratic); }
 } __attribute__((aligned(16)));
@@ -182,9 +181,9 @@ static inline const Rgba* BufferColor(Quad4& buffer)
 // The file's globals. The colors and the two frame styles are
 // built by the static initializer (ConstructBinocucomStatics); their bytes are zero until then.
 s32 g_binocucomStickLabelOffset[4] = { 75, 0, 0, 0 };
-Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f, 0.0f };          // y 80 at the sides, 8 at the middle
-Parabola g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f, 0.0f };  // y 280.8 at the sides, 374.8 at the middle (US)
-Parabola g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f, 0.0f };             // 8 above the center at the ends, 18 at the middle
+Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f };          // y 80 at the sides, 8 at the middle
+Parabola g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f };  // y 280.8 at the sides, 374.8 at the middle (US)
+Parabola g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f };             // 8 above the center at the ends, 18 at the middle
 GsColor g_binocucomMaskColor(0x00, 0x00, 0x00, 0x80);
 GsColor g_binocucomBlueColor(0x00, 0x52, 0x7E, 0x80);
 GsColor g_binocucomDarkBlue(0x19, 0x1E, 0x6E, 0x80);

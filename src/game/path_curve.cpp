@@ -27,7 +27,6 @@ struct NearestTimeQuery {
     PathCurve* curve;
     Vec4* first;            // the segment's start, or the point
     Vec4* second;           // the segment's end, or the anchor (a VectorConstraint)
-    s32 pad;
 };
 
 // The findNearestNearTime method as ProjectOntoSplinePathNearLength calls it: the point,

@@ -159,7 +159,6 @@ struct MpegHandle {
     s32 pictureHeight;      // the movie player sizes its GS packets by them
     s32 pictureIndex;       // the output picture's number counted from the first one output (0 for
                             // it), cleared by ResetMpegDecoder; StepMovieFrame builds its packets at 0
-    u8 pictureIndexPadding[4];
     MpegPictureInfo info[2]; // the first picture (or field) and the second field
     MpegDecoder* decoder;
 };
@@ -174,7 +173,6 @@ struct MpegPicture {
     s32 height;
     s32 mbWidth;
     s32 mbHeight;
-    u8 mbHeightPadding[4];
     s64 pts;
     s64 dts;
     s32 decoded;            // cleared when the pictures are released (ReleaseMpegPictures)
@@ -263,11 +261,9 @@ struct MpegDecoder {
     s32 streamCount;
     IpuDmaState dmaState;   // saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
     s32 runningTimeStamps;  // set, a picture without a time stamp gets one from the last (FillPictureOutputInfo); always 0
-    u8 runningTimeStampsPadding[4];
     s64 frameDuration;      // a frame's time in time-stamp units [inference]: FillPictureOutputInfo
                             // makes a missing time stamp lastPts + frameDuration * lastFieldUnits / 2
     s32 lastPts;            // -1 when none
-    u8 lastPtsPadding[4];
     s64 lastFieldUnits;
     s32 halfTickCount;      // counts the odd halves FillPictureOutputInfo's time stamps drop;
                             // its parity rounds every other one up [inference]
@@ -285,7 +281,6 @@ struct MpegDecoder {
     s32 outputHeight;
     s32 outputMacroblocks;
     s32 olderReferenceLost; // like brokenLink, makes a B picture of an open group drop the older reference; only ever cleared
-    u8 olderReferenceLostPadding[4];
     s64 overridePts;        // -1 when none
     s32 overridePhase;      // an MpegOverridePhase
     u32 frameBuffer[3];     // the three frames' addresses
@@ -332,7 +327,6 @@ struct MpegDecoder {
     u32 windowInvalid;      // the IPU's setting, as SendIpuCommand last wrote it
     u8* scratchDestination; // the scratchpad buffer the macroblock is assembled in
     s32 pictureReady;
-    u8 pictureReadyPadding[4];
     s64 pts;                // the picture's time stamps, as the callback of kind 5 gave them (-1: none)
     s64 dts;
     s32 window;

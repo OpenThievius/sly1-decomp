@@ -53,7 +53,6 @@ struct ParticleSystem : PlacedObject {
     Vec3 sizeCurve;         // a particle's size over its age in seconds (SpawnParticleParams::sizeCurve, remapped)
     u8 sizeCurvePadding[4];
     Vec3 opacityCurve;      // its opacity, likewise (EffectSpawnData::opacityCurve)
-    u8 opacityCurvePadding[4];
     union {
         Quad16 frameCurve;  // the texture frame added to a particle's first frame over its age: zeroed, then
                             // the record's (SpawnParticleParams::frameCurve) or a rate (ApplySpawnRecordLook)
@@ -67,13 +66,11 @@ struct ParticleSystem : PlacedObject {
     s32 motionMode;         // how its particles move (ParticleMotionMode): PARTICLE_MOTION_CURVED gives each
                             // chunk an extra record (AcquireParticleChunk); PARTICLE_MOTION_STILL when the
                             // record's motion is still
-    u8 motionModePadding[12];
     VelocityStep velocityStep; // the velocity step its moving particles take each step: zeroed, then filled from
                             // the record (FillVelocityStep) for PARTICLE_MOTION_MOVING
     AnimRecord* textureRecord; // the record of its particles' textures and blend (SetParticleTextureRecord);
                             // UpdateParticleSystem and RebuildParticleTexturesInAreas test its area mask
     s32 frameCount;         // the texture frames, a power of two up to 16 (BuildParticleTextureFrames)
-    u8 frameCountPadding[8];
     TextureRegWrite frames[32]; // one TEX0 write for each texture entry, the first ones doubled to fill frameCount
     s32 colorCount;         // the colors in colors: the record's (ApplySpawnRecordLook), or 1 taken from
                             // the texture record (SetParticleTextureRecord)
@@ -86,7 +83,6 @@ struct ParticleSystem : PlacedObject {
     s32 particleCount;      // the live particles of all its chunks; cleared by AcquireParticleSystem
     ObjectList chunks;      // its particle chunks (ParticleChunk), linked at ParticleChunk::next
     ParticleSystem* next; // in World::activeParticleSystems (RebuildParticleTexturesInAreas)
-    u8 nextPadding[12];
 };
 
 typedef char check_ParticleSystem[sizeof(ParticleSystem) == 0x640 ? 1 : -1];

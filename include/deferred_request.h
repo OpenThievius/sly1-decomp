@@ -25,7 +25,6 @@ struct __attribute__((aligned(16))) DeferredRequest {
                             // each queuer; its group's requests are drawn farthest first
                             // (CompareEntriesByValueDescending)
     s32 group;
-    u8 groupPadding[4]; // to the 16-aligned block
     ScaledTransform block;  // the transform QueuePlacedObjectDraw builds for DrawPlacedObjectParts;
                             // a particle system's request keeps only its fade in block.outerFade
                             // (QueueParticleSystemDraw, WriteParticlePacket)

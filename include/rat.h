@@ -54,7 +54,6 @@ struct Rat : Collider {
     f32 currentSpeed;       // the speed set each update, which its floor contacts drive it at (ResolveRatContact)
     f32 upwardPush;         // the upward speed of a hop when it is stuck
     f32 neighborRadius;     // how near another rat must be to flee with it; also how far a rat hole may be
-    u8 neighborRadiusPadding[8]; // to the 16-aligned heading
     Vec4 heading;           // the direction it heads in
     Vec4 wanderPoint;       // the point mode 1 picks, within wanderRadius of initialPos
     Vec4 frameAdvancePos;   // worldPos when the frame last advanced (the start method copies it first): once
