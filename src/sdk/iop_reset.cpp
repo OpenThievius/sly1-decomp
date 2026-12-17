@@ -36,7 +36,7 @@ enum {
 };
 #define IOP_COMMAND_RESET ((s32)0x80000003)
 #define IOP_TRANSFER_MODE_RESET 0x44 // the flags the reset packet's transfer is sent with
-#define IOP_RESET_PACKET_SIZE 0x68 // the header, the length, the option and 80 bytes of text
+#define IOP_RESET_PACKET_SIZE 104  // the header, the length, the option and 80 bytes of text
 #define IOP_RESET_LOADER "rom0:UDNL " // the IOP's loader, the start of a reset's command line
 #define KERNEL_MEMORY_START 0x80000000 // where FindKernelWord starts looking
 #define KERNEL_WORD_SEARCH_SYSCALL 0x83 // the system call FindKernelWord is installed as
@@ -56,8 +56,8 @@ struct IopResetCommand {
     s32 reserved;
     s32 len;      // the argument's length
     void* option; // the second argument
-    u8 text[0x50];
-    u8 rest[0x418];
+    u8 text[80];
+    u8 rest[1048];
 };
 
 // Two semaphore parameter records declared together, eight words apart.

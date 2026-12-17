@@ -16,7 +16,7 @@ MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertic
 MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
 
 // A macroblock's size in the picture buffers: 16x16 luma and two 8x8 chroma bytes.
-#define MPEG_MACROBLOCK_BYTES 0x180
+#define MPEG_MACROBLOCK_BYTES 384
 // A prediction's room in the macroblock's work buffer: the reference macroblock and the one below
 // it (PREDICTION_COLUMN_BYTES), from its column and then the next.
 #define PREDICTION_COLUMN_BYTES (2 * MPEG_MACROBLOCK_BYTES)

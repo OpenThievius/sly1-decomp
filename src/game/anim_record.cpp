@@ -55,10 +55,10 @@
 
 // The bytes of each record the level stream holds (the rest of the record is filled in here).
 #define PALETTE_RECORD_STREAM_SIZE 12
-#define IMAGE_RECORD_STREAM_SIZE 0x14
-#define ANIM_RECORD_STREAM_SIZE 0x14
+#define IMAGE_RECORD_STREAM_SIZE 20
+#define ANIM_RECORD_STREAM_SIZE 20
 #define TEXTURE_TABLE_STREAM_SIZE 6
-#define ANIMATOR_PARAMS_STREAM_SIZE 0x1C
+#define ANIMATOR_PARAMS_STREAM_SIZE 28
 
 // A texture table's cell index of no palette.
 #define TEXTURE_CELL_NONE 0xFFFF

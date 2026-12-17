@@ -528,7 +528,7 @@ void EndLoadProgress(LoadProgress* progress)
 // loaded in the bar color, the rest in the color of the current stall count (0, 1, 2 or more).
 void DrawLoadProgressBar(LoadProgress* progress)
 {
-    Quad16 packet[0x40];
+    Quad16 packet[64];
 
     // The whole bar's width (310 pixels for the first count) and the loaded part's.
     s32 barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);

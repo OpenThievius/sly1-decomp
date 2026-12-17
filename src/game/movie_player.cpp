@@ -140,7 +140,7 @@ enum MovieStreamState {
 #define MOVIE_SOUND_VOLUME 0x400
 #define MOVIE_MASTER_VOLUME 0x200   // IOP_VOLUME_CHANNEL_MASTER, turned down to half meanwhile
 #define IOP_ALL_VOICES 0xFFFFFFFF
-#define MOVIE_HEADER_SIZE 0x28
+#define MOVIE_HEADER_SIZE 40
 #define UNCACHED_ADDRESS(address) ((s32)(address) | 0x20000000)
 #define MOVIE_MAX_MACROBLOCKS 0x4B0 // DecodeMpegPicture's limit: 40 x 30 macroblocks, the 640 x 480 of every movie
 // What FlushMovieToIpu gathers in the video ring before draining it to the IPU, the most one
@@ -154,8 +154,8 @@ enum MovieStreamState {
 #define MOVIE_PICTURE_GS_BLOCK 0x1E00
 #define MOVIE_PICTURE_GS_WIDTH 10   // in 64-pixel units
 // The size of the image transfer of one 16x16 macroblock: 16 * 16 32-bit pixels in quadwords.
-#define MOVIE_BLOCK_QWORDS 0x40
-#define MOVIE_BLOCK_BYTES 0x400
+#define MOVIE_BLOCK_QWORDS 64
+#define MOVIE_BLOCK_BYTES 1024
 
 // AdvanceCodeChecksum's range: the executable's code, from just after its first words.
 #define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
@@ -725,9 +725,9 @@ s32 IopRingSink::Put(s32 count, u8* data)
             chunk = MOVIE_AUDIO_CHANNEL_BLOCK;
             if (slot == 0) {
                 block[1] = ADPCM_LOOP_START | ADPCM_LOOP_REPEAT;
-                block[0x11] = ADPCM_LOOP_REPEAT;
+                block[17] = ADPCM_LOOP_REPEAT;
             } else if (slot == 3) {
-                block[0x3F1] = ADPCM_LOOP_END | ADPCM_LOOP_REPEAT;
+                block[1009] = ADPCM_LOOP_END | ADPCM_LOOP_REPEAT;
             }
         }
         s32 written = WriteIopRingBlockByFormat(this, chunk, block);

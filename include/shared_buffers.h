@@ -35,7 +35,7 @@
 #define MOVIE_VIDEO_RING_SIZE 0x30000
 #define MOVIE_PICTURE_SIZE (640 * 480 * 4)
 #define MOVIE_UPLOAD_PACKET_SIZE 0x1C28
-#define MOVIE_DRAW_PACKET_SIZE 0x12
+#define MOVIE_DRAW_PACKET_SIZE 18
 
 union SharedBuffers {
     // Loading a level: the buffered stream's buffer for the level file (camera_zone.cpp).

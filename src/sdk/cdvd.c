@@ -142,7 +142,7 @@ static void (*g_discCallback)(s32);
 /* The callback's argument: 8 bytes, of which only the first word is read. */
 static s32 g_discCallbackArguments[2];
 static s32 g_discThreadId;
-static u8 g_discThreadStatus[0x210];
+static u8 g_discThreadStatus[528];
 static RemoteCallClient g_discInitClient;
 static RemoteCallClient g_discModeClient;
 static s32 g_discInitModeBuffer[4] __attribute__((aligned(64)));

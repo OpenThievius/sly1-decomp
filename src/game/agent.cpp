@@ -2038,7 +2038,7 @@ void SetAgentSecondaryTarget(Agent* self, PlacedObject* value)
 // current pick counts as half as far, so it is kept unless another is clearly nearer).
 void PickAgentSecondaryTarget(Agent* self)
 {
-    PlacedObject* found[0x20];
+    PlacedObject* found[32];
     Vec4 vel;
     Vec4 here;
     Vec4 there;

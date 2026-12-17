@@ -37,7 +37,7 @@ struct RangeRecord {
     u8 reserved[4];
     s32 packetQuads;        // the quadwords of the built packet (BuildRangeRecordPacket); 0 when it must be
                             // built again (InvalidateRangeRecordPacket, whenever a value above changes)
-    Quad16 packetBlock[0x20]; // the 0x20 quadwords the record's packet is built in (BuildRangeRecordPacket)
+    Quad16 packetBlock[32];   // the 0x20 quadwords the record's packet is built in (BuildRangeRecordPacket)
     FrameTarget* meshQueueEntry;    // its entry of g_meshQueueEntries (PrepareRangeRecord)
 };
 

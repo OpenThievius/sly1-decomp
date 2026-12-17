@@ -10,7 +10,7 @@
 struct AnimRecord;
 
 // The points a trail's ring holds (a power of two: the index wraps by masking).
-#define TRAIL_RING_SIZE 0x40
+#define TRAIL_RING_SIZE 64
 
 // A point of the ring: the time it was added, its alpha, and the ribbon's two edges, firstEdge and
 // secondEdge, the points AddTrailPoint stores and DrawTrailRibbon draws.

@@ -46,7 +46,7 @@
 #endif
 
 // The buffer the best time is written into.
-struct BestTimeTextBuffer { char c[0x40]; };
+struct BestTimeTextBuffer { char c[64]; };
 
 #include "functions/pause_menu.h"
 #include "functions/commentary_best_time.h"

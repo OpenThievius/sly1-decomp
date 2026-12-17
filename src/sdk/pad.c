@@ -26,7 +26,7 @@ typedef struct PadSlot {
  * controller's report, what it told of itself when identified (its actuators, its modes, its
  * button mask), the slot's state and its last request's. */
 typedef struct PadFrame {
-    u8 report[0x20];          /* the controller's report (ReadPadFrame copies it out) */
+    u8 report[32];          /* the controller's report (ReadPadFrame copies it out) */
     u8 reservedAfterReport[0x10];
     u8 actuators[8][4];       /* four bytes for each actuator (pad_input.cpp's PadActuatorInfo) */
     u16 modeIds[4];           /* the ids of the controller's modes */
@@ -75,7 +75,7 @@ enum PadModuleCommand {
 #define PAD_MODULE_MAJOR_VERSION 4
 
 /* The size of the request buffer each call sends and receives back. */
-#define PAD_REQUEST_SIZE 0x80
+#define PAD_REQUEST_SIZE 128
 /* The remote call number every request goes through; the request's command word says what it is. */
 #define PAD_CALL_REQUEST 1
 /* The controller type byte for which the library reports no type (it returns 0). */

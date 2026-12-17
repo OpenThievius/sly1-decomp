@@ -134,10 +134,10 @@ enum CardFileFlag {
 // The copy chunk of WriteMemoryCardKeyedFile.
 #define KEYED_COPY_CHUNK 0x1000
 // The longest directory path ListMemoryCardDirectory takes, and the most entries it lists.
-#define CARD_DIRECTORY_PATH_MAX 0x40
-#define CARD_DIRECTORY_MAX_ENTRIES 0x12
+#define CARD_DIRECTORY_PATH_MAX 64
+#define CARD_DIRECTORY_MAX_ENTRIES 18
 // The stride of the card's directory entries (CardDirEntry declares their first 0x30 bytes).
-#define CARD_DIR_ENTRY_SIZE 0x40
+#define CARD_DIR_ENTRY_SIZE 64
 // The card type PAL's PollMemoryCard accepts (any other counts as no card); [inference] a PS2 card.
 #define CARD_TYPE_PS2 2
 
@@ -203,13 +203,13 @@ struct IconSysHeader {
     f32 ambientGreen;
     f32 ambientBlue;
     u8 ambientUnused[4];
-    u16 title[0x22];        // the title in character codes (ConvertStringToCharCodes)
+    u16 title[34];          // the title in character codes (ConvertStringToCharCodes)
     IconFileName listIconName;
-    u8 listIconNameRest[0x38]; // the rest of the 64-byte file name field
+    u8 listIconNameRest[56];   // the rest of the 64-byte file name field
     IconFileName copyIconName;
-    u8 copyIconNameRest[0x38];
+    u8 copyIconNameRest[56];
     IconFileName deleteIconName;
-    u8 deleteIconNameRest[0x38];
+    u8 deleteIconNameRest[56];
     u8 reservedTail[0x200];
 };
 
@@ -235,7 +235,7 @@ struct CardDirEntry {
     s32 size;
     u16 attributes;
     u8 reserved[10];
-    char name[0x10];
+    char name[16];
 };
 
 typedef char check_CardDirEntry[sizeof(CardDirEntry) == 0x30 ? 1 : -1];
@@ -264,7 +264,7 @@ struct KeyIdFromRecord : KeyId {
 
 // A save file's name ("/%s/%s%d" and the like), built on the stack.
 struct CardFileName {
-    char path[0x50];
+    char path[80];
 };
 
 // The running job's thread id (NO_THREAD when none).
@@ -757,7 +757,7 @@ extern const char g_saveSlotBaseName[8] = "save";
 // a format, or on "Yes" to its question about a missing save file.
 s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 {
-    char name[0x50];
+    char name[80];
     s32 freeEntries[4];
     s32 result = FinishMemoryCardCall(RequestCardSpaceForPath(self->port, self->slot, g_cardRootPath), MEMORY_CARD_CALL_SPACE_FOR_PATH, freeEntries);
     if (result != MEMORY_CARD_OK) return result;
@@ -1019,7 +1019,7 @@ s32 WriteMemoryCardIcon(MemoryCard* self, const char* dir)
 // cannot be opened, MEMORY_CARD_SHORT_WRITE on a short write).
 s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord* key, const char* name)
 {
-    char path[0x50];
+    char path[80];
     s32 written;
 
     // Open the new card file and the keyed file, then copy a chunk at a time
@@ -1110,7 +1110,7 @@ s32 WriteMemoryCardSlotFile(MemoryCard* owner, const char* name, GameProgress* h
 // infoOut is 0); gives back the first error.
 s32 WriteMemoryCardSlot(MemoryCard* owner, const char* path, GameProgress* progress, void* infoOut)
 {
-    u8 scratchInfo[0x60];
+    u8 scratchInfo[96];
     ResetGameProgress(progress);
     if (infoOut == NULL) infoOut = scratchInfo;
     s32 result = WriteMemoryCardSlotFile(owner, path, progress);

@@ -196,10 +196,10 @@ struct ScreenElement {
 #ifdef VERSION_EU
     // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
     // `color` is at 0x518 and every field after it 0x310 later than in US
-    u16 wideText[0x200];                    // PAL 0x008: its first character is the visible flag
+    u16 wideText[512];                      // PAL 0x008: its first character is the visible flag
     PalTextLines lines;                     // PAL 0x408: the text's line breaks
 #else
-    char text[0x200];                       // the text; its first byte is the element's visible flag
+    char text[512];                         // the text; its first byte is the element's visible flag
 #endif
     Rgba color;                 // 0xFF808080 is "no tint"
     f32 scale;                  // text size
@@ -326,9 +326,9 @@ struct PointerTextCaption : ScreenElement {
 struct CopiedTextCaption : ScreenElement {
     s32 pending;
 #ifdef VERSION_EU
-    u16 pendingText[0x200];     // PAL 0x574: 16-bit, as the base's text (announce at 0x974: UpdateLevelExit's PAL definition)
+    u16 pendingText[512];       // PAL 0x574: 16-bit, as the base's text (announce at 0x974: UpdateLevelExit's PAL definition)
 #else
-    char pendingText[0x200];
+    char pendingText[512];
 #endif
     s32 announce;               // 1 while the announcement is shown in the middle
 };

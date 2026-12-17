@@ -41,7 +41,7 @@ enum QueueMove {
     QUEUE_MOVE_DIVE = 8,
 };
 
-#define ENTRY_QUEUE_CAPACITY 0x80       // the entries the 0xA00-byte buffer holds
+#define ENTRY_QUEUE_CAPACITY 128        // the entries the 0xA00-byte buffer holds
 
 // A 0x14-byte entry of the queue's buffer (0x80 of them, AddQueueEntry): its kind, an id, whether
 // the queue runs on without waiting for it (AdvanceEntryQueue) and one or two values.

@@ -70,7 +70,7 @@ struct VertexBatch {
     U64P texCoord;          // SetVertexTexCoord (ldl/ldr; the pair of floats the caller copies in)
     s32 flag;               // the flag of the vertex being built (AddVertex)
     s32 vertexCount;        // the vertices in the area below
-    BatchVertex vertex[0x94]; // the vertices AddVertex has added; ResetVertexBatch clears them all
+    BatchVertex vertex[148];  // the vertices AddVertex has added; ResetVertexBatch clears them all
 
     VertexBatch();
     ~VertexBatch();

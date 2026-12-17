@@ -40,7 +40,7 @@
 #define STRINGIFY(x) STRINGIFY_(x)
 
 // The boot stack's size: SetUpMainThread's frame and the stub it calls need far less.
-#define BOOT_STACK_SIZE 0x400
+#define BOOT_STACK_SIZE 1024
 
 extern "C" u8 _bss_start[];
 extern "C" u8 _stack[];

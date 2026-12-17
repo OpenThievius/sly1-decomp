@@ -14,7 +14,7 @@
 #include "functions/memory_move.h"
 
 #define SWEEP_AXIS_COUNT 3
-#define SWEEP_AXIS_ENTRIES 0x200    // entries of one axis: a start and an end for each of up to
+#define SWEEP_AXIS_ENTRIES 512      // entries of one axis: a start and an end for each of up to
                                     // 0x100 bodies, the world's contact tables; AddColliderToSweepAxes
                                     // does not check it, but zone spawns stop at 0xF7 bodies
                                     // (IsWorldBodyLimitReached)

@@ -41,8 +41,8 @@
 #define IOP_REGISTER_SAVED_EE_ADDRESS 0x80000001
 
 // The packet sizes SendCommandPacket accepts, and its flags.
-#define COMMAND_PACKET_MIN_SIZE 0x10
-#define COMMAND_PACKET_MAX_SIZE 0x70
+#define COMMAND_PACKET_MIN_SIZE 16
+#define COMMAND_PACKET_MAX_SIZE 112
 #define SEND_FROM_INTERRUPT 1             // start the DMA with the interrupt-handler call
 #define SEND_WRITE_BACK_DATA 4            // write the data back from the cache first
 // The mode word of the packet's transfer [inference: the IOP is told of its arrival].
@@ -87,8 +87,8 @@ typedef unsigned int Quadword __attribute__((mode(TI)));
 static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
 static s32 g_commandChannelReady[2] = { 0, 0 };
 
-static u8 g_commandReceiveBuffer[0x80];
-static u8 g_commandReceiveBuffer2[0x40];
+static u8 g_commandReceiveBuffer[128];
+static u8 g_commandReceiveBuffer2[64];
 static ChannelRequest g_commandRequest;
 static s32 g_commandDmaHandlerId;
 static CommandChannel g_commandChannel;

@@ -67,7 +67,7 @@ enum FileRequestCode {
 
 #define FILE_HANDLE_COUNT 32           // g_fileHandleTable's entries
 #define FILE_SEMAPHORE_SLOT_COUNT 32   // g_semaphoreSlots' entries
-#define FILE_CONTROL_DATA_SIZE 0x400   // the most control data a request or reply carries
+#define FILE_CONTROL_DATA_SIZE 1024    // the most control data a request or reply carries
 
 // An open handle of the table g_fileHandleTable: the IOP's handle and whether it is in use.
 struct FileHandleEntry {
@@ -129,7 +129,7 @@ struct FileWriteRequest {
     s32 index;
 };
 
-#define FILE_NAME_SIZE 0x400         // the longest name OpenFile sends, its terminator included
+#define FILE_NAME_SIZE 1024          // the longest name OpenFile sends, its terminator included
 
 // The request OpenFile sends (PAL only).
 struct FileOpenRequest {
@@ -151,7 +151,7 @@ union FileRequest {
     FileReadRequest read;
     FileWriteRequest write;
     FileControlRequest control;
-    u8 bytes[0xC40];
+    u8 bytes[3136];
 };
 
 // What the handler of the command 0x80000013 is given with a command: a function and its argument.
@@ -254,13 +254,13 @@ static inline void ReadUncachedWord(void* dst, void* src) { *(UnalignedWord*)dst
 // status block of type 12's size and 0x104 bytes after it [inference: a name, as a directory
 // entry has].
 struct NamedFileStatusReply {
-    u8 bytes[0x144];
+    u8 bytes[324];
 };
 
 // The status block a reply of type 12 carries (0x40 bytes, copied whole to where the request
 // asked).
 struct FileStatusReply {
-    u8 bytes[0x40];
+    u8 bytes[64];
 };
 
 // Where the parts of a reply lie in g_fileReplyBuffer: the waiter's semaphore, the request type,

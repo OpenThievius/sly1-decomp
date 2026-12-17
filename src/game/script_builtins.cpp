@@ -2353,8 +2353,8 @@ ScriptValue MakeScriptObjectList(s32 count, void** values)
 }
 
 // How many objects the list built-ins gather at most (the stack buffer's size in pointers).
-#define SCRIPT_OBJECT_LIST_MAX 0x40
-#define SCRIPT_GATHER_LIST_MAX 0x100
+#define SCRIPT_OBJECT_LIST_MAX 64
+#define SCRIPT_GATHER_LIST_MAX 256
 
 // Script built-in (find-object id asker): the first object with the object id args[0], searched in
 // the asker's group (args[1]) or the whole world when there is no asker; null when none.

@@ -74,7 +74,7 @@
 // The most ids and return points a hazard's record holds (HazardReturnPoints::keys, nodes).
 #define RETURN_POINT_CAPACITY 32
 // The most objects a gather in this file looks at.
-#define GATHER_CAPACITY 0x40
+#define GATHER_CAPACITY 64
 
 // The most rats a contact hazard holds (ContactHazard::slots).
 #define HAZARD_CONTACT_CAPACITY 10
@@ -192,8 +192,8 @@ void RefreshOscillatorFrames(Oscillator* self)
             ModelStrip* block = &mesh->strips[i];
             StripExtra* data = block->extra;
             StripUnpack* vertexRange = block->unpack;
-            Vec4 verts[0x100];
-            f32 weights[0x100];
+            Vec4 verts[256];
+            f32 weights[256];
             s32 vertexCount = (vertexRange->off[1] - vertexRange->off[0]) / vertexRange->vertexStride;
             Vec4* end = verts + vertexCount;
             CopyMemory(verts, data->positions, vertexCount * sizeof(Vec4));

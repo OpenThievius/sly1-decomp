@@ -74,7 +74,7 @@ static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return 
 #define CHICKEN_SPAWN_ANIMATION_ID 0x3F7        // a spawn's child animation played as one comes out
 #define CHICKEN_HUNT_PARAM_FLOATS 44            // the floats of one ChickenHuntParams
 #define CHICKEN_HUNT_MAX_BOMB_ROOSTERS 2        // roosters out at once (and released together)
-#define CHICKEN_HUNT_GATHER_MAX 0x20            // the bomb roosters CountWhackedChicken blows up at most
+#define CHICKEN_HUNT_GATHER_MAX 32              // the bomb roosters CountWhackedChicken blows up at most
 
 // The file's statics.
 static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)

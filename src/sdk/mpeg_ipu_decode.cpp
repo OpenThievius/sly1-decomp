@@ -51,10 +51,10 @@ enum MpegStartCode {
 
 // A macroblock's sizes: as BDEC decodes it (384 samples of 16 bits), as stored in a picture
 // buffer for CSC (384 bytes, RAW8), and as CSC converts it (16x16 pixels of RGBA32).
-#define MPEG_MACROBLOCK_DECODED_BYTES 0x300
-#define MPEG_MACROBLOCK_RAW8_BYTES 0x180
+#define MPEG_MACROBLOCK_DECODED_BYTES 768
+#define MPEG_MACROBLOCK_RAW8_BYTES 384
 #define MPEG_MACROBLOCK_RAW8_QWC (MPEG_MACROBLOCK_RAW8_BYTES / 16)
-#define MPEG_MACROBLOCK_RGBA32_BYTES 0x400
+#define MPEG_MACROBLOCK_RGBA32_BYTES 1024
 #define MPEG_MACROBLOCK_RGBA32_QWC (MPEG_MACROBLOCK_RGBA32_BYTES / 16)
 
 // The most macroblocks one CSC command converts (its count is 10 bits), and the most quadwords
@@ -1155,7 +1155,7 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 secondField)
 // it is not.
 s32 CheckPictureBufferSize(MpegDecoder *self, MpegPicture *picture)
 {
-    char message[0x100];
+    char message[256];
     s32 fits;
     if (self->outputHeight != 0)
         fits = self->outputWidth >= picture->width && self->outputHeight >= picture->height;
@@ -1373,7 +1373,7 @@ void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* 
 }
 
 // The DMA chain StartBlockChainToScratchpad builds, which only it reads.
-static u8 g_blockChainTags[0x200];
+static u8 g_blockChainTags[512];
 
 // A source chain tag: its first doubleword (the quadword count, the id and the address in bits
 // 32-63), and a second the chain leaves alone.

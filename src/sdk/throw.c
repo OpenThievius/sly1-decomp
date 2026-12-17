@@ -22,7 +22,7 @@ enum RegisterSaveKind {
 };
 
 /* The registers the unwinder restores (0 to 0x4E). */
-#define UNWIND_REGISTER_COUNT 0x4F
+#define UNWIND_REGISTER_COUNT 79
 /* The saved registers' sizes by number: 16 bytes below the first (the 128-bit general registers),
  * 4 from it to the last, 8 above. */
 #define UNWIND_FIRST_WORD_REGISTER 0x1F
@@ -50,7 +50,7 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
     s32 cfaAdjust;
     s32 cfaAdjustHigh;      /* the high word of cfaAdjust, which unwind.c writes as 64 bits */
     union {
-        s32 words[0xA2];
+        s32 words[162];
         struct {
             s32 reserved[2]; /* words[0] and words[1] */
             s64 tbl[80];
@@ -58,7 +58,7 @@ typedef struct __attribute__((aligned(8))) UnwindFrame {
     } saved;
     u16 cfaReg;             /* the register the frame address is kept relative to */
     u16 returnReg;          /* the register holding the return address */
-    s8 how[0x54];           /* a RegisterSaveKind for each register */
+    s8 how[84];           /* a RegisterSaveKind for each register */
 } UnwindFrame;
 
 typedef char check_UnwindFrame[sizeof(UnwindFrame) == 0x2F0 ? 1 : -1];

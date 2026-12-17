@@ -11,7 +11,7 @@
 // One of the three stream records at the state record's end (0x58 bytes each). No code of the
 // game reads their fields and they start as zeros: a byte array of each one's size.
 typedef struct LibraryStream {
-    u8 b[0x58];
+    u8 b[88];
 } LibraryStream;
 
 typedef struct LibraryState {

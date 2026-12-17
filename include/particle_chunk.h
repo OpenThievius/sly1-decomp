@@ -14,7 +14,7 @@
 struct ParticleSystem; // particle_system.h
 
 // The particles one chunk holds.
-#define PARTICLE_CHUNK_CAPACITY 0x2C
+#define PARTICLE_CHUNK_CAPACITY 44
 
 // One quadword of a particle: four words, read as integers or floats by what it holds.
 union ParticleQuad {

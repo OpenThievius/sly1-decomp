@@ -503,7 +503,7 @@ s32 TestProbeSegmentsAgainstColliders(Collider* self, Vec4* point, Vec4* src)
     return floorHits >= 2;
 }
 
-#define LEDGE_VERTEX_EDGE_MAX 0x40  // the most edges gathered around a contact's vertex
+#define LEDGE_VERTEX_EDGE_MAX 64    // the most edges gathered around a contact's vertex
 
 // The scratch space of ComputeLedgeOffsetForContact: the edges around a vertex, or one edge's ledge
 // offset and the span its test gives.

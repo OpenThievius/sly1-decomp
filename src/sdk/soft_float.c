@@ -13,7 +13,7 @@
 #define DOUBLE_EXP_BIAS 0x3FF       /* the exponent field's bias */
 #define DOUBLE_EXP_ALL_ONES 0x7FF   /* the exponent field of infinity and NaN */
 #define DOUBLE_EXP_MIN (-0x3FE)     /* the smallest normal unbiased exponent */
-#define DOUBLE_EXP_LIMIT 0x400      /* unbiased exponents from here on overflow to infinity */
+#define DOUBLE_EXP_LIMIT 1024      /* unbiased exponents from here on overflow to infinity */
 #define DOUBLE_FRAC_BITS 52         /* the stored fraction bits */
 #define DOUBLE_FRAC_MASK 0x000FFFFFFFFFFFFFull
 #define DOUBLE_QUIET_NAN_BIT 0x0008000000000000ull /* the top stored fraction bit: set in a quiet NaN */

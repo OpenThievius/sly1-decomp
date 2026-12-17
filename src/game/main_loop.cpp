@@ -70,7 +70,7 @@ struct LoadProgress;
 #define LIGHT_GROUP_MAX_LIGHTS 16
 #define LIGHT_POINT_SLOTS 1         // VU0 quadwords of a point light
 #define LIGHT_VOLUME_SLOTS 6        // VU0 quadwords of a spot light (its planes)
-#define LIGHT_PACKET_QUADWORDS 0x102
+#define LIGHT_PACKET_QUADWORDS 258
 
 #define IOP_MODULE_COUNT 6
 #define STARTUP_INITIALIZER_COUNT 29
@@ -478,7 +478,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 // g_iopModuleNames, retrying each until it loads.
 void LoadIopModules()
 {
-    u8 path[0x100];
+    u8 path[256];
     // Reset the IOP with the replacement image, bringing the remote calls and disc back up.
     FormatDiscPath(path, "ioprp243.img", 1);
     InitRemoteCalls(0);

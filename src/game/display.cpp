@@ -24,7 +24,7 @@
 #include "kernel_calls.h"
 
 // The size of a screen-clear packet (FillScreenColor), in quadwords.
-#define SCREEN_CLEAR_PACKET_QWORDS 0x2C
+#define SCREEN_CLEAR_PACKET_QWORDS 44
 // The width of each sprite of a screen clear: the GS fills narrow sprites faster [inference].
 #define SCREEN_CLEAR_STRIP_WIDTH 32
 // An XYZ2 value: x and y in the GS's 12.4 fixed point, depth 0.
@@ -370,7 +370,7 @@ void SendDisplayResetPacket(void)
 void FadeScreenToBlack(f32 seconds)
 {
     GifWriter writer;
-    Quad16 packet[0x40];
+    Quad16 packet[64];
     s32 i = 0;
 
     s32 steps = (s32)(seconds * DISPLAY_FIELD_RATE);
