@@ -320,7 +320,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
     PostLoadPlacedObject(self);
     // The spawner needs its own copy of the record when it names any object by id, when the
     // record is a ring of segments, or when it is a particle record with a member id.
-    if (self->firstIds != -1 || self->hitMarkId != OBJECT_ID_NONE || self->linkSourceId != OBJECT_ID_NONE || self->colliderId != OBJECT_ID_NONE
+    if (self->targetId != OBJECT_ID_NONE || self->objectId != OBJECT_ID_NONE || self->hitMarkId != OBJECT_ID_NONE || self->linkSourceId != OBJECT_ID_NONE || self->colliderId != OBJECT_ID_NONE
         || self->rec->shape.kind == SPAWN_SHAPE_SEGMENTS || (self->rec->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES && self->rec->output.particles.memberId != OBJECT_ID_NONE)) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         if (self->targetId != OBJECT_ID_NONE) {
