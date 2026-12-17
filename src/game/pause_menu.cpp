@@ -1302,7 +1302,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     }
     // Moving the cursor works at once; the buttons wait until the box has been shown 0.1 seconds.
     s32 buttonsReady = 1;
-    if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(0.1f < g_gameClock.elapsed - self->since)) {
+    if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(g_gameClock.elapsed - self->since > 0.1f)) {
         buttonsReady = 0;
     }
     PadRecord* pad = &g_padRecord;

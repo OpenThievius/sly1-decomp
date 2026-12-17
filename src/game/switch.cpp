@@ -184,7 +184,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         }
         if (i >= self->slotCount) {
             slot = &self->slots[self->slotCount];
-            self->slotCount = self->slotCount + 1;
+            self->slotCount++;
             slot->kind = MASKED_SLOT_HIDDEN_FLUNG;
             slot->node = child;
         }
@@ -646,7 +646,7 @@ void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
     if (self->angularAnchorPreset != -1) SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
     self->busy = 1;
     self->cur = other;
-    self->mass = self->mass * self->scale;
+    self->mass *= self->scale;
 }
 
 // The contact slot of the latching class: LatchContactObject, then the other body of the contact
@@ -772,7 +772,7 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
             cur.node = node->back;
             continue;
         }
-        if (0.0f < startDistance && 0.0f < endDistance) {
+        if (startDistance > 0.0f && endDistance > 0.0f) {
             cur.solid = NULL;
             cur.node = cur.node->front;
             continue;
@@ -1357,7 +1357,7 @@ void StartSwitch(Switch* self)
 
         // Turn the limit that faces toward the other one around.
         Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(sideTip));
-        if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(work)))) {
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(work))) > 0.0f) {
             Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->secondLimitNormal), Vu0::Scalar(-1.0f));
         } else {
             Vu0::Q(self->firstLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
@@ -1592,7 +1592,7 @@ void UpdateSwitch(Switch* self, f32 dt)
             if (player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) self->zone.stamp = g_gameTime;
         }
         duration = self->zone.duration;
-        if (0.0f <= duration) {
+        if (duration >= 0.0f) {
             if (duration < g_gameTime - self->zone.stamp) SetSwitchMode(self, ZONE_MODE_RESETTING);
         }
         break;
@@ -1754,7 +1754,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
     case ZONE_MODE_DONE:
-        if (0.0f <= self->zone.duration && self->zone.duration < g_gameTime - self->zone.stamp) {
+        if (self->zone.duration >= 0.0f && self->zone.duration < g_gameTime - self->zone.stamp) {
             if (self->timedModeNext != 0) {
                 SetTriggerVolumeMode(self, ZONE_MODE_ON);
             } else {

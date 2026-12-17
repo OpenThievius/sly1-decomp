@@ -171,7 +171,7 @@ void UpdatePlayerHurt(Player* self)
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, &g_knockbackTurnAwayRamp.ramp, NULL);
-        if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
+        if (g_gameClock.time - self->subStateStartTime > 0.25f && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
         break;
@@ -306,7 +306,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
-        if (400.0f < self->velocity.z) {
+        if (self->velocity.z > 400.0f) {
             StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
@@ -670,8 +670,8 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     s32 row;
     for (row = 0; row < 3; row++) {
         rows[row] = params->rows[row].shape;
-        rows[row].x = rows[row].x / center.z;
-        rows[row].z = rows[row].z * center.z;
+        rows[row].x /= center.z;
+        rows[row].z *= center.z;
     }
     // For each texture, a strip between two of the three rows: u runs round the ring (in mode 1
     // by the angle from straight up) and scrolls with time

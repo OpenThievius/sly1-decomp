@@ -285,7 +285,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             }
         }
         // The stun wears off after 3 seconds
-        if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
+        if (self->stunActive != 0 && g_gameClock.time - self->stunTime > 3.0f) {
             SetStunActive(self, 0);
         }
         break;
@@ -382,7 +382,7 @@ void TakeDecoyHit(Decoy* self, void* hitter, s32 forced)
         notice.source = (PlacedObject*)hitter;
         notice.receiver = self;
         self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
-        self->hitsLeft = self->hitsLeft - 1;
+        self->hitsLeft--;
         if (self->hitsLeft > 0) {
             return;
         }

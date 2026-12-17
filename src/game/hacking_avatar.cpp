@@ -158,7 +158,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     if (self->collectedObject) {
         void* group = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
         if (group) SendEmptyMessage((MemberObject*)group);
-        self->collectedCount = self->collectedCount + 1;
+        self->collectedCount++;
         self->collectedObject->desc->removeFromParent(self->collectedObject);
         self->collectedObject = NULL;
     }
@@ -174,7 +174,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         }
     } else if (self->hitPending) {
         CreateAnimationPlayerWithoutPresetTargets(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
-        self->hitsLeft = self->hitsLeft - 1;
+        self->hitsLeft--;
         g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
     }
     self->hitPending = 0;
@@ -275,7 +275,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         self->desiredVelocity = g_zeroVector;
     } else {
         // The left stick: the heading (camera-relative), the speed and the driven object's gain.
-        if (0.0f < pad->stickMagnitude) {
+        if (pad->stickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
         }
         f32 speedScale = g_hackingAvatarStickSpeedScale[0];
@@ -285,7 +285,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         ComputePolarOffset(&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
         self->stickGain = (g_hackingAvatarMinStickGain >? pad->stickMagnitude);
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
-        if (0.0f < pad->secondStickMagnitude) {
+        if (pad->secondStickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
             if (self->walker != NULL) {
                 SetStateWalkerTarget(self->walker, HACKING_AVATAR_WALKER_AIMING);

@@ -618,7 +618,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     if (spec->conv == 'g') {
         if (exponent < -4 || exponent >= spec->prec) {
             exponentForm = 1;
-            spec->prec = spec->prec - 1;
+            spec->prec--;
         }
     }
     s32 firstPlace = 0;
@@ -860,7 +860,7 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
             if (*(const FormatChar*)cursor == '%') {
                 s32 specLength = ParseFormatSpec((FormatChar*)cursor, &spec, (s32**)&va);
                 FormatConversionArg(&spec, sink, (u8**)&va, cursor, specLength);
-                cursor = cursor + specLength;
+                cursor += specLength;
             }
         } while (*(const FormatChar*)cursor != 0);
     }

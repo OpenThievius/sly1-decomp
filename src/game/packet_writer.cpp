@@ -228,7 +228,7 @@ void CloseDmaTag(PacketWriter* self)
     }
     s32* header = (s32*)self->openHeader;
     if (header != NULL) {
-        *header = *header | (((self->cur - (u8*)header) >> 4) - 1);
+        *header |= (((self->cur - (u8*)header) >> 4) - 1);
         self->openHeader = NULL;
     }
 }

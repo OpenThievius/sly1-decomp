@@ -84,7 +84,7 @@ u64 PackDouble(UnpackedDouble* parts)
             if (shift > DOUBLE_DENORMAL_SHIFT_LIMIT) {
                 mant = 0;
             } else {
-                mant = mant >> shift;
+                mant >>= shift;
             }
             mant = mant >> DOUBLE_GUARD_BITS;
         } else if (exponent >= DOUBLE_EXP_LIMIT) {
@@ -98,11 +98,11 @@ u64 PackDouble(UnpackedDouble* parts)
                     mant = mant + DOUBLE_GUARD_HALF;
                 }
             } else {
-                mant = mant + (DOUBLE_GUARD_HALF - 1);
+                mant += (DOUBLE_GUARD_HALF - 1);
             }
             if (mant >= DOUBLE_CARRY_BIT) {
-                mant = mant >> 1;
-                expo = expo + 1;
+                mant >>= 1;
+                expo++;
             }
             mant = mant >> DOUBLE_GUARD_BITS;
         }
@@ -416,7 +416,7 @@ static inline UnpackedDouble* Divide(UnpackedDouble* a, UnpackedDouble* b)
         return a;
     }
     /* Restoring division, one quotient bit a step, then rounding as for the product. */
-    a->exponent = a->exponent - b->exponent;
+    a->exponent -= b->exponent;
     remainder = a->fraction.ll;
     divisor = b->fraction.ll;
     if (remainder < divisor) {

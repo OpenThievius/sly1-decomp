@@ -503,7 +503,7 @@ void UpdateArc(PortraitArc* self)
         {
             f32 size = self->size + g_gameClock.step * ARC_GROW_RATE;
             self->size = size;
-            if (1.0f <= size)
+            if (size >= 1.0f)
             {
                 self->size = 1.0f;
                 phase = ARC_PHASE_FULL;
@@ -559,7 +559,7 @@ void UpdateArc(PortraitArc* self)
             f32 boost = RandomFloatInRange(0.1f, 0.2f);
             if (self->index == SCREEN_ELEMENT_LEFT_ARC)
             {
-                boost = boost + boost;
+                boost += boost;
             }
             self->pts[pulsePoint].level = ClampBetween(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
             // Each point eases toward its target; one that got there picks new speeds and a new

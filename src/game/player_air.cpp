@@ -345,7 +345,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vu0::Q(relEnd) = Vu0::MulAddX(Vu0::Q(relPos), Vu0::Q(relVel), Vu0::Scalar(MinF(LEAP_LOOKAHEAD_TIME, time)));
             relPos.z = relEnd.z = 0.0f;
             MeasurePointToSegment(&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
-            if ((100.0f < distance || segmentParam == 0.0f) && (25.0f < distance || 0.0f < self->velocity.z)) {
+            if ((distance > 100.0f || segmentParam == 0.0f) && (distance > 25.0f || self->velocity.z > 0.0f)) {
                 continue;
             }
             bestPart = part;
@@ -378,7 +378,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vu0::Q(relEnd) = Vu0::MulAddX(Vu0::Q(relPos), Vu0::Q(relVel), Vu0::Scalar(MinF(LEAP_LOOKAHEAD_TIME, time)));
             relPos.z = relEnd.z = 0.0f;
             MeasurePointToSegment(&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
-            if ((distance > point->radius || segmentParam == 0.0f) && (point->radius * 0.25f < distance || 0.0f < self->velocity.z)) {
+            if ((distance > point->radius || segmentParam == 0.0f) && (point->radius * 0.25f < distance || self->velocity.z > 0.0f)) {
                 continue;
             }
             bestPoint = point;
@@ -650,7 +650,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
                 NotifyContactEnds(self->world, 1, &contact);
             }
             // Not while moving up away from it, nor where the space above and behind is solid.
-            if (0.0f < g_contactSideSigns[side] * contact->relativeVelocity.z) {
+            if (g_contactSideSigns[side] * contact->relativeVelocity.z > 0.0f) {
                 continue;
             }
             Vu0::Q(clearPoint) = Vu0::MulAddX2(Vu0::Vec::Of(contact->end[1 - side].point), Vu0::Vec::Of(offset), Vu0::Vec::Scalar(-g_ledgeClearanceBack),
@@ -674,7 +674,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
 s32 ChoosePlayerNextState(Player* self)
 {
     s32 next;
-    if (0.0f < self->stickLevel) {
+    if (self->stickLevel > 0.0f) {
         if (self->sixWayBlend != NULL) {
             next = PLAYER_STATE_RUN;
         } else {
@@ -977,7 +977,7 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     case JUMP_STICK_NONE:
-        if (0.0f < self->stickLevel) {
+        if (self->stickLevel > 0.0f) {
             self->airMomentumReleased = 1;
         }
         break;

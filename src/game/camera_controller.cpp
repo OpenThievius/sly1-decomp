@@ -158,7 +158,7 @@ s32 PopStackValue(TargetCameraController* self)
     if (count <= 0) {
         return -1;
     }
-    count = count - 1;
+    count--;
     self->count = count;
     return self->items[count];
 }
@@ -286,7 +286,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vec4 mid;
             Vec4 toMid;
             Vec4 inView;
-            f32 size = (0.0f < self->sizeOverride) ? self->sizeOverride : kept->boundRadius;
+            f32 size = (self->sizeOverride > 0.0f) ? self->sizeOverride : kept->boundRadius;
             f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(g_camera->position), Vu0::Vec::Of(kept->worldPos))));
             // The view angle the object's size asks for, and the one that holds its whole path
             // (now to 0.1 s on) in the camera's view.
@@ -304,7 +304,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             inView.y = toMid.z;
             inView.z = toMid.x;
             f32 fit;
-            if (0.0001f < inView.z) {
+            if (inView.z > 0.0001f) {
                 f32 across = 2.0f * Arctangent((__builtin_fabsf(inView.x) + reach) / (inView.z * gc->aspectRatio));
                 f32 up = 2.0f * Arctangent((__builtin_fabsf(inView.y) + reach) / inView.z);
                 fit = self->fieldOfViewMax <? (up >? across);
@@ -320,8 +320,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         // No easing out while the turret sight's reticle is yellow (RETICLE_PALETTE_YELLOW: it is on
         // a guard or a linked object); easing in always may.
-        if ((g_binocucomScreen.reticlePalette != RETICLE_PALETTE_YELLOW && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
-            || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
+        if ((g_binocucomScreen.reticlePalette != RETICLE_PALETTE_YELLOW && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || self->zoomFraction - zoom > 0.025f))))
+            || (self->zoomFraction < zoom && (self->zoomSpeed > 0.0f || zoom - self->zoomFraction > 0.035f))) {
             RampProfile* profile;
             RampProfile scaled;
             if (!mustZoomOut) {

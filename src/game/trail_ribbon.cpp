@@ -115,7 +115,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 hidden, f32 scale,
                           self->elems[(self->next + TRAIL_RING_SIZE - 1) & (TRAIL_RING_SIZE - 1)].alpha != 0.0f)) {
         // A spread pushes the two edges apart along the camera's third axis, so that a single edge
         // still makes a ribbon.
-        if (0.0f < self->edgeSpread) {
+        if (self->edgeSpread > 0.0f) {
             f32 spread = self->edgeSpread;
             Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(spread));
             Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->rotationRow2), Vu0::Scalar(-spread));
@@ -226,7 +226,7 @@ void DrawTrailRibbon(DeferredRequest* self)
             f32 alpha = self->block.outerFade * point->alpha * ageFade;
             if (invisible < alpha) {
                 f32 alphaMax = 255.0f;
-                alpha = alpha * alphaMax;
+                alpha *= alphaMax;
                 if (firstVisible < 0)
                     firstVisible = index;
                 color.a = (s32)alpha;

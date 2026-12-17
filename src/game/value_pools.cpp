@@ -43,7 +43,7 @@ u8* g_triplePayloadRefCounts;
 // when none is left.
 static inline void ReleasePayloadSlot(FreeListPool* pool, u8* refCount, void* payload)
 {
-    *refCount = *refCount - 1;
+    (*refCount)--;
     if (*refCount == 0) {
         PushFreeSlot(pool, payload);
     }

@@ -229,7 +229,7 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
             tri->corner[i] = ReadBufferedU16(stream);
         }
         tri->area = ReadBufferedFloat(stream);
-        mesh->totalArea = mesh->totalArea + tri->area;
+        mesh->totalArea += tri->area;
         u128 first = Vu0::Q(mesh->vertices[tri->corner[0]]);
         u128 edge1 = Vu0::Sub(Vu0::Q(mesh->vertices[tri->corner[1]]), first);
         u128 edge2 = Vu0::Sub(Vu0::Q(mesh->vertices[tri->corner[2]]), first);
@@ -496,7 +496,7 @@ void AddSpawnRangeEntry(EffectSpawner* self, s32 fromId, s32 toId, f32 radiusSta
 // the origin): every coordinate outside the box comes back in on the other side.
 void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
 {
-    if (!(1e-4f < self->margin)) {
+    if (!(self->margin > 1e-4f)) {
         return;
     }
     Vec4 size;
@@ -625,7 +625,7 @@ spawn:
         f32 acc = self->spawnRemainder + self->rate * self->rateScale * dt;
         n = (s32)acc;
         self->spawnRemainder = acc - (f32)n;
-        if (1.0f < (f32)n) {
+        if ((f32)n > 1.0f) {
             TakeFromRemaining(self, n);
             if (self->triggered != 0) {
                 StopEffectSpawner(self);
@@ -865,7 +865,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
     }
     // In contact when moving faster than 10 or splashing by chance; the strength goes from 0
     // at speed 10 to 1 at speed 800.
-    if (10.0f < speed || splashNow) {
+    if (speed > 10.0f || splashNow) {
         f32 fullStrength = 1.0f;
         f32 excess = (speed - 10.0f) * (1.0f / 790.0f);
         f32 strength;
@@ -913,7 +913,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
         }
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
-        if (liquid->splashBurstEnabled != 0 && 500.0f < speed) {
+        if (liquid->splashBurstEnabled != 0 && speed > 500.0f) {
             SpawnEffectParams effects = { EFFECT_KIND_FALLING, -1, { 0 }, { 1.0f, 0.0f, 0.0f }, { 8.0f, 12.0f }, NULL, NULL, liquid };
             EffectSpawnData spawn = {
                 { speed * 0.5f, speed * 0.75f }, 1.0f, { 0 }, self->world->gravity, 0.0f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
@@ -1337,7 +1337,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
                 f32 turnRate = RandomInRange(self->output.particles.turnRateRange);
                 look->f[2] = turnRate;
                 if (self->output.particles.fixedTurnDirection == 0) {
-                    if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(particleVel->q)))) look->f[2] = -turnRate;
+                    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(particleVel->q))) > 0.0f) look->f[2] = -turnRate;
                 }
                 if (self->output.particles.randomAngle != 0) look->f[3] = RandomFloatInRange(-PI, PI);
             }
@@ -1350,8 +1350,8 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             other->pos[index] = *particlePos;
             other->vel[index] = *particleVel;
             other->look[index] = *look;
-            chunk->count = chunk->count + 1;
-            owner->particleCount = owner->particleCount + 1;
+            chunk->count++;
+            owner->particleCount++;
             i++;
             index++;
         }
@@ -1565,13 +1565,13 @@ void AddRangeEntry(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 
         entry->ids[0] = fromId;
         entry->ids[1] = toId;
         entry->widthStart = widthStart;
-        if (0.0f <= widthEnd) {
+        if (widthEnd >= 0.0f) {
             entry->widthEnd = widthEnd;
         } else {
             entry->widthEnd = widthStart;
         }
         entry->radiusStart = radiusStart;
-        if (0.0f <= radiusEnd) {
+        if (radiusEnd >= 0.0f) {
             entry->radiusEnd = radiusEnd;
         } else {
             entry->radiusEnd = radiusStart;
@@ -1944,7 +1944,7 @@ void SendMessageAfterDelay(HoldingMember* self, SlotMessage* message)
 {
     s32 queuedIt = 0;
 
-    if (0.0f < self->delay) {
+    if (self->delay > 0.0f) {
         DelayedMessage* queued = (DelayedMessage*)PopFreeSlot(&self->world->delayedMessagePool);
         if (queued != NULL) {
             queued->receiver = self;
@@ -2021,8 +2021,8 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
             s32 least = (s32)member->countMax / 2;
             count = least < count ? count : least;
             f32 ratio = ClampToRange(&g_spawnScaleRatioRange, scale);
-            rec.spawn.speed.lo = rec.spawn.speed.lo * ratio;
-            rec.spawn.speed.hi = rec.spawn.speed.hi * ratio;
+            rec.spawn.speed.lo *= ratio;
+            rec.spawn.speed.hi *= ratio;
             f32 smallest = 0.5f;
             scale = smallest >? scale;
             Quad16* size = (Quad16*)&rec.output.particles.sizeCurve;
@@ -2267,7 +2267,7 @@ void StepCrossfadeAnimator(CrossfadeAnimator* animator, f32 dt)
 void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio)
 {
     self->ratio = ratio;
-    if (1.0f <= ratio) {
+    if (ratio >= 1.0f) {
         SetCrossfadeMode(self, CROSSFADE_HELD);
     } else {
         self->mode = -1;

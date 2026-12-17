@@ -117,7 +117,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 f32 tilt = RandomFloatInRange(tiltRange[0], tiltRange[1]);
                 switch ((s32)wheel) {
                 case FOLLOWER_WHEEL_FRONT_LEFT:
-                    tilt = tilt + self->steerAngle;
+                    tilt += self->steerAngle;
                     break;
                 case FOLLOWER_WHEEL_FRONT_RIGHT:
                     tilt = self->steerAngle - tilt;
@@ -161,7 +161,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 }
             }
             // Keep the fraction of a particle still owed.
-            slot->firstEmitterOwed = slot->firstEmitterOwed - (f32)(s32)slot->firstEmitterOwed;
+            slot->firstEmitterOwed -= (f32)(s32)slot->firstEmitterOwed;
         }
         // The second emitter: plain particles at the contact.
         if (wholeParticle <= slot->secondEmitterOwed) {
@@ -178,7 +178,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             if (emitter != NULL) {
                 emitter->desc->receiveMessage(emitter, &emission);
             }
-            slot->secondEmitterOwed = slot->secondEmitterOwed - (f32)emission.count;
+            slot->secondEmitterOwed -= (f32)emission.count;
         }
     }
 }
@@ -188,7 +188,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
 void UseNitro(PathFollower* self)
 {
     self->nitroTime = g_gameTime;
-    self->nitros = self->nitros - 1;
+    self->nitros--;
     BaseObject* effect = self->nitroEffect;
     if (effect != NULL) {
         effect->desc->addToParent(effect);
@@ -344,7 +344,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     Vec4 drift;
     TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
     Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(localVelocity), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
-    drift.x = drift.x * g_followerSlideSidewaysFactor;
+    drift.x *= g_followerSlideSidewaysFactor;
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;
     f32 slideMin = 0.0f;
     f32 slideMax = 1.0f;
@@ -356,7 +356,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     } else {
         slide = driftFraction;
     }
-    slide = slide * g_followerSlideGainLimits.Clamp(g_followerSlideGainCoefficients.Eval(self->drive));
+    slide *= g_followerSlideGainLimits.Clamp(g_followerSlideGainCoefficients.Eval(self->drive));
     SetSoundRecordPitch(self->slideSound, g_followerSlidePitchCoefficients.Eval(slide) + self->slidePitchOffset);
     SetSoundRecordVolume(self->slideSound,
                          g_followerSlideVolumeLimits.Clamp(g_followerSlideVolumeCoefficients.Eval(slide)));

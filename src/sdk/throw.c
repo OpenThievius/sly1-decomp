@@ -343,7 +343,7 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ExceptionRecordHeader* except
                 idx++;
             }
         } else {
-            key = key - 1;
+            key--;
         }
         /* The first span holding the key gives the value; the search stops at a span whose
          * matcher takes the exception, which makes it a handler and not only a cleanup */

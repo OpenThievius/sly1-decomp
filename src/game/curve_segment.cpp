@@ -43,8 +43,8 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         coeff[3] = -time;
         f32 leading = startTimeTangent - endTimeTangent;
         f32 quadratic = endTimeTangent - startTimeTangent;
-        quadratic = quadratic - startTimeTangent;
-        leading = leading + segmentLength;
+        quadratic -= startTimeTangent;
+        leading += segmentLength;
         coeff[1] = quadratic;
         coeff[0] = leading;
         for (step = 0; step < 16; step++) {
@@ -52,7 +52,7 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
             f32 residual = mid * (mid * (mid * coeff[0] + coeff[1]) + coeff[2]) + coeff[3];
             if (residual < 0.0f) {
                 lo = mid;
-            } else if (0.0f < residual) {
+            } else if (residual > 0.0f) {
                 hi = mid;
             } else {
                 break;

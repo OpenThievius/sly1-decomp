@@ -87,7 +87,7 @@ f32 GetSurfacePairFriction(s32* pair)
     f32 den = g_surfaceFriction[pair[0]].weight + g_surfaceFriction[pair[1]].weight;
     f32 result = num / den;
     if (result < 0.0f) result = 0.0f;
-    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_SLIPPERY_OBJECTS) result = result * 0.2f;
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_SLIPPERY_OBJECTS) result *= 0.2f;
     return result;
 }
 
@@ -293,7 +293,7 @@ void MeasurePointToSegment(const Vec4* p, const Vec4* a, const Vec4* b, f32* t, 
         along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(rel))) / along;
         if (along < 0.0f) {
             *t = 0.0f;
-        } else if (1.0f < along) {
+        } else if (along > 1.0f) {
             *t = 1.0f;
             Vu0::Q(rel) = Vu0::Sub(Vu0::Q(*p), Vu0::Q(*b));
         } else {
@@ -800,7 +800,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
         for (index = 0; index < spanCount; index++) {
             MeshHit* span = &spans[index];
             MeshFace* crossed;
-            if (1.0f < span->entryTime + span->exitTime) {
+            if (span->entryTime + span->exitTime > 1.0f) {
                 crossed = span->entryFace;
             } else {
                 crossed = span->exitFace;
@@ -861,7 +861,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
             f32 t = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(rel), Vu0::Vec::Of(dir))) / lengthSq;
             if (t < 0.0001f) {
                 vertexIndex = edge->v[0];
-            } else if (0.9999f < t) {
+            } else if (t > 0.9999f) {
                 vertexIndex = edge->v[1];
                 Vu0::Set(rel, Vu0::Sub(Vu0::Vec::Of(*center), Vu0::Vec::Of(*b)).q);
             } else {
@@ -1065,7 +1065,7 @@ s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOu
     }
     // The first root, when it lies on the segment
     f32 t = (-b2 - Fpu::Sqrt(disc)) / (2.0f * aa);
-    if (t < 0.0f || 1.0f < t) {
+    if (t < 0.0f || t > 1.0f) {
         return 0;
     }
     // The hit point, the sphere's normal there and the plane's distance along it
@@ -1138,7 +1138,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
         if (sweep != 0) {
             if (!(part->colliderFlags & COLLIDER_FLAG_NO_SWEEP)) {
                 u128 moved = Vu0::Sub(Vu0::Q(part->previousPos), Vu0::Q(part->worldPos));
-                if (1.0f < Vu0::ToFloat(Vu0::Dot(moved, moved))) {
+                if (Vu0::ToFloat(Vu0::Dot(moved, moved)) > 1.0f) {
                     if (otherFlags & COLLIDER_FLAG_SPHERE) {
                         if (AddSweptPartSphereContact(part, other, contacts) != 0) {
                             part->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
@@ -1154,7 +1154,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
             }
             if (!(other->colliderFlags & COLLIDER_FLAG_NO_SWEEP)) {
                 u128 moved = Vu0::Sub(Vu0::Q(other->previousPos), Vu0::Q(other->worldPos));
-                if (1.0f < Vu0::ToFloat(Vu0::Dot(moved, moved))) {
+                if (Vu0::ToFloat(Vu0::Dot(moved, moved)) > 1.0f) {
                     if (part->colliderFlags & COLLIDER_FLAG_SPHERE) {
                         if (AddSweptPartSphereContact(other, part, contacts) != 0) {
                             other->colliderFlags |= COLLIDER_FLAG_SWEPT_CONTACT;
@@ -1253,7 +1253,7 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
                     continue;
                 }
                 faceCount = faceCursor - faceBuffer;
-                faceCursor = faceCursor - 1;
+                faceCursor--;
             }
             ordered.first->descriptor()->collideParts(ordered.first, part, sweep, faceCount, faceBuffer, faceCursor, &contactList);
             if (ordered.first->descriptor()->collideWithObject) {

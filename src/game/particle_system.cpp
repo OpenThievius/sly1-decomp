@@ -260,7 +260,7 @@ void BuildParticleTextureFrames(ParticleSystem* self)
         bits >>= 1;
         count <<= 1;
     }
-    count = count << (count < table->entryCount);
+    count <<= (count < table->entryCount);
     while (count >= PARTICLE_TEXTURE_FRAME_LIMIT) {
         count >>= 1;
     }

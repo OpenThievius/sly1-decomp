@@ -571,7 +571,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         }
         obj->descriptor()->setVelocity(obj, &pool->launch.velocity);
         // A spin of random axis and of a size in the spin range, or the preset spin
-        if (0.0f < pool->launch.spinRange.hi) {
+        if (pool->launch.spinRange.hi > 0.0f) {
             Vec4 spin;
             f32 spinSize = pool->launch.spinRange.Random();
             spin.x = RandomFloatInRange(-1.0f, 1.0f);
@@ -584,7 +584,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         }
     }
     // An explosive blows at the latest after its lifetime (its blast time; UpdateExplosive)
-    if (0.0f < pool->launch.lifetime && IsObjectOfKind(obj, CLASS_EXPLOSIVE)) {
+    if (pool->launch.lifetime > 0.0f && IsObjectOfKind(obj, CLASS_EXPLOSIVE)) {
         ((Explosive*)obj)->blastTime = g_gameTime + pool->launch.lifetime;
     }
     // An explosive shot heads for the target point, or, homing, for the target's frame

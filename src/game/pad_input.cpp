@@ -428,7 +428,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     f32 response; // the projection's fraction of its widest reach, then the response
     for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
         length = stickX * g_stickDirectionAxes[i * 2] + stickY * g_stickDirectionAxes[i * 2 + 1];
-        if (0.0f <= length) {
+        if (length >= 0.0f) {
             if (ranges[i].hi < length) ranges[i].hi = length;
             response = length / ranges[i].hi;
         } else {
@@ -439,12 +439,12 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // Past the dead zone, doubled.
     f32 scaled = furthest - STICK_DEAD_ZONE;
-    scaled = scaled + scaled;
+    scaled += scaled;
     response = ClampBetween(scaled, 0.0f, 1.0f);
     *outMagnitude = response;
     // The direction at that response.
     length = Fpu::Sqrt(xSq + ySq);
-    if (0.0001f < length) {
+    if (length > 0.0001f) {
         *outX = response * stickX / length;
         *outY = response * stickY / length;
     } else {
@@ -583,7 +583,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
             f32 alongReach = fabsf(AxisAlong(self, vertical));
             f32 acrossReach = fabsf(AxisAcross(self, vertical));
             if (acrossReach < alongReach) {
-                if (vertical ? (0.0f < self->stickY) : (self->stickX < 0.0f)) {
+                if (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f)) {
                     AxisStep(self, vertical) = -1;
                 } else {
                     AxisStep(self, vertical) = 1;
@@ -605,7 +605,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
                 f32 alongReach = fabsf(AxisAlong(self, vertical));
                 f32 acrossReach = fabsf(AxisAcross(self, vertical));
                 if (acrossReach < alongReach) {
-                    if (vertical ? (0.0f < self->stickY) : (self->stickX < 0.0f)) held = 1;
+                    if (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f)) held = 1;
                 }
             }
         } else {
@@ -615,7 +615,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
                 f32 alongReach = fabsf(AxisAlong(self, vertical));
                 f32 acrossReach = fabsf(AxisAcross(self, vertical));
                 if (acrossReach < alongReach) {
-                    if (vertical ? (self->stickY < 0.0f) : (0.0f < self->stickX)) held = 1;
+                    if (vertical ? (self->stickY < 0.0f) : (self->stickX > 0.0f)) held = 1;
                 }
             }
         }
@@ -790,7 +790,7 @@ void DisableButtonCodes(s32 arg)
 // their ButtonCodeFlag bits. BUTTON_CODE_FLAG_RELOAD is not kept; it reloads the level instead.
 void SetButtonCodeFlags(s32 flags)
 {
-    g_buttonCodeFlags = g_buttonCodeFlags | (flags & ~BUTTON_CODE_FLAG_RELOAD);
+    g_buttonCodeFlags |= (flags & ~BUTTON_CODE_FLAG_RELOAD);
     if (flags & BUTTON_CODE_FLAG_RELOAD) {
         ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
     }

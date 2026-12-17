@@ -241,8 +241,8 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
     f32 scale = duration / key->time;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];
-        key->time = key->time * scale;
-        key->inSlope = key->inSlope / scale;
+        key->time *= scale;
+        key->inSlope /= scale;
     }
     // The slope out of each key equals the slope into it.
     for (i = 0; i < nodeCount; i++) {

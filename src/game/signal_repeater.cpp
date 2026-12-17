@@ -115,7 +115,7 @@ void RestoreFlagTableSnapshot(FlagTable* table)
 // Gives the next free flag index of the table (counting from 1).
 s32 TakeFlagTableIndex(FlagTable* table)
 {
-    table->nextIndex = table->nextIndex + 1;
+    table->nextIndex++;
     return table->nextIndex;
 }
 

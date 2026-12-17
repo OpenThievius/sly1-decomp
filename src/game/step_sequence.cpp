@@ -501,13 +501,13 @@ void StartSequenceStep(StepSequence* self, SequenceStep* msg)
             }
             // The typing speed.
 #ifdef VERSION_EU
-            if (0.0f < duration) {
+            if (duration > 0.0f) {
                 g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength(msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {
                 g_binocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
             }
 #else
-            if (0.0f < duration) {
+            if (duration > 0.0f) {
                 BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = (f32)((u32)GetStringLength(msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {

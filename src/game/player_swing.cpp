@@ -443,7 +443,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         break;
     case PLAYER_SUBSTATE_SWING:
         moveTarget = 0.0f;
-        towardTarget = (0.5f < self->linkTowardRamp) ? 1.0f : 0.0f;
+        towardTarget = (self->linkTowardRamp > 0.5f) ? 1.0f : 0.0f;
         break;
     }
     self->linkMoveRamp = ApproachValueWithRamp(self->linkMoveRamp, moveTarget, g_gameClock.dt, &g_linkWeightRamp.ramp, NULL);

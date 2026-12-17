@@ -193,8 +193,8 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         } else {
             h = c->boundsMin.z - c->worldPos.z;
         }
-        from.z = from.z + h;
-        to.z = to.z + h;
+        from.z += h;
+        to.z += h;
         if (CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, 0x10, spans) <= 0) {
             continue;
         }
@@ -337,14 +337,14 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
         from = to = o->worldPos;
     }
     if (o == g_player) {
-        from.z = from.z + -75.0f;
+        from.z += -75.0f;
         if (o->groundContact != 0) {
             from.z = o->groundContactPoint.z >? from.z;
         }
     } else {
-        from.z = from.z + (o->boundsMin.z - o->worldPos.z);
+        from.z += (o->boundsMin.z - o->worldPos.z);
     }
-    to.z = to.z + (o->boundsMax.z - o->worldPos.z);
+    to.z += (o->boundsMax.z - o->worldPos.z);
     s32 n = CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, 0x10, spans);
     if (n == 0) {
         if (hitOut != NULL) {

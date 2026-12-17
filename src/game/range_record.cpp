@@ -182,7 +182,7 @@ void LinkRangeRecord(RangeRecord* self, s32 key)
 s32 HasRangeRecordRanges(RangeRecord* self)
 {
     s32 hasRanges = 0;
-    if (0.0f <= self->nearRange && 0.0f <= self->farRange)
+    if (self->nearRange >= 0.0f && self->farRange >= 0.0f)
         hasRanges = 1;
     return hasRanges;
 }

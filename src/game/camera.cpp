@@ -579,8 +579,8 @@ void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
         local.y = -screen[0] * screen[2];
         local.z = screen[1] * screen[2];
     }
-    local.y = local.y * camera->projectionScaleX;
-    local.z = local.z * camera->projectionScaleY;
+    local.y *= camera->projectionScaleX;
+    local.z *= camera->projectionScaleY;
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(camera->rotationMatrix, Vu0::Q(local)), Vu0::Q(camera->position));
 }
 
@@ -850,7 +850,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
         f32 dTilt = tilt - curTilt;
         // When heading and yaw would swing far in opposite ways, send the farther one the other
         // way round so the two turn together.
-        if (2.0f < __builtin_fabsf(dHeading) && 2.0f < __builtin_fabsf(dYaw) && dHeading * dYaw < 0.0f) {
+        if (__builtin_fabsf(dHeading) > 2.0f && __builtin_fabsf(dYaw) > 2.0f && dHeading * dYaw < 0.0f) {
             if (__builtin_fabsf(dYaw) < __builtin_fabsf(dHeading)) {
                 if (dYaw < 0.0f) {
                     dYaw += TWO_PI;
@@ -1153,8 +1153,8 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* focus, f32 tur
     SpringCameraVector(self, &self->aimOffset, &self->aimOffsetVelocity, &g_zeroVector, g_cameraAimSpringStiffness, g_cameraAimSpringDamping, g_gameClock.dt);
     Vu0::Q(aimed) = Vu0::Add(Vu0::Q(*target), Vu0::Q(self->aimOffset));
     ConvertOffsetToSpherical(&aimed, focus, &yaw, &pitch, &dist);
-    yaw = yaw + Arctangent(turnYaw * self->projectionScaleX);
-    pitch = pitch - Arctangent(turnPitch * self->projectionScaleY);
+    yaw += Arctangent(turnYaw * self->projectionScaleX);
+    pitch -= Arctangent(turnPitch * self->projectionScaleY);
     BuildYawPitchMatrix(yaw, pitch, &self->rotationMatrix);
     UpdateCameraMatrices(self);
 }
@@ -1215,8 +1215,8 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
             ComputeDirectionFromAngles((Vec3*)&dir, (f32)j * PI / sampleCount, pitch, radius);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*origin), Vu0::Q(dir));
             if (FindFirstFreeSpan(count, colliders, origin, &candidate, step + step, &gapStart, &gapEnd) != 0) {
-                if (0.0f < gapStart) {
-                    gapStart = gapStart + step;
+                if (gapStart > 0.0f) {
+                    gapStart += step;
                 }
                 if (gapStart < nearest) {
                     nearest = gapStart;

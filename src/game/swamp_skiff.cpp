@@ -490,8 +490,8 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         ConvertPositionToWorld(self->groundProbes[i], &probePos);
         boxTop = probePos;
         boxBottom = probePos;
-        boxTop.z = boxTop.z + g_swampSkiffProbeTop;
-        boxBottom.z = boxBottom.z + g_swampSkiffProbeBottom;
+        boxTop.z += g_swampSkiffProbeTop;
+        boxBottom.z += g_swampSkiffProbeBottom;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &boxTop, &boxBottom, AcceptColliderOfOtherRoot, self, &colliderCount, &colliders);
         Collider* hit = FindNearestSpanObject(NEAREST_SPAN_LEAVING, &boxTop, &boxBottom, colliderCount, colliders, &span);
@@ -616,7 +616,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     Vec4 aimPos;
     Vec4 toAim;
 
-    if (0.0f < pad->stickMagnitude) {
+    if (pad->stickMagnitude > 0.0f) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
     }
     self->push = pad->stickMagnitude * self->pushStrength;
@@ -827,7 +827,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         SteerColliderTowardRotation(self, NULL, NULL, &targetSpinAcross, &gains.x, dt);
     }
     // A shallow contact on a flat surface makes its effects [inference: the wake]
-    if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
+    if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
         SpawnSurfaceContactEffects(self, liquid, &flowVelocity, dt, &point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {

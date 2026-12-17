@@ -299,7 +299,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     // The heading: toward the stick (camera-relative), or kept as it is; the path drives it in
     // PATH_FOLLOWER_MODE_PATH
     if (self->mode != PATH_FOLLOWER_MODE_PATH) {
-        if (0.0f < pad->stickMagnitude) {
+        if (pad->stickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->targetHeading);
         } else {
             self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
@@ -310,7 +310,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     if (self->mode == PATH_FOLLOWER_MODE_PAD) {
         self->targetSpeed = self->maxSpeed * pad->stickMagnitude;
         if (g_movieChecksumFailed != 0) {
-            self->targetSpeed = self->targetSpeed * 0.4f;
+            self->targetSpeed *= 0.4f;
         }
         if ((pad->pressed & PAD_BUTTON_SQUARE) != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
@@ -349,7 +349,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         if (graph != NULL) {
             s32 key = GetRaceWalkerKey((StateWalker*)graph->walkers.head);
             if (key <= RACE_KEY_RIVAL_FINISHED) {
-                if (key >= RACE_KEY_RACING && 0.5f < g_gameClock.time - self->placeChangeTime && self->path != NULL) {
+                if (key >= RACE_KEY_RACING && g_gameClock.time - self->placeChangeTime > 0.5f && self->path != NULL) {
                     PathFollower* vehicles[16];
                     s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 16, vehicles);
                     s32 place = 1;
@@ -467,10 +467,10 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
             // The sweep, in world space: from the start point to the rest position, at the
             // bottom of the wheel
             from = wheel->startPoint->pos;
-            from.z = from.z - (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
+            from.z -= (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, NULL, &from, &from);
             to = wheel->obj->initialPos;
-            to.z = to.z - (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
+            to.z -= (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, NULL, &to, &to);
             // The start drawn back, away from the end, by the radius
             u128* fromQuad = &Vu0::Q(from);
@@ -576,7 +576,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         // toward its rest position
         if (wheel->contactStamp == self->contactStamp) {
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &wheel->placedPos);
-            wheel->placedPos.z = wheel->placedPos.z + (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
+            wheel->placedPos.z += (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
             Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos), Vu0::Q(wheel->obj->initialPos), g_gameClock.dt, &g_wheelAttachRamp.ramp, NULL);
         }

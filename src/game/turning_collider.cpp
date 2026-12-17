@@ -253,9 +253,9 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
     f32 volume;
     self->stepPhase = phase;
     if (g_gameClock.time - self->stepSoundHoldTime < g_footstepSoundMinInterval[0]) return;
-    if (WrapModulo(phase - cues->firstStep, 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues->firstStep, 1.0f)) {
+    if (WrapModulo(phase - cues->firstStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->firstStep, 1.0f) > 0.5f) {
         volume = cues->firstVolume;
-    } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues->secondStep, 1.0f)) {
+    } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->secondStep, 1.0f) > 0.5f) {
         volume = cues->secondVolume;
     } else {
         return;
@@ -587,14 +587,14 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     push = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
     restCopy = self->restRamp;
     sinkCopy = self->sinkRamp;
-    restCopy.maxSpeed = restCopy.maxSpeed * self->gravityScale;
-    sinkCopy.maxSpeed = sinkCopy.maxSpeed * self->gravityScale;
+    restCopy.maxSpeed *= self->gravityScale;
+    sinkCopy.maxSpeed *= self->gravityScale;
     ApproachValueWithRamp(cur, 0.0f, g_gameClock.dt, &restCopy, &out1);
     ApproachValueWithRamp(cur, -self->probeDepth, g_gameClock.dt, &sinkCopy, &out2);
     if (push < out2) {
         push = out2;
     }
-    push = push + ClampToMagnitude(out1 - push, g_gameClock.dt * (sinkCopy.maxSpeed - sinkCopy.endSpeed) / sinkCopy.rampTime);
+    push += ClampToMagnitude(out1 - push, g_gameClock.dt * (sinkCopy.maxSpeed - sinkCopy.endSpeed) / sinkCopy.rampTime);
 apply:
     // The end's velocity gains the push along the up axis and the heading's velocity across the
     // normal
@@ -669,7 +669,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
                 }
                 if (kind == CONTACT_KIND_EDGE_EDGE || (j == 1 && (kind == CONTACT_KIND_VERTEX_FACE || kind == CONTACT_KIND_SPHERE_VERTEX || kind == CONTACT_KIND_SPHERE_EDGE || kind == CONTACT_KIND_SPHERE_FACE))) {
                     f32 sign = g_contactSideSigns[j];
-                    if (0.0f < sign * contact->normal.z) {
+                    if (sign * contact->normal.z > 0.0f) {
                         // The side contact: the normal flattened to horizontal and the ends'
                         // separation along it
                         Vec4 sideNormal;

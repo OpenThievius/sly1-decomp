@@ -82,11 +82,11 @@ void ApplyFieldDisplayOffset(void)
     if (field != (s32)((GS_PRIV->csr >> GS_CSR_FIELD_SHIFT) & 1)) {
         GsDisplay display = g_displayDoubleBuffer.display[buffer].regs.display;
         GsDispFb frameBuffer = g_displayDoubleBuffer.display[buffer].regs.dispfb;
-        display.dh = display.dh - 1;
+        display.dh--;
         if (field != 0) {
-            display.dy = display.dy + 1;
+            display.dy++;
         } else {
-            frameBuffer.dby = frameBuffer.dby + 1;
+            frameBuffer.dby++;
         }
         GS_PRIV->display1 = display;
         GS_PRIV->dispfb1 = frameBuffer;
@@ -168,7 +168,7 @@ void FlipDisplayFrame(void)
     }
     SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
-    g_displayFrameCounter = g_displayFrameCounter + 1;
+    g_displayFrameCounter++;
     FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
     if (g_fieldOffsetMode == DISPLAY_FIELD_MODE_REARM || g_fieldOffsetMode == DISPLAY_FIELD_MODE_CORRECT) {
         ApplyFieldDisplayOffset();
@@ -233,7 +233,7 @@ void ResetDisplayBuffers(void)
     }
     SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
-    g_displayFrameCounter = g_displayFrameCounter + 1;
+    g_displayFrameCounter++;
     FlipDisplayDoubleBuffer(&g_displayDoubleBuffer, g_displayFrameCounter);
 }
 

@@ -124,7 +124,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* path, Mat3* out, f32 length)
         if (probe == 0) {
             Vu0::V(firstDir) = probeDir;
         }
-        if (-0.9f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(startDir), Vu0::Q(dir)))) {
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(startDir), Vu0::Q(dir))) > -0.9f) {
             break;
         }
     }
@@ -237,7 +237,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     // fast enough reversal, turns the player round.
     if (self->padSelectMode == PATH_MOVE_STICK) {
         if (g_steepSlopeThreshold < __builtin_fabsf(dir.z)) {
-            if (0.0f < dir.z) {
+            if (dir.z > 0.0f) {
                 if (self->pathFlipped != 0) {
                     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
                     return;
@@ -320,7 +320,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
             break;
         case PATH_STICK_NONE:
             if (PATH_STICK_ENGAGE < stickLength) {
-                if (0.0f <= amount) {
+                if (amount >= 0.0f) {
                     self->pathStickSide = PATH_STICK_FORWARD;
                 } else {
                     self->pathStickSide = PATH_STICK_BACKWARD;
@@ -348,7 +348,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     // The speed between the slow and fast clips' speeds, signed by the way and the path's flip, and
     // eased for the turn test.
     flipped = self->pathFlipped;
-    if (0.01f < amount) {
+    if (amount > 0.01f) {
         velocity = (1.0f - amount) * self->pathBlendEntries[0].speed + amount * self->pathBlendEntries[1].speed;
         if (subState == PLAYER_SUBSTATE_CLIMB_BACKWARD) {
             velocity = -velocity;

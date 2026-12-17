@@ -119,9 +119,9 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
         if (d0 > n1) {
             LEAD_ZEROS(bm, d0);
             if (bm != 0) {
-                d0 = d0 << bm;
+                d0 <<= bm;
                 n1 = (n1 << bm) | (n0 >> (32 - bm));
-                n0 = n0 << bm;
+                n0 <<= bm;
             }
             DIV_STEP(q0, n0, n1, n0, d0);
             q1 = 0;
@@ -134,10 +134,10 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
                 q1 = 1;
             } else {
                 b = 32 - bm;
-                d0 = d0 << bm;
+                d0 <<= bm;
                 n2 = n1 >> b;
                 n1 = (n1 << bm) | (n0 >> b);
-                n0 = n0 << bm;
+                n0 <<= bm;
                 DIV_STEP(q1, n1, n2, n1, d0);
             }
             DIV_STEP(q0, n0, n1, n0, d0);
@@ -176,10 +176,10 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
 
                 b = 32 - bm;
                 d1 = (d1 << bm) | (d0 >> b);
-                d0 = d0 << bm;
+                d0 <<= bm;
                 n2 = n1 >> b;
                 n1 = (n1 << bm) | (n0 >> b);
-                n0 = n0 << bm;
+                n0 <<= bm;
                 DIV_STEP(q0, n1, n2, n1, d1);
                 MUL_WIDE(m1, m0, q0, d0);
                 if (m1 > n1 || (m1 == n1 && m0 > n0)) {

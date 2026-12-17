@@ -417,7 +417,7 @@ void PlaceCarmelitaOnFollowed(Carmelita* self)
     self->descriptor()->setVelocity(self, &g_zeroVector);
     self->descriptor()->setSpin(self, &g_zeroVector);
     ConvertPositionToWorld(self->followedObject->anchor, (Vec4*)&anchorPos);
-    anchorPos.z = anchorPos.z + self->heightOffset;
+    anchorPos.z += self->heightOffset;
     self->descriptor()->setPosition(self, (Vec4*)&anchorPos);
 }
 
@@ -430,7 +430,7 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
     Vec4 velocity;
     Vec4 toTarget;
     ConvertPositionToWorld(self->followedObject->anchor, &target);
-    target.z = target.z + self->heightOffset;
+    target.z += self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
     SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &velocity);

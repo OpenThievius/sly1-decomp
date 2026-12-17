@@ -66,7 +66,7 @@ f32 PackFloat(UnpackedFloat* parts)
             if (shift > FLOAT_DENORMAL_SHIFT_LIMIT) {
                 mant = 0;
             } else {
-                mant = mant >> shift;
+                mant >>= shift;
             }
             mant = mant >> FLOAT_GUARD_BITS;
         } else if (exponent >= FLOAT_EXP_LIMIT) {
@@ -80,12 +80,12 @@ f32 PackFloat(UnpackedFloat* parts)
                     mant = mant + FLOAT_GUARD_HALF;
                 }
             } else {
-                mant = mant + (FLOAT_GUARD_HALF - 1);
+                mant += (FLOAT_GUARD_HALF - 1);
             }
             /* A carry out of bit 30 renormalizes */
             if ((s32)mant < 0) {
-                mant = mant >> 1;
-                expo = expo + 1;
+                mant >>= 1;
+                expo++;
             }
             mant = mant >> FLOAT_GUARD_BITS;
         }

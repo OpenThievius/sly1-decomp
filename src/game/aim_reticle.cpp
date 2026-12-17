@@ -125,8 +125,8 @@ void DrawSpinningSpriteElement(AimReticle* self)
         f32 centerX = self->aim[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
         f32 centerY = self->aim[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_turretVanReticleCorners[i * 4]));
-        corner.x = corner.x + centerX;
-        corner.y = corner.y + centerY;
+        corner.x += centerX;
+        corner.y += centerY;
         AddGifStEntry(&g_gsPacketWriter, g_turretVanReticleTexCoords[i * 2], g_turretVanReticleTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         f32 left = GS_FIELD_LEFT;

@@ -370,12 +370,12 @@ void DrawBee(Bee* self, Camera* camera, ScaledTransform* transform)
     BuildPlacedObjectTransform(self, transform, &params);
     switch (self->state) {
     case BEE_STATE_STRUCK: {
-        params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeOutCurve);
+        params.outerFade *= EvaluateBeeStateCurve(self, g_beeFadeOutCurve);
         self->struckObject->descriptor()->applyTransform(self->struckObject, camera, &params);
         break;
     }
     case BEE_STATE_APPEAR: {
-        params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeInCurve);
+        params.outerFade *= EvaluateBeeStateCurve(self, g_beeFadeInCurve);
         self->objs[self->index]->descriptor()->applyTransform(self->objs[self->index], camera, &params);
         break;
     }
@@ -655,7 +655,7 @@ s32 IsBeeUnsupported(Bee* self)
     Collider** list;
     GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))IsBeeGroundCandidate, self, &count, &list);
     below = self->worldPos;
-    below.z = below.z - self->searchRadius;
+    below.z -= self->searchRadius;
     Collider* ground = FindNearestSpanObject(0, &self->worldPos, &below, count, list, NULL);
     PopBackMemoryMark();
     self->lastLookTime = g_gameClock.time;

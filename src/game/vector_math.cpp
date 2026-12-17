@@ -131,7 +131,7 @@ f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)
         u128 c = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
         Vu0::Q(*axis) = c;
         f32 len = Vu0::ToFloat(Vu0::Length(c));
-        if (1e-8f < len) {
+        if (len > 1e-8f) {
             Vu0::Q(*axis) = Vu0::MulX(c, Vu0::Scalar(1.0f / len));
         } else {
             ComputeUnitPerpendicular(a, axis);
@@ -324,10 +324,10 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
     f32 firstRoot = shorter / den;
     f32 secondRoot = longer / den;
     f32 t;
-    if (0.0f < firstRoot) {
+    if (firstRoot > 0.0f) {
         t = firstRoot;
     } else {
-        if (!(0.0f < secondRoot)) {
+        if (!(secondRoot > 0.0f)) {
             return 0;
         }
         t = secondRoot;

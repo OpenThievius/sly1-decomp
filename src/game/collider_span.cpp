@@ -211,7 +211,7 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
     if (firstRoot < 0.0f && secondRoot < 0.0f) {
         return 0;
     }
-    if (1.0f < firstRoot && 1.0f < secondRoot) {
+    if (firstRoot > 1.0f && secondRoot > 1.0f) {
         return 0;
     }
     roots[0] = MaxF(0.0f, roots[0]);
@@ -303,8 +303,8 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     f32 abDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
     out->time[0] = closestTime - halfSpan;
     out->time[1] = closestTime + halfSpan;
-    halfSpan = halfSpan * cdDotAb;
-    halfSpan = halfSpan / abDotAb;
+    halfSpan *= cdDotAb;
+    halfSpan /= abDotAb;
     out->param[0] = closestParam - halfSpan;
     out->param[1] = closestParam + halfSpan;
     // Cut the span to the capsule's own segment a-b (param 0 to 1).
@@ -318,16 +318,16 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     }
     if (out->param[1] < 0.0f)
         return 0;
-    if (1.0f < out->param[0])
+    if (out->param[0] > 1.0f)
         return 0;
-    if (0.0001f < out->param[1] - out->param[0]) {
+    if (out->param[1] - out->param[0] > 0.0001f) {
         f32 f = out->param[0] / (out->param[0] - out->param[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->param[0] = (1.0f - f) * out->param[0] + f * out->param[1];
             out->time[0] = (1.0f - f) * out->time[0] + f * out->time[1];
         }
         f = (out->param[0] - 1.0f) / (out->param[0] - out->param[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->param[1] = (1.0f - f) * out->param[0] + f * out->param[1];
             out->time[1] = (1.0f - f) * out->time[0] + f * out->time[1];
         }
@@ -343,16 +343,16 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     }
     if (out->time[1] < 0.0f)
         return 0;
-    if (1.0f < out->time[0])
+    if (out->time[0] > 1.0f)
         return 0;
-    if (0.0001f < out->time[1] - out->time[0]) {
+    if (out->time[1] - out->time[0] > 0.0001f) {
         f32 f = out->time[0] / (out->time[0] - out->time[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->time[0] = (1.0f - f) * out->time[0] + f * out->time[1];
             out->param[0] = (1.0f - f) * out->param[0] + f * out->param[1];
         }
         f = (out->time[0] - 1.0f) / (out->time[0] - out->time[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->time[1] = (1.0f - f) * out->time[0] + f * out->time[1];
             out->param[1] = (1.0f - f) * out->param[0] + f * out->param[1];
         }
@@ -384,7 +384,7 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
     f32 d = a->time - b->time;
     if (d < -0.0001f)
         return -1;
-    if (0.0001f < d)
+    if (d > 0.0001f)
         return 1;
     return a->end - b->end;
 }

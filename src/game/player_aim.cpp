@@ -532,7 +532,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
         MeasurePointToSegment(&offsetLater, &spotNow, &spotLater, &measure[0], &measure[1]);
         if (spot->parent != NULL) {
             if (spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-                measure[1] = measure[1] + g_aimHitDistanceBias;
+                measure[1] += g_aimHitDistanceBias;
             }
         }
         if (measure[1] < bestDist) {

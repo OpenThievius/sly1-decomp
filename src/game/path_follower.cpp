@@ -301,7 +301,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
     f32 gripLimit = g_gripLimitCap <? grip * supportForce / self->mass;
     f32 gripScale = g_nitroGripRange.Clamp(g_nitroGripCurve.Eval(boost));
-    if (1.0f < self->pace) {
+    if (self->pace > 1.0f) {
         gripScale *= self->pace * self->pace;
     }
     gripLimit *= gripScale;
@@ -340,7 +340,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     Mat3 turnThisFrame;
     BuildAxisAngleMatrix(&g_unitZVector, (localSpin.z + localTorque.z * (dt * 0.5f)) * dt, &turnThisFrame);
     f32 speed;
-    if (1.0f < tilt) {
+    if (tilt > 1.0f) {
         speed = tilt * self->maxSpeed;
     } else {
         speed = tilt * alignFactor * self->targetSpeed;
@@ -435,9 +435,9 @@ f32 GetWrappedDifference(f32 loopLength, f32 to, f32 from)
 {
     f32 difference = to - from;
     if (loopLength * 0.5f < difference)
-        difference = difference - loopLength;
+        difference -= loopLength;
     else if (difference < loopLength * -0.5f)
-        difference = difference + loopLength;
+        difference += loopLength;
     return difference;
 }
 
@@ -451,7 +451,7 @@ s32 IsPathFollowerAhead(PathFollower* self, PathFollower* other)
     lead = self->currentMarker->index - other->currentMarker->index;
     if (lead > 0) return 1;
     if (lead < 0) return 0;
-    return 0.0f < GetWrappedDifference(self->pathLength, self->pathDistance, other->pathDistance);
+    return GetWrappedDifference(self->pathLength, self->pathDistance, other->pathDistance) > 0.0f;
 }
 
 // Chooses the side offset the follower aims for on its path: collects the lateral spans occupied
@@ -575,7 +575,7 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
             self->targetSpeed = zone->maxSpeed <? self->targetSpeed;
         }
         // The cornering speed: sqrt(factor * radius * grip * gravity), radius = length / angle
-        if (0.0f < bendAngle) {
+        if (bendAngle > 0.0f) {
             f32 cornerSpeed = Fpu::Sqrt(g_cornerSpeedFactor[0] * (g_turnProbeLength / bendAngle) * self->grip * -self->gravity.z);
             if (cornerSpeed < self->targetSpeed) {
                 self->targetSpeed = cornerSpeed;

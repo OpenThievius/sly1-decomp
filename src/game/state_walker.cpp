@@ -178,7 +178,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
             Vu0::Q(edgeNormal) = Vu0::DivX(e, Vu0::Length(e)).q;
             f32 dEdge = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[order[j]])));
             f32 dCrossing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - dEdge;
-            if (0.0f < dCrossing) {
+            if (dCrossing > 0.0f) {
                 break;
             }
             // The share of the opposite corner: the crossing's distance to this edge over the corner's.
@@ -824,7 +824,7 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt)
             SeekAnimationPlayer(player, ANIM_SEEK_RELATIVE, dt, 1.0f);
             break;
         }
-        dt = dt - edgeTimeLeft;
+        dt -= edgeTimeLeft;
         CommitStateWalkerArrival(self);
         StartNextStateWalkerEdge(self);
     }

@@ -905,7 +905,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     // The color wave turns faster while the right stick is pushed up or down (backward when down).
     pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     phaseSpeed = 3.0f;
-    if (0.0f < pad->secondStickY) {
+    if (pad->secondStickY > 0.0f) {
         phaseSpeed = 6.0f;
     } else if (pad->secondStickY < 0.0f) {
         phaseSpeed = -6.0f;
@@ -1265,7 +1265,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         ConvertPositionToWorld(point, &position);
         Camera* camera = g_camera;
         Vu0::Vec fromCamera = Vu0::Sub(Vu0::Vec::Of(position), Vu0::Vec::Of(camera->position));
-        if (4000.0f < Vu0::ToFloat(Vu0::Length(fromCamera))) {
+        if (Vu0::ToFloat(Vu0::Length(fromCamera)) > 4000.0f) {
             continue;
         }
         u128 ones = Vu0::Ones();
@@ -1352,7 +1352,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         ConvertPositionToWorld(point, &position);
         Camera* camera = g_camera;
         Vu0::Vec fromCamera = Vu0::Sub(Vu0::Vec::Of(position), Vu0::Vec::Of(camera->position));
-        if (4000.0f < Vu0::ToFloat(Vu0::Length(fromCamera))) {
+        if (Vu0::ToFloat(Vu0::Length(fromCamera)) > 4000.0f) {
             continue;
         }
         u128 ones = Vu0::Ones();
@@ -1808,7 +1808,7 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         target.y = vertical * AIM_REACH;
         target.z = 0;
         Vu0::Q(eased) = ApproachPointWithRamp(Vu0::Q(aim), Vu0::Q(target), g_gameClock.dt,
-                                       (0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp, NULL);
+                                       (pad->stickMagnitude + pad->secondStickMagnitude > 0.0001f) ? &activeRamp : &idleRamp, NULL);
         // The compass turns with the sideways push.
         self->compassScroll += sideways * -0.08f;
         self->aimX = eased.x;
