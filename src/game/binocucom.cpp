@@ -318,12 +318,11 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     // clone, and the frame style when its font is loaded.
     SetupScreenElementText(self);
     ClearBinocucomScreen(self);
-    f32 heightScale = 0.8f;
-    Font* compassFont = self->font->Clone(0.7f, heightScale);
+    Font* compassFont = self->font->Clone(0.7f, 0.8f);
     self->compassFont = compassFont;
     compassFont->useTestWord = 1;
     compassFont->testWord = BINOCUCOM_TEST_COMPASS_WINDOW;
-    self->font = self->font->Clone(0.75f, heightScale);
+    self->font = self->font->Clone(0.75f, 0.8f);
     if (IsFontLoaded(FONT_ID_COUNTER)) {
         self->frame = &g_binocucomTextFrameStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
@@ -471,7 +470,6 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 
     // The faced compass point and its neighbors, each centered in its slot, sliding with the
     // heading (US's comment).
-    s32 gray = 0xFF808080;
     f32 leftShare = 0.5f;
     f32 labelTop = 6.0f;
     f32 heading = WrapModulo(g_camera->targetController.yaw + PI / 8.0f, 2.0f * PI);
@@ -495,7 +493,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     f32 previousX = (SCREEN_CENTER_X - slotWidth) - (slide - previousMargin);
     f32 nextX = (slotWidth + SCREEN_CENTER_X) - (slide - nextMargin);
 
-    ResetCompassStripLayout(&layout, gray);
+    ResetCompassStripLayout(&layout, 0xFF808080);
 
     // The neighbors in blue.
     layout.h = (f32)self->compassFont->height * self->compassFont->sy;

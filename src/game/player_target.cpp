@@ -527,12 +527,11 @@ f32 ScoreClimbableAt(void* context, f32 t)
     if (curve->vt->sampleAtLength != NULL) {
         curve->vt->sampleAtLength(curve, t, &frame.point, NULL);
     }
-    f32 timeStep = LEAP_TIME_STEP;
     frame.args.self = self->self;
     frame.args.frame = climbable->parent;
     frame.args.point = frame.point;
 
-    FindLocalMinimum(ScoreLeapTimeToPoint, &frame.args, LEAP_TIME_GUESS, timeStep, timeStep, LEAP_TIME_MAX, NULL, &frame.score);
+    FindLocalMinimum(ScoreLeapTimeToPoint, &frame.args, LEAP_TIME_GUESS, LEAP_TIME_STEP, LEAP_TIME_STEP, LEAP_TIME_MAX, NULL, &frame.score);
     return frame.score;
 }
 
@@ -1385,11 +1384,10 @@ void UpdatePlayerContextAnimation(Player* self)
     }
     case PLAYER_SUBSTATE_CONTEXT_IDLE:
         if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-            f32 footLift = RAIL_FOOT_LIFT;
             FootProbe* probeA = &self->footProbeA;
-            MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, footLift, probeA);
+            MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footAttachmentA, RAIL_FOOT_LIFT, probeA);
             FootProbe* probeB = &self->footProbeB;
-            MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, footLift, probeB);
+            MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footAttachmentB, RAIL_FOOT_LIFT, probeB);
             FitPlayerFootToRail(self, probeA, self->footAttachmentA);
             FitPlayerFootToRail(self, probeB, self->footAttachmentB);
         }

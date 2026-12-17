@@ -1382,7 +1382,6 @@ motion:
 // calls it for each foot.
 void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* leg, void* part, f32 footLift, FootProbe* record)
 {
-    FootProbe* rec = record;
     AnimationPlayer* node;
     // The clip that drives Sly now: the state walker's, or the cane's during a standing attack.
     if (self->state == PLAYER_STATE_STAND) {
@@ -1400,10 +1399,10 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     } else {
         node = self->stateAnimPlayer;
     }
-    if (node->anim == rec->animation) {
+    if (node->anim == record->animation) {
         return;
     }
-    rec->animation = node->anim;
+    record->animation = node->anim;
     f32 markerTime = 0.0f;
     f32* found = (f32*)FindAnimationMarkerEvent(node->anim, FOOT_PROBE_MARKER_EVENT);
     if (found != NULL) {
@@ -1424,16 +1423,16 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, legChain->linkParent, self, 1, &probeOrigin, NULL, NULL, NULL);
     SampleAnimationFrameChain(node->anim, markerTime, 0.0f, leg, self, 1, &partPoint, &partRotation, NULL, NULL);
     Vu0::Q(partPoint) = Vu0::Add(Vu0::Vec::Of(partPoint), Vu0::Rotate(partRotation, Vu0::Vec::Of(leg->linkRecord->chainTarget))).q;
-    Vu0::V(rec->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
+    Vu0::V(record->probeStart) = Vu0::Add(Vu0::Vec::Of(probeOrigin), Vu0::Sub(Vu0::Vec::Of(footPoint), Vu0::Vec::Of(partPoint)));
     LinkRecord* chain = leg->linkRecord;
-    rec->radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainEnd->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainEndOffset))) + 10.0f;
+    record->radius = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainEnd->pos))) + Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(chain->chainEndOffset))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     Vu0::Q(segmentTop) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset)).q;
     Vu0::Q(segmentBottom) = Vu0::MulAddX(Vu0::Vec::Of(footPoint), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset)).q;
-    rec->hit = CollectBoundsSpans(&rec->probeStart, &segmentTop, &segmentBottom, rec->radius, 1, &span) > 0;
-    rec->footPoint = footPoint;
-    rec->segmentStart = span.q[0];
-    rec->segmentEnd = span.q[1];
+    record->hit = CollectBoundsSpans(&record->probeStart, &segmentTop, &segmentBottom, record->radius, 1, &span) > 0;
+    record->footPoint = footPoint;
+    record->segmentStart = span.q[0];
+    record->segmentEnd = span.q[1];
 }
 
 // Checks one foot's ground with the probe MeasurePlayerFootProbe stored: casts the stored segment
@@ -1442,8 +1441,7 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* l
 // and the segment's far end is below -85; every other case gives 1.
 s32 ProbePlayerFootGround(Player* self, FootProbe* record, OwnerSnapshotAttachment* part)
 {
-    FootProbe* probe = record;
-    if (probe->hit == 0) {
+    if (record->hit == 0) {
         return 1;
     }
     PushBackMemoryMark();
@@ -1453,20 +1451,20 @@ s32 ProbePlayerFootGround(Player* self, FootProbe* record, OwnerSnapshotAttachme
     Vec4 hitPoint;
     s32 count;
     Collider** list;
-    TransformPointBetweenFrames(self, NULL, &probe->segmentStart, &from);
-    TransformPointBetweenFrames(self, NULL, &probe->segmentEnd, &to);
+    TransformPointBetweenFrames(self, NULL, &record->segmentStart, &from);
+    TransformPointBetweenFrames(self, NULL, &record->segmentEnd, &to);
     GatherCollidersInBox(self->world, (Collider*)self->root, &from, &to, NULL, NULL, &count, &list);
     Collider* found = FindNearestSpanObject(0, &from, &to, count, list, &span);
     PopBackMemoryMark();
     if (found != NULL) {
         Vu0::Q(span.q[0]) = Vu0::Sub(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector));
         TransformPointBetweenFrames(NULL, self, (Vec4*)&span, &hitPoint);
-        Vu0::Q(part->pos) = Vu0::Sub(Vu0::Q(hitPoint), Vu0::Q(probe->footPoint));
+        Vu0::Q(part->pos) = Vu0::Sub(Vu0::Q(hitPoint), Vu0::Q(record->footPoint));
         return 1;
     }
     part->pos = g_zeroVector;
     // On the ground with the probe reaching far below the foot: no ground under it.
-    if (self->groundContact != 0 && probe->segmentEnd.z < -85.0f) {
+    if (self->groundContact != 0 && record->segmentEnd.z < -85.0f) {
         return 0;
     }
     return 1;

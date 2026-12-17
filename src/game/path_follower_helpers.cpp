@@ -98,14 +98,13 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             ((void (*)(BaseObject*))effect->desc->removeFromParent)(effect);
         }
     }
-    f32 wholeParticle = 1.0f;
     SpawnFrame spawn;
     for (u32 wheel = 0; wheel < FOLLOWER_WHEEL_COUNT; wheel++) {
         FollowerObjectSlot* slot = &self->wheels[wheel];
         // The first emitter, when it owes a particle and the follower is fast: thrown back from
         // the wheel's contact at the follower's speed, turned and tilted at random (the front
         // wheels also by the steering).
-        if (wholeParticle <= slot->firstEmitterOwed) {
+        if (1.0f <= slot->firstEmitterOwed) {
             if (WHEEL_PARTICLE_MIN_SPEED < self->targetSpeed) {
                 Vec4 radiusOffset;
                 Vec4 direction;
@@ -165,7 +164,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             slot->firstEmitterOwed -= (f32)(s32)slot->firstEmitterOwed;
         }
         // The second emitter: plain particles at the contact.
-        if (wholeParticle <= slot->secondEmitterOwed) {
+        if (1.0f <= slot->secondEmitterOwed) {
             Vec4 direction;
             SlotMessage emission;
             FillMemory(&spawn, 0, sizeof(spawn));
