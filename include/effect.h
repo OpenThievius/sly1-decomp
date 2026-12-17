@@ -28,6 +28,7 @@
 
 #include "common.h"
 #include "placed_object.h"
+#include "shapes.h"
 
 struct EffectOwner;     // the owner (include/effect_owner.h)
 struct Collider;        // the body some records follow (include/collider.h)
@@ -159,30 +160,35 @@ struct Effect {
     ObjectCallback* hooks;      // run at its end with OBJECT_NOTIFY_EFFECT_ENDED (ReleaseEffect): the listeners
                                 //        (AddEffectListener) and callbacks (AddEffectCallback)
     u8 reserved2[4];
+    // Kinds 16 and 26 keep a point or an axis over the four fields after it.
     union {
-        f32 radius;         // kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)
-        f32 tailTime;       // kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
-        f32 cameraPoint;    // kind 16: its point in the camera's frame, four floats to 0x12C (InitCameraSpaceEffect, MoveCameraSpaceEffect)
-        f32 turnAxis;       // kind 26: the axis it turns about, four floats to 0x12C, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
-        s32 mode;           // kind 18's EffectPhase (SetEffectPhase); the trail segments' TrailAnchor (SetTrailSegmentAnchor)
-        PlacedObject* host; // the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
+        Vec4U cameraPoint;  // kind 16: its point in the camera's frame (InitCameraSpaceEffect, MoveCameraSpaceEffect)
+        Vec4U turnAxis;     // kind 26: the axis it turns about, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
+        struct {
+            union {
+                f32 radius;         // kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)
+                f32 tailTime;       // kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
+                s32 mode;           // kind 18's EffectPhase (SetEffectPhase); the trail segments' TrailAnchor (SetTrailSegmentAnchor)
+                PlacedObject* host; // the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
+            };
+            union {
+                f32 bounce;         // kind 24's bounce at a contact (HandleEffectContact; 0.7 for the others)
+                f32 phase;          // kind 18's cycling phase, 0 to 1 (AdvanceEffectPhases, DrawPhasedEffect)
+                f32 messageRate;    // kind 27's messages per unit of time (SendEffectMessagesAtRate)
+                s32 flashesLeft;    // kind 15's camera-space flashes still to make (UpdateEmitterEffect)
+                s32 facesCamera;    // kind 19: drawn with its up toward the camera (DrawProjectileEffect)
+                s32 strikes;        // kind 23: sends what it hits an attack event (HandleStreakedEffectImpact)
+                Effect* anchorEffect; // a trail segment's anchor of kinds 1 and 3: the effect its far end follows (SetTrailSegmentAnchor)
+            };
+            union {
+                f32 friction;       // kind 24's friction at a contact (HandleEffectContact; 0.8 for the others)
+                f32 messageCarry;   // kind 27's fraction of a message carried to the next update (SendEffectMessagesAtRate)
+                s32 pieceCount;
+                PlacedObject* anchorObject; // a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor)
+            };
+            s32 startPointId;               // kind 18's point the strip starts at (DrawPhasedEffect)
+        };
     };
-    union {
-        f32 bounce;         // kind 24's bounce at a contact (HandleEffectContact; 0.7 for the others)
-        f32 phase;          // kind 18's cycling phase, 0 to 1 (AdvanceEffectPhases, DrawPhasedEffect)
-        f32 messageRate;    // kind 27's messages per unit of time (SendEffectMessagesAtRate)
-        s32 flashesLeft;    // kind 15's camera-space flashes still to make (UpdateEmitterEffect)
-        s32 facesCamera;    // kind 19: drawn with its up toward the camera (DrawProjectileEffect)
-        s32 strikes;        // kind 23: sends what it hits an attack event (HandleStreakedEffectImpact)
-        Effect* anchorEffect; // a trail segment's anchor of kinds 1 and 3: the effect its far end follows (SetTrailSegmentAnchor)
-    };
-    union {
-        f32 friction;       // kind 24's friction at a contact (HandleEffectContact; 0.8 for the others)
-        f32 messageCarry;   // kind 27's fraction of a message carried to the next update (SendEffectMessagesAtRate)
-        s32 pieceCount;
-        PlacedObject* anchorObject; // a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor)
-    };
-    s32 startPointId;               // kind 18's point the strip starts at (DrawPhasedEffect)
     union {
         const CollectFlightParams* params; // kind 16's block
         s32 (*points)(void* src, s32 max, void* out); // kind 18's points, from source (DrawPhasedEffect)
