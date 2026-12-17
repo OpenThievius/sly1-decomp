@@ -225,7 +225,7 @@ void RunPlayerCallback(Player* self)
         fn(self);
         return;
     }
-    if ((u32)(self->subState - PLAYER_SUBSTATE_DEATH_KNOCKED) < 5) {  // one of the five deaths
+    if (self->subState >= PLAYER_SUBSTATE_DEATH_KNOCKED && self->subState <= PLAYER_SUBSTATE_DEATH_SINK) {  // one of the five deaths
         FinishPlayerDeath(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);

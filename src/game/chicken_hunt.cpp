@@ -178,13 +178,13 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     Vec4 onPath;
                     f32 gap;
                     FindClosestPointsOnSegments(&self->worldPos, &probe, &other->worldPos, &pathEnd, (f32*)&onProbe, &gap, &onPath);
-                    f32 gapFraction = gap / ((other->outerRadius + self->outerRadius) + (other->outerRadius + self->outerRadius));
+                    f32 gapFraction = gap / (2.0f * (other->outerRadius + self->outerRadius));
                     gapFraction = ClampBetween(gapFraction, 0.0f, 1.0f);
                     score += (1.0f - gapFraction) * 0.5f;
                 }
                 // The turn from the current heading costs up to 2 (at a half turn)
                 f32 turnHalves = WrapAngle(angle - self->heading) * INV_PI;
-                score += (fabsf(turnHalves) + fabsf(turnHalves));
+                score += 2.0f * fabsf(turnHalves);
                 if (score < bestScore) {
                     bestScore = score;
                     bestProbe = probe;

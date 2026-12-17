@@ -1391,7 +1391,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
             return;
         } else {
             s32 choice = row->items[self->cursor];
-            if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < ARRAY_COUNT(g_memoryCard.slots)) {
+            if (choice >= PAUSE_MENU_CHOICE_SAVE_SLOT_0 && choice < PAUSE_MENU_CHOICE_SAVE_SLOT_0 + ARRAY_COUNT(g_memoryCard.slots)) {
                 CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
 #ifdef VERSION_EU
                 // PAL: the hint's texts from the text table.

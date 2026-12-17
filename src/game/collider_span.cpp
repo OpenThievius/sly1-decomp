@@ -163,13 +163,13 @@ s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 
     f32 quadC = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
     f32 halfB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
     f32 quadA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
-    f32 quadB = halfB + halfB;
+    f32 quadB = 2.0f * halfB;
     f32 disc = quadB * quadB - quadA * (quadC * 4.0f);
     if (disc < 0.0001f) {
         return 0;
     }
     disc = Fpu::Sqrt(disc);
-    f32 twoA = quadA + quadA;
+    f32 twoA = 2.0f * quadA;
     roots[0] = (-quadB - disc) / twoA;
     roots[1] = (-quadB + disc) / twoA;
     // Each root: its point on the line and its direction out from p.
@@ -195,13 +195,13 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
     f32 quadC = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
     f32 halfB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
     f32 quadA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
-    f32 quadB = halfB + halfB;
+    f32 quadB = 2.0f * halfB;
     f32 disc = quadB * quadB - quadA * (quadC * 4.0f);
     if (disc < 0.0001f) {
         return 0;
     }
     disc = Fpu::Sqrt(disc);
-    f32 twoA = quadA + quadA;
+    f32 twoA = 2.0f * quadA;
     f32 firstRoot = (-quadB - disc) / twoA;
     f32 secondRoot = (-quadB + disc) / twoA;
     roots[0] = firstRoot;

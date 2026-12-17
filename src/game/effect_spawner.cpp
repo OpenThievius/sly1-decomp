@@ -517,7 +517,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
         corner = Vu0::MulX(corner, Vu0::Scalar(-1.0f));
         Vu0::Q(lo) = corner;
     }
-    Vu0::Q(size) = Vu0::Splat(self->margin + self->margin);
+    Vu0::Q(size) = Vu0::Splat(2.0f * self->margin);
     if (self->rec->output.effectMode != SPAWN_EFFECT_MODE_PARTICLES) {
         return;
     }

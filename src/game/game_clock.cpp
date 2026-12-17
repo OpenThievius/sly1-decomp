@@ -35,7 +35,7 @@ static s64 g_cycleCounterWraps;
 void SetGameClockScale(f32 scale)
 {
     g_timeScale = scale;
-    SetGameClockRunning(&g_gameClock, scale > 0.0f ? 1 : 0);
+    SetGameClockRunning(&g_gameClock, scale > 0.0f);
 }
 
 // Advances the game clock by the time since the last call, read from the cycle counter (at

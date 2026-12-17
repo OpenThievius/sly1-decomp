@@ -47,7 +47,7 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 pending, s32 f
         }
         self->macroblock[self->currentMacroblock].predicted = 0;
     } else {
-        if ((u32)(motionType - MPEG_MOTION_FIELD) >= 3) {
+        if (motionType < MPEG_MOTION_FIELD || motionType > MPEG_MOTION_DUAL_PRIME) {
             ReportMpegErrorFormat(self, "Invalid modion type -- ignored(%d)", motionType);
             self->errored = 1;
             return 0;

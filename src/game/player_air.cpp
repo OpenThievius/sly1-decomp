@@ -1216,7 +1216,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
         // v = sqrt(2 g h): the speed that rises to the apex height above the ground (gravity.z
         // is negative, as is the height from the apex down to Sly).
         f32 belowApex = self->worldPos.z - (self->groundContactPoint.z + g_jumpApexHeight);
-        speedZ = Fpu::Sqrt(MaxF(0.0f, (belowApex + belowApex) * self->gravity.z));
+        speedZ = Fpu::Sqrt(MaxF(0.0f, (2.0f * belowApex) * self->gravity.z));
         break;
     }
     }

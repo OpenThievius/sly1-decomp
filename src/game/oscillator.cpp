@@ -394,7 +394,7 @@ f32 HashToUnitFloat(s32 seed)
 // integers' values toward 0 and the even ones' toward 1.
 f32 SampleSmoothNoise(f32 frequency, f32 offset, f32 damping)
 {
-    f32 t = (frequency + frequency) * g_gameTime + offset;
+    f32 t = (2.0f * frequency) * g_gameTime + offset;
     s32 below = (s32)t;
     f32 low = HashToUnitFloat(below);
     f32 high = HashToUnitFloat(below + 1);
@@ -406,7 +406,7 @@ f32 SampleSmoothNoise(f32 frequency, f32 offset, f32 damping)
         low = damping * (low - 1.0f) + 1.0f;
     }
     f32 fraction = t - (f32)below;
-    fraction = (fraction * fraction) * (3.0f - (fraction + fraction));
+    fraction = (fraction * fraction) * (3.0f - (2.0f * fraction));
     return low + fraction * (high - low);
 }
 

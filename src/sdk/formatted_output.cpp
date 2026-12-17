@@ -198,7 +198,7 @@ void FormatOutput(const char* fmt, char* args)
                 secondDigit = fmt[2];
                 if ((u8)width < 10)
                 {
-                    if ((u32)(secondDigit - '0') < 10)
+                    if ('0' <= secondDigit && secondDigit <= '9')
                     {
                         width = width * 10 + (secondDigit - '0');
                         if (width >= 32)

@@ -413,8 +413,8 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // -1 to 1, y up.
     if (*active != 0) {
-        stickX = ((f32)rawX + (f32)rawX) * (1.0f / 255.0f) + -1.0f;
-        stickY = 1.0f - ((f32)rawY + (f32)rawY) * (1.0f / 255.0f);
+        stickX = 2.0f * (f32)rawX * (1.0f / 255.0f) + -1.0f;
+        stickY = 1.0f - 2.0f * (f32)rawY * (1.0f / 255.0f);
     } else {
         stickX = 0.0f;
         stickY = 0.0f;
@@ -623,7 +623,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
             AxisStep(self, vertical) = 0;
         } else if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
             // Held: the next repeat, when its time has come, two thirds of the last delay later.
-            f32 shorter = (AxisStepDelay(self, vertical) + AxisStepDelay(self, vertical)) * (1.0f / 3.0f);
+            f32 shorter = 2.0f * AxisStepDelay(self, vertical) * (1.0f / 3.0f);
             delay = ClampBetween(shorter, STEP_MIN_DELAY, STEP_FIRST_DELAY);
             AxisStepDelay(self, vertical) = delay;
             AxisNextStepTime(self, vertical) = g_gameClock.elapsed + delay;

@@ -1215,7 +1215,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
         for (s32 j = 0; (f32)j < sampleCount; j++) {
             ComputeDirectionFromAngles((Vec3*)&dir, (f32)j * PI / sampleCount, pitch, radius);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*origin), Vu0::Q(dir));
-            if (FindFirstFreeSpan(count, colliders, origin, &candidate, step + step, &gapStart, &gapEnd) != 0) {
+            if (FindFirstFreeSpan(count, colliders, origin, &candidate, 2.0f * step, &gapStart, &gapEnd) != 0) {
                 if (gapStart > 0.0f) {
                     gapStart += step;
                 }

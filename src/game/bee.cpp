@@ -185,7 +185,7 @@ void StartBee(Bee* self)
     }
     SetBeeState(self, self->startState);
     StartPlacedObject(self);
-    self->searchRadius = self->sphereRadius + self->sphereRadius;
+    self->searchRadius = 2.0f * self->sphereRadius;
 }
 
 // The bee's forces each step: flying (FLY, APPEAR, LAND) it follows a Hermite arc to its
