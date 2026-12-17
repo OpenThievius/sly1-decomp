@@ -485,12 +485,12 @@ void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, 
         if (samples[0].y < samples[2].y) {
             samples[4] = samples[2];
             samples[2] = samples[0];
-            samples[0].x = MaxF(lo, samples[2].x + samples[2].x - samples[4].x);
+            samples[0].x = MaxF(lo, 2.0f * samples[2].x - samples[4].x);
             samples[0].y = fn(ctx, samples[0].x);
         } else if (samples[4].y < samples[2].y) {
             samples[0] = samples[2];
             samples[2] = samples[4];
-            samples[4].x = MinF(hi, samples[2].x + samples[2].x - samples[0].x);
+            samples[4].x = MinF(hi, 2.0f * samples[2].x - samples[0].x);
             samples[4].y = fn(ctx, samples[4].x);
         } else {
             break;

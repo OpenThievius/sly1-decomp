@@ -3047,13 +3047,6 @@ static inline void StopPlayerAnimation(Player* self)
     }
 }
 
-// A 16-byte vector in memory viewed as a Vu0::Vec to store to.
-template <class T>
-static inline Vu0::Vec& AsStoredVec(T& v)
-{
-    return Vu0::V(v);
-}
-
 // v made unit length in place, or set to fallback when shorter than 0.0001; its length.
 static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 {
@@ -3624,7 +3617,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 TransformDirectionBetweenFrames(track->parent, NULL, &tan, &dir);
                 dir.z = 0.0f;
-                AsStoredVec(dir) = NormalizeOrElse(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
+                Vu0::V(dir) = NormalizeOrElse(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 self->railReversed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
                 break;
             }
@@ -3949,7 +3942,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
-            AsStoredVec(self->headingVelocity) = Vu0::Vec::Zero();
+            Vu0::V(self->headingVelocity) = Vu0::Vec::Zero();
             StartSoundEffect(SOUND_EFFECT_LEAP, NULL, NULL, NULL, 3000.0f, 300.0f, g_leapSoundVolume, g_leapSoundPitch, 0.0f, NULL, NULL);
             break;
         }
