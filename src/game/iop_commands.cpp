@@ -479,8 +479,6 @@ s32 GetIopVolumeChannel(s32 channel)
     return SendIopCommandAndWait(IOP_CMD_GET_VOLUME_CHANNEL, sizeof(args), &args);
 }
 
-#ifdef VERSION_EU
-#endif
 
 // Queues IOP command 11: the Speakers option, 1 for mono and 0 for stereo (the save data's
 // GAME_OPTION_SPEAKERS_MONO, through ApplySpeakersOption).
@@ -794,8 +792,6 @@ s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
     return g_iopDiscAccess;
 }
 
-#ifdef VERSION_EU
-#endif
 
 // Queues IOP command 0x34: stops every sound.
 void StopAllIopSounds()
