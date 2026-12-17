@@ -1478,11 +1478,11 @@ struct Jetpack : SwitchedCollider {
     ObjectPool* shotPool;   // an object pool (ObjectPool; link 0x45D, found by id alone): StartJetpack makes aimFrame its target's frame (ObjectPoolTarget::frameObject, 0xE0) and ControlJetpack sets its target point (0xF0) to the reticle's point in that frame, as AimTurret does for the turret's pool [inference: the pool of the jetpack's shots; the class from the layout and use of that record]
     StateGraph* stateGraph; // the graph of the walker (level data)
     StateWalker* stateWalker; // the state walker Square moves between its two pairs of keys (ControlJetpack)
-    u8 reserved1[4];
+    BaseObject* unreadLink; // link 0x461 (g_jetpackLinks); never read
     PlacedObject* aimFrame; // the object whose frame the reticle's aim is in, and shotPool's target frame; the jetpack faces it
     PlacedObject* aimTargetObject; // the object the reticle's aim window centers on, taken into aimFrame's frame (ControlJetpack)
     PlacedObject* anchorFrame; // the object whose frame the anchor point and the lean are taken in (StepJetpack, PlaceJetpackAtAnchor, UpdateJetpack)
-    u8 reserved2[8];
+    BaseObject* unreadLinks[2]; // links 0x465 and 0x466 (g_jetpackLinks); never read
     PlacedObject* turnedParts[2]; // the two objects ControlJetpack turns toward the reticle's point [inference: its two rocket launchers]
     PlacedObject* thirdTurnedPart; // a third, turned toward that point in its attachment's frame unless it has an orientation attachment (ControlJetpack)
     PlacedObject* followTarget; // an object g_jetpackLinks links (ResolveObjectLinks): what follower follows (StartJetpack)
@@ -1572,7 +1572,7 @@ struct HackingAvatar : SwitchedCollider {
     StateWalker* walker;
     f32 speedLimit;         // the stick's strength, at least 0.25; bounds the acceleration
     f32 stickGain;
-    u8 reserved2[4];
+    BaseObject* unreadLink; // link 0x52D (g_hackingAvatarLinks); never read
     Animation* hitClip;
     AnimationPlayer* hitPlayer; // the player UpdateHackingAvatar starts from hitClip and stops at speed 0
     s32 hitPending;         // set when a hit is to be played

@@ -372,4 +372,4 @@ void GetTurretInteractFlags(Turret* self, void* other, s32* out)
 // Class slot getTarget: the object it stands for, or the collider itself when it has none.
 void* GetTurretTarget(Turret* self) { return self->target ? self->target : self; }
 
-ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { OBJECT_LINK_UNREAD, 0x35C, 0x61C } };
+ObjectLink g_turretLinks[3] = { { 0, 0x356, offsetof(Turret, pool) }, { 0, 0x357, offsetof(Turret, stateGraph) }, { OBJECT_LINK_UNREAD, 0x35C, offsetof(Turret, cameraAnchor) } };
