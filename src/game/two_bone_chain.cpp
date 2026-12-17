@@ -217,7 +217,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vu0::Q(work) = Vec::FromFloat(rate).q;
         Vu0::Q(spin) = Vu0::MulX(Vec::Of(axis), Vec::Of(work)).q;
         Vu0::Q(work) = Vu0::Rotate(swing, Vec::Of(lowerSeg)).q;
-        Vu0::Q(bendSpin) = Vu0::RotateUntied(swing, Vec::Of(spin)).q;
+        Vu0::Q(bendSpin) = Vu0::RotateXyz(swing, Vec::Of(spin)).q;
         Vu0::Q(sweep) = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(work)).q;
         Vu0::Q(rest) = Vu0::Sub(Vec::Of(relVel), Vec::Of(sweep)).q;
         f32 restLen = Vu0::ToFloatFromGpr(Vu0::Length(Vec::Of(rest)));

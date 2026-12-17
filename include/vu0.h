@@ -685,10 +685,9 @@ struct Vu0 {
     // defined.
     template <class M> static u128 RotateTransposedVecRows(const M& m, u128 v);
 
-    // Rotate of a matrix read in place through RotateRows: the result not tied to v.
-    // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w is not defined here (the result
-    // is not tied to v).
-    template <class M> static u128 RotateUntied(const M& m, u128 v)
+    // Rotate of a matrix read in place through RotateRows: only the xyz lanes.
+    // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w is not defined.
+    template <class M> static u128 RotateXyz(const M& m, u128 v)
     {
         const u128* r = (const u128*)&m;
         return RotateRows(r[0], r[1], r[2], v);
@@ -933,11 +932,11 @@ struct Vu0 {
         return r;
     }
 
-    // Computes: Vu0::RotateUntied on the wrapped value: as Rotate, w not defined.
-    template <class M> static Vec RotateUntied(const M& m, Vec v)
+    // Computes: Vu0::RotateXyz on the wrapped value: as Rotate, w not defined.
+    template <class M> static Vec RotateXyz(const M& m, Vec v)
     {
         Vec r;
-        r.q = RotateUntied(m, v.q);
+        r.q = RotateXyz(m, v.q);
         return r;
     }
 
@@ -1115,9 +1114,9 @@ struct Vu0 {
         }
     };
 
-    // RotateRows with its result tied to v ("0"), as Rotate's is.
-    // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w unchanged from v (the result is tied to v), as Rotate.
-    static u128 RotateRowsTied(u128 r0, u128 r1, u128 r2, u128 v)
+    // RotateRows keeping v's w lane, as Rotate does.
+    // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w unchanged from v.
+    static u128 RotateRowsKeepW(u128 r0, u128 r1, u128 r2, u128 v)
     {
         u128 out;
         __asm__("vmulax.xyz ACC, %1, %4x\n\tvmadday.xyz ACC, %2, %4y\n\tvmaddz.xyz %0, %3, %4z"
@@ -1125,11 +1124,11 @@ struct Vu0 {
         return out;
     }
 
-    // Computes: Vu0::RotateRowsTied on the wrapped values: xyz = r0*v.x + r1*v.y + r2*v.z; w from v.
-    static Vec RotateRowsTied(Vec r0, Vec r1, Vec r2, Vec v)
+    // Computes: Vu0::RotateRowsKeepW on the wrapped values: xyz = r0*v.x + r1*v.y + r2*v.z; w from v.
+    static Vec RotateRowsKeepW(Vec r0, Vec r1, Vec r2, Vec v)
     {
         Vec r;
-        r.q = RotateRowsTied(r0.q, r1.q, r2.q, v.q);
+        r.q = RotateRowsKeepW(r0.q, r1.q, r2.q, v.q);
         return r;
     }
 };

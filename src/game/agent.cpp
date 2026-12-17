@@ -487,7 +487,7 @@ static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
     product.r[0] = row0;
     Vu0::Q(row1) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
     product.r[1] = row1;
-    Vu0::Q(row2) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
+    Vu0::Q(row2) = Vu0::RotateXyz(a, Vu0::Q(b.r[2]));
     product.r[2] = row2;
     self->headingMatrix = product;
 }

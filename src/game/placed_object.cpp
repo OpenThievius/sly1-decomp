@@ -1237,7 +1237,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         if (pos != NULL || vel != NULL) {
             // position += R p; velocity += R v + spin x (R p)
             level->descriptor()->getPositionAt(level, t, &levelPos, &levelVel);
-            Vu0::Q(levelPos) = Vu0::RotateUntied(sumRot, Vu0::Q(levelPos));
+            Vu0::Q(levelPos) = Vu0::RotateXyz(sumRot, Vu0::Q(levelPos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(levelPos));
             if (vel != NULL) {
                 Vu0::Q(sumVel) = Vu0::Add(Vu0::Add(Vu0::Q(sumVel), Vu0::Rotate(sumRot, Vu0::Q(levelVel))), Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(levelPos)));
@@ -2188,7 +2188,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
     for (depth--; depth >= 0; depth--) {
         self = chain[depth];
         if (pos != NULL || vel != NULL) {
-            Vu0::Q(work0) = Vu0::RotateUntied(sumRot, Vu0::Q(self->pos));
+            Vu0::Q(work0) = Vu0::RotateXyz(sumRot, Vu0::Q(self->pos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(work0));
             if (vel != NULL) {
                 Vu0::Q(work1) = Vu0::Rotate(sumRot, Vu0::Q(self->velocity));
@@ -4756,7 +4756,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
         }
         if (pos != NULL || vel != NULL) {
             Vec4 offset;
-            Vu0::Q(offset) = Vu0::RotateUntied(frameRot, Vec::Of(localPos)).q;
+            Vu0::Q(offset) = Vu0::RotateXyz(frameRot, Vec::Of(localPos)).q;
             Vu0::Q(framePos) = Vu0::Add(Vec::Of(framePos), Vec::Of(offset)).q;
             if (vel != NULL) {
                 Vec4 rotatedVel;
@@ -4782,7 +4782,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
             product.r[0] = row0;
             Vu0::Q(row1) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[1]));
             product.r[1] = row1;
-            Vu0::Q(row2) = Vu0::RotateUntied(frameRot, Vu0::Q(localRot.r[2]));
+            Vu0::Q(row2) = Vu0::RotateXyz(frameRot, Vu0::Q(localRot.r[2]));
             product.r[2] = row2;
             nextRot = product;
         }

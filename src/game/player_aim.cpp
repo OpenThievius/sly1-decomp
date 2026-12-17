@@ -117,11 +117,11 @@ static inline Mat3 RotateRowsBy(const Mat3& rotation, const Mat3& rows) return o
     Vu0::Vec row0 = Vu0::Vec::Of(rotation.r[0]);
     Vu0::Vec row1 = Vu0::Vec::Of(rotation.r[1]);
     Vu0::Vec row2 = Vu0::Vec::Of(rotation.r[2]);
-    Vu0::Q(turned.r[0]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(rows.r[0])).q;
+    Vu0::Q(turned.r[0]) = Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::Vec::Of(rows.r[0])).q;
     out.r[0] = turned.r[0];
-    Vu0::Q(turned.r[1]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(rows.r[1])).q;
+    Vu0::Q(turned.r[1]) = Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::Vec::Of(rows.r[1])).q;
     out.r[1] = turned.r[1];
-    Vu0::Q(turned.r[2]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(rows.r[2])).q;
+    Vu0::Q(turned.r[2]) = Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::Vec::Of(rows.r[2])).q;
     out.r[2] = turned.r[2];
 }
 

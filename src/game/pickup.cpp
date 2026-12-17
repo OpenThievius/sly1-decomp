@@ -269,7 +269,7 @@ static inline void SetRotationProduct(PlacedObject* object, const Mat3& a, const
     r.r[0] = x;
     Vu0::Q(y) = Vu0::Rotate(a, Vu0::Q(b.r[1]));
     r.r[1] = y;
-    Vu0::Q(z) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
+    Vu0::Q(z) = Vu0::RotateXyz(a, Vu0::Q(b.r[2]));
     r.r[2] = z;
     object->rot = r;
 }

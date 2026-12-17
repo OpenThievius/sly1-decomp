@@ -191,7 +191,7 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             self->aimPart->descriptor()->setRotation(self->aimPart, &rot);
             // The follow part takes a share of the aim's turn and of its offset
             u128 restOffset = Vu0::Q(self->followOffset);
-            u128 turnedOffset = Vu0::RotateUntied(rot, restOffset);
+            u128 turnedOffset = Vu0::RotateXyz(rot, restOffset);
             Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::ScalarAt(g_turretVanAimShare));
             Mat3 turn;
             Vec4 axis;

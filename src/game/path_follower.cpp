@@ -347,7 +347,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         speed = tilt * alignFactor * self->targetSpeed;
     }
     Vu0::Q(wantedVelocity) = Vu0::FromFloats(speed, 0.0f, 0.0f);
-    Vu0::Q(wantedVelocity) = Vu0::RotateUntied(turnThisFrame, Vu0::Q(wantedVelocity));
+    Vu0::Q(wantedVelocity) = Vu0::RotateXyz(turnThisFrame, Vu0::Q(wantedVelocity));
     // The acceleration toward it, within the grip left (or the nitro's floor); kind 0 ramps its
     // forward part toward the target speed
     f32 maxAccel = g_maxAccelRange.Limit(g_maxAccelCurve.Eval(boost));

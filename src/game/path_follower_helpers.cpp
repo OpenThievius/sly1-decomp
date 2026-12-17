@@ -145,7 +145,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 TransformDirectionBetweenFrames(NULL, self, &slot->contactDirection, &direction);
                 BuildBasisFromX(&direction, &spawn.rot);
                 Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, 0.0f, 0.0f);
-                Vu0::Q(spawn.vel) = Vu0::RotateUntied(rotation, Vu0::Q(spawn.vel));
+                Vu0::Q(spawn.vel) = Vu0::RotateXyz(rotation, Vu0::Q(spawn.vel));
                 SlotMessage emission;
                 emission.flags = WHEEL_EMIT_FLAGS;
                 emission.count = (s32)slot->firstEmitterOwed;

@@ -97,7 +97,7 @@ What retail shows, and what the compiler does:
   (MultiplyByTransposedMatrix3x3) returns a 3x3 matrix, and its callers copy the
   returned temporary.
 
-- **Two forms of the rotation.** Rotate ties its result to v; RotateUntied
+- **Two forms of the rotation.** Rotate ties its result to v; RotateXyz
   leaves it free, and the result then takes the register of the first input
   that dies, the rows before v. Retail has both: the rows of a product of two
   rotations (placed_object.cpp's MulRotation) and func_00125750's rotated
@@ -343,7 +343,7 @@ read back with lqc2; an asm `sq` of an "r" float gives the sq straight from the 
 GPR, without the copy; func_00191AC8's is now `Vu0::ScalarGprMove`, a move between GPRs
 of an "r" float, that function's own helper). The rest have helpers: the Q-register forms (Sqrt, DivX,
 Length, NormalizeOr), the matrix forms (Transform, Transform4, RotateRows and
-RotateUntied, RotateTransposed, MulTransposed, Transpose), the weighted sums (MulXSum,
+RotateXyz, RotateTransposed, MulTransposed, Transpose), the weighted sums (MulXSum,
 MulXSum3, MulXSum4, MulAddX, MulAddX2), the dots (Dot, DotXY), the view test
 (PlaneSigns, Ones), the cross product, Min and Max, the copy (Copy), and the GPR forms
 (ToFloatFromGpr, ToFloatViaBits, ToFloatY, ToFloatZ, FromFloats, Splat, ToBits, StoreX). The assembler takes

@@ -244,7 +244,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             if (mesh->matrix != NULL) {
                 toWorld = MultiplyMatrices(toWorld, *mesh->matrix);
             }
-            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateUntied(obj->worldRot, pivotInPart));
+            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInPart));
             // For each entry, each vertex's weighted terms: a wave's cosine and sine at the
             // vertex's phase, or a wobble's offset from the pivot.
             for (s32 j = 0; j < self->entryCount; j++) {

@@ -454,7 +454,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             row0.q = rows[0];
             row1.q = rows[1];
             row2.q = rows[2];
-            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
+            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
             ProjectPointToCamera(g_camera, &ahead, &screen);
             push.x = pad->stickX;
             if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
@@ -657,7 +657,7 @@ void UpdateValueCameraController(ValueCameraController* self, CameraPlacement* p
         const Mat3& m = shot->worldRot;
         u128 row0 = Vu0::Rotate(m, Vu0::Q(basis.r[0]));
         u128 row1 = Vu0::Rotate(m, Vu0::Q(basis.r[1]));
-        u128 row2 = Vu0::RotateUntied(m, Vu0::Q(basis.r[2]));
+        u128 row2 = Vu0::RotateXyz(m, Vu0::Q(basis.r[2]));
         Vu0::Q(rotatedSecondCopy.r[0]) = row0;
         Vu0::Q(rotatedCopy.r[0]) = row0;
         Vu0::Q(rotatedSecondCopy.r[1]) = row1;
