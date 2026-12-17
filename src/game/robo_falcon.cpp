@@ -69,7 +69,7 @@ void InitRoboFalcon(RoboFalcon* self)
 void StartRoboFalcon(RoboFalcon* self)
 {
     StartMaskedCollider(self);
-    ResolveObjectLinks(self, 2, g_roboFalconLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_roboFalconLinks), g_roboFalconLinks);
     self->walker = CreateStateWalker(self->stateGraph, self, ROBO_FALCON_KEY_START, 0);
     HermiteScalarCurve* curve = (HermiteScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_HERMITE);
     self->curveTable = curve;

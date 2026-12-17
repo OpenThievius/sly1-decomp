@@ -85,7 +85,7 @@ void StartTurret(Turret* self)
     BaseObject* linked;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_turretLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_turretLinks), g_turretLinks);
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
@@ -96,9 +96,9 @@ void StartTurret(Turret* self)
         self->agent = agent;
         agent->partner = self;
         self->data.pickupReachObject = agent;
-        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, TURRET_CHARM_ANCHOR_ID, agent);
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_ANCHOR_ID, agent);
         for (s32 i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
-            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + TURRET_FIRST_CHARM_DISPLAY_ID, agent);
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;
         agent->desc->addListener(agent, self);

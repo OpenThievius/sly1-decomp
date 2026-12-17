@@ -321,7 +321,7 @@ void StartHideout(Hideout* self)
     g_hideoutCaptionText.hideout = self;
     g_elementStack.resumeState = ELEMENT_STACK_HIDEOUT;
     SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
-    ResolveObjectLinks(self, 0x12, g_hideoutLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_hideoutLinks), g_hideoutLinks);
     self->choice = CHOICE_NONE;
     AppendQueuedCall(self->world, (void*)SetupHideoutChoices, self, 0, 0);
 }

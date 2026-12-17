@@ -19,7 +19,7 @@ void FormatDiscPath(void* self, const char* name, s32 withDevice);
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 s32 TestDiscReadDone(s32 value);
-extern u8 g_discCheckSectorBuffer[0x800] __attribute__((aligned(64)));
+extern u8 g_discCheckSectorBuffer[2048] __attribute__((aligned(64)));
 extern s32 g_discStatus;
 extern s32 g_lastDiscReadResult;
 extern s32 g_discReadErrors[6];

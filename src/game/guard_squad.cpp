@@ -58,7 +58,7 @@ enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
 // StartAgent calls it.
 GuardSquad* CreateGuardSquad(void* world)
 {
-    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, NULL, 0x436, -1);
+    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, -1);
     AppendQueuedCall(g_currentWorld, (void*)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }

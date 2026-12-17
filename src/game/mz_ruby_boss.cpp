@@ -139,7 +139,7 @@ void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_mzRubyDodgeColliderLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyDodgeColliderLoadLinks), g_mzRubyDodgeColliderLoadLinks);
 }
 
 // Queued by StartMzRubyDodgeCollider: copies the player's collider data (SwitchedColliderData: the
@@ -157,7 +157,7 @@ void CopyPlayerDataToMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 4, g_mzRubyDodgeColliderStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyDodgeColliderStartLinks), g_mzRubyDodgeColliderStartLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, MZ_RUBY_DODGE_STATE_IDLE, 1);
     AppendQueuedCall(self->world, (void*)CopyPlayerDataToMzRubyDodgeCollider, self, 0, 0);
 }
@@ -400,7 +400,7 @@ void InitMzRubyBoss(MzRubyBoss* self)
     self->beatInBar = -1;
     self->beat = -1;
     self->responseDelayBeats = 8;
-    self->syncedPlayers = (BeatSyncedPlayer*)AllocateFrontMemory(0x400);
+    self->syncedPlayers = (BeatSyncedPlayer*)AllocateFrontMemory(128 * sizeof(BeatSyncedPlayer));
     self->world->beatBossLoaded = 1;
     StopLevelMusic();
     g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REACHED; // start the clock on the first update
@@ -508,7 +508,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
     if (agent->rampNode) {
         RingParams params = defaults;
         params.textures[0] = NULL;
-        params.textures[1] = FindAnimRecord(0x15D);
+        params.textures[1] = FindAnimRecord(RING_TEXTURE_FIRE);
         f32 level = agent->rampNode->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, agent->rampNode->level, &params.rows[2].shape);

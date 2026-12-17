@@ -110,7 +110,7 @@ void LoadBee(Bee* self, BufferedStream* stream)
 {
     u32 i;
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 2, g_beeLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_beeLoadLinks), g_beeLoadLinks);
     FindOrBuildMemberGroup(&self->group, self);
     for (i = 0; i < BEE_FLY_OBJECT_COUNT; i++) {
         s32 kind = i + BEE_FLY_OBJECT_ID_FIRST;
@@ -171,7 +171,7 @@ void SetBeeHandle(Bee* self, s32 stop)
 // sets searchRadius to twice its radius.
 void StartBee(Bee* self)
 {
-    ResolveObjectLinks(self, 2, g_beeStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_beeStartLinks), g_beeStartLinks);
     if (self->mode == BEE_MODE_PERCH) {
         self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
         self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.lo, self->messageIntervalRange.hi);

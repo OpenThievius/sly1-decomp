@@ -163,7 +163,7 @@ void InitAgent(Agent* self)
 void LoadAgent(Agent* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_agentLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_agentLoadLinks), g_agentLoadLinks);
     ResolveAgentClips(self);
     ResolveAgentSecondaryClips(self);
 }
@@ -214,7 +214,7 @@ void RemoveAgentFromParent(Agent* self)
 void StartAgent(Agent* self)
 {
     StartTurningCollider(self);
-    ResolveObjectLinks(self, 2, g_agentStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_agentStartLinks), g_agentStartLinks);
     // A guard without a squad gets one of its own.
     if (!self->squad) {
         self->squad = CreateGuardSquad(self->world);

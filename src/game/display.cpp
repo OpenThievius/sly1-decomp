@@ -45,9 +45,9 @@
 #define DISPLAY_FIELD_RATE 59.999996f
 #endif
 
-u8 g_blackClearPacket[0x2C0] __attribute__((aligned(16)));
-u8 g_frameClearPacket[0x2C0] __attribute__((aligned(16)));
-u8 g_depthClearPacket[0x2C0] __attribute__((aligned(16)));
+u8 g_blackClearPacket[704] __attribute__((aligned(16)));
+u8 g_frameClearPacket[704] __attribute__((aligned(16)));
+u8 g_depthClearPacket[704] __attribute__((aligned(16)));
 
 // The file's globals: the word HandleVblankStart reads, then the display's double buffer
 // (gs_double_buffer.h), which FillDisplayDoubleBuffer fills, then the frame counter and modes.

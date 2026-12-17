@@ -144,7 +144,7 @@ s32 g_padDiagnosticsEnabled = 1;
 static RemoteCallClient g_padClients[2] __attribute__((aligned(64)));
 static PadSlot g_padSlots[2][4];
 static u32 g_padDmaBuffers[2][4][8] __attribute__((aligned(64)));
-static u8 g_padRequest[0x80] __attribute__((aligned(64)));
+static u8 g_padRequest[128] __attribute__((aligned(64)));
 
 /* The words of a slot's DMA buffer (g_padDmaBuffers), sent to the IOP whole. */
 enum PadDmaWord {

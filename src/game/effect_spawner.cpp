@@ -2067,7 +2067,7 @@ void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
     }
     // Several: they go into a new group object (CLASS_GROUP_MEMBERS) under owner and leave their
     // parents.
-    MemberGroup* group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, owner, 0x202, -1);
+    MemberGroup* group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, owner, MEMBER_GROUP_ID, -1);
     s32 kept = MEMBER_GROUP_CAPACITY;
     if (foundCount < MEMBER_GROUP_CAPACITY) {
         kept = foundCount;

@@ -41,17 +41,17 @@ void InitMurray(Murray* self)
 }
 
 // Murray's start method: starts the agent, resolves its links and five clips: the key
-// scene's (0xEF, keyAnimation) and the defeat and hurt clips, each with its alternate for a
-// HIT_KIND_SINK hit (0x16C, 0x16D, 0x16A and 0x16B).
+// scene's (keyAnimation) and the defeat and hurt clips, each with its alternate for a
+// HIT_KIND_SINK hit.
 void StartMurray(Murray* self)
 {
     StartAgent(self);
-    ResolveObjectLinks(self, 2, g_murrayStartLinks);
-    self->data.keyAnimation = ResolveAgentClip(self, 0xEF);
-    self->defeatClip = ResolveAgentClip(self, 0x16C);
-    self->hurtClip = ResolveAgentClip(self, 0x16D);
-    self->defeatClipSink = ResolveAgentClip(self, 0x16A);
-    self->hurtClipSink = ResolveAgentClip(self, 0x16B);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_murrayStartLinks), g_murrayStartLinks);
+    self->data.keyAnimation = ResolveAgentClip(self, KEY_COLLECTED_CLIP);
+    self->defeatClip = ResolveAgentClip(self, MURRAY_DEFEAT_CLIP);
+    self->hurtClip = ResolveAgentClip(self, MURRAY_HURT_CLIP);
+    self->defeatClipSink = ResolveAgentClip(self, MURRAY_DEFEAT_SINK_CLIP);
+    self->hurtClipSink = ResolveAgentClip(self, MURRAY_HURT_SINK_CLIP);
 }
 
 // Murray's enter-state method: RETURN forgets its state target and its

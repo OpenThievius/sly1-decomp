@@ -63,7 +63,7 @@ extern u8 g_discReadTail[192] __attribute__((aligned(64)));
 extern u32 g_discReadResult[4] __attribute__((aligned(64)));
 extern RemoteCallClient g_discNClient;
 extern u8 g_discReceiveBuffer[1088] __attribute__((aligned(64)));
-extern u32 g_discSendBuffer[0x102] __attribute__((aligned(64)));
+extern u32 g_discSendBuffer[258] __attribute__((aligned(64)));
 extern RemoteCallClient g_discSClient;
 extern const char g_discCallbackReportFormat[];
 extern const char g_discSearchBindErrorText[];

@@ -324,7 +324,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 VifWriter packets[3];
                 s32 queued = g_meshQueueCount;
                 for (s32 n = 0; n < 3; n++) {
-                    AllocateTempPacketBuffer(&packets[n], 0x400);
+                    AllocateTempPacketBuffer(&packets[n], 1024);
                 }
                 StripOutputs outs;
                 CursorAnimator* anim = part->animator;
@@ -409,7 +409,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 }
                 VifWriter packet;
                 s32 queued = g_meshQueueCount;
-                AllocateTempPacketBuffer(&packet, self->valueCount * 128 + 0x400);
+                AllocateTempPacketBuffer(&packet, self->valueCount * 128 + 1024);
                 BuildOutlinePacket(self, packetIndex++, outline, nvecs, vecs, nextra, extra, ents, verts, weights, &packet);
                 u8* start;
                 DetachPacketBufferCopy(&packet, &outline->qwc, &start, &outline->addr, 0x13);

@@ -71,7 +71,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
     s32 id = RAT_FRAME_FIRST_ID;
     LoadCollider(self, stream);
     FindOrBuildMemberGroup(&self->group, self);
-    ResolveObjectLinks(self, 1, g_ratLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_ratLoadLinks), g_ratLoadLinks);
     for (; id <= RAT_FRAME_LAST_ID; id++) {
         PlacedObject* frameObject = (PlacedObject*)FindDescendantById(self->world, id, self);
         if (frameObject) {
@@ -88,7 +88,7 @@ void LoadRat(Rat* self, BufferedStream* stream)
 // Resolves its links and starts the placed object, then starts wandering, its frames counted from here.
 void StartRat(Rat* self)
 {
-    ResolveObjectLinks(self, 1, g_ratStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_ratStartLinks), g_ratStartLinks);
     StartPlacedObject(self);
     self->state = RAT_STATE_NONE;
     SetRatState(self, RAT_STATE_WANDER);

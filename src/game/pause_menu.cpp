@@ -2178,7 +2178,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
-        StartLevelFade(LookupLevelInfo(3), 0x1BE, SCREEN_FADE_STYLE_SLOW);
+        StartLevelFade(LookupLevelInfo(3), LANGUAGE_CHOSEN_ARRIVAL, SCREEN_FADE_STYLE_SLOW);
         return;
     // PAL's boot-swap warning: closes and sets g_bootSwapWarningClosed (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:

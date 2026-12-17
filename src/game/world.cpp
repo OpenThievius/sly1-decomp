@@ -140,6 +140,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 #include "functions/world.h"
 #include "scalar_math.h"
 #include "level_ids.h"
+#include "particle_chunk.h"
 
 Vec4 g_pushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
@@ -874,22 +875,22 @@ void InitWorldPools(World* self)
     self->sweepAxes = (u8*)AllocateFrontMemory(0x4800);
     self->tablePairFlags = (u8*)AllocateZeroedFrontMemory(0x10000);
     InitContactTables(self);
-    InitSlotPool(&self->contactRowPool, 0x10, 0x400);
-    InitSlotPool(&self->contactPool, 0xE0, 0x100);
-    InitSlotPool(&self->attachRecordPool, 0x10, 0x80);
-    InitSlotPool(&self->queuedCallPool, 0x14, 0x400);
-    InitSlotPool(&self->effectPool, 0x140, 0x180);
-    InitAlignedSlotPool(&self->particleChunkPool, 0x10C0, 0x80);
-    InitSlotPool(&self->particleSecondEndPool, 0x580, 0x20);
-    InitSlotPool(&self->animationPlayerPool, 0xEC, 0x100);
-    InitSlotPool(&self->attachmentPool, 0xD0, 0x400);
-    InitSlotPool(&self->soundRecordPool, 0x90, 0x80);
-    InitSlotPool(&self->soundLevelEntryPool, 0xC, 0x20);
-    InitSlotPool(&self->walkerHandlePool, 0x40, 0x100);
-    InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 0x20);
-    InitSlotPool(&self->delayedMessagePool, 0x70, 0x20);
-    InitSlotPool(&self->touchNodePool, 0x8, 0x80);
-    InitSlotPool(&self->clockNodePool, 0x14, 0x100);
+    InitSlotPool(&self->contactRowPool, sizeof(ContactRow), 1024);
+    InitSlotPool(&self->contactPool, sizeof(BodyContact), 256);
+    InitSlotPool(&self->attachRecordPool, sizeof(ColliderAttachment), 128);
+    InitSlotPool(&self->queuedCallPool, sizeof(QueuedCall), 1024);
+    InitSlotPool(&self->effectPool, sizeof(Effect), 384);
+    InitAlignedSlotPool(&self->particleChunkPool, sizeof(ParticleChunk), 128);
+    InitSlotPool(&self->particleSecondEndPool, 1408, 32);
+    InitSlotPool(&self->animationPlayerPool, sizeof(AnimationPlayer), 256);
+    InitSlotPool(&self->attachmentPool, 208, 1024);
+    InitSlotPool(&self->soundRecordPool, 144, 128);
+    InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
+    InitSlotPool(&self->walkerHandlePool, sizeof(StateWalker), 256);
+    InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 32);
+    InitSlotPool(&self->delayedMessagePool, sizeof(DelayedMessage), 32);
+    InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
+    InitSlotPool(&self->clockNodePool, 20, 256);
     self->regroupObjects = (PlacedObject**)AllocateFrontMemory(0x1000);
     // The world's object lists, each by its link's offset in the objects
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
@@ -1514,19 +1515,19 @@ void CreateLights(World* self)
     Light* light;
 
     if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
     }
     if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_POINT)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_POINT);
         SetDefaultLightLook(light);
         SetLightRange(light, &g_pointLightRange);
         light->descriptor()->setPosition(light, &g_lightPosition);
     }
     if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
@@ -1534,7 +1535,7 @@ void CreateLights(World* self)
         light->descriptor()->setPosition(light, &g_lightPosition);
     }
     if (g_lightMask & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
-        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, 0x201, -1);
+        light = (Light*)CreateTypedRecord(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_lightDirection);
@@ -1651,13 +1652,13 @@ void LoadWorld(World* self, BufferedStream* stream)
     LoadTextTable(stream);
 #endif
     // 2. The camera and the pooled helper records
-    g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, NULL, 4, -1);
+    g_camera = (Camera*)CreateTypedRecord(CLASS_CAMERA, self, NULL, CAMERA_RECORD_ID, -1);
     for (s32 i = 0; i < 10; i++) {
-        BaseObject* pooled = CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, 0xA, -1);
+        BaseObject* pooled = CreateTypedRecord(CLASS_EFFECT_OWNER, self, NULL, EFFECT_OWNER_RECORD_ID, -1);
         pooled->desc->removeFromParent(pooled);
     }
     for (s32 i = 0; i < 40; i++) {
-        BaseObject* pooled = CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, 0xB, -1);
+        BaseObject* pooled = CreateTypedRecord(CLASS_PARTICLE_SYSTEM, self, NULL, PARTICLE_SYSTEM_RECORD_ID, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // 3. The world's data

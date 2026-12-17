@@ -186,12 +186,12 @@ s32 g_fileReplySemaphore = -1;
 static u8* g_fileReplyBufferAddress;
 static u32* g_fileControlOutput;
 static FileRequest g_fileRequestBuffer __attribute__((aligned(64)));
-static u8 g_fileCallResult[0x40] __attribute__((aligned(64)));
-static u8 g_fileReplyBuffer[0x440] __attribute__((aligned(64)));
+static u8 g_fileCallResult[64] __attribute__((aligned(64)));
+static u8 g_fileReplyBuffer[1088] __attribute__((aligned(64)));
 static FileHandleEntry g_fileHandleTable[FILE_HANDLE_COUNT] __attribute__((aligned(64)));
 static RemoteCallClient g_fileClient __attribute__((aligned(64)));
 static s32 g_fileClientResult;
-static u8 g_fileReplyHandlerArgument[0x40] __attribute__((aligned(64)));
+static u8 g_fileReplyHandlerArgument[64] __attribute__((aligned(64)));
 static FileCommandCall g_fileCommandCallback __attribute__((aligned(64)));
 
 // Creates the two semaphores that guard the file client's handle table and its replies

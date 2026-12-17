@@ -1121,7 +1121,7 @@ struct MzRubyBoss : Agent {
     s32 responseDelayBeats; // the beats from a note to the press that answers it (SetMzRubyBossResponseDelay)
     f32 responseDelaySeconds; // the same in seconds: the note's flight time
     s32 syncedPlayerCount;  // the number of syncedPlayers (AddMzRubyBossSyncedPlayer)
-    BeatSyncedPlayer* syncedPlayers; // a 0x400-byte table of animation players kept on the beat (init)
+    BeatSyncedPlayer* syncedPlayers; // a table of 128 animation players kept on the beat (init)
     s32 bar;                // the bars counted (four beats each)
     s32 beat;               // the beats counted
     s32 beatInBar;          // the beat in the bar, 0 to 3

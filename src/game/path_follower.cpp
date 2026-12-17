@@ -139,13 +139,13 @@ void StartPathFollower(PathFollower* self)
     s32 engineASound;
     s32 slideSound;
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 0x14, g_pathFollowerLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_pathFollowerLinks), g_pathFollowerLinks);
     // Face along its placed forward axis
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     if (self->walkerGraph) {
         StateWalker* walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
         self->walker = walker;
-        SetStateWalkerTarget(walker, self->kind == PATH_FOLLOWER_KIND_TALLY ? 0x484 : 0x384);
+        SetStateWalkerTarget(walker, self->kind == PATH_FOLLOWER_KIND_TALLY ? WALKER_KEY_IDLE : WALKER_KEY_REST);
     }
     // The engine and slide loops of the level's sound bank (the first engine's by `enabled`),
     // each at a slightly different pitch; the banks share the code that starts them.
@@ -186,7 +186,7 @@ void StartPathFollower(PathFollower* self)
     }
     // The tally kind counts on the tally captions and hears the objects of id 0x426.
     if (self->kind == PATH_FOLLOWER_KIND_TALLY) {
-        s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, 0x426, NULL, 0x10, listeners);
+        s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PATH_FOLLOWER_TALLY_COLLIDER_ID, NULL, 0x10, listeners);
         for (s32 i = 0; i < count; i++) {
             listeners[i]->desc->addListener(listeners[i], self);
         }

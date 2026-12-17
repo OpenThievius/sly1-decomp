@@ -10,6 +10,7 @@ enum SoundEffectId {
     SOUND_EFFECT_NONE = -1,                 // plays nothing
     SOUND_EFFECT_JUMP_ATTACK = 0xA,         // the player's jump attack [inference]
     SOUND_EFFECT_DIVE = 0xE,                // the player's dive [inference]
+    SOUND_EFFECT_LIQUID_ENTER = 0x22,       // a body falls into a liquid volume [inference: a splash]
     SOUND_EFFECT_NITRO_PICKUP = 0x2C,       // a nitro pickup taken
     SOUND_EFFECT_LAND = 0x49,               // the player lands; after a knockback louder the faster
                                             // the fall [inference]

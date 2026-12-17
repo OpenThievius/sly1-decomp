@@ -186,7 +186,7 @@ void InitSignalRepeater(SignalRepeater* self)
 void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_signalRepeaterLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_signalRepeaterLinks), g_signalRepeaterLinks);
 
     // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
     ListWalk frame(&self->children);

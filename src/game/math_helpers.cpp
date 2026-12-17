@@ -20,6 +20,7 @@
 #include "math_constants.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "float_bits.h"
 
 // The zero vector, the curve GetAimYawCurve and GetAimPitchCurve give an object without aim.
 Vec4 g_zeroQuad = {0};
@@ -342,7 +343,7 @@ double TruncateDouble(double x)
 {
     DoubleBits bits;
     bits.d = x;
-    s32 exponent = ((u16)(bits.u >> 52) & 0x7FF) - 0x3FF;
+    s32 exponent = ((u16)(bits.u >> 52) & DOUBLE_EXPONENT_FIELD_MAX) - DOUBLE_EXPONENT_BIAS;
     if (exponent < 0) {
         return 0.0;
     }

@@ -245,7 +245,7 @@ void InitExplosiveShot(ExplosiveShot* self)
 void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream)
 {
     LoadExplosive(self, stream);
-    ResolveObjectLinks(self, 1, g_explosiveShotLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_explosiveShotLinks), g_explosiveShotLinks);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 

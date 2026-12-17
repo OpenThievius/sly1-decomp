@@ -134,7 +134,7 @@ u8 g_discReadTail[192] __attribute__((aligned(64))) = { 0 };
 u32 g_discReadResult[4] __attribute__((aligned(64))) = { 0 };
 RemoteCallClient g_discNClient = { NULL };
 u8 g_discReceiveBuffer[1088] __attribute__((aligned(64))) = { 0 };
-u32 g_discSendBuffer[0x102] __attribute__((aligned(64))) = { 0 };
+u32 g_discSendBuffer[258] __attribute__((aligned(64))) = { 0 };
 RemoteCallClient g_discSClient = { NULL };
 
 static s32 g_discCallbackEnabled;

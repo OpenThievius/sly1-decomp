@@ -20,6 +20,7 @@
 #include "functions/global_tables.h"
 #include "functions/player.h"
 #include "scalar_math.h"
+#include "sound_effect_id.h"
 
 // The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
@@ -204,7 +205,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         f32 strength = MinF(-speed, fullStrengthSpeed) * 0.16666667f;
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
         if (speed < 0.0f) {
-            StartSoundEffect(0x22, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].q[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].q[0]), Vu0::Vec::Of(off)).q;
             BroadcastSpawnAtPoint(&spans[0], self, size * strength);
         }

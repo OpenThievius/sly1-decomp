@@ -157,7 +157,7 @@ static u32* g_cardInfoTypeOut;
 static u32* g_cardInfoFreeBlocksOut;
 static u32* g_cardInfoFormattedOut;
 // A 64-byte aligned buffer no code reads.
-static u8 g_cardUnusedBuffer[0x40] __attribute__((aligned(64)));
+static u8 g_cardUnusedBuffer[64] __attribute__((aligned(64)));
 
 // The request sent to the server.
 static CardRequest g_cardRequestBuffer __attribute__((aligned(64)));

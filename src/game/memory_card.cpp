@@ -268,8 +268,8 @@ struct CardFileName {
 
 // The running job's thread id (NO_THREAD when none).
 u8 g_backgroundJobStack[0x4000] __attribute__((aligned(16)));
-u8 g_cardDirectoryBuffer[0x480] __attribute__((aligned(64)));
-char g_cardDirectoryPath[0x50] __attribute__((aligned(64)));
+u8 g_cardDirectoryBuffer[1152] __attribute__((aligned(64)));
+char g_cardDirectoryPath[80] __attribute__((aligned(64)));
 
 #include "functions/pause_menu.h"
 #include "functions/game_clock.h"

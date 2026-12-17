@@ -268,7 +268,7 @@ ObjectLink g_playerCharacterLinks[151] = {
     {0, 0xEB, offsetof(Player, subStateAnims[47])},
     {0, 0xED, offsetof(Player, subStateAnims[48])},
     {0, 0xEE, offsetof(Player, subStateAnims[49])},
-    {OBJECT_LINK_UNREAD, 0xEF, offsetof(Player, subStateAnims[28])},
+    {OBJECT_LINK_UNREAD, KEY_COLLECTED_CLIP, offsetof(Player, subStateAnims[28])},
     {OBJECT_LINK_UNREAD, 0xF1, offsetof(Player, subStateAnims[29])},
     {OBJECT_LINK_UNREAD, 0xF2, offsetof(Player, subStateAnims[30])},
     {OBJECT_LINK_UNREAD, 0x109, offsetof(Player, binocucomRaiseAnim)},
@@ -487,7 +487,7 @@ void StartPlayer(Player* self)
     InsertAttachment(self->rigObject, self->rigPoseSource);
     // The cane's swoosh trail, its edge pushed out past the tip by the bounds radius.
     self->trail.target = self->cane;
-    self->trail.batchMode = FindAnimRecord(0x15A);
+    self->trail.batchMode = FindAnimRecord(CANE_TRAIL_RECORD);
     self->trail.edgeAlphaScale = 0.5f;
     self->trail.speedAlphaCurve = g_caneTrailSpeedAlphaCurve;
     self->trail.ageAlphaCurve = g_caneTrailAgeAlphaCurve;
@@ -504,7 +504,7 @@ void StartPlayer(Player* self)
         BuildTexturePackets(self->textureObject, self->rangeRecord);
     }
     // The camera zone, the table objects, and the first state.
-    self->ownCameraZone = (CameraZone*)CreateTypedRecord(CLASS_CAMERA_ZONE, self->world, NULL, 0x316, -1);
+    self->ownCameraZone = (CameraZone*)CreateTypedRecord(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, -1);
     ResetPlayerCameraZone(self);
     CreateEightEntryBlend(self, self->eightWaySlots, &self->eightWayBlend);
     ResolvePlayerRingAnchors(self);

@@ -215,7 +215,7 @@ void LoadPickup(Pickup* self, BufferedStream* stream)
 {
     SetAimSpotEnabled(self, 1);
     LoadPlacedObject(self, stream);
-    ResolveObjectLinks(self, 5, g_pickupLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_pickupLinks), g_pickupLinks);
 }
 
 // Copies the placed object but keeps this pickup's own list link and collected flag index.

@@ -89,7 +89,7 @@ void InitMuggshotBoss(MuggshotBoss* self)
 void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* reader)
 {
     LoadAgent(self, reader);
-    ResolveObjectLinks(self, 2, g_muggshotBossLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossLoadLinks), g_muggshotBossLoadLinks);
 }
 
 // Muggshot's start method: becomes the world's active follower, resolves his links, creates his
@@ -101,7 +101,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
 
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
-    ResolveObjectLinks(self, 3, g_muggshotBossStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossStartLinks), g_muggshotBossStartLinks);
     CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
     self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_START, 0);
