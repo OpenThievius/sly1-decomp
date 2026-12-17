@@ -1130,6 +1130,18 @@ void CopyCollider(Collider* self, Collider* other)
     self->colliderFlags |= COLLIDER_FLAG_COPIED;
 }
 
+// The anchor's axis in the world: turned into axis by the parent's frame when there is a parent,
+// else the anchor's own.
+static inline Vec4* WorldAnchorAxis(Collider* self, VectorConstraint* c, Vec4* axis)
+{
+    PlacedObject* parent = self->parent;
+    if (parent != NULL) {
+        Vu0::Q(*axis) = Vu0::Rotate(parent->worldRot, Vu0::Q(c->axis));
+        return axis;
+    }
+    return &c->axis;
+}
+
 // Limits the vector in by an anchor (AnchorMode), like ConstrainVectorByAnchor but with the axis
 // turned into the world by the parent's frame when there is a parent. Writes the result to out
 // (or a scratch vector) and what was taken off to rem if given.
@@ -1149,27 +1161,13 @@ void ConstrainVectorByParentAnchor(Collider* self, VectorConstraint* c, Vec4* in
         break;
     // Along the axis only (the axis turned with the parent).
     case ANCHOR_ON_AXIS: {
-        Vec4* a;
-        PlacedObject* parent = self->parent;
-        if (parent != NULL) {
-            Vu0::Q(axis) = Vu0::Rotate(parent->worldRot, Vu0::Q(c->axis));
-            a = &axis;
-        } else {
-            a = &c->axis;
-        }
+        Vec4* a = WorldAnchorAxis(self, c, &axis);
         Vu0::Q(*out) = Vu0::MulX(Vu0::Q(*a), Vu0::Dot(Vu0::Q(*in), Vu0::Q(*a)));
         break;
     }
     // Everything but the part along the axis.
     case ANCHOR_OFF_AXIS: {
-        Vec4* a;
-        PlacedObject* parent = self->parent;
-        if (parent != NULL) {
-            Vu0::Q(axis) = Vu0::Rotate(parent->worldRot, Vu0::Q(c->axis));
-            a = &axis;
-        } else {
-            a = &c->axis;
-        }
+        Vec4* a = WorldAnchorAxis(self, c, &axis);
         Vu0::Q(*out) = Vu0::Sub(Vu0::Q(*in), Vu0::MulX(Vu0::Q(*a), Vu0::Dot(Vu0::Q(*in), Vu0::Q(*a))));
         break;
     }

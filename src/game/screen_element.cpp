@@ -1655,17 +1655,24 @@ void SetElementTextAfterSlideOut(PointerTextCaption* self, const ElementChar* te
 }
 #endif
 
+// Applies a caption's waiting text, which no longer waits.
+template <class Caption>
+static inline void TakePendingText(Caption* self)
+{
+    self->pending = 0;
+#ifdef VERSION_EU
+    SetScreenElementWideText(self, self->pendingText);
+#else
+    SetScreenElementText(self, self->pendingText);
+#endif
+}
+
 // Sets the caption's mode (setMode slot): when it becomes hidden with a text waiting, it takes
 // the text and slides in again instead.
 void SetElementModeApplyingPendingText(PointerTextCaption* self, s32 mode)
 {
     if (self->pending != 0 && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-        self->pending = 0;
-#ifdef VERSION_EU
-        SetScreenElementWideText(self, self->pendingText);
-#else
-        SetScreenElementText(self, self->pendingText);
-#endif
+        TakePendingText(self);
         mode = SCREEN_ELEMENT_MODE_SLIDING_IN;
     }
     SetScreenElementMode(self, mode);
@@ -2029,12 +2036,7 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
 void SetElementModeApplyingCopiedText(CopiedTextCaption* self, s32 mode)
 {
     if (self->pending != 0 && mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-        self->pending = 0;
-#ifdef VERSION_EU
-        SetScreenElementWideText(self, self->pendingText);
-#else
-        SetScreenElementText(self, self->pendingText);
-#endif
+        TakePendingText(self);
         mode = SCREEN_ELEMENT_MODE_SLIDING_IN;
     }
     if (mode == SCREEN_ELEMENT_MODE_HIDDEN) {

@@ -499,27 +499,34 @@ s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
     return added;
 }
 
+// Uploads the font's images when they are not in this frame yet and sets the GS up to draw
+// its glyphs as prim: the test (testWord when useTestWord is set), alpha, texture and clamp.
+static inline void SetFontDrawState(Font* font, GifWriter* writer, u64 prim)
+{
+    s32 uploaded = AddFontImagesToFrame(font, writer);
+    BeginGifTag(writer, 6, 1, GIF_REG_AD);
+    if (uploaded != 0) {
+        AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
+    }
+    s64 test = FONT_DEFAULT_TEST;
+    if (font->useTestWord != 0) {
+        test = font->testWord;
+    }
+    AddGifRegisterWrite(writer, GS_TEST_1, test);
+    AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(writer, GS_TEX0_1, font->texWord);
+    AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
+    AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
+    AddGifRegisterWrite(writer, GS_PRIM, prim);
+}
+
 // Starts a text draw: sets the clip rectangle, adds the font's images if needed (waiting for
 // their upload), and writes the GS state (alpha test, blending, texture, filtering, clamping,
 // sprites) and the register list of the glyph sprites that follow.
 void Font::Begin(Vec4U* clip, GifWriter* writer)
 {
     FontBase::Begin(clip, writer);
-    s32 uploaded = AddFontImagesToFrame(this, writer);
-    BeginGifTag(writer, 6, 1, GIF_REG_AD);
-    if (uploaded != 0) {
-        AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
-    }
-    s64 test = FONT_DEFAULT_TEST;
-    if (useTestWord != 0) {
-        test = testWord;
-    }
-    AddGifRegisterWrite(writer, GS_TEST_1, test);
-    AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRegisterWrite(writer, GS_TEX0_1, texWord);
-    AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
-    AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
-    AddGifRegisterWrite(writer, GS_PRIM, FONT_SPRITE_PRIM);
+    SetFontDrawState(this, writer, FONT_SPRITE_PRIM);
     BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
 }
 
@@ -581,22 +588,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
             s32 v0 = GS_TEXEL(texHeight - glyph->v) + g_glyphVOffset;
             s32 u1 = GS_TEXEL(glyph->u + glyph->w) + g_glyphUOffset;
             s32 v1 = GS_TEXEL(texHeight - (glyph->v + height)) + g_glyphVOffset;
-            // The GS state of Begin, but a triangle strip
-            s32 uploaded = AddFontImagesToFrame(this, writer);
-            BeginGifTag(writer, 6, 1, GIF_REG_AD);
-            if (uploaded != 0) {
-                AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
-            }
-            u64 test = FONT_DEFAULT_TEST;
-            if (useTestWord != 0) {
-                test = testWord;
-            }
-            AddGifRegisterWrite(writer, GS_TEST_1, test);
-            AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
-            AddGifRegisterWrite(writer, GS_TEX0_1, texWord);
-            AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
-            AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
-            AddGifRegisterWrite(writer, GS_PRIM, FONT_STRIP_PRIM);
+            SetFontDrawState(this, writer, FONT_STRIP_PRIM);
             // The four corners: the glyph's width runs up the screen from its bottom, its height
             // across
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);

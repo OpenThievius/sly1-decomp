@@ -1522,6 +1522,28 @@ static inline u8 LimitModelAlpha(u8 a)
     }
     return 0x80;
 }
+// Switches to the other VU1 buffer and opens batch number batchCount's packet with its BASE and
+// OFFSET; the part's header batch leads the first one.
+static inline u32* OpenPartBatch(s32 batchCount, PartHeaderBatch* header)
+{
+    g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
+    u32* tag = VifPacketWriter::Open(&g_vifPacketWriter);
+    VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+    VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
+    if (batchCount == 1) {
+        VifPacketWriter::UnpackV4(&g_vifPacketWriter, header, PART_HEADER_QWORDS, 0);
+    }
+    return tag;
+}
+// Sends one of a strip's packets: called when the part's packets are shared, else by reference.
+static inline void SendStripPacket(ModelPart* part, ModelStrip* strip, s32 index)
+{
+    if (part->link) {
+        VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[index]);
+    } else {
+        VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[index], strip->addr[index]);
+    }
+}
 // Draw callback of one model part (queued by QueuePlacedObjectModelParts): builds the DMA/VIF
 // packets that draw the part's strips and outlines. Parts, in order:
 //  1. Header batch: the part's matrix and its inverse, fog and the sphere center.
@@ -1673,14 +1695,7 @@ slow:
         } else {
             stripCache = NULL;
         }
-        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
-        tag = VifPacketWriter::Open(&g_vifPacketWriter);
-        batchCount++;
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
-        if (batchCount == 1) {
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
-        }
+        tag = OpenPartBatch(++batchCount, &header);
         if (strip->nbones > 0) {
             u32 addr = strip->unpack->off[2];
             for (k = 0; k < strip->nbones; k++) {
@@ -1702,11 +1717,7 @@ slow:
             switch (header.mode) {
             // Cached lights only: the cached light packets.
             case LIGHTING_MODE_CACHED:
-                if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
-                } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
-                }
+                SendStripPacket(part, strip, 2);
                 VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->firstQwc, stripCache->firstPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->secondQwc, stripCache->secondPacket);
                 break;
@@ -1720,11 +1731,7 @@ slow:
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
-                if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
-                } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
-                }
+                SendStripPacket(part, strip, 2);
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchFinishProgram, VIF_CODE_FLUSHE);
                 break;
             // Fresh lights (or the part's own): every light's packet.
@@ -1736,11 +1743,7 @@ slow:
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
-                if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
-                } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
-                }
+                SendStripPacket(part, strip, 2);
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             // Recollected: the static lights, then (the FLUSHE raising an interrupt) a light capture
@@ -1767,11 +1770,7 @@ slow:
                     }
                     VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, 0);
                 }
-                if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
-                } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
-                }
+                SendStripPacket(part, strip, 2);
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             }
@@ -1783,25 +1782,13 @@ slow:
         case ANIM_RECORD_TEXTURED_C:
         case ANIM_RECORD_UNTEXTURED:
         case ANIM_RECORD_FIXED_TEST:
-            if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[0]);
-            } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
-            }
+            SendStripPacket(part, strip, 0);
             break;
         case ANIM_RECORD_FOUR_PASS:
-            if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[0]);
-            } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
-            }
+            SendStripPacket(part, strip, 0);
             continue;
         case ANIM_RECORD_CONTEXT2:
-            if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[0]);
-            } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[0], strip->addr[0]);
-            }
+            SendStripPacket(part, strip, 0);
             continue;
         default:
             continue;
@@ -1854,14 +1841,7 @@ slow:
             quad.data = PackRgbaq(LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->block.innerFade)), g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
             quad.address = GS_RGBAQ;
         }
-        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
-        tag = VifPacketWriter::Open(&g_vifPacketWriter);
-        batchCount++;
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
-        if (batchCount == 1) {
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
-        }
+        tag = OpenPartBatch(++batchCount, &header);
         if (outline->nbones > 0) {
             u32 addr = outline->unpack[4];
             s32 k;

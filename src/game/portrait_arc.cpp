@@ -694,6 +694,18 @@ done:
     }
 }
 
+// The arc element's box clipped to the screen: its left, top, right and bottom.
+static inline void ClipArcBoxToScreen(PortraitArc* self, f32* left, f32* top, f32* right, f32* bottom)
+{
+    f32 screenOrigin = 0.0f;
+    f32 screenRight = SCREEN_WIDTH;
+    f32 screenBottom = SCREEN_HEIGHT;
+    *left = MaxF(screenOrigin, self->x);
+    *top = MaxF(screenOrigin, self->y);
+    *right = MinF(screenRight, self->x + self->w);
+    *bottom = MinF(screenBottom, self->y + self->h);
+}
+
 // Draw callback of the arc's outline, queued before the speaker's model: skips an empty visible
 // range, sends the camera's matrices at the speaker's zoom when the camera's differs, then
 // over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
@@ -720,14 +732,8 @@ void DrawArcOutlinePacket(DeferredRequest* request)
     PushBackMemoryMark();
     GifWriter buf;
     AllocateTempPacketBuffer(&buf, 0x100);
-    // The element's box clipped to the screen
-    f32 screenOrigin = 0.0f;
-    f32 screenRight = SCREEN_WIDTH;
-    f32 screenBottom = SCREEN_HEIGHT;
-    f32 left = screenOrigin >? self->x;
-    f32 top = screenOrigin >? self->y;
-    f32 boxRight = screenRight <? self->x + self->w;
-    f32 boxBottom = screenBottom <? self->y + self->h;
+    f32 left, top, boxRight, boxBottom;
+    ClipArcBoxToScreen(self, &left, &top, &boxRight, &boxBottom);
     // The scissor, in pixels and lines
     BeginGifTag(&buf, 0, 1, GIF_REG_AD);
     s32 pixelLeft = (s32)left;
@@ -773,14 +779,8 @@ void EndArcMaskPacket(DeferredRequest* request)
     PushBackMemoryMark();
     GifWriter buf;
     AllocateTempPacketBuffer(&buf, 0x200);
-    // The element's box clipped to the screen
-    f32 screenOrigin = 0.0f;
-    f32 screenRight = SCREEN_WIDTH;
-    f32 screenBottom = SCREEN_HEIGHT;
-    f32 left = screenOrigin >? self->x;
-    f32 top = screenOrigin >? self->y;
-    f32 boxRight = screenRight <? self->x + self->w;
-    f32 boxBottom = screenBottom <? self->y + self->h;
+    f32 left, top, boxRight, boxBottom;
+    ClipArcBoxToScreen(self, &left, &top, &boxRight, &boxBottom);
     BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY);
     s32 gsLeft = ScreenToGs::X(left);

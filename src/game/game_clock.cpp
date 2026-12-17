@@ -38,15 +38,10 @@ void SetGameClockScale(f32 scale)
     SetGameClockRunning(&g_gameClock, scale > 0.0f);
 }
 
-// Advances the game clock by the time since the last call, read from the cycle counter (at
-// 294.912 MHz, converted to seconds), limited to between 1/60 and 1/30 s (PAL's 1/50 and 1/25);
-// the game time moves by that step scaled by the step and time scales and only while the clock
-// runs, and the previous step is kept.
-void AdvanceGameClock(GameClock* self)
+// The time since the clock's last tick, in seconds: the cycle counter's ticks from lastTick to now
+// as an unsigned count (a negative difference converted by halves).
+static inline f32 SecondsSinceLastTick(GameClock* self, s64 now)
 {
-    // The ticks since the last call as an unsigned count (a negative difference converted by
-    // halves), in seconds.
-    s64 now = ReadCycleCounter();
     s64 delta = now - self->lastTick;
     u64 halfDelta = (u64)delta >> 1;
     f32 ticks;
@@ -56,7 +51,17 @@ void AdvanceGameClock(GameClock* self)
         ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
         ticks *= 2.0f;
     }
-    f32 realStep = ticks * SECONDS_PER_CYCLE;
+    return ticks * SECONDS_PER_CYCLE;
+}
+
+// Advances the game clock by the time since the last call, read from the cycle counter (at
+// 294.912 MHz, converted to seconds), limited to between 1/60 and 1/30 s (PAL's 1/50 and 1/25);
+// the game time moves by that step scaled by the step and time scales and only while the clock
+// runs, and the previous step is kept.
+void AdvanceGameClock(GameClock* self)
+{
+    s64 now = ReadCycleCounter();
+    f32 realStep = SecondsSinceLastTick(self, now);
     // The real step, limited to one to two frames.
     realStep = ClampBetween(realStep, GAME_CLOCK_MIN_STEP, GAME_CLOCK_MAX_STEP);
     // The game step: the real one scaled, and none while the clock is stopped; a scaled step of a
@@ -83,16 +88,7 @@ void AdvanceGameClock(GameClock* self)
 void AdvanceGameClockElapsed(GameClock* self)
 {
     s64 now = ReadCycleCounter();
-    s64 delta = now - self->lastTick;
-    u64 halfDelta = (u64)delta >> 1;
-    f32 ticks;
-    if (delta >= 0) {
-        ticks = ConvertS64ToFloat(delta);
-    } else {
-        ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
-        ticks *= 2.0f;
-    }
-    f32 realStep = ticks * SECONDS_PER_CYCLE;
+    f32 realStep = SecondsSinceLastTick(self, now);
     self->lastTick = now;
     self->step = realStep;
     self->elapsed += realStep;

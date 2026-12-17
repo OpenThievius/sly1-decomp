@@ -437,9 +437,10 @@ void StartEffectSpawner(EffectSpawner* self)
     }
 }
 
-// When one of the two held objects is detached (OBJECT_NOTIFY_DETACHED), tells it
-// (removeListener) and forgets it.
-void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 kind, BaseObject* other)
+// When the effect owner or the particle owner a holder keeps is detached
+// (OBJECT_NOTIFY_DETACHED), tells it (removeListener) and forgets it.
+template <class Holder>
+static inline void ForgetDetachedOwner(Holder* self, s32 kind, BaseObject* other)
 {
     if (kind == OBJECT_NOTIFY_DETACHED) {
         if (other == self->effectOwner) {
@@ -450,6 +451,13 @@ void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 kind, BaseObject* other)
             self->particleOwner = NULL;
         }
     }
+}
+
+// When one of the two held objects is detached (OBJECT_NOTIFY_DETACHED), tells it
+// (removeListener) and forgets it.
+void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 kind, BaseObject* other)
+{
+    ForgetDetachedOwner(self, kind, other);
 }
 
 // Gives a spawn record this owner may change: the record itself when only one owner uses it, else a
@@ -1902,15 +1910,7 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
 // (removeListener) and forgets it.
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 {
-    if (kind == OBJECT_NOTIFY_DETACHED) {
-        if (other == self->effectOwner) {
-            other->desc->removeListener(other, self);
-            self->effectOwner = NULL;
-        } else if (other == self->particleOwner) {
-            other->desc->removeListener(other, self);
-            self->particleOwner = NULL;
-        }
-    }
+    ForgetDetachedOwner(self, kind, other);
 }
 
 // Sends a spawn message to the member: queued with a due time of now plus its delay (in seconds)
