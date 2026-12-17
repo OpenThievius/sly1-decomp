@@ -16,6 +16,7 @@
 #include "functions/memory_set.h"
 #include "math_constants.h"
 #include "mul_rotation.h"
+#include "libm.h"
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
@@ -307,7 +308,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     s32 i;
     for (i = 0; i < 2; i++) {
         f32 ratio = (e[i][i] - c) / oneMinusCos;
-        f32 squared = __builtin_fabsf(ratio);
+        f32 squared = fabsf(ratio);
         if (rem < squared) squared = rem;
         else if (squared < 0.0f) squared = 0.0f;
         v[i] = Fpu::Sqrt(squared);
@@ -482,9 +483,9 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
     for (i = 0; i < n; i++) {
         s32 pivot = i;
         s32 row = i * n;
-        f32 pivotSize = __builtin_fabsf(m[row + i]);
+        f32 pivotSize = fabsf(m[row + i]);
         for (k = i + 1; k < n; k++) {
-            value = __builtin_fabsf(m[row + k]);
+            value = fabsf(m[row + k]);
             if (pivotSize < value) {
                 pivot = k;
                 pivotSize = value;
@@ -546,9 +547,9 @@ s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
     // right of the diagonal
     for (i = 0; i < 3; i++) {
         j = i;
-        f32 best = __builtin_fabsf(m.f[i][j]);
+        f32 best = fabsf(m.f[i][j]);
         for (k = i + 1; k < 3; k++) {
-            value = __builtin_fabsf(m.f[i][k]);
+            value = fabsf(m.f[i][k]);
             if (best < value) {
                 best = value;
                 j = k;

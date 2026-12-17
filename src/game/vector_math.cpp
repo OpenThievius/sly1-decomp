@@ -16,6 +16,7 @@
 #include "functions/world.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // What ComputeSinCos writes for ComputePolarOffset.
 struct SinCos { f32 sine; f32 cosine; };
@@ -83,10 +84,10 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
     Vec4 w;
     f32 x = v->x;
     f32 y = v->y;
-    f32 ax = __builtin_fabsf(x);
+    f32 ax = fabsf(x);
     f32 z = v->z;
-    f32 ay = __builtin_fabsf(y);
-    f32 az = __builtin_fabsf(z);
+    f32 ay = fabsf(y);
+    f32 az = fabsf(z);
     // w from the two larger components, the smallest one zeroed, so the cross product is never
     // near zero.
     if (ax <= ay) {
@@ -288,7 +289,7 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
     }
     f32 grav = gravity->z;
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
-    if (__builtin_fabsf(grav) < 1.0f) {
+    if (fabsf(grav) < 1.0f) {
         u128 k = Vu0::Scalar(speed);
         u128 n = Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_zeroVector));
         Vu0::Q(*out) = Vu0::MulX(n, k);

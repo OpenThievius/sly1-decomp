@@ -81,6 +81,7 @@ struct ClimbableScoreFrame {
 #include "functions/global_tables.h"
 #include "functions/player_target.h"
 #include "functions/render_frame.h"
+#include "libm.h"
 
 // The kinds of target ChooseNearbyPlayerTarget and ChoosePlayerTargetByCost weigh against each other.
 enum PlayerTargetKind {
@@ -176,7 +177,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     for (TargetPoint* candidatePoint = (TargetPoint*)g_targetPointList.head; candidatePoint != NULL; candidatePoint = (TargetPoint*)candidatePoint->link.next) {
         ConvertPositionToWorld(candidatePoint, &localPos);
         dist = Vu0::Distance(localPos, self->worldPos);
-        dist = __builtin_fabsf(dist - candidatePoint->circleRadius);
+        dist = fabsf(dist - candidatePoint->circleRadius);
         if (dist < best || candidatePoint == target) {
             best = best <? dist;
             point = candidatePoint;
@@ -185,7 +186,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     }
     for (Barrel* candidatePart = (Barrel*)g_barrelList.head; candidatePart != NULL; candidatePart = (Barrel*)candidatePart->listLink.next) {
         dist = Vu0::Distance(candidatePart->worldPos, self->worldPos);
-        dist = __builtin_fabsf(dist - candidatePart->ringRadius);
+        dist = fabsf(dist - candidatePart->ringRadius);
         if (dist < best || candidatePart == target) {
             part = candidatePart;
             best = best <? dist;
@@ -474,7 +475,7 @@ void ScorePlayerLeapToPoint(Player* self, PlacedObject* frame, f32 t, Vec4* poin
         return;
     }
     // Too far above or below to reach.
-    f32 heightGap = __builtin_fabsf(toTarget.z);
+    f32 heightGap = fabsf(toTarget.z);
     if (reach < heightGap || t == 0.0f) {
         if (outCost != NULL) {
             *outCost = heightGap + TARGET_COST_UNREACHABLE;
@@ -1068,7 +1069,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         f32 side;
         side = ClampBetween(cosine, -1.0f, 1.0f);
         side *= self->stickLevel;
-        if (__builtin_fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
+        if (fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
             side = 0.0f;
         }
         f32 sideSpeed = side * speed;
@@ -1119,7 +1120,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         self->heading = heading;
         // Entering goes on until the player faces the heading.
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) {
-            f32 turnRemaining = __builtin_fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading));
+            f32 turnRemaining = fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading));
             if (g_contextEnterTurnLimit < turnRemaining) {
                 substate = PLAYER_SUBSTATE_CONTEXT_ENTER;
             }

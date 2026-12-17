@@ -124,6 +124,7 @@ typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 #include "functions/memory_set.h"
 #include "functions/property_registry.h"
 #include "functions/value.h"
+#include "libm.h"
 
 // The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30].
 #define FIRST_SLOT_KEY 12
@@ -1984,9 +1985,9 @@ void ApplyPoseSourceRotation(Attachment* self)
         if (left <= dt) {
             // Is the source still?
             s32 still = 0;
-            if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(sourceSpin))) < POSE_EPSILON
-                && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(sourceSpin))) < POSE_EPSILON
-                && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(sourceSpin))) < POSE_EPSILON) {
+            if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(sourceSpin))) < POSE_EPSILON
+                && fabsf(Vu0::ToFloatY(Vu0::Q(sourceSpin))) < POSE_EPSILON
+                && fabsf(Vu0::ToFloatZ(Vu0::Q(sourceSpin))) < POSE_EPSILON) {
                 still = 1;
             }
             if (still) {

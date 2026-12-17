@@ -24,6 +24,7 @@
 #include "kernel_calls.h"
 #include "link_symbols.h"
 #include "varargs.h"
+#include "libc.h"
 
 // An output buffer's handle for no file: FlushOutputBuffer sends the text to the debug print.
 #define OUTPUT_BUFFER_NO_FILE -1
@@ -254,7 +255,7 @@ s32 ParseFormatSpec(FormatChar* at, FormatSpec* spec, s32** va)
                     spec->width = width;
                     if (width < 0) {
                         spec->left = 1;
-                        spec->width = __builtin_abs(width);
+                        spec->width = abs(width);
                     }
                     advance = 1;
                 } else {
@@ -494,27 +495,27 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
         case 'd':
         case 'i':
             if (negative) {
-                __builtin_strcpy(prefix, "-");
+                strcpy(prefix, "-");
             } else if (spec->plus) {
-                __builtin_strcpy(prefix, "+");
+                strcpy(prefix, "+");
             } else if (spec->space) {
-                __builtin_strcpy(prefix, " ");
+                strcpy(prefix, " ");
             }
             zeros -= GetStringLength(prefix);
             break;
         case 'b':
             if (spec->alt) {
-                __builtin_strcpy(prefix, "0b");
+                strcpy(prefix, "0b");
             }
             break;
         case 'o':
             if (spec->alt) {
-                __builtin_strcpy(prefix, "0");
+                strcpy(prefix, "0");
             }
             break;
         case 'x':
             if (spec->alt) {
-                __builtin_strcpy(prefix, "0x");
+                strcpy(prefix, "0x");
             }
             break;
         }
@@ -703,11 +704,11 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     }
     // The sign, then the digits
     negative = value < 0.0;
-    if (negative) value = 0.0 - value;
+    if (negative) value = -value;
     sign[0] = 0;
-    if (negative) __builtin_strcpy(sign, "-");
-    else if (spec->plus) __builtin_strcpy(sign, "+");
-    else if (spec->space) __builtin_strcpy(sign, " ");
+    if (negative) strcpy(sign, "-");
+    else if (spec->plus) strcpy(sign, "+");
+    else if (spec->space) strcpy(sign, " ");
     signLength = GetStringLength(sign);
     // (The capacity, 0x1B5, is passed but FormatFloatDigits does not check it.)
     digitCount = FormatFloatDigits(digits, 0x1B5, spec, value);

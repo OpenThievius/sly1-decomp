@@ -62,6 +62,7 @@
 #include "screen_to_gs.h"
 #include "scalar_math.h"
 #include "sound_effect.h"
+#include "libm.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
@@ -1184,7 +1185,7 @@ void StepTimer(TimerElement* self, f32 dt)
 #ifdef VERSION_EU
     char text[16];
 #endif
-    f32 shownTime = __builtin_fabsf(self->time);
+    f32 shownTime = fabsf(self->time);
     s32 oldSecond = (s32)shownTime;
     s32 oldTenths = (s32)(shownTime * 10.0f);
     s32 tenthOfSecond = (s32)((shownTime - (f32)oldSecond) * 10.0f);
@@ -1249,7 +1250,7 @@ void StepTimer(TimerElement* self, f32 dt)
             if (self->onEnd != NULL)
                 self->onEnd(self, TIMER_EVENT_EXPIRED);
         }
-        shownTime = __builtin_fabsf(self->time);
+        shownTime = fabsf(self->time);
     }
 
     // Rebuild the text when a shown digit changes: below ten seconds "s.t" (seconds and tenths),

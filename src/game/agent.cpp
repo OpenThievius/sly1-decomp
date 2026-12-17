@@ -70,6 +70,7 @@
 #include "functions/memory_set.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // PlacedObject::followState (flags bits 30 and 31) as ChooseAgentState tests it: ARRIVED (1) once
 // ComputeObjectSteeringHeading finds the guard within 25 of its patrol clip's point while that point
@@ -367,7 +368,7 @@ void StepAgent(Agent* self, f32 dt)
         Mat3 scaledRotCopy;
         Mat3 scaledRot;
         // The angle between where it faces and where it should head, through the turn blend curve.
-        f32 turnAngle = __builtin_fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
+        f32 turnAngle = fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
         f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentTurnBlendCoefficients.c, turnAngle));
         if (self->state == AGENT_STATE_CHASE) {
             f32 goalDistance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos))));
@@ -884,7 +885,7 @@ void BuildAgentPath(Agent* self)
         self->pathCount = 2;
         u128 start = Vu0::Q(self->worldPos);
         Vu0::Q(self->pathPoints[0]) = start;
-        f32 leapLength = __builtin_fabsf(self->leapSpan);
+        f32 leapLength = fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
         f32 goalDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
         Vec4 leapEnd;
@@ -1005,7 +1006,7 @@ void FaceAgentAlongPath(Agent* self)
         }
         f32 distanceFactor = EvaluateQuadratic(g_agentPitchDistanceCoefficients.c, goalDistance);
         distanceFactor = ClampTo(distanceFactor, g_agentPitchDistanceLimits.c);
-        f32 heightAbs = __builtin_fabsf(height);
+        f32 heightAbs = fabsf(height);
         f32 heightFactor = EvaluateQuadratic(g_agentPitchHeightCoefficients.c, heightAbs);
         heightFactor = ClampTo(heightFactor, g_agentPitchHeightLimits);
         pitch = distanceFactor * heightFactor * g_agentPitchScale[0];
@@ -1542,7 +1543,7 @@ void LeapAgentToPathPoint(Agent* self)
     Vec4 toTarget;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
-    f32 fraction = ClampToRange(&self->leapFractionRange, dist / __builtin_fabsf(self->leapSpan));
+    f32 fraction = ClampToRange(&self->leapFractionRange, dist / fabsf(self->leapSpan));
     f32 time = fraction * self->leapDuration;
     // Ballistic launch: v = d / time - gravity * time / 2.
     Vec4 vel;
@@ -1862,7 +1863,7 @@ s32 CanAgentAttackTarget(Agent* self)
     if (!IsInsideRange(&self->attackRange, dist)) {
         return 0;
     }
-    f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
+    f32 bearing = fabsf(ComputeAgentTargetBearing(self));
     f32 bearingScale = g_agentTargetRangeCoefficients.c[0] + dist * (g_agentTargetRangeCoefficients.c[1] + dist * g_agentTargetRangeCoefficients.c[2]);
     bearingScale = ClampBetween(bearingScale, g_unitRange.lo, g_unitRange.hi);
     if (self->attackAngleLimit < bearingScale * bearing) {

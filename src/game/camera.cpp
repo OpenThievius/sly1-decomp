@@ -46,6 +46,7 @@
 #include "functions/tangent.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
+#include "libm.h"
 
 // The pose capture (capturePose) of a target's method table: CaptureColliderPose and its overrides
 // fill the placement's pose for the frame's time step.
@@ -850,8 +851,8 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
         f32 dTilt = tilt - curTilt;
         // When heading and yaw would swing far in opposite ways, send the farther one the other
         // way round so the two turn together.
-        if (__builtin_fabsf(dHeading) > 2.0f && __builtin_fabsf(dYaw) > 2.0f && dHeading * dYaw < 0.0f) {
-            if (__builtin_fabsf(dYaw) < __builtin_fabsf(dHeading)) {
+        if (fabsf(dHeading) > 2.0f && fabsf(dYaw) > 2.0f && dHeading * dYaw < 0.0f) {
+            if (fabsf(dYaw) < fabsf(dHeading)) {
                 if (dYaw < 0.0f) {
                     dYaw += TWO_PI;
                 } else {
@@ -868,23 +869,23 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
         // Scale the five differences down together so that none exceeds its own limit, keeping
         // their proportions.
         f32 overshoot = 1.0f;
-        f32 ratio = __builtin_fabsf(dHeading) * CAMERA_ORBIT_TURN_SCALE;
+        f32 ratio = fabsf(dHeading) * CAMERA_ORBIT_TURN_SCALE;
         if (overshoot < ratio) {
             overshoot = ratio;
         }
-        ratio = __builtin_fabsf(dPitch) * CAMERA_ORBIT_PITCH_SCALE;
+        ratio = fabsf(dPitch) * CAMERA_ORBIT_PITCH_SCALE;
         if (overshoot < ratio) {
             overshoot = ratio;
         }
-        ratio = __builtin_fabsf(dDist) * CAMERA_ORBIT_DISTANCE_SCALE;
+        ratio = fabsf(dDist) * CAMERA_ORBIT_DISTANCE_SCALE;
         if (overshoot < ratio) {
             overshoot = ratio;
         }
-        ratio = __builtin_fabsf(dYaw) * CAMERA_ORBIT_TURN_SCALE;
+        ratio = fabsf(dYaw) * CAMERA_ORBIT_TURN_SCALE;
         if (overshoot < ratio) {
             overshoot = ratio;
         }
-        ratio = __builtin_fabsf(dTilt) * CAMERA_ORBIT_PITCH_SCALE;
+        ratio = fabsf(dTilt) * CAMERA_ORBIT_PITCH_SCALE;
         if (overshoot < ratio) {
             overshoot = ratio;
         }

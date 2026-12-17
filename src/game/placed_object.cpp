@@ -118,6 +118,7 @@
 #include "state_graph.h"
 #include "link_symbols.h"
 #include "disc_sync.h"
+#include "libm.h"
 
 // The nodes of an alarm's state graph its walker heads for in each AlarmState (alarm.h).
 #define ALARM_GRAPH_IDLE 0x21A
@@ -1572,7 +1573,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
                 facingAxis = Vu0::DivX(facingAxis, len);
             }
             Vu0::Set(axis, facingAxis);
-            f32 facing = __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->rotation))));
+            f32 facing = fabsf(Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->rotation))));
             request.block.outerFade *= ClampToRange(&g_unitRange, part->fade->cubic.Eval(facing));
         }
         // The area state dims the part to half while its time lasts, ramping between the two
@@ -5662,7 +5663,7 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
             if (roundTrip <= now) {
                 *time = FloatRemainder(now, roundTrip);
                 if (*time < anim->length) onWayBack = 0;
-                *speed = __builtin_fabsf(*speed);
+                *speed = fabsf(*speed);
             }
             if (onWayBack) {
                 *time = roundTrip - *time;
@@ -5689,7 +5690,7 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
                 *speed = -*speed;
             } else {
                 f32 roundTrip = length + length;
-                *speed = __builtin_fabsf(*speed);
+                *speed = fabsf(*speed);
                 f32 wrapped = WrapModulo(*time, roundTrip);
                 *time = wrapped;
                 if (anim->length <= wrapped) {
@@ -5735,7 +5736,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             }
         }
     }
-    if (__builtin_fabsf(self->speed) < ANIM_TIME_EPSILON) {
+    if (fabsf(self->speed) < ANIM_TIME_EPSILON) {
         return;
     }
     // Slow down as the driven object strays from its track's position or orientation
@@ -5925,7 +5926,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
     far = radius * radius < Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(offset)));
     if (!far) {
         dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
-        if (!(__builtin_fabsf(dot) < ANIM_TIME_EPSILON)) {
+        if (!(fabsf(dot) < ANIM_TIME_EPSILON)) {
             // Bracket the crossing with steps of 0.2 toward it
             if (dot > 0.0f) {
                 loDot = dot;
@@ -5984,7 +5985,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             }
             // Then a linear step between its ends
             f32 span = hiDot - loDot;
-            if (ANIM_TIME_EPSILON < __builtin_fabsf(span)) {
+            if (ANIM_TIME_EPSILON < fabsf(span)) {
                 f32 blend = ClampBetween(hiDot / span, 0.0f, 1.0f);
                 t = loT * blend + (1.0f - blend) * hiT;
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);

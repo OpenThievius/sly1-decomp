@@ -174,6 +174,7 @@ extern const ChestHuntPose g_chestHuntPoseTable;
 #include "functions/global_tables.h"
 #include "functions/pad.h"
 #include "functions/screen_element_set.h"
+#include "libm.h"
 
 ObjectLink g_submarineLoadLinks[2] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
 
@@ -1579,7 +1580,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
         heading = WrapAngle(heading + PI);
     }
     f32 turn = WrapAngle(bearing - heading);
-    if (CRAB_FACING_TOLERANCE < __builtin_fabsf(turn)) {
+    if (CRAB_FACING_TOLERANCE < fabsf(turn)) {
         self->descriptor()->setVelocity(self, &g_zeroVector);
     } else {
         f32 speed = MinF(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);

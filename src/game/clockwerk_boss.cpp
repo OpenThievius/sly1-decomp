@@ -67,6 +67,7 @@
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // Jetpack, CLASS_CLOCKWERK_BOSS and ClockwerkHead (Clockwerk's head).
 
@@ -305,7 +306,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         leanX = -leanX;
     }
     // The four lean weights share at most a total weight of 1 with the rest weight.
-    f32 sum = __builtin_fabsf(leanX) + __builtin_fabsf(leanY);
+    f32 sum = fabsf(leanX) + fabsf(leanY);
     if (sum > 1.0f) {
         leanX /= sum;
         leanY /= sum;
@@ -800,14 +801,14 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
                 // together at most the weight left by the fourth.
                 f32 forwardWeight = ClampBetween(lookaheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
                 f32 sideWeight = ClampBetween(lookaheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
-                f32 scale = 1.0f / MaxF(1.0f, __builtin_fabsf(forwardWeight) + __builtin_fabsf(sideWeight));
+                f32 scale = 1.0f / MaxF(1.0f, fabsf(forwardWeight) + fabsf(sideWeight));
                 scale *= (1.0f - g_clockwerkFourthBlendWeight);
                 sideWeight *= scale;
                 forwardWeight *= scale;
                 self->hoverItems[1].weight = forwardWeight;
                 self->hoverItems[2].weight = ClampBetween(sideWeight, 0.0f, 1.0f);
                 self->hoverItems[3].weight = ClampBetween(-sideWeight, 0.0f, 1.0f);
-                self->hoverItems[0].weight = 1.0f - forwardWeight - __builtin_fabsf(sideWeight);
+                self->hoverItems[0].weight = 1.0f - forwardWeight - fabsf(sideWeight);
                 SetBlendItemWeights(self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverItems);
             }
         }

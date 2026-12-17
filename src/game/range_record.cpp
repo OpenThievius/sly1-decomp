@@ -42,6 +42,7 @@
 #include "functions/tangent.h"
 #include "math_constants.h"
 #include "vu_programs.h"
+#include "libm.h"
 
 // What the range record's first unpack holds: the view-projection matrix, the link's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
@@ -142,7 +143,7 @@ void UpdateRangeRecordBounds(RangeRecord* self)
     f32 centerDistance;
     // Equal ranges: a box, its sphere centered halfway between the inner and outer distances
     if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON)) {
-        half = (__builtin_fabsf(self->outerDistance - self->innerDistance)) * 0.5f;
+        half = (fabsf(self->outerDistance - self->innerDistance)) * 0.5f;
         centerDistance = self->innerDistance + half;
         self->boundsRadius = half;
     } else {

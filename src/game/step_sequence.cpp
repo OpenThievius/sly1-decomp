@@ -50,6 +50,7 @@
 #include "functions/screen_element_set.h"
 #include "functions/screen_fade.h"
 #include "functions/step_sequence.h"
+#include "libm.h"
 
 // CLASS_STEP_SEQUENCE's init method: sets up the placed object, sets its flag bit 32 (as
 // SetArcSpecialObject does for an arc's object [inference: what it means is not known]) and has
@@ -629,10 +630,10 @@ s32 TestStepWaitConditions(StepSequence* self)
             if (STEP_KEY_STICK_THRESHOLD < pad->secondStickMagnitude) done = 1;
             break;
         case STEP_KEY_STICK_X:
-            if (STEP_KEY_STICK_THRESHOLD < __builtin_fabsf(pad->stickX)) done = 1;
+            if (STEP_KEY_STICK_THRESHOLD < fabsf(pad->stickX)) done = 1;
             break;
         case STEP_KEY_STICK_Y:
-            if (STEP_KEY_STICK_THRESHOLD < __builtin_fabsf(pad->stickY)) done = 1;
+            if (STEP_KEY_STICK_THRESHOLD < fabsf(pad->stickY)) done = 1;
             break;
         case STEP_KEY_DOUBLE_JUMP:
             if (g_player != NULL && g_player->state == PLAYER_STATE_AIR) done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;

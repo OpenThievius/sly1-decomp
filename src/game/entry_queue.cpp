@@ -42,6 +42,7 @@
 #include "functions/memory_set.h"
 #include "functions/player_climb.h"
 #include "math_constants.h"
+#include "libm.h"
 
 #define QUEUE_PLAYER_ANCHOR_DROP 75.0f  // a player's anchor is this far below his position (his feet [inference])
 #define QUEUE_FOCUS_HEIGHT 125.0f       // the player looks at this height above a node's anchor
@@ -419,7 +420,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry)
     }
     // Along the aim curve: the target position is reached.
     case QUEUE_ENTRY_FOLLOW_AIM_CURVE:
-        done = __builtin_fabsf(player->pathPos - self->targetPathPos) < g_queuePathReachTolerance;
+        done = fabsf(player->pathPos - self->targetPathPos) < g_queuePathReachTolerance;
         break;
     // An animation: it has stopped (and is let go).
     case QUEUE_ENTRY_PLAY_ANIMATION: {
@@ -579,7 +580,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     player->stickHeading = ArctangentOfRatio(dir.y, dir.x);
                 }
             }
-            player->stickLevel = __builtin_fabsf(entry->valueF);
+            player->stickLevel = fabsf(entry->valueF);
             if (player->state == PLAYER_STATE_CONTEXT && player->contextMode < PLAYER_CONTEXT_MODE_BARREL && player->contextMode >= PLAYER_CONTEXT_MODE_SNEAK) {
                 pad->buttons |= PAD_BUTTON_CIRCLE;
             }

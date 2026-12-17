@@ -40,6 +40,7 @@
 #include "playing_sound.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // The two looping sound effects of the target camera (StartCameraSounds) and how they carry.
 #define CAMERA_SOUND_ZOOM 0x71          // heard while the zoom moves
@@ -267,7 +268,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
     // stick's signed square.
     case TARGET_CAMERA_MODE_FREE_LOOK: {
         f32 fraction = self->zoomFraction;
-        f32 speed = (g_cameraStickSpeedCurve[0] + fraction * (g_cameraStickSpeedCurve[1] + fraction * g_cameraStickSpeedCurve[2])) * pad->secondStickY * __builtin_fabsf(pad->secondStickY);
+        f32 speed = (g_cameraStickSpeedCurve[0] + fraction * (g_cameraStickSpeedCurve[1] + fraction * g_cameraStickSpeedCurve[2])) * pad->secondStickY * fabsf(pad->secondStickY);
         self->zoomSpeed = speed;
         self->zoomFraction = ClampBetween(fraction + speed * dt, 0.0f, 1.0f);
         break;
@@ -305,8 +306,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             inView.z = toMid.x;
             f32 fit;
             if (inView.z > 0.0001f) {
-                f32 across = 2.0f * Arctangent((__builtin_fabsf(inView.x) + reach) / (inView.z * gc->aspectRatio));
-                f32 up = 2.0f * Arctangent((__builtin_fabsf(inView.y) + reach) / inView.z);
+                f32 across = 2.0f * Arctangent((fabsf(inView.x) + reach) / (inView.z * gc->aspectRatio));
+                f32 up = 2.0f * Arctangent((fabsf(inView.y) + reach) / inView.z);
                 fit = self->fieldOfViewMax <? (up >? across);
             } else {
                 fit = self->fieldOfViewMax;
@@ -326,7 +327,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             RampProfile scaled;
             if (!mustZoomOut) {
                 // Up to four times faster the further off the zoom is.
-                f32 gap = __builtin_fabsf(zoom - self->zoomFraction);
+                f32 gap = fabsf(zoom - self->zoomFraction);
                 f32 speedUp[2] = { 1.0f, 4.0f };
                 f32 rampScale = (1.0f - gap) * speedUp[0] + gap * speedUp[1];
                 scaled = g_cameraZoomRampFar;
@@ -364,8 +365,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
                 ResumeIopVoice(sound->voice);
                 self->soundPaused = 0;
             }
-            SetSoundRecordPitch(self->zoomSound, ClampBetween(__builtin_fabsf(self->zoomSpeed), -1.0f, 1.0f));
-            SetSoundRecordVolume(self->zoomSound, ClampBetween(__builtin_fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
+            SetSoundRecordPitch(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed), -1.0f, 1.0f));
+            SetSoundRecordVolume(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
         } else if (self->soundPaused == 0) {
             PauseIopVoice(sound->voice);
             self->soundPaused = 1;

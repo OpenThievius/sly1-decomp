@@ -66,6 +66,7 @@
 #include "functions/player_hurt.h"
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
+#include "libm.h"
 
 // What AppendMzRubyTimelineEntry returns once the timeline is full: its callers fill it in, and
 // nothing reads it.
@@ -256,7 +257,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 if (expected->note == note) {
                     MzRubyBoss* boss = self->boss;
                     beatNow = (f32)boss->bar * MZ_RUBY_BEATS_PER_BAR + boss->barPosition;
-                    if (__builtin_fabsf(expected->beat - beatNow) < self->timingWindowBeats * 0.5f) {
+                    if (fabsf(expected->beat - beatNow) < self->timingWindowBeats * 0.5f) {
                         onTime = 1;
                     }
                 }
@@ -276,7 +277,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         MzRubyBoss* boss = self->boss;
         f32 beatNow = (f32)boss->bar * MZ_RUBY_BEATS_PER_BAR + boss->barPosition;
         f32 window = self->timingWindowBeats;
-        if (self->pressedNote == expected->note && __builtin_fabsf(expected->beat - self->pressBeat) < window * 0.5f) {
+        if (self->pressedNote == expected->note && fabsf(expected->beat - self->pressBeat) < window * 0.5f) {
             SetStateWalkerTarget(self->walker, g_mzRubyDodgeStates[self->pressedNote]);
             StartSoundEffect(g_mzRubyDodgeSounds[self->pressedNote], NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, NULL, NULL);
         } else {

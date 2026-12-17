@@ -55,6 +55,7 @@
 #include "sin_cos_pair.h"
 #include "agent_state.h"
 #include "math_constants.h"
+#include "libm.h"
 
 // The 32-byte buffer ChooseBombRoosterState builds its hit request in: a HitRequest, which
 // InitHitRequest fills, and 16 bytes past it.
@@ -193,7 +194,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                 }
                 // The turn from the current heading costs up to 2 (at a half turn)
                 f32 turnHalves = WrapAngle(angle - self->heading) * INV_PI;
-                score += (__builtin_fabsf(turnHalves) + __builtin_fabsf(turnHalves));
+                score += (fabsf(turnHalves) + fabsf(turnHalves));
                 if (score < bestScore) {
                     bestScore = score;
                     bestProbe = probe;

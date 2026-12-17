@@ -18,6 +18,7 @@
 #include "agent_state.h"
 #include "switched_collider.h"
 #include "math_constants.h"
+#include "libm.h"
 
 #define CONE_GUARD_HIT_PHASE_DYING 2            // getHitPhase: going down
 
@@ -118,7 +119,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
         offLeash = 1;
     } else if (self->zone != NULL) {
         offLeash = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
-    } else if (__builtin_fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
+    } else if (fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         offLeash = 1;
     } else {
         u128 fromHome = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->initialPos));
@@ -149,7 +150,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
             f32 t = (distance - self->nearRange) / (self->farRange - self->nearRange);
             limit = t * self->farAngle + (1.0f - t) * self->nearAngle;
         }
-        if (!(__builtin_fabsf(ComputeAgentTargetBearing(self)) <= limit)) {
+        if (!(fabsf(ComputeAgentTargetBearing(self)) <= limit)) {
             return 0;
         }
     }

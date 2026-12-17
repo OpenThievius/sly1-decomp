@@ -72,6 +72,7 @@
 #include "functions/swamp_skiff.h"
 #include "math_constants.h"
 #include "object_message.h"
+#include "libm.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -432,7 +433,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &drive);
     drive = MultiplyByTransposedMatrix3x3(upright, drive);
     Vec4 force;
-    f32 turn = __builtin_fabsf(WrapAngle(ArctangentOfRatio(uprightRot.r[0].y, uprightRot.r[0].x) - self->heading));
+    f32 turn = fabsf(WrapAngle(ArctangentOfRatio(uprightRot.r[0].y, uprightRot.r[0].x) - self->heading));
     f32 turnScale = g_unitRange.Limit(g_swampSkiffDriveTurnCurve.x + turn * (g_swampSkiffDriveTurnCurve.y + turn * g_swampSkiffDriveTurnCurve.z));
     f32 airborne = (g_gameClock.time - self->lastGroundTime) / g_swampSkiffAirborneTime.x;
     f32 groundScale = g_unitRange.Limit(g_swampSkiffAirborneDriveCurve.x + airborne * (g_swampSkiffAirborneDriveCurve.y + airborne * g_swampSkiffAirborneDriveCurve.z));
@@ -559,7 +560,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
         MeasurePointToSegment(&carrierAhead, &aimNow, &aimAhead, &segmentT, &distance);
         if (distance < nearest) {
             Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimNow), Vu0::Q(self->worldPos));
-            if (__builtin_fabsf(WrapAngle(ArctangentOfRatio(toAim.y, toAim.x) - self->heading)) > g_swampSkiffTorchMaxAngle) {
+            if (fabsf(WrapAngle(ArctangentOfRatio(toAim.y, toAim.x) - self->heading)) > g_swampSkiffTorchMaxAngle) {
                 continue;
             }
             nearest = distance;
@@ -902,7 +903,7 @@ void StepPiranha(Piranha* self, f32 dt)
         Vu0::Q(targetVel) = Vu0::RotateVecRows(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
         Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(targetVel), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         f32 turn = WrapAngle(self->heading - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x));
-        f32 turnSize = __builtin_fabsf(turn);
+        f32 turnSize = fabsf(turn);
         f32 accelScale = g_unitRange.Limit(g_piranhaAccelTurnCurve.x + turnSize * (g_piranhaAccelTurnCurve.y + turnSize * g_piranhaAccelTurnCurve.z));
         ClampVectorLength(&accel, &accel, g_piranhaMaxAcceleration.x * accelScale);
         AddColliderForce(self, &accel);

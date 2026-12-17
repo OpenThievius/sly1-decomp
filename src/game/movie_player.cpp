@@ -72,6 +72,7 @@
 #include "pal_text.h"
 #endif
 #include "disc_sync.h"
+#include "libm.h"
 
 // The decode thread's step (MoviePlayer::threadStep): StepMovieFrame decodes the next picture
 // while the thread uploads one and waits for it to be idle before posting the next.
@@ -183,9 +184,9 @@ static inline bool ReaderEmpty(StreamReader* reader) { return reader->readyLengt
 // Whether every component of a vector is within 0.0001 of zero (too short to face along).
 static inline s32 IsNearlyZeroVector(const Vec4& v)
 {
-    return __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(v))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
+    return fabsf(Vu0::ToFloatFromGpr(Vu0::Q(v))) < 0.0001f
+        && fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
+        && fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }
 
 ObjectLink g_explosiveShotLinks[1] = { { OBJECT_LINK_UNREAD, 0x317, offsetof(ExplosiveShot, animation) } };

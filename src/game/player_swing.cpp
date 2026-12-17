@@ -36,6 +36,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "mul_rotation.h"
+#include "libm.h"
 
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
 #define LINK_STICK_TOWARD_ANGLE 1.0471976f // 60 degrees either side of the heading: a push toward
@@ -348,7 +349,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     f32 stickOffset = WrapAngle(stickHeading - self->heading);
     // The stick pushes toward (within 60 degrees of the heading) or away (beyond 120).
     if (LINK_STICK_DEAD_ZONE < self->stickLevel) {
-        f32 stickAngle = __builtin_fabsf(stickOffset);
+        f32 stickAngle = fabsf(stickOffset);
         if (stickAngle < LINK_STICK_TOWARD_ANGLE) {
             toward = 1;
             self->linkPushTime = g_gameTime;
@@ -400,7 +401,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         } else if (away && self->linkReturnState != PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
             self->linkReturnState = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
-        } else if (__builtin_fabsf(swingAngle) < g_linkAlignedAngle) {
+        } else if (fabsf(swingAngle) < g_linkAlignedAngle) {
             s32 slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < g_linkSlowSpeed;
             if (slow) {
                 subState = PLAYER_SUBSTATE_SWING_HANG_STILL;
@@ -414,7 +415,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         } else if (away && self->linkReturnState != PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
             self->linkReturnState = -1;
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
-        } else if (__builtin_fabsf(swingAngle) > g_linkMisalignedAngle) {
+        } else if (fabsf(swingAngle) > g_linkMisalignedAngle) {
             s32 fast = g_linkFastSpeed < Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
             if (fast) {
                 subState = PLAYER_SUBSTATE_SWING;

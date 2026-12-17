@@ -53,6 +53,7 @@ typedef void (*PlayerRequestFn)(void* data, Player* self);
 #include "functions/global_tables.h"
 #include "functions/pad_input.h"
 #include "functions/render_frame.h"
+#include "libm.h"
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
@@ -645,7 +646,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             prev = to;
             f32 angle = prevAngle;
             prevAngle = entries[i].angle;
-            s32 steps = (s32)(__builtin_fabsf(WrapAngle(angle - prevAngle)) / g_hullAngleStep);
+            s32 steps = (s32)(fabsf(WrapAngle(angle - prevAngle)) / g_hullAngleStep);
             if (steps > 0) {
                 for (i = 0; i < steps;) {
                     i++;
@@ -700,7 +701,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
                 texCoord[0] = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
                 break;
             case 1:
-                texCoord[0] = scroll + params->uScale * __builtin_fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
+                texCoord[0] = scroll + params->uScale * fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
                 break;
             }
             for (row = strip; row <= strip + 1; row++) {
