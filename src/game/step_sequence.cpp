@@ -51,6 +51,7 @@
 #include "functions/screen_fade.h"
 #include "functions/step_sequence.h"
 #include "libm.h"
+#include "level_ids.h"
 
 // CLASS_STEP_SEQUENCE's init method: sets up the placed object, sets its flag bit 32 (as
 // SetArcSpecialObject does for an arc's object [inference: what it means is not known]) and has
@@ -365,10 +366,6 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 
 #define STEP_KEY_STICK_THRESHOLD 0.8f
 
-// The id of a speaker's own talking animation, among its group's objects.
-#define SPEAKER_TALK_ANIMATION_ID 0x54A
-// The state a speaker's state walker is sent to when it takes a portrait [inference: its talk pose].
-#define SPEAKER_PORTRAIT_STATE 0x34C
 // The caption color when no speaker talks (gray, RGBA 0x80 each), and the typing speed without
 // a duration, in characters per second.
 #define CAPTION_DEFAULT_COLOR 0x80808080

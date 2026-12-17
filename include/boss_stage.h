@@ -1,65 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The stages of two boss fights: keys of the state walkers their levels give them (StateWalker),
-// which the bosses' code steps and tests. The phases follow the fights as the game plays them.
+// The parts of the boss fights that are not walker keys (those are in level_ids.h): Mz. Ruby's
+// notes, timeline and slam gate, and the jetpack's, Clockwerk's and his head's modes.
 #ifndef BOSS_STAGE_H
 #define BOSS_STAGE_H
-
-// Sir Raleigh (RaleighBoss::phase): he bounces after Sly over a ring of six platforms (bouncesLeft);
-// when they run out he gives the chase up and stands facing Sly [inference: deflated, open to the
-// cane]; each hit (AGENT_STATE_HURT) moves to the next phase.
-enum RaleighPhase {
-    RALEIGH_PHASE_INTRO = 0x2D7,        // the walker's first key
-    RALEIGH_PHASE_1 = 0x2D8,            // every platform raised
-    RALEIGH_PHASE_2 = 0x2D9,            // every platform sunk but the one nearest Sly
-    RALEIGH_PHASE_3 = 0x2DA,            // each new platform he lands on starts sinking, but not the one his last bounce lands on; landings count his bounces
-    RALEIGH_PHASE_4 = 0x2DB,            // every platform sunk but Sly's; the only phase he attacks in (his tongue spin)
-    RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC, // a hurt state in RALEIGH_PHASE_4 moves here
-    RALEIGH_PHASE_DEFEATED = 0x2DD,
-};
-
-// The keys Sir Raleigh gives each platform's state walker.
-enum RaleighPlatformState {
-    RALEIGH_PLATFORM_RAISED = 0x2DE,
-    RALEIGH_PLATFORM_SUNK = 0x2DF,
-    RALEIGH_PLATFORM_SINKING = 0x2E0,   // landed on in RALEIGH_PHASE_3 [inference: it lights up, then sinks]
-};
-
-// Muggshot (MuggshotBoss::walker's key): he fights from three places in turn and retreats after
-// each fight, which the level's script ends (AdvanceMuggshotBossPhase,
-// g_muggshotBossRetreatStages).
-enum MuggshotStage {
-    MUGGSHOT_STAGE_START = 0x438,       // stays at home; idle while his squad is calm
-    MUGGSHOT_STAGE_WAITING = 0x439,     // stays at home (role not shown)
-    MUGGSHOT_STAGE_FIGHT_1 = 0x43A,     // fires when he has a clear line to Sly
-    MUGGSHOT_STAGE_RETREAT_1 = 0x43B,
-    MUGGSHOT_STAGE_FIGHT_2 = 0x43C,     // the same
-    MUGGSHOT_STAGE_RETREAT_2 = 0x43D,
-    MUGGSHOT_STAGE_FIGHT_3 = 0x43E,     // fires with no line test, aiming higher
-    MUGGSHOT_STAGE_DEFEATED = 0x43F,
-};
-
-// Mz. Ruby (MzRubyBoss::walker's key): four rounds, each a spell she casts (notes Sly answers
-// with the buttons, MzRubyNote) and then a slam that opens her to a hit, between them the
-// stages after each hit. The rounds' order and the hits follow the fight's four; which round
-// is which spell is [inference]. The code sets the first round apart: in INTRO, CAST_1 and SLAM_1
-// her idle loops every two beats, and SLAM_1's slam spans two beats rather than a bar
-// (EnterMzRubyBossState) [inference: the first round is the temple's jaws, the next three the
-// button rounds].
-enum MzRubyStage {
-    MZ_RUBY_STAGE_INTRO = 0x4EC,
-    MZ_RUBY_STAGE_CAST_1 = 0x4ED,       // she casts notes; she attacks only with a note's clip pending
-    MZ_RUBY_STAGE_SLAM_1 = 0x4EE,       // her power meter shown; she attacks only on a beat (MzRubySlamGate)
-    MZ_RUBY_STAGE_AFTER_HIT_1 = 0x4EF,
-    MZ_RUBY_STAGE_CAST_2 = 0x4F0,
-    MZ_RUBY_STAGE_SLAM_2 = 0x4F1,
-    MZ_RUBY_STAGE_AFTER_HIT_2 = 0x4F2,
-    MZ_RUBY_STAGE_CAST_3 = 0x4F3,
-    MZ_RUBY_STAGE_SLAM_3 = 0x4F4,
-    MZ_RUBY_STAGE_AFTER_HIT_3 = 0x4F5,
-    MZ_RUBY_STAGE_CAST_4 = 0x4F6,
-    MZ_RUBY_STAGE_SLAM_4 = 0x4F7,
-    MZ_RUBY_STAGE_DEFEATED = 0x4F8,     // only in the music's sections [inference: defeated]
-};
+#include "level_ids.h"
 
 // The button a note of Mz. Ruby's asks for (JudgeMzRubyDodgeInput), also the index of her note
 // clips and pools and of the dodge collider's targets, states and sounds.

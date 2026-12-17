@@ -36,6 +36,7 @@
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "object_link.h"
+#include "level_ids.h"
 
 // "No checkpoint position yet": the flag table's point when cleared (FLT_MAX in every coordinate).
 #define FLAG_TABLE_NO_POINT F32_MAX
@@ -44,14 +45,6 @@
 // The pad pattern a strike on the repeater plays, and for how long (seconds).
 #define FLAG_HIT_PAD_PATTERN 2
 #define FLAG_HIT_PAD_SECONDS 0.2f
-
-// The keys of a signal repeater's state graph its walker is sent to.
-enum SignalRepeaterStateKey {
-    SIGNAL_REPEATER_STATE_INACTIVE = 0x546,         // started with its flag clear
-    SIGNAL_REPEATER_STATE_ACTIVE_BEFORE = 0x547,    // started with its flag set (activated before the last death)
-    SIGNAL_REPEATER_STATE_ACTIVATED = 0x548,        // activated now for the first time
-    SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,      // activated again
-};
 
 // The loader's link table of SignalRepeater, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).

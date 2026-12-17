@@ -4,7 +4,6 @@
 #include "common.h"
 #include "world_load_request.h"
 #include "sort_compare_fn.h"
-#include "animation_marker.h"
 #include "sound_effect_id.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
@@ -122,6 +121,7 @@
 #include "scalar_math.h"
 #include "libm.h"
 #include "normalize.h"
+#include "level_ids.h"
 
 #define KEY_EFFECT_KIND 0x1A           // the effect that flies between Sly and a key
 #define KEY_EFFECT_MIN_DISTANCE 300.0f // the shortest distance a key effect's flight time is based on
@@ -1369,10 +1369,6 @@ motion:
         self->armAttachmentB->pos = self->armAttachmentA->pos = g_zeroVector;
     }
 }
-
-// The clip marker event whose time is the pose a foot probe is measured at [inference: the foot
-// planted]; time 0 when the clip has none.
-#define FOOT_PROBE_MARKER_EVENT 0x142
 
 // Measures a foot probe for a part, only when the state's animation has changed since the record
 // was filled: samples the animation (at its FOOT_PROBE_MARKER_EVENT time) for the foot, the part
@@ -3130,10 +3126,6 @@ static inline void FaceCamera(Player* self)
     Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->worldPos));
     self->heading = ArctangentOfRatio(toCamera.y, toCamera.x);
 }
-
-// The marker in a jump clip where its fall begins: a fall that does not follow the jump's rise
-// starts its clip there.
-#define JUMP_CLIP_MARKER_FALL 0x134
 
 // A sneak with no camera zone of its target's own drives the player's: reset and put under the
 // target's parent (the target read from its field again after the reset).

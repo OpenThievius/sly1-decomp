@@ -16,6 +16,7 @@
 #define PICKUP_H
 
 #include "placed_object.h"
+#include "level_ids.h"
 struct BufferedStream;  // buffered_stream.h
 struct PlacedObject;    // placed_object.h
 
@@ -23,14 +24,6 @@ struct StateGraph;      // state_graph.h
 struct StateWalker;     // state_walker.h
 struct Camera;
 struct Pickup;
-
-// The state walker keys SetPickupState starts for each state (idleKey replaces the rest key).
-enum PickupWalkerKey {
-    PICKUP_KEY_FALLING = 0x260,
-    PICKUP_KEY_IDLE = 0x261,
-    PICKUP_KEY_PULLED = 0x262,
-    PICKUP_KEY_VANISHING = 0x263,
-};
 
 // The 0x50-byte message a pickup sends its listener's message receiver (receiveMessage: SetCoinPickupState,
 // SetSprintHourglassState, SetExtraLifePickupState): the new state and the sender, or

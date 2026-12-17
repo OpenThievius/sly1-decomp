@@ -2,7 +2,6 @@
 // The turret, the fixed launcher aimed through the Binocucom's turret sight, with its
 // link table g_turretLinks.
 #include "common.h"
-#include "animation_marker.h"
 #include "class_id.h"
 #include "world.h"
 #include "switched_collider.h"
@@ -43,21 +42,13 @@
 #include "functions/turret.h"
 #include "agent_state.h"
 #include "screen_to_gs.h"
+#include "level_ids.h"
 
-// The turret's links: its agent's charm anchor and the three charm displays after it.
-#define TURRET_CHARM_ANCHOR_ID 0x160
-#define TURRET_FIRST_CHARM_DISPLAY_ID 0x161
+// The charm displays after the turret's charm anchor.
 #define TURRET_CHARM_DISPLAY_COUNT 3
 #define TURRET_ID_LIMIT 17   // the linked ids it keeps (one more than its 0x40-byte tables hold)
 #define TURRET_TABLE_SIZE 64
 
-// The keys of the turret's state walker and the message it reacts to.
-enum TurretKey {
-    TURRET_KEY_OFF = 0x358,          // switched off
-    TURRET_KEY_AIMING = 0x359,       // switched on, the sight up
-    TURRET_KEY_FIRE = 0x35A,         // the pool's chosen object is launched
-    TURRET_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
-};
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
 // Class slot Init of the turret, the fixed launcher aimed through the Binocucom's turret sight and

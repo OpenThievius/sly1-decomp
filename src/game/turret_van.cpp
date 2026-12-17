@@ -4,7 +4,6 @@
 // throw that ends a hit taken without a charm.
 #include "common.h"
 #include "pad_record.h"
-#include "animation_marker.h"
 #include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
@@ -50,6 +49,7 @@
 #include "functions/screen_element_set.h"
 #include "functions/turret_van.h"
 #include "math_constants.h"
+#include "level_ids.h"
 
 // [inference: the van's roof turret Sly rides; its reticle's Up follows GAME_OPTION_INVERT_TURRET]
 
@@ -61,17 +61,8 @@ enum TurretVanMode {
     TURRET_VAN_MODE_THROWN = 3,    // hit without a charm: the player is thrown off
 };
 
-// The keys of the walker's state walker.
-enum TurretVanKey {
-    TURRET_VAN_KEY_OFF = 0x35E,
-    TURRET_VAN_KEY_READY = 0x35F,
-    TURRET_VAN_KEY_FIRE = 0x360,           // while Square is held
-    TURRET_VAN_KEY_HIT = 0x361,
-    TURRET_VAN_KEY_THROWN = 0x362,
-};
 #define TURRET_VAN_FIRE_BUTTON PAD_BUTTON_SQUARE
 #define TURRET_VAN_RECOVER_BUTTON PAD_BUTTON_CROSS
-#define TURRET_VAN_RETICLE_ICON 0x36A              // the reticle's animation record
 
 #define TURRET_VAN_TINT_COLOR 0x800000A0       // the pulse's red (bytes r, g, b, a)
 
@@ -124,7 +115,7 @@ void StartTurretVan(TurretVan* self)
     self->paceChangeTime = F32_MAX;
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
-    reticle->icon = FindAnimRecord(TURRET_VAN_RETICLE_ICON);
+    reticle->icon = FindAnimRecord(RETICLE_ICON);
 }
 
 // Per-frame control of the turret van: when ready, holding Square sends its state walker to the

@@ -63,6 +63,7 @@
 #include "scalar_math.h"
 #include "sound_effect.h"
 #include "libm.h"
+#include "level_ids.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
@@ -2339,8 +2340,7 @@ f32 g_titleFontScaleX = 0.9f;
 f32 g_titleFontScaleY = 0.9f;
 FrameStyle g_titleStyle = {NULL};
 
-// The title screen's logo: its animation record and its size on screen.
-#define TITLE_LOGO_ANIM_RECORD 0x493
+// The title screen logo's size on screen.
 #define TITLE_LOGO_WIDTH 366.75f
 #define TITLE_LOGO_HEIGHT 165.75f
 // The logo sprite's tests: alpha test failing every pixel but still writing its color (the depth

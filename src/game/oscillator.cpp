@@ -70,6 +70,7 @@
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif
+#include "level_ids.h"
 
 // The most ids and return points a hazard's record holds (HazardReturnPoints::keys, nodes).
 #define RETURN_POINT_CAPACITY 32
@@ -865,9 +866,6 @@ LevelExit* FindActiveLevelExit(void)
     }
     return active;
 }
-
-// The arrival point in the hub that an episode's intro level leads to (BeginLevelExit).
-#define HUB_ARRIVAL_FROM_INTRO 0x1BD
 
 // Leaves the level (the pause menu's Exit Level, a script): the last episode, and an intro
 // level while its hub is not visited yet, lead back to the hideout; an intro level otherwise

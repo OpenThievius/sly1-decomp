@@ -28,9 +28,7 @@
 #include "object_event.h"
 #include "agent_state.h"
 #include "attachment.h"
-
-// The marker of Murray's state player's clip that costs the player a life.
-#define SEEK_MARKER_LOSE_LIFE 0x53A
+#include "level_ids.h"
 
 ObjectLink g_murrayStartLinks[2] = { { OBJECT_LINK_SEARCH_UNATTACHED, 0x167, 0x59C }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x168, 0x5A0 } };
 

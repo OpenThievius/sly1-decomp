@@ -34,6 +34,7 @@
 #include "functions/turning_collider.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "level_ids.h"
 
 // The file's globals. g_ratTurnRamp and g_ratApproachCurve are read by StepRat and UpdateRat.
 ObjectLink g_ratLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
@@ -44,11 +45,6 @@ f32 g_ratApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
 // The rat's idle sound (UpdateRat) and the sound of its catch (SetRatState).
 #define RAT_SOUND_IDLE 0x3B
 #define RAT_SOUND_CAUGHT 0x3A
-// The ids of the frames it draws itself with (LoadRat): the wandering cycle below
-// RAT_FLEE_FRAME_FIRST_ID, the fleeing cycle from it to RAT_FRAME_LAST_ID.
-#define RAT_FRAME_FIRST_ID 0x269
-#define RAT_FLEE_FRAME_FIRST_ID 0x279
-#define RAT_FRAME_LAST_ID 0x287
 
 // The next idle sound: about three seconds from now (RandomGaussian around clock + 3, spread 1,
 // limited to 2.5 either side).

@@ -13,7 +13,6 @@
 // later the screen fades to the hideout with the "Ten Seconds" movie and the credits queued.
 #include "common.h"
 #include "game_clock.h"
-#include "animation_marker.h"
 #include "hit_request.h"
 #include "boss_stage.h"
 #include "hit_kind.h"
@@ -68,6 +67,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "libm.h"
+#include "level_ids.h"
 
 // Jetpack, CLASS_CLOCKWERK_BOSS and ClockwerkHead (Clockwerk's head).
 
@@ -171,8 +171,6 @@ void InitJetpack(Jetpack* self)
 // (BlendItemSlot), and the jetpack's lean clips: rest, then minus and plus x and y.
 #define BLEND_WEIGHT_STRIDE 12
 #define JETPACK_LEAN_CLIP_COUNT 5
-// The animation record of the aim reticle's icon.
-#define JETPACK_RETICLE_ICON 0x36A
 
 // Starts the jetpack (class slot start): resolves its links, makes its follow objects, aims its
 // object pool's target (shotPool) at aimFrame, makes its state walker, builds its five-way lean
@@ -191,7 +189,7 @@ void StartJetpack(Jetpack* self)
     SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
-    reticle->icon = FindAnimRecord(JETPACK_RETICLE_ICON);
+    reticle->icon = FindAnimRecord(RETICLE_ICON);
 }
 
 // The jetpack's anchor point and its velocity: the side and vertical curves (quadratics) of the
@@ -332,13 +330,8 @@ static inline void RotationProductInto(Mat3* product, const Mat3& outer, const M
     Vu0::Q(product->r[2]) = Vu0::Q(productRow2) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[2]));
 }
 
-// The keys of the jetpack's state walker (stateGraph, level data) that Square moves it between:
-// two pairs, the first from JETPACK_WALKER_FIRST_PAIR and the second from
-// JETPACK_WALKER_SECOND_PAIR up to JETPACK_WALKER_PAIRS_END [inference: each pair fires a rocket
-// from one of the two launchers (turnedParts), so that holding Square fires from each in turn].
-#define JETPACK_WALKER_FIRST_PAIR 0x44F
-#define JETPACK_WALKER_SECOND_PAIR 0x451
-#define JETPACK_WALKER_PAIRS_END 0x453
+// The end of the jetpack's two walker key pairs (JETPACK_WALKER_FIRST_PAIR, level_ids.h).
+#define JETPACK_WALKER_PAIRS_END (JETPACK_WALKER_FIRST_PAIR + 4)
 
 // The jetpack's pad control: the Lucky Charm's early end of a hit, Square's switch of the state
 // walker's key, then while flying (or hit, or falling) the reticle's aim and the jetpack's steer
@@ -638,10 +631,6 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, notice);
     return 1;
 }
-
-// The jetpack's clips' event for the moment Sly lets go in the fall (the window for Cross to end a
-// charm hit opens and closes on ANIMATION_MARKER_PRESS_ARM and ANIMATION_MARKER_PRESS_DISARM).
-#define JETPACK_CLIP_EVENT_RELEASE 0x467
 
 // Notification handler (class slot handleNotification): marks the events of its mode clip (ControlJetpack and
 // UpdateJetpack act on them), then runs the switched collider's own handler.

@@ -14,6 +14,7 @@
 #include "blend_item_slot.h"
 #include "ramp_profile.h"
 #include "effect_spawner.h"   // EffectSpawnData
+#include "level_ids.h"
 
 struct Effect;          // effect.h
 struct KeyLock; // key_lock.h
@@ -976,11 +977,11 @@ typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 
 // 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
 // over a ring of six platforms and, once his bounces run out, gives the chase up; he takes four
-// hits, each moving him to his next phase (RaleighPhase, boss_stage.h).
+// hits, each moving him to his next phase (RALEIGH_PHASE_*, level_ids.h).
 struct RaleighBoss : ConeGuard {
     StateGraph* stateGraph; // the graph of his phase walker
     StateWalker* stateWalker; // his phase walker
-    s32 phase;              // his RaleighPhase
+    s32 phase;              // his RALEIGH_PHASE_* key
     s32 bouncesLeft;        // 5 at each chase (8 when, outside phase 3, it starts within 300 of initialPos); at 0 he no longer sees Sly (CanRaleighBossSeeTarget) and gives the chase up [inference: deflated, open to the cane]
     BaseObject* returnObject; // link 0x2E7, found in the world: what he heads back to (AGENT_STATE_RETURN) unless disabled
     PlacedObject* platforms[6]; // the six platforms, which the contact-ignore test never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
@@ -991,7 +992,7 @@ struct RaleighBoss : ConeGuard {
 };
 
 // 0x0C, Muggshot, the boss of episode 2 (MarkBossBeaten(2)): fires his two guns in three fights
-// (MuggshotStage, boss_stage.h). A hurt never uses up a hit (EnterMuggshotBossState): the level's
+// (MUGGSHOT_STAGE_*, level_ids.h). A hurt never uses up a hit (EnterMuggshotBossState): the level's
 // script ends each fight (AdvanceMuggshotBossPhase) and he retreats to the next [inference: when
 // Sly has turned the mirrors' light on him, which burns him].
 struct MuggshotBoss : Agent {
@@ -1002,7 +1003,7 @@ struct MuggshotBoss : Agent {
     s32 footAInFirstRange;  // footA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
     s32 footBInFirstRange;  // the same for footB
     StateGraph* walkerGraph;
-    StateWalker* walker;    // his stage walker (MuggshotStage keys); a script property
+    StateWalker* walker;    // his stage walker (MUGGSHOT_STAGE_* keys); a script property
     BaseObject* returnObject; // a frame (TransformObject) the level's script sets: AGENT_STATE_RETURN heads for it
     ObjectPool* firstPool;  // Muggshot's first gun (link 0x440)
     ObjectPool* secondPool; // his second gun (link 0x441)
@@ -1101,7 +1102,7 @@ struct BeatSyncedPlayer {
 
 // 0x13, Mz. Ruby, the boss of episode 3 (MarkBossBeaten(3)): counts beats at a tempo
 // (UpdateMzRubyBoss) and sends notes to arrive on them, for her dodge collider to judge Sly's
-// presses against (JudgeMzRubyDodgeInput); her fight's stages are MzRubyStage (boss_stage.h).
+// presses against (JudgeMzRubyDodgeInput); her fight's stages are MZ_RUBY_STAGE_* (level_ids.h).
 struct MzRubyBoss : Agent {
     Animation* noteClips[4]; // the clip she casts each note with, by MzRubyNote (g_mzRubyBossNoteClipIds)
     Animation* castClip;    // the clip of the note just scheduled, played on her next attack in a cast stage
@@ -1114,7 +1115,7 @@ struct MzRubyBoss : Agent {
     BaseObject* faceObject; // a frame (TransformObject) the level's script sets: she goes to it in states 12 and 13 and, in the intro and after a hit, faces along it
     s32 callShown;          // set while her call is shown (MZ_RUBY_TIMELINE_CALL_START to CALL_END); no reader
     StateGraph* walkerGraph; // the graph of her stage walker
-    StateWalker* walker;    // her stage walker (MzRubyStage); a script property
+    StateWalker* walker;    // her stage walker (MZ_RUBY_STAGE_*); a script property
     u8 reserved1[4];
     s32 tempo;              // the tempo in beats a minute (SetMzRubyBossTempo)
     s32 responseDelayBeats; // the beats from a note to the press that answers it (SetMzRubyBossResponseDelay)
@@ -1141,15 +1142,6 @@ enum HoverBlasterState {
     HOVER_BLASTER_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
     HOVER_BLASTER_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
     HOVER_BLASTER_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
-};
-
-// The hover blaster's state walker keys.
-enum HoverBlasterKey {
-    HOVER_BLASTER_KEY_PARK = 0x351,   // HOVER_BLASTER_STATE_PARKED's target
-    HOVER_BLASTER_KEY_STAND = 0x352,  // HOVER_BLASTER_STATE_STEERED's target, and where it stands while steered
-    HOVER_BLASTER_KEY_AIMED = 0x353,  // steered, the right stick pushed about the way it faces [inference: its clip fires]
-    HOVER_BLASTER_KEY_HIT = 0x354,    // HOVER_BLASTER_STATE_HIT's (teleported to)
-    HOVER_BLASTER_KEY_THROWN = 0x355, // HOVER_BLASTER_STATE_THROWN's (teleported to)
 };
 
 // HoverBlaster (hover_blaster.cpp), the hover blaster Sly drives in A Ghastly Voyage and
@@ -1336,7 +1328,7 @@ struct SwampSkiff : SwitchedCollider {
     ObjectList freeSpawnNodes; // the piranhas' free spawn points (SpawnPoint); linked through SpawnPoint::listNext (init); filled by the start method
     ObjectList usedSpawnNodes; // the spawn points in use; linked through SpawnPoint::listNext (init)
     StateGraph* stageGraph;
-    StateWalker* stageWalker; // its stage walker (SwampSkiffStage)
+    StateWalker* stageWalker; // its stage walker (SWAMP_SKIFF_STAGE_*)
     u8 reserved4[4];
 };
 

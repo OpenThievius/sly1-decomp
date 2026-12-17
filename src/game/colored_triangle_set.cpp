@@ -25,6 +25,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/render_frame.h"
 #include "rounded_lerp.h"
+#include "level_ids.h"
 
 // The triangles draw whatever the depth (the alpha test always fails but still writes the
 // frame), blended source over destination.
@@ -37,8 +38,6 @@
 // alpha 0x80, opaque).
 #define TRIANGLE_COLOR_GRAY 0x80808080
 #define TRIANGLE_COLOR_BLACK 0x80000000
-// The first animated color record of the five lists.
-#define TRIANGLE_LIST_COLOR_RECORD 0x48E
 
 // The primitive for a color's GS alpha: blended when translucent (below 0x80), else antialiased.
 static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)

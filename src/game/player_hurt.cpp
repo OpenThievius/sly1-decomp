@@ -55,6 +55,7 @@ typedef void (*PlayerRequestFn)(void* data, Player* self);
 #include "functions/render_frame.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "level_ids.h"
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
@@ -99,12 +100,10 @@ Point2 g_ringSeventeenPoints[17] = {
     { 0.9324722f, -0.36124167f }
 };
 
-// The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points) and their
-// textures (animation records) [inference: the shock and burn effects].
+// The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points); their
+// textures are RING_TEXTURE_ELECTRIC and RING_TEXTURE_FIRE (level_ids.h).
 #define RING_SEVEN_POINT_COUNT 7
 #define RING_SEVENTEEN_POINT_COUNT 17
-#define RING_TEXTURE_ELECTRIC 0x15C
-#define RING_TEXTURE_FIRE 0x15D
 
 // Copies the player's ring anchors to the front heap and fills each anchor's object with the first
 // object of its id in the player's group.

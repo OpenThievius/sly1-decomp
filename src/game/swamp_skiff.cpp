@@ -9,7 +9,6 @@
 #include "game_clock.h"
 #include "object_event.h"
 #include "attack_kind.h"
-#include "minigame_stage.h"
 #include "switched_collider.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -73,13 +72,10 @@
 #include "math_constants.h"
 #include "object_message.h"
 #include "libm.h"
+#include "level_ids.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
-
-// The flamethrower's carry walker keys (SwampSkiff::carryWalker).
-#define SWAMP_SKIFF_CARRY_AT_REST 0x3DB         // ready to fire
-#define SWAMP_SKIFF_CARRY_FIRING 0x3DC
 
 // The buttons that fire the flamethrower.
 #define SWAMP_SKIFF_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)

@@ -44,15 +44,7 @@
 #include "sound_effect.h"
 #include "scalar_math.h"
 #include "object_finder.h"
-
-// The keys of a dart shooter's state walker (DartShooter::walker).
-enum {
-    SHOOTER_KEY_IDLE = 0x2B7,           // nothing to aim at; the aim part rests at its initial pose
-    SHOOTER_KEY_AIM_AT_SLY = 0x2B8,     // Sly is near: aims at him
-    SHOOTER_KEY_AIM_AT_RAT = 0x2B9,     // aims at a rat in range
-    SHOOTER_KEY_THROW_AT_SLY = 0x2BA,   // throws, then back to SHOOTER_KEY_AIM_AT_SLY
-    SHOOTER_KEY_THROW_AT_RAT = 0x2BB,   // throws, then back to SHOOTER_KEY_AIM_AT_RAT
-};
+#include "level_ids.h"
 
 #define DART_SOUND_LAND 0x33            // a thrown dart lands
 #define DART_SOUND_CAUGHT 0x34          // a dart sticks in a barrel

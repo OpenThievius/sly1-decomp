@@ -8,7 +8,6 @@
 #include "class_id.h"
 #include "render_frame.h"
 #include "game_clock.h"
-#include "minigame_stage.h"
 #include "hit_kind.h"
 #include "switched_collider.h"
 #include "world.h"
@@ -56,6 +55,7 @@
 #include "agent_state.h"
 #include "math_constants.h"
 #include "libm.h"
+#include "level_ids.h"
 
 // The 32-byte buffer ChooseBombRoosterState builds its hit request in: a HitRequest, which
 // InitHitRequest fills, and 16 bytes past it.
@@ -70,8 +70,6 @@ static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return 
 #define CHICKEN_FLEE_PROBE_DISTANCE 3000.0f     // how far ahead each heading is probed
 #define CHICKEN_FLEE_LOOKAHEAD 3.0f             // seconds of another agent's motion its path covers
 #define CHICKEN_SEE_FACING_COS 0.3f             // the cosine within which the target must be heading toward it
-#define CHICKEN_SPAWN_ANCHOR_ID 0x3F6           // a spawn's child the chicken is placed at
-#define CHICKEN_SPAWN_ANIMATION_ID 0x3F7        // a spawn's child animation played as one comes out
 #define CHICKEN_HUNT_PARAM_FLOATS 44            // the floats of one ChickenHuntParams
 #define CHICKEN_HUNT_MAX_BOMB_ROOSTERS 2        // roosters out at once (and released together)
 #define CHICKEN_HUNT_GATHER_MAX 32              // the bomb roosters CountWhackedChicken blows up at most

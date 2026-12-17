@@ -59,19 +59,16 @@
 #include "functions/world.h"
 #include "functions/world_update.h"
 #include "math_constants.h"
+#include "level_ids.h"
 
-// A clue bottle's keyframe objects (its bob), ids 0x318 up to 0x337, and its script event on
-// collection.
-#define CLUE_BOTTLE_KEYFRAME_FIRST 0x318
-#define CLUE_BOTTLE_KEYFRAME_END 0x338
+// The end of a clue bottle's keyframe objects (its bob): 32 ids from CLUE_BOTTLE_KEYFRAME_FIRST.
+#define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
 
 #define KEY_LOCK_MAX_PADLOCKS 8
 // EpisodeRecord::flags bits 1 to 4: the flags key locks follow (KeyLock::flagMask,
 // SetKeyLockMaskBit).
 #define EPISODE_FLAG_KEY_LOCKS 0x1E
 
-#define SEQUENCE_FIRST_BOTTLE 0x348
-#define SEQUENCE_LAST_BOTTLE 0x34A
 #define SOUND_LAST_BOTTLE_RECORDED 0x6A
 #define SOUND_LAST_BOTTLE_COLLECTED 0x21
 

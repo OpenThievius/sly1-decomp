@@ -55,6 +55,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "object_finder.h"
+#include "level_ids.h"
 
 #define MASKED_SLOT_CAPACITY 16
 #define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
@@ -69,7 +70,6 @@
 #define ZONE_SOUND_FAR 3000.0f              // StartSoundEffect's default ranges
 #define ZONE_SOUND_NEAR 300.0f
 
-#define SWITCH_OFF_MARKER_ID 0x200          // a marker matching this id goes first in its list: the off end
 #define SWITCH_POINT_NEAR 2.0f              // how near a point counts as reached
 #define SWITCH_ANGLE_NEAR 0.1f              // how near a rotation counts as reached (radians)
 #define SWITCH_WALL_SLACK 1e-4f             // how far past a limit before a wall contact is made

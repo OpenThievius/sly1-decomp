@@ -116,13 +116,6 @@ struct ClassCopyCount { s32 classId; s32 count; };
 #define SOUND_NITRO_BOOST 0x5A              // a nitro is spent
 #define SOUND_NITRO_REFUSED 0x73            // Square with no nitro, or too soon after the last
 
-// What Square sends the walker of a tally-kind follower to [inference: its attack].
-#define PATH_FOLLOWER_WALKER_KEY_SQUARE 0x485
-
-// The id of the contact breakables whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one
-// for a tally-kind follower's side (path_follower.cpp's StartPathFollower listens to them).
-#define PATH_FOLLOWER_TALLY_COLLIDER_ID 0x426
-
 // The most markers a path follower keeps (PathFollower::markers).
 #define PATH_FOLLOWER_MAX_MARKERS 16
 
@@ -154,6 +147,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 #include "functions/value.h"
 #include "functions/world.h"
 #include "scalar_math.h"
+#include "level_ids.h"
 
 Vec4 g_pushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
@@ -328,7 +322,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
             case PATH_FOLLOWER_KIND_TALLY:
                 // Its walker's Square state; it may push every body again
                 if (self->walkerGraph) {
-                    SetStateWalkerTarget(self->walker, PATH_FOLLOWER_WALKER_KEY_SQUARE);
+                    SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
                     self->pushedCount = 0;
                 }
                 break;

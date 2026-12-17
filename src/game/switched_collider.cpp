@@ -43,16 +43,10 @@
 #include "functions/screen_element_set.h"
 #include "functions/switched_collider.h"
 #include "libm.h"
+#include "level_ids.h"
 
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
-
-// The marker of the key animation that gives the life of the key effect (EFFECT_KIND_DELAYED)
-// StartSwitchedColliderEffect makes for KEY_EFFECT_MODE_COLLECTED.
-#define SWITCHED_KEY_EFFECT_MARKER 0x13F
-
-// The animation of charmLossObject that FinishSwitchedCollider plays (its id).
-#define SWITCHED_CHARM_LOSS_ANIMATION_ID 0x18C
 
 // The skip buttons of a running step sequence (L1 and R1), and the routing bit under which the
 // skip reads the live pad.
@@ -229,7 +223,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
             if (effect) {
                 effect->vt->init(effect, &other->worldPos, 1.0f, NULL);
                 AddEffectListener(effect, self);
-                effect->life = GetAnimationMarkerTime(self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
+                effect->life = GetAnimationMarkerTime(self->data.keyAnimation, ANIMATION_MARKER_KEYS_RETURN_END);
                 effect->object = self->data.trailSources[0];
                 effect->acceleration = other->world->gravity;
                 effect->source = other;

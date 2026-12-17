@@ -3,7 +3,7 @@
 // the hover blaster Sly steers with both sticks, which blends red when hit [inference: A Ghastly
 // Voyage and Rapid Fire Assault; HoverBlaster in switched_collider.h gives the evidence].
 #include "common.h"
-#include "animation_marker.h"
+#include "level_ids.h"
 #include "class_id.h"
 #include "render_frame.h"
 #include "game_clock.h"

@@ -117,6 +117,7 @@ extern const RampProfileHead g_binocucomAimIdleRamp;
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
 #include "functions/world.h"
+#include "level_ids.h"
 
 // This file's functions, called before their definitions.
 void SetBinocucomState(BinocucomScreen* self, s32 state);
@@ -1444,12 +1445,6 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
         }
     }
 }
-
-// The world object (id 0x495) whose animation players run only while no Binocucom screen is up,
-// as FindFirstObjectById finds it (search flags 0x105).
-enum {
-    FROZEN_ANIMATIONS_ID = 0x495,
-};
 
 // Sets every animation player of that object's list running at `speed` (0 stops them).
 static inline void SetFrozenAnimationsSpeed(f32 speed)

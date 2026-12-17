@@ -4,6 +4,7 @@
 // RACE_GRAPH_ID holds (world.cpp, path_follower_helpers.cpp and pause_menu.cpp read it).
 #ifndef PATH_RACE_H
 #define PATH_RACE_H
+#include "level_ids.h"
 
 // PathFollower::kind.
 enum PathFollowerKind {
@@ -22,20 +23,6 @@ enum PathFollowerMode {
     PATH_FOLLOWER_MODE_IDLE = 0,    // stands still
     PATH_FOLLOWER_MODE_PATH = 1,    // follows its path by itself
     PATH_FOLLOWER_MODE_PAD = 2      // driven by the player's pad
-};
-
-// The id of the state graph whose walker runs the race.
-#define RACE_GRAPH_ID 0x42C
-
-// The keys of the race's walker.
-enum RaceWalkerKey {
-    RACE_KEY_START = 0x42E,         // before the race is on: "Restart Race" sends the walker back here [inference]
-    RACE_KEY_RACING = 0x42F,        // the race is on
-    RACE_KEY_RIVAL_FINISHED = 0x430, // a rival finished first, the player still drives
-    RACE_KEY_LOST = 0x431,          // the player lost
-    RACE_KEY_WON = 0x432,           // the player won
-    RACE_KEY_RETRY = 0x434,         // "Try again?" answered Yes (ActivatePauseMenuSelection)
-    RACE_KEY_GIVE_UP = 0x435        // "Try again?" answered No
 };
 
 #endif

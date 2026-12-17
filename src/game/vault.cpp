@@ -34,29 +34,9 @@
 #include "functions/world.h"
 #include "power_up.h"
 #include "player_state.h"
+#include "level_ids.h"
 
-#define SEQUENCE_VAULT_FIRST 0x39A
-#define SEQUENCE_VAULT_SECOND 0x39B
-
-// The vault's state walker keys: at rest, each of the three dials selected and turned up or down,
-// opening and open; a dial's own walker rests on VAULT_KEY_DIGIT0 plus its digit.
-enum VaultWalkerKey {
-    VAULT_KEY_REST = 0x384,
-    VAULT_KEY_DIAL0 = 0x385,
-    VAULT_KEY_DIAL0_UP = 0x386,
-    VAULT_KEY_DIAL0_DOWN = 0x387,
-    VAULT_KEY_DIAL1 = 0x388,
-    VAULT_KEY_DIAL1_UP = 0x389,
-    VAULT_KEY_DIAL1_DOWN = 0x38A,
-    VAULT_KEY_DIAL2 = 0x38B,
-    VAULT_KEY_DIAL2_UP = 0x38C,
-    VAULT_KEY_DIAL2_DOWN = 0x38D,
-    VAULT_KEY_OPENING = 0x38E,
-    VAULT_KEY_OPEN = 0x38F,
-    VAULT_KEY_DIGIT0 = 0x390,
-};
 #define VAULT_DIAL_COUNT 3
-#define VAULT_DIAL_OBJECT_ID 0x37A
 #define VAULT_REACTION_GROUP_COUNT 6
 // VAULT_REWARD_ALL widened to a long, as StartVault tests the reward against it.
 #define VAULT_REWARD_ALL_MASK ((long)(u32)VAULT_REWARD_ALL)
@@ -450,11 +430,6 @@ void AddVaultReactionKey(Vault* self, u32 reaction, s32 key)
         group->count = count + 1;
     }
 }
-
-// What OpenVault starts once a vault with a reward opens: the object (in its group, unattached
-// ones included) with one of these ids, the Police File's own sequence or every other vault's.
-#define VAULT_OPENED_SEQUENCE_POLICE_FILE 0x37E
-#define VAULT_OPENED_SEQUENCE_PAGE 0x37F
 
 // Opens the vault (when the combination is right): the walker goes to its opening key and the
 // trigger is released. With a reward it counts the vault in the episode, adds the reward to

@@ -34,7 +34,7 @@ struct SignalRepeater : Collider {
     BaseObject* arrivalPoint; // that object (CLASS_ARRIVAL_POINT; by id, else its last child of the kind), where the
                             //        player comes back after a death once it is active (SaveFlagTableSnapshot)
     StateGraph* stateGraph; // the object of id 0x545 (the loader's table g_signalRepeaterLinks)
-    StateWalker* walker;    // the walker CreateStateWalker makes on stateGraph (SignalRepeaterStateKey)
+    StateWalker* walker;    // the walker CreateStateWalker makes on stateGraph (SIGNAL_REPEATER_STATE_*)
     s32 flagIndex;          // its bit in the flag table g_flagTable (TakeFlagTableIndex)
     s32 ordinal;            // World::signalRepeaterCount when it was made: its progress mark (LowerAssistForProgress)
     u8 reserved[8];

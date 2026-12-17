@@ -55,20 +55,14 @@
 #include "agent_state.h"
 #include "math_constants.h"
 #include "libm.h"
+#include "level_ids.h"
 
 #define MUGGSHOT_NO_WALKER_TARGET -1            // pendingWalkerTarget when no stage waits for the hurt state to end
 #define MUGGSHOT_PHASES 3                       // the fights before he is beaten
-#define MUGGSHOT_BURN_TEXTURE 0x15D             // the burn ring's texture, the fire texture of DrawPlayerBurnRing (FindAnimRecord)
 #define MUGGSHOT_RING_REQUEST_GROUP 0xD         // the deferred request group the ring is drawn in
 #define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: skip a first hit at the segment's start
 #define MUGGSHOT_BLOCKER_KINDS 5                // the classes in g_muggshotBossBlockerKinds
-#define MUGGSHOT_SEE_THROUGH_ID_A 0x449         // two objects that never block his line
-#define MUGGSHOT_SEE_THROUGH_ID_B 0x44A
 #define MUGGSHOT_STEP_SOUND 0x1CC               // played as a foot steps (UpdateMuggshotBossState) [inference: his heavy footfall]
-#define MUGGSHOT_MARKER_FIRE_FIRST 0x442        // fire from the first pool
-#define MUGGSHOT_MARKER_FIRE_SECOND 0x443       // fire from the second pool
-#define MUGGSHOT_MARKER_BURN_ON 0x444           // start drawing the burn ring
-#define MUGGSHOT_MARKER_BURN_OFF 0x445
 #define MUGGSHOT_BOSS_LEVEL 2                   // the boss MarkBossBeaten records
 #define MUGGSHOT_RING_ANCHOR_COUNT 6            // the objects his burn ring passes around
 
@@ -139,7 +133,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    AnimRecord* texture = FindAnimRecord(MUGGSHOT_BURN_TEXTURE);
+    AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
     DrawAngleSortedRing(&agent->worldPos, 7, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
