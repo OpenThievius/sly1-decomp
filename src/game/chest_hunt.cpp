@@ -771,16 +771,7 @@ void BlendChestHuntManagerPose(ChestHuntManager* self)
         ChestHuntAssistCurve* curve = &self->assistCurve;
         f32 assist = g_currentLevel->assistLevel;
         f32 value = curve->a + assist * (curve->b + assist * curve->c);
-        f32 lo = g_unitRange.lo;
-        f32 hi = g_unitRange.hi;
-        f32 t;
-        if (value < lo) {
-            t = lo;
-        } else if (hi < value) {
-            t = hi;
-        } else {
-            t = value;
-        }
+        f32 t = g_unitRange.Limit(value);
         f32 weightA = 1.0f - t;
         f32* fromA = self->poseA;
         f32* fromB = self->poseB;
@@ -1593,12 +1584,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     }
     // Turn to face it this frame, limited to maxTurn a second either way
     f32 spin = turn / g_gameClock.dt;
-    f32 leftLimit = -self->maxTurn;
-    if (spin < leftLimit) {
-        spin = leftLimit;
-    } else if (self->maxTurn < spin) {
-        spin = self->maxTurn;
-    }
+    spin = ClampBetween(spin, -self->maxTurn, self->maxTurn);
     SetPlacedObjectSpinFromFloats(self, 0.0f, 0.0f, spin);
 }
 
@@ -1859,16 +1845,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
             ResumeEffectSpawner(self->scaledObject);
             TimePolynomial* poly = &self->scalePoly;
             f32 scale = poly->x + fallSpeed * (poly->y + fallSpeed * poly->z);
-            f32 lo = g_unitRange.lo;
-            f32 hi = g_unitRange.hi;
-            f32 clamped;
-            if (scale < lo) {
-                clamped = lo;
-            } else if (hi < scale) {
-                clamped = hi;
-            } else {
-                clamped = scale;
-            }
+            f32 clamped = g_unitRange.Limit(scale);
             f32 rateMin = self->spawnerIntervalMin * clamped;
             f32 rateMax = self->spawnerIntervalMax * clamped;
             EffectSpawner* spawner = self->scaledObject;

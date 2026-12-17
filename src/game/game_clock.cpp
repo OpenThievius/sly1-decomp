@@ -4,6 +4,7 @@
 #include "game_clock.h"
 #include "functions/game_clock.h"
 #include "functions/s64_to_float.h"
+#include "scalar_math.h"
 
 // The cycle counter runs at 294.912 MHz: one tick in seconds.
 #define SECONDS_PER_CYCLE 0.0000000033908420f
@@ -57,13 +58,7 @@ void AdvanceGameClock(GameClock* self)
     }
     f32 realStep = ticks * SECONDS_PER_CYCLE;
     // The real step, limited to one to two frames.
-    f32 minStep = GAME_CLOCK_MIN_STEP;
-    f32 maxStep = GAME_CLOCK_MAX_STEP;
-    if (realStep < minStep) {
-        realStep = minStep;
-    } else if (maxStep < realStep) {
-        realStep = maxStep;
-    }
+    realStep = ClampBetween(realStep, GAME_CLOCK_MIN_STEP, GAME_CLOCK_MAX_STEP);
     // The game step: the real one scaled, and none while the clock is stopped; a scaled step of a
     // frame or more replaces the real one.
     self->step = realStep;

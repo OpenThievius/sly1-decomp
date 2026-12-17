@@ -75,6 +75,7 @@ enum HackingAvatarState {
 #include "functions/hacking_avatar.h"
 #include "functions/pad_input.h"
 #include "functions/screen_element_set.h"
+#include "scalar_math.h"
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
 ObjectLink g_hackingAvatarLinks[12] = {
@@ -187,8 +188,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
         f32 stepScale = curve[0] + clipProgress * (curve[1] + clipProgress * curve[2]);
-        if (stepScale < lo) stepScale = lo;
-        else if (hi < stepScale) stepScale = hi;
+        stepScale = ClampBetween(stepScale, lo, hi);
         g_stepScale = stepScale;
         progress = clipProgress;
     } else {
@@ -220,10 +220,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         f32 hi = g_unitRange.hi;
         f32 fade = fadeCurve < lo ? lo : (hi < fadeCurve ? hi : fadeCurve);
         f32 pulseLevel = g_hackingAvatarAlertPulseCurve.c[0] + pulse * (g_hackingAvatarAlertPulseCurve.c[1] + pulse * g_hackingAvatarAlertPulseCurve.c[2]);
-        f32 pulseLo = g_unitRange.lo;
-        f32 pulseHi = g_unitRange.hi;
-        if (pulseLevel < pulseLo) pulseLevel = pulseLo;
-        else if (pulseHi < pulseLevel) pulseLevel = pulseHi;
+        pulseLevel = g_unitRange.Limit(pulseLevel);
         // Mix the two colors by the faded pulse.
         f32 alert = fade * pulseLevel;
         f32 normal = 1.0f - alert;

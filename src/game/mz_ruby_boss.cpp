@@ -146,16 +146,7 @@ void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self)
     InitSwitchedCollider(self);
     f32 assist = g_currentLevel->assistLevel;
     f32 curve = g_mzRubyTimingWindowCurve[0] + assist * (g_mzRubyTimingWindowCurve[1] + assist * g_mzRubyTimingWindowCurve[2]);
-    f32 lo = g_unitRange.lo;
-    f32 hi = g_unitRange.hi;
-    f32 blend;
-    if (curve < lo) {
-        blend = lo;
-    } else if (hi < curve) {
-        blend = hi;
-    } else {
-        blend = curve;
-    }
+    f32 blend = g_unitRange.Limit(curve);
     self->timingWindowBeats = (1.0f - blend) * g_mzRubyTimingWindowRange[0] + blend * g_mzRubyTimingWindowRange[1];
 }
 

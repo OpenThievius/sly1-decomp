@@ -353,10 +353,7 @@ static inline f32 EvaluateBeeStateCurve(Bee* self, const f32* curve)
 {
     f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
     f32 fade = curve[0] + fraction * (curve[1] + fraction * curve[2]);
-    f32 lo = g_unitRange.lo;
-    f32 hi = g_unitRange.hi;
-    if (fade < lo) fade = lo;
-    else if (hi < fade) fade = hi;
+    fade = g_unitRange.Limit(fade);
     return fade;
 }
 

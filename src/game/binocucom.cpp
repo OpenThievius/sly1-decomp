@@ -151,14 +151,6 @@ static inline f32 ColorWaveAt(f32 x, f32 wavelength, f32 phase)
 // alpha kept), where the destination alpha's top bit is set (DrawBinocucomCompass marks it).
 #define BINOCUCOM_TEST_COMPASS_WINDOW GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
 
-// Stores x, clamped to lo to hi, as the screen's target zoom.
-static inline void SetTargetZoom(BinocucomScreen* self, f32 x, f32 lo, f32 hi)
-{
-    if (x < lo) x = lo;
-    else if (hi < x) x = hi;
-    self->targetZoom = x;
-}
-
 // a, or b once a reaches b - 1.
 static inline s32 ClampBelow(s32 a, s32 b)
 {
@@ -1976,7 +1968,7 @@ void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject) { self->s
 // Sets the zoom a step waits for, from a percentage (a hundredth of it, limited to 0 .. 1).
 void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent)
 {
-    SetTargetZoom(self, percent * 0.01f, 0.0f, 1.0f);
+    self->targetZoom = ClampBetween(percent * 0.01f, 0.0f, 1.0f);
 }
 
 // The Binocucom screen's slideInTime: 0 in states 1, 2 and 5 (the view and the sight

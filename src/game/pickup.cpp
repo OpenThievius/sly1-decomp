@@ -85,6 +85,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/screen_element_set.h"
 #include "functions/world_update.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 ObjectLink g_pickupLinks[5] = {
     { 0, 0x25F, offsetof(Pickup, stateGraph) },
@@ -709,12 +710,7 @@ template <f32* Duration, f32* Curve>
 static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 {
     f32 progress = (g_gameTime - self->stateSince) / *Duration;
-    f32 x;
-    f32 lo = 0.0f;
-    f32 hi = 1.0f;
-    if (progress < lo) x = lo;
-    else if (hi < progress) x = hi;
-    else x = progress;
+    f32 x = ClampBetween(progress, 0.0f, 1.0f);
     Vu0::Q(*scale) = Vu0::Splat(Curve[0] + x * (Curve[1] + x * Curve[2]));
 }
 

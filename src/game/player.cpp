@@ -3098,20 +3098,6 @@ static inline Vu0::Vec NormalizeOrFallback(Vu0::Vec v, Vu0::Vec fallback)
     return result;
 }
 
-// v held between lo and hi.
-static inline f32 ClampPathPosition(f32 v, f32 lo, f32 hi)
-{
-    f32 clamped;
-    if (v < lo) {
-        clamped = lo;
-    } else if (hi < v) {
-        clamped = hi;
-    } else {
-        clamped = v;
-    }
-    return clamped;
-}
-
 // v made unit length in place, or set to fallback when shorter than 0.0001; its length.
 static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 {
@@ -3606,9 +3592,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->pathPos = len;
             if (curve->wrap == 0) {
                 if (self->pathFlipped != 0) {
-                    self->pathPos = ClampPathPosition(len, curve->lengths[0] + g_pathFinishMargin, curve->lengths[curve->count - 1] - g_pathStartMargin);
+                    self->pathPos = ClampBetween(len, curve->lengths[0] + g_pathFinishMargin, curve->lengths[curve->count - 1] - g_pathStartMargin);
                 } else {
-                    self->pathPos = ClampPathPosition(len, curve->lengths[0] + g_pathStartMargin, curve->lengths[curve->count - 1] - g_pathFinishMargin);
+                    self->pathPos = ClampBetween(len, curve->lengths[0] + g_pathStartMargin, curve->lengths[curve->count - 1] - g_pathFinishMargin);
                 }
             }
             if (curve->vt->sampleAtLength != NULL) {
@@ -4307,16 +4293,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     // Knocked back: turn him partly to face away from his flight, by a share his speed sets.
                     f32 len = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
                     f32 turnBlend = g_knockedTurnCurve[0] + len * (g_knockedTurnCurve[1] + len * g_knockedTurnCurve[2]);
-                    f32 lo = g_unitRange.lo;
-                    f32 hi = g_unitRange.hi;
-                    f32 clamped;
-                    if (turnBlend < lo) {
-                        clamped = lo;
-                    } else if (hi < turnBlend) {
-                        clamped = hi;
-                    } else {
-                        clamped = turnBlend;
-                    }
+                    f32 clamped = g_unitRange.Limit(turnBlend);
                     self->heading = WrapAngle(self->heading + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI - self->heading) * clamped);
                     TurnColliderTowardHeading(self);
                 }

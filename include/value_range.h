@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // A value range, two floats: IsInsideRange says whether a value is inside it, IsInsideAnyRange asks
-// it of each range of an array, ClampToRange clamps a value to it (Clamp is the same clamp inlined,
-// as trail_ribbon.cpp has it).
+// it of each range of an array, ClampToRange and the methods below clamp a value to it.
 //
 // Ranges sit at Agent::attackRange, in g_lateralOffsetRange, g_unitRange (the clamp of the
 // g_currentLevel record's word 0x10, assist_controller.cpp) and eight times in PadRecord
@@ -14,7 +13,7 @@
 struct ValueRange {
     f32 lo;
     f32 hi;
-
+    // v held within the range.
     f32 Clamp(f32 v)
     {
         f32 l = lo;
@@ -26,8 +25,7 @@ struct ValueRange {
         return v;
     }
 
-    // The same clamp with its result in a variable of its own and both ends loaded before the
-    // compare (StepSwampSkiff, MoveTumblingEffect): a different code from Clamp's, which changes v.
+    // v held within the range, as a result of its own.
     f32 Limit(f32 v) const
     {
         f32 l = lo;
@@ -42,7 +40,7 @@ struct ValueRange {
         return r;
     }
 
-    // The same clamp again, returning an end as soon as the value passes it (ResetPathFollower).
+    // v held within the range: an end as soon as v passes it.
     f32 Bound(f32 v)
     {
         if (v < lo)

@@ -239,13 +239,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, B
         f32 secondGap = self->headingVelocity.x - items[1].velocity.x;
         f32 firstSpan = items[0].firstKeySpan * firstGap;
         columnWeight = firstSpan / (firstSpan - items[1].firstKeySpan * secondGap);
-        f32 minWeight = 0.0f;
-        f32 maxWeight = 1.0f;
-        if (columnWeight < minWeight) {
-            columnWeight = minWeight;
-        } else if (maxWeight < columnWeight) {
-            columnWeight = maxWeight;
-        }
+        columnWeight = ClampBetween(columnWeight, 0.0f, 1.0f);
     }
     // The other two factors: the part of each key span still to come, replaced when a collider
     // stands between the item rows' interpolated positions

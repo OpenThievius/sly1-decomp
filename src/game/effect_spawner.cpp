@@ -73,6 +73,7 @@
 #include "math_constants.h"
 #include "velocity_step.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 // The arrays of one spawn (GenerateSpawnArrays): positions, directions, start and end times, the
 // flag that puts the points in the record's anchor space, and for a curved particle system the
@@ -867,16 +868,8 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
     // In contact when moving faster than 10 or splashing by chance; the strength goes from 0
     // at speed 10 to 1 at speed 800.
     if (speed > 10.0f || splashNow) {
-        f32 fullStrength = 1.0f;
         f32 excess = (speed - 10.0f) * (1.0f / 790.0f);
-        f32 strength;
-        if (excess < 0.0f) {
-            strength = 0.0f;
-        } else if (fullStrength < excess) {
-            strength = fullStrength;
-        } else {
-            strength = excess;
-        }
+        f32 strength = ClampBetween(excess, 0.0f, 1.0f);
         // The splash sound, from a tenth of full volume to full by the strength.
         if (collider != NULL && liquid->splashSoundEnabled != 0) {
             f32 volume = strength * 0.9f + 0.1f;

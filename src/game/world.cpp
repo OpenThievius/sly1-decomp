@@ -848,15 +848,7 @@ void ResetPathFollower(PathFollower* self)
     // clamped to 0..1), the two ends and their ranges blended by it, the blended end clamped to
     // the blended range
     f32 curveValue = ((QuadraticCurve*)&self->paceBlendCurve)->Eval(g_currentLevel->assistLevel);
-    f32 low = g_unitRange.lo;
-    f32 high = g_unitRange.hi;
-    f32 weight;
-    if (curveValue < low)
-        weight = low;
-    else if (high < curveValue)
-        weight = high;
-    else
-        weight = curveValue;
+    f32 weight = g_unitRange.Limit(curveValue);
     f32 firstWeight = 1.0f - weight;
     u8* firstEnd = self->firstEnd;
     u8* secondEnd = self->secondEnd;

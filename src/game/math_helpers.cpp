@@ -20,6 +20,7 @@
 #include "double_bits.h"
 #include "math_constants.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 // The zero vector, the curve GetAimYawCurve and GetAimPitchCurve give an object without aim.
 Vec4 g_zeroQuad = {0};
@@ -257,13 +258,7 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
     } while (radiusSquared > 1.0f || radiusSquared == 0.0f);
     f32 value = mean + deviation * y * Fpu::Sqrt(Logarithm(radiusSquared) * -2.0f / radiusSquared);
     if (limit != 0.0f) {
-        f32 lo = mean - limit;
-        f32 hi = mean + limit;
-        if (value < lo) {
-            value = lo;
-        } else if (hi < value) {
-            value = hi;
-        }
+        value = ClampBetween(value, mean - limit, mean + limit);
     }
     return value;
 }

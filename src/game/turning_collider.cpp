@@ -530,13 +530,7 @@ void RecomputeTurningColliderFrame(TurningCollider* self)
     ValueRange* range = &g_unitRange;
     Vec4* curve = &self->headingWeightCurve;
     f32 weight = self->headingWeightCurve.x + offset * (curve->y + offset * curve->z);
-    f32 lo = range->lo;
-    f32 hi = range->hi;
-    if (weight < lo) {
-        weight = lo;
-    } else if (hi < weight) {
-        weight = hi;
-    }
+    weight = range->Limit(weight);
     self->headingWeight = weight;
 }
 

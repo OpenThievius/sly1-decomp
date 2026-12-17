@@ -37,6 +37,7 @@
 #include "functions/player.h"
 #include "functions/target_lists.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // What FindTargetCurveLengthNearCollider asks the curve (its findNearestPoint method): a point in
 // the curve's parent's frame, the constraint that drops the part along the up axis from the
@@ -189,11 +190,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* 
         f32 margin = TARGET_CURVE_END_MARGIN;
         f32 last = self->curve->vt->endLength(self->curve) - margin;
         f32 length = probe.length;
-        if (length < margin) {
-            length = margin;
-        } else if (last < length) {
-            length = last;
-        }
+        length = ClampBetween(length, margin, last);
         probe.length = length;
     }
     PlaceOnTargetCurve(self, posOut, (f32*)angleOut, probe.length);

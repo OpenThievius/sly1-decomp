@@ -42,6 +42,7 @@
 #include "object_message.h"
 #include "rat.h"
 #include "sound_effect.h"
+#include "scalar_math.h"
 
 // The keys of a dart shooter's state walker (DartShooter::walker).
 enum {
@@ -281,12 +282,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
     aimPoint = self->flightTarget->worldPos;
     aimPoint.z += self->aimHeight;
     f32 leadTime = Vu0::Distance(aimPoint, self->worldPos) / self->flightSpeed;
-    f32 maxLeadTime = DART_MAX_LEAD_TIME;
-    if (leadTime < 0.0f) {
-        leadTime = 0.0f;
-    } else if (maxLeadTime < leadTime) {
-        leadTime = maxLeadTime;
-    }
+    leadTime = ClampBetween(leadTime, 0.0f, DART_MAX_LEAD_TIME);
     ComputeObjectFrameAtTime(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::ScalarAt(self->flightSpeed);

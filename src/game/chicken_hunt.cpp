@@ -158,12 +158,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     f32 gap;
                     FindClosestPointsOnSegments(&self->worldPos, &probe, &target->worldPos, &pathEnd, (f32*)&onProbe, &gap, &onPath);
                     f32 gapFraction = gap / ((target->outerRadius + self->outerRadius) * 5.0f);
-                    f32 hi = 1.0f;
-                    if (gapFraction < 0.0f) {
-                        gapFraction = 0.0f;
-                    } else if (hi < gapFraction) {
-                        gapFraction = hi;
-                    }
+                    gapFraction = ClampBetween(gapFraction, 0.0f, 1.0f);
                     score += (1.0f - gapFraction) * 3.0f;
                 }
                 // Crossing another chicken's or bomb rooster's path (World::chickenHuntAgents)
@@ -184,12 +179,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     f32 gap;
                     FindClosestPointsOnSegments(&self->worldPos, &probe, &other->worldPos, &pathEnd, (f32*)&onProbe, &gap, &onPath);
                     f32 gapFraction = gap / ((other->outerRadius + self->outerRadius) + (other->outerRadius + self->outerRadius));
-                    f32 hi = 1.0f;
-                    if (gapFraction < 0.0f) {
-                        gapFraction = 0.0f;
-                    } else if (hi < gapFraction) {
-                        gapFraction = hi;
-                    }
+                    gapFraction = ClampBetween(gapFraction, 0.0f, 1.0f);
                     score += (1.0f - gapFraction) * 0.5f;
                 }
                 // The turn from the current heading costs up to 2 (at a half turn)

@@ -54,6 +54,7 @@ typedef void (*PlayerRequestFn)(void* data, Player* self);
 #include "functions/pad_input.h"
 #include "functions/render_frame.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
@@ -405,13 +406,7 @@ void ContinueAfterPlayerKnockback(Player* self)
     if (self->state == PLAYER_STATE_HURT) {
         f32 verticalSpeed = self->velocity.z;
         f32 volume = g_knockbackLandingVolumeCurve[0] + verticalSpeed * (g_knockbackLandingVolumeCurve[1] + verticalSpeed * g_knockbackLandingVolumeCurve[2]);
-        f32 quietest = g_knockbackLandingVolumeRange[0];
-        f32 loudest = g_knockbackLandingVolumeRange[1];
-        if (volume < quietest) {
-            volume = quietest;
-        } else if (loudest < volume) {
-            volume = loudest;
-        }
+        volume = ClampBetween(volume, g_knockbackLandingVolumeRange[0], g_knockbackLandingVolumeRange[1]);
         StartSoundEffect(SOUND_EFFECT_LAND, NULL, NULL, NULL, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, NULL, NULL);
     }
 }
