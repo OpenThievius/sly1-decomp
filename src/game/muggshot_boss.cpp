@@ -574,12 +574,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectN
 static inline f32 EarlyFightLevelFactor()
 {
     f32 factor = g_currentLevel->assistLevel * 1.3f - 0.3f;
-    f32 maxFactor = 1.0f;
-    if (factor < 0.0f) {
-        factor = 0.0f;
-    } else if (maxFactor < factor) {
-        factor = maxFactor;
-    }
+    factor = ClampBetween(factor, 0.0f, 1.0f);
     return factor;
 }
 

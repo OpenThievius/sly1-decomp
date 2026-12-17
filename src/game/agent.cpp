@@ -317,22 +317,6 @@ void UnregisterAgent(Agent* self)
     self->loseTargetTime = TIME_NEVER;
 }
 
-// value clamped to g_unitRange, 0 to 1.
-static inline f32 LimitToUnitRange(f32 value)
-{
-    f32 lo = g_unitRange.lo;
-    f32 hi = g_unitRange.hi;
-    f32 clamped;
-    if (value < lo) {
-        clamped = lo;
-    } else if (hi < value) {
-        clamped = hi;
-    } else {
-        clamped = value;
-    }
-    return clamped;
-}
-
 // scale times the vector at vector, into dst (the quadword helpers' product).
 static inline void StoreScaledQuadword(Vec4* dst, f32 scale, PaddedQuadratic* vector)
 {
@@ -369,10 +353,10 @@ void StepAgent(Agent* self, f32 dt)
         Mat3 scaledRot;
         // The angle between where it faces and where it should head, through the turn blend curve.
         f32 turnAngle = fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
-        f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentTurnBlendCoefficients.c, turnAngle));
+        f32 blend = g_unitRange.Limit(EvaluateQuadratic(g_agentTurnBlendCoefficients.c, turnAngle));
         if (self->state == AGENT_STATE_CHASE) {
             f32 goalDistance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos))));
-            blend *= LimitToUnitRange(EvaluateQuadratic(self->chaseTurnCoefficients, goalDistance));
+            blend *= g_unitRange.Limit(EvaluateQuadratic(self->chaseTurnCoefficients, goalDistance));
         }
         // The heading velocity (root motion, reversed) taken into the world frame and scaled by
         // -blend.
@@ -406,7 +390,7 @@ void StepAgent(Agent* self, f32 dt)
         } else {
             clipProgress = 1.0f;
         }
-        f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentSteerBlendCoefficients.c, clipProgress));
+        f32 blend = g_unitRange.Limit(EvaluateQuadratic(g_agentSteerBlendCoefficients.c, clipProgress));
         StoreScaledQuadword(&ratesA, blend, &g_agentSteerRatesA);
         StoreScaledQuadword(&ratesB, blend, &g_agentSteerRatesB);
         SteerColliderTowardRotation(self, &self->headingMatrix, &ratesA.x, &g_zeroVector, &ratesB.x, dt);
@@ -948,16 +932,7 @@ void BuildAgentPath(Agent* self)
 // value clamped to the range range[0] to range[1].
 static inline f32 ClampTo(f32 value, const f32* range)
 {
-    f32 lo = range[0];
-    f32 hi = range[1];
-    f32 clamped;
-    if (value < lo)
-        clamped = lo;
-    else if (hi < value)
-        clamped = hi;
-    else
-        clamped = value;
-    return clamped;
+    return ClampBetween(value, range[0], range[1]);
 }
 
 // Turns the agent along its path: skips the points it is already near, takes the direction to the

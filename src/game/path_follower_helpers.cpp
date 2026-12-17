@@ -37,6 +37,7 @@
 
 // A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"
+#include "scalar_math.h"
 
 // The follower's wheels: the first two are the front ones, which steer [inference: left and right
 // from the tilt's signs].
@@ -202,14 +203,8 @@ void UseNitro(PathFollower* self)
 // level's record.
 void RecordPathFollowerProgress(PathFollower* self)
 {
-    f32 lo = 0.0f;
-    f32 hi = 1.0f;
     f32 progress = (f32)((self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
-    if (progress < lo) {
-        progress = lo;
-    } else if (hi < progress) {
-        progress = hi;
-    }
+    progress = ClampBetween(progress, 0.0f, 1.0f);
     // In the first three places, or a place reached before, the assist rises; then this place and
     // every place behind it are marked reached in the level's record (a bit per place).
     s32 placeMark = self->placeCount - self->place;
@@ -312,25 +307,10 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     }
     // The engines: their pitch and volume from a mix of the forward speed and the eased speed.
     f32 targetFraction = self->targetSpeed / g_followerSoundSpeedScale;
-    f32 lo = 0.0f;
-    f32 hi = 1.0f;
-    if (targetFraction < lo) {
-        targetFraction = lo;
-    } else if (hi < targetFraction) {
-        targetFraction = hi;
-    }
+    targetFraction = ClampBetween(targetFraction, 0.0f, 1.0f);
     self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, &g_followerSpeedRamp, NULL);
     f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
-    f32 shareMin = 0.0f;
-    f32 shareMax = 1.0f;
-    f32 share;
-    if (forwardFraction < shareMin) {
-        share = shareMin;
-    } else if (shareMax < forwardFraction) {
-        share = shareMax;
-    } else {
-        share = forwardFraction;
-    }
+    f32 share = ClampBetween(forwardFraction, 0.0f, 1.0f);
     f32 mix = g_followerSoundMixLimits.Limit(g_followerSoundMixCoefficients.Eval(self->drive));
     mix = (1.0f - mix) * share + mix * g_followerSoundBoost * self->soundSpeed;
     SetSoundRecordPitch(self->engineSoundA, ((QuadraticCurve*)&g_followerEngineAPitchCoefficients)->Eval(mix) + self->engineAPitchOffset);
@@ -346,16 +326,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(localVelocity), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
     drift.x *= g_followerSlideSidewaysFactor;
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;
-    f32 slideMin = 0.0f;
-    f32 slideMax = 1.0f;
-    f32 slide;
-    if (driftFraction < slideMin) {
-        slide = slideMin;
-    } else if (slideMax < driftFraction) {
-        slide = slideMax;
-    } else {
-        slide = driftFraction;
-    }
+    f32 slide = ClampBetween(driftFraction, 0.0f, 1.0f);
     slide *= g_followerSlideGainLimits.Clamp(g_followerSlideGainCoefficients.Eval(self->drive));
     SetSoundRecordPitch(self->slideSound, g_followerSlidePitchCoefficients.Eval(slide) + self->slidePitchOffset);
     SetSoundRecordVolume(self->slideSound,

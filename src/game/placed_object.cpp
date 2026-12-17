@@ -4357,13 +4357,7 @@ void StartAnimation(Animation* self)
     QuadraticCurve* curve = &self->assistSpeedCurve;
     f32 assist = g_currentLevel->assistLevel;
     f32 value = curve->c[0] + assist * (curve->c[1] + assist * curve->c[2]);
-    f32 lo = self->assistSpeedMin;
-    f32 hi = self->assistSpeedMax;
-    if (value < lo) {
-        value = lo;
-    } else if (hi < value) {
-        value = hi;
-    }
+    value = ClampBetween(value, self->assistSpeedMin, self->assistSpeedMax);
     self->assistSpeed = value;
     if (self->autoStart) {
         AppendQueuedCallOnce(self->world, (void*)StartLinkedObjectAnimation, self, 0, 0);

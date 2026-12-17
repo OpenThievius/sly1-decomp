@@ -33,6 +33,7 @@
 #include "functions/global_tables.h"
 #include "functions/turning_collider.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // The file's globals. g_ratTurnRamp and g_ratApproachCurve are read by StepRat and UpdateRat.
 ObjectLink g_ratLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
@@ -312,13 +313,7 @@ void UpdateRat(Rat* self, f32 dt)
         dir = self->heading;
         Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), Vu0::Length(Vu0::Q(dir)));
         f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldRot.r[0]), Vu0::Q(dir)));
-        f32 lo = 0.0f;
-        f32 hi = 1.0f;
-        if (facing < lo) {
-            facing = lo;
-        } else if (hi < facing) {
-            facing = hi;
-        }
+        facing = ClampBetween(facing, 0.0f, 1.0f);
         self->currentSpeed = facing * speed;
         ResetRootRestFrames(self);
         return;

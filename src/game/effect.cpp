@@ -1908,21 +1908,6 @@ void SetRandomEffectSpin(Effect* self, EffectSpawnerRecord* record)
     BuildBasisFromX((Vec4*)&axis, &self->rotation);
 }
 
-// A quadratic in z (poly[0] + poly[1] z + poly[2] z^2), clamped to range[0]..range[1], as player_air.cpp
-// evaluates it.
-static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 z)
-{
-    f32 v = poly[0] + z * (poly[1] + z * poly[2]);
-    f32 lo = range[0];
-    f32 hi = range[1];
-    if (v < lo) {
-        v = lo;
-    } else if (hi < v) {
-        v = hi;
-    }
-    return v;
-}
-
 // Turns an effect by angle about the second row of rot (its placement): the turn built into the
 // caller's matrix, then the velocity and the placement's rows rotated by it.
 static inline void TurnEffectAboutRow(Effect* effect, const Mat3& rot, Mat3* turn, f32 angle)
@@ -1968,7 +1953,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 void MoveTumblingEffect(Effect* self, f32 dt)
 {
     f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation.r[0])));
-    f32 spinRate = EvalClampedQuadratic(g_tumbleSpinCurve, g_tumbleSpinRange, value);
+    f32 spinRate = EvaluateClampedQuadratic(g_tumbleSpinCurve, g_tumbleSpinRange, value);
     Mat3 turn;
     TurnEffectAboutRow(self, self->rotation, &turn, spinRate * dt);
     f32 drag = self->drag;

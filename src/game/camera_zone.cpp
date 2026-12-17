@@ -83,6 +83,7 @@
 #include "functions/player.h"
 #include "functions/screen_element_set.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
@@ -361,13 +362,7 @@ void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f3
     f32* coordinate = &railOffset.x;
     do {
         f32 value = poly[0] + x[0] * (poly[1] + x[0] * poly[2]);
-        f32 lo = range[0];
-        f32 hi = range[1];
-        if (value < lo) {
-            value = lo;
-        } else if (hi < value) {
-            value = hi;
-        }
+        value = ClampBetween(value, range[0], range[1]);
         *coordinate++ = value;
         x++;
         range += 2;

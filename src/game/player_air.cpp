@@ -1242,27 +1242,13 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
     velocity->z = velocity->z >? self->velocity.z;
 }
 
-// A quadratic of input, held within the range.
-static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 input)
-{
-    f32 value = poly[0] + input * (poly[1] + input * poly[2]);
-    f32 lo = range[0];
-    f32 hi = range[1];
-    if (value < lo) {
-        value = lo;
-    } else if (hi < value) {
-        value = hi;
-    }
-    return value;
-}
-
 // The launch velocity of the Circle leaps up to a spire or a rail: the object's velocity with z
 // replaced by min(682 + z / 2, 682) (g_leapLaunchRiseCurve within g_leapLaunchRiseRange), never
 // below the current z: from a fall it rises at 682 less half the falling speed.
 void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;
-    f32 boosted = EvalClampedQuadratic(g_leapLaunchRiseCurve, g_leapLaunchRiseRange, velocity->z);
+    f32 boosted = EvaluateClampedQuadratic(g_leapLaunchRiseCurve, g_leapLaunchRiseRange, velocity->z);
     velocity->z = boosted;
     velocity->z = (boosted >? self->velocity.z);
 }
@@ -1272,7 +1258,7 @@ void ComputeLeapLaunchVelocity(PlacedObject* self, Vec4* velocity)
 void ComputeDoubleJumpVelocity(PlacedObject* self, Vec4* velocity)
 {
     *velocity = self->velocity;
-    f32 boosted = EvalClampedQuadratic(g_doubleJumpRiseCurve, g_doubleJumpRiseRange, velocity->z);
+    f32 boosted = EvaluateClampedQuadratic(g_doubleJumpRiseCurve, g_doubleJumpRiseRange, velocity->z);
     velocity->z = boosted;
     velocity->z = (boosted >? self->velocity.z);
 }

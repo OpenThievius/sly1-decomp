@@ -37,4 +37,10 @@ inline f32 EvaluateQuadratic(const f32* poly, f32 z)
     return poly[0] + z * (poly[1] + z * poly[2]);
 }
 
+// The quadratic poly at z, clamped to range[0] to range[1].
+inline f32 EvaluateClampedQuadratic(const f32* poly, const f32* range, f32 z)
+{
+    return ClampBetween(EvaluateQuadratic(poly, z), range[0], range[1]);
+}
+
 #endif

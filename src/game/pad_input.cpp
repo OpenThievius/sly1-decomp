@@ -624,15 +624,7 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         } else if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
             // Held: the next repeat, when its time has come, two thirds of the last delay later.
             f32 shorter = (AxisStepDelay(self, vertical) + AxisStepDelay(self, vertical)) * (1.0f / 3.0f);
-            f32 shortest = STEP_MIN_DELAY;
-            f32 longest = STEP_FIRST_DELAY;
-            if (shorter < shortest) {
-                delay = shortest;
-            } else if (longest < shorter) {
-                delay = longest;
-            } else {
-                delay = shorter;
-            }
+            delay = ClampBetween(shorter, STEP_MIN_DELAY, STEP_FIRST_DELAY);
             AxisStepDelay(self, vertical) = delay;
             AxisNextStepTime(self, vertical) = g_gameClock.elapsed + delay;
         } else {

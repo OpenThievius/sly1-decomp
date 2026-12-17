@@ -43,6 +43,7 @@
 #include "functions/square_root.h"
 #include "functions/tangent.h"
 #include "functions/value.h"
+#include "scalar_math.h"
 
 // The table of one-float math functions CallScriptMathFunction calls by index (src/libm, and
 // WrapAngle).
@@ -2027,13 +2028,7 @@ ScriptValue EvalScriptClampedQuadratic(s32 count, ScriptValue* args, ScriptScope
         ScriptValue number = ConvertScriptValueToFloat(args + 2);
         f32 x = number.f;
         f32 value = coefficients[0] + x * (coefficients[1] + x * coefficients[2]);
-        f32 low = range[0];
-        f32 high = range[1];
-        if (value < low) {
-            value = low;
-        } else if (high < value) {
-            value = high;
-        }
+        value = ClampBetween(value, range[0], range[1]);
         SetScriptValueFloat(&result, value);
     }
     return result;

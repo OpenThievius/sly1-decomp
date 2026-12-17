@@ -31,6 +31,7 @@
 #include "functions/switch.h"
 #include "functions/pose_source.h"
 #include "functions/game_progress.h"
+#include "scalar_math.h"
 
 // The state walker's keys: the start of the run, and the near end.
 #define ROBO_FALCON_KEY_START 0x36E
@@ -96,12 +97,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         }
         // Advance the travel time, kept between 0 and the duration.
         f32 time = self->travelTime + dt * self->timeScale;
-        f32 limit = self->travelDuration;
-        if (time < 0.0f) {
-            time = 0.0f;
-        } else if (limit < time) {
-            time = limit;
-        }
+        time = ClampBetween(time, 0.0f, self->travelDuration);
         self->travelTime = time;
         // The walker's key: where it is going, or where it is.
         GetStateWalkerTargetKey(self->walker, &key);

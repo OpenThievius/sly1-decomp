@@ -43,6 +43,7 @@
 #include "functions/memory_set.h"
 #include "functions/target_arc.h"
 #include "libm.h"
+#include "scalar_math.h"
 
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
@@ -252,13 +253,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
         }
         f32 dist = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vec::Of(object->worldPos), Vec::Of(at))).q) - object->outerRadius;
         f32 cost = g_landingCrowdCostCurve[0] + dist * (g_landingCrowdCostCurve[1] + dist * g_landingCrowdCostCurve[2]);
-        f32 costLo = g_landingCrowdCostRange[0];
-        f32 costHi = g_landingCrowdCostRange[1];
-        if (cost < costLo) {
-            cost = costLo;
-        } else if (costHi < cost) {
-            cost = costHi;
-        }
+        cost = ClampBetween(cost, g_landingCrowdCostRange[0], g_landingCrowdCostRange[1]);
         score = cost >? score;
     }
     f32 time;
