@@ -121,6 +121,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "libm.h"
+#include "normalize.h"
 
 #define KEY_EFFECT_KIND 0x1A           // the effect that flies between Sly and a key
 #define KEY_EFFECT_MIN_DISTANCE 300.0f // the shortest distance a key effect's flight time is based on
@@ -3082,20 +3083,6 @@ static inline Vu0::Vec& AsStoredVec(T& v)
     return Vu0::V(v);
 }
 
-// v made unit length, or fallback when shorter than 0.0001, the fallback in the first arm
-// (as player_climb.cpp's).
-static inline Vu0::Vec NormalizeOrFallback(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    Vu0::Vec result;
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        result = fallback;
-    } else {
-        result.q = Vu0::DivX(v.q, len);
-    }
-    return result;
-}
-
 // v made unit length in place, or set to fallback when shorter than 0.0001; its length.
 static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 {
@@ -3581,7 +3568,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &pathPoint, &pathPoint);
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &refPoint, &refPoint);
                 Vec4 dir;
-                Vu0::Set(dir, NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q);
+                Vu0::Set(dir, NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q);
                 self->pathFlipped = dir.z < -g_steepSlopeThreshold;
                 break;
             }
@@ -3666,7 +3653,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 TransformDirectionBetweenFrames(track->parent, NULL, &tan, &dir);
                 dir.z = 0.0f;
-                AsStoredVec(dir) = NormalizeOrFallback(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
+                AsStoredVec(dir) = NormalizeOrElse(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 self->railReversed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
                 break;
             }

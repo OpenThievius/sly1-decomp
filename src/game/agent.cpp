@@ -71,6 +71,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "libm.h"
+#include "scaled_quadword.h"
 
 // PlacedObject::followState (flags bits 30 and 31) as ChooseAgentState tests it: ARRIVED (1) once
 // ComputeObjectSteeringHeading finds the guard within 25 of its patrol clip's point while that point
@@ -315,17 +316,6 @@ void UnregisterAgent(Agent* self)
     self->alertReactTime = TIME_NEVER;
     self->tauntTime = TIME_NEVER;
     self->loseTargetTime = TIME_NEVER;
-}
-
-// scale times the vector at vector, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(Vec4* dst, f32 scale, PaddedQuadratic* vector)
-{
-    u128 scaleWide;
-    StoreFloatAsQuadword(&scaleWide, scale);
-    u128 scaleCopy = scaleWide;
-    u128 vectorWide;
-    CopyQuadword(&vectorWide, vector);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleCopy, vectorWide));
 }
 
 // The agent's per-step motion: while following a clip's own motion it pushes along the clip's root

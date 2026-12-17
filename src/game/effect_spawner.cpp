@@ -74,6 +74,7 @@
 #include "velocity_step.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "normalize.h"
 
 // The arrays of one spawn (GenerateSpawnArrays): positions, directions, start and end times, the
 // flag that puts the points in the record's anchor space, and for a curved particle system the
@@ -943,19 +944,6 @@ static inline f32 RandomInRange(const ParticleRange& r)
     return RandomFloatInRange(r.lo, r.hi);
 }
 
-// v made unit length, or fallback when v is shorter than 0.0001: Vu0::NormalizeOr over vector
-// values, the fallback returned as it is.
-static inline Vu0::Vec NormalizedOr(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    if (Vu0::ToFloat(len) < 0.0001f) {
-        return fallback;
-    }
-    Vu0::Vec r;
-    r.q = Vu0::DivX(v.q, len);
-    return r;
-}
-
 // The point of a spawn shape for the index-th of count spawns, and its direction: a point, a
 // random point in a box, along a curve, on a ring of segments or on a mesh, the direction by the
 // shape's mode, then made unit length and the point moved along it by a random jitter.
@@ -1020,7 +1008,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
                 break;
             }
         }
-        Vu0::Set(frame.r[2], NormalizedOr(Vu0::Sub(Vu0::Vec::Of(seg->objs[1]->worldPos), Vu0::Vec::Of(seg->objs[0]->worldPos)),
+        Vu0::Set(frame.r[2], NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(seg->objs[1]->worldPos), Vu0::Vec::Of(seg->objs[0]->worldPos)),
                                               Vu0::Vec::Of(g_unitXVector)).q);
         BuildPerpendicularPair(&frame.r[2], &frame.r[0], &g_unitXVector, &g_unitZVector);
         // The distance along the segment at which the cone's width, growing linearly from
@@ -1041,7 +1029,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             TransformDirectionBetweenFrames(NULL, shape->target, &frame.r[2], axis);
             goto normalize;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
-            Vu0::Set(side, NormalizedOr(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->direction)),
+            Vu0::Set(side, NormalizeOrElse(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->direction)),
                                             Vu0::Vec::Of(g_unitXVector)).q);
             TransformDirectionBetweenFrames(NULL, shape->target, &side, axis);
             goto normalize;
@@ -1107,7 +1095,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     // Unit length, and the point pushed along it by the jitter. The shapes that give their own
     // direction jump here.
 normalize:
-    Vu0::Vec unit = NormalizedOr(Vu0::Vec::Of(*axis), Vu0::Vec::Of(g_unitXVector));
+    Vu0::Vec unit = NormalizeOrElse(Vu0::Vec::Of(*axis), Vu0::Vec::Of(g_unitXVector));
     Vu0::Set(*axis, unit.q);
     Vu0::Set(*pos, Vu0::Add(Vu0::Vec::Of(*pos), Vu0::MulX(unit, Vu0::Vec::Scalar(RandomInRange(shape->jitter)))).q);
 }
