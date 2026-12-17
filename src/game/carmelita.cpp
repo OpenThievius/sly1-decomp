@@ -251,10 +251,8 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         player = GetActiveSwitchedCollider();
         if (player != NULL && player == g_player) {
             if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
-                if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
-                    if (self->followedObject->tuneObject != NULL) {
-                        mode = FOLLOWER_MODE_ATTACK;
-                    }
+                if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL && self->followedObject->tuneObject != NULL) {
+                    mode = FOLLOWER_MODE_ATTACK;
                 }
             } else if (mode == FOLLOWER_MODE_ATTACK) {
                 mode = FOLLOWER_MODE_IDLE;
@@ -471,11 +469,9 @@ void StartRandomStreamVoice(Carmelita* self)
 // places the stream voice at the follower with its far and near ranges.
 void PlayPendingFollowerSound(Carmelita* self)
 {
-    if (self->voicePending != 0) {
-        if (!CheckStreamVoicePending()) {
-            self->voicePending = 0;
-            PlaceStreamVoiceAtObject(self, NULL, self->soundFarRange, self->soundNearRange);
-        }
+    if (self->voicePending != 0 && !CheckStreamVoicePending()) {
+        self->voicePending = 0;
+        PlaceStreamVoiceAtObject(self, NULL, self->soundFarRange, self->soundNearRange);
     }
 }
 
@@ -706,10 +702,8 @@ void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, vo
     HandlePlacedObjectNotification(self, kind, arg);
     switch (kind) {
     case OBJECT_NOTIFY_DETACHED:
-        if (g_currentCarmelita != NULL) {
-            if (IsInList(&g_currentCarmelita->followables, self)) {
-                RemoveFromList(&g_currentCarmelita->followables, self);
-            }
+        if (g_currentCarmelita != NULL && IsInList(&g_currentCarmelita->followables, self)) {
+            RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_ACTIVATED:

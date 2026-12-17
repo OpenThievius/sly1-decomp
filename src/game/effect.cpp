@@ -658,10 +658,8 @@ void UpdateEffect(Effect* self, f32 dt)
         return;
     }
     s32 inside = 0;
-    if (IsObjectAttached(target)) {
-        if (FindPlaneTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
-            inside = 1;
-        }
+    if (IsObjectAttached(target) && FindPlaneTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
+        inside = 1;
     }
     self->vt->end(self, inside);
 }
@@ -1873,10 +1871,8 @@ void UpdateEffectUntilDetached(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
     BaseObject* host = self->host;
-    if (host != NULL) {
-        if (!IsObjectAttached(host)) {
-            RemoveEffect(self);
-        }
+    if (host != NULL && !IsObjectAttached(host)) {
+        RemoveEffect(self);
     }
 }
 
@@ -2305,10 +2301,8 @@ void MoveDelayedEffect(Effect* self, f32 dt)
 // a source; at the end of its life hands its object back to its parent and removes itself.
 void UpdateDelayedEffect(Effect* self, f32 dt)
 {
-    if (self->start <= g_gameClock.time) {
-        if (self->source != NULL) {
-            TakeDelayedEffectSourcePose(self);
-        }
+    if (self->start <= g_gameClock.time && self->source != NULL) {
+        TakeDelayedEffectSourcePose(self);
     }
     f32 age = g_gameClock.time - self->start;
     if (self->life < age) {

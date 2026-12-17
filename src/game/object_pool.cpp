@@ -132,10 +132,8 @@ void SpawnObjectPoolCopies(ObjectPool* self)
 {
     s32 i;
     // A pool shared with copies of itself keeps each entry's starting pose
-    if (self->share != NULL) {
-        if (self->share->shared != 0) {
-            self->share->savedPoses = (ObjectPoolPose*)AllocateFrontMemory(self->entryCount * sizeof(ObjectPoolPose));
-        }
+    if (self->share != NULL && self->share->shared != 0) {
+        self->share->savedPoses = (ObjectPoolPose*)AllocateFrontMemory(self->entryCount * sizeof(ObjectPoolPose));
     }
     for (i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];

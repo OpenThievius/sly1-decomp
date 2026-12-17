@@ -234,10 +234,8 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
             break;
         }
     }
-    if (i >= self->eventKindCount) {
-        if (!IsObjectAccepted(self, (PathFollower*)ev->source)) {
-            return 0;
-        }
+    if (i >= self->eventKindCount && !IsObjectAccepted(self, (PathFollower*)ev->source)) {
+        return 0;
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) != 0) {
         return 1;
@@ -251,10 +249,8 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) == 0) {
         return 1;
     }
-    if (ev->source == GetActiveSwitchedCollider()) {
-        if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-            StartPadRecordPattern(&g_padRecord, MASKED_HIT_PAD_PATTERN, MASKED_HIT_PAD_SECONDS);
-        }
+    if (ev->source == GetActiveSwitchedCollider() && (ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
+        StartPadRecordPattern(&g_padRecord, MASKED_HIT_PAD_PATTERN, MASKED_HIT_PAD_SECONDS);
     }
     hitCount = &self->hitCount;
     self->hitCount++;
@@ -527,15 +523,11 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
     if (self->mask == 0) {
         return 1;
     }
-    if (self->mask & MASKED_ACCEPT_PLAYER) {
-        if (object == GetActiveSwitchedCollider()) {
-            return 1;
-        }
+    if (self->mask & MASKED_ACCEPT_PLAYER && object == GetActiveSwitchedCollider()) {
+        return 1;
     }
-    if (self->mask & MASKED_ACCEPT_EXPLOSIVE) {
-        if (object->desc->flags & CLASS_FLAG_EXPLOSIVE) {
-            return 1;
-        }
+    if (self->mask & MASKED_ACCEPT_EXPLOSIVE && object->desc->flags & CLASS_FLAG_EXPLOSIVE) {
+        return 1;
     }
     if ((self->mask & MASKED_ACCEPT_LISTED) == 0) {
         return 0;
@@ -562,10 +554,8 @@ void UpdateDebris(Debris* self, f32 dt)
     UpdateCollider(self, dt);
     next = self->state;
     if (next != DEBRIS_STATE_HELD) {
-        if (next == DEBRIS_STATE_FLYING) {
-            if (self->restFrames >= 2 || self->limit < g_gameTime - self->stamp) {
-                next = DEBRIS_STATE_FADING;
-            }
+        if (next == DEBRIS_STATE_FLYING && (self->restFrames >= 2 || self->limit < g_gameTime - self->stamp)) {
+            next = DEBRIS_STATE_FADING;
         }
     }
     SetDebrisState(self, next);
@@ -576,10 +566,8 @@ void UpdateDebris(Debris* self, f32 dt)
 void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_MASKED_RELEASED) {
-        if ((Debris*)msg->object == self) {
-            SetDebrisState(self, DEBRIS_STATE_FLYING);
-        }
+    if (kind == OBJECT_NOTIFY_MASKED_RELEASED && (Debris*)msg->object == self) {
+        SetDebrisState(self, DEBRIS_STATE_FLYING);
     }
 }
 
@@ -658,10 +646,8 @@ void LatchAcceptedSwitchedCollider(LandMine* self, u8* table, s32 index)
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
     other = ((BodyContact*)table)->end[1 - index].body;
-    if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER)) {
-        if (IsObjectAccepted(self, other)) {
-            self->latchedCollider = (SwitchedCollider*)other;
-        }
+    if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER) && IsObjectAccepted(self, other)) {
+        self->latchedCollider = (SwitchedCollider*)other;
     }
 }
 
@@ -983,11 +969,9 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     self->owner = collider;
     BaseObject* node;
     while ((node = NextInList<BaseObject>(&it)) != NULL) {
-        if (node->desc->flags & CLASS_FLAG_ANIMATION) {
-            if (!IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node)) {
-                if (!IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node)) {
-                    AppendToQueuedObjects(&self->pairs[ZONE_SIDE_ACTIVATE], node);
-                }
+        if (node->desc->flags & CLASS_FLAG_ANIMATION && !IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node)) {
+            if (!IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node)) {
+                AppendToQueuedObjects(&self->pairs[ZONE_SIDE_ACTIVATE], node);
             }
         }
     }
@@ -1007,10 +991,8 @@ void StartZoneRecord(TriggerZoneRecord* self)
     for (side = 0; side < 2; side++) {
         ResolveZoneObjects(world, &self->pairs[side], self->owner);
     }
-    if (self->persistent != 0) {
-        if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
-            AppendQueuedCall((World*)world, (void*)DeferZoneRecordActivation, self, 0, 0);
-        }
+    if (self->persistent != 0 && TestFlagTableBit(&g_flagTable, self->flagIndex)) {
+        AppendQueuedCall((World*)world, (void*)DeferZoneRecordActivation, self, 0, 0);
     }
 }
 
@@ -1044,10 +1026,8 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
         activate = (mode == ZONE_MODE_ON);
     }
     s32 deactivate = 0;
-    if (old != ZONE_MODE_UNSET) {
-        if (mode == ZONE_MODE_OFF) {
-            deactivate = 1;
-        }
+    if (old != ZONE_MODE_UNSET && mode == ZONE_MODE_OFF) {
+        deactivate = 1;
     }
     self->mode = mode;
     self->stamp = g_gameClock.time;
@@ -1185,10 +1165,8 @@ void ActivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek, s32 restored)
     } else {
         TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
-    if (self->silent == 0) {
-        if (restored == 0) {
-            StartSoundEffect(ZONE_ACTIVATE_SOUND, NULL, self->owner, NULL, ZONE_SOUND_FAR, ZONE_SOUND_NEAR, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        }
+    if (self->silent == 0 && restored == 0) {
+        StartSoundEffect(ZONE_ACTIVATE_SOUND, NULL, self->owner, NULL, ZONE_SOUND_FAR, ZONE_SOUND_NEAR, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     RunZoneRecordEntries(self, ZONE_SIDE_ACTIVATE, restoreSeek, restored);
     if (self->staysActive == 0) {

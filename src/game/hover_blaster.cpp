@@ -779,11 +779,9 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 code, ObjectNotice* 
     s32 keys[2];
 
     if (code != OBJECT_NOTIFY_ANIMATION_MARKER) {
-        if (code == OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
-            if (rec == (ObjectNotice*)self->walker) {
-                GetStateWalkerCurrentKey((StateWalker*)rec, &keys[0]);
-                GetStateWalkerTargetKey(self->walker, &keys[1]);
-            }
+        if (code == OBJECT_NOTIFY_WALKER_EDGE_STARTED && rec == (ObjectNotice*)self->walker) {
+            GetStateWalkerCurrentKey((StateWalker*)rec, &keys[0]);
+            GetStateWalkerTargetKey(self->walker, &keys[1]);
         }
     } else {
         StateWalker* walker = self->walker;

@@ -1212,11 +1212,9 @@ ScriptValue TestScriptListContains(s32 count, ScriptValue* args, ScriptScope* sc
         while (cell != NULL) {
             pair[1] = cell->value;
             equal = TestScriptEqual(2, pair, scope);
-            if (equal.tag == SCRIPT_TAG_BOOL) {
-                if (equal.i != 0) {
-                    SetScriptValueBool(&found, 1);
-                    break;
-                }
+            if (equal.tag == SCRIPT_TAG_BOOL && equal.i != 0) {
+                SetScriptValueBool(&found, 1);
+                break;
             }
             cell = cell->next;
         }

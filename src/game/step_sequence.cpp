@@ -295,12 +295,10 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     switch (nextState) {
     case SEQUENCE_STATE_IDLE:
         // Start a pending run when allowed.
-        if (self->startPending != 0) {
-            if (g_screenFade.mode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
-                self->startPending = 0;
-                TriggerStepSequence(self);
-                nextState = self->state;
-            }
+        if (self->startPending != 0 && g_screenFade.mode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
+            self->startPending = 0;
+            TriggerStepSequence(self);
+            nextState = self->state;
         }
         break;
     // The replay prompt shown or hidden as Sly allows; both time out.

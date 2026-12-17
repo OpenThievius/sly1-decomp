@@ -474,10 +474,8 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
         }
     } else if (caneMode >= PLAYER_CANE_MODE_NONE) {
         if (caneMode < PLAYER_CANE_MODE_RECOIL_A) {
-            if (caneMode >= PLAYER_CANE_MODE_ATTACK_A) {
-                if (mayAttack != 0 && self->nextAttackAllowed != 0) {
-                    if (g_gameClock.time - self->squarePressTime < SQUARE_PRESS_WINDOW) caneMode = PLAYER_CANE_MODE_ATTACK;
-                }
+            if (caneMode >= PLAYER_CANE_MODE_ATTACK_A && mayAttack != 0 && self->nextAttackAllowed != 0) {
+                if (g_gameClock.time - self->squarePressTime < SQUARE_PRESS_WINDOW) caneMode = PLAYER_CANE_MODE_ATTACK;
             }
         }
     }
@@ -529,10 +527,8 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
         Vu0::Q(spotNow) = Vu0::Add(Vu0::Q(spotNow), Vu0::Q(shift));
         Vu0::Q(spotLater) = Vu0::Add(Vu0::Rotate(spotRot, Vu0::Q(spot->pos)), Vu0::Q(spotOrigin));
         MeasurePointToSegment(&offsetLater, &spotNow, &spotLater, &measure[0], &measure[1]);
-        if (spot->parent != NULL) {
-            if (spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-                measure[1] += g_aimHitDistanceBias;
-            }
+        if (spot->parent != NULL && spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
+            measure[1] += g_aimHitDistanceBias;
         }
         if (measure[1] < bestDist) {
             Vu0::Q(toSpot) = Vu0::Sub(Vu0::Q(spotNow), Vu0::Q(self->worldPos));

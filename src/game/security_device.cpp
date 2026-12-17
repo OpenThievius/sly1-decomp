@@ -191,12 +191,10 @@ void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
     AnimationPlayer* track = self->heldTrack;
     if (track != NULL) {
         Player* player = g_player;
-        if (player != NULL) {
-            if (player->state != PLAYER_STATE_HURT) {
-                track->speed = self->heldTrackSpeed;
-                self->heldTrack = NULL;
-                self->heldTrackSpeed = 0.0f;
-            }
+        if (player != NULL && player->state != PLAYER_STATE_HURT) {
+            track->speed = self->heldTrackSpeed;
+            self->heldTrack = NULL;
+            self->heldTrackSpeed = 0.0f;
         }
     }
 }
@@ -1097,11 +1095,9 @@ void ShutDownSearchlight(Searchlight* self)
         self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
-    if (alarm != NULL) {
-        if (alarm->state == ALARM_STATE_DISABLED) {
-            if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
-                self->keptOff = alarm->state;
-            }
+    if (alarm != NULL && alarm->state == ALARM_STATE_DISABLED) {
+        if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
+            self->keptOff = alarm->state;
         }
     }
 }
@@ -1231,11 +1227,9 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ARMED:
-        if (self->armedDuration >= 0.0f) {
-            if (self->armedDuration < g_gameClock.time - self->stateStartTime) {
-                state = SECURITY_DEVICE_STATE_ENDING;
-                break;
-            }
+        if (self->armedDuration >= 0.0f && self->armedDuration < g_gameClock.time - self->stateStartTime) {
+            state = SECURITY_DEVICE_STATE_ENDING;
+            break;
         }
         ChooseNextDeviceState(self, &state);
         break;
@@ -1250,11 +1244,9 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        if (self->armedDuration >= 0.0f) {
-            if (self->armedDuration < g_gameClock.time - self->stateStartTime) {
-                state = SECURITY_DEVICE_STATE_ALARM_ENDING;
-                break;
-            }
+        if (self->armedDuration >= 0.0f && self->armedDuration < g_gameClock.time - self->stateStartTime) {
+            state = SECURITY_DEVICE_STATE_ALARM_ENDING;
+            break;
         }
         ChooseNextDeviceState(self, &state);
         break;
@@ -1264,16 +1256,14 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_OFF:
-        if (self->keptOff == 0) {
-            if (self->restartDelay < g_gameClock.time - self->stateStartTime) {
-                switch (self->alarmMode) {
-                case SECURITY_ALARM_MODE_IDLE:
-                    state = SECURITY_DEVICE_STATE_BEGIN;
-                    break;
-                case SECURITY_ALARM_MODE_SOUNDING:
-                    state = SECURITY_DEVICE_STATE_ALARM_BEGIN;
-                    break;
-                }
+        if (self->keptOff == 0 && self->restartDelay < g_gameClock.time - self->stateStartTime) {
+            switch (self->alarmMode) {
+            case SECURITY_ALARM_MODE_IDLE:
+                state = SECURITY_DEVICE_STATE_BEGIN;
+                break;
+            case SECURITY_ALARM_MODE_SOUNDING:
+                state = SECURITY_DEVICE_STATE_ALARM_BEGIN;
+                break;
             }
         }
         break;
@@ -1348,11 +1338,9 @@ void ShutDownFloorSensor(FloorSensor* self)
         self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING : SECURITY_DEVICE_STATE_ALARM_ENDING);
     }
     Alarm* alarm = self->alarm;
-    if (alarm != NULL) {
-        if (alarm->state == ALARM_STATE_DISABLED) {
-            if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
-                self->keptOff = alarm->state;
-            }
+    if (alarm != NULL && alarm->state == ALARM_STATE_DISABLED) {
+        if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
+            self->keptOff = alarm->state;
         }
     }
 }

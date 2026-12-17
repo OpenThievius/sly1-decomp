@@ -252,11 +252,9 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
             allowed = 0;
         }
         if (entry == WARP_ENTRY_HUB_GATE) {
-            if (allowed != 0) {
-                if (g_saveData->episodes[slot].levels[WARP_ENTRY_HUB].flags & LEVEL_FLAG_VISITED) {
-                    s32 episodeFlags = g_saveData->episodes[slot].flags;
-                    available = (episodeFlags & g_warpHubGateFlags[slot]) != 0;
-                }
+            if (allowed != 0 && g_saveData->episodes[slot].levels[WARP_ENTRY_HUB].flags & LEVEL_FLAG_VISITED) {
+                s32 episodeFlags = g_saveData->episodes[slot].flags;
+                available = (episodeFlags & g_warpHubGateFlags[slot]) != 0;
             }
         } else {
             s32 isLevel = entry < WARP_ENTRY_LEVEL_COUNT;

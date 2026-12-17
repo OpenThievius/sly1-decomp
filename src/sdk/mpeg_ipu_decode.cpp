@@ -1291,12 +1291,10 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
         *pts = picture->pts;
     }
     // A pending override of the time stamp.
-    if (self->overridePhase == MPEG_OVERRIDE_DUE) {
-        if (self->overridePts >= 0) {
-            *pts = self->overridePts;
-            self->overridePhase = MPEG_OVERRIDE_NONE;
-            self->overridePts = -1;
-        }
+    if (self->overridePhase == MPEG_OVERRIDE_DUE && self->overridePts >= 0) {
+        *pts = self->overridePts;
+        self->overridePhase = MPEG_OVERRIDE_NONE;
+        self->overridePts = -1;
     }
     *dts = picture->dts;
     *flags = ((s64)picture->progressiveSequence << MPEG_INFO_PROGRESSIVE_SEQUENCE_SHIFT)
@@ -1329,15 +1327,13 @@ void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 pictureNumb
     self->outputCenterVertical[0] = picture->centerVertical[0];
     self->outputCenterVertical[1] = picture->centerVertical[1];
     self->outputCenterVertical[2] = picture->centerVertical[2];
-    if (CheckPictureBufferSize(self, picture)) {
-        if (picture->decoded == 1) {
-            if (self->convertColors) {
-                ConvertPictureColors(self, picture);
-            } else {
-                CopyPictureThroughScratchpad(self, picture);
-            }
-            SignalPictureReady(self);
+    if (CheckPictureBufferSize(self, picture) && picture->decoded == 1) {
+        if (self->convertColors) {
+            ConvertPictureColors(self, picture);
+        } else {
+            CopyPictureThroughScratchpad(self, picture);
         }
+        SignalPictureReady(self);
     }
 }
 
@@ -1375,17 +1371,15 @@ void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* 
     self->outputCenterVertical[0] = earlier->centerVertical[0];
     self->outputCenterVertical[1] = later->centerVertical[1];
     // Both fields decoded: output them as one picture of twice the height.
-    if (CheckPictureBufferSize(self, first)) {
-        if (first->decoded == 1 && second->decoded == 1) {
-            first->mbHeight <<= 1;
-            if (self->convertColors) {
-                ConvertPictureColors(self, first);
-            } else {
-                CopyPictureThroughScratchpad(self, first);
-            }
-            first->mbHeight >>= 1;
-            SignalPictureReady(self);
+    if (CheckPictureBufferSize(self, first) && first->decoded == 1 && second->decoded == 1) {
+        first->mbHeight <<= 1;
+        if (self->convertColors) {
+            ConvertPictureColors(self, first);
+        } else {
+            CopyPictureThroughScratchpad(self, first);
         }
+        first->mbHeight >>= 1;
+        SignalPictureReady(self);
     }
 }
 

@@ -285,11 +285,9 @@ void StoreRangeRecordVector(RangeRecord* self, const Vec4* upHint)
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 partFlags)
 {
     s32 matches = 0;
-    if (self->link != NULL) {
-        if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-            if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == ANIM_RECORD_BLENDED) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == ANIM_RECORD_BRIGHTENED)) {
-                matches = 1;
-            }
+    if (self->link != NULL && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+        if (((partFlags & MODEL_PART_RANGE_BLENDED) != 0 && self->link->kind == ANIM_RECORD_BLENDED) || ((partFlags & MODEL_PART_RANGE_BRIGHTENED) != 0 && self->link->kind == ANIM_RECORD_BRIGHTENED)) {
+            matches = 1;
         }
     }
     return matches;
@@ -363,70 +361,68 @@ done:
 // color halved.
 void BuildRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link != NULL) {
-        if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-            VifWriter packet;
-            FrameTarget spareEntry;
-            Vec4 eye;
-            Mat3 basis;
-            Mat4A projection;
-            Vec4 axis;
-            RangeUniforms* uniforms;
-            // A VIF packet in the record's own block: the uniforms, the linked mesh's data (copied
-            // through its mesh queue entry, or a spare one) and the range microprogram
-            FrameTarget* meshEntry = self->meshQueueEntry;
-            if (meshEntry == NULL) {
-                meshEntry = &spareEntry;
-            }
-            UsePacketBufferMemory(&packet, sizeof(self->packetBlock) / 16, self->packetBlock);
-            ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, NULL, (u8**)&uniforms);
-            FrameSource* mesh = self->link->sources;
-            ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->stride, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
-            meshEntry->source = (u8*)mesh->frames;
-            meshEntry->flag = 0;
-            SubmitMeshQueueEntry(meshEntry);
-            WriteVifMscal(&packet, g_rangeRecordProgram);
-            WriteVifFlushE(&packet);
-            DetachPacketBuffer(&packet, &self->packetQuads, NULL);
-            // The slab's camera: an orthographic box for equal ranges, else a perspective
-            // from the apex
-            axis = self->direction;
-            BuildBasisFromXAndZHint(&axis, &self->upHint, &basis);
-            if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON) != 0) {
-                // The box: x and y scaled by the range into 0..1 around the center, every depth
-                eye = self->origin;
-                InitIdentityMatrix(&projection);
-                f32 scale = 0.5f / self->nearRange;
-                projection.m[0][0] = scale;
-                projection.m[1][1] = scale;
-                projection.m[3][0] = 0.5f;
-                projection.m[3][1] = 0.5f;
-                uniforms->nearZ = -F32_MAX;
-                uniforms->farZ = F32_MAX;
-                uniforms->clipZ = self->innerDistance - g_rangeRecordClipMargin;
+    if (self->link != NULL && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+        VifWriter packet;
+        FrameTarget spareEntry;
+        Vec4 eye;
+        Mat3 basis;
+        Mat4A projection;
+        Vec4 axis;
+        RangeUniforms* uniforms;
+        // A VIF packet in the record's own block: the uniforms, the linked mesh's data (copied
+        // through its mesh queue entry, or a spare one) and the range microprogram
+        FrameTarget* meshEntry = self->meshQueueEntry;
+        if (meshEntry == NULL) {
+            meshEntry = &spareEntry;
+        }
+        UsePacketBufferMemory(&packet, sizeof(self->packetBlock) / 16, self->packetBlock);
+        ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, RANGE_VU_UNIFORM_QUADS, RANGE_VU_UNIFORMS, NULL, (u8**)&uniforms);
+        FrameSource* mesh = self->link->sources;
+        ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, mesh->stride, RANGE_VU_MESH, &meshEntry->count, &meshEntry->dstAddr);
+        meshEntry->source = (u8*)mesh->frames;
+        meshEntry->flag = 0;
+        SubmitMeshQueueEntry(meshEntry);
+        WriteVifMscal(&packet, g_rangeRecordProgram);
+        WriteVifFlushE(&packet);
+        DetachPacketBuffer(&packet, &self->packetQuads, NULL);
+        // The slab's camera: an orthographic box for equal ranges, else a perspective
+        // from the apex
+        axis = self->direction;
+        BuildBasisFromXAndZHint(&axis, &self->upHint, &basis);
+        if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON) != 0) {
+            // The box: x and y scaled by the range into 0..1 around the center, every depth
+            eye = self->origin;
+            InitIdentityMatrix(&projection);
+            f32 scale = 0.5f / self->nearRange;
+            projection.m[0][0] = scale;
+            projection.m[1][1] = scale;
+            projection.m[3][0] = 0.5f;
+            projection.m[3][1] = 0.5f;
+            uniforms->nearZ = -F32_MAX;
+            uniforms->farZ = F32_MAX;
+            uniforms->clipZ = self->innerDistance - g_rangeRecordClipMargin;
+        } else {
+            // The perspective from the apex, apexDistance along the direction from the origin
+            // (behind it when negative), its sides mapped to 0 and 1 across
+            f32 apexDistance = (self->farRange * self->innerDistance - self->nearRange * self->outerDistance) / (self->farRange - self->nearRange);
+            f32 innerDepth = self->innerDistance - apexDistance;
+            Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
+            f32 outerDepth = self->outerDistance - apexDistance;
+            BuildProjectionMatrix(&projection, 0.5f / (self->nearRange / innerDepth), 0.5f / (self->nearRange / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
+            if (innerDepth < outerDepth) {
+                uniforms->nearZ = innerDepth;
+                uniforms->farZ = outerDepth;
             } else {
-                // The perspective from the apex, apexDistance along the direction from the origin
-                // (behind it when negative), its sides mapped to 0 and 1 across
-                f32 apexDistance = (self->farRange * self->innerDistance - self->nearRange * self->outerDistance) / (self->farRange - self->nearRange);
-                f32 innerDepth = self->innerDistance - apexDistance;
-                Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
-                f32 outerDepth = self->outerDistance - apexDistance;
-                BuildProjectionMatrix(&projection, 0.5f / (self->nearRange / innerDepth), 0.5f / (self->nearRange / innerDepth), 0.5f, 0.5f, innerDepth, outerDepth);
-                if (innerDepth < outerDepth) {
-                    uniforms->nearZ = innerDepth;
-                    uniforms->farZ = outerDepth;
-                } else {
-                    uniforms->nearZ = outerDepth;
-                    uniforms->farZ = innerDepth;
-                }
-                uniforms->clipZ = uniforms->nearZ - g_rangeRecordClipMargin;
+                uniforms->nearZ = outerDepth;
+                uniforms->farZ = innerDepth;
             }
-            // The uniforms: the view-projection matrix and the link's color, halved (rounded)
-            BuildViewProjectionMatrix(&eye, &basis, &projection, &self->viewProjection);
-            CopyMemory(uniforms, &self->viewProjection, sizeof(self->viewProjection));
-            for (s32 i = 0; i < 4; i++) {
-                uniforms->color[i] = (self->link->color[i] + 1) >> 1;
-            }
+            uniforms->clipZ = uniforms->nearZ - g_rangeRecordClipMargin;
+        }
+        // The uniforms: the view-projection matrix and the link's color, halved (rounded)
+        BuildViewProjectionMatrix(&eye, &basis, &projection, &self->viewProjection);
+        CopyMemory(uniforms, &self->viewProjection, sizeof(self->viewProjection));
+        for (s32 i = 0; i < 4; i++) {
+            uniforms->color[i] = (self->link->color[i] + 1) >> 1;
         }
     }
 }
@@ -435,19 +431,17 @@ void BuildRangeRecordPacket(RangeRecord* self)
 // none and appends a reference to it to the frame's VIF packet.
 void QueueRangeRecordPacket(RangeRecord* self)
 {
-    if (self->link != NULL) {
-        if (IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
-            // Build the packet the first time, then call it from the frame's VIF packet
+    if (self->link != NULL && IsRangeLinkInCameraArea(self->link->maskC, g_camera->areaMask)) {
+        // Build the packet the first time, then call it from the frame's VIF packet
+        if (self->packetQuads == 0) {
+            BuildRangeRecordPacket(self);
             if (self->packetQuads == 0) {
-                BuildRangeRecordPacket(self);
-                if (self->packetQuads == 0) {
-                    return;
-                }
+                return;
             }
-            // A DMA REFS tag: the packet's quadwords, read from the record's block.
-            *(u64*)g_vifPacketWriter.cur = (u64)(s64)(self->packetQuads | DMA_TAG_REFS) | (u64)(u32)self->packetBlock << 32;
-            g_vifPacketWriter.cur += 16;
         }
+        // A DMA REFS tag: the packet's quadwords, read from the record's block.
+        *(u64*)g_vifPacketWriter.cur = (u64)(s64)(self->packetQuads | DMA_TAG_REFS) | (u64)(u32)self->packetBlock << 32;
+        g_vifPacketWriter.cur += 16;
     }
 }
 

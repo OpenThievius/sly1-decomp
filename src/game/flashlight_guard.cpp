@@ -217,10 +217,8 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             if (self->reachHeight < fabsf(delta.z)) return 0;
         }
         s32 squadState = GetGuardSquadState(self);
-        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0) {
-            if (squadState != AGENT_SQUAD_STATE_ALERTED) {
-                if (IsPlayerHiddenFromAgent(self)) return 0;
-            }
+        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0 && squadState != AGENT_SQUAD_STATE_ALERTED) {
+            if (IsPlayerHiddenFromAgent(self)) return 0;
         }
         if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) return 1;
         // Sight lines from the guard to four points around the target, for the squad state; any
@@ -381,10 +379,8 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
 {
     HandleAgentNotification(self, code, (ObjectNotice*)req);
-    if (code == OBJECT_NOTIFY_ANIMATION_LOOPED) {
-        if (req == self->statePlayer) {
-            self->searchLoopCount++;
-        }
+    if (code == OBJECT_NOTIFY_ANIMATION_LOOPED && req == self->statePlayer) {
+        self->searchLoopCount++;
     }
 }
 

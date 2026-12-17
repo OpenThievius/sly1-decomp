@@ -94,10 +94,8 @@ void SetPatrolStopState(PatrolStop* self, s32 state)
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED) {
-        if (((AnimationPlayer*)msg)->anim == self->animation) {
-            SetPatrolStopState(self, PATROL_STOP_OFF);
-        }
+    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED && ((AnimationPlayer*)msg)->anim == self->animation) {
+        SetPatrolStopState(self, PATROL_STOP_OFF);
     }
 }
 

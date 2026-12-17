@@ -428,10 +428,8 @@ s32 IsFileServiceVersionUnknown(void)
     const void* version = &g_kernelLibraryId[12];
     const void* reply = &g_fileClientResult;
     s32 ok = 0;
-    if (CompareMemory(reply, version, 4) != 0) {
-        if (CompareMemory(reply, g_fileClientAnyVersion, 4) != 0) {
-            ok = CompareMemory(version, g_fileClientAnyVersion, 4) != 0;
-        }
+    if (CompareMemory(reply, version, 4) != 0 && CompareMemory(reply, g_fileClientAnyVersion, 4) != 0) {
+        ok = CompareMemory(version, g_fileClientAnyVersion, 4) != 0;
     }
     return ok;
 }

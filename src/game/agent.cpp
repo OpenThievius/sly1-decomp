@@ -270,15 +270,11 @@ s32 TestAgentIgnoresContact(Agent* self, Collider* other)
     if (TestCollidersIgnoreContact(self, other)) {
         return 1;
     }
-    if (self->projectilePool != NULL) {
-        if (IsObjectInPool(self->projectilePool, other)) {
-            return 1;
-        }
+    if (self->projectilePool != NULL && IsObjectInPool(self->projectilePool, other)) {
+        return 1;
     }
-    if (self->state == AGENT_STATE_DEFEATED) {
-        if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) == 0) {
-            return 1;
-        }
+    if (self->state == AGENT_STATE_DEFEATED && (other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) == 0) {
+        return 1;
     }
     return 0;
 }
@@ -483,16 +479,14 @@ void UpdateAgent(Agent* self, f32 dt)
     if (decoy == NULL) {
         if (self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
             Player* target = (Player*)self->descriptor()->selectTarget(self);
-            if (target != NULL && target == g_player) {
-                if (target->decoy != NULL && IsObjectAttached(target->decoy)) {
-                    SetAgentDecoyTarget(self, g_player->decoy);
-                    if (self->descriptor()->canSeeTarget(self) == 0) {
-                        SetAgentDecoyTarget(self, NULL);
-                    } else {
-                        for (s32 i = 0; i < self->squad->members.count; i++) {
-                            if (self->squad->members.found[i] != self) {
-                                SetAgentDecoyTarget(self, g_player->decoy);
-                            }
+            if (target != NULL && target == g_player && target->decoy != NULL && IsObjectAttached(target->decoy)) {
+                SetAgentDecoyTarget(self, g_player->decoy);
+                if (self->descriptor()->canSeeTarget(self) == 0) {
+                    SetAgentDecoyTarget(self, NULL);
+                } else {
+                    for (s32 i = 0; i < self->squad->members.count; i++) {
+                        if (self->squad->members.found[i] != self) {
+                            SetAgentDecoyTarget(self, g_player->decoy);
                         }
                     }
                 }
@@ -614,10 +608,8 @@ s32 ChooseAgentState(Agent* self)
                 break;
             case AGENT_SQUAD_STATE_CALM:
                 // Calm: back to the patrol once the patrol point moves off again.
-                if (self->patrolPlayer != NULL) {
-                    if ((self->flags & AGENT_FOLLOW_STATE_BITS) == 0) {
-                        next = AGENT_STATE_PATROL;
-                    }
+                if (self->patrolPlayer != NULL && (self->flags & AGENT_FOLLOW_STATE_BITS) == 0) {
+                    next = AGENT_STATE_PATROL;
                 }
                 break;
             case AGENT_SQUAD_STATE_ALERTED:
@@ -1407,14 +1399,12 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
             break;
         }
     }
-    if (self->turnsToPush != 0) {
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity))) > 0.0001f) {
-            self->facingLocked = 0;
-            f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
-            f32 turn = WrapAngle(heading - self->heading);
-            SetAgentFacingAngles(self, WrapAngle(self->heading + turn * self->pushTurnFraction), self->pitch);
-            TurnColliderTowardHeading(self);
-        }
+    if (self->turnsToPush != 0 && Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity))) > 0.0001f) {
+        self->facingLocked = 0;
+        f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
+        f32 turn = WrapAngle(heading - self->heading);
+        SetAgentFacingAngles(self, WrapAngle(self->heading + turn * self->pushTurnFraction), self->pitch);
+        TurnColliderTowardHeading(self);
     }
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
     // The member group (FindOrBuildMemberGroup: the member objects under the agent) hands this to
@@ -2019,10 +2009,8 @@ PlacedObject* SelectAgentTarget(Agent* self)
         chosen = GetActiveSwitchedCollider();
     }
     SwitchedCollider* active = GetActiveSwitchedCollider();
-    if (active != NULL && active == chosen) {
-        if (active->descriptor()->getHitPhase(active) == HIT_PHASE_DOWN) {
-            chosen = NULL;
-        }
+    if (active != NULL && active == chosen && active->descriptor()->getHitPhase(active) == HIT_PHASE_DOWN) {
+        chosen = NULL;
     }
     BaseObject* current = self->target;
     if (chosen == current) {
@@ -2230,30 +2218,28 @@ void DeliverAgentAttackHits(Agent* self)
         // attack, a dive, a jump attack or a Dive Collection aimed at a part of this guard,
         // unless the guard sets ignoresAttackGrace, so a trade of blows goes to the player.
         Player* player = g_player;
-        if (target == player || target == self->decoyTarget) {
-            if (self->ignoresAttackGrace == 0) {
-                AimSpot* aimed = player->aimTarget;
-                if (aimed != NULL) {
-                    PlacedObject* aimedPart = aimed->parent;
-                    if (aimedPart != NULL && aimedPart->root == self) {
-                        switch (player->caneMode) {
-                        case PLAYER_CANE_MODE_ATTACK_A:
-                        case PLAYER_CANE_MODE_ATTACK_B:
-                        case PLAYER_CANE_MODE_ATTACK_A_STANDING:
-                        case PLAYER_CANE_MODE_ATTACK_B_STANDING:
-                            if (g_gameClock.time - player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                                goto freeContacts;
-                            }
-                        }
-                        if (g_player->state == PLAYER_STATE_DIVE && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+        if ((target == player || target == self->decoyTarget) && self->ignoresAttackGrace == 0) {
+            AimSpot* aimed = player->aimTarget;
+            if (aimed != NULL) {
+                PlacedObject* aimedPart = aimed->parent;
+                if (aimedPart != NULL && aimedPart->root == self) {
+                    switch (player->caneMode) {
+                    case PLAYER_CANE_MODE_ATTACK_A:
+                    case PLAYER_CANE_MODE_ATTACK_B:
+                    case PLAYER_CANE_MODE_ATTACK_A_STANDING:
+                    case PLAYER_CANE_MODE_ATTACK_B_STANDING:
+                        if (g_gameClock.time - player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
                             goto freeContacts;
                         }
-                        switch (g_player->subState) {
-                        case PLAYER_SUBSTATE_JUMP_ATTACK:
-                        case PLAYER_SUBSTATE_DIVE_COLLECTION:
-                            if (g_gameClock.time - g_player->subStateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                                goto freeContacts;
-                            }
+                    }
+                    if (g_player->state == PLAYER_STATE_DIVE && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                        goto freeContacts;
+                    }
+                    switch (g_player->subState) {
+                    case PLAYER_SUBSTATE_JUMP_ATTACK:
+                    case PLAYER_SUBSTATE_DIVE_COLLECTION:
+                        if (g_gameClock.time - g_player->subStateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                            goto freeContacts;
                         }
                     }
                 }

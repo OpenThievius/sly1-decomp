@@ -274,15 +274,13 @@ void UpdateBee(Bee* self, f32 dt)
             break;
         case BEE_MODE_PERCH:
             // Now and then look for a place to land
-            if (state == BEE_STATE_FLY) {
-                if (self->nextCheckTime <= g_gameClock.time) {
-                    s128 groundPoint;
-                    if (FindBeeLandingPoint(self, &groundPoint)) {
-                        Vu0::Q(self->targetPos) = groundPoint;
-                        SetBeeState(self, BEE_STATE_LAND);
-                    } else {
-                        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
-                    }
+            if (state == BEE_STATE_FLY && self->nextCheckTime <= g_gameClock.time) {
+                s128 groundPoint;
+                if (FindBeeLandingPoint(self, &groundPoint)) {
+                    Vu0::Q(self->targetPos) = groundPoint;
+                    SetBeeState(self, BEE_STATE_LAND);
+                } else {
+                    self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.lo, self->checkDelay.hi);
                 }
             }
             // Step the shown object back and forth (0, 1 ... count-1, count-2 ... 0, 1 ...)

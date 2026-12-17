@@ -465,13 +465,11 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     lo--;
     u8* segment = base + stride * lo;
 
-    if (exact) {
-        if (*(f32*)segment == key) {
-            segment -= stride;
-            if (segment < base) {
-                segment += (count - 1) * stride;
-                key = *(f32*)(segment + stride);
-            }
+    if (exact && *(f32*)segment == key) {
+        segment -= stride;
+        if (segment < base) {
+            segment += (count - 1) * stride;
+            key = *(f32*)(segment + stride);
         }
     }
 
@@ -1647,19 +1645,15 @@ void ApplyPoseSource(Attachment* self, s32 force)
     PoseLocals pose;
     PlacedObject* owner = self->owner;
 
-    if (self == owner->positionAttachment) {
-        if (force != 0 || self->positionMode == POSE_SOURCE_MODE_SNAP) {
-            self->vt->getPos(self, 0.0f, &pose.pos, &pose.vec);
-            owner->descriptor()->setPosition(owner, &pose.pos);
-            owner->descriptor()->setVelocity(owner, &pose.vec);
-        }
+    if (self == owner->positionAttachment && (force != 0 || self->positionMode == POSE_SOURCE_MODE_SNAP)) {
+        self->vt->getPos(self, 0.0f, &pose.pos, &pose.vec);
+        owner->descriptor()->setPosition(owner, &pose.pos);
+        owner->descriptor()->setVelocity(owner, &pose.vec);
     }
-    if (self == owner->orientationAttachment) {
-        if (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP) {
-            self->vt->getRot(self, 0.0f, &pose.rot, &pose.pos);
-            owner->descriptor()->setRotation(owner, &pose.rot);
-            owner->descriptor()->setSpin(owner, &pose.pos);
-        }
+    if (self == owner->orientationAttachment && (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP)) {
+        self->vt->getRot(self, 0.0f, &pose.rot, &pose.pos);
+        owner->descriptor()->setRotation(owner, &pose.rot);
+        owner->descriptor()->setSpin(owner, &pose.pos);
     }
 }
 
@@ -2091,10 +2085,8 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
     self->pos = owner->initialPos;
     self->rot = owner->initialRot;
     LinkRecord* link = owner->linkRecord;
-    if (link != NULL) {
-        if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-            self->value = link->initialAngle;
-        }
+    if (link != NULL && link->flags & LINK_TWO_SEGMENT_CHAIN) {
+        self->value = link->initialAngle;
     }
     self->matrix = g_identityMatrix;
     self->valueCount = owner->model.valueCount;
@@ -2157,11 +2149,9 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
     self->rotVec = &g_zeroVector;
     self->values = owner->model.defaultValues;
     LinkRecord* link = owner->linkRecord;
-    if (link != NULL) {
-        if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-            self->slope = &g_zeroVector.x;
-            self->value = &link->initialAngle;
-        }
+    if (link != NULL && link->flags & LINK_TWO_SEGMENT_CHAIN) {
+        self->slope = &g_zeroVector.x;
+        self->value = &link->initialAngle;
     }
     self->ident = &g_identityMatrix;
 }

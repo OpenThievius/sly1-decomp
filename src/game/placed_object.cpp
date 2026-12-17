@@ -265,10 +265,8 @@ void StartAlarm(Alarm* self)
     BeginListWalk(&it, &self->children);
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&it)) != NULL) {
-        if (IsObjectOfKind(child, CLASS_STATE_GRAPH)) {
-            if (self->stateGraph == NULL) {
-                self->stateGraph = (StateGraph*)child;
-            }
+        if (IsObjectOfKind(child, CLASS_STATE_GRAPH) && self->stateGraph == NULL) {
+            self->stateGraph = (StateGraph*)child;
         }
     }
     if (self->stateGraph != NULL) {
@@ -299,11 +297,9 @@ void UpdateAlarm(Alarm* self, f32 dt)
             return;
         }
     }
-    if (self->alarmBoxIdCount > 0) {
-        if (self->brokenBoxCount == self->alarmBoxIdCount) {
-            SetAlarmState(self, ALARM_STATE_DISABLED);
-            return;
-        }
+    if (self->alarmBoxIdCount > 0 && self->brokenBoxCount == self->alarmBoxIdCount) {
+        SetAlarmState(self, ALARM_STATE_DISABLED);
+        return;
     }
     if (self->state != ALARM_STATE_SOUNDING) {
         return;
@@ -859,10 +855,8 @@ void StartPlacedObject(PlacedObject* self)
     BaseObject* removed;
     BeginListWalk(&it, &self->children);
     StartObject(self);
-    if (self->animationStart != NULL) {
-        if (self->animationStart->anim != NULL || self->animationStart->key != -1) {
-            AppendQueuedCall(self->world, (void*)StartAnimationFromContext, self, 0, 0);
-        }
+    if (self->animationStart != NULL && (self->animationStart->anim != NULL || self->animationStart->key != -1)) {
+        AppendQueuedCall(self->world, (void*)StartAnimationFromContext, self, 0, 0);
     }
     StartAttachments(&self->model, self);
     if (self->rangeRecord != NULL) {
@@ -1192,12 +1186,8 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
             placed->descriptor()->move(placed, dt, moved);
         }
     }
-    if (moved != 0) {
-        if (parentMoved == 0) {
-            if (self->desc->recomputeFrame != NULL) {
-                self->desc->recomputeFrame(self);
-            }
-        }
+    if (moved != 0 && parentMoved == 0 && self->desc->recomputeFrame != NULL) {
+        self->desc->recomputeFrame(self);
     }
     g_activeListFrames = it.prev;
 }
@@ -1539,13 +1529,11 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
                 continue;
             }
             request.block.outerFade = baseOuterFade * fade;
-            if (part->noutlines != 0) {
-                if (part->innerFadeDistance < part->outerFadeDistance) {
-                    if (ComputeCameraDistanceFade(cam, toPart, &fade, part->radius, part->innerFadeDistance) == 0) {
-                        request.block.innerFade = 0.0f;
-                    } else {
-                        request.block.innerFade = baseInnerFade * fade;
-                    }
+            if (part->noutlines != 0 && part->innerFadeDistance < part->outerFadeDistance) {
+                if (ComputeCameraDistanceFade(cam, toPart, &fade, part->radius, part->innerFadeDistance) == 0) {
+                    request.block.innerFade = 0.0f;
+                } else {
+                    request.block.innerFade = baseInnerFade * fade;
                 }
             }
         } else {
@@ -1898,10 +1886,8 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     if (src->colorRecord) {
         self->colorRecord = (ColorRecord*)CopyToFrontMemory(0x40, src->colorRecord);
     }
-    if (self->flags & PLACED_FLAG_CAMERA_TRACKED) {
-        if (IsObjectAttached(self)) {
-            AddCameraObject(g_camera, self);
-        }
+    if (self->flags & PLACED_FLAG_CAMERA_TRACKED && IsObjectAttached(self)) {
+        AddCameraObject(g_camera, self);
     }
     // Springs other than the defaults are its own too
     if (self->positionSpring != &g_defaultPositionSpring) self->positionSpring = (SpringGains*)CopyToFrontMemory(0x10, self->positionSpring);
@@ -1916,12 +1902,8 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
 {
     if (mode == OBJECT_NOTIFY_ATTACHED) {
         SoundRecord* sound = self->soundRecord;
-        if (sound != NULL) {
-            if (g_gameClock.time != 0.0f) {
-                if (sound->sound == NULL) {
-                    StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
-                }
-            }
+        if (sound != NULL && g_gameClock.time != 0.0f && sound->sound == NULL) {
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
         }
     }
 }
@@ -2336,10 +2318,8 @@ s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
         return 1;
     }
     source = self->orientationAttachment;
-    if (source != NULL) {
-        if (source->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
-            return 1;
-        }
+    if (source != NULL && source->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+        return 1;
     }
     return 0;
 }
@@ -2474,10 +2454,8 @@ void ComputeObjectSteeringHeading(f32 dt, f32 currentHeading, PlacedObject* self
     // Arrived once within 25 and slower than 10; moving again beyond 50 or above 10
     switch (self->followState) {
     case FOLLOW_MOVING:
-        if (distance < 25.0f) {
-            if (targetSpeed < 10.0f) {
-                self->followState = FOLLOW_ARRIVED;
-            }
+        if (distance < 25.0f && targetSpeed < 10.0f) {
+            self->followState = FOLLOW_ARRIVED;
         }
         break;
     case FOLLOW_ARRIVED:
@@ -3963,10 +3941,8 @@ void GetPlacedObjectSpecialFlag(PlacedObject* self, s32* out)
 void SetFollowObjects(PlacedObject* self, PlacedObject* positionTarget, PlacedObject* rotationTarget)
 {
     if (positionTarget == self->parent || rotationTarget == self->parent || positionTarget == rotationTarget) {
-        if (positionTarget != NULL || rotationTarget != NULL) {
-            if (self->linkRecord == NULL) {
-                self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
-            }
+        if ((positionTarget != NULL || rotationTarget != NULL) && self->linkRecord == NULL) {
+            self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
         }
         // Both targets go to the same field, and a target that is the parent clears every flag
         // but its own (& where & ~ was meant).
@@ -4466,11 +4442,9 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
             root = target;
             while (root->parent != NULL) root = root->parent;
         }
-        if (!(root->flags & PLACED_FLAG_ROOT_TAKEN)) {
-            if ((u32)player->roots.count < ANIMATION_PLAYER_MAX_ROOTS) {
-                root->flags |= PLACED_FLAG_ROOT_TAKEN;
-                player->roots.objects[player->roots.count++] = root;
-            }
+        if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_MAX_ROOTS) {
+            root->flags |= PLACED_FLAG_ROOT_TAKEN;
+            player->roots.objects[player->roots.count++] = root;
         }
     }
     PopBackMemoryMark();
@@ -6165,28 +6139,26 @@ void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
     // The other party becomes the pending target, unless the placed target is still within twice
     // its outer radius of the place: the point child's position (mode 1) or the found object's
     // (mode 2)
-    if (self->mode != TELEPORT_INACTIVE) {
-        if (self->pendingTarget == NULL) {
-            if (self->placedTarget != NULL) {
-                switch (self->mode) {
-                case TELEPORT_AT_POINT:
-                    loc = self->pos;
-                    break;
-                case TELEPORT_AT_FOUND: {
-                    PlacedObject* node = self->found;
-                    TransformPointBetweenFrames(node->parent, NULL, (Vec4*)&node->activeRootLink, &loc);
-                    break;
-                }
-                }
-                f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(loc))));
-                s32 close = distance <= ((Collider*)self->placedTarget)->outerRadius * 2.0f;
-                if (close) {
-                    return;
-                }
+    if (self->mode != TELEPORT_INACTIVE && self->pendingTarget == NULL) {
+        if (self->placedTarget != NULL) {
+            switch (self->mode) {
+            case TELEPORT_AT_POINT:
+                loc = self->pos;
+                break;
+            case TELEPORT_AT_FOUND: {
+                PlacedObject* node = self->found;
+                TransformPointBetweenFrames(node->parent, NULL, (Vec4*)&node->activeRootLink, &loc);
+                break;
             }
-            // The other party's object, the first word of its entry
-            self->pendingTarget = *(PlacedObject**)(table + ((1 - which) << 6));
+            }
+            f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(loc))));
+            s32 close = distance <= ((Collider*)self->placedTarget)->outerRadius * 2.0f;
+            if (close) {
+                return;
+            }
         }
+        // The other party's object, the first word of its entry
+        self->pendingTarget = *(PlacedObject**)(table + ((1 - which) << 6));
     }
 }
 

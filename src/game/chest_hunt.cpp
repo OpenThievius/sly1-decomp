@@ -590,11 +590,9 @@ void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* con
     VectorConstraint savedAnchor;
     Collider* other = contact->end[1 - side].body;
     savedAnchor = self->linearAnchor;
-    if (other != NULL) {
-        if (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB)) {
-            self->linearAnchor.kind = ANCHOR_OFF_AXIS;
-            self->linearAnchor.axis = g_unitZVector;
-        }
+    if (other != NULL && (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB))) {
+        self->linearAnchor.kind = ANCHOR_OFF_AXIS;
+        self->linearAnchor.axis = g_unitZVector;
     }
     ComputeColliderImpulseResponse(self, mode, contact, side, item, row);
     self->linearAnchor = savedAnchor;
@@ -803,10 +801,8 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
     case CHEST_HUNT_STATE_DONE:
         break;
     case CHEST_HUNT_STATE_PLAYING:
-        if (self->chestsSpawned < self->chestTotal) {
-            if (self->nextChestTime < g_gameClock.time) {
-                SpawnTreasureChest(self);
-            }
+        if (self->chestsSpawned < self->chestTotal && self->nextChestTime < g_gameClock.time) {
+            SpawnTreasureChest(self);
         }
         if (self->nextCrabTime < g_gameClock.time) {
             ReleaseCrabFromTube(self);
@@ -814,12 +810,10 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
         break;
     case CHEST_HUNT_STATE_SUCCEEDED: {
         keyHolder = self->target;
-        if (keyHolder) {
-            if (keyHolder->state == KEY_HOLDER_WAITING) {
-                StepSequence* sequence = self->link;
-                if (sequence == NULL || sequence->state != SEQUENCE_STATE_RUNNING) {
-                    SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
-                }
+        if (keyHolder && keyHolder->state == KEY_HOLDER_WAITING) {
+            StepSequence* sequence = self->link;
+            if (sequence == NULL || sequence->state != SEQUENCE_STATE_RUNNING) {
+                SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
             }
         }
         break;
@@ -2224,15 +2218,13 @@ void StartPadPatternFromTable(PadPatternPlayer* self, s32 index, f32 time)
 // vibration is on: starts from its first step (restarting even if it was already playing).
 void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration)
 {
-    if (self->state != PAD_PATTERN_UNCLAIMED && pattern->count > 0) {
-        if (IsPadPatternEnabled(g_saveData)) {
-            self->timeLeft = duration;
-            self->pattern = pattern;
-            self->step = 0;
-            self->stepTime = pattern->steps[0].delay;
-            self->state = -1;
-            SetPadPatternState(self, PAD_PATTERN_PLAYING);
-        }
+    if (self->state != PAD_PATTERN_UNCLAIMED && pattern->count > 0 && IsPadPatternEnabled(g_saveData)) {
+        self->timeLeft = duration;
+        self->pattern = pattern;
+        self->step = 0;
+        self->stepTime = pattern->steps[0].delay;
+        self->state = -1;
+        SetPadPatternState(self, PAD_PATTERN_PLAYING);
     }
 }
 

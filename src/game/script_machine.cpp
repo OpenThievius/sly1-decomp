@@ -774,11 +774,9 @@ void DrainMarkStacks(MarkStacks* self)
             break;
         }
         entry = entry->next;
-        if (entry) {
-            if (IsPoolEntryUnmarked(entry)) {
-                MarkPoolEntryUsed(entry);
-                PushMarkChain(self, entry);
-            }
+        if (entry && IsPoolEntryUnmarked(entry)) {
+            MarkPoolEntryUsed(entry);
+            PushMarkChain(self, entry);
         }
     }
 }

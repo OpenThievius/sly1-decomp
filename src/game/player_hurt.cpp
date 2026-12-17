@@ -273,11 +273,9 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             self->hitCounted = 1;
             break;
         }
-        if (self->hitCounted != 0) {
-            if (HasLuckyCharm()) {
-                self->pulseActive = 1;
-                self->pulseStartTime = g_gameClock.time;
-            }
+        if (self->hitCounted != 0 && HasLuckyCharm()) {
+            self->pulseActive = 1;
+            self->pulseStartTime = g_gameClock.time;
         }
     }
     SetPlayerCallback(self, NULL);

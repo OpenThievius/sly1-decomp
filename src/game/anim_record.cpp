@@ -849,14 +849,12 @@ void SetCursorFrame(AnimCursor* cursor, s32 frame)
             AnimCursor* next = cursor->next;
             cursor->frame = frame;
             // Queued unless it is already: it has a next one, or it is the list's last.
-            if (next == NULL) {
-                if (cursor != g_lastPendingCursor) {
-                    if (g_lastPendingCursor == NULL) {
-                        g_lastPendingCursor = cursor;
-                    }
-                    cursor->next = g_pendingCursors;
-                    g_pendingCursors = cursor;
+            if (next == NULL && cursor != g_lastPendingCursor) {
+                if (g_lastPendingCursor == NULL) {
+                    g_lastPendingCursor = cursor;
                 }
+                cursor->next = g_pendingCursors;
+                g_pendingCursors = cursor;
             }
         }
     }

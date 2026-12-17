@@ -470,10 +470,8 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
 void DeactivateFollowCameraController(FollowCameraController* self, void* arg)
 {
     CameraZone* object = self->zone;
-    if (object != NULL) {
-        if (object->zoomOverride != 0.0f) {
-            g_camera->fieldOfViewGoal = object->savedZoom;
-        }
+    if (object != NULL && object->zoomOverride != 0.0f) {
+        g_camera->fieldOfViewGoal = object->savedZoom;
     }
     self->zone = NULL;
 }

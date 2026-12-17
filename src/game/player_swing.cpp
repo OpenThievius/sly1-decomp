@@ -488,12 +488,10 @@ void SetContactForcedWithOwner(Collider* self, BaseObject* node, s32 hold)
         }
         owner = owner->parent;
     }
-    if (owner != NULL) {
-        if (IsObjectAttached(owner)) {
-            SetContactPairFlags(self->world, self->contacts,
-                                ((Collider*)((PlacedObject*)owner)->root)->contacts,
-                                hold != 0 ? CONTACT_PAIR_FORCED : 0, hold != 0 ? 0 : CONTACT_PAIR_FORCED);
-        }
+    if (owner != NULL && IsObjectAttached(owner)) {
+        SetContactPairFlags(self->world, self->contacts,
+                            ((Collider*)((PlacedObject*)owner)->root)->contacts,
+                            hold != 0 ? CONTACT_PAIR_FORCED : 0, hold != 0 ? 0 : CONTACT_PAIR_FORCED);
     }
     self->stateBits = 0;
 }

@@ -84,14 +84,12 @@
 static inline void AddRatContact(ContactHazard* self, Rat* rat, Vec4* point, Vec4* normal)
 {
     s32 count = self->count;
-    if ((u32)count < HAZARD_CONTACT_CAPACITY) {
-        if (rat->state != RAT_STATE_CAUGHT) {
-            HeldContact* slot = &self->slots[count];
-            self->count = count + 1;
-            slot->obj = rat;
-            slot->point = *point;
-            slot->normal = *normal;
-        }
+    if ((u32)count < HAZARD_CONTACT_CAPACITY && rat->state != RAT_STATE_CAUGHT) {
+        HeldContact* slot = &self->slots[count];
+        self->count = count + 1;
+        slot->obj = rat;
+        slot->point = *point;
+        slot->normal = *normal;
     }
 }
 
@@ -955,14 +953,12 @@ void StartLevelExit(LevelExit* self)
         BaseObject* started = self->items[i];
         started->desc->start(started);
     }
-    if (self->requiresKey != 0) {
-        if ((g_currentLevel->flags & LEVEL_FLAG_KEY) == 0) {
-            BaseObject* root = self;
-            while (root->parent != NULL) {
-                root = root->parent;
-            }
-            root->desc->removeFromParent(root);
+    if (self->requiresKey != 0 && (g_currentLevel->flags & LEVEL_FLAG_KEY) == 0) {
+        BaseObject* root = self;
+        while (root->parent != NULL) {
+            root = root->parent;
         }
+        root->desc->removeFromParent(root);
     }
 }
 
@@ -1398,10 +1394,8 @@ void FillTrackedNodes(HazardReturnPoints* self)
     BeginListWalk(&walk, &self->owner->children);
     while ((node = NextInList<BaseObject>(&walk)) != NULL) {
         s32 classId = node->desc->head.id;
-        if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
-            if (self->found < RETURN_POINT_CAPACITY) {
-                self->nodes[self->found++] = node;
-            }
+        if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) && self->found < RETURN_POINT_CAPACITY) {
+            self->nodes[self->found++] = node;
         }
     }
     for (i = 0; i < self->count; i++) {

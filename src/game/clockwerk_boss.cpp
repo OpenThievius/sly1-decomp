@@ -836,11 +836,9 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     }
     // A hit clip that has run out stops.
     AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != NULL) {
-        if (hitPlayer->speed == 0.0f) {
-            StopAnimationPlayer(hitPlayer);
-            self->hitPlayer = NULL;
-        }
+    if (hitPlayer != NULL && hitPlayer->speed == 0.0f) {
+        StopAnimationPlayer(hitPlayer);
+        self->hitPlayer = NULL;
     }
 }
 
@@ -855,10 +853,8 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
     s32 showBar = 0;
     s32 mode = self->mode;
     if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-        if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
-            if (AreMenusAndFadeClear() != 0) {
-                if (IS_GAUGE_BAR_UNCOVERED()) showBar = 1;
-            }
+        if (mode >= CLOCKWERK_BOSS_MODE_FLY && AreMenusAndFadeClear() != 0) {
+            if (IS_GAUGE_BAR_UNCOVERED()) showBar = 1;
         }
     }
     if (showBar) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
@@ -870,12 +866,10 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
 // and sends SCRIPT_EVENT_ACTIVATED. Always gives 1.
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
 {
-    if (event->attackMask & ATTACK_KIND_PROJECTILE) {
-        if (event->target == self->weakPoint) {
-            DecrementGaugeCount(&g_gaugeBarElement);
-            PlayClockwerkBossHitAnimation(self);
-            TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
-        }
+    if (event->attackMask & ATTACK_KIND_PROJECTILE && event->target == self->weakPoint) {
+        DecrementGaugeCount(&g_gaugeBarElement);
+        PlayClockwerkBossHitAnimation(self);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     return 1;
 }
@@ -974,21 +968,17 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
     UpdateCollider(self, dt);
     AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != NULL) {
-        if (hitPlayer->speed == 0.0f) {
-            StopAnimationPlayer(hitPlayer);
-            self->hitPlayer = NULL;
-        }
+    if (hitPlayer != NULL && hitPlayer->speed == 0.0f) {
+        StopAnimationPlayer(hitPlayer);
+        self->hitPlayer = NULL;
     }
     if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
         SetClockwerkHeadState(self, g_clockwerkHeadStateRequest);
     }
-    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED) {
-        if (g_clockwerkHeadEndingDelay < g_gameTime - self->startTime) {
-            if (g_clockwerkHeadEndingStarted == 0) {
-                g_clockwerkHeadEndingStarted = 1;
-                FadeOutToGoalMovie(LEVEL_FLAG_KEY);
-            }
+    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameTime - self->startTime) {
+        if (g_clockwerkHeadEndingStarted == 0) {
+            g_clockwerkHeadEndingStarted = 1;
+            FadeOutToGoalMovie(LEVEL_FLAG_KEY);
         }
     }
 }

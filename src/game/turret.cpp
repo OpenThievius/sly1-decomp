@@ -325,10 +325,8 @@ void FireTurret(Turret* self)
     s32 targetKey;
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
-    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey) {
-        if (HasObjectPoolChoice(self->pool)) {
-            SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
-        }
+    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey && HasObjectPoolChoice(self->pool)) {
+        SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
     }
 }
 
@@ -365,10 +363,8 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
     if (TestCollidersIgnoreContact(self, (Collider*)other)) {
         return 1;
     }
-    if (self->pool != NULL) {
-        if (IsObjectInPool(self->pool, (BaseObject*)other)) {
-            return 1;
-        }
+    if (self->pool != NULL && IsObjectInPool(self->pool, (BaseObject*)other)) {
+        return 1;
     }
     return 0;
 }

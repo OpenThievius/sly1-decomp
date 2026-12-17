@@ -616,11 +616,9 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     // Exponent form for e, and for g when the exponent is out of the precision's range
     s32 exponent = GetDecimalExponent(value);
     s32 exponentForm = spec->conv == 'e';
-    if (spec->conv == 'g') {
-        if (exponent < -4 || exponent >= spec->prec) {
-            exponentForm = 1;
-            spec->prec--;
-        }
+    if (spec->conv == 'g' && (exponent < -4 || exponent >= spec->prec)) {
+        exponentForm = 1;
+        spec->prec--;
     }
     s32 firstPlace = 0;
     if (exponentForm) firstPlace = exponent;

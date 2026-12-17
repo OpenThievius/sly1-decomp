@@ -86,10 +86,8 @@ void UpdateElementStack(ElementStack* self)
         pad = &g_blankPadRecord;
     }
     resumeWhenEmpty = 0;
-    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) {
-        if (g_gameClock.time > 0.1f) {
-            ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
-        }
+    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD && g_gameClock.time > 0.1f) {
+        ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
     }
     switch (self->state) {
     // Once the memory card dialog comes up, the active level exit finishes.

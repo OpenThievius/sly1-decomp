@@ -110,11 +110,9 @@ void LoadDart(Dart* self, BufferedStream* stream)
 void HandleDartNotification(Dart* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED) {
-        if (msg == self->landingPlayer) {
-            self->landingPlayer = NULL;
-            SetDartState(self, DART_STATE_LANDED);
-        }
+    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && msg == self->landingPlayer) {
+        self->landingPlayer = NULL;
+        SetDartState(self, DART_STATE_LANDED);
     }
 }
 
@@ -307,20 +305,18 @@ void HandleDartShooterNotification(DartShooter* self, s32 kind, void* msg)
     s32 arrivedKey;
 
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
-        if (msg == self->walker) {
-            GetStateWalkerTargetKey((StateWalker*)msg, &arrivedKey);
-            if (arrivedKey == SHOOTER_KEY_IDLE) {
-                if (self->hold != 0) {
-                    DestroyStateWalker(self->walker);
-                    self->walker = NULL;
-                } else {
-                    self->aimPart->aimAttachment->hold = 1;
-                    self->aimPart->aimAttachment->hasTarget = 0;
-                    self->aimPart->descriptor()->setPosition(self->aimPart, &self->aimPart->initialPos);
-                    self->aimPart->descriptor()->setRotation(self->aimPart, &self->aimPart->initialRot);
-                    self->aimPartMount->descriptor()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
-                }
+    if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED && msg == self->walker) {
+        GetStateWalkerTargetKey((StateWalker*)msg, &arrivedKey);
+        if (arrivedKey == SHOOTER_KEY_IDLE) {
+            if (self->hold != 0) {
+                DestroyStateWalker(self->walker);
+                self->walker = NULL;
+            } else {
+                self->aimPart->aimAttachment->hold = 1;
+                self->aimPart->aimAttachment->hasTarget = 0;
+                self->aimPart->descriptor()->setPosition(self->aimPart, &self->aimPart->initialPos);
+                self->aimPart->descriptor()->setRotation(self->aimPart, &self->aimPart->initialRot);
+                self->aimPartMount->descriptor()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
             }
         }
     }
@@ -422,10 +418,8 @@ void UpdateDartShooter(DartShooter* self, f32 dt)
 // it took; anything else the colliders' test decides.
 s32 TestDartShooterIgnoresContact(DartShooter* self, Collider* other)
 {
-    if (IsObjectOfKind(other, CLASS_DART)) {
-        if (((Dart*)other)->taker == self) {
-            return 1;
-        }
+    if (IsObjectOfKind(other, CLASS_DART) && ((Dart*)other)->taker == self) {
+        return 1;
     }
     return TestCollidersIgnoreContact(self, other);
 }
@@ -490,10 +484,8 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
 {
     if (*key == SHOOTER_KEY_AIM_AT_SLY) {
         self->aimPart->aimAttachment->hasTarget = 0;
-        if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
-            if (AcquireDart(self)) {
-                *key = SHOOTER_KEY_THROW_AT_SLY;
-            }
+        if (self->acquireDelay < g_gameClock.time - self->acquireTime && AcquireDart(self)) {
+            *key = SHOOTER_KEY_THROW_AT_SLY;
         }
         return;
     }
@@ -505,10 +497,8 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
         return;
     }
     AssignAimTarget(self->aimPart->aimAttachment, self->targetObject, &g_zeroVector);
-    if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
-        if (AcquireDart(self)) {
-            *key = SHOOTER_KEY_THROW_AT_RAT;
-        }
+    if (self->acquireDelay < g_gameClock.time - self->acquireTime && AcquireDart(self)) {
+        *key = SHOOTER_KEY_THROW_AT_RAT;
     }
 }
 
@@ -523,10 +513,8 @@ s32 AcquireDart(DartShooter* self)
     if (self->heldObject != NULL) {
         return 1;
     }
-    if (self->reservedObject != NULL) {
-        if (self->reservedObject->state != DART_STATE_FADING) {
-            self->reservedObject = NULL;
-        }
+    if (self->reservedObject != NULL && self->reservedObject->state != DART_STATE_FADING) {
+        self->reservedObject = NULL;
     }
     if (IsListEmpty(&self->world->darts) || self->reservedObject != NULL) {
         SelectEarliestDart(self);
