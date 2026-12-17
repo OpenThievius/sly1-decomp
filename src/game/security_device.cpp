@@ -1304,36 +1304,32 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
     Collider* body = (Collider*)self->root;
     s32 lastSide = 1;       // a contact has two ends: end[lastSide - side] is the other one
     ContactRow* row = body->contacts->head;
-    if (row != NULL) {
-        do {
-            BodyContact* contact = row->head;
-            if (contact != NULL) {
-                do {
-                    s32 side = body != contact->end[0].body;
-                    ContactEnd* other = &contact->end[lastSide - side];
-                    ContactEnd* own = &contact->end[side];
-                    Collider* toucher = other->body;
-                    if (own->part == self && IsObjectInAcceptLists(self, toucher)) {
-                        if (self->tripped == 0) {
-                            *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
+    while (row != NULL) {
+        BodyContact* contact = row->head;
+        while (contact != NULL) {
+            s32 side = body != contact->end[0].body;
+            ContactEnd* other = &contact->end[lastSide - side];
+            ContactEnd* own = &contact->end[side];
+            Collider* toucher = other->body;
+            if (own->part == self && IsObjectInAcceptLists(self, toucher)) {
+                if (self->tripped == 0) {
+                    *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
+                }
+                if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
+                    if (toucher == g_player) {
+                        InitHitRequest(&shock, HIT_KIND_SHOCK, self);
+                        if (g_player->descriptor()->applyHit(g_player, &shock) != 0) {
+                            StopTrackPlayer(self);
                         }
-                        if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
-                            if (toucher == g_player) {
-                                InitHitRequest(&shock, HIT_KIND_SHOCK, self);
-                                if (g_player->descriptor()->applyHit(g_player, &shock) != 0) {
-                                    StopTrackPlayer(self);
-                                }
-                            } else {
-                                InitTouchEvent(&touch, self, toucher, &g_unitZVector);
-                                DeliverObjectEvent(&touch, 0, NULL);
-                            }
-                        }
+                    } else {
+                        InitTouchEvent(&touch, self, toucher, &g_unitZVector);
+                        DeliverObjectEvent(&touch, 0, NULL);
                     }
-                    contact = contact->next;
-                } while (contact != NULL);
+                }
             }
-            row = row->next;
-        } while (row != NULL);
+            contact = contact->next;
+        }
+        row = row->next;
     }
 }
 

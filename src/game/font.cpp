@@ -376,12 +376,10 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
         f32 scale = self->sy;
         f32 textHeight = (f32)self->height * scale;
         const char* scan = text;
-        if (*scan != 0) {
-            do {
-                if (*scan++ == '\n') {
-                    textHeight += (f32)self->height * scale;
-                }
-            } while (*scan != 0);
+        while (*scan != 0) {
+            if (*scan++ == '\n') {
+                textHeight += (f32)self->height * scale;
+            }
         }
         if (layout->verticalAlign == TEXT_ALIGN_END) {
             penY = (layout->y + layout->h) - textHeight;
@@ -718,9 +716,8 @@ void UploadFontImages(Font* self, BumpAllocator* vram)
 {
     GifWriter packet;
     Quad16 memory[0x10];
-    s32 address;
 
-    address = AllocateBump(vram, self->imgA->bumpSize);
+    s32 address = AllocateBump(vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);
     self->texWord = self->imgA->texWord;
     UsePacketBufferMemory(&packet, sizeof(memory) / 16, memory);
@@ -1340,42 +1337,40 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         if ((u32)layout->count >= 32) {
             break;
         }
-        {
-            charWidth = width - charWidth;
-            f32 before = charWidth;
-            s32 back = -1;
-            for (;;) {
-                if (pos + back < line->start) {
-                    break;
-                }
-                s32 ch = PeekTextReaderChar(self, back - 1);
-                if (ch == '\n') {
-                    break;
-                }
-                if (IsWideCharSpace(ch) || ch == '-') {
-                    width = charWidth;
-                    if (IsWideCharSpace(ch)) {
-                        Font* spaceFont = self->font;
-                        trail = (f32)spaceFont->advance * spaceFont->sx;
-                    } else {
-                        trail = 0.0f;
-                    }
-                    AdvanceTextReader(self, back);
-                    pos = GetTextReaderOffset(self);
-                    goto newline;
-                }
-                back--;
-                charWidth -= self->font->Width(ch);
+        charWidth = width - charWidth;
+        f32 before = charWidth;
+        s32 back = -1;
+        for (;;) {
+            if (pos + back < line->start) {
+                break;
             }
-            // None: break before the character that does not fit, unless it is the line's first
-            if (!(charWidth > 0.0f)) {
-                continue;
+            s32 ch = PeekTextReaderChar(self, back - 1);
+            if (ch == '\n') {
+                break;
             }
-            AdvanceTextReader(self, -1);
-            width = before;
-            pos = GetTextReaderOffset(self);
-            goto newline;
+            if (IsWideCharSpace(ch) || ch == '-') {
+                width = charWidth;
+                if (IsWideCharSpace(ch)) {
+                    Font* spaceFont = self->font;
+                    trail = (f32)spaceFont->advance * spaceFont->sx;
+                } else {
+                    trail = 0.0f;
+                }
+                AdvanceTextReader(self, back);
+                pos = GetTextReaderOffset(self);
+                goto newline;
+            }
+            back--;
+            charWidth -= self->font->Width(ch);
         }
+        // None: break before the character that does not fit, unless it is the line's first
+        if (!(charWidth > 0.0f)) {
+            continue;
+        }
+        AdvanceTextReader(self, -1);
+        width = before;
+        pos = GetTextReaderOffset(self);
+        goto newline;
     }
     if (line < end) {
         if (width != 0.0f && trail != 0.0f) {

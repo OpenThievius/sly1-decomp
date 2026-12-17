@@ -514,15 +514,13 @@ void DetonateExplosive(Explosive* self)
     PopBackMemoryMark();
     // Put the explosive back where and how it was hit (its position in the frame it is kept in).
     Vec4 at;
-    {
-        PlacedObject* frame;
-        if (self->linkRecord != NULL && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
-            frame = self->linkRecord->followed;
-        else
-            frame = self->parent;
-        TransformPointBetweenFrames(NULL, frame, pos, &at);
-        self->descriptor()->setPosition(self, &at);
-    }
+    PlacedObject* frame;
+    if (self->linkRecord != NULL && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
+        frame = self->linkRecord->followed;
+    else
+        frame = self->parent;
+    TransformPointBetweenFrames(NULL, frame, pos, &at);
+    self->descriptor()->setPosition(self, &at);
     self->descriptor()->setRotation(self, rot);
     self->descriptor()->setVelocity(self, vel);
     self->descriptor()->setSpin(self, spin);

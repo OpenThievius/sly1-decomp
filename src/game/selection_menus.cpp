@@ -887,21 +887,19 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
     pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
     pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
-    {
-        s32 cursor = self->cursor;
-        s32 row = cursor / MOVIE_GRID_SIDE;
-        s32 column = cursor % MOVIE_GRID_SIDE;
-        if (stepX < 0 && column == 0)
-            stepY = -1;
-        if (stepX > 0 && column == MOVIE_GRID_SIDE - 1)
-            stepY = 1;
-        // Add a whole side first so that a step of -1 stays positive before the modulo.
-        s32 rowStep = stepY + MOVIE_GRID_SIDE;
-        s32 columnStep = stepX + MOVIE_GRID_SIDE;
-        row = (row + rowStep) % MOVIE_GRID_SIDE;
-        column = (column + columnStep) % MOVIE_GRID_SIDE;
-        self->cursor = row * MOVIE_GRID_SIDE + column;
-    }
+    s32 cursor = self->cursor;
+    s32 row = cursor / MOVIE_GRID_SIDE;
+    s32 column = cursor % MOVIE_GRID_SIDE;
+    if (stepX < 0 && column == 0)
+        stepY = -1;
+    if (stepX > 0 && column == MOVIE_GRID_SIDE - 1)
+        stepY = 1;
+    // Add a whole side first so that a step of -1 stays positive before the modulo.
+    s32 rowStep = stepY + MOVIE_GRID_SIDE;
+    s32 columnStep = stepX + MOVIE_GRID_SIDE;
+    row = (row + rowStep) % MOVIE_GRID_SIDE;
+    column = (column + columnStep) % MOVIE_GRID_SIDE;
+    self->cursor = row * MOVIE_GRID_SIDE + column;
     StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 

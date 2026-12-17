@@ -729,18 +729,16 @@ void RebuildParticleTexturesInAreas(s32 mask)
     if (mask != 0) {
         object = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;
 
-        if (object != NULL) {
-            do {
-                recordMask = object->textureRecord->maskC;
-                inArea = 0;
-                if ((recordMask & ANIM_RECORD_ALL_AREAS) != 0 || (mask & recordMask) == mask) {
-                    inArea = 1;
-                }
-                if (inArea) {
-                    BuildParticleTextureFrames(object);
-                }
-                object = object->next;
-            } while (object != NULL);
+        while (object != NULL) {
+            recordMask = object->textureRecord->maskC;
+            inArea = 0;
+            if ((recordMask & ANIM_RECORD_ALL_AREAS) != 0 || (mask & recordMask) == mask) {
+                inArea = 1;
+            }
+            if (inArea) {
+                BuildParticleTextureFrames(object);
+            }
+            object = object->next;
         }
     }
 }

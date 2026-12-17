@@ -247,16 +247,14 @@ void VerifyCodeChecksum(void)
     s32 remaining = (s32)g_codeChecksumSize;
     u32 crc = CRC32_INITIAL;
     u32* cursor = (u32*)CODE_START_ADDRESS;
-    if (remaining > 0) {
-        do {
-            u32 word = *cursor;
-            remaining -= 4;
-            cursor++;
-            crc = Crc32AddByte(table, crc, word);
-            crc = Crc32AddByte(table, crc, word >> 8);
-            crc = Crc32AddByte(table, crc, word >> 16);
-            crc = Crc32AddByte(table, crc, word >> 24);
-        } while (remaining > 0);
+    while (remaining > 0) {
+        u32 word = *cursor;
+        remaining -= 4;
+        cursor++;
+        crc = Crc32AddByte(table, crc, word);
+        crc = Crc32AddByte(table, crc, word >> 8);
+        crc = Crc32AddByte(table, crc, word >> 16);
+        crc = Crc32AddByte(table, crc, word >> 24);
     }
     if (crc != 0) {
         g_codeChecksumFailed = 1;

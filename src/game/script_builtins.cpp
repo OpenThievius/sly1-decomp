@@ -1935,8 +1935,7 @@ ScriptValue GetScriptMatrixTranslation(s32 count, ScriptValue* args, ScriptScope
 ScriptValue GetScriptMatrixRotation(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    f32* matrix;
-    matrix = AcquireMatrixPayload();
+    f32* matrix = AcquireMatrixPayload();
     *(Mat4A*)matrix = *args[0].matrix;
     ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
@@ -2147,32 +2146,30 @@ ScriptValue GetScriptMaximum(s32 count, ScriptValue* args, ScriptScope* scope)
         args = &args[1].node->value;
     }
     ScriptValueNode* other = (ScriptValueNode*)args;
-    if (other != NULL) {
-        do {
-            if (best.tag == SCRIPT_TAG_INT) {
-                if (other->value.tag == SCRIPT_TAG_INT) {
-                    if (best.i < other->value.i) {
-                        best = other->value;
-                    }
-                } else {
-                    if ((f32)best.i < other->value.f) {
-                        best = other->value;
-                    }
+    while (other != NULL) {
+        if (best.tag == SCRIPT_TAG_INT) {
+            if (other->value.tag == SCRIPT_TAG_INT) {
+                if (best.i < other->value.i) {
+                    best = other->value;
                 }
             } else {
-                if (other->value.tag == SCRIPT_TAG_INT) {
-                    if (best.f < (f32)other->value.i) {
-                        best = other->value;
-                    }
-                } else {
-                    f32 otherFloat = other->value.f;
-                    if (best.f < otherFloat) {
-                        best = other->value;
-                    }
+                if ((f32)best.i < other->value.f) {
+                    best = other->value;
                 }
             }
-            other = other->next;
-        } while (other != NULL);
+        } else {
+            if (other->value.tag == SCRIPT_TAG_INT) {
+                if (best.f < (f32)other->value.i) {
+                    best = other->value;
+                }
+            } else {
+                f32 otherFloat = other->value.f;
+                if (best.f < otherFloat) {
+                    best = other->value;
+                }
+            }
+        }
+        other = other->next;
     }
     return best;
 }
@@ -2190,31 +2187,29 @@ ScriptValue GetScriptMinimum(s32 count, ScriptValue* args, ScriptScope* scope)
         args = &args[1].node->value;
     }
     ScriptValueNode* other = (ScriptValueNode*)args;
-    if (other != NULL) {
-        do {
-            if (best.tag == SCRIPT_TAG_INT) {
-                if (other->value.tag == SCRIPT_TAG_INT) {
-                    if (other->value.i < best.i) {
-                        best = other->value;
-                    }
-                } else {
-                    if (other->value.f < (f32)best.i) {
-                        best = other->value;
-                    }
+    while (other != NULL) {
+        if (best.tag == SCRIPT_TAG_INT) {
+            if (other->value.tag == SCRIPT_TAG_INT) {
+                if (other->value.i < best.i) {
+                    best = other->value;
                 }
             } else {
-                if (other->value.tag == SCRIPT_TAG_INT) {
-                    if ((f32)other->value.i < best.f) {
-                        best = other->value;
-                    }
-                } else {
-                    if (other->value.f < best.f) {
-                        best = other->value;
-                    }
+                if (other->value.f < (f32)best.i) {
+                    best = other->value;
                 }
             }
-            other = other->next;
-        } while (other != NULL);
+        } else {
+            if (other->value.tag == SCRIPT_TAG_INT) {
+                if ((f32)other->value.i < best.f) {
+                    best = other->value;
+                }
+            } else {
+                if (other->value.f < best.f) {
+                    best = other->value;
+                }
+            }
+        }
+        other = other->next;
     }
     return best;
 }
@@ -2399,8 +2394,7 @@ ScriptValue MakeScriptObjectList(s32 count, void** values)
 ScriptValue FindScriptObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    void* found;
-    found = FindFirstObjectById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+    void* found = FindFirstObjectById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                                 args[0].i, args[1].p);
     SetScriptValueObject(&result, found);
     return result;
@@ -2423,8 +2417,7 @@ ScriptValue FindScriptObjectList(s32 count, ScriptValue* args, ScriptScope* scop
 ScriptValue FindScriptObjectById(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    void* found;
-    found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p);
+    void* found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p);
     SetScriptValueObject(&result, found);
     return result;
 }
@@ -2633,8 +2626,7 @@ ScriptValue TransformScriptDirectionBetweenFrames(s32 count, ScriptValue* args, 
 ScriptValue TransformScriptRotationBetweenFrames(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    f32* matrix;
-    matrix = AcquireMatrixPayload();
+    f32* matrix = AcquireMatrixPayload();
     TransformRotationBetweenFrames(args[0].placed, args[1].placed, args[2].rotation, (Mat3*)matrix);
     ResetMatrixHomogeneous((Mat4A*)matrix);
     SetScriptValueMatrix(&result, matrix);
@@ -2663,8 +2655,7 @@ ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScop
 ScriptValue StartScriptEffect(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    s32 handle;
-    handle = 0;
+    s32 handle = 0;
     StartSoundEffect(args[0].i, (PlayingSound**)(args[1].i ? &handle : NULL), args[1].placed, NULL,
                      3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     SetScriptValueInt(&result, handle);

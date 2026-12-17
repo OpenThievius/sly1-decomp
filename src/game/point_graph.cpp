@@ -102,13 +102,11 @@ s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
             }
         }
         // Below or near the plane: go on down the below side.
-        {
-            s32 triangle = GetNeighborTriangle(node->below);
-            if (triangle != 0) {
-                return triangle;
-            }
-            node = (PlaneNode*)node->below;
+        s32 triangle = GetNeighborTriangle(node->below);
+        if (triangle != 0) {
+            return triangle;
         }
+        node = (PlaneNode*)node->below;
     }
     return 0;
 }
@@ -575,21 +573,19 @@ void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
         } while (i < graph->pointCount);
     }
     // Each link's two points and each triangle's three, as indices.
-    {
-        s32 e;
-        for (e = 0; e < graph->linkCount; e++) {
-            GraphPoint** end = (GraphPoint**)(graph->links + e * GRAPH_LINK_SIZE);
-            for (j = 0; j < 2; j++) {
-                *end = &graph->points[ReadBufferedU16(stream)];
-                end++;
-            }
+    s32 e;
+    for (e = 0; e < graph->linkCount; e++) {
+        GraphPoint** end = (GraphPoint**)(graph->links + e * GRAPH_LINK_SIZE);
+        for (j = 0; j < 2; j++) {
+            *end = &graph->points[ReadBufferedU16(stream)];
+            end++;
         }
-        for (e = 0; e < graph->triCount; e++) {
-            GraphPoint** corner = graph->tris[e].corner;
-            for (j = 0; j < 3; j++) {
-                *corner = &graph->points[ReadBufferedU16(stream)];
-                corner++;
-            }
+    }
+    for (e = 0; e < graph->triCount; e++) {
+        GraphPoint** corner = graph->tris[e].corner;
+        for (j = 0; j < 3; j++) {
+            *corner = &graph->points[ReadBufferedU16(stream)];
+            corner++;
         }
     }
     // The plane tree: each face's plane and its two sides, below then above (-1 none, another

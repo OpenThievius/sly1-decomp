@@ -372,18 +372,16 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         // Delays the end of each attachment the animation drives: a ramped pose must now arrive by
         // the end of the delay.
         TrackFollowAttachment* follower = (TrackFollowAttachment*)self->caneAnimPlayer->followers.head;
-        if (follower != NULL) {
-            do {
-                if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
-                    follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
-                    follower->endTime = g_gameClock.time + delay;
-                }
-                if (follower->rotationMode == POSE_SOURCE_MODE_RAMP) {
-                    follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
-                    follower->endTime = g_gameClock.time + delay;
-                }
-                follower = follower->playerLink.next;
-            } while (follower != NULL);
+        while (follower != NULL) {
+            if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
+                follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
+                follower->endTime = g_gameClock.time + delay;
+            }
+            if (follower->rotationMode == POSE_SOURCE_MODE_RAMP) {
+                follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
+                follower->endTime = g_gameClock.time + delay;
+            }
+            follower = follower->playerLink.next;
         }
     }
     if (sound != -1) {

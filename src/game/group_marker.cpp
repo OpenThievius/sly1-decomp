@@ -341,14 +341,12 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     }
 
     // Send the camera matrices at the fixed zoom, then put the zoom and its goal back.
-    {
-        f32 savedZoom = g_camera->fieldOfView;
-        f32 savedZoomGoal = g_camera->fieldOfViewGoal;
-        SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_ZOOM);
-        WriteCameraMatricesPacket(g_camera);
-        SnapCameraFieldOfView(g_camera, savedZoom);
-        g_camera->fieldOfViewGoal = savedZoomGoal;
-    }
+    f32 savedZoom = g_camera->fieldOfView;
+    f32 savedZoomGoal = g_camera->fieldOfViewGoal;
+    SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_ZOOM);
+    WriteCameraMatricesPacket(g_camera);
+    SnapCameraFieldOfView(g_camera, savedZoom);
+    g_camera->fieldOfViewGoal = savedZoomGoal;
 }
 
 // Draws the frame's queued requests: uploads the light volumes, clears the per-frame upload and

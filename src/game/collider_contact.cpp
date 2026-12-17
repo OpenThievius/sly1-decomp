@@ -981,11 +981,9 @@ void AddSphereSphereContact(Collider* self, Collider* other, BodyContact** conta
         Vu0::Q(k) = Vu0::FromFloat(1.0f / dist);
         Vu0::Q(n) = Vu0::MulX(Vu0::Q(offset), Vu0::Q(k));
     }
-    {
-        Vec4 k;
-        Vu0::Q(k) = Vu0::FromFloat(-rs);
-        Vu0::Q(point) = Vu0::MulAddX(Vu0::Q(self->worldPos), Vu0::Q(n), Vu0::Q(k));
-    }
+    Vec4 k;
+    Vu0::Q(k) = Vu0::FromFloat(-rs);
+    Vu0::Q(point) = Vu0::MulAddX(Vu0::Q(self->worldPos), Vu0::Q(n), Vu0::Q(k));
     CreatePooledContact(self, other, &point, &n, dist - sum, CONTACT_KIND_SPHERE_SPHERE, NULL, NULL, contacts);
 }
 

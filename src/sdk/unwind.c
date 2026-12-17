@@ -144,13 +144,11 @@ u8* ReadUnsignedLeb128(u8* input, u32* output)
 
     input++;
     value = byte & LEB128_VALUE_MASK;
-    if (byte & LEB128_MORE) {
-        do {
-            byte = *input;
-            shift += 7;
-            input++;
-            value |= (byte & LEB128_VALUE_MASK) << shift;
-        } while (byte & LEB128_MORE);
+    while (byte & LEB128_MORE) {
+        byte = *input;
+        shift += 7;
+        input++;
+        value |= (byte & LEB128_VALUE_MASK) << shift;
     }
     *output = value;
     return input;
@@ -290,21 +288,19 @@ void CollectFrameDescriptions(FrameDesc* cur, FrameList* list, s32* lo, s32* hi)
 {
     s32 lowest = *lo;
     s32 highest = *hi;
-    if (cur->length != 0) {
-        do {
-            if (cur->commonDelta != 0 && cur->codeStart != NULL) {
-                list->items[list->count++] = cur;
-                {
-                    s32 start = (s32)cur->codeStart;
-                    s32 end = start + cur->range;
-                    if ((u32)start < (u32)lowest)
-                        lowest = start;
-                    if ((u32)highest < (u32)end)
-                        highest = end;
-                }
+    while (cur->length != 0) {
+        if (cur->commonDelta != 0 && cur->codeStart != NULL) {
+            list->items[list->count++] = cur;
+            {
+                s32 start = (s32)cur->codeStart;
+                s32 end = start + cur->range;
+                if ((u32)start < (u32)lowest)
+                    lowest = start;
+                if ((u32)highest < (u32)end)
+                    highest = end;
             }
-            cur = (FrameDesc*)((u8*)cur + cur->length + FRAME_LENGTH_SIZE);
-        } while (cur->length != 0);
+        }
+        cur = (FrameDesc*)((u8*)cur + cur->length + FRAME_LENGTH_SIZE);
     }
     *lo = lowest;
     *hi = highest;
@@ -322,11 +318,9 @@ void BuildFrameTableIndex(FrameTable* self)
     if (self->sorted != NULL) {
         block = self->sorted;
         count = 0;
-        if (*block != NULL) {
-            do {
-                count += CountFrameDescriptions(*block);
-                block++;
-            } while (*block != NULL);
+        while (*block != NULL) {
+            count += CountFrameDescriptions(*block);
+            block++;
         }
     } else {
         count = CountFrameDescriptions(self->records);
@@ -340,12 +334,8 @@ void BuildFrameTableIndex(FrameTable* self)
     list.otherCount = 0;
     list.hi = 0;
     if (self->sorted != NULL) {
-        block = self->sorted;
-        if (*block != NULL) {
-            do {
-                CollectFrameDescriptions(*block, &list, (s32*)&list.lo, &list.hi);
-                block++;
-            } while (*block != NULL);
+        for (block = self->sorted; *block != NULL; block++) {
+            CollectFrameDescriptions(*block, &list, (s32*)&list.lo, &list.hi);
         }
     } else {
         CollectFrameDescriptions(self->records, &list, (s32*)&list.lo, &list.hi);

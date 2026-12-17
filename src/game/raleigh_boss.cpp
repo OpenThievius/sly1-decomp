@@ -238,13 +238,11 @@ s32 CanRaleighBossSeeTarget(RaleighBoss* self)
 s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 {
     if (self->phase != RALEIGH_PHASE_4) return 0;
-    {
-        // With 5 bounces to start, not before his first bounce of the chase; with 8, the refusal
-        // comes at 5 left. Never once they have run out.
-        s32 bounces = self->bouncesLeft;
-        if (bounces == RALEIGH_BOUNCES || bounces == 0) return 0;
-        return 1;
-    }
+    // With 5 bounces to start, not before his first bounce of the chase; with 8, the refusal
+    // comes at 5 left. Never once they have run out.
+    s32 bounces = self->bouncesLeft;
+    if (bounces == RALEIGH_BOUNCES || bounces == 0) return 0;
+    return 1;
 }
 
 // Sir Raleigh's leap method: outside RALEIGH_PHASE_3 each leap to the next path point is a bounce

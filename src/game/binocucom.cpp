@@ -507,11 +507,9 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     DrawWrappedAlignedText(&nextText, &layout, NULL, gs);
 
     // The faced point from blue toward light blue along 4f - 4f^2 (written out, as US's).
-    {
-        Parabola brightness = { 0.0f, 4.0f, -4.0f };
-        f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
-        layout.color = GsColor::Blend(g_binocucomBlueColor, BINOCUCOM_LIGHT_BLUE, t);
-    }
+    Parabola brightness = { 0.0f, 4.0f, -4.0f };
+    f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
+    layout.color = GsColor::Blend(g_binocucomBlueColor, BINOCUCOM_LIGHT_BLUE, t);
     layout.x = facedX;
     layout.y = labelTop;
     DrawWrappedAlignedText(&facedText, &layout, NULL, gs);
@@ -617,11 +615,9 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 
     // The faced point from blue toward light blue along 4f - 4f^2, f across its sector: fully
     // light blue when it is centered.
-    {
-        Parabola brightness = { 0.0f, 4.0f, -4.0f };
-        f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
-        layout.color = GsColor::Blend(g_binocucomBlueColor, BINOCUCOM_LIGHT_BLUE, t);
-    }
+    Parabola brightness = { 0.0f, 4.0f, -4.0f };
+    f32 t = brightness.constant + acrossSector * (brightness.linear + acrossSector * brightness.quadratic);
+    layout.color = GsColor::Blend(g_binocucomBlueColor, BINOCUCOM_LIGHT_BLUE, t);
     layout.x = facedX;
     layout.y = labelTop;
     DrawFontString(self->compassFont, g_binocucomCompassPoints[faced], &layout, NULL, gs);
@@ -946,115 +942,113 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     GetBinocucomReticleCenter(self, &centerX, &centerY);
     scale = g_camera->targetController.zoomFraction + 1.0f;
 
-    {
-        // A color of the wave is the blend from the dark color to the bright one by
-        // (1 - cos) / 2, the wave 256 long (512 for the side ticks).
-        f32 stepWidth = 1.0f / 24.0f;
-        f32 wavelength = 256.0f;
-        f32 sideWavelength = 512.0f;
-        f32 wave = ColorWaveAt(-8.0f, wavelength, self->colorPhase);
-        GsColor innerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
-        wave = ColorWaveAt(-18.0f, wavelength, self->colorPhase);
-        GsColor outerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
-        f32 left = centerX - scale * 35.0f;
-        f32 right = left + scale * 70.0f;
-        f32 u;
-        s32 i;
+    // A color of the wave is the blend from the dark color to the bright one by
+    // (1 - cos) / 2, the wave 256 long (512 for the side ticks).
+    f32 stepWidth = 1.0f / 24.0f;
+    f32 wavelength = 256.0f;
+    f32 sideWavelength = 512.0f;
+    f32 wave = ColorWaveAt(-8.0f, wavelength, self->colorPhase);
+    GsColor innerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+    wave = ColorWaveAt(-18.0f, wavelength, self->colorPhase);
+    GsColor outerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
+    f32 left = centerX - scale * 35.0f;
+    f32 right = left + scale * 70.0f;
+    f32 u;
+    s32 i;
 
-        // The upper bracket: a strip 70 wide (scaled) along the reticle's notched edge above the
-        // center, 5 thick, its outer side in one color of the wave and its inner side in
-        // another. Its ends sit at the edge's value at the sides, -8.
-        BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
+    // The upper bracket: a strip 70 wide (scaled) along the reticle's notched edge above the
+    // center, 5 thick, its outer side in one color of the wave and its inner side in
+    // another. Its ends sit at the edge's value at the sides, -8.
+    BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
 
+    AddGifRgbaEntry(gs, outerColor.word);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY + scale * -8.0f), 0, 0);
+    AddGifRgbaEntry(gs, innerColor.word);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY + scale * -3.0f), 0, 0);
+    u = stepWidth;
+    for (i = 1; i < 24; i++) {
+        f32 x = left + scale * u * 70.0f;
+        f32 outerY;
+        f32 innerY;
+        u += stepWidth;
+        outerY = centerY + scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
+        innerY = outerY + scale * 5.0f;
         AddGifRgbaEntry(gs, outerColor.word);
-        AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY + scale * -8.0f), 0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(outerY), 0, 0);
         AddGifRgbaEntry(gs, innerColor.word);
-        AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY + scale * -3.0f), 0, 0);
-        u = stepWidth;
-        for (i = 1; i < 24; i++) {
-            f32 x = left + scale * u * 70.0f;
-            f32 outerY;
-            f32 innerY;
-            u += stepWidth;
-            outerY = centerY + scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
-            innerY = outerY + scale * 5.0f;
-            AddGifRgbaEntry(gs, outerColor.word);
-            AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(outerY), 0, 0);
-            AddGifRgbaEntry(gs, innerColor.word);
-            AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(innerY), 0, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(innerY), 0, 0);
+    }
+    AddGifRgbaEntry(gs, outerColor.word);
+    AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY + scale * -8.0f), 0, 0);
+    AddGifRgbaEntry(gs, innerColor.word);
+    AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY + scale * -4.0f), 0, 0);
+
+    // The lower bracket, the upper one mirrored below the center.
+    AddGifRgbaEntry(gs, outerColor.word);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY - scale * -8.0f), 0, 0);
+    AddGifRgbaEntry(gs, innerColor.word);
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY - scale * -3.0f), 0, 0);
+    u = stepWidth;
+    for (i = 1; i < 24; i++) {
+        f32 x = left + scale * u * 70.0f;
+        f32 outerY;
+        f32 innerY;
+        u += stepWidth;
+        outerY = centerY - scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
+        innerY = outerY - scale * 5.0f;
+        AddGifRgbaEntry(gs, outerColor.word);
+        AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(outerY), 0, 0);
+        AddGifRgbaEntry(gs, innerColor.word);
+        AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(innerY), 0, 0);
+    }
+    AddGifRgbaEntry(gs, outerColor.word);
+    AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY - scale * -8.0f), 0, 0);
+    AddGifRgbaEntry(gs, innerColor.word);
+    AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY - scale * -4.0f), 0, 0);
+
+    // The tick strokes, small sprites (scaled) each in the wave's color at its place: 64
+    // pairs 2 by 10, from 41 out to either side every 8, then 32 pairs 10 by 2, from 24 up
+    // and down every 8.
+    if (self->state != BINOCUCOM_STATE_TURRET_SIGHT) {
+        s32 n;
+
+        tickX = 41.0f;
+        tickY = -5.0f;
+        BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
+        for (n = 0; n < 64; n++) {
+            f32 x, y;
+            f32 tickWave = ColorWaveAt(tickX, sideWavelength, self->colorPhase);
+            x = centerX + scale * tickX;
+            y = centerY + scale * tickY;
+            GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - tickWave * 0.5f);
+            AddGifRgbaEntry(gs, color.word);
+            // Right of the center, then its mirror to the left.
+            AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+            AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 2.0f), ScreenToGs::Y(y + scale * 10.0f), 0, 0);
+            y = centerY + scale * tickY;
+            x = centerX - scale * tickX;
+            AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+            AddGifXyzfEntry(gs, ScreenToGs::X(x - scale * 2.0f), ScreenToGs::Y(y + scale * 10.0f), 0, 0);
+            tickX += 8.0f;
         }
-        AddGifRgbaEntry(gs, outerColor.word);
-        AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY + scale * -8.0f), 0, 0);
-        AddGifRgbaEntry(gs, innerColor.word);
-        AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY + scale * -4.0f), 0, 0);
 
-        // The lower bracket, the upper one mirrored below the center.
-        AddGifRgbaEntry(gs, outerColor.word);
-        AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY - scale * -8.0f), 0, 0);
-        AddGifRgbaEntry(gs, innerColor.word);
-        AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY - scale * -3.0f), 0, 0);
-        u = stepWidth;
-        for (i = 1; i < 24; i++) {
-            f32 x = left + scale * u * 70.0f;
-            f32 outerY;
-            f32 innerY;
-            u += stepWidth;
-            outerY = centerY - scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
-            innerY = outerY - scale * 5.0f;
-            AddGifRgbaEntry(gs, outerColor.word);
-            AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(outerY), 0, 0);
-            AddGifRgbaEntry(gs, innerColor.word);
-            AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(innerY), 0, 0);
-        }
-        AddGifRgbaEntry(gs, outerColor.word);
-        AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY - scale * -8.0f), 0, 0);
-        AddGifRgbaEntry(gs, innerColor.word);
-        AddGifXyzfEntry(gs, ScreenToGs::X(right), ScreenToGs::Y(centerY - scale * -4.0f), 0, 0);
-
-        // The tick strokes, small sprites (scaled) each in the wave's color at its place: 64
-        // pairs 2 by 10, from 41 out to either side every 8, then 32 pairs 10 by 2, from 24 up
-        // and down every 8.
-        if (self->state != BINOCUCOM_STATE_TURRET_SIGHT) {
-            s32 n;
-
-            tickX = 41.0f;
-            tickY = -5.0f;
-            BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
-            for (n = 0; n < 64; n++) {
-                f32 x, y;
-                f32 tickWave = ColorWaveAt(tickX, sideWavelength, self->colorPhase);
-                x = centerX + scale * tickX;
-                y = centerY + scale * tickY;
-                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - tickWave * 0.5f);
-                AddGifRgbaEntry(gs, color.word);
-                // Right of the center, then its mirror to the left.
-                AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-                AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 2.0f), ScreenToGs::Y(y + scale * 10.0f), 0, 0);
-                y = centerY + scale * tickY;
-                x = centerX - scale * tickX;
-                AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-                AddGifXyzfEntry(gs, ScreenToGs::X(x - scale * 2.0f), ScreenToGs::Y(y + scale * 10.0f), 0, 0);
-                tickX += 8.0f;
-            }
-
-            tickX = -5.0f;
-            tickY = 24.0f;
-            for (n = 0; n < 32; n++) {
-                f32 x, y;
-                f32 tickWave = ColorWaveAt(tickY, wavelength, self->colorPhase);
-                x = centerX + scale * tickX;
-                y = centerY + scale * tickY;
-                GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - tickWave * 0.5f);
-                AddGifRgbaEntry(gs, color.word);
-                // Below the center, then its mirror above.
-                AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-                AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 10.0f), ScreenToGs::Y(y + scale * 2.0f), 0, 0);
-                y = centerY - scale * tickY;
-                x = centerX + scale * tickX;
-                AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-                AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 10.0f), ScreenToGs::Y(y - scale * 2.0f), 0, 0);
-                tickY += 8.0f;
-            }
+        tickX = -5.0f;
+        tickY = 24.0f;
+        for (n = 0; n < 32; n++) {
+            f32 x, y;
+            f32 tickWave = ColorWaveAt(tickY, wavelength, self->colorPhase);
+            x = centerX + scale * tickX;
+            y = centerY + scale * tickY;
+            GsColor color = GsColor::Blend(darkColor, brightColor, 0.5f - tickWave * 0.5f);
+            AddGifRgbaEntry(gs, color.word);
+            // Below the center, then its mirror above.
+            AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+            AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 10.0f), ScreenToGs::Y(y + scale * 2.0f), 0, 0);
+            y = centerY - scale * tickY;
+            x = centerX + scale * tickX;
+            AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+            AddGifXyzfEntry(gs, ScreenToGs::X(x + scale * 10.0f), ScreenToGs::Y(y - scale * 2.0f), 0, 0);
+            tickY += 8.0f;
         }
     }
 
@@ -1072,9 +1066,8 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     GsColor middleColor;
     GsColor edgeColor;
     f32 stepWidth = 1.0f / 24.0f;
-    f32 t;
     // Three colors from the dark blue to the blue, a quarter turn apart along the color wave.
-    t = 0.5f - Cosine(self->colorPhase) * 0.5f;
+    f32 t = 0.5f - Cosine(self->colorPhase) * 0.5f;
     outerColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
     t = 0.5f - Cosine(self->colorPhase + PI / 2.0f) * 0.5f;
     middleColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);

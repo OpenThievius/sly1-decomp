@@ -428,9 +428,8 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
 {
     f32 progress = ClampBetween((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
     ChickenHuntParams* params = &self->blend;
-    f32 weight;
 
-    weight = ClampBetween(EvalChickenHuntCurve(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
+    f32 weight = ClampBetween(EvalChickenHuntCurve(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
     self->chickenDelayMin = Lerp(weight, params->delayFrom.min, params->delayTo.min);
     self->chickenDelayMax = Lerp(weight, params->delayFrom.max, params->delayTo.max);
 

@@ -503,136 +503,134 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
         }
         return;
     }
-    {
-        BaseObject* node = FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
-        switch (entry->kind) {
-        // Waiting: face the node, stand still.
-        case QUEUE_ENTRY_WAIT:
-            if (node != NULL) {
-                GetNodeAnchorAndHeading(self, node, NULL, &heading);
-                player->stickHeading = player->heading = heading;
-            }
-            player->stickLevel = 0.0f;
-            if (player->state == PLAYER_STATE_CONTEXT) {
-                pad->buttons |= PAD_BUTTON_CIRCLE;
-            }
-            return;
-        // Jumping: once falling or double jumping long enough, leap to a node the player can
-        // take; the double jump at the top when asked.
-        case QUEUE_ENTRY_JUMP:
-            if (player->state == PLAYER_STATE_AIR && node != NULL) {
-                if ((player->subState == PLAYER_SUBSTATE_FALL && g_queueFallLeapDelay < g_gameTime - player->subStateStartTime)
-                    || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_queueDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
-                    if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
-                        || IsObjectOfKind(node, CLASS_TARGET_CURVE) || IsObjectOfKind(node, CLASS_TARGET_POINT)
-                        || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
-                        SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(player, node));
-                    }
+    BaseObject* node = FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
+    switch (entry->kind) {
+    // Waiting: face the node, stand still.
+    case QUEUE_ENTRY_WAIT:
+        if (node != NULL) {
+            GetNodeAnchorAndHeading(self, node, NULL, &heading);
+            player->stickHeading = player->heading = heading;
+        }
+        player->stickLevel = 0.0f;
+        if (player->state == PLAYER_STATE_CONTEXT) {
+            pad->buttons |= PAD_BUTTON_CIRCLE;
+        }
+        return;
+    // Jumping: once falling or double jumping long enough, leap to a node the player can
+    // take; the double jump at the top when asked.
+    case QUEUE_ENTRY_JUMP:
+        if (player->state == PLAYER_STATE_AIR && node != NULL) {
+            if ((player->subState == PLAYER_SUBSTATE_FALL && g_queueFallLeapDelay < g_gameTime - player->subStateStartTime)
+                || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_queueDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
+                if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
+                    || IsObjectOfKind(node, CLASS_TARGET_CURVE) || IsObjectOfKind(node, CLASS_TARGET_POINT)
+                    || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
+                    SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(player, node));
                 }
             }
-            if (entry->value == QUEUE_JUMP_DOUBLE && player->subState == PLAYER_SUBSTATE_FALL && player->canDoubleJump != 0) {
-                SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_DOUBLE_JUMP);
-            }
-            player->stickLevel = 0.0f;
-            return;
-        // Walking: on a rail, push along it toward the target place (the shorter way round on a
-        // closed one); otherwise straight at the node. A ledge sneak holds Circle.
-        case QUEUE_ENTRY_WALK_TO_NODE:
-            if (node != NULL) {
-                if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                    Rail* rail = player->rail;
-                    PathCurve* curve = rail->curve;
-                    PlacedObject* frame = rail->parent;
-                    if (curve->vt->sampleAtTime != NULL) {
-                        curve->vt->sampleAtTime(curve, player->railTime, &pos, &dir);
+        }
+        if (entry->value == QUEUE_JUMP_DOUBLE && player->subState == PLAYER_SUBSTATE_FALL && player->canDoubleJump != 0) {
+            SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_DOUBLE_JUMP);
+        }
+        player->stickLevel = 0.0f;
+        return;
+    // Walking: on a rail, push along it toward the target place (the shorter way round on a
+    // closed one); otherwise straight at the node. A ledge sneak holds Circle.
+    case QUEUE_ENTRY_WALK_TO_NODE:
+        if (node != NULL) {
+            if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
+                Rail* rail = player->rail;
+                PathCurve* curve = rail->curve;
+                PlacedObject* frame = rail->parent;
+                if (curve->vt->sampleAtTime != NULL) {
+                    curve->vt->sampleAtTime(curve, player->railTime, &pos, &dir);
+                }
+                TransformPointBetweenFrames(frame, NULL, &pos, &worldPos);
+                TransformDirectionBetweenFrames(frame, NULL, &dir, &worldDir);
+                worldDir.z = 0.0f;
+                Vu0::Set(worldDir, Vu0::NormalizeOr(Vu0::Q(worldDir), Vu0::Q(g_unitXVector)));
+                player->stickHeading = ArctangentOfRatio(worldDir.y, worldDir.x);
+                // Turn back when the target place is behind (on a closed rail, when the way
+                // back is shorter).
+                s32 turnBack = 0;
+                curve = player->rail->curve;
+                if (curve->wrap != 0) {
+                    f32 backward;
+                    f32 forward;
+                    if (self->targetTrackPos < player->railTime) {
+                        backward = player->railTime - self->targetTrackPos;
+                        forward = curve->vt->endTime(curve) + self->targetTrackPos - player->railTime;
+                    } else {
+                        forward = self->targetTrackPos - player->railTime;
+                        backward = curve->vt->endTime(curve) + player->railTime - self->targetTrackPos;
                     }
-                    TransformPointBetweenFrames(frame, NULL, &pos, &worldPos);
-                    TransformDirectionBetweenFrames(frame, NULL, &dir, &worldDir);
-                    worldDir.z = 0.0f;
-                    Vu0::Set(worldDir, Vu0::NormalizeOr(Vu0::Q(worldDir), Vu0::Q(g_unitXVector)));
-                    player->stickHeading = ArctangentOfRatio(worldDir.y, worldDir.x);
-                    // Turn back when the target place is behind (on a closed rail, when the way
-                    // back is shorter).
-                    s32 turnBack = 0;
-                    curve = player->rail->curve;
-                    if (curve->wrap != 0) {
-                        f32 backward;
-                        f32 forward;
-                        if (self->targetTrackPos < player->railTime) {
-                            backward = player->railTime - self->targetTrackPos;
-                            forward = curve->vt->endTime(curve) + self->targetTrackPos - player->railTime;
-                        } else {
-                            forward = self->targetTrackPos - player->railTime;
-                            backward = curve->vt->endTime(curve) + player->railTime - self->targetTrackPos;
-                        }
-                        if (backward < forward) {
-                            turnBack = 1;
-                        }
-                    } else if (self->targetTrackPos < player->railTime) {
+                    if (backward < forward) {
                         turnBack = 1;
                     }
-                    if (turnBack) {
-                        player->stickHeading = WrapAngle(player->stickHeading + PI);
-                    }
-                } else {
-                    GetNodeAnchorAndHeading(self, node, &pos, NULL);
-                    Vu0::Q(dir) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
-                    player->stickHeading = ArctangentOfRatio(dir.y, dir.x);
-                }
-            }
-            player->stickLevel = fabsf(entry->valueF);
-            if (player->state == PLAYER_STATE_CONTEXT && player->contextMode < PLAYER_CONTEXT_MODE_BARREL && player->contextMode >= PLAYER_CONTEXT_MODE_SNEAK) {
-                pad->buttons |= PAD_BUTTON_CIRCLE;
-            }
-            return;
-        // Along the aim curve: the stick points the way the curve runs on screen, from a point
-        // behind the player to one ahead, or back the other way when the target place is behind.
-        case QUEUE_ENTRY_FOLLOW_AIM_CURVE: {
-            PathCurve* curve = player->climbable->curve;
-            if (curve->vt->sampleAtLength != NULL) {
-                curve->vt->sampleAtLength(curve, player->pathPos + g_pathProbeDistance, &pos, NULL);
-                curve = player->climbable->curve;
-                if (curve->vt->sampleAtLength != NULL) {
-                    curve->vt->sampleAtLength(curve, player->pathPos - g_pathProbeDistance, &dir, NULL);
-                }
-            }
-            TransformPointBetweenFrames(player->climbable->parent, NULL, &pos, &pos);
-            TransformPointBetweenFrames(player->climbable->parent, NULL, &dir, &dir);
-            ProjectPointToCamera(g_camera, &pos, &worldPos);
-            ProjectPointToCamera(g_camera, &dir, &worldDir);
-            Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));
-            screenDir.z = 0.0f;
-            Vu0::Set(screenDir, Vu0::NormalizeOr(Vu0::Q(screenDir), Vu0::Q(g_unitYVector)));
-            player->stickHeading = ArctangentOfRatio(screenDir.y, screenDir.x);
-            pad->stickX = screenDir.x;
-            pad->stickY = screenDir.y;
-            s32 turnBack = 0;
-            curve = player->climbable->curve;
-            if (curve->wrap != 0) {
-                f32 backward;
-                f32 forward;
-                if (self->targetPathPos < player->pathPos) {
-                    backward = player->pathPos - self->targetPathPos;
-                    forward = curve->vt->endLength(curve) + self->targetPathPos - player->pathPos;
-                } else {
-                    forward = self->targetPathPos - player->pathPos;
-                    backward = curve->vt->endLength(curve) + player->pathPos - self->targetPathPos;
-                }
-                if (backward < forward) {
+                } else if (self->targetTrackPos < player->railTime) {
                     turnBack = 1;
                 }
-            } else if (self->targetPathPos < player->pathPos) {
+                if (turnBack) {
+                    player->stickHeading = WrapAngle(player->stickHeading + PI);
+                }
+            } else {
+                GetNodeAnchorAndHeading(self, node, &pos, NULL);
+                Vu0::Q(dir) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
+                player->stickHeading = ArctangentOfRatio(dir.y, dir.x);
+            }
+        }
+        player->stickLevel = fabsf(entry->valueF);
+        if (player->state == PLAYER_STATE_CONTEXT && player->contextMode < PLAYER_CONTEXT_MODE_BARREL && player->contextMode >= PLAYER_CONTEXT_MODE_SNEAK) {
+            pad->buttons |= PAD_BUTTON_CIRCLE;
+        }
+        return;
+    // Along the aim curve: the stick points the way the curve runs on screen, from a point
+    // behind the player to one ahead, or back the other way when the target place is behind.
+    case QUEUE_ENTRY_FOLLOW_AIM_CURVE: {
+        PathCurve* curve = player->climbable->curve;
+        if (curve->vt->sampleAtLength != NULL) {
+            curve->vt->sampleAtLength(curve, player->pathPos + g_pathProbeDistance, &pos, NULL);
+            curve = player->climbable->curve;
+            if (curve->vt->sampleAtLength != NULL) {
+                curve->vt->sampleAtLength(curve, player->pathPos - g_pathProbeDistance, &dir, NULL);
+            }
+        }
+        TransformPointBetweenFrames(player->climbable->parent, NULL, &pos, &pos);
+        TransformPointBetweenFrames(player->climbable->parent, NULL, &dir, &dir);
+        ProjectPointToCamera(g_camera, &pos, &worldPos);
+        ProjectPointToCamera(g_camera, &dir, &worldDir);
+        Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));
+        screenDir.z = 0.0f;
+        Vu0::Set(screenDir, Vu0::NormalizeOr(Vu0::Q(screenDir), Vu0::Q(g_unitYVector)));
+        player->stickHeading = ArctangentOfRatio(screenDir.y, screenDir.x);
+        pad->stickX = screenDir.x;
+        pad->stickY = screenDir.y;
+        s32 turnBack = 0;
+        curve = player->climbable->curve;
+        if (curve->wrap != 0) {
+            f32 backward;
+            f32 forward;
+            if (self->targetPathPos < player->pathPos) {
+                backward = player->pathPos - self->targetPathPos;
+                forward = curve->vt->endLength(curve) + self->targetPathPos - player->pathPos;
+            } else {
+                forward = self->targetPathPos - player->pathPos;
+                backward = curve->vt->endLength(curve) + player->pathPos - self->targetPathPos;
+            }
+            if (backward < forward) {
                 turnBack = 1;
             }
-            if (turnBack) {
-                player->stickHeading = WrapAngle(player->stickHeading + PI);
-                pad->stickX = -pad->stickX;
-                pad->stickY = -pad->stickY;
-            }
-            player->stickLevel = 1.0f;
-            return;
+        } else if (self->targetPathPos < player->pathPos) {
+            turnBack = 1;
         }
+        if (turnBack) {
+            player->stickHeading = WrapAngle(player->stickHeading + PI);
+            pad->stickX = -pad->stickX;
+            pad->stickY = -pad->stickY;
         }
+        player->stickLevel = 1.0f;
+        return;
+    }
     }
 }
 

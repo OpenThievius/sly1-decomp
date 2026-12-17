@@ -139,9 +139,8 @@ s32 CompareObjectsForSort(void* a, void* b)
 {
     Light* first = *(Light**)a;
     Light* second = *(Light**)b;
-    s32 difference;
 
-    difference = first->value - second->value;
+    s32 difference = first->value - second->value;
     if (difference != 0) {
         return difference;
     }

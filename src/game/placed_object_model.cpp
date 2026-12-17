@@ -1649,23 +1649,21 @@ void DrawModelPart(ModelPartRequest* self)
                 }
             }
         }
-        {
-            s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
-            g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
-            tag = VifPacketWriter::Open(&g_vifPacketWriter);
-            VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
-            VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
-            VifPacketWriter::Pad(&g_vifPacketWriter);
-            VifPacketWriter::Close(&g_vifPacketWriter, tag);
-            VifPacketWriter::Call(&g_vifPacketWriter, cache->chain[inSecondBuffer]);
-            // Each batch flipped the buffer: an even count ends back where it started.
-            if ((part->nstrips + part->noutlines) & 1) {
-                return;
-            }
-            g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
+        s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
+        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
+        tag = VifPacketWriter::Open(&g_vifPacketWriter);
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
+        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
+        VifPacketWriter::Pad(&g_vifPacketWriter);
+        VifPacketWriter::Close(&g_vifPacketWriter, tag);
+        VifPacketWriter::Call(&g_vifPacketWriter, cache->chain[inSecondBuffer]);
+        // Each batch flipped the buffer: an even count ends back where it started.
+        if ((part->nstrips + part->noutlines) & 1) {
             return;
         }
+        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
+        return;
     }
 slow:
     // 5. The strips, each in the other VU1 buffer from the last.
@@ -1759,14 +1757,12 @@ slow:
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
-                {
-                    s32 base = g_vu1BufferBase;
-                    LightCaptureRecord* record = g_buildLightCaptures++;
-                    record->begin = (Vu1LitVertex*)(((base + strip->unpack->off[0]) << 4) + VU1_DATA_MEMORY);
-                    record->end = (Vu1LitVertex*)(((base + strip->unpack->off[1]) << 4) + VU1_DATA_MEMORY);
-                    record->run = (Quad16*)(((base + strip->unpack->strip[3]) << 4) + VU1_DATA_MEMORY);
-                    record->out = stripCache;
-                }
+                s32 base = g_vu1BufferBase;
+                LightCaptureRecord* record = g_buildLightCaptures++;
+                record->begin = (Vu1LitVertex*)(((base + strip->unpack->off[0]) << 4) + VU1_DATA_MEMORY);
+                record->end = (Vu1LitVertex*)(((base + strip->unpack->off[1]) << 4) + VU1_DATA_MEMORY);
+                record->run = (Quad16*)(((base + strip->unpack->strip[3]) << 4) + VU1_DATA_MEMORY);
+                record->out = stripCache;
                 if (k < lightCount) {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);
                     for (k = 0; k < lightCount; k++) {

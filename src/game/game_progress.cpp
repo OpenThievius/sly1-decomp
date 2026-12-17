@@ -1726,25 +1726,23 @@ void FlushVertexBatch(VertexBatch* batch)
         ResetVertexBatch(batch);
         return;
     }
-    {
-        // Send the batch's own words to VU memory, then the vertices by the record kind's packet.
-        FlipVifBaseOffset();
-        VifWriter* writer = &g_vifPacketWriter;
-        s32 size = WriteVifUnpackHeader(writer, VIF_UNPACK_V4_32, VERTEX_BATCH_HEADER_QUADS, 0);
-        CopyWords((s32*)writer->cur, (s32*)batch, size >> 2);
-        writer->cur += size;
-        WriteVifMscal(&g_vifPacketWriter, g_flushBatchProgram);
-        switch (batch->record->kind) {
-        case ANIM_RECORD_DEPTH_GREATER:
-        case ANIM_RECORD_TEXTURED_A:
-        case ANIM_RECORD_TEXTURED_B:
-        case ANIM_RECORD_TEXTURED_C:
-            BuildUnlitVertexPacket(batch);
-            break;
-        case VERTEX_BATCH_MODE_LIT:
-            BuildLitVertexPacket(batch);
-            break;
-        }
+    // Send the batch's own words to VU memory, then the vertices by the record kind's packet.
+    FlipVifBaseOffset();
+    VifWriter* writer = &g_vifPacketWriter;
+    s32 size = WriteVifUnpackHeader(writer, VIF_UNPACK_V4_32, VERTEX_BATCH_HEADER_QUADS, 0);
+    CopyWords((s32*)writer->cur, (s32*)batch, size >> 2);
+    writer->cur += size;
+    WriteVifMscal(&g_vifPacketWriter, g_flushBatchProgram);
+    switch (batch->record->kind) {
+    case ANIM_RECORD_DEPTH_GREATER:
+    case ANIM_RECORD_TEXTURED_A:
+    case ANIM_RECORD_TEXTURED_B:
+    case ANIM_RECORD_TEXTURED_C:
+        BuildUnlitVertexPacket(batch);
+        break;
+    case VERTEX_BATCH_MODE_LIT:
+        BuildLitVertexPacket(batch);
+        break;
     }
     ResetVertexBatch(batch);
 }

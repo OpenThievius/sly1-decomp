@@ -933,9 +933,8 @@ void ReadGroupOfPicturesHeader(MpegDecoder* self)
 // non-intra matrices from the stream (SETIQ) and reporting the chroma matrices as unsupported.
 void ReadQuantizerMatrixExtension(MpegDecoder *self)
 {
-    s32 load;
 
-    load = ReadIpuBits(self, 1);
+    s32 load = ReadIpuBits(self, 1);
     self->loadIntraMatrix = load;
     if (load != 0) {
         WaitIpuCommandDone(self);

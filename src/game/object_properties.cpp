@@ -674,22 +674,20 @@ void StartToSprChain(s32 size, ...)
     s32 source = VA_ARG_WORD(ap, s32);
     // Each block, 16-byte aligned after a quadword for its tag: a REF tag to its source, REFE
     // for the last
-    if (size != 0) {
-        do {
-            s32 nextSize = VA_ARG_WORD(ap, s32);
-            size = (size + 15) & ~15;
-            sprAddress += sizeof(DmaTag);
-            transfer->sizes[block] = size;
-            transfer->addrs[block] = sprAddress;
-            sprAddress += size;
-            s32 nextSource = VA_ARG_WORD(ap, s32);
-            if (source != 0) {
-                transfer->tags[block].lo = (u64)(size >> 4) | (u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) | ((u64)source << 32);
-            }
-            source = nextSource;
-            size = nextSize;
-            block++;
-        } while (size != 0);
+    while (size != 0) {
+        s32 nextSize = VA_ARG_WORD(ap, s32);
+        size = (size + 15) & ~15;
+        sprAddress += sizeof(DmaTag);
+        transfer->sizes[block] = size;
+        transfer->addrs[block] = sprAddress;
+        sprAddress += size;
+        s32 nextSource = VA_ARG_WORD(ap, s32);
+        if (source != 0) {
+            transfer->tags[block].lo = (u64)(size >> 4) | (u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) | ((u64)source << 32);
+        }
+        source = nextSource;
+        size = nextSize;
+        block++;
     }
     transfer->count = block;
     // Send the chain, tags included, into the scratchpad at the buffer's base

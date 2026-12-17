@@ -2349,18 +2349,14 @@ s32 HasAnimationDrivenAttachment(SwitchedCollider *self)
 void ReleaseAnimationDrivenAttachments(Player* self)
 {
     Attachment* positionSource = self->positionAttachment;
-    if (positionSource != NULL && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
-        do {
-            positionSource->vt->release(positionSource, 0);
-            positionSource = self->positionAttachment;
-        } while (positionSource != NULL && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN);
+    while (positionSource != NULL && positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+        positionSource->vt->release(positionSource, 0);
+        positionSource = self->positionAttachment;
     }
     Attachment* rotationSource = self->orientationAttachment;
-    if (rotationSource != NULL && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
-        do {
-            rotationSource->vt->release(rotationSource, 0);
-            rotationSource = self->orientationAttachment;
-        } while (rotationSource != NULL && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN);
+    while (rotationSource != NULL && rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+        rotationSource->vt->release(rotationSource, 0);
+        rotationSource = self->orientationAttachment;
     }
 }
 
@@ -4031,18 +4027,16 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
         const u8* table = (const u8*)self->table;
         s32 words = 0;
         // 64 words a frame, a byte at a time (low byte first) through the table
-        if (bytesLeft > 0) {
-            do {
-                u32 word = *cursor;
-                words++;
-                bytesLeft -= 4;
-                crc = Crc32AddByte(table, crc, word);
-                crc = Crc32AddByte(table, crc, word >> 8);
-                crc = Crc32AddByte(table, crc, word >> 16);
-                crc = Crc32AddByte(table, crc, word >> 24);
-                cursor++;
-                if (words >= CODE_CHECKSUM_WORDS_PER_FRAME) break;
-            } while (bytesLeft > 0);
+        while (bytesLeft > 0) {
+            u32 word = *cursor;
+            words++;
+            bytesLeft -= 4;
+            crc = Crc32AddByte(table, crc, word);
+            crc = Crc32AddByte(table, crc, word >> 8);
+            crc = Crc32AddByte(table, crc, word >> 16);
+            crc = Crc32AddByte(table, crc, word >> 24);
+            cursor++;
+            if (words >= CODE_CHECKSUM_WORDS_PER_FRAME) break;
         }
         self->cursor = cursor;
         self->crc = crc;
@@ -4520,13 +4514,11 @@ AnimationPlayer* FindAnimationPlayerByScope(Animation* self, BaseObject* key)
 {
     ListFrame frame;
     AnimationPlayer* node = (AnimationPlayer*)self->players.head;
-    if (node != NULL) {
-        do {
-            if (node->object == key) {
-                return node;
-            }
-            node = node->animNext;
-        } while (node != NULL);
+    while (node != NULL) {
+        if (node->object == key) {
+            return node;
+        }
+        node = node->animNext;
     }
     return NULL;
 }
@@ -4612,17 +4604,15 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     f32 t = 0.0f;
     u128 startOffset = Vu0::Sub(Vu0::Q(sampled), Vu0::Q(*point));
     f32 best = Vu0::ToFloat(Vu0::Dot(startOffset, startOffset));
-    if (t < limit) {
-        do {
-            track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &sampled, NULL);
-            u128 offset = Vu0::Sub(Vu0::Q(sampled), Vu0::Q(*point));
-            f32 dist = Vu0::ToFloat(Vu0::Dot(offset, offset));
-            if (dist < best) {
-                best = dist;
-                bestT = t;
-            }
-            t = limit <? t + step;
-        } while (t < limit);
+    while (t < limit) {
+        track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &sampled, NULL);
+        u128 offset = Vu0::Sub(Vu0::Q(sampled), Vu0::Q(*point));
+        f32 dist = Vu0::ToFloat(Vu0::Dot(offset, offset));
+        if (dist < best) {
+            best = dist;
+            bestT = t;
+        }
+        t = limit <? t + step;
     }
     RefineNearestAnimationPathTime(self->length, F32_MAX, track, owner, point, bestT, outT, outPos, outDir);
 }
@@ -4766,19 +4756,17 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
             Vu0::Q(frameSpin) = Vu0::Add(Vec::Of(frameSpin), Vec::Of(rotatedSpin)).q;
         }
         // The product of the frame's rotation and the local one, row by row
-        {
-            Mat3 product;
-            Vec4 row0;
-            Vec4 row1;
-            Vec4 row2;
-            Vu0::Q(row0) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[0]));
-            product.r[0] = row0;
-            Vu0::Q(row1) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[1]));
-            product.r[1] = row1;
-            Vu0::Q(row2) = Vu0::RotateXyz(frameRot, Vu0::Q(localRot.r[2]));
-            product.r[2] = row2;
-            nextRot = product;
-        }
+        Mat3 product;
+        Vec4 row0;
+        Vec4 row1;
+        Vec4 row2;
+        Vu0::Q(row0) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[0]));
+        product.r[0] = row0;
+        Vu0::Q(row1) = Vu0::Rotate(frameRot, Vu0::Q(localRot.r[1]));
+        product.r[1] = row1;
+        Vu0::Q(row2) = Vu0::RotateXyz(frameRot, Vu0::Q(localRot.r[2]));
+        product.r[2] = row2;
+        nextRot = product;
         frameRot = nextRot;
         if (depth < depthCount) {
             if (pos != NULL) {
@@ -5587,14 +5575,12 @@ void StopAnimationPlayer(AnimationPlayer* self)
     sptr head = *(sptr*)list;
     fr.link = head + fr.offset;
     sptr follower = head;
-    if (follower != 0) {
-        do {
-            Attachment* attachment = (Attachment*)follower;
-            attachment->vt->release(attachment, RELEASE_KEEP_ALL);
-            sptr next = *(sptr*)fr.link;
-            fr.link = next + fr.offset;
-            follower = next;
-        } while (follower != 0);
+    while (follower != 0) {
+        Attachment* attachment = (Attachment*)follower;
+        attachment->vt->release(attachment, RELEASE_KEEP_ALL);
+        sptr next = *(sptr*)fr.link;
+        fr.link = next + fr.offset;
+        follower = next;
     }
     if (self->sound != NULL)
         ClearSoundRecordHandle(&self->sound);

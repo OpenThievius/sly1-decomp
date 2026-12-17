@@ -426,15 +426,13 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     PlacedObject* first = *(PlacedObject**)frame.list;
     frame.link = (u8*)first + frame.offset;
     PlacedObject* child = first;
-    if (child != NULL) {
-        do {
-            if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-                child->descriptor()->move(child, dt, 1);
-            }
-            PlacedObject* next = *(PlacedObject**)frame.link;
-            frame.link = (u8*)next + frame.offset;
-            child = next;
-        } while (child != NULL);
+    while (child != NULL) {
+        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+            child->descriptor()->move(child, dt, 1);
+        }
+        PlacedObject* next = *(PlacedObject**)frame.link;
+        frame.link = (u8*)next + frame.offset;
+        child = next;
     }
     if (quiet == 0) {
         void (*fn)(BaseObject*) = self->desc->recomputeFrame;

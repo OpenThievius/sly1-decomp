@@ -155,13 +155,11 @@ void WriteDisplayRegisters(DisplayRegisterWords* env)
 s32 SendDrawRegisterWrites(GifTag* packet)
 {
     u32 polls = 0;
-    if (EE_REGISTER(DMA_GIF_CHCR) & DMA_CHCR_STR) {
-        do {
-            if (polls++ > GIF_DMA_WAIT_LIMIT) {
-                PrintFormatted("sceGsPutDrawEnv: DMA Ch.2 does not terminate\r\n");
-                return -1;
-            }
-        } while (EE_REGISTER(DMA_GIF_CHCR) & DMA_CHCR_STR);
+    while (EE_REGISTER(DMA_GIF_CHCR) & DMA_CHCR_STR) {
+        if (polls++ > GIF_DMA_WAIT_LIMIT) {
+            PrintFormatted("sceGsPutDrawEnv: DMA Ch.2 does not terminate\r\n");
+            return -1;
+        }
     }
     EE_REGISTER(DMA_GIF_QWC) = packet->nloop + 1;
     if (((u32)packet & EE_SCRATCHPAD) == EE_SCRATCHPAD) {

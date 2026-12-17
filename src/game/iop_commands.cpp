@@ -739,22 +739,18 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 
     // Write the command after the buffer's used bytes, and its callback in the callback table at
     // its index.
-    {
-        s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
-        s32 byte;
-        *cursor = cmd;
-        cursor++;
-        *cursor = len;
-        cursor++;
-        for (byte = 0; byte < len; byte++)
-            ((u8*)cursor)[byte] = ((u8*)data)[byte];
-    }
-    {
-        s32 bufferIndex = g_iopBufferIndex;
-        g_iopCommandSpace[bufferIndex] -= size;
-        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].fn = callback;
-        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
-    }
+    s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
+    s32 byte;
+    *cursor = cmd;
+    cursor++;
+    *cursor = len;
+    cursor++;
+    for (byte = 0; byte < len; byte++)
+        ((u8*)cursor)[byte] = ((u8*)data)[byte];
+    s32 bufferIndex = g_iopBufferIndex;
+    g_iopCommandSpace[bufferIndex] -= size;
+    g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].fn = callback;
+    g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
     CommitQueuedIopCommand();
 }
 

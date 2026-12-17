@@ -290,12 +290,10 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     if (radius < gap)
         return 0;
     // The unit direction square to both the normal and a-b.
-    {
-        u128 side = Vu0::Cross(Vu0::Q(normal), Vu0::Q(ab));
-        u128 sideCopy = Vu0::Copy(side);
-        Vu0::Q(across) = sideCopy;
-        Vu0::Set(across, NormalizeOfCopy(side, sideCopy, Vu0::Q(g_unitYVector)));
-    }
+    u128 side = Vu0::Cross(Vu0::Q(normal), Vu0::Q(ab));
+    u128 sideCopy = Vu0::Copy(side);
+    Vu0::Q(across) = sideCopy;
+    Vu0::Set(across, NormalizeOfCopy(side, sideCopy, Vu0::Q(g_unitYVector)));
     // How far either side of the closest approach c-d stays inside the cylinder, as times along c-d
     // and params along a-b.
     f32 halfSpan = Fpu::Sqrt(radius * radius - gap * gap) / Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cd), Vu0::Q(across)));

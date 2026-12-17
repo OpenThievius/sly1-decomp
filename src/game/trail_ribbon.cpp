@@ -218,37 +218,35 @@ void DrawTrailRibbon(DeferredRequest* self)
     // Two vertices a point, from the oldest: the first edge at the point's faded alpha (texture
     // v 1), the second edge further faded (v 0).
     index = ring->oldest;
-    if (index != ring->next) {
-        do {
-            f32 invisible = 0.0f;
-            TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);
-            f32 age = g_gameClock.time - point->time;
-            f32 ageFade = g_unitRange.Clamp(ring->ageAlpha.Eval(age));
-            f32 alpha = self->block.outerFade * point->alpha * ageFade;
-            if (invisible < alpha) {
-                f32 alphaMax = 255.0f;
-                alpha *= alphaMax;
-                if (firstVisible < 0)
-                    firstVisible = index;
-                color.a = (s32)alpha;
-            } else {
-                color.a = 0;
-            }
-            SetVertexTexCoord(&batch, &g_trailEdgeTexCoord);
-            index++;
-            vertexColor = color;
-            SetVertexColor(&batch, &vertexColor);
-            SetVertexPosition(&batch, (Vec3*)&point->firstEdge);
-            AddVertex(&batch, 0);
-            color.a = (s32)((f32)color.a * ring->edgeAlphaScale);
-            SetVertexTexCoord(&batch, g_trailZeroTexCoord);
-            vertexColor = color;
-            SetVertexColor(&batch, &vertexColor);
-            SetVertexPosition(&batch, (Vec3*)&point->secondEdge);
-            AddVertex(&batch, 0);
-            if (index >= TRAIL_RING_SIZE)
-                index = 0;
-        } while (index != ring->next);
+    while (index != ring->next) {
+        f32 invisible = 0.0f;
+        TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);
+        f32 age = g_gameClock.time - point->time;
+        f32 ageFade = g_unitRange.Clamp(ring->ageAlpha.Eval(age));
+        f32 alpha = self->block.outerFade * point->alpha * ageFade;
+        if (invisible < alpha) {
+            f32 alphaMax = 255.0f;
+            alpha *= alphaMax;
+            if (firstVisible < 0)
+                firstVisible = index;
+            color.a = (s32)alpha;
+        } else {
+            color.a = 0;
+        }
+        SetVertexTexCoord(&batch, &g_trailEdgeTexCoord);
+        index++;
+        vertexColor = color;
+        SetVertexColor(&batch, &vertexColor);
+        SetVertexPosition(&batch, (Vec3*)&point->firstEdge);
+        AddVertex(&batch, 0);
+        color.a = (s32)((f32)color.a * ring->edgeAlphaScale);
+        SetVertexTexCoord(&batch, g_trailZeroTexCoord);
+        vertexColor = color;
+        SetVertexColor(&batch, &vertexColor);
+        SetVertexPosition(&batch, (Vec3*)&point->secondEdge);
+        AddVertex(&batch, 0);
+        if (index >= TRAIL_RING_SIZE)
+            index = 0;
     }
     // The points before the first visible one are dropped from the ring.
     if (firstVisible >= 0)

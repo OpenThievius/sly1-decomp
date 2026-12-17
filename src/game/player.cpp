@@ -635,23 +635,21 @@ void ApplyPlayerDefaultSteering(Player* self)
     Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->angularVelocity), Vu0::Scalar(-1.0f / dt));
     AddColliderTorque(self, &torque);
     // Keep the pivot (the ground contact, or the probe vertex) still under the spin.
-    {
-        Vec4* pivot;
-        if (self->groundContact != 0) {
-            pivot = &self->groundContactPoint;
-        } else {
-            pivot = self->probeVertex;
-        }
-        Vec4 arm;
-        Vec4 force;
-        Vec4 armVelocity;
-        Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
-        Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
-        AddColliderForce(self, &force);
-        Vu0::Q(armVelocity) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
-        Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(armVelocity));
-        AddColliderForce(self, &force);
+    Vec4* pivot;
+    if (self->groundContact != 0) {
+        pivot = &self->groundContactPoint;
+    } else {
+        pivot = self->probeVertex;
     }
+    Vec4 arm;
+    Vec4 force;
+    Vec4 armVelocity;
+    Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
+    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
+    AddColliderForce(self, &force);
+    Vu0::Q(armVelocity) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
+    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(armVelocity));
+    AddColliderForce(self, &force);
 }
 
 // Stores value as the direction at dir and steers the player toward the offset along it.
@@ -1730,35 +1728,31 @@ void PrunePlayerContacts(Player* self)
     // Drop the contacts with what Sly holds, and hand those standing on the decoy to it.
     ExtractContactsByPartMode(self, &self->contactChainHead);
     row = self->contacts->head;
-    if (row) {
-        do {
-            slot = &row->head;
-            contact = row->head;
-            if (contact) {
-                do {
-                    s32 side = (contact->end[0].body != self);
-                    if (contact->end[side].part == self->heldObject) {
-                        Collider* other = contact->end[1 - side].body;
-                        if (other == NULL || !IsObjectOfKind(other, CLASS_DART)) {
-                            *slot = contact->next;
-                            contact->next = head;
-                            head = contact;
-                        } else {
-                            slot = &contact->next;
-                        }
-                    } else if ((void*)contact->end[1 - side].body == self->decoy && self->descriptor()->isGroundContact(self, contact, side)) {
-                        *slot = contact->next;
-                        contact->next = self->decoy->contacts;
-                        self->decoy->contacts = contact;
-                    } else {
-                        slot = &contact->next;
-                    }
-                    contact = *slot;
-                } while (contact);
+    while (row) {
+        slot = &row->head;
+        contact = row->head;
+        while (contact) {
+            s32 side = (contact->end[0].body != self);
+            if (contact->end[side].part == self->heldObject) {
+                Collider* other = contact->end[1 - side].body;
+                if (other == NULL || !IsObjectOfKind(other, CLASS_DART)) {
+                    *slot = contact->next;
+                    contact->next = head;
+                    head = contact;
+                } else {
+                    slot = &contact->next;
+                }
+            } else if ((void*)contact->end[1 - side].body == self->decoy && self->descriptor()->isGroundContact(self, contact, side)) {
+                *slot = contact->next;
+                contact->next = self->decoy->contacts;
+                self->decoy->contacts = contact;
+            } else {
+                slot = &contact->next;
             }
-            *row->link = row->head;
-            row = row->next;
-        } while (row);
+            contact = *slot;
+        }
+        *row->link = row->head;
+        row = row->next;
     }
     CollectTurningColliderContacts(self);
     // Hanging from a ledge: the ledge is the ground; drop the other contacts with its root.
@@ -1769,30 +1763,26 @@ void PrunePlayerContacts(Player* self)
         self->groundContactNormal = g_unitZVector;
         self->groundContactPart = self->ledgeCollider;
         row = self->contacts->head;
-        if (row) {
-            do {
-                slot = &row->head;
-                contact = row->head;
-                if (contact) {
-                    do {
-                        s32 side = (self != contact->end[0].body);
-                        if (contact->kind == CONTACT_KIND_TWO_SIDED) {
-                            slot = &contact->next;
-                        } else {
-                            if ((void*)contact->end[1 - side].body == self->ledgeCollider->root) {
-                                *slot = contact->next;
-                                contact->next = head;
-                                head = contact;
-                            } else {
-                                slot = &contact->next;
-                            }
-                        }
-                        contact = *slot;
-                    } while (contact);
+        while (row) {
+            slot = &row->head;
+            contact = row->head;
+            while (contact) {
+                s32 side = (self != contact->end[0].body);
+                if (contact->kind == CONTACT_KIND_TWO_SIDED) {
+                    slot = &contact->next;
+                } else {
+                    if ((void*)contact->end[1 - side].body == self->ledgeCollider->root) {
+                        *slot = contact->next;
+                        contact->next = head;
+                        head = contact;
+                    } else {
+                        slot = &contact->next;
+                    }
                 }
-                *row->link = row->head;
-                row = row->next;
-            } while (row);
+                contact = *slot;
+            }
+            *row->link = row->head;
+            row = row->next;
         }
     }
     FreePooledContactChain(self->world, head);

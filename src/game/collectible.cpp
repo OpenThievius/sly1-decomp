@@ -438,12 +438,10 @@ void StartClueBottle(ClueBottle* self)
     self->halfCycle *= jitter;
     self->cycleTime = RandomFloatInRange(0.0f, 2.0f * self->halfCycle);
 
-    {
-        s32 number = self->bottleNumber;
-        s32 mask = 1 << (number & 7);
-        if (g_currentLevel->clueBottleBits[number / 8] & mask) {
-            self->desc->removeFromParent(self);
-        }
+    s32 number = self->bottleNumber;
+    s32 mask = 1 << (number & 7);
+    if (g_currentLevel->clueBottleBits[number / 8] & mask) {
+        self->desc->removeFromParent(self);
     }
 
     if (g_memoryChecksumFailed != 0) {
