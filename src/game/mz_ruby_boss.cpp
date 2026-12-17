@@ -1091,13 +1091,13 @@ void EndMzRubyTimeline(MzRubyTimeline* self)
 // same bar, her position within it) has reached the entry's bar plus the offset.
 void RunDueMzRubyTimelineEntries(MzRubyTimeline* self)
 {
-    TimelineEntry* entry;
-    s32 dueBar;
-    while (self->nextEntry < self->entryCount && (entry = self->Cur(), dueBar = entry->bar + self->barOffset, self->boss->bar >= dueBar)) {
+    for (; self->nextEntry < self->entryCount; self->nextEntry++) {
+        TimelineEntry* entry = self->Cur();
+        s32 dueBar = entry->bar + self->barOffset;
+        if (self->boss->bar < dueBar) break;
         // On the entry's own bar, wait for its beat.
         if (dueBar == self->boss->bar && self->boss->barPosition < entry->beat) return;
         RunMzRubyTimelineEntry(self, entry);
-        self->nextEntry++;
     }
 }
 

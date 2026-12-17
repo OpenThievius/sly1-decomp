@@ -672,9 +672,9 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             MeshEdge* edge = hit->edge;
             for (s32 k = 0; k < counts[1]; k++) {
                 MeshHit* h = &hits[1][k];
-                MeshFace* faces = self->meshCopy.faces;
-                if (h->entryFace == &faces[edge->face[0]] || h->entryFace == &faces[edge->face[1]] ||
-                    h->exitFace == &faces[edge->face[0]] || h->exitFace == &faces[edge->face[1]]) {
+                MeshFace* ownFaces = self->meshCopy.faces;
+                if (h->entryFace == &ownFaces[edge->face[0]] || h->entryFace == &ownFaces[edge->face[1]] ||
+                    h->exitFace == &ownFaces[edge->face[0]] || h->exitFace == &ownFaces[edge->face[1]]) {
                     goto next;
                 }
             }

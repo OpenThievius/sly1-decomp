@@ -538,12 +538,12 @@ void DetonateExplosive(Explosive* self)
         } else {
             SendPointEventToWorldListener((Quad16*)&self->worldPos, self->blastRadius);
         }
-        Vec4* at = &self->worldPos;
+        Vec4* blastPos = &self->worldPos;
         SoundRecord* sound = self->blastSound;
         if (sound != NULL)
-            StartSoundEffect(sound->soundId, NULL, NULL, at, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(sound->soundId, NULL, NULL, blastPos, sound->outerRange, sound->innerRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
         else
-            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, at, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, blastPos, EXPLOSIVE_DEFAULT_SOUND_OUTER, EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
     }
     // Scatter the debris still attached to nothing: each piece is detached, released (state 1),
     // and launched from the explosive at a random speed (mostly forward, in the explosive's frame)
