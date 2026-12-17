@@ -125,7 +125,7 @@ void StartHackingAvatar(HackingAvatar* self)
 {
     StartPlacedObject(self);
     self->baseRadius = self->sphereRadius;
-    ResolveObjectLinks(self, sizeof(g_hackingAvatarLinks) / sizeof(g_hackingAvatarLinks[0]), g_hackingAvatarLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_hackingAvatarLinks), g_hackingAvatarLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     PlacedObject* aim = self->aimObject;

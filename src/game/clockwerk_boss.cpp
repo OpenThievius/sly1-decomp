@@ -181,7 +181,7 @@ void InitJetpack(Jetpack* self)
 void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, sizeof(g_jetpackLinks) / sizeof(g_jetpackLinks[0]), g_jetpackLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_jetpackLinks), g_jetpackLinks);
     SetFollowObjects(self->follower, self->followTarget, self->followTarget);
     self->shotPool->target.frameObject = self->aimFrame;
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
@@ -744,7 +744,7 @@ void InitClockwerkBoss(ClockwerkBoss* self)
 void StartClockwerkBoss(ClockwerkBoss* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, sizeof(g_clockwerkBossLinks) / sizeof(g_clockwerkBossLinks[0]), g_clockwerkBossLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_clockwerkBossLinks), g_clockwerkBossLinks);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightItems, 0, NULL, NULL, &self->flightBlend);
     self->flightItems[3].weight = 1.0f;
@@ -958,7 +958,7 @@ void InitClockwerkHead(ClockwerkHead* self)
 void StartClockwerkHead(ClockwerkHead* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, sizeof(g_clockwerkHeadLinks) / sizeof(g_clockwerkHeadLinks[0]), g_clockwerkHeadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_clockwerkHeadLinks), g_clockwerkHeadLinks);
 }
 
 // Per-frame update of Clockwerk's head: stops its hit player once it has run out, applies a pending

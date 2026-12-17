@@ -169,7 +169,7 @@ void UploadLightVolumes(World* world)
     Light* light;
     // Sort the lights so that each run of one kind and flags is together.
     for (light = (Light*)world->lights.head;
-         light != NULL && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); light = light->next) {
+         light != NULL && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
         g_sortedLights[count++] = light;
     }
     HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareObjectsForSort);
@@ -197,7 +197,7 @@ void UploadLightVolumes(World* world)
         if (group != NULL && group->count < LIGHT_GROUP_MAX_LIGHTS && group->kind == kind && group->flags == flags) {
             group->count++;
         } else {
-            if (g_lightGroupCount >= sizeof(g_lightGroups) / sizeof(g_lightGroups[0])) {
+            if (g_lightGroupCount >= ARRAY_COUNT(g_lightGroups)) {
                 break;
             }
             group = &g_lightGroups[g_lightGroupCount++];

@@ -713,7 +713,7 @@ void MarkEpisodeVisited(s32 index)
     if (index == -1) index = g_saveData->episodeIndex;
     EpisodeRecord* episode = &g_saveData->episodes[index];
     LevelRecord* level = episode->levels;
-    LevelRecord* end = episode->levels + sizeof(episode->levels) / sizeof(episode->levels[0]);
+    LevelRecord* end = episode->levels + ARRAY_COUNT(episode->levels);
     do {
         level->flags |= LEVEL_FLAG_VISITED;
         level++;

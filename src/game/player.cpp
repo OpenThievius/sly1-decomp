@@ -438,7 +438,7 @@ void InitPlayer(Player* self)
 void LoadPlayer(Player* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, sizeof(g_playerCharacterLinks) / sizeof(g_playerCharacterLinks[0]), g_playerCharacterLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_playerCharacterLinks), g_playerCharacterLinks);
     FindOrBuildMemberGroup(&self->memberGroup, self);
     self->jumpPressTime = -1.0f;
     self->squarePressTime = -1.0f;
@@ -462,7 +462,7 @@ static inline void MarkAttackVolume(Collider* volume)
 void StartPlayer(Player* self)
 {
     StartTurningCollider(self);
-    ResolveObjectLinks(self, sizeof(g_playerObjectLinks) / sizeof(g_playerObjectLinks[0]), g_playerObjectLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_playerObjectLinks), g_playerObjectLinks);
     // The locomotion blends: run, sneak, barrel, link and rail.
     CreateSixEntryBlend(self, self->sixWayItems, &self->sixWayBlend);
     CreatePlayerClimbBlend(self);
@@ -4498,7 +4498,7 @@ void ApplyPlayerAttackHits(Player* self)
                 if (CollectMeshHits(&pos, spot->radius, volume->tree.cutNodeCapacity, volume->tree.nodes, NULL, &volume->meshCopy, 1, &hit) <= 0) {
                     continue;
                 }
-                if (count >= sizeof(events) / sizeof(events[0])) {
+                if (count >= ARRAY_COUNT(events)) {
                     break;
                 }
                 event = &events[count];
@@ -4524,7 +4524,7 @@ void ApplyPlayerAttackHits(Player* self)
             if (contact->end[side].part != volume) {
                 continue;
             }
-            if (count >= sizeof(events) / sizeof(events[0])) {
+            if (count >= ARRAY_COUNT(events)) {
                 break;
             }
             event = &events[count];
@@ -4571,7 +4571,7 @@ void ApplyPlayerAttackHits(Player* self)
                 break;
             }
             // Remember the object so this attack does not hit it again.
-            if ((u32)self->foundNodeCount < sizeof(self->foundNodes) / sizeof(self->foundNodes[0])) {
+            if ((u32)self->foundNodeCount < ARRAY_COUNT(self->foundNodes)) {
                 self->foundNodes[self->foundNodeCount++] = node;
             }
         }

@@ -2071,7 +2071,7 @@ void FindOrBuildMemberGroup(MemberObject** out, PlacedObject* owner)
     s32 i;
     MemberGroup* group;
 
-    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, owner, sizeof(found) / sizeof(found[0]), found);
+    foundCount = GatherObjectsOfClass(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, CLASS_MEMBER_OBJECT, owner, ARRAY_COUNT(found), found);
     switch (foundCount) {
     case 0:
         *out = NULL;
@@ -2391,7 +2391,7 @@ void StartScreenFlash(ScreenFlash* self)
 // lists.
 ObjectList* GetHashedSlot(World* world, s32 n)
 {
-    return &world->hashLists[(n * 0x95675) & (sizeof(world->hashLists) / sizeof(world->hashLists[0]) - 1)];
+    return &world->hashLists[(n * 0x95675) & (ARRAY_COUNT(world->hashLists) - 1)];
 }
 
 // Tests one candidate against the search scope (see GatherObjectsWithId) and, if it passes,
@@ -2677,7 +2677,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 id, void* scope, s32 max, 
             chainStart = NULL;
             break;
         }
-        for (classIndex = id; classIndex < sizeof(world->objectsByClass) / sizeof(world->objectsByClass[0]) && IsClassOfKind(classIndex, id); classIndex++) {
+        for (classIndex = id; classIndex < ARRAY_COUNT(world->objectsByClass) && IsClassOfKind(classIndex, id); classIndex++) {
             for (obj = (PlacedObject*)world->objectsByClass[classIndex]; obj != NULL; obj = (PlacedObject*)obj->nextOfClass) {
                 CollectObjectInSearchScope(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
             }

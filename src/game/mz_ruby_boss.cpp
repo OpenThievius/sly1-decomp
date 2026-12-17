@@ -443,11 +443,11 @@ void StartMzRubyBoss(MzRubyBoss* self)
 {
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
-    ResolveObjectLinks(self, sizeof(g_mzRubyBossStartLinks) / sizeof(g_mzRubyBossStartLinks[0]), g_mzRubyBossStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyBossStartLinks), g_mzRubyBossStartLinks);
     StateWalker* walker = CreateStateWalker(self->walkerGraph, NULL, -1, 0);
     self->walker = walker;
     AddStateWalkerListener(walker, (PlacedObject**)self);
-    self->ringAnchorCount = sizeof(g_mzRubyBossRingAnchors) / sizeof(g_mzRubyBossRingAnchors[0]);
+    self->ringAnchorCount = ARRAY_COUNT(g_mzRubyBossRingAnchors);
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_mzRubyBossRingAnchors), g_mzRubyBossRingAnchors);
     for (s32 i = 0; i < self->ringAnchorCount; i++) {
         RingAnchor* anchor = self->ringAnchors + i;

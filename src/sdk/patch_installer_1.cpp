@@ -138,7 +138,7 @@ void InstallFirstKernelPatch(void)
     // System call 0x5B enters the copied code, which, asked with a number, gives that number's
     // handler (from the table at the code's end); those set the rest.
     SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[1].key, g_firstKernelPatchHandlers[1].value);
-    for (u32 i = 2; i < sizeof(g_firstKernelPatchHandlers) / sizeof(g_firstKernelPatchHandlers[0]); i++) {
+    for (u32 i = 2; i < ARRAY_COUNT(g_firstKernelPatchHandlers); i++) {
         SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[i].key, FindPatchedHandlerFirstPatch(g_firstKernelPatchHandlers[i].key));
     }
 }

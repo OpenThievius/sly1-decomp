@@ -480,7 +480,7 @@ void RecordPlayerTargetMemo(Player* self)
         }
     }
     if (i >= self->targetMemoCount) {
-        if ((u32)self->targetMemoCount < sizeof(self->targetMemo) / sizeof(self->targetMemo[0])) {
+        if ((u32)self->targetMemoCount < ARRAY_COUNT(self->targetMemo)) {
             self->targetMemoCount++;
         }
         MoveMemory(&self->targetMemo[1], &self->targetMemo[0], self->targetMemoCount * sizeof(TargetMemo) - sizeof(TargetMemo));
