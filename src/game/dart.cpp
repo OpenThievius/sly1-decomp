@@ -45,6 +45,7 @@
 #include "scalar_math.h"
 #include "object_finder.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
 #define DART_SOUND_LAND 0x33            // a thrown dart lands
 #define DART_SOUND_CAUGHT 0x34          // a dart sticks in a barrel
@@ -449,7 +450,7 @@ void SetDartShooterWalkerState(DartShooter* self, s32 key)
     s32 current;
 
     GetStateWalkerTargetKey(self->walker, &current);
-    if (current == -1) {
+    if (current == STATE_WALKER_KEY_NONE) {
         GetStateWalkerCurrentKey(self->walker, &current);
     }
     if (key == current) {

@@ -33,6 +33,7 @@
 #include "functions/game_progress.h"
 #include "scalar_math.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
 // The level where the object's hit burns instead of knocking back: LEVEL_KEY(5, 5), whose row in
 // the game's level table (g_levelInfos, global_tables.cpp) names A Temporary Truce.
@@ -99,7 +100,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         self->travelTime = time;
         // The walker's key: where it is going, or where it is.
         GetStateWalkerTargetKey(self->walker, &key);
-        if (key == -1) {
+        if (key == STATE_WALKER_KEY_NONE) {
             GetStateWalkerCurrentKey(self->walker, &key);
         }
         s32 done = 0;

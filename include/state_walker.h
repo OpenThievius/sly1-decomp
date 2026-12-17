@@ -42,4 +42,20 @@ struct StateWalker {
 
 typedef char check_StateWalker[sizeof(StateWalker) == 0x40 ? 1 : -1];
 
+// The key that names no state: what GetStateWalkerTargetKey gives for a walker heading nowhere,
+// and a key argument that asks for none.
+#define STATE_WALKER_KEY_NONE -1
+
+#include "functions/state_walker.h"
+
+// Gives through *out the key of the state the walker heads for, or of the one it stands at when it
+// heads for none.
+static inline void GetStateWalkerDestinationKey(StateWalker* walker, s32* out)
+{
+    GetStateWalkerTargetKey(walker, out);
+    if (*out == STATE_WALKER_KEY_NONE) {
+        GetStateWalkerCurrentKey(walker, out);
+    }
+}
+
 #endif

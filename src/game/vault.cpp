@@ -35,6 +35,7 @@
 #include "power_up.h"
 #include "player_state.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
 #define VAULT_DIAL_COUNT 3
 #define VAULT_REACTION_GROUP_COUNT 6
@@ -189,7 +190,7 @@ void HandleVaultActivation(Vault* self, void* active)
     s32 flags;
 
     GetStateWalkerTargetKey(self->stateWalker, &key);
-    if (key == -1) {
+    if (key == STATE_WALKER_KEY_NONE) {
         GetStateWalkerCurrentKey(self->stateWalker, &key);
     }
     if (active) {
@@ -231,7 +232,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 
     GetStateWalkerCurrentKey(self->stateWalker, &current);
     GetStateWalkerTargetKey(self->stateWalker, &target);
-    s32 key = target == -1 ? current : target;
+    s32 key = target != STATE_WALKER_KEY_NONE ? target : current;
     if (current == VAULT_KEY_OPEN) {
         ActivateSwitchedCollider(g_player);
         return;
@@ -354,7 +355,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             s32 dialTarget;
             s32 dialKey;
             GetStateWalkerTargetKey(dial->walker, &dialTarget);
-            if (dialTarget != -1)
+            if (dialTarget != STATE_WALKER_KEY_NONE)
                 break;
             GetStateWalkerCurrentKey(dial->walker, &dialKey);
             if (dialKey - VAULT_KEY_DIGIT0 != code / 100 % 10)

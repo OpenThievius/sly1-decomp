@@ -164,6 +164,7 @@ extern const ChestHuntPose g_chestHuntPoseTable;
 #include "functions/screen_element_set.h"
 #include "libm.h"
 #include "level_ids.h"
+#include "state_walker.h"
 
 ObjectLink g_submarineLoadLinks[2] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
 
@@ -397,7 +398,7 @@ void SetSubmarineState(Submarine* self, s32 state)
     if (old == state) return;
     Animation* animation = NULL;
     self->state = state;
-    s32 walkerKey = -1;
+    s32 walkerKey = STATE_WALKER_KEY_NONE;
     s32 stopSpawners = 0;
     s32 loopSound = SOUND_SUBMARINE_MOVE_LOOP;
     switch (state) {

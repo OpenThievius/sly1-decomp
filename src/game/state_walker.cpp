@@ -358,7 +358,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* stream)
     }
     for (s32 i = 0; i < self->stateCount; i++) {
         StateEntry* state = &self->states[i];
-        if (state->nextTarget != -1) {
+        if (state->nextTarget != STATE_WALKER_KEY_NONE) {
             state->nextTarget = FindStateEntryIndexOrZero(self, state->nextTarget);
         }
     }
@@ -413,7 +413,7 @@ void SpawnInitialStateWalker(StateGraph* self)
     } else {
         object = NULL;
     }
-    CreateStateWalker(self, object, -1, 0);
+    CreateStateWalker(self, object, STATE_WALKER_KEY_NONE, 0);
 }
 
 // Creates a walker on a state graph for an object, takes it from the world's pool and lists it,
@@ -431,7 +431,7 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
     AppendToList(&self->world->walkerHandles, walker);
 
     AppendToList(&self->walkers, walker);
-    if (startKey != -1) {
+    if (startKey != STATE_WALKER_KEY_NONE) {
         s32 entry = FindStateEntryIndexOrZero(self, startKey);
         walker->currentState = entry;
         walker->targetState = entry;
@@ -497,13 +497,13 @@ void DestroyStateWalker(StateWalker* self)
     TriggerScriptEvent(owner, SCRIPT_EVENT_WALKER_DESTROYED, 0, NULL);
 }
 
-// Sets the state the walker is heading for (by key, -1 for none); when that is a change it
+// Sets the state the walker is heading for (by key, STATE_WALKER_KEY_NONE for none); when that is a change it
 // commits the current edge at once if that edge may be cut short, stopping its player, and
 // starts the next edge if no player runs.
 void SetStateWalkerTarget(StateWalker* self, s32 key)
 {
     s32 target;
-    if (key != -1) {
+    if (key != STATE_WALKER_KEY_NONE) {
         target = FindStateEntryIndexOrZero(self->owner, key);
     } else {
         target = -1;
@@ -522,7 +522,7 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
     }
 }
 
-// Gives through *out the key of the state the walker is heading for, or -1.
+// Gives through *out the key of the state the walker is heading for, or STATE_WALKER_KEY_NONE.
 void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 {
     s32 entry = self->targetState;
@@ -530,12 +530,12 @@ void GetStateWalkerTargetKey(StateWalker* self, s32* out)
     if (entry >= 0) {
         key = self->owner->states[entry].key;
     } else {
-        key = -1;
+        key = STATE_WALKER_KEY_NONE;
     }
     *out = key;
 }
 
-// Gives through *out the key of the state the walker is in, or -1.
+// Gives through *out the key of the state the walker is in, or STATE_WALKER_KEY_NONE.
 void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 {
     s32 entry = self->currentState;
@@ -543,20 +543,20 @@ void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
     if (entry >= 0) {
         key = self->owner->states[entry].key;
     } else {
-        key = -1;
+        key = STATE_WALKER_KEY_NONE;
     }
     *out = key;
 }
 
 // Gives through *out the key of the state the walker is moving to along its current edge, or
-// -1.
+// STATE_WALKER_KEY_NONE.
 void GetStateWalkerNextKey(StateWalker* self, s32* out)
 {
     s32 key;
     if (self->nextState >= 0) {
         key = self->owner->states[self->nextState].key;
     } else {
-        key = -1;
+        key = STATE_WALKER_KEY_NONE;
     }
     *out = key;
 }
@@ -809,7 +809,7 @@ void AddStateWalkerListener(StateWalker* self, PlacedObject** listener)
     AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (*listener)->activeRootLink.prev, listener);
 }
 
-// Triggers SCRIPT_EVENT_STATE_CHANGED on the graph with the walker and the keys of the two states (-1 for
+// Triggers SCRIPT_EVENT_STATE_CHANGED on the graph with the walker and the keys of the two states (STATE_WALKER_KEY_NONE for
 // none) it is moving between.
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
 {
@@ -819,12 +819,12 @@ void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
     if (from >= 0) {
         fromKey = self->owner->states[from].key;
     } else {
-        fromKey = -1;
+        fromKey = STATE_WALKER_KEY_NONE;
     }
     if (to >= 0) {
         toKey = self->owner->states[to].key;
     } else {
-        toKey = -1;
+        toKey = STATE_WALKER_KEY_NONE;
     }
     args[0] = &self;
     args[1] = &fromKey;

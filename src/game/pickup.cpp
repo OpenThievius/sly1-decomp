@@ -741,7 +741,7 @@ void ApplyPickupScale(Pickup* self, Camera* camera, ScaledTransform* transform)
 // key (0x260 to 0x263, or idleKey at rest).
 void SetPickupState(Pickup* self, s32 state)
 {
-    s32 event = -1;
+    s32 event = STATE_WALKER_KEY_NONE;
     if (self->state == state) {
         return;
     }
@@ -839,7 +839,7 @@ void SetPickupState(Pickup* self, s32 state)
     self->state = state;
     self->stateSince = g_gameClock.time;
     // A key starts the state walker or moves it on; no key destroys it
-    if (event != -1) {
+    if (event != STATE_WALKER_KEY_NONE) {
         StateWalker* walker = self->stateWalker;
         if (!walker) {
             StateWalker* made = CreateStateWalker(self->stateGraph, self, event, 0);

@@ -523,7 +523,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     if (currentKey != HOVER_BLASTER_KEY_STAND && currentKey != HOVER_BLASTER_KEY_AIMED) {
         return;
     }
-    if (targetKey != -1 && targetKey != HOVER_BLASTER_KEY_STAND && targetKey != HOVER_BLASTER_KEY_AIMED) {
+    if (targetKey != STATE_WALKER_KEY_NONE && targetKey != HOVER_BLASTER_KEY_STAND && targetKey != HOVER_BLASTER_KEY_AIMED) {
         return;
     }
     HandleStepSequenceSkipButtons(self, pad);

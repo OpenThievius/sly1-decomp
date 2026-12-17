@@ -38,6 +38,7 @@
 // A quadratic by its three coefficients (EmitPathFollowerWheelParticles, UpdatePathFollowerSound).
 #include "quadratic_curve.h"
 #include "scalar_math.h"
+#include "state_walker.h"
 
 // The follower's wheels: the first two are the front ones, which steer [inference: left and right
 // from the tilt's signs].
@@ -254,10 +255,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
                     if (self->lapCount < lap) {
                         StateWalker* walker = (StateWalker*)((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self))->walkers.head;
                         s32 key;
-                        GetStateWalkerTargetKey(walker, &key);
-                        if (key == -1) {
-                            GetStateWalkerCurrentKey(walker, &key);
-                        }
+                        GetStateWalkerDestinationKey(walker, &key);
                         if (self == GetActiveSwitchedCollider()) {
                             self->lap = self->lapCount;
                         }
