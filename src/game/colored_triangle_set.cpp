@@ -186,12 +186,11 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
 void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
 {
     Mat4A matrix;
-    SwitchedCollider* collider;
 
     // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
     // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
-    collider = GetActiveSwitchedCollider();
+    SwitchedCollider* collider = GetActiveSwitchedCollider();
     if (collider != NULL && (collider = collider->descriptor()->getTarget(collider)) != NULL && collider->descriptor()->getHitPhase(collider) == 2) {
         Vec4 screenPos;
         f32 screenX, screenY;
@@ -206,12 +205,11 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     }
     TriangleColor base;
     s32 group;
-    s32 visible;
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
     // The lists, list 0 darkening toward black as the shape shrinks; all fade in at first.
-    visible = 0;
+    s32 visible = 0;
     for (group = 4; group >= 0; group--) {
         TriangleList* list = &self->lists[group];
         TriangleColor col = list->col;
@@ -251,7 +249,6 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     // corners to the bound corners), and at the very end fade a quad over the bounds too.
     if (visible) {
         TrianglePoint boundsMin, boundsMax;
-        f32 remaining;
         boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
         boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
         BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), 0xB, FRAME_STRIP_REGISTERS);
@@ -266,7 +263,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMax.y), 0, 0);
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
-        remaining = 1.0f - progress;
+        f32 remaining = 1.0f - progress;
         if (remaining <= 0.1f) {
             TriangleColor fade = base;
             fade.a = (s32)((f32)fade.a * (1.0f - remaining * 10.0f));

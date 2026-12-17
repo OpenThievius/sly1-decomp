@@ -96,8 +96,6 @@ void StartTurret(Turret* self)
 {
     BaseObject* linked;
     s32 i;
-    s32 resolved;
-    Murray* agent;
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_turretLinks);
@@ -105,7 +103,7 @@ void StartTurret(Turret* self)
     // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
     // one it serves the player
-    agent = (Murray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
+    Murray* agent = (Murray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
     if (agent != NULL) {
         self->target = agent;
         self->agent = agent;
@@ -123,7 +121,7 @@ void StartTurret(Turret* self)
 
     // The linked ids, resolved to their objects (an id that finds nothing is tried again, without
     // end)
-    resolved = 0;
+    s32 resolved = 0;
     while (resolved < self->linkedCount) {
         linked = FindNearestObjectById(self->world, self->linkedIds[resolved], self);
         if (linked != NULL) {
@@ -217,8 +215,6 @@ void HandleTurretActivation(Turret* self, u8* on)
 // ignoresContact with the pool's chosen object is nonzero.
 s32 IsTurretSightCandidate(Turret* self, Collider* node)
 {
-    Collider* nodeRoot;
-    Collider* chosen;
 
     if (node->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
@@ -229,8 +225,8 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
     if (IsObjectInPool(self->pool, node)) {
         return 0;
     }
-    nodeRoot = node->body();
-    chosen = (Collider*)self->pool->chosenObject;
+    Collider* nodeRoot = node->body();
+    Collider* chosen = (Collider*)self->pool->chosenObject;
     if (nodeRoot->descriptor()->ignoresContact(nodeRoot, chosen) != 0 || chosen->descriptor()->ignoresContact(chosen, nodeRoot) != 0) {
         return 0;
     }

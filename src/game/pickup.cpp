@@ -1214,8 +1214,6 @@ struct PickupCandidate {
 s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
 {
     Vec4 origin;
-    PickupCandidate* recs;
-    s32 n;
     if (max == 0) {
         return 0;
     }
@@ -1230,8 +1228,8 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     origin = *src;
     // Each dropped pickup of the class, by its squared distance from the viewer, gone ones as far
     // as can be
-    n = 0;
-    recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
+    s32 n = 0;
+    PickupCandidate* recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
     for (Pickup* pickup = (Pickup*)self->pickupList.head; pickup != NULL; pickup = pickup->link.next) {
         if (pickup->pooled != 0 && pickup->desc->head.id == kind) {
             PickupCandidate* candidate = &recs[n++];
@@ -1427,12 +1425,11 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     PlacedObject* found[6];
     MeshHitEntry hit;
     Vec4 push;
-    s32 n;
 
     UpdatePickup(self, dt);
     Vu0::Q(probe) = Vu0::Add(Vec::Of(self->worldPos), Vec::Of(g_nitroProbeOffset)).q;
     // Each race vehicle near the nitro whose mesh touches it takes it
-    n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 6, found);
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 6, found);
     for (s32 i = 0; i < n; i++) {
         PathFollower* vehicle = (PathFollower*)found[i];
         Vec offset = Vu0::Sub(Vec::Of(vehicle->worldPos), Vec::Of(probe));

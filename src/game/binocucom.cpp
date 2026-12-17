@@ -246,16 +246,14 @@ void InitNotchedEdge(NotchedEdge* edge, const Parabola* parabola, f32 notchWidth
     // The width of one step, as a fraction of the screen.
     f32 stepWidth = 1.0f / stepCount;
     s32 middle = steps / 2;
-    s32 halfWidth;
-    s32 start;
 
     edge->parabola = *parabola;
     edge->steps = stepCount;
     edge->notchMiddle = middle;
-    halfWidth = (s32)(notchWidth / stepWidth) >> 1;
+    s32 halfWidth = (s32)(notchWidth / stepWidth) >> 1;
     edge->notchEnd = middle + halfWidth;
     edge->notchHalfWidth = (f32)halfWidth;
-    start = middle - halfWidth;
+    s32 start = middle - halfWidth;
     edge->notchStart = start;
     // The notch's ends sit on the parabola; its tip is the parabola's middle value moved by the
     // depth.
@@ -579,7 +577,6 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     s32 previous = (faced + 7) & 7;
     s32 next = (faced + 1) & 7;
     f32 acrossSector = WrapModulo(heading, PI / 4.0f) / (PI / 4.0f);
-    Font* font;
     f32 facedWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[faced]);
     f32 slide = acrossSector * slotWidth;
     f32 previousWidth = MeasureFontString(self->compassFont, g_binocucomCompassPoints[previous]);
@@ -602,7 +599,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     layout.SetVerticalAlign(TEXT_ALIGN_START);
 
     // The neighbors in blue.
-    font = self->compassFont;
+    Font* font = self->compassFont;
     layout.h = (f32)font->height * font->sy;
     layout.w = g_binocucomCompassLabelWidth;
     layout.color = GsColor(g_binocucomBlueColor);
@@ -871,12 +868,8 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
 {
     GsColor darkColor;
     GsColor brightColor;
-    f32 phaseSpeed;
-    PadRecord* pad;
-    u8 alpha;
     f32 centerX;
     f32 centerY;
-    f32 scale;
     f32 tickX;
     f32 tickY;
 
@@ -888,8 +881,8 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_RETICLE);
 
     // The color wave turns faster while the right stick is pushed up or down (backward when down).
-    pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
-    phaseSpeed = 3.0f;
+    PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
+    f32 phaseSpeed = 3.0f;
     if (pad->secondStickY > 0.0f) {
         phaseSpeed = 6.0f;
     } else if (pad->secondStickY < 0.0f) {
@@ -899,7 +892,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
 
     // The reticle palette's two colors, alpha 0x30 to 0x48 as the camera zooms in: blue (gray and
     // white on the turret sight), yellow or red.
-    alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
+    u8 alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->reticlePalette) {
     case RETICLE_PALETTE_BLUE:
         if (self->state == BINOCUCOM_STATE_TURRET_SIGHT) {
@@ -940,7 +933,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
 
     // The reticle grows with the zoom, to twice its size.
     GetBinocucomReticleCenter(self, &centerX, &centerY);
-    scale = g_camera->targetController.zoomFraction + 1.0f;
+    f32 scale = g_camera->targetController.zoomFraction + 1.0f;
 
     // A color of the wave is the blend from the dark color to the bright one by
     // (1 - cos) / 2, the wave 256 long (512 for the side ticks).
@@ -953,7 +946,6 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     GsColor outerColor = GsColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
     f32 left = centerX - scale * 35.0f;
     f32 right = left + scale * 70.0f;
-    f32 u;
     s32 i;
 
     // The upper bracket: a strip 70 wide (scaled) along the reticle's notched edge above the
@@ -965,14 +957,12 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY + scale * -8.0f), 0, 0);
     AddGifRgbaEntry(gs, innerColor.word);
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(left), ScreenToGs::Y(centerY + scale * -3.0f), 0, 0);
-    u = stepWidth;
+    f32 u = stepWidth;
     for (i = 1; i < 24; i++) {
         f32 x = left + scale * u * 70.0f;
-        f32 outerY;
-        f32 innerY;
         u += stepWidth;
-        outerY = centerY + scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
-        innerY = outerY + scale * 5.0f;
+        f32 outerY = centerY + scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
+        f32 innerY = outerY + scale * 5.0f;
         AddGifRgbaEntry(gs, outerColor.word);
         AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(outerY), 0, 0);
         AddGifRgbaEntry(gs, innerColor.word);
@@ -991,11 +981,9 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     u = stepWidth;
     for (i = 1; i < 24; i++) {
         f32 x = left + scale * u * 70.0f;
-        f32 outerY;
-        f32 innerY;
         u += stepWidth;
-        outerY = centerY - scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
-        innerY = outerY - scale * 5.0f;
+        f32 outerY = centerY - scale * EvaluateNotchedEdge(&g_binocucomReticleEdge, i);
+        f32 innerY = outerY - scale * 5.0f;
         AddGifRgbaEntry(gs, outerColor.word);
         AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(outerY), 0, 0);
         AddGifRgbaEntry(gs, innerColor.word);
@@ -1074,7 +1062,6 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     t = 0.5f - Cosine(self->colorPhase + PI) * 0.5f;
     edgeColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
     s32 i;
-    f32 u;
 
     // The inner strips, from each notched edge 4 toward the center (the edges end at y 80 and
     // 280.8), edgeColor to middleColor.
@@ -1084,7 +1071,7 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(80.0f), 0, 0);
     AddGifRgbaEntry(gs, middleColor.word);
     AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(84.0f), 0, 0);
-    u = stepWidth;
+    f32 u = stepWidth;
     for (i = 1; i < 24; i++) {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomTopEdge, i);
         f32 x = u * SCREEN_WIDTH;

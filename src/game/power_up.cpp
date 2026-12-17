@@ -307,17 +307,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
 // (table) Sly has and the world allows; returns start when no step is asked for or none is usable.
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
 {
-    s32 step;
-    s32 left;
-    s32 idx;
 
     if ((self->pressed & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
         return start;
     }
-    step = (self->pressed & PAD_BUTTON_L2) ? -1 : 1;
+    s32 step = (self->pressed & PAD_BUTTON_L2) ? -1 : 1;
     ClearPadPressedBits(self, PAD_BUTTON_L2 | PAD_BUTTON_R2);
-    idx = start;
-    left = count;
+    s32 idx = start;
+    s32 left = count;
     do {
         if (--left < 0) {
             return start;

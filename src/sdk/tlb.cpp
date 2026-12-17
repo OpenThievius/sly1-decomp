@@ -66,7 +66,6 @@ s32 SetUpTlbEntries(void)
 {
     register s32 index __asm__("$25");
     TlbEntry* entry;
-    s32 end;
     s32 unused;
     PrintToOutputHook(g_tlbReportFormat, g_tlbSetup.kernelCount - 1, g_tlbSetup.kernelCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount - 1,
@@ -76,7 +75,7 @@ s32 SetUpTlbEntries(void)
     // The kernel's entries, then the defaults, which are wired; a group that would pass the 48
     // entries stops the program
     index = 0;
-    end = g_tlbSetup.kernelCount;
+    s32 end = g_tlbSetup.kernelCount;
     if (end > TLB_ENTRY_COUNT) {
         PrintToOutputHook(g_tlbOverflowMessage1);
         TerminateProgram(1);

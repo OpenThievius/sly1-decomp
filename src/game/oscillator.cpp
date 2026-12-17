@@ -260,10 +260,9 @@ void RefreshOscillatorFrames(Oscillator* self)
                     // gives a point [inference: the sum is the microprogram's].
                     case OSC_ENTRY_KIND_WAVE: {
                         f32 sn, cs;
-                        s32 slot;
                         Vu0::Vec worldVec; worldVec.q = worldCopy;
                         f32 phase = Vu0::ToFloatFromGpr(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
-                        slot = entry->row;
+                        s32 slot = entry->row;
                         ComputeSinCos(phase, &sn, &cs);
                         out->f[slot++] = cs * *weight;
                         out->f[slot] = sn * *weight;
@@ -508,11 +507,10 @@ void EvaluateOscillator(Oscillator* self)
 void AddOscillatorWave(Oscillator* self)
 {
     s32 index = self->entryCount;
-    OscillatorEntry* entry;
 
     self->entryCount = index + 1;
     self->currentEntry++;
-    entry = &self->entries[index];
+    OscillatorEntry* entry = &self->entries[index];
     entry->kind = OSC_ENTRY_KIND_WAVE;
     entry->waveAxis = g_unitXVector;
     if (self->pendingId >= 0) {
@@ -1287,7 +1285,6 @@ struct HazardZoneHit {
 void UpdateHazardZone(HazardZone* self, f32 dt)
 {
     HazardZoneHit hit;
-    BodyContact* contacts;
     UpdateCollider(self, dt);
     SwitchedCollider* player = GetActiveSwitchedCollider();
     if (player == NULL) {
@@ -1312,7 +1309,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     if (apart != 0) {
         return;
     }
-    contacts = NULL;
+    BodyContact* contacts = NULL;
     // A pit: it takes only a player falling or at rest wholly inside it (his sphere, or every
     // edge of his mesh).
     if (self->rec.hitKind == HIT_KIND_PIT) {

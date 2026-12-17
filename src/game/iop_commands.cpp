@@ -353,7 +353,6 @@ s32 PollIopCommands(void)
 // idle but the reply has not arrived.
 s32 IsIopReplyReady(void)
 {
-    u32* reply;
 
     SyncDataCache(0);
     if (g_iopReplyBuffer == NULL) {
@@ -362,7 +361,7 @@ s32 IsIopReplyReady(void)
     if (IsRemoteCallPending(&g_iopCommandRpc)) {
         return 0;
     }
-    reply = (u32*)g_iopReplyBuffer;
+    u32* reply = (u32*)g_iopReplyBuffer;
     if (reply[0] == IOP_RESULT_PENDING && reply[g_iopReplyWordCount + 1] == reply[0]) {
         g_iopReplyBuffer = NULL;
         return 1;
@@ -386,8 +385,6 @@ void ArmIopReplyBuffer(s32* buffer, s32 wordCount)
 // (SOUND_BANK_ERROR_RPC_FAILED is then recorded).
 s32 LoadSoundBankAtLocation(s32 location, s32 word1)
 {
-    s32 callResult;
-    s32 result;
 
     // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
@@ -409,9 +406,9 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PollIopCommands();
         SyncDataCache(0);
     }
-    callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
+    s32 callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
                                    2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), NULL, NULL);
-    result = g_soundBankLoadResult.result;
+    s32 result = g_soundBankLoadResult.result;
     if (callResult < 0) {
         PRINT_IOP_DEBUG(g_bankLoadFailureMessages);
         g_soundBankLoadError = SOUND_BANK_ERROR_RPC_FAILED;
@@ -664,7 +661,6 @@ void SendIopSoundLevel(s32 level)
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
     s32 i;
-    s32 result;
     // Copy the arguments, wait for any reply in flight, then call and spin until this reply
     // arrives.
     for (i = 0; i < size; i++)
@@ -685,7 +681,7 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
         CallRemoteService(&g_iopCommandRpc, id, REMOTE_CALL_NO_WAIT, NULL, 0, &g_iopCommandReply, IOP_COMMAND_REPLY_BYTES, NULL, NULL);
     while (!IsIopReplyReady()) {
     }
-    result = g_iopCommandReply.result;
+    s32 result = g_iopCommandReply.result;
     if (*g_iopCommandBuffers[g_iopBufferIndex] != 0 && g_iopFlushDeferred == 0)
         FlushIopCommandBuffer();
     return result;
@@ -698,7 +694,6 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 callbackArg)
 {
     s32 restoreDeferred = 0;
-    s32 waitCount;
 
     // Nothing in flight and nothing to carry: send it alone at once.
     if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == NULL && len == 0 && callback == NULL) {
@@ -715,7 +710,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
     // to a word.
     s32 size = len + 4;
-    waitCount = 0;
+    s32 waitCount = 0;
     if (size % 4 != 0)
         size += 4 - size % 4;
 

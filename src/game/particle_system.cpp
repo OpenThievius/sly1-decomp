@@ -253,9 +253,7 @@ void BuildParticleTextureFrames(ParticleSystem* self)
     s32 count = 1;
     s32 duplicates = 0;
     s32 bits = table->entryCount >> 1;
-    s32 entryCount;
     s32 i;
-    TextureRegWrite* write;
 
     // The smallest power of two not below the entry count, kept under the limit.
     while (bits != 0) {
@@ -266,13 +264,13 @@ void BuildParticleTextureFrames(ParticleSystem* self)
     while (count >= PARTICLE_TEXTURE_FRAME_LIMIT) {
         count >>= 1;
     }
-    entryCount = table->entryCount;
+    s32 entryCount = table->entryCount;
     if (entryCount < count) {
         duplicates = count - table->entryCount;
     }
     self->frameCount = count;
     // One TEX0 write per entry; the first entries are written twice to fill the count.
-    write = self->frames;
+    TextureRegWrite* write = self->frames;
     for (i = 0; i < entryCount; i++) {
         write->value = GetTextureRegisterBits(table, i, 0);
         write->reg = GS_TEX0_1;

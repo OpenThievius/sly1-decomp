@@ -214,7 +214,6 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 {
     Vec4 push;
     Vec4 impulseScale;
-    s32* hitCount;
     s32 i;
 
     if (self->hold != 0) {
@@ -252,7 +251,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if (ev->source == GetActiveSwitchedCollider() && (ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
         StartPadRecordPattern(&g_padRecord, MASKED_HIT_PAD_PATTERN, MASKED_HIT_PAD_SECONDS);
     }
-    hitCount = &self->hitCount;
+    s32* hitCount = &self->hitCount;
     self->hitCount++;
     TriggerScriptEvent(self, SCRIPT_EVENT_HIT_COUNT, 1, &hitCount);
     if (self->hitCount >= self->hitLimit) {
@@ -276,22 +275,20 @@ static inline bool IsReleasedAtRest(s32 kind)
 // tells itself and its script (restored if it was broken before).
 void HandleMaskedColliderActivation(MaskedCollider* self)
 {
-    s32 wasBroken;
     s32 i;
 
     if (self->hold != 0) {
         return;
     }
-    wasBroken = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
+    s32 wasBroken = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
     if (self->quiet == 0) {
         for (i = 0; i < self->slotCount; i++) {
             MaskedQueueEntry* slot = &self->slots[i];
-            MaskedCollider* node;
             ObjectNotice msg;
             if (slot->kind == MASKED_SLOT_IGNORED) {
                 continue;
             }
-            node = slot->node;
+            MaskedCollider* node = slot->node;
             if (node == NULL) {
                 continue;
             }
@@ -357,7 +354,6 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             Vec4 point;
             SlotMessage release;
             f32 radius;
-            BaseObject* receiver;
             switch (self->radiusKind) {
             case MASKED_RADIUS_INNER:
                 radius = Greater(self->extentRadius, self->sphereRadius);
@@ -366,7 +362,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 radius = Greater(self->boundRadius, self->outerRadius);
                 break;
             }
-            receiver = self->receiver;
+            BaseObject* receiver = self->receiver;
             if (receiver != NULL) {
                 release.kind = MASKED_RELEASE_MESSAGE;
                 release.owner = self;
@@ -549,10 +545,9 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
 // once it has been at rest two frames or its time limit has passed.
 void UpdateDebris(Debris* self, f32 dt)
 {
-    s32 next;
 
     UpdateCollider(self, dt);
-    next = self->state;
+    s32 next = self->state;
     if (next != DEBRIS_STATE_HELD) {
         if (next == DEBRIS_STATE_FLYING && (self->restFrames >= 2 || self->limit < g_gameTime - self->stamp)) {
             next = DEBRIS_STATE_FADING;
@@ -624,10 +619,9 @@ void InitContactBreakable(ContactBreakable* self)
 // (UpdateMaskedCollider).
 void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
 {
-    Collider* other;
 
     if (self->hold != 0) return;
-    other = ((BodyContact*)table)->end[1 - index].body;
+    Collider* other = ((BodyContact*)table)->end[1 - index].body;
     if (self->busy != 0) return;
     if (!IsObjectAccepted(self, other)) return;
     if (self->linearAnchorPreset != -1) SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
@@ -641,11 +635,10 @@ void LatchContactObject(ContactBreakable* self, u8* table, s32 index)
 // is remembered when it is an accepted switched collider (Sly).
 void LatchAcceptedSwitchedCollider(LandMine* self, u8* table, s32 index)
 {
-    BaseObject* other;
 
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
-    other = ((BodyContact*)table)->end[1 - index].body;
+    BaseObject* other = ((BodyContact*)table)->end[1 - index].body;
     if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER) && IsObjectAccepted(self, other)) {
         self->latchedCollider = (SwitchedCollider*)other;
     }
@@ -984,10 +977,9 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
 void StartZoneRecord(TriggerZoneRecord* self)
 {
     s32 side;
-    void* world;
 
     self->mode = ZONE_MODE_UNSET;
-    world = self->owner->world;
+    void* world = self->owner->world;
     for (side = 0; side < 2; side++) {
         ResolveZoneObjects(world, &self->pairs[side], self->owner);
     }
@@ -1563,11 +1555,10 @@ void UpdateSwitch(Switch* self, f32 dt)
     switch (self->zone.mode) {
     case ZONE_MODE_DONE: {
         Player* player = g_player;
-        f32 duration;
         if (player) {
             if (player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) self->zone.stamp = g_gameTime;
         }
-        duration = self->zone.duration;
+        f32 duration = self->zone.duration;
         if (duration >= 0.0f) {
             if (duration < g_gameTime - self->zone.stamp) SetSwitchMode(self, ZONE_MODE_RESETTING);
         }

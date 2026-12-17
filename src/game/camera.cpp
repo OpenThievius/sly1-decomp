@@ -1169,7 +1169,6 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
     s32 total = 0;
     s32 i;
     s32 k;
-    s32 j;
     f32 start;
     f32 end;
     for (i = 0; i < count; i++) {
@@ -1177,7 +1176,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
     }
     total = MergeOverlappingSpans(total, spans);
     // Walk the gaps: before the first span, between spans, and after the last.
-    j = 0;
+    s32 j = 0;
     for (k = 0;; k++) {
         if (total < k) return 0;
         start = 0.0f;
@@ -1239,7 +1238,6 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     s32 total = 0;
     s32 i;
     s32 j;
-    f32* cursor;
     // Gather the mesh hits near center.
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
@@ -1257,7 +1255,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     f32* dots = (f32*)AllocateBackMemory(total * total * sizeof(f32));
     f32* rhs = (f32*)AllocateBackMemory(total * sizeof(f32));
     f32* weights = (f32*)AllocateBackMemory(total * sizeof(f32));
-    cursor = dots;
+    f32* cursor = dots;
     for (i = 0; i < total; i++) {
         for (j = 0; j < total; j++) {
             Vu0::StoreX(*cursor, Vu0::Dot(Vu0::Q(hits[i].normal), Vu0::Q(hits[j].normal)));

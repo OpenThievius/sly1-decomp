@@ -1645,7 +1645,6 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     Vec4 force = g_zeroVector;
     Vec4 offset;
     f32* spring = self->positionSpring->gains;
-    f32* damping;
     if (spring != NULL) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetPos), Vu0::Q(self->pos));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
@@ -1654,7 +1653,7 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(strength));
         }
     }
-    damping = self->velocitySpring->gains;
+    f32* damping = self->velocitySpring->gains;
     if (damping != NULL) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
@@ -1694,13 +1693,11 @@ static inline f32 GetOwnerClockTime(PlacedObject* owner)
 void ApplyPoseSourcePosition(TrackFollowAttachment* self)
 {
     PlacedObject* owner = self->owner;
-    f32 dt;
-    f32 now;
     Vec4 sourcePos;
     Vec4 sourceVelocity;
     // The owner's clock: the frame-step clock or the game clock.
-    dt = GetOwnerClockStep(owner);
-    now = GetOwnerClockTime(owner);
+    f32 dt = GetOwnerClockStep(owner);
+    f32 now = GetOwnerClockTime(owner);
     self->vt->getPos(self, 0.0f, &sourcePos, &sourceVelocity);
     switch (self->positionMode) {
     // Snap to the source.
@@ -1838,8 +1835,6 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
 void ApplyPoseSourceRotation(Attachment* self)
 {
     PlacedObject* owner = self->owner;
-    f32 dt;
-    f32 now;
     Mat3 sourceRot;
     Vec4 sourceSpin;
     f32 value;
@@ -1847,8 +1842,8 @@ void ApplyPoseSourceRotation(Attachment* self)
     s32 hasValue;
     // The owner's clock, the source's rotation and spin, and the source's chain twist when the
     // owner's link record poses a two-segment chain.
-    dt = GetOwnerClockStep(owner);
-    now = GetOwnerClockTime(owner);
+    f32 dt = GetOwnerClockStep(owner);
+    f32 now = GetOwnerClockTime(owner);
     self->vt->getRot(self, 0.0f, &sourceRot, &sourceSpin);
     if (owner->linkRecord != NULL && (owner->linkRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
         self->vt->getValue(self, &value, &slope);

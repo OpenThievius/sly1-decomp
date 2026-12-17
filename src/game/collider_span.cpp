@@ -392,18 +392,13 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
 // end's time, point and normal, SPAN_KIND_MERGED). Gives the number left.
 s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 {
-    SpanEvent* events;
-    SpanEvent* event;
-    SpanEvent* eventsEnd;
-    ColliderSpan* merged;
     s32 i;
     s32 j;
-    s32 openCount;
 
     // Every span's start and end as an event.
     PushBackMemoryMark();
-    events = (SpanEvent*)AllocateBackMemory(count * 2 * sizeof(SpanEvent));
-    event = events;
+    SpanEvent* events = (SpanEvent*)AllocateBackMemory(count * 2 * sizeof(SpanEvent));
+    SpanEvent* event = events;
     for (i = 0; i < count; i++) {
         for (j = 0; j < 2; j++) {
             event->end = j;
@@ -418,10 +413,10 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 
     // Sweep the events in time order: a merged span opens with the first span to open and closes
     // with the last to close.
-    merged = spans;
-    eventsEnd = event;
+    ColliderSpan* merged = spans;
+    SpanEvent* eventsEnd = event;
     event = events;
-    openCount = 0;
+    s32 openCount = 0;
     while (event < eventsEnd) {
         if (event->end == 0) {
             openCount++;
@@ -455,8 +450,6 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius)
 {
     Vec4 mid;
-    FaceTreeNode* reachedEnd;
-    FaceTreeNode* reached;
     s32 total;
     s32 reachedCount;
     s32 i;
@@ -468,8 +461,8 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     // the radius; the faces it reaches are appended to reached.
     Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(0.5f), Vu0::Q(*to), Vu0::Scalar(0.5f));
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
-    reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
-    reached = reachedEnd;
+    FaceTreeNode* reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
+    FaceTreeNode* reached = reachedEnd;
     s32 answer = QueryPlaneTreePoint(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);
     switch (answer) {
     // Wholly outside: no span.

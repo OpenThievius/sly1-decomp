@@ -215,8 +215,6 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     s32 subState;
     f32 amount;
     f32 velocity;
-    s32 flipped;
-    f32 easeStep;
 
     // Ease the pose offset back to nothing; no more while grabbing on or turning round.
     Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, &g_pathVelocityRamp.ramp, NULL);
@@ -348,7 +346,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     }
     // The speed between the slow and fast clips' speeds, signed by the way and the path's flip, and
     // eased for the turn test.
-    flipped = self->pathFlipped;
+    s32 flipped = self->pathFlipped;
     if (amount > 0.01f) {
         velocity = (1.0f - amount) * self->pathBlendEntries[0].speed + amount * self->pathBlendEntries[1].speed;
         if (subState == PLAYER_SUBSTATE_CLIMB_BACKWARD) {
@@ -363,7 +361,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     }
     // The slowing toward an end: from the fast clip's speed to a stop in 0.2 s.
     RampProfile profile;
-    easeStep = g_pathSpeedEaseRate * g_gameClock.dt;
+    f32 easeStep = g_pathSpeedEaseRate * g_gameClock.dt;
     profile.ramp.maxSpeed = fabsf(self->pathBlendEntries[1].speed);
     profile.ramp.endSpeed = 0.0f;
     profile.ramp.rampTime = 0.2f;

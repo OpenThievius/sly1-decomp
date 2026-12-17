@@ -191,21 +191,16 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
                        s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average)
 {
     u8* dst;
-    s32 part;
-    MpegBlockPart* luma;
-    MpegBlockPart* chroma;
     s32 sourceX, sourceY, blockColumn, blockRow, offsetX, offsetY, firstRows;
     s32 lumaSel, lumaBlock, chromaSel;
     s32 chromaBlockColumn, chromaBlockRow, chromaOffsetX;
-    u8* work;
-    u8* chromaWork;
     s32 chromaDx, chromaDy, chromaHeight, chromaDstY;
     s32 halfX, halfY;
 
     dst = self->scratchDestination;
-    part = self->macroblock[self->currentMacroblock].count;
-    luma = &self->macroblock[self->currentMacroblock].lumaPart[part];
-    chroma = &self->macroblock[self->currentMacroblock].chromaPart[part];
+    s32 part = self->macroblock[self->currentMacroblock].count;
+    MpegBlockPart* luma = &self->macroblock[self->currentMacroblock].lumaPart[part];
+    MpegBlockPart* chroma = &self->macroblock[self->currentMacroblock].chromaPart[part];
 
     // Luma: the source position in whole pixels, the reference macroblock it falls in, and how
     // many rows come from it before the rest come from the macroblock below.
@@ -242,7 +237,7 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     }
     // The rows are read from the macroblock's work area; the routine is chosen by blending
     // (average) and the vector's half-pixel bits.
-    work = self->macroblock[self->currentMacroblock].work + part * PREDICTION_WORK_BYTES;
+    u8* work = self->macroblock[self->currentMacroblock].work + part * PREDICTION_WORK_BYTES;
     luma->src0 = work + (offsetY << 4);
     luma->src1 = work + ((offsetY << 4) + PREDICTION_COLUMN_BYTES);
     luma->stride = 16 << half;
@@ -283,7 +278,7 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
         chroma->rows = chromaHeight;
         chroma->rest = 0;
     }
-    chromaWork = work + ((chromaBlockColumn - blockColumn) * 2 + (chromaBlockRow - blockRow)) * MPEG_MACROBLOCK_BYTES;
+    u8* chromaWork = work + ((chromaBlockColumn - blockColumn) * 2 + (chromaBlockRow - blockRow)) * MPEG_MACROBLOCK_BYTES;
     chroma->src0 = chromaWork + ((offsetY << 3) + MACROBLOCK_CHROMA_OFFSET);
     chroma->src1 = chromaWork + ((offsetY << 3) + PREDICTION_COLUMN_BYTES + MACROBLOCK_CHROMA_OFFSET);
     chroma->stride = 8 << half;

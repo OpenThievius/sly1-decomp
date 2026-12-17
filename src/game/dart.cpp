@@ -508,7 +508,6 @@ void UpdateDartShooterAim(DartShooter* self, s32* key)
 // when the holder has an object.
 s32 AcquireDart(DartShooter* self)
 {
-    Dart* object;
 
     if (self->heldObject != NULL) {
         return 1;
@@ -520,7 +519,7 @@ s32 AcquireDart(DartShooter* self)
         SelectEarliestDart(self);
         return 0;
     }
-    object = (Dart*)self->world->darts.head;
+    Dart* object = (Dart*)self->world->darts.head;
     object->taker = self;
     object->desc->addToParent(object);
     object->desc->reparent(object, self->savedParent);
@@ -547,7 +546,6 @@ void ThrowHeldDart(DartShooter* self)
     Vec4 lead;
     Vec4 velocity;
     Mat3 facing;
-    Dart* thrown;
     void* args[1];
     PlacedObject* target;
     f32 height;
@@ -562,7 +560,7 @@ void ThrowHeldDart(DartShooter* self)
         target = self->throwTarget;
         height = self->throwHeight;
     }
-    thrown = (Dart*)self->heldObject;
+    Dart* thrown = (Dart*)self->heldObject;
     self->targetObject = NULL;
     self->heldObject = NULL;
     thrown->desc->reparent(thrown, NULL);

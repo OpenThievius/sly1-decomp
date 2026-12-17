@@ -390,13 +390,12 @@ static inline void ChooseNextDeviceState(SecurityDevice* self, s32* state)
 // which is then entered.
 void UpdateLaser(Laser* self, f32 dt)
 {
-    s32 state;
 
     UpdateSecurityDevice(self, dt);
     self->fade = ClampBetween(self->fade + dt * self->fadeRate, 0.0f, 1.0f);
     if (g_laserStaggerDirty)
         StaggerLaserSteps();
-    state = self->state;
+    s32 state = self->state;
     switch (state) {
     case SECURITY_DEVICE_STATE_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime)
@@ -834,10 +833,9 @@ void StartSearchlight(Searchlight* self)
 // reaches him, the light grows back, then alarm-armed again.
 void UpdateSearchlight(Searchlight* self, f32 dt)
 {
-    s32 state;
     s32 step;
     UpdateSecurityDevice(self, dt);
-    state = self->state;
+    s32 state = self->state;
     switch (self->state) {
     case SECURITY_DEVICE_STATE_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime) state = SECURITY_DEVICE_STATE_ARMED;
@@ -1216,10 +1214,9 @@ void StartFloorSensor(FloorSensor* self)
 // mode) after restartDelay unless the alarm's disabling keeps it off.
 void UpdateFloorSensor(FloorSensor* self, f32 dt)
 {
-    s32 state;
 
     UpdateSecurityDevice(self, dt);
-    state = self->state;
+    s32 state = self->state;
     switch (state) {
     case SECURITY_DEVICE_STATE_BEGIN:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime) {

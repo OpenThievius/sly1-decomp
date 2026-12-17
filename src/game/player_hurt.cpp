@@ -449,7 +449,6 @@ void RestorePlayerMotionAfterHold(Player* self)
 // is held.
 s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 {
-    s32 state;
     s32 mode;
     // Water and pits, by the state: not again while surviving or dying of one, not in most
     // context moves or some air sub-states, nor on a swing, climb or ledge; else only when
@@ -496,7 +495,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
     }
     // Any other hit: not while hurt or scripted, during the charm's pulse, under the button flag
     // or while the pad select is held
-    state = self->state;
+    s32 state = self->state;
     if (state == PLAYER_STATE_HURT || state == PLAYER_STATE_SCRIPTED || self->pulseActive != 0 ||
         (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld(self->world)) {
         return 1;

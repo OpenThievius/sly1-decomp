@@ -1198,7 +1198,6 @@ void LeaveAgentState(Agent* self, s32 nextState)
 void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
 {
     Animation* clip;
-    Collider* secondaryClip;
 
     // The state's clip (or the one given) and its secondary clip, which the agent's mesh follows.
     if (clipOverride != NULL) {
@@ -1206,7 +1205,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
     } else {
         clip = (Animation*)self->stateClips[self->state].obj;
     }
-    secondaryClip = (Collider*)self->secondaryClips[self->state].obj;
+    Collider* secondaryClip = (Collider*)self->secondaryClips[self->state].obj;
     if (secondaryClip == NULL) {
         secondaryClip = self->defaultSecondaryClip;
     }
@@ -1234,9 +1233,8 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         // Patrol: play the patrol clip from patrolResumeTime (not after IDLE, which kept it playing),
         // steering after its point through its mode-5 attachments.
         if (self->patrolClip != NULL && previousState != AGENT_STATE_IDLE) {
-            Attachment* attachment;
             CreateAnimationPlayerWithoutPresetTargets(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
-            attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
+            Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
             if (attachment == self->positionAttachment) {
                 attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
@@ -1255,9 +1253,8 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropKeepsCountdowns);
         InitContactPairFlags(g_currentWorld, self);
         if (self->patrolClip != NULL) {
-            s32 i;
             PushBackMemoryMark();
-            i = 0;
+            s32 i = 0;
             GatherAnimationEventObjects(self->patrolClip, self, &count, &list);
             while (i < count) {
                 BaseObject* object = list[i++];
@@ -1298,7 +1295,6 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
 
     if (clip != NULL) {
         f32 phase;
-        s32 playMode;
         // The phase to start the clip at: idle's start phase (random when negative) on the first
         // state, else the last clip's phase when the new clip is the same or in the same clip
         // group, else 0.
@@ -1337,7 +1333,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             }
         }
         // Play the clip on the state player, bound to the binding object when there is one.
-        playMode = (phase != 0.0f) ? ANIMATION_PLAYER_FOLLOW_CURVES | ANIMATION_PLAYER_SEEK_EVENTS : ANIMATION_PLAYER_FOLLOW_CURVES;
+        s32 playMode = (phase != 0.0f) ? ANIMATION_PLAYER_FOLLOW_CURVES | ANIMATION_PLAYER_SEEK_EVENTS : ANIMATION_PLAYER_FOLLOW_CURVES;
         if (previousState == AGENT_STATE_DEFEATED) {
             playMode |= ANIMATION_PLAYER_SETTLE_POSES;
         }

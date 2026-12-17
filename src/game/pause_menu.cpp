@@ -529,12 +529,10 @@ void EndLoadProgress(LoadProgress* progress)
 void DrawLoadProgressBar(LoadProgress* progress)
 {
     Quad16 packet[0x40];
-    s32 barWidth;
-    s32 loadedWidth;
 
     // The whole bar's width (310 pixels for the first count) and the loaded part's.
-    barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
-    loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
+    s32 barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
+    s32 loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
     GifWriter writer;
     UsePacketBufferMemory(&writer, 0x40, packet);
     BeginDmaTag(&writer);
@@ -1466,11 +1464,10 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
             scan[2] = GetSavingIconGlyph();
         }
 #else
-        char* icon;
         if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
         }
-        icon = FindSubstring(row->title, "&2");
+        char* icon = FindSubstring(row->title, "&2");
         if (icon != NULL) {
             icon[2] = GetSavingIconGlyph();  // the glyph is the mark's third byte
         }
@@ -1837,16 +1834,6 @@ void DrawPauseMenu(PauseMenu* self)
 #else
 void DrawPauseMenu(PauseMenu* self)
 {
-    f32 boxX;
-    f32 boxY;
-    f32 boxHeight;
-    f32 boxWidth;
-    f32 pulse;
-    f32 targetFade;
-    s32 alpha;
-    MenuPage* menu;
-    f32 lineHeight;
-    f32 ruleY;
     f32 itemX;
     s32 i;
 
@@ -1859,20 +1846,20 @@ void DrawPauseMenu(PauseMenu* self)
     f32 slide = self->blend;
     f32 centerX = self->shownX + fullWidth * 0.5f;
     f32 centerY = self->shownY + fullHeight * 0.5f;
-    boxWidth = fullWidth * slide;
-    boxX = self->shownX * slide + centerX * (1.0f - slide);
-    boxY = self->shownY * slide + centerY * (1.0f - slide);
-    boxHeight = fullHeight * slide;
+    f32 boxWidth = fullWidth * slide;
+    f32 boxX = self->shownX * slide + centerX * (1.0f - slide);
+    f32 boxY = self->shownY * slide + centerY * (1.0f - slide);
+    f32 boxHeight = fullHeight * slide;
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
     // second stick is pushed (g_padRecord.secondStickMagnitude).
-    pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
-    menu = &g_pauseMenuPages[self->page];
-    targetFade = 1.0f;
+    f32 pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
+    MenuPage* menu = &g_pauseMenuPages[self->page];
+    f32 targetFade = 1.0f;
     if (self->page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
-    alpha = (u8)(s32)(self->fade * 255.0f);
+    s32 alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != NULL) {
         TextBoxLayout layout;
@@ -1924,10 +1911,10 @@ void DrawPauseMenu(PauseMenu* self)
     }
     // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
-    ruleY = boxY + -1.0f;
+    f32 ruleY = boxY + -1.0f;
     f32 scale = menu->itemScale * self->blend;
     PushFontScale(self->font, scale, scale);
-    lineHeight = PauseMenuLineHeight(self->font);
+    f32 lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
         for (s32 item = 0; item < menu->count; item++) {
@@ -1943,8 +1930,6 @@ void DrawPauseMenu(PauseMenu* self)
         Rgba itemColor;
         f32 grow;
         f32 width;
-        char* label;
-        f32 grownHeight;
         if (i == self->cursor) {
             Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
@@ -1963,7 +1948,7 @@ void DrawPauseMenu(PauseMenu* self)
             grow = 1.0f;
         }
         // The label's width at the items' scale places it; grown, it stays centered on that place.
-        label = GetMenuChoiceLabel(menu->items[i]);
+        char* label = GetMenuChoiceLabel(menu->items[i]);
         {
             TextReader reader(label, self->font);
             width = SumTextWidth(&reader);
@@ -1975,7 +1960,7 @@ void DrawPauseMenu(PauseMenu* self)
         PushFontScale(self->font, scale, scale);
         TextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
-        grownHeight = PauseMenuLineHeight(self->font);
+        f32 grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
         SetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, itemColor.word, TEXT_ALIGN_START);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -2240,10 +2225,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_CARD_REMOVED:
     case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
     closeCardDialog: {
-        s32 menuPage;
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_DISMISSED);
-        menuPage = self->want[PAUSE_MENU_LAYER_MENU];
+        s32 menuPage = self->want[PAUSE_MENU_LAYER_MENU];
         switch (menuPage) {
         case PAUSE_MENU_PAGE_SAVE_GAME:
         case PAUSE_MENU_PAGE_NEW_GAME:

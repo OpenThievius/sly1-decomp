@@ -194,11 +194,10 @@ void WriteArcOutlineVertices(PortraitArc* self, GifWriter* packet, s32 depth)
             f32 edgeX = self->x + self->edgeOffsetX;
             f32 centerX = self->x + self->centerOffsetX;
             s32 gsEdgeX, gsY, i;
-            f32 pointX;
             // The first row: the edge and the first shown point
             gsY = ScreenToGs::Y(centerY + self->pts[range[0]].y * ARC_RADIUS);
             gsEdgeX = ScreenToGs::X(edgeX);
-            pointX = centerX + self->pts[range[0]].x * ARC_RADIUS;
+            f32 pointX = centerX + self->pts[range[0]].x * ARC_RADIUS;
             AddGifXyzfNoDrawEntry(packet, gsEdgeX, gsY, depth, 0);
             AddGifXyzfNoDrawEntry(packet, ScreenToGs::X(pointX), gsY, depth, 0);
             // Then a row for each shown point's next one
@@ -635,11 +634,10 @@ void QueueArcDraw(PortraitArc* self)
         }
         // fall through
     case BINOCUCOM_STATE_FRAMED_CAPTION: {
-        Camera* camera;
         if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
             side = -side;
         }
-        camera = g_camera;
+        Camera* camera = g_camera;
         Vu0::Q(aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->rotationRow2), Vu0::Scalar(height)));
         Vu0::Q(aim) = Vu0::Add(Vu0::Q(aim), Vu0::MulX(Vu0::Q(camera->rotationRow1), Vu0::Scalar(side)));
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aim), Vu0::Q(world));

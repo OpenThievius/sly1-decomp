@@ -83,12 +83,9 @@ ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope)
 ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
-    ScriptValueNode* condition;
-    ScriptValueNode* thenBranch;
-    ScriptValueNode* elseBranch;
-    condition = expr->value.node->next;
-    thenBranch = condition->next;
-    elseBranch = thenBranch->next;
+    ScriptValueNode* condition = expr->value.node->next;
+    ScriptValueNode* thenBranch = condition->next;
+    ScriptValueNode* elseBranch = thenBranch->next;
     result = EvalScriptExpression(condition, scope);
     if (result.i == 1) {
         result = EvalScriptExpression(thenBranch, scope);
@@ -222,7 +219,6 @@ ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope)
     ScriptValue result, value, defined;
     ScriptValueNode* bindings = expr->value.node->next;
     ScriptScope* bodyScope;
-    ScriptValueNode* body;
     // The bindings: each value evaluated in the outer scope and defined in the new one
     if (bindings->value.tag == SCRIPT_TAG_LIST) {
         bodyScope = NewScriptScope();
@@ -238,7 +234,7 @@ ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope)
         bodyScope = scope;
     }
     // The body
-    body = bindings->next;
+    ScriptValueNode* body = bindings->next;
     while (body) {
         result = EvalScriptExpression(body, bodyScope);
         body = body->next;
@@ -335,7 +331,6 @@ ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope)
 // fixed argument's value).
 ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
 {
-    ScriptValueNode* arg;
     ScriptValue op;
     ScriptValue value;
     ScriptValue args[SCRIPT_CALL_MAX_ARGS];
@@ -345,7 +340,6 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
     ScriptFunctionRecord* function;
     s32 fixedCount;
     s32 takesRest;
-    s32 argCount;
     s32 i;
 
     // The operator: how many fixed arguments it takes and whether it takes the rest
@@ -365,9 +359,9 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
         takesRest = function->takesRest;
     }
     // Evaluate the fixed arguments, then gather the others into the rest list
-    arg = head->next;
+    ScriptValueNode* arg = head->next;
     paramTotal = fixedCount + (takesRest != 0);
-    argCount = fixedCount;
+    s32 argCount = fixedCount;
     for (i = 0; i < fixedCount; i++) {
         value = EvalScriptExpression(arg, scope);
         args[i] = value;
@@ -432,10 +426,9 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
 ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
-    ScriptScope* imported;
 
     s32 entry = expr->value.node->next->value.i;
-    imported = GetScriptEntryScope(entry, g_currentWorld);
+    ScriptScope* imported = GetScriptEntryScope(entry, g_currentWorld);
     if (imported == NULL) {
         result = EvalScriptEntry(entry, g_currentWorld);
         imported = GetScriptEntryScope(entry, g_currentWorld);

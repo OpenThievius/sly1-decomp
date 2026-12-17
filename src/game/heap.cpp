@@ -75,14 +75,12 @@ void InitHeap(void)
 // reset mark past them, so ResetFrontMemory no longer frees them.
 void* ReservePermanentMemory(s32 size)
 {
-    u8* result;
-    u8* next;
 
     if (size == 0) {
         return NULL;
     }
-    result = g_permanentCursor;
-    next = result + RoundToHeapAlignment(size);
+    u8* result = g_permanentCursor;
+    u8* next = result + RoundToHeapAlignment(size);
     g_permanentCursor = next;
     g_frontResetMark = g_frontCursor = next;
     return result;
@@ -98,13 +96,12 @@ void CheckAllocationSize(s32 size)
 // of 0. Never freed one by one: ResetFrontMemory drops all of them.
 void* AllocateFrontMemory(s32 size)
 {
-    u8* result;
 
     if (size == 0) {
         return NULL;
     }
     CheckAllocationSize(size);
-    result = g_frontCursor;
+    u8* result = g_frontCursor;
     g_frontCursor = result + RoundToHeapAlignment(size);
     return result;
 }
@@ -150,13 +147,12 @@ void PushBackMemoryMark(void)
 // size of 0. PopBackMemoryMark releases everything allocated since the matching mark.
 void* AllocateBackMemory(s32 size)
 {
-    u8* result;
 
     if (size == 0) {
         return NULL;
     }
     CheckAllocationSize(size);
-    result = g_backCursor - RoundToHeapAlignment(size);
+    u8* result = g_backCursor - RoundToHeapAlignment(size);
     g_backCursor = result;
     return result;
 }

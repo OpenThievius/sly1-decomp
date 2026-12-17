@@ -2215,10 +2215,8 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValueNode* delay = NewScriptValueNode();
     ScriptValueNode* callCell = NewScriptValueNode();
     ScriptValueNode* quoted = NewScriptValueNode();
-    ScriptValueNode* quote;
-    ScriptValueNode* function;
-    quote = NewScriptValueNode();
-    function = NewScriptValueNode();
+    ScriptValueNode* quote = NewScriptValueNode();
+    ScriptValueNode* function = NewScriptValueNode();
     SetScriptValueChain(&entry->value, delay);
     SetScriptValueFloat(&delay->value, ConvertScriptValueToFloat(args).f);
     delay->next = callCell;
@@ -2683,7 +2681,6 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
     s32 sampleCount;
     s32 mask;
     void* from;
-    void* to;
     u8* positions = NULL;
     u8* rotations = NULL;
     u8* extraA = NULL;
@@ -2692,7 +2689,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
     f32 start = ConvertScriptValueToFloat(args + 1).f;
     f32 end = ConvertScriptValueToFloat(args + 2).f;
     from = args[3].p;
-    to = args[4].p;
+    void* to = args[4].p;
     sampleCount = args[5].i;
     mask = args[6].i;
     // Sample into back-memory buffers for the kinds asked for

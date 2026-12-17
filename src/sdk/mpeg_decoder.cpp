@@ -392,14 +392,9 @@ s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit)
 s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
 {
     s32 belowLimit = 0;
-    MpegDecoder* decoder;
-    s32 one;
-    s32 result;
-    s32 expected;
-    s32 selected;
 
     // The first field.
-    decoder = self->decoder;
+    MpegDecoder* decoder = self->decoder;
     decoder->secondField = 0;
     if (limit == -1 || count < limit) {
         belowLimit = 1;
@@ -412,7 +407,7 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
         DecodePictureData(decoder);
     }
     // The second field: its header, of the other parity, then its data.
-    one = 1;
+    s32 one = 1;
     decoder->secondField = one;
     if (ParseMpegHeaders(decoder) == 0) {
         FlushPendingPicture(self);
@@ -420,16 +415,16 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
         return 0;
     }
     // The other field: top (1) after a bottom first field, bottom (2) after a top one.
-    expected = (decoder->firstStructure ^ MPEG_STRUCTURE_TOP_FIELD) != 0 ? one : MPEG_STRUCTURE_BOTTOM_FIELD;
+    s32 expected = (decoder->firstStructure ^ MPEG_STRUCTURE_TOP_FIELD) != 0 ? one : MPEG_STRUCTURE_BOTTOM_FIELD;
     if (decoder->pictureStructure != expected) {
         return -1;
     }
-    selected = SelectPictureBuffer(decoder, 1);
+    s32 selected = SelectPictureBuffer(decoder, 1);
     s32 haveBuffer = 0;
     if (selected != 0) {
         haveBuffer = one;
     }
-    result = 0;
+    s32 result = 0;
     if (haveBuffer != 0 && belowLimit != 0) {
         result = (DecodePictureData(decoder) != 0) ? one : 0;
     }
@@ -599,9 +594,6 @@ void ReadSequenceHeader(MpegDecoder* self)
 void AllocatePictureBuffers(MpegHandle* handle)
 {
     MpegDecoder* st = handle->decoder;
-    s32 w;
-    s32 h;
-    u32 size;
     s32 rows;
     u32* p3;
 
@@ -619,8 +611,8 @@ void AllocatePictureBuffers(MpegHandle* handle)
     else
         rows = (st->height + 15) >> 4;
     st->mbHeight = rows;
-    h = rows << 4;
-    w = st->mbWidth << 4;
+    s32 h = rows << 4;
+    s32 w = st->mbWidth << 4;
     if (w == handle->pictureWidth && h == handle->pictureHeight)
         return;
     // A test that is never true (w is a multiple of 16) and has no effect.
@@ -628,7 +620,7 @@ void AllocatePictureBuffers(MpegHandle* handle)
         handle->pictureWidth = 0;
     handle->pictureWidth = w;
     handle->pictureHeight = h;
-    size = (u32)(w * MPEG_MACROBLOCK_BYTES * h) >> 8;
+    u32 size = (u32)(w * MPEG_MACROBLOCK_BYTES * h) >> 8;
     p3 = &st->views[3].address;
     RewindMpegRingToMark(&st->ring);
     st->frameBuffer[0] = AllocateFromMpegRing(st, &st->ring, size, MPEG_PICTURE_ALIGN);
@@ -704,24 +696,19 @@ void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table)
 // chroma format (it must be 420) and the high bits of the width, height and bit rate.
 void ReadSequenceExtension(MpegDecoder *self)
 {
-    u32 bits;
-    u32 profileLevel;
-    u32 widthHigh;
-    u32 heightHigh;
-    u32 bitRateHigh;
 
     self->mpeg2 = 1;
     SetIpuMpeg1Mode(0);
-    bits = ReadIpuBits(self, 0x1C);
-    bitRateHigh = (bits >> 1) & 0xFFF;
+    u32 bits = ReadIpuBits(self, 0x1C);
+    u32 bitRateHigh = (bits >> 1) & 0xFFF;
     self->chromaFormat = (bits >> 17) & 3;
-    heightHigh = (bits >> 13) & 3;
-    widthHigh = (bits >> 15) & 3;
+    u32 heightHigh = (bits >> 13) & 3;
+    u32 widthHigh = (bits >> 15) & 3;
     if (self->chromaFormat != MPEG_CHROMA_420) {
         ReportMpegError(self, "_chroma_format needs to be 1: 420");
     }
     self->progressiveSequence = (bits >> 19) & 1;
-    profileLevel = bits >> 20;
+    u32 profileLevel = bits >> 20;
     bits = ReadIpuBits(self, 0x10) >> 8;
     if (profileLevel != MPEG_PROFILE_LEVEL_MAIN_MAIN && profileLevel != MPEG_PROFILE_LEVEL_SIMPLE_MAIN && profileLevel != MPEG_PROFILE_LEVEL_MAIN_HIGH) {
         ReportMpegError(self, "Unsupported profile/level");

@@ -4359,11 +4359,8 @@ void StartLinkedObjectAnimation(Animation* self)
 // searching the world by id. Runs the start events and sends script event 9 with the player.
 void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount, TargetBinding* bindings, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed)
 {
-    s32 stopRequested;
-    AnimationPlayer* player;
-    AnimationPlayer** heldPlayer;
     World* world = self->world;
-    player = NewAnimationPlayer(world);
+    AnimationPlayer* player = NewAnimationPlayer(world);
     if (out != NULL) *out = player;
     player->time = startTime;
     player->anim = self;
@@ -4454,7 +4451,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     }
     RegisterObjectGroup(world, &player->roots);
     if (self->padSelect != 0) SetAnimationPlayerPadSelect(player, 1);
-    stopRequested = 0;
+    s32 stopRequested = 0;
     for (s32 e = 0; e < self->startCount; e++) {
         RunAnimationEvent(player, &self->startList[e], &stopRequested);
     }
@@ -4464,7 +4461,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
     } else {
         SeekAnimationEventCursor(player);
     }
-    heldPlayer = &player;
+    AnimationPlayer** heldPlayer = &player;
     TriggerScriptEvent(self, SCRIPT_EVENT_ANIMATION_STARTED, 1, &heldPlayer);
 }
 
@@ -4965,8 +4962,6 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
 // The event's sound choice
 #define SOUND_CHOICE (event->firstArg.sound)
         s32 choice;
-        s32 busy;
-        s32 id;
         Collider* target;
         if (SOUND_CHOICE->count < 2) {
             choice = 0;
@@ -4975,11 +4970,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             choice = (SOUND_CHOICE->cur + skip + 1) % SOUND_CHOICE->count;
             SOUND_CHOICE->cur = choice;
         }
-        id = SOUND_CHOICE->ids[choice];
+        s32 id = SOUND_CHOICE->ids[choice];
         if (id == -1) {
             return;
         }
-        busy = IsSoundEntryLooping(id);
+        s32 busy = IsSoundEntryLooping(id);
         if (self->sound != NULL && busy != 0) {
             return;
         }
@@ -5071,11 +5066,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
     case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER: {
         s32 push = event->kind == ANIM_EVENT_PUSH_CAMERA_CONTROLLER;
-        CameraShot* shot;
         if (reversed) {
             push = !push;
         }
-        shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
+        CameraShot* shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
         if (shot != NULL) {
             if (push) {
                 PushObjectCameraController(shot);
@@ -5123,14 +5117,13 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_UNDRIVE_POSITION:
     case ANIM_EVENT_DRIVE_ROTATION:
     case ANIM_EVENT_UNDRIVE_ROTATION: {
-        TrackFollowAttachment* attachment;
         s32 key;
         if (event->kind == ANIM_EVENT_DRIVE_POSITION || event->kind == ANIM_EVENT_DRIVE_ROTATION) {
             key = event->firstArg.drive->owner;
         } else {
             key = event->firstArg.i;
         }
-        attachment = FindPlayerAttachmentByOwner(self, key);
+        TrackFollowAttachment* attachment = FindPlayerAttachmentByOwner(self, key);
         if (attachment == NULL) {
             break;
         }
@@ -5287,11 +5280,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         break;
     }
     case ANIM_EVENT_OBJECT_CALLBACK: {
-        Collider* target;
         if (self->object == NULL) {
             break;
         }
-        target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object);
+        Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self->object);
         if (target == NULL) {
             break;
         }
@@ -5311,13 +5303,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_CREATE_STATE_WALKER: {
         void* scope = self->object ? self->object : self->anim;
         StateGraph* graph = (StateGraph*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.lo, scope);
-        BaseObject* walked;
-        StateWalker* walker;
         if (graph == NULL) {
             break;
         }
-        walked = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.hi, scope);
-        walker = FindStateWalkerForObject(graph, walked);
+        BaseObject* walked = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.h.hi, scope);
+        StateWalker* walker = FindStateWalkerForObject(graph, walked);
         if (walker == NULL) {
             walker = CreateStateWalker(graph, walked, event->secondArg.h.lo, ANIMATION_PLAYER_FOLLOW_CURVES);
         }
@@ -5673,10 +5663,6 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     ListFrame frame;
     Animation* anim = self->anim;
     TrackFollowAttachment* follower;
-    f32 weight;
-    s32 stop;
-    s32 looped;
-    s32 ended;
     s32 i;
 
     if (anim->world->beatBossLoaded == 0) {
@@ -5691,20 +5677,19 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         return;
     }
     // Slow down as the driven object strays from its track's position or orientation
-    weight = 1.0f;
+    f32 weight = 1.0f;
     if (self->driven != NULL) {
         AnimEvent* near = self->positionFalloff;
         if (near != NULL) {
             follower = self->driven;
             Vec4 pos;
             Vec4 offset;
-            f32 scale;
             follower->vt->getPos(follower, 0.0f, &pos, NULL);
             Vu0::Q(offset) = Vu0::Sub(Vu0::Q(follower->owner->pos), Vu0::Q(pos));
             if (follower->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
                 offset.z = 0.0f; // a self-driven position ignores height
             }
-            scale = GetRangeFalloffScale(near, Vu0::ToFloat(Vu0::Length(Vu0::Q(offset))));
+            f32 scale = GetRangeFalloffScale(near, Vu0::ToFloat(Vu0::Length(Vu0::Q(offset))));
             if (scale < weight) {
                 weight = scale;
             }
@@ -5714,10 +5699,9 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             follower = self->driven;
             Mat3 rot;
             Mat3 rel;
-            f32 scale;
             follower->vt->getRot(follower, 0.0f, &rot, NULL);
             MultiplyTransposedByMatrix3x3(&follower->owner->rot, &rot, &rel);
-            scale = GetRangeFalloffScale(turn, Arccosine(GetMatrixRotationCosine(&rel)));
+            f32 scale = GetRangeFalloffScale(turn, Arccosine(GetMatrixRotationCosine(&rel)));
             if (scale < weight) {
                 weight = scale;
             }
@@ -5740,9 +5724,9 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     }
     // Advance, run the events passed, apply the end mode and run the events again
     self->time += dt * self->speed * weight;
-    stop = 0;
-    looped = 0;
-    ended = 0;
+    s32 stop = 0;
+    s32 looped = 0;
+    s32 ended = 0;
     RunAnimationEventsToTime(self, anim, &stop);
     if (stop != 0) {
         return;
@@ -5870,11 +5854,10 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
     f32 hiDot;
     f32 dot;
     s32 behind;
-    s32 far;
 
     track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*point), Vu0::Q(pos));
-    far = radius * radius < Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(offset)));
+    s32 far = radius * radius < Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(offset)));
     if (!far) {
         dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
         if (!(fabsf(dot) < ANIM_TIME_EPSILON)) {
@@ -6132,9 +6115,8 @@ s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key)
 void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
 {
     Vec4 loc;
-    u8* pairEntry;
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
-    pairEntry = table + ((1 - which) << 6) + 4; // into the other party's entry
+    u8* pairEntry = table + ((1 - which) << 6) + 4; // into the other party's entry
     TriggerScriptEvent(self, SCRIPT_EVENT_PAIR_CONTACT, 1, &pairEntry);
     // The other party becomes the pending target, unless the placed target is still within twice
     // its outer radius of the place: the point child's position (mode 1) or the found object's

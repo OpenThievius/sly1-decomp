@@ -438,15 +438,13 @@ void ChooseRatHole(Rat* self)
     Vec4 point;
     f32 along;
     f32 dist;
-    f32 bestDist;
     f32 bestAlong;
     f32 bestLen;
-    RatHole* best;
     if (GetActiveSwitchedCollider() == NULL) {
         return;
     }
-    best = NULL;
-    bestDist = 0.0f;
+    RatHole* best = NULL;
+    f32 bestDist = 0.0f;
     BeginListWalk(&frame, &self->world->ratHoles);
     RatHole* place;
     while ((place = NextInList<RatHole>(&frame)) != NULL) {

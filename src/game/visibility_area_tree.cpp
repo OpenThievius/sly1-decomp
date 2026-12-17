@@ -49,10 +49,9 @@ void LoadVisibilityAreaTree(VisibilityAreaTree* self, BufferedStream* stream)
 // ORs the result with the mask (0 for an empty mask).
 s32 ExpandMaskThroughTable(VisibilityAreaTree* self, s32 bits)
 {
-    s32 acc;
     bits &= VISIBILITY_LEAF_AREAS;
     if (bits == 0) return 0;
-    acc = -1;
+    s32 acc = -1;
     for (s32 i = 0; i < self->valueCount; i++) {
         if ((bits >> i) & 1) acc &= self->values[i];
     }

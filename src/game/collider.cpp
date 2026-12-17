@@ -1377,7 +1377,6 @@ void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 
 // own part; lists the collider as a part and, for a body, adds its contact pair flags.
 void LoadCollider(Collider* self, BufferedStream* in)
 {
-    s32 i;
     s32 j;
     CollisionRefPair* pair;
     // The first mesh and its face tree, used as loaded when the stream says it needs no copy.
@@ -1399,7 +1398,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
     ComputeColliderInverseInertia(self, 1.0f);
     // The groups, the node groups, the face references and, with references, where each face's
     // references start.
-    i = 0;
+    s32 i = 0;
     self->groupCount = ReadBufferedU16(in);
     self->groups = (CollisionRefPair*)AllocateFrontMemory(self->groupCount * sizeof(CollisionRefPair));
     if (self->groupCount > 0) {
@@ -1937,11 +1936,10 @@ void ApplyColliderImpulseEvent(Collider* self, f32 strength, Vec4* position, Vec
 {
     Vec4 ownVelocity;
     Vec4 dir;
-    BodyContact* contact;
     Collider* group[1];
     ComputeObjectMotionInFrame(self, NULL, position, &ownVelocity, NULL, NULL, NULL);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(*velocity), Vu0::Q(ownVelocity)), Vu0::Q(g_unitZVector)));
-    contact = NULL;
+    BodyContact* contact = NULL;
     CreatePooledContact(self, NULL, position, &dir, 0.0f, CONTACT_KIND_BOUNDED, NULL, NULL, &contact);
     contact->end[1].velocity = *velocity;
     contact->bounce = 0.0f;
@@ -2526,16 +2524,14 @@ void SetColliderForcedState(Collider* self, s32 locked)
 void SortCollidersByContactCount(s32 n, Collider** bodies)
 {
     s32 starts[SORT_CONTACT_COUNT_CAP + 1];
-    Collider** sorted;
-    s32* counts;
     s32 i;
 
     if (n < 2) {
         return;
     }
     PushBackMemoryMark();
-    sorted = (Collider**)AllocateBackMemory(n * sizeof(Collider*));
-    counts = (s32*)AllocateBackMemory(n * sizeof(s32));
+    Collider** sorted = (Collider**)AllocateBackMemory(n * sizeof(Collider*));
+    s32* counts = (s32*)AllocateBackMemory(n * sizeof(s32));
     FillMemory(counts, 0, n * sizeof(s32));
     FillMemory(starts, 0, sizeof(starts));
     // Count each body's rows with contacts, and how many bodies have each count (one place on).
@@ -2627,15 +2623,13 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
 {
     ListFrame fr;
     ConnectedCounts counts;
-    Collider** queue;
-    Collider** locked;
     s32 j;
     s32 i;
     Collider* body;
     PushBackMemoryMark();
-    queue = (Collider**)AllocateBackMemory(self->bodyCount * sizeof(Collider*));
+    Collider** queue = (Collider**)AllocateBackMemory(self->bodyCount * sizeof(Collider*));
     counts.queuedCount = 0;
-    locked = (Collider**)AllocateBackMemory(self->bodyCount * sizeof(Collider*));
+    Collider** locked = (Collider**)AllocateBackMemory(self->bodyCount * sizeof(Collider*));
     counts.flaggedCount = 0;
     SyncDataCache(0);
     if (flags & SOLVE_HALF_STEP) {

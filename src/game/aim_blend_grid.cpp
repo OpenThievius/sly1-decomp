@@ -363,7 +363,6 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
     Vec4 best;
     // A point already inside the grid is its own answer.
     GridCell* targetCell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, target);
-    GridCell* found;
     if (targetCell != NULL) {
         if (out != NULL) {
             *out = *target;
@@ -377,7 +376,7 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
         return;
     }
     // Otherwise halve the segment ten times, keeping the inside part toward the origin.
-    found = NULL;
+    GridCell* found = NULL;
     f32 inside = 0.0f;
     f32 outside = 1.0f;
     for (s32 i = 0; i < 10; i++) {

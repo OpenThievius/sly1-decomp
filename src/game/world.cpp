@@ -1816,7 +1816,6 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, u8* camera, s32 
 {
     SegmentFrame frame;   // buf[0..1] the ends in world space, buf[2..3] in clip space
     Vec4* clipped = &frame.buf[2];
-    Vec4* point;
     s32 k;
 
     // Both ends, with w 1, into clip space by the camera's matrix
@@ -1824,7 +1823,7 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, u8* camera, s32 
     frame.buf[0].w = 1.0f;
     frame.buf[1] = *to;
     frame.buf[1].w = 1.0f;
-    point = clipped;
+    Vec4* point = clipped;
     for (k = 0; k < 2; k++) {
         Vu0::Q(*point) = TransformVector4(&((Camera*)camera)->viewProjection, Vu0::Q(point[-2]));
         point++;

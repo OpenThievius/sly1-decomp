@@ -447,12 +447,11 @@ void ExtractTurretVanContacts(TurretVan* self)
 // hit or thrown.
 void SetTurretVanMode(TurretVan* self, s32 mode)
 {
-    s32 oldMode;
 
     if (mode == self->walkerMode) {
         return;
     }
-    oldMode = self->walkerMode;
+    s32 oldMode = self->walkerMode;
     // Leaving a hit or a throw
     if (oldMode <= TURRET_VAN_MODE_THROWN) {
         if (oldMode >= TURRET_VAN_MODE_HIT) {

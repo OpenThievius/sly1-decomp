@@ -409,13 +409,10 @@ void HandleVaultNotification(Vault* self, s32 kind, s32* message)
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
         } else {
-            s32 reaction;
-            s32 found;
-            s32 total;
             g_clueBottleCaption.vt->show(&g_clueBottleCaption);
-            found = g_currentLevel->clueBottlesFound;
-            total = g_currentWorld->clueBottleCount;
-            reaction = VAULT_REACTION_NONE;
+            s32 found = g_currentLevel->clueBottlesFound;
+            s32 total = g_currentWorld->clueBottleCount;
+            s32 reaction = VAULT_REACTION_NONE;
             if (found == total) {
                 reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
             } else if ((g_saveData->vaultRewards & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {

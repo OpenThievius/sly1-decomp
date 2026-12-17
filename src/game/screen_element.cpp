@@ -1712,9 +1712,6 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     s32 length;
     s32 i;
     f32 progress;  // how far the current character is along its slide, 0 to 1
-    f32 rest;
-    f32 shownX;
-    f32 hiddenX;
 
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_SHOWN:
@@ -1735,10 +1732,10 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         return;
     }
     // The frame starts with the first character and stretches from the hidden x as the blend rises
-    shownX = self->shownX;
-    hiddenX = self->hiddenX;
+    f32 shownX = self->shownX;
+    f32 hiddenX = self->hiddenX;
     progress = ClampFloatSelect(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
-    rest = 1.0f - progress;
+    f32 rest = 1.0f - progress;
     if (self->frame != NULL) {
         s32 gray = (s32)TEXT_COLOR_NO_TINT;
         f32 width = shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w;
@@ -1764,11 +1761,10 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
 #else
         s32 ch = self->text[i];
 #endif
-        f32 advance;
         progress = ClampFloatSelect(self->blend / ((f32)(i + 1) / (f32)length), 0.0f, 1.0f);
         rest = 1.0f - progress;
         self->font->Draw(progress * shownX + rest * hiddenX, self->shownY, ch, self->color.word, &g_gsPacketWriter);
-        advance = self->font->Width(ch);
+        f32 advance = self->font->Width(ch);
         shownX += advance;
         hiddenX += advance;
     }
@@ -1869,11 +1865,10 @@ void FormatFlagGlyphs(char* text, const LevelRecord* record, u32 levelHas)
         text += FormatToString(text, "&3%s&.", (done & LEVEL_FLAG_VAULT) ? "v" : "w");
     }
     if (levelHas & LEVEL_FLAG_SPRINT) {
-        u32 sprintBeaten;
         if (levelHas & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)) {
             *text++ = ' ';
         }
-        sprintBeaten = done & LEVEL_FLAG_SPRINT;
+        u32 sprintBeaten = done & LEVEL_FLAG_SPRINT;
         text += FormatToString(text, "&1%s", sprintBeaten ? "h" : "i");
         if (sprintBeaten) {
             f32 bestTime = record->sprintBestTimeLeft;
@@ -2156,9 +2151,6 @@ void DrawMessageElement(CopiedTextCaption* self)
     Rgba color;
     f32 fade;
     f32 dropY;
-    f32 width;
-    f32 height;
-    s32 colorBits;
 
     if (self->text[0] == 0) {
         return;
@@ -2178,9 +2170,9 @@ void DrawMessageElement(CopiedTextCaption* self)
     // the element's color with its alpha scaled by the fade
     textColor = self->color;
     textColor.a = (u8)(s32)((f32)textColor.a * fade);
-    colorBits = textColor.word;
-    width = self->w;
-    height = self->h;
+    s32 colorBits = textColor.word;
+    f32 width = self->w;
+    f32 height = self->h;
     layout.Pos(self->shownX, self->shownY + dropY);
     layout.Size(width, height);
     color.word = colorBits;
@@ -2818,19 +2810,12 @@ void DrawSavingIconElement(SavingIconElement* self)
     Rgba color;
     char text[0x20];
     f32 dropY;
-    f32 age;
-    s32 colorBits;
-    s32 glyph;
-    const char* format;
-    char* textStart;
-    f32 width;
-    f32 height;
 
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
     // With the letterbox it stays 2 s; otherwise it hides a second after the save job ends
-    age = g_gameClock.elapsed - self->since;
+    f32 age = g_gameClock.elapsed - self->since;
     if (self->mode == SCREEN_ELEMENT_MODE_SHOWN && g_letterboxElement.mode == self->mode) {
         self->withLetterbox = age < 2.0f;
     }
@@ -2842,9 +2827,9 @@ void DrawSavingIconElement(SavingIconElement* self)
             self->vt->hide(self);
         }
     }
-    colorBits = self->color.word;
-    width = self->w;
-    height = self->h;
+    s32 colorBits = self->color.word;
+    f32 width = self->w;
+    f32 height = self->h;
     layout.Pos(self->x, self->y + dropY);
     layout.Size(width, height);
     color.word = colorBits;
@@ -2855,9 +2840,9 @@ void DrawSavingIconElement(SavingIconElement* self)
     SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
     // the glyph, then the percent in font 1, pale gold, at 0.7
-    format = "%c&1^07~b2a83d%d%%&.";
-    textStart = text;
-    glyph = GetSavingIconGlyph();
+    const char* format = "%c&1^07~b2a83d%d%%&.";
+    char* textStart = text;
+    s32 glyph = GetSavingIconGlyph();
     FormatToString(textStart, format, glyph, ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU

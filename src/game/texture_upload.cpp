@@ -179,11 +179,10 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
     for (s32 i = 0; i < g_imageRecordCountA; i++) {
         ImageRecord* record = &g_imageRecordsA[i];
         if ((record->flags & mask) == mask) {
-            s32 address;
             if (record->pixelFormat == GS_PSMCT32 && (allocator->next & (GS_PAGE_BLOCKS - 1)) != 0) {
                 AllocateBump(allocator, GS_PAGE_BLOCKS - (allocator->next & (GS_PAGE_BLOCKS - 1)));
             }
-            address = AllocateBump(allocator, record->bumpSize);
+            s32 address = AllocateBump(allocator, record->bumpSize);
             BuildImageTexRegister(record, address);
             if (packet != NULL) {
                 StartImageUpload(record, address, packet);
@@ -270,16 +269,14 @@ void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size
 {
     FrameTarget localEntry;
     FrameTarget* entry;
-    s32 link;
-    s32 queued;
 
     // A strip of a shared mesh that no frame cursor moves, or any strip once the pool is full, is
     // copied through a local entry (and never linked); the others take a pool entry.
-    link = 0;
+    s32 link = 0;
     if (cursor != NULL) {
         link = cursor->flags & ANIM_CURSOR_FRAMES;
     }
-    queued = g_meshQueueCount;
+    s32 queued = g_meshQueueCount;
     if (queued >= MESH_QUEUE_CAPACITY || (mesh != NULL && (mesh->maskC & STRIP_MESH_SHARED) != 0 && link == 0)) {
         link = (queued < MESH_QUEUE_CAPACITY) ? link : 0;
         entry = &localEntry;
@@ -372,12 +369,11 @@ void* UploadImagesByMask(u32 mask)
     BumpAllocator span;
     s32 packetCount;
     u8* packetBegin;
-    u8* result;
     s32 i;
 
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     GifWriter gifWriter;
-    result = NULL;
+    u8* result = NULL;
     VifWriter vifWriter;
     u8 scratch[0xA0];
     PushBackMemoryMark();

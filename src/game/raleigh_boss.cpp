@@ -213,11 +213,10 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
 // plays and then gives the chase up, any other state is chosen by ChooseAgentState.
 s32 ChooseRaleighBossState(RaleighBoss* self)
 {
-    s32 state;
     if (self->bouncesLeft <= 0) {
         self->tauntTime = F32_MAX;
     }
-    state = self->state;
+    s32 state = self->state;
     if (state == AGENT_STATE_TAUNT) {
         state = (self->statePlayer == NULL) ? AGENT_STATE_LOSE_TARGET : AGENT_STATE_TAUNT;
     } else {

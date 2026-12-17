@@ -1712,13 +1712,12 @@ void UpdatePlayerSpin(Player* self)
 // of AddPlayerObjectContacts (CONTACT_KIND_TWO_SIDED).
 void PrunePlayerContacts(Player* self)
 {
-    ContactRow* row;
     BodyContact** slot;
     BodyContact* contact;
     BodyContact* head = NULL;
     // Drop the contacts with what Sly holds, and hand those standing on the decoy to it.
     ExtractContactsByPartMode(self, &self->contactChainHead);
-    row = self->contacts->head;
+    ContactRow* row = self->contacts->head;
     while (row) {
         slot = &row->head;
         contact = row->head;
@@ -1853,7 +1852,6 @@ Collider* FindFirstAttachedAttackVolume(Player* self, s32* outGroup)
 void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNode* nodes, FaceTreeNode* last, BodyContact** result)
 {
     s32 group;
-    Collider* volume;
     Collider* cur;
 
     // Probe contacts, according to the state.
@@ -1882,7 +1880,7 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
     KeepNearestFootProbeHit(self, part, last, &self->footProbeA);
     KeepNearestFootProbeHit(self, part, last, &self->footProbeB);
     // An active attack volume meets a collider that reacts to that attack: add their contacts.
-    volume = FindFirstAttachedAttackVolume(self, &group);
+    Collider* volume = FindFirstAttachedAttackVolume(self, &group);
     if (volume) {
         for (cur = part; cur; cur = (Collider*)cur->parent) {
             if (cur->eventFlagsByAttack[group]) {

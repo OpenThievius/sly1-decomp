@@ -279,13 +279,12 @@ extern "C" void ClearCommandHandler(s32 cmd)
 s32 SendCommandPacket(u32 cmd, s32 flags, CommandPacketHeader* header, s32 size, void* data, s32 addr, s32 count)
 {
     IopDmaTransfer transfers[2];
-    s32 transferCount;
 
     if (size < COMMAND_PACKET_MIN_SIZE || size > COMMAND_PACKET_MAX_SIZE) {
         return 0;
     }
     // The data, when there is any, goes first; the header records its size and address.
-    transferCount = 0;
+    s32 transferCount = 0;
     if (count > 0) {
         u8 sizeByte = ((u8*)header)[0];
         transferCount = 1;
@@ -341,19 +340,17 @@ s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 ad
 s32 HandleCommandInterrupt(s32 cause)
 {
     volatile Quadword copy[7];
-    CommandChannel* channel;
     volatile u8* buffer;
     volatile CommandPacket* packet;
     volatile Quadword* source;
     CommandHandler handler;
-    s32 sizeOrIndex;
     s32 i;
 
     EnableInterrupts();
-    channel = &g_commandChannel;
+    CommandChannel* channel = &g_commandChannel;
     buffer = (volatile u8*)channel->buffer;
     // Copy the packet out of the receive buffer (whole quadwords) and free the buffer.
-    sizeOrIndex = buffer[0];
+    s32 sizeOrIndex = buffer[0];
     if (sizeOrIndex == 0) {
         return 0;
     }

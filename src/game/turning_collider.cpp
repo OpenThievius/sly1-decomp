@@ -174,12 +174,10 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
 void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe)
 {
     ColliderSpan spans[2];
-    s32 count;
-    s32 first;
     if (probe->valid == 0) return;
-    count = CollectColliderSpansInTree(collider, node, &probe->hipEnd, &probe->footEnd, 2, spans);
+    s32 count = CollectColliderSpansInTree(collider, node, &probe->hipEnd, &probe->footEnd, 2, spans);
     // A span starting at time 0 is the probe already touching at its start: skip it
-    first = 0;
+    s32 first = 0;
     if (count > 0) {
         if (spans[0].time[0] == 0.0f) first = 1;
     }

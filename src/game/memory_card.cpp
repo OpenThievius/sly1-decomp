@@ -801,12 +801,10 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 s32 LoadMemoryCardSaveSlots(MemoryCard* self)
 {
     CardFileName slotPath;
-    s32 result;
-    s32 slotIndex;
     s32 entryCount;
     s32 freeBytes;
 
-    result = FinishMemoryCardCall(ReadCardDirectory(self->port, self->slot, g_saveDirectoryPath, 0, -1, NULL), MEMORY_CARD_CALL_READ_DIRECTORY, &entryCount);
+    s32 result = FinishMemoryCardCall(ReadCardDirectory(self->port, self->slot, g_saveDirectoryPath, 0, -1, NULL), MEMORY_CARD_CALL_READ_DIRECTORY, &entryCount);
     if (entryCount <= 0) {
         GetMemoryCardFreeBytes(self, &freeBytes);
         if (freeBytes < SAVE_MIN_FREE_BYTES) {
@@ -814,7 +812,7 @@ s32 LoadMemoryCardSaveSlots(MemoryCard* self)
         }
         return MEMORY_CARD_NOT_FOUND;
     }
-    slotIndex = 0;
+    s32 slotIndex = 0;
     if (result == MEMORY_CARD_OK) {
         for (; result == MEMORY_CARD_OK && slotIndex < 3; slotIndex++) {
             FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotIndex + 1);
@@ -902,10 +900,7 @@ void StartMemoryCardSave(MemoryCard* self)
 s32 ListMemoryCardDirectory(MemoryCard* card, const char* path, s32 maxCount, CardFileInfo* infos, s32* count)
 {
     s32 continueListing;
-    s32 result;
     CardFileInfo* info;
-    s32 i;
-    u8* entry;
     if (maxCount > CARD_DIRECTORY_MAX_ENTRIES) {
         return MEMORY_CARD_TOO_MANY_ENTRIES;
     }
@@ -919,13 +914,13 @@ s32 ListMemoryCardDirectory(MemoryCard* card, const char* path, s32 maxCount, Ca
         continueListing = 1;
         path = g_cardDirectoryPath;
     }
-    entry = g_cardDirectoryBuffer;
+    u8* entry = g_cardDirectoryBuffer;
     FillMemory(entry, 0, CARD_DIRECTORY_MAX_ENTRIES * CARD_DIR_ENTRY_SIZE);
-    result = FinishMemoryCardCall(ReadCardDirectory(card->port, card->slot, path, continueListing, maxCount, entry), MEMORY_CARD_CALL_READ_DIRECTORY, count);
+    s32 result = FinishMemoryCardCall(ReadCardDirectory(card->port, card->slot, path, continueListing, maxCount, entry), MEMORY_CARD_CALL_READ_DIRECTORY, count);
     if (result != MEMORY_CARD_OK) {
         return result;
     }
-    i = 0;
+    s32 i = 0;
     if (*count > 0) {
         info = infos;
         do {
@@ -1025,18 +1020,16 @@ s32 WriteMemoryCardIcon(MemoryCard* self, const char* dir)
 s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord* key, const char* name)
 {
     char path[0x50];
-    s32 fd;
     s32 written;
-    s32 status;
 
     // Open the new card file and the keyed file, then copy a chunk at a time
     PushBackMemoryMark();
-    fd = -1;
+    s32 fd = -1;
     BufferedStream stream(0x8040, (u8*)AllocateBackMemory(0x8040), 0);
     KeyIdFromRecord keyId;
     u8 chunk[KEYED_COPY_CHUNK];
     FormatToString(path, g_pathJoinFormat, dir, name);
-    status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
+    s32 status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
         if (!keyId.Set(key) || !OpenBufferedSectorStreamRange(&stream, &keyId)) {
             status = MEMORY_CARD_KEY_NOT_OPENED;
@@ -1074,17 +1067,15 @@ s32 ReadMemoryCardSlotFile(MemoryCard* owner, const char* path, GameProgress* ou
     GameProgress image;
     s32 fd = -1;
     s32 got;
-    s32 result;
-    s32 size;
     if (info == NULL) info = &scratchInfo;
     FillMemory(info, 0, sizeof(CardFileInfo));
     ResetGameProgress(out);
-    result = CheckMemoryCardFileExists(owner, path, info);
+    s32 result = CheckMemoryCardFileExists(owner, path, info);
     if (result != MEMORY_CARD_OK) return result;
     // A visible file of this console's (not a directory, not a PS1 save, not hidden)
     if ((info->flags & (CARD_FILE_HIDDEN | CARD_FILE_PS1 | CARD_FILE_DIRECTORY | CARD_FILE_EXECUTE)) != CARD_FILE_EXECUTE)
         return MEMORY_CARD_NOT_A_SAVE;
-    size = info->size;
+    s32 size = info->size;
     if (size != SAVE_SLOT_FILE_SIZE) return MEMORY_CARD_BAD_SAVE;
     result = OpenMemoryCardFile(owner, path, CARD_OPEN_READ, &fd);
     if (result != MEMORY_CARD_OK) return result;

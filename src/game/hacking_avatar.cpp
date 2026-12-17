@@ -358,12 +358,11 @@ s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
 {
     HitNotice notice;
-    s32 state;
     if (self->descriptor()->isImmuneToHit(self, request->kind)) return 0;
     if (request->kind == HIT_KIND_KNOCKBACK) {
         if (request->onHit != NULL) request->onHit(request->context, self);
     }
-    state = self->state;
+    s32 state = self->state;
     if (state <= HACKING_AVATAR_STATE_TRY_AGAIN) {
         if (state >= HACKING_AVATAR_STATE_SAVED) return 1;
     }
@@ -432,7 +431,6 @@ void SendHackingAvatarRequest(HackingAvatar* self, BaseObject* requester)
 void SetHackingAvatarState(HackingAvatar* self, s32 state)
 {
     Animation* anim;
-    f32 startTime;
     if (state == self->state) return;
     if (self->state == HACKING_AVATAR_STATE_SAVED) {
         f32 now = g_gameClock.time;
@@ -454,7 +452,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         g_hackingHitsCaption.shown = -1; // redraw the hits caption at once
         if (state == HACKING_AVATAR_STATE_FAILED) RaiseAssistForFailure(&g_assistController, 1.0f);
     }
-    startTime = 0.0f;
+    f32 startTime = 0.0f;
     switch (state) {
     case HACKING_AVATAR_STATE_IDLE: anim = self->stateAnims[0]; break;
     case HACKING_AVATAR_STATE_DRIVING: anim = self->stateAnims[1]; break;

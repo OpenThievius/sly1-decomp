@@ -149,13 +149,10 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
 {
     SegmentWalkEntry cur;
     SegmentWalkEntry stack[32];
-    SegmentWalkEntry* top;
-    ColliderSpan* span;
-    ColliderSpan* last;
 
-    span = spans;
-    last = NULL;
-    top = stack;
+    ColliderSpan* span = spans;
+    ColliderSpan* last = NULL;
+    SegmentWalkEntry* top = stack;
     cur.node = root;
     cur.leaf = 0;
     cur.t = 0.0f;
@@ -305,10 +302,9 @@ static inline s32 WasSearched(PointGraph* graph, s32* seen, GraphPoint* point, G
 void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32 maxPath, s32* outCount, GraphPoint** outPath)
 {
     SearchNode start;
-    SearchNode* open;
     PushBackMemoryMark();
     s32* seen = (s32*)AllocateZeroedBackMemory(graph->pointCount << 2);
-    open = NULL;
+    SearchNode* open = NULL;
     SearchNode* cur = &start;
     outPath[0] = from;
     start.point = from;
@@ -370,24 +366,17 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
 // repeating while it still shortens. *pathLength is the count.
 void SimplifyPointPath(PlaneNode* tree, s32* pathLength, Vec4** path)
 {
-    s32 count;
-    Vec4** kept;
-    Vec4** end;
-    Vec4** lastKept;
-    Vec4** next;
-    Vec4** candidate;
-    s32 length;
     Vec4* keptPoint;
 
-    lastKept = path;
-    candidate = path + 1;
-    next = path + 2;
+    Vec4** lastKept = path;
+    Vec4** candidate = path + 1;
+    Vec4** next = path + 2;
     PushBackMemoryMark();
-    length = *pathLength;
-    kept = (Vec4**)AllocateBackMemory(length * sizeof(Vec4*));
-    end = path + length;
+    s32 length = *pathLength;
+    Vec4** kept = (Vec4**)AllocateBackMemory(length * sizeof(Vec4*));
+    Vec4** end = path + length;
     kept[0] = path[0];
-    count = 1;
+    s32 count = 1;
     // Keep a point only when the last kept point cannot see past it to the next one.
     while (next < end) {
         if (IsPointPathShortcutBlocked(tree, *lastKept, *next)) {
@@ -540,10 +529,9 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
 void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
 {
     PointGraph* graph = &self->graph;
-    s32 i;
     s32 j;
     LoadObjectProperties(self, stream);
-    i = 0;
+    s32 i = 0;
     self->graph.pointCount = ReadBufferedU16(stream);
     graph->points = (GraphPoint*)AllocateZeroedFrontMemory(self->graph.pointCount * sizeof(GraphPoint));
     graph->outerLinkCount = ReadBufferedU16(stream);
@@ -591,11 +579,10 @@ void LoadPointGraph(PointGraphObject* self, BufferedStream* stream)
     graph->faceCount = ReadBufferedU16(stream);
     graph->faces = (PlaneNode*)AllocateZeroedFrontMemory(graph->faceCount * sizeof(PlaneNode));
     for (s32 e = 0; e < graph->faceCount; e++) {
-        s32 side;
         PlaneNode* face = &graph->faces[e];
         ReadBufferedVector3(stream, face);
         face->offset = ReadBufferedFloat(stream);
-        side = ReadBufferedS16(stream);
+        s32 side = ReadBufferedS16(stream);
         if (side == -1) {
             face->below = 0;
         } else if (side >= 0) {

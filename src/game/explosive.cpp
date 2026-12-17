@@ -405,15 +405,10 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
 // where it was hit, announces the blast with its sound, scatters its debris and removes itself.
 void DetonateExplosive(Explosive* self)
 {
-    Collider* player;
     s32 count;
     Collider** list;
-    Vec4* pos;
-    Mat3* rot;
-    Vec4* vel;
-    Vec4* spin;
     RecordExplosiveHitPose(self, NULL, NULL, NULL);
-    player = GetActiveSwitchedCollider();
+    Collider* player = GetActiveSwitchedCollider();
     PushBackMemoryMark();
     // Who the blast reaches: the parts in contact (and the hitter), or everything in its radius.
     if (self->contactBlast != 0) {
@@ -434,10 +429,10 @@ void DetonateExplosive(Explosive* self)
     } else {
         GatherCollidersInSphere(self->world, NULL, Greater(self->blastRadius, self->playerBlastRadius), &self->hitPos, NULL, NULL, &count, &list);
     }
-    pos = &self->hitPos;
-    rot = &self->hitRot;
-    vel = &self->hitVelocity;
-    spin = &self->hitAngularVelocity;
+    Vec4* pos = &self->hitPos;
+    Mat3* rot = &self->hitRot;
+    Vec4* vel = &self->hitVelocity;
+    Vec4* spin = &self->hitAngularVelocity;
     // Push each one away (not the explosive's own parts, nor objects of id 1, which world.cpp's
     // wheels pass over too): other explosives go off in turn 0.1 s later; a mesh the sphere does
     // not touch is left alone; Sly and the other switched colliders take a knockback hit; light
