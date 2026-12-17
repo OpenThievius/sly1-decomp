@@ -2680,7 +2680,6 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
     ScriptValue result;
     s32 sampleCount;
     s32 mask;
-    void* from;
     u8* positions = NULL;
     u8* rotations = NULL;
     u8* extraA = NULL;
@@ -2688,7 +2687,7 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
     void* anim = args[0].p;
     f32 start = ConvertScriptValueToFloat(args + 1).f;
     f32 end = ConvertScriptValueToFloat(args + 2).f;
-    from = args[3].p;
+    void* from = args[3].p;
     void* to = args[4].p;
     sampleCount = args[5].i;
     mask = args[6].i;
