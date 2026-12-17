@@ -564,7 +564,7 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     for (;;) {
         EvaluateHermiteVectorSegment(duration, t, 1.0f, start, startVel, end, endVel, &arcPoint, NULL, NULL);
         if (t != 0.0f && FindNearestSpanObject(0, &prevPoint, &arcPoint, count, list, &hit) != NULL) {
-            if (OBSTRUCTION_END_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end))))) {
+            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*end)))) > OBSTRUCTION_END_SLACK) {
                 break;
             }
         }
@@ -577,7 +577,7 @@ s32 IsLeapArcBlocked(f32 duration, BaseObject* self, void* filter, void* filterC
     // The line on to the point after the arc must be clear too.
     if (afterPoint != NULL && FindNearestSpanObject(0, &prevPoint, afterPoint, count, list, &hit) != NULL) {
         if (hit.time[1] != 1.0f) {
-            if (OBSTRUCTION_AFTER_SLACK < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*afterPoint))))) {
+            if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(*afterPoint)))) > OBSTRUCTION_AFTER_SLACK) {
                 // Mark the arc blocked.
                 t = duration - 1.0f;
             }
@@ -1092,9 +1092,9 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         if (g_sneakMoveSpeed < Vu0::ToFloat(Vu0::Length(drive))) {
             substate = PLAYER_SUBSTATE_CONTEXT_SNEAK;
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-                if (SNEAK_FAST_SPEED < Vu0::ToFloat(Vu0::Length(vel))) {
+                if (Vu0::ToFloat(Vu0::Length(vel)) > SNEAK_FAST_SPEED) {
                     SetPlayerSneakPhase(self, SNEAK_PHASE_FAST);
-                } else if (SNEAK_DRIFT_SPEED < self->headingVelocity.y) {
+                } else if (self->headingVelocity.y > SNEAK_DRIFT_SPEED) {
                     SetPlayerSneakPhase(self, SNEAK_PHASE_FORWARD);
                 } else if (self->headingVelocity.y < -SNEAK_DRIFT_SPEED) {
                     SetPlayerSneakPhase(self, SNEAK_PHASE_BACKWARD);
@@ -1201,12 +1201,12 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         case PATH_STICK_BACKWARD:
             if (self->stickLevel < PATH_STICK_RELEASE) {
                 self->pathStickSide = PATH_STICK_NONE;
-            } else if (PATH_STICK_REVERSE < along) {
+            } else if (along > PATH_STICK_REVERSE) {
                 self->pathStickSide = PATH_STICK_FORWARD;
             }
             break;
         case PATH_STICK_NONE:
-            if (PATH_STICK_ENGAGE < pad->stickMagnitude) {
+            if (pad->stickMagnitude > PATH_STICK_ENGAGE) {
                 if (along >= 0.0f) {
                     self->pathStickSide = PATH_STICK_FORWARD;
                 } else {

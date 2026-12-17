@@ -620,16 +620,16 @@ s32 TestStepWaitConditions(StepSequence* self)
         done = 0;
         switch (key) {
         case STEP_KEY_LEFT_STICK:
-            if (STEP_KEY_STICK_THRESHOLD < pad->stickMagnitude) done = 1;
+            if (pad->stickMagnitude > STEP_KEY_STICK_THRESHOLD) done = 1;
             break;
         case STEP_KEY_RIGHT_STICK:
-            if (STEP_KEY_STICK_THRESHOLD < pad->secondStickMagnitude) done = 1;
+            if (pad->secondStickMagnitude > STEP_KEY_STICK_THRESHOLD) done = 1;
             break;
         case STEP_KEY_STICK_X:
-            if (STEP_KEY_STICK_THRESHOLD < fabsf(pad->stickX)) done = 1;
+            if (fabsf(pad->stickX) > STEP_KEY_STICK_THRESHOLD) done = 1;
             break;
         case STEP_KEY_STICK_Y:
-            if (STEP_KEY_STICK_THRESHOLD < fabsf(pad->stickY)) done = 1;
+            if (fabsf(pad->stickY) > STEP_KEY_STICK_THRESHOLD) done = 1;
             break;
         case STEP_KEY_DOUBLE_JUMP:
             if (g_player != NULL && g_player->state == PLAYER_STATE_AIR) done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;

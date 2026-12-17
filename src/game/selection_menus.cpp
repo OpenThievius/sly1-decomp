@@ -682,7 +682,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         return;
     }
     if ((pad->pressed & PAD_BUTTON_START)
-        || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_IDLE_CLOSE_TIME)) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         return;
@@ -864,7 +864,7 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 
     // Close, or play the cursor's movie.
     if ((pad->pressed & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
-        || (pad->connectionMode == PAD_MODE_SEARCHING && PAD_IDLE_CLOSE_TIME <= g_gameClock.time)) {
+        || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_IDLE_CLOSE_TIME)) {
         ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;

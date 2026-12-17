@@ -247,7 +247,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             f32 change = *solved;
             solved++;
             if (rowItem->kind != ACTIVE_SET_KIND_EQUALITY) {
-                if (ACTIVE_SET_EPSILON < change) {
+                if (change > ACTIVE_SET_EPSILON) {
                     if (rowItem->bounded != 0) {
                         f32 step = (rowItem->limit - rowItem->x) / change;
                         if (step < bestStep) {

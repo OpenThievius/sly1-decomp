@@ -518,7 +518,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     if (self->state == HOVER_BLASTER_STATE_HIT) {
         if (currentKey == HOVER_BLASTER_KEY_STAND) {
             self->descriptor()->finishHit(self);
-        } else if (self->pressArmed != 0 && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
+        } else if (self->pressArmed != 0 && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
             self->descriptor()->finishHit(self);
             TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_STAND);
             GetStateWalkerCurrentKey(self->walker, &currentKey);
@@ -533,7 +533,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     }
     HandleStepSequenceSkipButtons(self, pad);
     // Turn with the second stick; move when it points about the way it faces.
-    if (!IsTopCameraController(&g_camera->baseController) && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
+    if (!IsTopCameraController(&g_camera->baseController) && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
         if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_AIMED);

@@ -54,7 +54,7 @@ void AdvanceGameClock(GameClock* self)
         ticks = ConvertS64ToFloat(delta);
     } else {
         ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
-        ticks += ticks;
+        ticks *= 2.0f;
     }
     f32 realStep = ticks * SECONDS_PER_CYCLE;
     // The real step, limited to one to two frames.
@@ -67,7 +67,7 @@ void AdvanceGameClock(GameClock* self)
         gameStep = realStep;
     }
     gameStep *= (g_stepScale * g_timeScale);
-    if (GAME_CLOCK_MIN_STEP <= gameStep) {
+    if (gameStep >= GAME_CLOCK_MIN_STEP) {
         self->step = gameStep;
     }
     // Advance the game time and the elapsed time, keeping the previous step.
@@ -90,7 +90,7 @@ void AdvanceGameClockElapsed(GameClock* self)
         ticks = ConvertS64ToFloat(delta);
     } else {
         ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
-        ticks += ticks;
+        ticks *= 2.0f;
     }
     f32 realStep = ticks * SECONDS_PER_CYCLE;
     self->lastTick = now;

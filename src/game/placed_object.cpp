@@ -5936,7 +5936,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             }
             // Then a linear step between its ends
             f32 span = hiDot - loDot;
-            if (ANIM_TIME_EPSILON < fabsf(span)) {
+            if (fabsf(span) > ANIM_TIME_EPSILON) {
                 f32 blend = ClampBetween(hiDot / span, 0.0f, 1.0f);
                 t = loT * blend + (1.0f - blend) * hiT;
                 track->pos->vt->eval(track->pos, owner, t, 1.0f, 0, &pos, &dir);

@@ -315,12 +315,12 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         case PATH_STICK_BACKWARD:
             if (stickLength < PATH_STICK_RELEASE) {
                 self->pathStickSide = PATH_STICK_NONE;
-            } else if (PATH_STICK_REVERSE < amount) {
+            } else if (amount > PATH_STICK_REVERSE) {
                 self->pathStickSide = PATH_STICK_FORWARD;
             }
             break;
         case PATH_STICK_NONE:
-            if (PATH_STICK_ENGAGE < stickLength) {
+            if (stickLength > PATH_STICK_ENGAGE) {
                 if (amount >= 0.0f) {
                     self->pathStickSide = PATH_STICK_FORWARD;
                 } else {

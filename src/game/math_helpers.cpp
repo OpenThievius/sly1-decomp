@@ -281,7 +281,7 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
         return 0;
     }
     // roots = -b/2a +- sqrt(discriminant)/2a; discriminant goes on to hold the second term.
-    a += a;
+    a *= 2.0f;
     discriminant = Fpu::Sqrt(discriminant) / a;
     b /= a;
     if (fabsf(discriminant) < 0.0001f) {

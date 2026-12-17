@@ -79,7 +79,7 @@ static inline u32 FontColorToGs(u32 color)
 
 // Whether a rectangle from (left, top) to (right, bottom) touches the screen.
 #define FONT_IS_ON_SCREEN(left, top, right, bottom) \
-    (0.0f <= (right) && (left) <= SCREEN_WIDTH && 0.0f <= (bottom) && (top) <= SCREEN_HEIGHT)
+    ((right) >= 0.0f && (left) <= SCREEN_WIDTH && (bottom) >= 0.0f && (top) <= SCREEN_HEIGHT)
 
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                    f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer);

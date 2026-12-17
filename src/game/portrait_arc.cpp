@@ -538,7 +538,7 @@ void UpdateArc(PortraitArc* self)
             s32 pulsePoint = (s32)(self->pulse * ARC_PULSE_SCALE);
             f32 boost = RandomFloatInRange(0.1f, 0.2f);
             if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
-                boost += boost;
+                boost *= 2.0f;
             }
             self->pts[pulsePoint].level = ClampBetween(self->pts[pulsePoint].level + boost, 0.0f, 1.0f);
             // Each point eases toward its target; one that got there picks new speeds and a new

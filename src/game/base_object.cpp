@@ -715,9 +715,9 @@ void RefreshLightShape(Light* self)
 {
     VifWriter writer;
     NoteLightLightingChange(self);
-    if (LIGHT_EPSILON < self->firstAngle && LIGHT_EPSILON < self->hsv.z) {
+    if (self->firstAngle > LIGHT_EPSILON && self->hsv.z > LIGHT_EPSILON) {
         self->shape = LIGHT_SHAPE_FIRST;
-    } else if (LIGHT_EPSILON < self->secondAngle && LIGHT_EPSILON < self->secondLevel) {
+    } else if (self->secondAngle > LIGHT_EPSILON && self->secondLevel > LIGHT_EPSILON) {
         self->shape = LIGHT_SHAPE_SECOND;
     } else {
         self->shape = LIGHT_SHAPE_THIRD_ONLY;
@@ -725,7 +725,7 @@ void RefreshLightShape(Light* self)
     // The color at full value, and the three falloff lines through the angle and level samples.
     UsePacketBufferMemory(&writer, 0x20, self->packet);
     Vec4 color;
-    if (LIGHT_EPSILON < self->hsv.z) {
+    if (self->hsv.z > LIGHT_EPSILON) {
         ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&color);
         Vu0::Q(color) = Vu0::MulX(Vu0::Q(color), Vu0::Scalar(1.0f / self->hsv.z));
     } else {
@@ -868,7 +868,7 @@ void SetLightDirection(Light* self, Vec4* dir)
     self->givenDirection = *dir;
     u128 dirQ = Vu0::Q(*dir);
     f32 len = Vu0::ToFloat(Vu0::Length(dirQ));
-    if (LIGHT_EPSILON < len) {
+    if (len > LIGHT_EPSILON) {
         Vec4 invNegLen;
         Vu0::Q(invNegLen) = Vu0::FromFloat(-1.0f / len);
         Vu0::Q(self->direction) = Vu0::MulX(dirQ, Vu0::Q(invNegLen));

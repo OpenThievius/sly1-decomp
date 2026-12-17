@@ -302,7 +302,7 @@ void UpdateBee(Bee* self, f32 dt)
             break;
         }
         // Touching anything ends the flight
-        if (BEE_CONTACT_GRACE < g_gameClock.time - self->stateStart) {
+        if (g_gameClock.time - self->stateStart > BEE_CONTACT_GRACE) {
             ContactRow* row = self->contacts->head;
             if (row != NULL) {
                 for (; row != NULL; row = row->next) {

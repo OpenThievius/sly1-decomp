@@ -363,11 +363,11 @@ void UpdateSubmarine(Submarine* self, f32 dt)
 // also gives its camera-relative heading (the first the move heading, the second the aim heading).
 void ReadSubmarineInput(Submarine* walker, PadRecord* pad)
 {
-    if (SUBMARINE_MOVE_STICK_THRESHOLD < pad->stickMagnitude) {
+    if (pad->stickMagnitude > SUBMARINE_MOVE_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &walker->heading);
     }
     walker->stickLength = pad->stickMagnitude;
-    if (SUBMARINE_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
+    if (pad->secondStickMagnitude > SUBMARINE_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &walker->aimHeading);
     }
     walker->aimLength = pad->secondStickMagnitude;
@@ -459,7 +459,7 @@ s32 ChooseSubmarineAimState(Submarine* self)
     s32 next = self->aimState;
     switch (next) {
     case SUBMARINE_AIM_RESTING:
-        if (SUBMARINE_AIM_STICK_THRESHOLD <= self->aimLength) {
+        if (self->aimLength >= SUBMARINE_AIM_STICK_THRESHOLD) {
             next = SUBMARINE_AIM_AIMING;
         }
         break;
@@ -1565,7 +1565,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
         heading = WrapAngle(heading + PI);
     }
     f32 turn = WrapAngle(bearing - heading);
-    if (CRAB_FACING_TOLERANCE < fabsf(turn)) {
+    if (fabsf(turn) > CRAB_FACING_TOLERANCE) {
         self->descriptor()->setVelocity(self, &g_zeroVector);
     } else {
         f32 speed = MinF(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
