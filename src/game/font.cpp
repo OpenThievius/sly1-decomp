@@ -331,7 +331,6 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
     s32 byte;
     for (; (byte = *cursor) != 0; cursor++) {
         s32 ch = byte & 0xff;
-        const u8* next = cursor + 1;
         if (ch == '\n') {
             penY += (f32)self->height * self->sy;
             atLineStart = 1;

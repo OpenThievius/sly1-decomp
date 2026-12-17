@@ -351,7 +351,7 @@ void StartLaser(Laser* self)
 // interval, so that they do not all trace their beams in the same frame; clears the dirty flag.
 void StaggerLaserSteps()
 {
-    ListFrame unused;
+    ListFrame frame;
     s32 count = 0;
     Laser* laser = (Laser*)g_currentWorld->lasers.head;
     while (laser != NULL) {

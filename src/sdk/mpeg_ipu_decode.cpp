@@ -235,7 +235,6 @@ s32 DecodeAllMacroblocks(MpegDecoder* self)
 {
     s32 status;
     s32 count;
-    s32 succeeded;
     // Decode slices until the picture's macroblocks are done or the picture fails.
     self->currentMacroblock = 0;
     self->pictureStartFlag = 0;

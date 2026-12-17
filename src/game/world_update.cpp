@@ -138,7 +138,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
 // from; the bit is cleared either way.
 void UpdateUnflaggedParts(World* self)
 {
-    ListFrame unused;
+    ListFrame frame;
     Collider* object = (Collider*)self->updatedObjects.head;
     if (object != NULL) {
         do {
