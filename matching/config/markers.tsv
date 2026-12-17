@@ -13,7 +13,7 @@ src/game/buffered_stream.cpp	}	55	f32 ReadBufferedFloat(BufferedStream* self)	\n
 src/game/buffered_stream.cpp	}	74	void SkipBufferedBlock(BufferedStream* self)	\nLINKER_REMNANT(func_00138510);\n\n	\n
 src/game/buffered_stream.cpp	}	76	#endif	\nLINKER_REMNANT(func_eu_00138840);\n	\n
 src/game/camera.cpp	}	94	static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)	\nLINKER_REMNANT(func_00145080);\n\n	\n
-src/game/camera_zone.cpp	#ifdef VERSION_EU	1	#endif	LINKER_REMNANT(func_eu_001E6350);\n	
+src/game/camera_zone.cpp	}	128		\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_001E6350);\n#endif\n	\n
 src/game/collider.cpp	}	87	void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)	\nLINKER_REMNANT(func_001B8FE0);\n\n	\n
 src/game/collider.cpp	}	133	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
 src/game/collider.cpp	}	137	void AddColliderForce(Collider* self, Vec4* force)	\nLINKER_REMNANT(func_001B9AA8);\n\n	\n
@@ -46,7 +46,7 @@ src/game/heap.cpp	}	5	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0
 src/game/iop_commands.cpp	}	18	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
 src/game/iop_commands.cpp	}	24	s32 LoadSoundBankAtLocation(s32 location, s32 word1)	\nLINKER_REMNANT(func_0011D138);\n\n	\n
 src/game/iop_commands.cpp	}	34	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
-src/game/iop_commands.cpp	#ifdef VERSION_EU	6	#endif	LINKER_REMNANT(func_eu_0011D540);\n	
+src/game/iop_commands.cpp	}	37	void SetIopMonoOutput(s32 flag)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
 src/game/iop_commands.cpp	}	39	void QueueIopCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
 src/game/iop_commands.cpp	}	42	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n
 src/game/iop_commands.cpp	}	43	void PauseIopVoice(s32 voice)	\nLINKER_REMNANT(func_0011D630);\n\n	\n
@@ -57,7 +57,7 @@ src/game/iop_commands.cpp	}	53	void FadeOutSoundVoice(s32 voice, s32 word1, s32 
 src/game/iop_commands.cpp	}	54	void SetVoiceParam(s32 voice, s32 index, s32 value)	\nLINKER_REMNANT(func_0011D8A0);\n\n	\n
 src/game/iop_commands.cpp	}	56	void SendIopSoundLevel(s32 level)	\nLINKER_REMNANT(func_0011D920);\n\n	\n
 src/game/iop_commands.cpp	}	57	s32 SendIopCommandAndWait(s32 id, s32 size, void* data)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
-src/game/iop_commands.cpp	#ifdef VERSION_EU	7	#endif	LINKER_REMNANT(func_eu_0011E0C0);\n	
+src/game/iop_commands.cpp	}	71	void StopAllIopSounds()	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011E0C0);\n#endif\n	\n
 src/game/iop_commands.cpp	}	72	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
 src/game/iop_commands.cpp	#endif	8	void QueryIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
 src/game/iop_commands.cpp	}	90	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
