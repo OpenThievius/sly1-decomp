@@ -723,7 +723,7 @@ void RebuildParticleTexturesInAreas(s32 mask)
     ParticleSystem* object;
     s32 recordMask;
     s32 inArea;
-    ListFrame unusedFrame;
+    ListFrame frame;
 
     if (mask != 0) {
         object = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;

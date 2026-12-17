@@ -303,7 +303,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     self->kept = saved;
     ObjectList oldCells = self->cells;
     ClearList(&self->cells);
-    ListFrame unusedFrame;
+    ListFrame frame;
     GroupCell* oldCell = (GroupCell*)oldCells.head;
     while (oldCell != NULL) {
         // The parent's child whose alias is the old cell: the copy of its member
@@ -703,7 +703,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
 // play the time becomes the largest float, so it stops trying.
 void SpawnPiranhaAtRandomNode(SwampSkiff* self)
 {
-    ListFrame unusedFrame;
+    ListFrame frame;
     if (g_gameClock.time < self->nextPiranhaSpawnTime) return;
     // The first piranha not in play
     s32 i = 0;

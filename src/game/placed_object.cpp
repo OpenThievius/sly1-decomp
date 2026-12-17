@@ -827,7 +827,7 @@ void ReframePlacedObject(PlacedObject* self, PlacedObject* frame)
 // own post-load method.
 void PostLoadPlacedObject(PlacedObject* self)
 {
-    ListFrame unused;
+    ListFrame frame;
     ResolveFollowRecordObjects(self);
     SavePlacedObjectInitialFrame(self);
     AimAttachment* aim = self->aimAttachment;

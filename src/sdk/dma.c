@@ -108,7 +108,6 @@ s32 ResetDmaController(s32 mode)
     DmaSettings settings;
     s32 wasEnabled = EE_REGISTER(DMA_CTRL) & DMA_CTRL_ENABLE;
     s32 i;
-    u32 pending;
 
     /* Clear the registers of the channels this library owns */
     for (i = 0; i < DMA_CHANNEL_COUNT; i++) {
