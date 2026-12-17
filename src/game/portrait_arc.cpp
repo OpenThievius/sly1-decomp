@@ -43,6 +43,7 @@
 #include "deferred_request.h"
 #include "scaled_transform.h"
 #include "rounded_lerp.h"
+#include "libm.h"
 
 // The arc: 57 points down a half circle of radius 62.7 (PAL's 69, of radius 63.15). Its ticks reach
 // out ARC_TICK_LENGTH past the radius, and a pulse running up it is scaled to just under the point
@@ -658,11 +659,11 @@ void QueueArcDraw(PortraitArc* self)
         switch (g_binocucomScreen.state) {
         case BINOCUCOM_STATE_CONVERSATION:
             if (self->index == SCREEN_ELEMENT_LEFT_ARC) {
-                side = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
-                height = __builtin_fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
+                side = fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
+                height = fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
             } else {
-                side = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
-                height = __builtin_fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
+                side = fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
+                height = fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
             }
             // fall through
         case BINOCUCOM_STATE_FRAMED_CAPTION: {

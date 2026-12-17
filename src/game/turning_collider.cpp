@@ -31,6 +31,7 @@
 #include "functions/global_tables.h"
 #include "math_constants.h"
 #include "normalize.h"
+#include "libm.h"
 
 s32 g_lastFootstepSoundId;
 
@@ -525,7 +526,7 @@ void RecomputeTurningColliderFrame(TurningCollider* self)
 {
     RecomputeColliderFrame(self);
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    f32 offset = __builtin_fabsf(WrapAngle(self->heading - facing));
+    f32 offset = fabsf(WrapAngle(self->heading - facing));
     ValueRange* range = &g_unitRange;
     Vec4* curve = &self->headingWeightCurve;
     f32 weight = self->headingWeightCurve.x + offset * (curve->y + offset * curve->z);

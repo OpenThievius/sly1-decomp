@@ -87,6 +87,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
 #include "functions/render_frame.h"
 #include "functions/world.h"
 #include "vu_programs.h"
+#include "libm.h"
 
 // The stream readers, declared here rather than through buffered_stream.h: this file takes the
 // unsigned 16-bit values as plain ints, where the header returns u16.
@@ -199,7 +200,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
             if (dist == F32_MAX) {
                 part->dist = F32_MAX;
             } else {
-                part->dist = dist * __builtin_fabsf(dist);
+                part->dist = dist * fabsf(dist);
             }
         }
         if (flags & MODEL_PART_HAS_FOG_STRENGTH) {

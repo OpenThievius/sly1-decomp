@@ -54,6 +54,7 @@
 #include "scalar_math.h"
 #include "agent_state.h"
 #include "math_constants.h"
+#include "libm.h"
 
 #define MUGGSHOT_NO_WALKER_TARGET -1            // pendingWalkerTarget when no stage waits for the hurt state to end
 #define MUGGSHOT_PHASES 3                       // the fights before he is beaten
@@ -464,7 +465,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
             weight = 1.0f;
         }
         f32 facing = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
-        f32 turn = __builtin_fabsf(WrapAngle(facing - self->heading));
+        f32 turn = fabsf(WrapAngle(facing - self->heading));
         f32 turnScale = g_unitRange.Clamp(EvaluateQuadratic(g_muggshotBossTurnBlendCurve, turn));
         SetPlayerBlendWeights(self->heading, weight * turnScale, self, self->blendItems, self->blendView);
         // A footfall each time either foot's blend entry enters its cycle's first range

@@ -42,6 +42,7 @@
 #include "functions/memory_move.h"
 #include "functions/memory_set.h"
 #include "functions/target_arc.h"
+#include "libm.h"
 
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
@@ -472,7 +473,7 @@ void RecordPlayerTargetMemo(Player* self)
         s32 match = 0;
         if (key == entry->key) {
             if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(pos), Vu0::Q(entry->pos)))) < 50.0f) {
-                if (__builtin_fabsf(along - entry->along) < 50.0f) {
+                if (fabsf(along - entry->along) < 50.0f) {
                     match = 1;
                 }
             }

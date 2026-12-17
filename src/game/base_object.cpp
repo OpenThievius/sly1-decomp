@@ -47,6 +47,7 @@
 #include "functions/value.h"
 #include "math_constants.h"
 #include "vu_programs.h"
+#include "libm.h"
 
 // The light's constants (RefreshLightShape; its kinds and shapes: light.h).
 #define LIGHT_EPSILON 0.0001f           // below this an angle, level or length counts as zero
@@ -670,7 +671,7 @@ void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* s
 // coincide or an x is nearly 0 it gives a constant (scale 0, offset = y0).
 void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1)
 {
-    if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON) || __builtin_fabsf(x0) < LIGHT_EPSILON || __builtin_fabsf(x1) < LIGHT_EPSILON) {
+    if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON) || fabsf(x0) < LIGHT_EPSILON || fabsf(x1) < LIGHT_EPSILON) {
         *scale = 0.0f;
         *offset = y0;
         return;

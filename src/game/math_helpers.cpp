@@ -19,6 +19,7 @@
 #include "functions/logarithm.h"
 #include "double_bits.h"
 #include "math_constants.h"
+#include "libm.h"
 
 // The zero vector, the curve GetAimYawCurve and GetAimPitchCurve give an object without aim.
 Vec4 g_zeroQuad = {0};
@@ -271,8 +272,8 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
 s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance)
 {
     f32 scale = 1.0f;
-    scale = scale >? __builtin_fabsf(a);
-    return __builtin_fabsf(a - b) / scale < tolerance;
+    scale = scale >? fabsf(a);
+    return fabsf(a - b) / scale < tolerance;
 }
 
 // Real roots of a x^2 + b x + c written to roots: returns 0 for a negative discriminant, else the
@@ -288,7 +289,7 @@ s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots)
     a += a;
     discriminant = Fpu::Sqrt(discriminant) / a;
     b /= a;
-    if (__builtin_fabsf(discriminant) < 0.0001f) {
+    if (fabsf(discriminant) < 0.0001f) {
         roots[0] = -b;
         return 1;
     }

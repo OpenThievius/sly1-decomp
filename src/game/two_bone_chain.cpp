@@ -23,6 +23,7 @@
 #include "functions/oscillator.h"
 #include "functions/two_bone_chain.h"
 #include "math_constants.h"
+#include "libm.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -206,7 +207,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vec4 rel;
         Vu0::Q(relVel) = Vu0::Sub(Vec::Of(vel), Vec::Of(vels[2])).q;
         f32 rate;
-        if (AreFloatsNearlyEqual(__builtin_fabsf(cosine), 1.0f, 1e-4f)) {
+        if (AreFloatsNearlyEqual(fabsf(cosine), 1.0f, 1e-4f)) {
             rate = 0.0f;
         } else {
             f32 scale = targetLen / (lowerLen * upperLen);

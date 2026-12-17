@@ -44,6 +44,7 @@
 #include "attachment.h"
 #include "cursor_animator.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // A laser's cut effect (an effect spawner) of this id is held at a beam's cut only by bodies
 // carrying COLLIDER_FLAG_LOCKED_TO_BODY; the others by any body that cuts the beam.
@@ -1098,7 +1099,7 @@ void ShutDownSearchlight(Searchlight* self)
     Alarm* alarm = self->alarm;
     if (alarm != NULL) {
         if (alarm->state == ALARM_STATE_DISABLED) {
-            if (__builtin_fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
+            if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
                 self->keptOff = alarm->state;
             }
         }
@@ -1353,7 +1354,7 @@ void ShutDownFloorSensor(FloorSensor* self)
     Alarm* alarm = self->alarm;
     if (alarm != NULL) {
         if (alarm->state == ALARM_STATE_DISABLED) {
-            if (__builtin_fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
+            if (fabsf(g_gameClock.time - alarm->stateTime) < ALARM_DISABLED_JUST_NOW) {
                 self->keptOff = alarm->state;
             }
         }

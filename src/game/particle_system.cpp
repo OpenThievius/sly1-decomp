@@ -92,6 +92,7 @@ enum ParticleVuAddress {
 #include "functions/render_frame.h"
 #include "functions/world.h"
 #include "vu_programs.h"
+#include "libm.h"
 
 // The file's globals: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket.
 s32 g_blendStatePacket = 0;
@@ -325,9 +326,9 @@ void ApplySpawnRecordLook(ParticleSystem* self, EffectSpawnerRecord* src)
     s32 still = 0;
     if (sourceMode == PARTICLE_MOTION_MOVING) {
         s32 unaccelerated = 0;
-        if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(src->spawn.acceleration))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(src->spawn.acceleration))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->spawn.acceleration))) < 0.0001f) {
+        if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(src->spawn.acceleration))) < 0.0001f
+            && fabsf(Vu0::ToFloatY(Vu0::Q(src->spawn.acceleration))) < 0.0001f
+            && fabsf(Vu0::ToFloatZ(Vu0::Q(src->spawn.acceleration))) < 0.0001f) {
             unaccelerated = 1;
         }
         if (unaccelerated && src->spawn.drag == 0.0f && src->spawn.swirlRate == 0.0f) {

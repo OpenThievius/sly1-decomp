@@ -63,6 +63,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
+#include "libm.h"
 
 // The file's globals, all initialized.
 
@@ -822,9 +823,9 @@ void MoveDriftingEffect(Effect* self, f32 dt)
     // Only a moving effect drifts, in three frames of ten.
     s32 drift = 0;
     s32 still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->velocity))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
+    if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->velocity))) < 0.0001f
+        && fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
+        && fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
         still = 1;
     }
     if (!still && roll < 0.3f) {
@@ -1836,7 +1837,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
                 mark->rotation.r[2] = placed.r[2];
             }
             // On a steep surface the mark slides slowly down it.
-            if (__builtin_fabsf(normal->z) < 0.7f) {
+            if (fabsf(normal->z) < 0.7f) {
                 Vec4 level = *normal;
                 Mat3 tilt;
                 level.z = flat;
@@ -2029,7 +2030,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     f32 b = sizeCurve[1];
     f32 c = sizeCurve[2];
     peak = (a + b + c) >? peak;
-    if (__builtin_fabsf(c) > 0.0001f) {
+    if (fabsf(c) > 0.0001f) {
         f32 vertex = -b / (c + c);
         peak = (a + vertex * (b + vertex * c)) >? peak;
     }

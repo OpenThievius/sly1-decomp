@@ -38,6 +38,7 @@
 #include "functions/curve_segment.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
+#include "libm.h"
 
 // The file's globals.
 float g_pathFinishMargin = 35.0f;
@@ -236,7 +237,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     // Under the stick's control: a steep stretch going the wrong way for the player's facing, or a
     // fast enough reversal, turns the player round.
     if (self->padSelectMode == PATH_MOVE_STICK) {
-        if (g_steepSlopeThreshold < __builtin_fabsf(dir.z)) {
+        if (g_steepSlopeThreshold < fabsf(dir.z)) {
             if (dir.z > 0.0f) {
                 if (self->pathFlipped != 0) {
                     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
@@ -363,7 +364,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     // The slowing toward an end: from the fast clip's speed to a stop in 0.2 s.
     RampProfile profile;
     easeStep = g_pathSpeedEaseRate * g_gameClock.dt;
-    profile.ramp.maxSpeed = __builtin_fabsf(self->pathBlendEntries[1].speed);
+    profile.ramp.maxSpeed = fabsf(self->pathBlendEntries[1].speed);
     profile.ramp.endSpeed = 0.0f;
     profile.ramp.rampTime = 0.2f;
     self->pathSpeedEased = -easeStep * velocity / profile.ramp.maxSpeed + (1.0f - easeStep) * self->pathSpeedEased;
@@ -389,12 +390,12 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     if (curve->wrap != 0) {
         self->pathPos = WrapModulo(self->pathPos, curve->vt->endLength(curve));
     }
-    if (__builtin_fabsf(velocity) < 0.01f) {
+    if (fabsf(velocity) < 0.01f) {
         subState = PLAYER_SUBSTATE_CLIMB_IDLE;
         SetPlayerPadSelectMode(self, PATH_MOVE_STICK);
     } else {
-        amount = (__builtin_fabsf(velocity) - __builtin_fabsf(self->pathBlendEntries[0].speed)) /
-                 (__builtin_fabsf(self->pathBlendEntries[1].speed) - __builtin_fabsf(self->pathBlendEntries[0].speed));
+        amount = (fabsf(velocity) - fabsf(self->pathBlendEntries[0].speed)) /
+                 (fabsf(self->pathBlendEntries[1].speed) - fabsf(self->pathBlendEntries[0].speed));
         amount = ClampBetween(amount, 0.0f, 1.0f);
         self->pathBlendEntries[1].weight = amount;
         self->pathBlendEntries[0].weight = 1.0f - amount;

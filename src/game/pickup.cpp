@@ -84,6 +84,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/player.h"
 #include "functions/screen_element_set.h"
 #include "functions/world_update.h"
+#include "libm.h"
 
 ObjectLink g_pickupLinks[5] = {
     { 0, 0x25F, offsetof(Pickup, stateGraph) },
@@ -317,7 +318,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         f32 targetAngle = WrapAngle(ArctangentOfRatio(reachObject->worldRot.r[0].y, reachObject->worldRot.r[0].x)) + 5.0f * PI;
         orbitTarget.x = targetAngle;
         f32 gap = targetAngle - self->motionPos.x;
-        if (__builtin_fabsf(gap + TWO_PI) < __builtin_fabsf(gap)) {
+        if (fabsf(gap + TWO_PI) < fabsf(gap)) {
             orbitTarget.x = targetAngle + TWO_PI;
         }
         f32* velocities = &self->motionVel.x;
@@ -619,7 +620,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                     effect->vt->init(effect, (u8*)&at->activeRootLink, 1.0f, NULL);
                     effect->host = self;
                     f32 minSpin = 1.0f;
-                    effect->life = 1.5f / (minSpin >? __builtin_fabsf(self->angularVelocity.z));
+                    effect->life = 1.5f / (minSpin >? fabsf(self->angularVelocity.z));
                 }
             }
         }

@@ -40,6 +40,7 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "scaled_quadword.h"
+#include "libm.h"
 
 float g_pathLookAhead = 850.0f;
 s32 g_pathFollowerTallyGoal = 60;
@@ -319,7 +320,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 steerRate = steerFactor * self->steerAngle;
     Vec4 localSpin;
     Vu0::Q(localSpin) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->angularVelocity));
-    f32 torqueArm = self->mass * __builtin_fabsf(self->wheels[0].obj->initialPos.x) / self->inertia.r[2].z;
+    f32 torqueArm = self->mass * fabsf(self->wheels[0].obj->initialPos.x) / self->inertia.r[2].z;
     Vec4 localTorque;
     localTorque.x = localTorque.y = 0.0f;
     f32 torqueZ = ClampToMagnitude((yaw / wheelbase + steerRate * g_steerRateGain - localSpin.z) / dt, torqueArm * gripLimit);
@@ -327,7 +328,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 yawGripUsed = torqueZ / torqueArm;
     Vec4 worldTorque;
     Vu0::Q(worldTorque) = Vu0::Rotate(self->rot, Vu0::Q(localTorque));
-    gripLimit -= __builtin_fabsf(yawGripUsed);
+    gripLimit -= fabsf(yawGripUsed);
     AddColliderTorque(self, &worldTorque);
     // Speed: lean into a nitro (above 1, a share of top speed), else the target speed scaled by
     // how well it faces the target heading, turned by this frame's spin
@@ -395,12 +396,12 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
     f32 best = bestDistance;
     for (s32 i = 0; i < count; i++) {
         ValueRange* span = &spans[i];
-        f32 distance = __builtin_fabsf(x - span->lo);
+        f32 distance = fabsf(x - span->lo);
         if (distance < bestDistance && !IsInsideAnyRange(count, spans, span->lo)) {
             best = span->lo;
             bestDistance = distance;
         }
-        distance = __builtin_fabsf(x - span->hi);
+        distance = fabsf(x - span->hi);
         if (distance < bestDistance && !IsInsideAnyRange(count, spans, span->hi)) {
             best = span->hi;
             bestDistance = distance;

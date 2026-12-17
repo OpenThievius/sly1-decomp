@@ -66,6 +66,7 @@
 #include "scalar_math.h"
 #include "mesh_collision.h"
 #include "math_constants.h"
+#include "libm.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
 #endif
@@ -1127,7 +1128,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     TransformPointBetweenFrames(NULL, self, &player->worldPos, &local);
     s32 inside = IsPointInsideFaceTree(self->faceTree, &local);
     s32 near = 0;
-    if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < EXIT_NEAR_HEIGHT) {
+    if (inside == 0 && self->nearCheck != 0 && fabsf(local.z) < EXIT_NEAR_HEIGHT) {
         if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(local), Vu0::Q(local)))) <= EXIT_NEAR_DISTANCE) {
             near = 1;
         }

@@ -36,6 +36,7 @@
 #include "functions/class_descriptors.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
+#include "libm.h"
 
 // Each cane mode's counterpart in the other stance (an attack moving or standing), and a float
 // nothing reads.
@@ -539,7 +540,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
             Vu0::Q(toSpot) = Vu0::Sub(Vu0::Q(spotNow), Vu0::Q(self->worldPos));
             f32 bearing = ArctangentOfRatio(toSpot.y, toSpot.x);
             f32 turn = WrapAngle(bearing - self->heading);
-            if (__builtin_fabsf(turn) > maxAngle) {
+            if (fabsf(turn) > maxAngle) {
                 continue;
             }
             best = spot;

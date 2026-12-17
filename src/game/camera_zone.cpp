@@ -82,6 +82,7 @@
 #include "functions/memory_set.h"
 #include "functions/player.h"
 #include "functions/screen_element_set.h"
+#include "libm.h"
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
@@ -523,8 +524,8 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraPlacement*
 // the last update (or sits on it) and is within a quarter turn of it.
 #define FOLLOW_CAMERA_HAS_REACHED_SIDE(lastAngle, lastSideAngle, angle, sideAngle)              \
     ((WrapAngle((lastAngle) - (lastSideAngle)) * WrapAngle((angle) - (sideAngle)) <= 0.0f || \
-      __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < 0.0001f) &&                    \
-     __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < HALF_PI)
+      fabsf(WrapAngle((angle) - (sideAngle))) < 0.0001f) &&                    \
+     fabsf(WrapAngle((angle) - (sideAngle))) < HALF_PI)
 
 // The follow camera controller's per-frame update (camera controller slot, run by UpdateCamera
 // while it is on top: pushed by a camera zone, or with no zone at CAMERA_KEY_FOLLOW by the active
@@ -621,7 +622,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         } else if (allowedModes & FOLLOW_CAMERA_MODE_SIDE_1) {
             f32 headingToSide1 = WrapAngle(angle1 - placement->pose.heading);
             f32 headingToSide2 = WrapAngle(angle2 - placement->pose.heading);
-            if (__builtin_fabsf(headingToSide1) < __builtin_fabsf(headingToSide2)) {
+            if (fabsf(headingToSide1) < fabsf(headingToSide2)) {
                 self->mode = FOLLOW_CAMERA_MODE_SIDE_1;
             } else {
                 self->mode = FOLLOW_CAMERA_MODE_SIDE_2;
@@ -691,7 +692,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             f32 velocity = self->angleVelocity;
             f32 lo = velocity - maxChange;
             f32 hi = velocity + maxChange;
-            f32 wanted = stickX * __builtin_fabsf(stickX) * g_followCameraAimGain;
+            f32 wanted = stickX * fabsf(stickX) * g_followCameraAimGain;
             f32 newVelocity = (wanted < lo) ? lo : ((hi < wanted) ? hi : wanted);
             self->angleVelocity = newVelocity;
             angle = WrapAngle(self->angle + newVelocity * step);
@@ -772,7 +773,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                 Vu0::Set(forward, Vu0::NormalizeOr(Vu0::Vec::Of(forward).q, Vu0::Q(g_unitXVector)));
                 TransformDirectionBetweenFrames(object, NULL, &dir, &dir);
                 f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(forward).q, Vu0::Vec::Of(dir).q));
-                weight = facing * facing * (3.0f - __builtin_fabsf(facing));
+                weight = facing * facing * (3.0f - fabsf(facing));
                 if (!(allowedModes & FOLLOW_CAMERA_MODE_SIDE_2)) {
                     goal = angle1;
                 } else if (facing > 0.0f) {
@@ -834,8 +835,8 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             driftProfile.ramp.endSpeed = g_followCameraAngleProfileScales[1] * speed;
             driftProfile.ramp.rampTime = g_followCameraAngleProfileScales[2];
             f32 driftAngle = ApproachAngleWithRamp(angle, WrapAngle(angle + WrapAngle(goal - angle)), dt, &driftProfile.ramp, NULL);
-            f32 driftMiss = __builtin_fabsf(WrapAngle(goal - driftAngle));
-            if (__builtin_fabsf(WrapAngle(goal - freeAngle)) < driftMiss) {
+            f32 driftMiss = fabsf(WrapAngle(goal - driftAngle));
+            if (fabsf(WrapAngle(goal - freeAngle)) < driftMiss) {
                 driftAngle = freeAngle;
             }
             f32 freeStep = WrapAngle(freeAngle - angle);
@@ -876,7 +877,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     case FOLLOW_CAMERA_MODE_FREE:
         placeAngle = angle;
         if (!(allowedModes & FOLLOW_CAMERA_MODE_SIDES)) {
-            placeDist = __builtin_fabsf(block->distance);
+            placeDist = fabsf(block->distance);
             placeHeight = block->orbitPoly[8];
             aimX = block->screenOffsetX;
             aimY = block->screenOffsetY;
@@ -1068,7 +1069,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
             ComputePolarOffset(&offset, wantedAngle + angle, wantedDistance, wantedHeight);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
             FindFirstFreeSpan(count, list, &freePoint, &candidate, 0.0f, &spanLo, &spanHi);
-            f32 score = (1.25f - spanHi) * (__builtin_fabsf(angle) + 0.47123894f);
+            f32 score = (1.25f - spanHi) * (fabsf(angle) + 0.47123894f);
             if (score < bestScore) {
                 bestScore = score;
                 Vu0::Q(bestFree) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(candidate), Vu0::Scalar(spanHi));
@@ -1078,7 +1079,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
                 next += 0.28559935f;
             }
             angle = next;
-            if (bestScore < (__builtin_fabsf(next) + 0.47123894f) * 0.25f) {
+            if (bestScore < (fabsf(next) + 0.47123894f) * 0.25f) {
                 break;
             }
         } while (next < PI);

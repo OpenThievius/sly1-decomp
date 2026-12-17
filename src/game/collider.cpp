@@ -58,6 +58,7 @@
 #include "math_constants.h"
 #include "kernel_calls.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // An anchor preset (GetAnchorPreset): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
@@ -92,9 +93,9 @@ AnchorPreset g_anchorPresets[8] = {
 static inline s32 IsVectorNegligible(u128 v, f32 eps)
 {
     s32 small = 0;
-    if (__builtin_fabsf(Vu0::ToFloatFromGpr(v)) < eps
-        && __builtin_fabsf(Vu0::ToFloatY(v)) < eps
-        && __builtin_fabsf(Vu0::ToFloatZ(v)) < eps) {
+    if (fabsf(Vu0::ToFloatFromGpr(v)) < eps
+        && fabsf(Vu0::ToFloatY(v)) < eps
+        && fabsf(Vu0::ToFloatZ(v)) < eps) {
         small = 1;
     }
     return small;
@@ -2183,9 +2184,9 @@ void AddParentVelocityToChildRows(Collider* self, s32 flags, s32 n, Collider** l
         ConstrainVectorByParentAnchor(part, &part->linearAnchor, &vel, NULL, &vel);
         ConstrainVectorByParentAnchor(part, &part->angularAnchor, &parentRow->angular, NULL, &spin);
         if (part->angularAnchor.kind != ANCHOR_LOCKED) {
-            s32 noOffset = __builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Vec::Of(part->offset))) < 0.0001f
-                && __builtin_fabsf(Vu0::ToFloatY(Vu0::Vec::Of(part->offset))) < 0.0001f
-                && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Vec::Of(part->offset))) < 0.0001f;
+            s32 noOffset = fabsf(Vu0::ToFloatFromGpr(Vu0::Vec::Of(part->offset))) < 0.0001f
+                && fabsf(Vu0::ToFloatY(Vu0::Vec::Of(part->offset))) < 0.0001f
+                && fabsf(Vu0::ToFloatZ(Vu0::Vec::Of(part->offset))) < 0.0001f;
             if (!noOffset) {
                 // The axis the velocity turns the offset about (in the part's frame)...
                 const u128& fallback = Vu0::Q(g_zeroVector);
@@ -2253,7 +2254,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             for (i = 0; i < n; i++) {
                 BodyContact* c = contacts[i];
                 if (c->kind == CONTACT_KIND_TWO_SIDED) {
-                    if (__builtin_fabsf(c->depth) > 0.1f) {
+                    if (fabsf(c->depth) > 0.1f) {
                         break;
                     }
                 } else if (c->depth < -2.0f) {
@@ -2270,7 +2271,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                 do {
                     BodyContact* c = contacts[i];
                     if (c->kind == CONTACT_KIND_TWO_SIDED) {
-                        if (__builtin_fabsf(Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)))) > 5.0f) {
+                        if (fabsf(Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal)))) > 5.0f) {
                             break;
                         }
                     } else if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(c->relativeVelocity), Vu0::Q(c->normal))) < -5.0f) {

@@ -72,6 +72,7 @@
 #include "object_message.h"
 #include "math_constants.h"
 #include "velocity_step.h"
+#include "libm.h"
 
 // The arrays of one spawn (GenerateSpawnArrays): positions, directions, start and end times, the
 // flag that puts the points in the record's anchor space, and for a curved particle system the
@@ -393,9 +394,9 @@ void StartEffectSpawner(EffectSpawner* self)
     if (rec->shape.kind == SPAWN_SHAPE_BOX) {
         Vec4* box = rec->shape.box;
         if (self->targetId != -1) {
-            f32 dx = __builtin_fabsf(box[1].x - box[0].x);
-            f32 dy = __builtin_fabsf(box[1].y - box[0].y);
-            f32 dz = __builtin_fabsf(box[1].z - box[0].z);
+            f32 dx = fabsf(box[1].x - box[0].x);
+            f32 dy = fabsf(box[1].y - box[0].y);
+            f32 dz = fabsf(box[1].z - box[0].z);
             f32 largest = dy < dx ? (dz >? dx) : (dz >? dy);
             self->margin = largest * 0.5f;
         }

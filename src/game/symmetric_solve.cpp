@@ -3,6 +3,7 @@
 // substitution the active-set solver (active_set_solver.cpp) runs each round.
 #include "common.h"
 #include "vu0.h"
+#include "libm.h"
 
 // Element (row, col) of an n by n row-major matrix.
 #define AT(m, row, col) (m)[(row) * n + (col)]
@@ -31,7 +32,7 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
     {
         AT(factor, 0, i) = AT(matrix, 0, i);
     }
-    if (__builtin_fabsf(AT(factor, 0, 0)) < FACTOR_PIVOT_EPSILON)
+    if (fabsf(AT(factor, 0, 0)) < FACTOR_PIVOT_EPSILON)
     {
         for (j = 0; j < n; j++)
         {
@@ -57,7 +58,7 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
             }
             AT(factor, j, i) = AT(matrix, j, i) - sum;
         }
-        if (__builtin_fabsf(AT(factor, j, j)) < FACTOR_PIVOT_EPSILON)
+        if (fabsf(AT(factor, j, j)) < FACTOR_PIVOT_EPSILON)
         {
             for (k = j; k < n; k++)
             {
@@ -84,7 +85,7 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
         sum += AT(factor, k, n - 1) * AT(factor, n - 1, k);
     }
     AT(factor, n - 1, n - 1) = AT(matrix, n - 1, n - 1) - sum;
-    if (__builtin_fabsf(AT(factor, n - 1, n - 1)) < FACTOR_PIVOT_EPSILON)
+    if (fabsf(AT(factor, n - 1, n - 1)) < FACTOR_PIVOT_EPSILON)
     {
         AT(factor, n - 1, n - 1) = 0.0f;
     }

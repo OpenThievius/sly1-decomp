@@ -27,6 +27,7 @@
 #include "functions/world.h"
 #include "functions/class_descriptors.h"
 #include "functions/global_tables.h"
+#include "libm.h"
 
 // The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget):
 // the bottom level, the one the player's sneak moves push (sound_level.h) [inference: the sneaking
@@ -199,7 +200,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         } else {
             near = 0;
             if (horizontalDistance < self->closeRadius) {
-                if (__builtin_fabsf(delta.z) < self->closeHeight) near = 1;
+                if (fabsf(delta.z) < self->closeHeight) near = 1;
             }
         }
         // While the target is near, the guard holds a sound level of -20 pushed; it is removed
@@ -213,7 +214,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         // Outside the beam, the target must be within the guard's reach.
         if (!IsPointInsideObjectFaces(self->beam, &lookPoint)) {
             if (self->reachRadius < horizontalDistance) return 0;
-            if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
+            if (self->reachHeight < fabsf(delta.z)) return 0;
         }
         s32 squadState = GetGuardSquadState(self);
         if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0) {

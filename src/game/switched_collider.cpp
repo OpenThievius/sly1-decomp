@@ -42,6 +42,7 @@
 #include "functions/player.h"
 #include "functions/screen_element_set.h"
 #include "functions/switched_collider.h"
+#include "libm.h"
 
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
@@ -513,9 +514,9 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             // point still at the origin) to the source.
             count = 1;
             s32 noPointYet = 0;
-            if (__builtin_fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f
-                && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f
-                && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f) {
+            if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f
+                && fabsf(Vu0::ToFloatY(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f
+                && fabsf(Vu0::ToFloatZ(Vu0::Q(self->data.keyTrailPoint))) < 0.0001f) {
                 noPointYet = 1;
             }
             if (noPointYet) {

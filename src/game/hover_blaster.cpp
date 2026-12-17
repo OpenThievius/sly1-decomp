@@ -50,6 +50,7 @@
 #include "object_link.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -551,7 +552,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     // Turn with the second stick; move when it points about the way it faces.
     if (!IsTopCameraController(&g_camera->baseController) && HOVER_BLASTER_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
-        if (__builtin_fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
+        if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_AIMED);
         }
     } else {

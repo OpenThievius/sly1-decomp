@@ -120,6 +120,7 @@
 #include "identity_key.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "libm.h"
 
 #define KEY_EFFECT_KIND 0x1A           // the effect that flies between Sly and a key
 #define KEY_EFFECT_MIN_DISTANCE 300.0f // the shortest distance a key effect's flight time is based on
@@ -1317,7 +1318,7 @@ void PosePlayerTargetPart(Player* self)
                         f32 turn = ClampBetween(SplitVectorAlongAxis(&turnDelta, &work, NULL, &turnDelta) / g_followPullRange, -1.0f, 1.0f);
                         if (self->railReversed != 0)
                             turn = -turn;
-                        f32 lean = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - __builtin_fabsf(turn)), g_gameClock.dt, &g_hookTurnRamp, &self->pathLeanRate);
+                        f32 lean = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - fabsf(turn)), g_gameClock.dt, &g_hookTurnRamp, &self->pathLeanRate);
                         self->pathLean = lean;
                         f32 right = lean >? 0.0f;
                         f32 left = -lean >? 0.0f;
@@ -2048,7 +2049,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
     // climbing or rolling.
     switch (self->state) {
     case PLAYER_STATE_STAND: {
-        f32 turnRate = __builtin_fabsf(self->angularVelocity.z);
+        f32 turnRate = fabsf(self->angularVelocity.z);
         f32 weight = g_standPoseWeightCurve[0] + turnRate * (g_standPoseWeightCurve[1] + turnRate * g_standPoseWeightCurve[2]);
         pose->lookAheadDistance *= ClampBetween(weight, g_unitRange.lo, g_unitRange.hi);
         break;
@@ -3540,7 +3541,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->linkReversed = 0;
                 break;
             case SWING_FACING_BY_STICK:
-                if (__builtin_fabsf(WrapAngle(heading - self->stickHeading)) < HALF_PI) {
+                if (fabsf(WrapAngle(heading - self->stickHeading)) < HALF_PI) {
                     self->heading = heading;
                     self->linkReversed = 0;
                 } else {
