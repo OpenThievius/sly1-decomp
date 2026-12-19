@@ -41,6 +41,9 @@ enum PadMainMode {
     PAD_MAIN_MODE_ANALOG = 1,   /* analog */
 };
 
+/* The actuator bytes a slot's DMA words carry (the map SendPadActuatorTableCommand sends). */
+#define PAD_ACTUATOR_BYTES 6
+
 /* What ReadPadActuatorTable tells of an actuator (its kind argument; the library returns byte
  * kind - 1 of the actuator's four-byte record). */
 enum PadActuatorInfo {

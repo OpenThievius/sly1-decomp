@@ -272,8 +272,8 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
     // of roots is a window outside the limits, kept in order. The arguments are read as va_arg
     // does, 8 bytes each.
     for (s32 i = 0; i < curveCount; i++) {
-        f32* coeff = *(f32**)((args += 8) - 8);
-        f32 scale = ConvertDoubleToFloat(*(double*)((args += 8) - 8));
+        f32* coeff = VA_ARG_WORD(args, f32*);
+        f32 scale = ConvertDoubleToFloat(VA_ARG_WORD(args, double));
         for (j = 0; j < 4; j++) {
             switch (j) {
             case 0:
@@ -316,5 +316,5 @@ next:
         }
         goto next;
     }
-    **(f32**)((args += 8) - 8) = earliest;
+    *VA_ARG_WORD(args, f32*) = earliest;
 }

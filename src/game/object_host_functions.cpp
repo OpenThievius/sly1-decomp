@@ -139,6 +139,7 @@ enum WordSet {
     WORD_SET_SPAWN_EFFECT_MODE = 0x15,      // SpawnOutput::effectMode
     WORD_SET_SPAWN_SHAPE_KIND = 0x16,       // SpawnShapeKind
     WORD_SET_SPAWN_DIRECTION_MODE = 0x17,   // SpawnDirectionMode
+    WORD_SET_SWIRL_MODE = 0x18,             // a spawn record's swirlMode (1: the axis in the shape's target's axes)
     WORD_SET_ANCHOR_MOTION_MODE = 0x19,     // AnchorMotionMode
     WORD_SET_LIGHT_KIND = 0x1A,             // LightKind
     WORD_SET_HIT_KIND = 0x1C,               // HitKind
@@ -155,6 +156,7 @@ enum WordSet {
     WORD_SET_LASER_SENSING = 0x2D,          // Laser::sensesPlayer
     WORD_SET_SEARCHLIGHT_ZAP_STEP = 0x2E,   // SearchlightZapStep
     WORD_SET_FRAME_RANGE_MODE = 0x2F,       // FrameRange::mode
+    WORD_SET_AIM_BLEND_GRID_UNUSED = 0x30,  // AimBlendGrid::unusedWordProperty, a set no other property uses
     WORD_SET_DART_STATE = 0x31,             // DartState
     WORD_SET_DEBRIS_STATE = 0x32,           // DebrisState
     WORD_SET_CHEST_HUNT_VARIANT = 0x33,     // ChestHuntManager::entryVariant
@@ -3240,7 +3242,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.drag); p->putter = offsetof(EffectSpawnerRecord, spawn.drag); p->offset = offsetof(EffectSpawnerRecord, spawn.drag); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
-    p->type = ARG_WORD | 0x18; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
+    p->type = ARG_WORD | WORD_SET_SWIRL_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->putter = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->offset = offsetof(EffectSpawnerRecord, spawn.ringSpan); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_INT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringSize); p->putter = offsetof(EffectSpawnerRecord, spawn.ringSize); p->offset = offsetof(EffectSpawnerRecord, spawn.ringSize); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.ringJitter); p->putter = offsetof(EffectSpawnerRecord, spawn.ringJitter); p->offset = offsetof(EffectSpawnerRecord, spawn.ringJitter); p->target = (PropertyTarget)GetOwnSpawnRecord; p++;
@@ -3309,7 +3311,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.drag); p->putter = offsetof(EffectSpawnerRecord, spawn.drag); p->offset = offsetof(EffectSpawnerRecord, spawn.drag); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlRate); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_VECTOR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlAxis); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = ARG_WORD | 0x18; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
+    p->type = ARG_WORD | WORD_SET_SWIRL_MODE; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->putter = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->offset = offsetof(EffectSpawnerRecord, spawn.swirlMode); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.life); p->putter = offsetof(EffectSpawnerRecord, spawn.life); p->offset = offsetof(EffectSpawnerRecord, spawn.life); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_PAIR; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.age); p->putter = offsetof(EffectSpawnerRecord, spawn.age); p->offset = offsetof(EffectSpawnerRecord, spawn.age); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = ARG_QUADRATIC; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD | PROP_IN_TARGET; p->getter = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->putter = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->offset = offsetof(EffectSpawnerRecord, spawn.opacityCurve); p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
@@ -3617,7 +3619,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerWalkerActivation; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerFirstActivation; p->argCount = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)QueueScriptPlayerSecondActivation; p->argCount = 1; p++;
-    p->type = ARG_WORD | 0x30; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, unusedWordProperty); p++;
+    p->type = ARG_WORD | WORD_SET_AIM_BLEND_GRID_UNUSED; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, unusedWordProperty); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, rootObjectId); p++;
     p->type = ARG_ID; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, sampledObjectId); p++;
     p->type = ARG_WORD | WORD_SET_ATTACK_KIND; p->flags = PROP_LOAD_FIELD; p->offset = offsetof(AimBlendGrid, attackMask); p++;

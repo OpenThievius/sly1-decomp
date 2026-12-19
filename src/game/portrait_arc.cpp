@@ -68,6 +68,12 @@ struct ArcPointPair {
 
 // The draw group of the arc's packets.
 #define ARC_DRAW_GROUP 2
+// Black at full PS2 alpha (0x80): the sparkles' color, and the alpha the mask's end writes back.
+#define ARC_OPAQUE_BLACK 0x80000000
+// The quadwords of the temporary GS packets of the outline (DrawArcOutlinePacket) and of the
+// mask's end (EndArcMaskPacket).
+#define ARC_OUTLINE_PACKET_QWORDS 256
+#define ARC_MASK_PACKET_QWORDS 512
 
 extern GsColor g_binocucomBlueColor;
 extern GsColor g_binocucomDarkBlue;
@@ -252,7 +258,7 @@ void WriteArcPointVertices(PortraitArc* self, GifWriter* buf)
     }
     // Then the sparkles: black at alpha 0x80, as points (primitive 0)
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
-    AddGifRgbaEntry(buf, 0x80000000);
+    AddGifRgbaEntry(buf, ARC_OPAQUE_BLACK);
     BeginGifTag(buf, 0, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
         PortraitArcPoint* point = &self->pts[i];
@@ -726,7 +732,7 @@ void DrawArcOutlinePacket(DeferredRequest* request)
     }
     PushBackMemoryMark();
     GifWriter buf;
-    AllocateTempPacketBuffer(&buf, 0x100);
+    AllocateTempPacketBuffer(&buf, ARC_OUTLINE_PACKET_QWORDS);
     f32 left, top, boxRight, boxBottom;
     ClipArcBoxToScreen(self, &left, &top, &boxRight, &boxBottom);
     // The scissor, in pixels and lines
@@ -773,7 +779,7 @@ void EndArcMaskPacket(DeferredRequest* request)
     }
     PushBackMemoryMark();
     GifWriter buf;
-    AllocateTempPacketBuffer(&buf, 512);
+    AllocateTempPacketBuffer(&buf, ARC_MASK_PACKET_QWORDS);
     f32 left, top, boxRight, boxBottom;
     ClipArcBoxToScreen(self, &left, &top, &boxRight, &boxBottom);
     BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
@@ -791,7 +797,7 @@ void EndArcMaskPacket(DeferredRequest* request)
     BeginGifTag(&buf, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_COLOR_ONLY);
     AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);
-    AddGifRgbaEntry(&buf, 0x80000000);
+    AddGifRgbaEntry(&buf, ARC_OPAQUE_BLACK);
     AddGifXyzfEntry(&buf, gsLeft, gsTop, 0, 0);
     AddGifXyzfEntry(&buf, gsRight, gsBottom, 0, 0);
     BeginGifTag(&buf, 0, 1, GIF_REG_AD);
@@ -864,12 +870,12 @@ void ResetArc(PortraitArc* self)
     self->phase = ARC_PHASE_GONE;
 }
 
-// The static initializer of g_arcGrayColor (run with initialize 1 and priority 0xFFFF): its first
-// four bytes become 0x80, a mid gray at full PS2 alpha.
+// The static initializer of g_arcGrayColor (run with initialize 1 and the default priority): its
+// first four bytes become 0x80, a mid gray at full PS2 alpha.
 #define ARC_GRAY_LEVEL 0x80
 void ConstructGrayColor(s32 initialize, u32 priority)
 {
-    if (priority == 0xFFFF && initialize) {
+    if (priority == STATIC_INIT_DEFAULT_PRIORITY && initialize) {
         g_arcGrayColor[0].r = ARC_GRAY_LEVEL;
         g_arcGrayColor[0].g = ARC_GRAY_LEVEL;
         g_arcGrayColor[0].b = ARC_GRAY_LEVEL;
@@ -883,7 +889,7 @@ void ConstructGrayColorAtStartup(void) __attribute__((constructor));
 // The startup constructor: builds the arc's gray color.
 void ConstructGrayColorAtStartup(void)
 {
-    ConstructGrayColor(1, 0xFFFF);
+    ConstructGrayColor(1, STATIC_INIT_DEFAULT_PRIORITY);
 }
 
 Rgba g_arcGrayColor[2] = { 0 };

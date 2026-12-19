@@ -15,6 +15,7 @@
 #include "value_range.h"
 #include "mesh_hit_entry.h"
 #include "model_part.h"
+#include "vu_programs.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
 #include "functions/camera_controller.h"
@@ -712,8 +713,8 @@ void WriteCameraMatricesPacket(Camera* self)
 {
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)&self->viewProjection, 4);
-    CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)&self->inverseViewProjection, 8);
+    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&self->viewProjection, VU1_VIEW_PROJECTION);
+    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&self->inverseViewProjection, VU1_INVERSE_VIEW_PROJECTION);
     CloseDmaTag(&g_vifPacketWriter);
 }
 

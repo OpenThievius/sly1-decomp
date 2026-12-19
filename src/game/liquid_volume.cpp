@@ -22,6 +22,9 @@
 #include "scalar_math.h"
 #include "sound_effect_id.h"
 
+// The colliders a volume's group holds (LiquidVolumeGroup::items): the volume, then its floaters.
+#define LIQUID_VOLUME_GROUP_CAPACITY 32
+
 // The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
 // drag are their own factors times these) and anchors 3, 0, 3, 0 (it does not move by contacts),
@@ -34,7 +37,7 @@ void InitLiquidVolume(LiquidVolume* self)
     self->splashBurstEnabled = 1;
     self->dragFactor = 1.0f;
     self->pushFactor = 1.0f;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     InitTrackedNodes(&self->trackedNodes, (ContactHazard*)self);
     self->trackedNodes.hitKind = HIT_KIND_WATER;
 }
@@ -47,7 +50,7 @@ void StartLiquidVolume(LiquidVolume* self)
     ListWalk walk(&self->children);
     StartPlacedObject(self);
     FillTrackedNodes(&self->trackedNodes);
-    self->group.items = (Collider**)AllocateFrontMemory(0x80);
+    self->group.items = (Collider**)AllocateFrontMemory(LIQUID_VOLUME_GROUP_CAPACITY * sizeof(Collider*));
     if (self->model.links) {
         self->descriptor()->updateBounds(self);
     }

@@ -393,6 +393,10 @@ enum PlacedGroupMode {
     PLACED_GROUP_MODE_FORCE_OFF = 2,      // keeps its group inactive
 };
 
+// The visibility mask (PlacedObject::visibilityMask: one bit per visibility area) a bee gives its
+// maskedObject and a rat its companionObject on every change of state: areas 1 to 3.
+#define COMPANION_VISIBILITY_MASK 0xE
+
 // PlacedObject::visibilityMaskMode: whether visibilityMask is asked for every frame.
 enum PlacedVisibilityMaskMode {
     PLACED_VISIBILITY_MASK_KEPT = 1,      // a child's: the mask is left as it is

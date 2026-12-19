@@ -531,7 +531,7 @@ void DrawLoadProgressBar(LoadProgress* progress)
     s32 barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
     s32 loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
     GifWriter writer;
-    UsePacketBufferMemory(&writer, 0x40, packet);
+    UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
     BeginDmaTag(&writer);
     // The loaded part, from the left edge.
     WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
@@ -720,10 +720,10 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             }
             case PAUSE_MENU_CHOICE_EXIT_LEVEL:
-                if (g_saveData->episodeIndex == 0) {
+                if (g_saveData->episodeIndex == EPISODE_PROLOGUE) {
                     show = 0;
-                } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
-                           (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
+                } else if (g_saveData->episodeIndex == EPISODE_LAST || g_saveData->levelIndex == LEVEL_INDEX_HUB ||
+                           (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
                     choice = PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT;
                 }
                 break;
@@ -888,10 +888,10 @@ void BuildPauseMenuPage(PauseMenu* self)
             // Exit Level: never in the hideout; "Exit to Hideout" where leaving goes there (the
             // last episode, a level 1, or a level 0 while its episode's level 1 is unvisited).
             case PAUSE_MENU_CHOICE_EXIT_LEVEL:
-                if (g_saveData->episodeIndex == 0) {
+                if (g_saveData->episodeIndex == EPISODE_PROLOGUE) {
                     show = 0;
-                } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
-                           (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
+                } else if (g_saveData->episodeIndex == EPISODE_LAST || g_saveData->levelIndex == LEVEL_INDEX_HUB ||
+                           (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
                     choice = PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT;
                 }
                 break;
@@ -1627,6 +1627,8 @@ void HidePauseMenu(PauseMenu* self)
 #define PAUSE_MENU_WAIT_GRAY 0x6F           // the gray a page without choices pulses the box toward
 #define PAUSE_MENU_PULSE_RATE 10.0f         // the pulse's angular speed, in radians a second
 #define PAUSE_MENU_CURSOR_GROWTH 0.1f       // how much larger the cursor's item is at the pulse's low
+#define PAUSE_MENU_CURSOR_BLUE 0x2F         // the cursor's blue at the pulse's low
+#define PAUSE_MENU_CURSOR_BLUE_PULSE 64.0f  // what the pulse adds to the cursor's blue at its high
 
 // The gap between two items of a row: two spaces at the font's scale.
 template <class F> static inline f32 PauseMenuItemGap(F* font)
@@ -1705,7 +1707,7 @@ void DrawPauseMenu(PauseMenu* self)
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame) {
         TextBoxLayout layout;
-        s32 backColor = 0xFF808080;
+        s32 backColor = TEXT_COLOR_NO_TINT;
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
         {
@@ -1782,7 +1784,7 @@ void DrawPauseMenu(PauseMenu* self)
             Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
             c.g = PAUSE_MENU_CURSOR_GRAY;
-            c.b = (s32)(pulse * 64.0f) + 0x2F;
+            c.b = (s32)(pulse * PAUSE_MENU_CURSOR_BLUE_PULSE) + PAUSE_MENU_CURSOR_BLUE;
             c.a = alpha;
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
@@ -1859,7 +1861,7 @@ void DrawPauseMenu(PauseMenu* self)
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != NULL) {
         TextBoxLayout layout;
-        s32 backColor = 0xFF808080;
+        s32 backColor = TEXT_COLOR_NO_TINT;
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
         {
@@ -1930,7 +1932,7 @@ void DrawPauseMenu(PauseMenu* self)
             Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
             c.g = PAUSE_MENU_CURSOR_GRAY;
-            c.b = (s32)(pulse * 64.0f) + 0x2F;
+            c.b = (s32)(pulse * PAUSE_MENU_CURSOR_BLUE_PULSE) + PAUSE_MENU_CURSOR_BLUE;
             c.a = alpha;
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
@@ -2178,7 +2180,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
-        StartLevelFade(LookupLevelInfo(3), LANGUAGE_CHOSEN_ARRIVAL, SCREEN_FADE_STYLE_SLOW);
+        StartLevelFade(LookupLevelInfo(LEVEL_KEY_PARIS), LANGUAGE_CHOSEN_ARRIVAL, SCREEN_FADE_STYLE_SLOW);
         return;
     // PAL's boot-swap warning: closes and sets g_bootSwapWarningClosed (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:

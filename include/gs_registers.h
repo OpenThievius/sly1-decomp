@@ -133,6 +133,7 @@ enum GsPixelFormat { GS_PSMCT32 = 0, GS_PSMT8 = 0x13, GS_PSMT4 = 0x14, GS_PSMZ32
 // ZBUF_n: the z buffer's base page, format and whether z writes are masked off.
 #define GS_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | (u64)(psm) << 24 | (u64)(zmsk) << 32)
 enum GsTextureFunction { GS_TFX_MODULATE = 0, GS_TFX_DECAL = 1 };
+#define GS_TFX_FIELD_MASK 3     // TEX0's TFX field, all bits (as GS_TEX0's tfx)
 #define GS_TEX0(tbp, tbw, psm, tw, th, tcc, tfx) \
     ((u64)(tbp) | (u64)(tbw) << 14 | (u64)(psm) << 20 | (u64)(tw) << 26 | (u64)(th) << 30 | (u64)(tcc) << 34 | (u64)(tfx) << 35)
 
@@ -165,5 +166,9 @@ enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 #define GS_CSR_FLUSH 0x100          // a write flushes the GS's FIFO
 #define GS_CSR_RESET 0x200          // a write resets the GS
 #define GS_CSR_ID_SHIFT 16          // bits 16-23: the GS's revision and id
+
+// A texel, and half of one (a texel's center), in the GS's texture coordinates (12.4 fixed point).
+#define TEXEL_GS_UNITS 0x10
+#define HALF_TEXEL_GS_UNITS 8
 
 #endif

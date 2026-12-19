@@ -55,11 +55,11 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-#define MUGGSHOT_RING_REQUEST_GROUP 0xD         // the deferred request group the ring is drawn in
+#define MUGGSHOT_RING_REQUEST_GROUP DRAW_GROUP_TRANSLUCENT // the deferred request group the ring is drawn in
 #define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: skip a first hit at the segment's start
 #define MUGGSHOT_BLOCKER_KINDS 5                // the classes in g_muggshotBossBlockerKinds
 #define MUGGSHOT_STEP_SOUND 0x1CC               // played as a foot steps (UpdateMuggshotBossState) [inference: his heavy footfall]
-#define MUGGSHOT_BOSS_LEVEL 2                   // the boss MarkBossBeaten records
+#define MUGGSHOT_BOSS_LEVEL EPISODE_SUNSET_SNAKE_EYES // the boss MarkBossBeaten records
 #define MUGGSHOT_RING_ANCHOR_COUNT 6            // the objects his burn ring passes around
 
 ObjectLink g_muggshotBossLoadLinks[] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
@@ -132,7 +132,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&agent->worldPos, 7, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
+    DrawAngleSortedRing(&agent->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
 }
 
 s32 g_muggshotBossBlockerKinds[] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };

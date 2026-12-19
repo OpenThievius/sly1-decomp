@@ -280,7 +280,7 @@ void UpdatePadConnection(PadRecord* self)
                 mode = PAD_MODE_READY;
                 break;
             }
-            FillMemory(actuators, PAD_ACTUATOR_UNMAPPED, 6);
+            FillMemory(actuators, PAD_ACTUATOR_UNMAPPED, PAD_ACTUATOR_BYTES);
             for (s32 i = 0; i < count; i++) {
                 actuators[i] = i;
             }

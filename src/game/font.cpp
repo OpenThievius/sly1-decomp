@@ -61,6 +61,10 @@ struct FontHeader {
 
 // The color a text reader starts with: opaque, every channel at half intensity (the GS's 1.0).
 #define TEXT_READER_START_COLOR 0xFF808080
+// A "~RRGGBB" color code's length: the '~' and six hex digits.
+#define TEXT_COLOR_CODE_LENGTH 7
+// A "^dd" scale code's length: the '^' and two digits (units and tenths).
+#define TEXT_SCALE_CODE_LENGTH 3
 #define FONT_STRIP_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
 // A glyph sprite's register list: its color, then a UV and a position for each of two corners.
 #define FONT_SPRITE_REGS GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
@@ -502,7 +506,7 @@ s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
 static inline void SetFontDrawState(Font* font, GifWriter* writer, u64 prim)
 {
     s32 uploaded = AddFontImagesToFrame(font, writer);
-    BeginGifTag(writer, 6, 1, GIF_REG_AD);
+    BeginGifTag(writer, GS_PRIM_SPRITE, 1, GIF_REG_AD);
     if (uploaded != 0) {
         AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
     }
@@ -533,7 +537,7 @@ void Font::Begin(Vec4U* clip, GifWriter* writer)
 void Font::Flush(GifWriter* writer)
 {
     s32 uploaded = AddFontImagesToFrame(this, writer);
-    BeginGifTag(writer, 6, 1, GIF_REG_AD);
+    BeginGifTag(writer, GS_PRIM_SPRITE, 1, GIF_REG_AD);
     if (uploaded != 0) {
         AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
     }
@@ -710,16 +714,16 @@ void UploadFontImages(Font* self, BumpAllocator* vram)
     s32 address = AllocateBump(vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);
     self->texWord = self->imgA->texWord;
-    UsePacketBufferMemory(&packet, sizeof(memory) / 16, memory);
+    UsePacketBufferMemory(&packet, ARRAY_COUNT(memory), memory);
     StartImageUpload(self->imgA, address, &packet);
-    DetachPacketBufferCopy(&packet, &self->imageTagCount, NULL, &self->imageTagData, 7);
+    DetachPacketBufferCopy(&packet, &self->imageTagCount, NULL, &self->imageTagData, PACKET_MEMORY_TEXTURE);
     if (self->imgB) {
         address = AllocateBump(vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
         self->texWord |= self->imgB->texWord;
-        UsePacketBufferMemory(&packet, sizeof(memory) / 16, memory);
+        UsePacketBufferMemory(&packet, ARRAY_COUNT(memory), memory);
         StartPaletteUpload(self->imgB, address, &packet);
-        DetachPacketBufferCopy(&packet, &self->paletteTagCount, NULL, &self->paletteTagData, 7);
+        DetachPacketBufferCopy(&packet, &self->paletteTagCount, NULL, &self->paletteTagData, PACKET_MEMORY_TEXTURE);
     }
 }
 
@@ -983,7 +987,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 s32 i = 1;
                 u32 rgb = 0;
                 s32 digit = PeekTextReaderChar(self, 1);
-                while (digit != 0 && i < 7) {
+                while (digit != 0 && i < TEXT_COLOR_CODE_LENGTH) {
                     if ((u16)(digit - '0') < 10) {
                         digit -= '0';
                     } else if ((u16)(digit - 'A') < 6) {
@@ -997,12 +1001,12 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                     i++;
                     digit = PeekTextReaderChar(self, i);
                 }
-                if (i >= 7) {
+                if (i >= TEXT_COLOR_CODE_LENGTH) {
                     self->baseColor.r = (((rgb >> 16) & 0xFF) + 1) >> 1;
                     self->baseColor.g = (((rgb & 0xFF00) >> 8) + 1) >> 1;
                     self->baseColor.b = ((rgb & 0xFF) + 1) >> 1;
                     self->color = self->baseColor;
-                    SkipTextChars(self, 7);
+                    SkipTextChars(self, TEXT_COLOR_CODE_LENGTH);
                 } else {
                     self->font = self->defaultFont;
                     self->color = self->defaultColor;
@@ -1058,7 +1062,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 s32 tenths = PeekTextReaderChar(self, 2);
                 f32 scale = (f32)(units - '0') + (f32)(tenths - '0') * 0.1f;
                 PushFontScale(self->font, scale * self->font->sx, scale * self->font->sy);
-                SkipTextChars(self, 3);
+                SkipTextChars(self, TEXT_SCALE_CODE_LENGTH);
             } else {
                 done = 1;
             }
@@ -1074,9 +1078,6 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
     return ch;
 }
 #else
-// A "~RRGGBB" color code's length: the '~' and six hex digits.
-#define TEXT_COLOR_CODE_LENGTH 7
-
 // Returns the next character of the text reader's string (0 at the end), handling inline codes on
 // the way: "~RRGGBB" sets the color and "~." restores the default, "&k" (k a font escape key)
 // and "&." change the font, "^dd" and "^." the scale, and "~~", "&&" and "^^" give the character.
@@ -1178,7 +1179,7 @@ s32 ReadTextChar(TextReader* self)
                 f32 scale = (f32)(code[1] - '0') + (f32)(code[2] - '0') * 0.1f;
                 Font* font = self->font;
                 PushFontScale(font, scale * font->sx, scale * font->sy);
-                self->cur += 3;
+                self->cur += TEXT_SCALE_CODE_LENGTH;
             }
             break;
         // Any other character is the result

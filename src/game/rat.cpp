@@ -506,7 +506,7 @@ void SetRatState(Rat* self, s32 state)
         SetRatHidden(self, 0);
         self->hole = NULL;
     }
-    self->companionObject->visibilityMask = 14;
+    self->companionObject->visibilityMask = COMPANION_VISIBILITY_MASK;
     self->stateEndTime = g_gameClock.time;
     switch (state) {
     case RAT_STATE_IDLE:

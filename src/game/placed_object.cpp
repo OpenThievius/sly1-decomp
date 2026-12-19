@@ -114,13 +114,15 @@
 #include "disc_sync.h"
 #include "libm.h"
 #include "level_ids.h"
+#include "sound_level.h"
 
 // An alarm's siren.
 #define ALARM_SIREN_SOUND 0x15     // played while sounding, unless silent
-#define ALARM_SOUND_LEVEL 0x6B     // pushed while sounding, as by an alerted guard squad
+#define ALARM_SOUND_LEVEL SOUND_LEVEL_MAX     // pushed while sounding, as by an alerted guard squad
 
 #define FADE_DISTANCE_UNSET F32_MAX  // the largest float: no fade
 #define ALL_VISIBILITY_BITS 0x0FFFFFFF
+#define OUTLINE_ALPHA_FULL 0x80      // a cycling outline's alpha: 1.0 to the GS
 
 // A source of an object's pose (a track's position or rotation curve): its first method gives the pose at a
 // time and scale, a vector and a second value (SampleAnimationFrameChain).
@@ -1697,7 +1699,7 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
     color[0] = (s32)rgb[0];
     color[1] = (s32)rgb[1];
     color[2] = (s32)rgb[2];
-    color[3] = 0x80;
+    color[3] = OUTLINE_ALPHA_FULL;
     SetObjectTreeOutlineColor(self, *(u32*)color);
 }
 
@@ -3140,7 +3142,7 @@ void SetScaledPositionSpring(PlacedObject* self, f32 scale)
 void SetPositionSpring(PlacedObject* self, SpringGains* value)
 {
     if (self->positionSpring == &g_defaultPositionSpring)
-        self->positionSpring = (SpringGains*)AllocateFrontMemory(16);
+        self->positionSpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
     *self->positionSpring = *value;
 }
 
@@ -3156,7 +3158,7 @@ void SetScaledVelocitySpring(PlacedObject* self, f32 scale)
 // Stores the velocity spring (own copy on first use).
 void SetVelocitySpring(PlacedObject* self, SpringGains* src)
 {
-    if (self->velocitySpring == &g_defaultVelocitySpring) self->velocitySpring = (SpringGains*)AllocateFrontMemory(16);
+    if (self->velocitySpring == &g_defaultVelocitySpring) self->velocitySpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
     *self->velocitySpring = *src;
 }
 
@@ -3172,7 +3174,7 @@ void SetScaledRotationSpring(PlacedObject* self, f32 scale)
 // Stores the rotation spring (own copy on first use).
 void SetRotationSpring(PlacedObject* self, SpringGains* src)
 {
-    if (self->rotationSpring == &g_defaultRotationSpring) self->rotationSpring = (SpringGains*)AllocateFrontMemory(16);
+    if (self->rotationSpring == &g_defaultRotationSpring) self->rotationSpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
     *self->rotationSpring = *src;
 }
 
@@ -3188,7 +3190,7 @@ void SetScaledSpinSpring(PlacedObject* self, f32 scale)
 // Stores the spin spring (own copy on first use).
 void SetSpinSpring(PlacedObject* self, SpringGains* src)
 {
-    if (self->spinSpring == &g_defaultSpinSpring) self->spinSpring = (SpringGains*)AllocateFrontMemory(16);
+    if (self->spinSpring == &g_defaultSpinSpring) self->spinSpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
     *self->spinSpring = *src;
 }
 
@@ -3218,7 +3220,7 @@ void SetPositionRampAccelScale(PlacedObject* self, f32 scale)
 void SetPositionRamp(PlacedObject* self, RampProfile* src)
 {
     if (self->positionRamp == &g_defaultPositionRamp) {
-        self->positionRamp = (RampProfile*)AllocateFrontMemory(16);
+        self->positionRamp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
     }
     *self->positionRamp = *src;
 }
@@ -3991,7 +3993,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
         while (bytesLeft > 0) {
             u32 word = *cursor;
             words++;
-            bytesLeft -= 4;
+            bytesLeft -= sizeof(*cursor);
             crc = Crc32AddByte(table, crc, word);
             crc = Crc32AddByte(table, crc, word >> 8);
             crc = Crc32AddByte(table, crc, word >> 16);

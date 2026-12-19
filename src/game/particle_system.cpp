@@ -49,7 +49,7 @@
 
 // The size of the extra record a curved system's chunk carries (World::particleSecondEndPool): the two
 // vectors of each particle's second end.
-#define PARTICLE_CHUNK_EXTRA_SIZE 1408
+#define PARTICLE_CHUNK_EXTRA_SIZE (PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd))
 // The far fade distance a particle system starts with: never faded.
 #define PARTICLE_FADE_DISTANCE_NONE 1e10f
 
@@ -79,6 +79,11 @@ enum ParticleVuAddress {
     PARTICLE_VU_GS_STATE = 0x30,          // the GS state packet (the colors end here)
     PARTICLE_VU_POINTS = 0x34,            // the points
 };
+// The alpha state packet's quadwords (BuildAlphaStatePacket), as copied to PARTICLE_VU_GS_STATE.
+#define PARTICLE_STATE_PACKET_QWORDS 4
+// The quadwords a point takes from PARTICLE_VU_POINTS (its vectors, in a slot of this size), and
+// again in the microprogram's output after the slots.
+#define PARTICLE_POINT_SLOT_QWORDS 10
 
 #include "functions/camera.h"
 #include "functions/dma.h"
@@ -104,7 +109,7 @@ void BuildAlphaStatePacket(s32 subtracted, void* outPacket)
 {
     GifWriter writer;
 
-    AllocatePacketBuffer(&writer, 4);
+    AllocatePacketBuffer(&writer, PARTICLE_STATE_PACKET_QWORDS);
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_TEST_1, GS_TEST(1, GS_ATEST_GEQUAL, 0x80, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
     AddGifRegisterWrite(&writer, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, (u64)subtracted, GS_BLEND_SOURCE, GS_BLEND_DEST));
@@ -666,7 +671,7 @@ void WriteParticlePacket(DeferredRequest* request)
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->frameCurve, PARTICLE_VU_CURVES + 2);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->colorWeightCurve, PARTICLE_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_additiveStatePacket : g_blendStatePacket), PARTICLE_VU_GS_STATE);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, PARTICLE_STATE_PACKET_QWORDS, (u32*)((owner->textureRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_additiveStatePacket : g_blendStatePacket), PARTICLE_VU_GS_STATE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->frameCount, owner->frames, PARTICLE_VU_TEXTURE_FRAMES, NULL);
         }
         // The record's layout in VU memory: where its points start, where the microprogram's
@@ -674,7 +679,7 @@ void WriteParticlePacket(DeferredRequest* request)
         Vec4* points = record->points[record->bank];
         u16 layout[3];
         layout[0] = PARTICLE_VU_POINTS;
-        layout[1] = record->count * 10 + PARTICLE_VU_POINTS;
+        layout[1] = record->count * PARTICLE_POINT_SLOT_QWORDS + PARTICLE_VU_POINTS;
         layout[2] = record->count;
         CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_16, 1, (u32*)layout, PARTICLE_VU_LAYOUT);
         // For each frame: its matrix and fade, the record's point arrays, and the microprogram of the
@@ -686,7 +691,7 @@ void WriteParticlePacket(DeferredRequest* request)
             fade.x = frame->fade;
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, (u32*)&fade, PARTICLE_VU_FADE);
             // Each point's three vectors go into a 10-quadword slot.
-            WriteVifStcycl(&g_vifPacketWriter, 1, 10);
+            WriteVifStcycl(&g_vifPacketWriter, 1, PARTICLE_POINT_SLOT_QWORDS);
             if (owner->spriteKind == PARTICLE_SPRITE_STRETCHED)
                 WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points + PARTICLE_CHUNK_VELOCITIES, layout[0] + 1, NULL);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, record->count, points + PARTICLE_CHUNK_LOOKS, layout[0] + 2, NULL);

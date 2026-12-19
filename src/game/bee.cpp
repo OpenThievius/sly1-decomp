@@ -48,8 +48,6 @@
 #define BEE_SPAWN_FLAGS (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT)
 // The surface kind it reports while flying.
 #define BEE_SURFACE_KIND_FLYING 11
-// maskedObject's visibility mask on every change of state.
-#define BEE_MASKED_VISIBILITY 14
 // Flight: the most force it steers with, the ticks its flight time is whole numbers of, the
 // curve limit of its arc, its speed at a landing point and the upward speed it leaves a perch
 // with.
@@ -428,7 +426,7 @@ void SetBeeState(Bee* self, s32 state)
         self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.lo, self->messageIntervalRange.hi);
         break;
     }
-    self->maskedObject->visibilityMask = BEE_MASKED_VISIBILITY;
+    self->maskedObject->visibilityMask = COMPANION_VISIBILITY_MASK;
     self->stateEnd = g_gameClock.time;
     // Enter the new one.
     switch (state) {

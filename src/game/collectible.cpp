@@ -656,7 +656,7 @@ void CollectAllClueBottles(s32 arg)
     s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles) - 1;
     // Walked from the last bottle back to the first.
     if (i >= 0) {
-        BaseObject** slot = (BaseObject**)(i * 4 + (s32)bottles);
+        BaseObject** slot = (BaseObject**)(i * sizeof(bottles[0]) + (s32)bottles);
         do {
             MarkClueBottleFound((ClueBottle*)*slot);
             if ((*slot)->parent != NULL && IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER)) {

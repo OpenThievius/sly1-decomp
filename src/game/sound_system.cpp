@@ -84,13 +84,16 @@ enum LevelMusicState {
     LEVEL_MUSIC_PLAYING = 3,    // its voice started
 };
 
-// The sound level: entries hold -20..0x6B, the IOP is sent the level plus 20, and -100 in
-// g_previousSoundLevel means the IOP's level has caught up with the wanted one.
-#define SOUND_LEVEL_MIN (-20)
-#define SOUND_LEVEL_MAX 107
+// The sound level: entries hold SOUND_LEVEL_MIN..SOUND_LEVEL_MAX (sound_level.h), the IOP is sent
+// the level plus 20, and SOUND_LEVEL_SETTLED in g_previousSoundLevel means the IOP's level has
+// caught up with the wanted one.
 #define SOUND_LEVEL_IOP_BIAS 0x14
-#define SOUND_LEVEL_SETTLED (-100)
 #define SOUND_LEVEL_STEP_FRAMES 3   // frames between two one-notch steps of the IOP's level
+// A playing sound asks the IOP whether its voice has finished once every this many frames,
+// each sound on its own frame of the cycle (PlayingSound::pollTick).
+#define SOUND_POLL_FRAMES 4
+// A Doppler scale (PlayingSound::dopplerScale) at or below this counts as none.
+#define DOPPLER_SCALE_EPSILON 0.0001f
 
 // Voice volumes go to the IOP in 1/1024ths, pitches in 1524 units per octave (PlayingSound::pitch).
 #define VOICE_VOLUME_SCALE 1024.0f
@@ -107,7 +110,8 @@ typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
 // StepBiasedRandomWalk's random walk: six steps for each of seven rows, and the row for each position
 // from -12 to 12, copied to the stack.
 #define RANDOM_WALK_CENTER 12
-struct RandomWalkSteps { s32 v[7][6]; };
+#define RANDOM_WALK_CHOICES 6       // the steps of a row, one picked at random
+struct RandomWalkSteps { s32 v[7][RANDOM_WALK_CHOICES]; };
 struct RandomWalkRows { s32 v[2 * RANDOM_WALK_CENTER + 1]; };
 typedef char check_RandomWalkSteps[sizeof(RandomWalkSteps) == 42 * 4 ? 1 : -1];
 
@@ -786,7 +790,7 @@ Vec4* GetSoundListenerPosition(void)
 void ComputeSoundRecordDoppler(PlayingSound* self)
 {
     PlacedObject* source = self->object;
-    if (!source || self->dopplerScale <= 0.0001f) {
+    if (!source || self->dopplerScale <= DOPPLER_SCALE_EPSILON) {
         self->pitchOffset = 0;
         return;
     }
@@ -900,7 +904,7 @@ void SetSoundRecordPitch(PlayingSound* self, f32 pitch)
         if (!self->object) {
             return;
         }
-        if (!(self->dopplerScale > 0.0001f)) {
+        if (!(self->dopplerScale > DOPPLER_SCALE_EPSILON)) {
             return;
         }
     }
@@ -949,7 +953,7 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     self->finished = 0;
     g_nextSoundRecordId = serial;
     // A random poll tick spreads the records' voice polls over four frames.
-    self->pollTick = RandomIntInRange(0, 3);
+    self->pollTick = RandomIntInRange(0, SOUND_POLL_FRAMES - 1);
     if (interval) self->interval.bytes = *interval; else self->interval.value = -1.0f;
     if (ambientDistance) self->ambientDistance.bytes = *ambientDistance; else self->ambientDistance.value = -1.0f;
     if (position) self->position = *position;
@@ -1170,7 +1174,7 @@ void UpdateSoundEmitters(void)
                 sound->silent = 1;
                 continue;
             }
-            sound->pollTick = (sound->pollTick + 1) % 4;
+            sound->pollTick = (sound->pollTick + 1) % SOUND_POLL_FRAMES;
             if (sound->pollTick == 0) {
                 RequestVoiceCallback(sound->voice, MarkSoundRecordFinished, ((s64)sound->serial << 32) | (s64)(s32)sound);
             }
@@ -1429,7 +1433,7 @@ s32 StepBiasedRandomWalk()
 {
     RandomWalkSteps steps = g_randomWalkSteps;
     RandomWalkRows rows = g_randomWalkRows;
-    s32 choice = RandomIntInRange(0, 5);
+    s32 choice = RandomIntInRange(0, RANDOM_WALK_CHOICES - 1);
     g_randomWalkPosition += steps.v[rows.v[g_randomWalkPosition + RANDOM_WALK_CENTER]][choice];
     return g_randomWalkPosition;
 }

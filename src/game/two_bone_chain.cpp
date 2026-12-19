@@ -23,6 +23,7 @@
 #include "functions/two_bone_chain.h"
 #include "math_constants.h"
 #include "libm.h"
+#include "sound_effect_id.h"
 
 // matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
@@ -36,8 +37,8 @@ void InitHookSpot(HookSpot* self)
 {
     InitAimSpot(self);
     self->attackMask = ATTACK_KIND_HOOK;
-    self->grabSound = 8;
-    self->releaseSound = 9;
+    self->grabSound = SOUND_EFFECT_GRAB;
+    self->releaseSound = SOUND_EFFECT_RELEASE;
     self->maxHeightAbove = F32_MAX;
 }
 

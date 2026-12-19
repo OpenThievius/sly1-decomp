@@ -410,7 +410,7 @@ s32 ReadBufferedU8(BufferedStream* self)
         return value;
     }
     u8 value;
-    ReadBufferedStreamBytes(self, 1, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
@@ -426,7 +426,7 @@ u16 ReadBufferedU16(BufferedStream* self)
         return value;
     }
     u16 value;
-    ReadBufferedStreamBytes(self, 2, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
@@ -442,7 +442,7 @@ u32 ReadBufferedU32(BufferedStream* self)
         return value;
     }
     u32 value;
-    ReadBufferedStreamBytes(self, 4, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
@@ -458,7 +458,7 @@ s32 ReadBufferedS8(BufferedStream* self)
         return value;
     }
     s8 value;
-    ReadBufferedStreamBytes(self, 1, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
@@ -474,7 +474,7 @@ s32 ReadBufferedS16(BufferedStream* self)
         return low | ((s16)(high << 8));
     }
     s16 value;
-    ReadBufferedStreamBytes(self, 2, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
@@ -490,7 +490,7 @@ s32 ReadBufferedS32(BufferedStream* self)
         return value;
     }
     s32 value;
-    ReadBufferedStreamBytes(self, 4, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
@@ -506,25 +506,25 @@ f32 ReadBufferedFloat(BufferedStream* self)
         return *(f32*)&bits;
     }
     f32 value;
-    ReadBufferedStreamBytes(self, 4, &value);
+    ReadBufferedStreamBytes(self, sizeof(value), &value);
     return value;
 }
 
 // Reads a vector of three floats (12 bytes) from the stream.
 void ReadBufferedVector3(BufferedStream* self, void* out)
 {
-    ReadBufferedStreamBytes(self, 12, out);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), out);
 }
 
 // Reads a vector of four floats (16 bytes) from the stream.
-void ReadBufferedVector4(BufferedStream* self, void* out) { ReadBufferedStreamBytes(self, 0x10, out); }
+void ReadBufferedVector4(BufferedStream* self, void* out) { ReadBufferedStreamBytes(self, sizeof(Vec4), out); }
 
 // Reads a 3x3 rotation stored as three 12-byte rows into rows of 16 bytes.
 void ReadBufferedRotation3(BufferedStream* self, Mat3* out)
 {
-    ReadBufferedStreamBytes(self, 12, &out->r[0]);
-    ReadBufferedStreamBytes(self, 12, &out->r[1]);
-    ReadBufferedStreamBytes(self, 12, &out->r[2]);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), &out->r[0]);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), &out->r[1]);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), &out->r[2]);
 }
 
 // Reads a 4x4 matrix stored as four 12-byte rows into rows of 16 bytes, setting the fourth
@@ -536,10 +536,10 @@ void ReadBufferedMatrix4(BufferedStream* self, Mat4A* out)
     f32* row2 = out->m[2];
     f32* row3 = out->m[3];
 
-    ReadBufferedStreamBytes(self, 12, row0);
-    ReadBufferedStreamBytes(self, 12, row1);
-    ReadBufferedStreamBytes(self, 12, row2);
-    ReadBufferedStreamBytes(self, 12, row3);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), row0);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), row1);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), row2);
+    ReadBufferedStreamBytes(self, sizeof(Vec3), row3);
     row0[3] = 0.0f;
     row1[3] = 0.0f;
     row2[3] = 0.0f;

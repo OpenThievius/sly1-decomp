@@ -48,7 +48,9 @@
 
 // The sound level she pushes while her perch has an attack pattern: the top, as an alerted guard
 // squad's.
-#define CARMELITA_SOUND_LEVEL 0x6B
+#define CARMELITA_SOUND_LEVEL SOUND_LEVEL_MAX
+// The stream voices she says at random (g_streamVoiceKeys).
+#define CARMELITA_STREAM_VOICE_COUNT 7
 
 // Carmelita, the attack pattern (0x64) and the perch zone
 // (0x2A): the current follower, the two link tables of Carmelita and the two floats
@@ -432,10 +434,10 @@ void StartRandomStreamVoice(Carmelita* self)
     }
 #ifdef VERSION_EU
     const s32* voiceIds = g_streamVoiceKeys;
-    roll = RandomIntInRange(0, 6);
+    roll = RandomIntInRange(0, CARMELITA_STREAM_VOICE_COUNT - 1);
     StartStreamVoice(GetLoadedKeyRecord(voiceIds[roll]));
 #else
-    roll = RandomIntInRange(0, 6);
+    roll = RandomIntInRange(0, CARMELITA_STREAM_VOICE_COUNT - 1);
     StartStreamVoice(&g_streamVoiceKeys[roll]);
 #endif
     self->voicePending = 1;

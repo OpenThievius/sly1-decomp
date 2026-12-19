@@ -95,8 +95,10 @@ struct ColoredTriangleSet;
 
 typedef u64 UQuadword __attribute__((mode(TI)));
 
-// DrawProjectedCurve's frame: the ten samples and the color copied beside them.
-struct CurveFrame { Vec4 pts[10]; Rgba c; };
+// The samples DrawProjectedCurve draws a curve through.
+#define PROJECTED_CURVE_SAMPLES 10
+// DrawProjectedCurve's frame: the samples and the color copied beside them.
+struct CurveFrame { Vec4 pts[PROJECTED_CURVE_SAMPLES]; Rgba c; };
 
 // DrawProjectedLine's frame: the line's ends in world space, then in clip space, and a color.
 struct SegmentFrame { Vec4 buf[4]; Rgba tmp; };
@@ -110,6 +112,10 @@ struct ClassCopyCount { s32 classId; s32 count; };
 
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 247
+
+// The world's contact tables (InitContactTables), one per body that has contacts; the world keeps
+// a flag byte for each pair of them (World::tablePairFlags).
+#define WORLD_CONTACT_TABLE_COUNT 256
 
 // The four World::allowedVaultRewards bits above VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no reward
 // uses; a new world allows them too.
@@ -186,6 +192,7 @@ s32 g_levelImageDataKey = 0;
 s32 g_levelImageTailBytes = 0;
 #ifdef VERSION_EU
 // PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
+#define LOADED_KEY_RECORD_COUNT 14
 KeyRecord* g_loadedKeyRecords[14] = { NULL };
 #endif
 
@@ -327,7 +334,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
             if (key <= RACE_KEY_RIVAL_FINISHED) {
                 if (key >= RACE_KEY_RACING && g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
                     PathFollower* vehicles[16];
-                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 16, vehicles);
+                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, ARRAY_COUNT(vehicles), vehicles);
                     s32 place = 1;
                     for (s32 i = 0; i < vehicleCount; i++) {
                         if (self != vehicles[i] && IsPathFollowerAhead(vehicles[i], self)) {
@@ -871,7 +878,7 @@ void InitWorldPools(World* self)
     SetIopChannel2Setting(self, 0, 0);
     // Buffers, contact tables and the slot pools, each by its slot size and count
     self->sweepAxes = (u8*)AllocateFrontMemory(0x4800);
-    self->tablePairFlags = (u8*)AllocateZeroedFrontMemory(0x10000);
+    self->tablePairFlags = (u8*)AllocateZeroedFrontMemory(WORLD_CONTACT_TABLE_COUNT * WORLD_CONTACT_TABLE_COUNT);
     InitContactTables(self);
     InitSlotPool(&self->contactRowPool, sizeof(ContactRow), 1024);
     InitSlotPool(&self->contactPool, sizeof(BodyContact), 256);
@@ -879,17 +886,17 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->queuedCallPool, sizeof(QueuedCall), 1024);
     InitSlotPool(&self->effectPool, sizeof(Effect), 384);
     InitAlignedSlotPool(&self->particleChunkPool, sizeof(ParticleChunk), 128);
-    InitSlotPool(&self->particleSecondEndPool, 1408, 32);
+    InitSlotPool(&self->particleSecondEndPool, PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd), 32);
     InitSlotPool(&self->animationPlayerPool, sizeof(AnimationPlayer), 256);
     InitSlotPool(&self->attachmentPool, 208, 1024);
-    InitSlotPool(&self->soundRecordPool, 144, 128);
+    InitSlotPool(&self->soundRecordPool, sizeof(PlayingSound), 128);
     InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
     InitSlotPool(&self->walkerHandlePool, sizeof(StateWalker), 256);
     InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 32);
     InitSlotPool(&self->delayedMessagePool, sizeof(DelayedMessage), 32);
     InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
     InitSlotPool(&self->clockNodePool, sizeof(WorldObjectNode), 256);
-    self->regroupObjects = (PlacedObject**)AllocateFrontMemory(0x1000);
+    self->regroupObjects = (PlacedObject**)AllocateFrontMemory(1024 * sizeof(PlacedObject*));
     // The world's object lists, each by its link's offset in the objects
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
     SetListLinkOffset(&self->rootPlacedObjects, offsetof(PlacedObject, rootListLink));
@@ -1410,7 +1417,6 @@ void UnlinkContactTable(BodyContactTable* table, BodyContactTable** head)
 
 // Allocates the world's WORLD_CONTACT_TABLE_COUNT contact tables (one per body that has contacts)
 // and links them all into the free list.
-#define WORLD_CONTACT_TABLE_COUNT 256
 void InitContactTables(World* self)
 {
     BodyContactTable* tables = (BodyContactTable*)AllocateZeroedFrontMemory(WORLD_CONTACT_TABLE_COUNT * sizeof(BodyContactTable));
@@ -1666,7 +1672,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     ReadBufferedString(stream, (u8**)&self->creditsText);
     ReadOptionalKeyRecord(stream, &self->levelMusic);
 #ifdef VERSION_EU
-    for (s32 k = 0; k < 14; k++) {
+    for (s32 k = 0; k < LOADED_KEY_RECORD_COUNT; k++) {
         ReadOptionalKeyRecord(stream, &g_loadedKeyRecords[k]);
     }
 #endif
@@ -1721,7 +1727,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 7. and 8. The assist level, the element stack, the camera and the world's sounds
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
-    if (!g_mapScreenList.current && g_saveData->episodeIndex != 0) {
+    if (!g_mapScreenList.current && g_saveData->episodeIndex != EPISODE_PROLOGUE) {
         // 512 KiB, zeroed; the address is dropped and nothing finds the block again, so every
         // later front allocation of the level lands above it
         AllocateZeroedFrontMemory(0x80000);
@@ -1737,7 +1743,7 @@ void LoadWorld(World* self, BufferedStream* stream)
 // empty record.
 KeyRecord* GetLoadedKeyRecord(u32 i)
 {
-    if (i < 14) {
+    if (i < LOADED_KEY_RECORD_COUNT) {
         return g_loadedKeyRecords[i];
     }
     return &g_emptyKeyRecord;
@@ -1749,7 +1755,7 @@ KeyRecord* GetLoadedKeyRecord(u32 i)
 // the whole segment is outside, 1 otherwise.
 s32 ClipSegmentToPlanes(Vec4* ends)
 {
-    for (u32 i = 0; i < 6; i++) {
+    for (u32 i = 0; i < ARRAY_COUNT(g_clipVolumePlanes); i++) {
         const Vec4* plane = &g_clipVolumePlanes[i];
         f32 distance[2];
         s32 k;
@@ -1828,8 +1834,8 @@ void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTan
 {
     CurveFrame frame;
 
-    SampleCurvePoints(duration, start, startTangent, end, endTangent, 10, frame.pts, 0.0f, duration);
-    for (u32 i = 1; i < 10; i++) {
+    SampleCurvePoints(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, frame.pts, 0.0f, duration);
+    for (u32 i = 1; i < PROJECTED_CURVE_SAMPLES; i++) {
         frame.c = *color;
         DrawProjectedLine(&frame.pts[i - 1], &frame.pts[i], &frame.c, camera, 1);
     }
@@ -1855,7 +1861,7 @@ void SetWorldSoundLevel(World* self, f32 level)
 {
 
     self->soundLevel = level;
-    g_previousSoundLevel = -100;
+    g_previousSoundLevel = SOUND_LEVEL_SETTLED;
     SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
     SendIopSoundLevel((s32)(self->soundLevel + 0.5f));
 }

@@ -118,11 +118,16 @@
 #include "libm.h"
 #include "normalize.h"
 #include "level_ids.h"
+#include "sound_level.h"
 
 #define KEY_EFFECT_KIND 0x1A           // the effect that flies between Sly and a key
 #define KEY_EFFECT_MIN_DISTANCE 300.0f // the shortest distance a key effect's flight time is based on
 #define KEY_EFFECT_OUT_SPEED 1800.0f   // units a second, flying out (life = distance / speed)
 #define KEY_EFFECT_BACK_SPEED 600.0f   // units a second, flying back
+
+// The sound level a sneak, vault or invisibility context mode pushes: the bottom level
+// (sound_level.h).
+#define PLAYER_SNEAK_SOUND_LEVEL SOUND_LEVEL_MIN
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (Player::spinAngle) back to zero
 // with (UpdatePlayerSpin), followed by two link ids no code reads: those of Player::cane (0x16F)
@@ -468,7 +473,7 @@ void StartPlayer(Player* self)
     CreateThreeEntryBlend(self, self->linkBlendItems, &self->linkBlend);
     CreateSixEntryBlend(self, self->railItems, &self->railBlend);
     self->data.pickupReachObject = self;
-    self->data.keyAnimation = self->subStateAnims[28];
+    self->data.keyAnimation = self->subStateAnims[PLAYER_SUBSTATE_KEY_COLLECTED];
     // Pose sources and matrix attachments on the rig, arms and feet.
     ChildSumPoseSource* sumSource = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, &g_childSumPoseSourceMethods);
     sumSource->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
@@ -477,9 +482,9 @@ void StartPlayer(Player* self)
     sumSource->count = 2;
     InsertAttachment(self->rigObject, sumSource);
     self->rigSumPoseSource = sumSource;
-    AddMatrixAttachment(self->rigObject, 5, &self->rigAttachment);
-    AddMatrixAttachment(self->armPartA, 5, &self->armAttachmentA);
-    AddMatrixAttachment(self->armPartB, 5, &self->armAttachmentB);
+    AddMatrixAttachment(self->rigObject, ATTACHMENT_KEY_PART_MATRIX, &self->rigAttachment);
+    AddMatrixAttachment(self->armPartA, ATTACHMENT_KEY_PART_MATRIX, &self->armAttachmentA);
+    AddMatrixAttachment(self->armPartB, ATTACHMENT_KEY_PART_MATRIX, &self->armAttachmentB);
     AddMatrixAttachment(self->footA, 7, &self->footAttachmentA);
     AddMatrixAttachment(self->footB, 7, &self->footAttachmentB);
     self->rigPoseSource = (OwnerSnapshotAttachment*)CreatePoseSource(self->world, self->rigObject, &g_snapshotPoseSourceMethods);
@@ -3639,7 +3644,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->sneakPhase = SNEAK_PHASE_NONE;
             if (loud) {
-                self->soundLevelEntry = PushSoundLevel(-20);
+                self->soundLevelEntry = PushSoundLevel(PLAYER_SNEAK_SOUND_LEVEL);
             }
             break;
         }
@@ -3779,7 +3784,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Tossed to safety over: contacts back, the touch record cleared; every leap lets its pose go.
         case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
             SetColliderTreeContactsDropped(self, 0);
-            FillMemory(&self->touchedObject, 0, 0x20);
+            FillMemory(&self->touchedObject, 0, sizeof(self->contactQuads));
         case PLAYER_SUBSTATE_LEAP_TO_HOOK:
         case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
             SetSelfPoseMode(self, POSE_SOURCE_MODE_UNSET);

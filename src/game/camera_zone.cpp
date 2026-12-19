@@ -68,6 +68,8 @@
 // The seconds after the controller starts, a snap or the target's pose stamp before the limit
 // drift ramps in.
 #define FOLLOW_CAMERA_HOLD_DELAY 0.75f
+// The points around the target the follow camera checks its view of (g_followCameraProbeOffsets).
+#define FOLLOW_CAMERA_PROBE_COUNT 5
 
 // The screen owner (SetScreenOwner) while a world loads.
 #define WORLD_LOAD_SCREEN_OWNER 2
@@ -957,7 +959,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     Vec4 lo;
     Vec4 hi;
     Vec4 nearPoint;
-    Vec4 probes[5];
+    Vec4 probes[FOLLOW_CAMERA_PROBE_COUNT];
     Mat3 basis;
     s32 count;
     Collider** list;
@@ -986,7 +988,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(basis.r[1]) = side.q;
     Vu0::V(basis.r[0]) = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
         Vu0::Vec probe = Vu0::Add(Vu0::Vec::Of(target->worldPos), Vu0::Rotate(basis, Vu0::Vec::Of(g_followCameraProbeOffsets[i])));
         Vu0::V(lo) = Vu0::Min(Vu0::Vec::Of(lo), probe);
         Vu0::V(hi) = Vu0::Max(Vu0::Vec::Of(lo), probe);
@@ -996,7 +998,7 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (s32 (*)(void*, Collider*))HasColliderSecondTree, NULL, &count, &list);
     // In sight while any probe has a free line to the camera's near plane; out of sight too long,
     // the camera snaps.
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
         ProjectPointToCamera(cam, &probes[i], &nearPoint);
         nearPoint.z = cam->nearDistance;
         UnprojectCameraPoint(cam, (f32*)&nearPoint, &nearPoint);
@@ -1195,10 +1197,10 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         // Read the new world under a load progress display (its four colors [inference]):
         // reset the old one, enter the level and load the world record.
         s32 isNewLevel = !SameIdentityKey(&requested, currentKey);
-        progressColor1.word = 0x3F00;
-        progressColor2.word = 0x3F3F3F;
-        progressColor3.word = 0x3F3F;
-        progressColor4.word = 0x3F;
+        progressColor1.word = 0x3F00;     // green
+        progressColor2.word = 0x3F3F3F;   // gray
+        progressColor3.word = 0x3F3F;     // yellow
+        progressColor4.word = 0x3F;       // red
         InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
         BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
                               BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);

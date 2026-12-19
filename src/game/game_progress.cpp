@@ -710,9 +710,9 @@ s32 ComputeCompletedGoals(void)
         level++;
     } while (level < end);
     s32 notStory = ~LEVEL_FLAG_KEY;
-    s32 n = 4;
+    s32 n = EPISODE_LAST - EPISODE_TIDE_OF_TERROR;
     // The flags of episodes 1 to 5 (the five with a boss), one record apart.
-    s32* episodeFlags = &g_saveData->episodes[1].flags;
+    s32* episodeFlags = &g_saveData->episodes[EPISODE_TIDE_OF_TERROR].flags;
     do {
         u32 beaten = *episodeFlags & EPISODE_FLAG_BOSS_BEATEN;
         goals = (beaten == 0) ? (goals & (u32)notStory) : goals;
@@ -727,11 +727,11 @@ s32 ComputeCompletedGoals(void)
 void UnlockEpisodeMovie(s32 episode)
 {
     switch (episode) {
-    case 1: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_TIDE_OF_TERROR); break;
-    case 2: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_SUNSET_SNAKE_EYES); break;
-    case 3: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_VICIOUS_VOODOO); break;
-    case 4: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_FIRE_IN_THE_SKY); break;
-    case 5: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_COLD_HEART_OF_HATE); break;
+    case EPISODE_TIDE_OF_TERROR: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_TIDE_OF_TERROR); break;
+    case EPISODE_SUNSET_SNAKE_EYES: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_SUNSET_SNAKE_EYES); break;
+    case EPISODE_VICIOUS_VOODOO: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_VICIOUS_VOODOO); break;
+    case EPISODE_FIRE_IN_THE_SKY: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_FIRE_IN_THE_SKY); break;
+    case EPISODE_COLD_HEART_OF_HATE: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_COLD_HEART_OF_HATE); break;
     }
 }
 
@@ -742,20 +742,20 @@ void MarkBossBeaten(s32 episode)
 {
     g_saveData->episodes[episode].flags |= EPISODE_FLAG_BOSS_BEATEN;
     switch (episode) {
-    case 1:
+    case EPISODE_TIDE_OF_TERROR:
         g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_RALEIGH_HUNG_OUT_TO_DRY);
         break;
-    case 2:
+    case EPISODE_SUNSET_SNAKE_EYES:
         g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_MUGGSHOT_BUSTED);
         break;
-    case 3:
+    case EPISODE_VICIOUS_VOODOO:
         g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_MZ_RUBY_VEXED);
         g_saveData->vaultRewards |= VAULT_REWARD_INVISIBILITY;
         break;
-    case 4:
+    case EPISODE_FIRE_IN_THE_SKY:
         g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_PANDA_KING_ON_ICE);
         break;
-    case 5:
+    case EPISODE_COLD_HEART_OF_HATE:
         UnlockGoalRewards(LEVEL_FLAG_KEY);
         break;
     }
@@ -809,6 +809,8 @@ void FadeOutToGoalMovie(s32 goal)
 
 // The lives Sly has at the start of a game and after a game over.
 #define SLY_STARTING_LIVES 5
+// The level a new game starts in: "Paris, France", level 3 of the prologue (key 0x003).
+#define NEW_GAME_LEVEL_INDEX 3
 
 // Starts a new saved game: all zeros, then its type (0x12) and size, five lives, no last power-up,
 // and level 0x003 (Paris, France) as the one to play, then applies the pad pattern setting.
@@ -816,10 +818,10 @@ void ResetGameProgress(GameProgress* self)
 {
     FillMemory(self, 0, sizeof(GameProgress));
     self->type = GAME_PROGRESS_FORMAT;
-    self->episodeIndex = 0;
+    self->episodeIndex = EPISODE_PROLOGUE;
     self->vaultRewards = 0;
     self->size = sizeof(GameProgress);
-    self->levelIndex = 3;
+    self->levelIndex = NEW_GAME_LEVEL_INDEX;
     self->lives = SLY_STARTING_LIVES;
     self->lastPowerUp = -1;
     ApplyPadPatternSetting(self);
@@ -975,7 +977,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
         const LevelInfo* level = &g_levelInfos[levelIndex];
         u32 id = level->id;
         s32 episode = (s32)id >> 8;
-        if (episode != 0) {
+        if (episode != EPISODE_PROLOGUE) {
             u32 has = level->flags;
             u32* record = &progress->episodes[episode].levels[id & 0xFF].bits;
             u32 goal;
@@ -992,7 +994,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     // A point per boss beaten (episodes 1 to 5).
     for (s32 boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
         total++;
-        if ((&progress->episodes[1])[boss].flags & EPISODE_FLAG_BOSS_BEATEN) done++;
+        if ((&progress->episodes[EPISODE_TIDE_OF_TERROR])[boss].flags & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
     if (done == 0) return 0;
     if (done == total) return 100;
@@ -1060,12 +1062,12 @@ void GetEpisodeBlueprintsReward(u32* out)
 {
     s32 reward;
     switch (g_saveData->episodeIndex) {
-    case 4: reward = VAULT_REWARD_BLUEPRINTS_4; break;
-    case 1: reward = VAULT_REWARD_BLUEPRINTS_1; break;
-    case 2: reward = VAULT_REWARD_BLUEPRINTS_2; break;
-    case 3: reward = VAULT_REWARD_BLUEPRINTS_3; break;
-    case 0:
-    case 5: reward = 0; break;
+    case EPISODE_FIRE_IN_THE_SKY: reward = VAULT_REWARD_BLUEPRINTS_4; break;
+    case EPISODE_TIDE_OF_TERROR: reward = VAULT_REWARD_BLUEPRINTS_1; break;
+    case EPISODE_SUNSET_SNAKE_EYES: reward = VAULT_REWARD_BLUEPRINTS_2; break;
+    case EPISODE_VICIOUS_VOODOO: reward = VAULT_REWARD_BLUEPRINTS_3; break;
+    case EPISODE_PROLOGUE:
+    case EPISODE_COLD_HEART_OF_HATE: reward = 0; break;
     }
     if (out) *out = reward;
 }
@@ -1449,8 +1451,8 @@ void AddGifImageTag(GifWriter* self, s32 count)
 // camera's fog terms), reset by ResetVertexBatch.
 VertexBatch::VertexBatch()
 {
-    FillMemory(&x, 0, 0x28);
-    FillMemory(this, 0, 0xB0);
+    FillMemory(&x, 0, sizeof(BatchVertex));
+    FillMemory(this, 0, offsetof(VertexBatch, flaggedLightCount));
     Camera* camera = g_camera;
     cullBackfaces = 1;
     alphaScale = 1.0f;
@@ -1517,11 +1519,6 @@ void SetVertexBatchMode(VertexBatch* batch, AnimRecord* record)
     SetVertexColor(batch, &white);
 }
 
-// Where the vertex packets unpack into VU memory (quadword addresses): the header, and the first
-// vertex array after it.
-#define VERTEX_PACKET_HEADER_ADDR 0xB
-#define VERTEX_PACKET_ARRAYS_ADDR 0x24
-
 // Turns an unlit vertex batch into a VIF unpack packet in the VIF writer: the unpack header, then
 // each vertex's position, color and texture coordinates, with the batch's GIF tags copied in.
 void BuildUnlitVertexPacket(VertexBatch* batch)
@@ -1539,11 +1536,11 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     s32 address = VERTEX_PACKET_ARRAYS_ADDR;
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, (u8**)&header);
     FillMemory(header, 0, sizeof(UnlitUnpackHeader));
-    header->arrayCount = 3;
+    header->arrayCount = VERTEX_PACKET_UNLIT_STRIDE;
     header->arrayOffset = address;
-    address = batch->vertexCount * 3 + VERTEX_PACKET_ARRAYS_ADDR;
+    address = batch->vertexCount * VERTEX_PACKET_UNLIT_STRIDE + VERTEX_PACKET_ARRAYS_ADDR;
     header->frameDataOffset = address;
-    WriteVifStcycl(&g_vifPacketWriter, 1, 3);
+    WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_UNLIT_STRIDE);
     // Texture coordinates and positions (w carries the vertex's flag), then the first microprogram.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, batch->vertexCount, header->arrayOffset, NULL, (u8**)&texCoords);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 2, NULL, (u8**)&points);
@@ -1559,7 +1556,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         points++;
     }
     WriteVifMscal(&g_vifPacketWriter, g_unlitBatchProgram);
-    WriteVifStcycl(&g_vifPacketWriter, 1, 3);
+    WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_UNLIT_STRIDE);
     // Colors: the record's color times the vertex's, scaled so that 255 by 255 gives 128 (full).
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
@@ -1610,14 +1607,14 @@ void BuildLitVertexPacket(VertexBatch* batch)
     // frame data starts.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, (u8**)&header);
     FillMemory((ByteSpan*)header, 0, sizeof(LitUnpackHeader));
-    header->arrayCount = 4;
+    header->arrayCount = VERTEX_PACKET_LIT_STRIDE;
     header->arrayOffset = address;
-    address += batch->vertexCount * 4;
+    address += batch->vertexCount * VERTEX_PACKET_LIT_STRIDE;
     header->arraysEnd = address;
-    address += (((batch->vertexCount + 3) & ~3) - batch->vertexCount) * 4;
+    address += (((batch->vertexCount + 3) & ~3) - batch->vertexCount) * VERTEX_PACKET_LIT_STRIDE;
     header->lightAccumulators = address;
     address += batch->vertexCount;
-    WriteVifStcycl(&g_vifPacketWriter, 1, 4);
+    WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     // Positions, w carrying the vertex's flag.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, batch->vertexCount, header->arrayOffset + 3, NULL, (u8**)&points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
@@ -1630,7 +1627,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
             points->w = batch->fogBase + 28672.0f;
         points++;
     }
-    WriteVifStcycl(&g_vifPacketWriter, 1, 4);
+    WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     // Normals four vertices at a time as matrix columns, and colors, for the first microprogram.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset, NULL, (u8**)&normals);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
@@ -1663,7 +1660,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchSecondProgram);
     WriteVifFlushE(&g_vifPacketWriter);
-    WriteVifStcycl(&g_vifPacketWriter, 1, 4);
+    WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, batch->vertexCount, header->arrayOffset, NULL, (u8**)&texCoords);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchThirdProgram);

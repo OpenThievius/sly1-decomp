@@ -67,8 +67,6 @@
 #include "movie.h"
 #endif
 
-// A text's color with no tint (the top byte is the alpha).
-#define TEXT_COLOR_NO_TINT 0xFF808080
 // The screen's lines are 1.1 layout units high (PAL's 0.915: 512 lines down its 468.6 units).
 #ifdef VERSION_EU
 #define SCREEN_LINE_HEIGHT 0.91525424f
@@ -857,7 +855,7 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     // Treasure keys of the episode, in episodes 1 to 4
     case SCREEN_ELEMENT_KEYS:
-        if (g_saveData->episodeIndex >= 1 && g_saveData->episodeIndex <= 4) {
+        if (g_saveData->episodeIndex >= EPISODE_TIDE_OF_TERROR && g_saveData->episodeIndex <= EPISODE_FIRE_IN_THE_SKY) {
             FormatToStringBounded(text, sizeof(text), "%d%c", self->shown, COUNTER_GLYPH_KEY);
         } else {
             text[0] = 0;
@@ -934,7 +932,7 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     // Treasure keys of the episode, in episodes 1 to 4
     case SCREEN_ELEMENT_KEYS:
-        if (g_saveData->episodeIndex >= 1 && g_saveData->episodeIndex <= 4) {
+        if (g_saveData->episodeIndex >= EPISODE_TIDE_OF_TERROR && g_saveData->episodeIndex <= EPISODE_FIRE_IN_THE_SKY) {
             FormatToStringBounded(self->text, sizeof(self->text), "%d%c", self->shown, COUNTER_GLYPH_KEY);
         } else {
             self->text[0] = 0;
@@ -1333,25 +1331,25 @@ void InitGauge(GaugeBar* self)
     self->fillTarget = 1.0f;
     self->fill = 0;
     switch (g_saveData->episodeIndex) {
-    case 1:
+    case EPISODE_TIDE_OF_TERROR:
         self->segmentCount = 4;
         self->cellsPerSegment = 1;
         break;
-    case 4:
+    case EPISODE_FIRE_IN_THE_SKY:
         self->segmentCount = 5;
         self->cellsPerSegment = 10;
         break;
-    case 2:
+    case EPISODE_SUNSET_SNAKE_EYES:
         self->segmentCount = 3;
         self->cellsPerSegment = 1;
         self->fill = 1.0f;
         break;
-    case 3:
+    case EPISODE_VICIOUS_VOODOO:
         self->segmentCount = 4;
         self->cellsPerSegment = 1;
         self->fill = 1.0f;
         break;
-    case 5:
+    case EPISODE_COLD_HEART_OF_HATE:
         self->segmentCount = 4;
         self->cellsPerSegment = 5;
         break;
@@ -1417,7 +1415,7 @@ void DrawGauge(GaugeBar* self)
         if (sinceChange < 0.5f) flash = 1.0f - (2.0f * sinceChange);
         shaking = sinceChange < 0.75f;
     }
-    u32 gray = 0xFF808080;
+    u32 gray = TEXT_COLOR_NO_TINT;
     // The dark bar, then the fill rising from its bottom, flashing from red to gray
     self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp.ramp, NULL);
     f32 emptyHeight = self->barH;
@@ -1597,7 +1595,7 @@ void InitPointerTextCaption(PointerTextCaption* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(0.9f, 0.9f);
-    self->color.word = 0xDF7F7F7Fu;
+    self->color.word = TEXT_COLOR_TRANSLUCENT;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         self->frame = &g_pointerCaptionStyle;
         self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
@@ -2125,12 +2123,12 @@ void DrawMessageElement(CopiedTextCaption* self)
         color.b = 0;
         color.a = (u8)(barFade * 64.0f);
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
-        BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
-        AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS));
+        BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
+        AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
         AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
         AddGifRgbaEntry(gs, color.word);
         AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
-        AddGifXyzfEntry(gs, ScreenToGs::X(640.0f), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
+        AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     }
     textScale = self->scale;
     PushFontScale(self->font, textScale, textScale);
@@ -2865,14 +2863,14 @@ GlyphChar GetSavingIconGlyph(void)
 // 16 bytes left of two layout setters follow it.
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
-    if (priority == 0xFFFF && initialize) {
+    if (priority == STATIC_INIT_DEFAULT_PRIORITY && initialize) {
         // the three arrays' element constructions, empty: by their lengths [inference] the two
         // portrait arcs' points (57, PAL's 69) and the item column's four items
         for (s32 i = ARRAY_COUNT(g_leftArcElement.pts) - 1; i != -1; i--) {
         }
         for (s32 i = ARRAY_COUNT(g_rightArcElement.pts) - 1; i != -1; i--) {
         }
-        for (s32 i = 3; i != -1; i--) {
+        for (s32 i = ITEM_COLUMN_ITEM_COUNT - 1; i != -1; i--) {
         }
         // Each style: zeroed, its glyph, padding, scale 0.3 and the frame color (blue 0x4B,
         // green 0x7D, opaque)
@@ -2881,31 +2879,31 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
         g_framedElementStyle.paddingX = 2.0f;
         g_framedElementStyle.paddingY = 1.0f;
         g_framedElementStyle.scaleY = g_framedElementStyle.scaleX = 0.3f;
-        g_framedElementStyle.color.word = 0xFF7D4B00;
+        g_framedElementStyle.color.word = FRAME_STYLE_COLOR;
         FillMemory(&g_pointerCaptionStyle, 0, sizeof(FrameStyle));
         g_pointerCaptionStyle.glyph = '-';
         g_pointerCaptionStyle.paddingX = 2.0f;
         g_pointerCaptionStyle.paddingY = -4.0f;
         g_pointerCaptionStyle.scaleY = g_pointerCaptionStyle.scaleX = 0.3f;
-        g_pointerCaptionStyle.color.word = 0xFF7D4B00;
+        g_pointerCaptionStyle.color.word = FRAME_STYLE_COLOR;
         FillMemory(&g_copiedCaptionStyle, 0, sizeof(FrameStyle));
         g_copiedCaptionStyle.glyph = '=';
         g_copiedCaptionStyle.paddingX = 2.0f;
         g_copiedCaptionStyle.paddingY = -4.0f;
         g_copiedCaptionStyle.scaleY = g_copiedCaptionStyle.scaleX = 0.3f;
-        g_copiedCaptionStyle.color.word = 0xFF7D4B00;
+        g_copiedCaptionStyle.color.word = FRAME_STYLE_COLOR;
         FillMemory(&g_titleStyle, 0, sizeof(FrameStyle));
         g_titleStyle.glyph = '-';
         g_titleStyle.paddingX = 2.0f;
         g_titleStyle.paddingY = -4.0f;
         g_titleStyle.scaleY = g_titleStyle.scaleX = 0.3f;
-        g_titleStyle.color.word = 0xFF7D4B00;
+        g_titleStyle.color.word = FRAME_STYLE_COLOR;
         FillMemory(&g_promptStyle, 0, sizeof(FrameStyle));
         g_promptStyle.glyph = '-';
         g_promptStyle.paddingX = 2.0f;
         g_promptStyle.paddingY = -4.0f;
         g_promptStyle.scaleY = g_promptStyle.scaleX = 0.3f;
-        g_promptStyle.color.word = 0xFF7D4B00;
+        g_promptStyle.color.word = FRAME_STYLE_COLOR;
     }
 }
 
@@ -2915,5 +2913,5 @@ void ConstructScreenTextStylesAtStartup(void) __attribute__((constructor));
 // Constructs the screen text styles once at startup.
 void ConstructScreenTextStylesAtStartup(void)
 {
-    ConstructScreenTextStyles(1, 0xFFFF);
+    ConstructScreenTextStyles(1, STATIC_INIT_DEFAULT_PRIORITY);
 }

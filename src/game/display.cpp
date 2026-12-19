@@ -295,7 +295,7 @@ void InitDisplay(void)
     Rgba color;
 
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
-    FillDisplayDoubleBuffer(&g_displayDoubleBuffer, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
+    FillDisplayDoubleBuffer(&g_displayDoubleBuffer, GS_PSMCT32, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, GS_ZTEST_GREATER, GS_PSMZ32, 0);
     // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
     // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
     u8* pmode = (u8*)g_displayDoubleBuffer.display;
@@ -382,7 +382,7 @@ void FadeScreenToBlack(f32 seconds)
             f32 scaled = fraction * 255.0f;
             s32 alpha = (s32)(fraction * scaled);
             i++;
-            UsePacketBufferMemory(&writer, 0x40, packet);
+            UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
             BeginDmaTag(&writer);
             // The sprite is taller than the screen, so it covers it whole
             WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &writer);

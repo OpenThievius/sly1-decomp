@@ -71,4 +71,14 @@ enum VifUnpackFormat {
 #define VIF_UNPACK_TO_BUFFER 0x8000  // the address is relative to the current buffer (TOPS)
 #define VIF_UNPACK_MASKED 0x10000000u // bit 28, M: the unpack applies the STMASK mask
 
+// The memory tag a packet's front-memory copy is made under (DetachPacketBufferCopy's memoryTag,
+// AllocateQuadwordBuffer's): by what the packet draws. Neither function reads it.
+enum PacketMemoryTag {
+    PACKET_MEMORY_TEXTURE = 7,          // texture and font image and palette uploads (texture_upload.cpp, font.cpp)
+    PACKET_MEMORY_MODEL = 19,           // a model's strip and outline packets, a texture render object's packets
+    PACKET_MEMORY_SCREEN = 21,          // a screen element's packet (binocucom.cpp's lens mask)
+    PACKET_MEMORY_PART_CHAIN = 25,      // a model part's cached DMA chains (BuildAttachmentDmaChain)
+    PACKET_MEMORY_LIGHT_CACHE = 26,     // a lit strip's cached lighting packets (BuildPartVifPackets)
+};
+
 #endif

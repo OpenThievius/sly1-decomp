@@ -61,6 +61,17 @@
 // A texture table's cell index of no palette.
 #define TEXTURE_CELL_NONE 0xFFFF
 
+// The packets each frame of a record has (AnimRecord::sourceCount): an ANIM_RECORD_LAYERED
+// record's three textured passes, which are also the palette cells its texture tables hold for
+// each entry, and an ANIM_RECORD_FOUR_PASS record's four packets.
+#define ANIM_RECORD_LAYERED_PASSES 3
+#define ANIM_RECORD_FOUR_PASS_PACKETS 4
+
+// The alpha test's reference value in the textured packets' TEST registers.
+#define ANIM_RECORD_ALPHA_REF 0x7E
+// A FIX blend factor of 1.0 (the GS reads alpha 0x80 as one).
+#define BLEND_FIX_ONE 0x80
+
 // GS memory in 256-byte blocks: the level's images use it from GS_IMAGE_BLOCK_START to its end.
 #define GS_IMAGE_BLOCK_START 0x1E00
 #define GS_MEMORY_BLOCKS 0x4000
@@ -112,7 +123,7 @@ u64 GetTextureRegisterBits(TextureTable* table, s32 entry, s32 cell)
 {
     ImageRecord* image = table->entries[entry];
     s32 cellsPerEntry = 1;
-    if (table->record->kind == ANIM_RECORD_LAYERED) cellsPerEntry = 3;
+    if (table->record->kind == ANIM_RECORD_LAYERED) cellsPerEntry = ANIM_RECORD_LAYERED_PASSES;
     PaletteRecord* palette = table->cells[entry * cellsPerEntry + cell];
     u64 bits = image->texWord;
     if (palette) bits |= palette->texWord;
@@ -131,11 +142,11 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, Gi
     GifWord clamp;
     s32 inContext1 = kind ^ ANIM_RECORD_CONTEXT2;
 
-    FillMemory(&tex0, 0, 8);
-    FillMemory(&tex1, 0, 8);
-    FillMemory(&tex2, 0, 8);
-    FillMemory(&miptbp1, 0, 8);
-    FillMemory(&clamp, 0, 8);
+    FillMemory(&tex0, 0, sizeof(tex0));
+    FillMemory(&tex1, 0, sizeof(tex1));
+    FillMemory(&tex2, 0, sizeof(tex2));
+    FillMemory(&miptbp1, 0, sizeof(miptbp1));
+    FillMemory(&clamp, 0, sizeof(clamp));
 
     // TEX0: the image and its palette.
     tex0.bits = GetTextureRegisterBits(table, entry, cell);
@@ -303,7 +314,7 @@ void LoadScreenResources(BufferedStream* stream)
         // The packets of each frame: three for a layered record, four for a four-pass one.
         switch (record->kind) {
         case ANIM_RECORD_LAYERED:
-            record->sourceCount = 3;
+            record->sourceCount = ANIM_RECORD_LAYERED_PASSES;
             break;
         case ANIM_RECORD_DEPTH_GREATER:
         case ANIM_RECORD_BLENDED:
@@ -317,7 +328,7 @@ void LoadScreenResources(BufferedStream* stream)
             record->sourceCount = 1;
             break;
         case ANIM_RECORD_FOUR_PASS:
-            record->sourceCount = 4;
+            record->sourceCount = ANIM_RECORD_FOUR_PASS_PACKETS;
             break;
         }
         record->sources = (FrameSource*)AllocateZeroedFrontMemory(record->sourceCount * sizeof(FrameSource));
@@ -500,7 +511,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
                 } else if (record->flags & ANIM_RECORD_FLAG_INVERSE_BLEND) {
                     // The tests chosen at run time, as doublewords.
-                    test = GS_TEST(1, (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER), 0x7E,
+                    test = GS_TEST(1, (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER), ANIM_RECORD_ALPHA_REF,
                                    (u64)((record->flags & ANIM_RECORD_FLAG_FAIL_RGB) ? GS_AFAIL_RGB_ONLY : GS_AFAIL_FRAME_ONLY), 0, 0, 1,
                                    (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS));
                     AddGifRegisterWrite(&packet, GS_TEST_1, test);
@@ -508,7 +519,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_SOURCE;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, blendB, GS_BLEND_SOURCE, GS_BLEND_SOURCE));
                 } else {
-                    test = GS_TEST(1, (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER), 0x7E,
+                    test = GS_TEST(1, (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER), ANIM_RECORD_ALPHA_REF,
                                    (u64)((record->flags & ANIM_RECORD_FLAG_FAIL_RGB) ? GS_AFAIL_RGB_ONLY : GS_AFAIL_FRAME_ONLY), 0, 0, 1,
                                    (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS));
                     AddGifRegisterWrite(&packet, GS_TEST_1, test);
@@ -612,8 +623,8 @@ void BuildAnimRecordGifPackets(s32 mask)
                 } else {
                     AddGifRegisterWrite(&packet, GS_TEST_1,
                                         (record->flags & ANIM_RECORD_FLAG_FAIL_RGB)
-                                            ? GS_TEST(1, GS_ATEST_GEQUAL, 0x7E, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GREATER)
-                                            : GS_TEST(1, GS_ATEST_GEQUAL, 0x7E, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
+                                            ? GS_TEST(1, GS_ATEST_GEQUAL, ANIM_RECORD_ALPHA_REF, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GREATER)
+                                            : GS_TEST(1, GS_ATEST_GEQUAL, ANIM_RECORD_ALPHA_REF, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
                     blendB = (record->flags & ANIM_RECORD_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
@@ -627,7 +638,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
                 // Added: Cs * 1.0 + Cd when opaque, else Cs * As + Cd.
                 if (record->flags & ANIM_RECORD_FLAG_OPAQUE) {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, 0x80));
+                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, BLEND_FIX_ONE));
                 } else {
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }
@@ -640,7 +651,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
                 if (record->flags & ANIM_RECORD_FLAG_OPAQUE) {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, 0x80));
+                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, BLEND_FIX_ONE));
                 } else {
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
                 }

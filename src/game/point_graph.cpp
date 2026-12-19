@@ -648,7 +648,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
     Vec4 reached;
     ColliderSpan span;
     f32 best = -1.0f;
-    for (u32 i = 0; i < 11; i++) {
+    for (u32 i = 0; i < ARRAY_COUNT(g_turnAngleSearchOrder); i++) {
         Mat3 scaled;
         Vec4 scaleVector;
         Mat3 rows;

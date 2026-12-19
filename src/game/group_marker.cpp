@@ -126,8 +126,8 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
         out[nextSlot[group]++] = requests;
     }
     // Sort four of the groups by depth, deepest first
-    SortGroupByDepth(out, groupFirst, groupEnd, 4);
-    SortGroupByDepth(out, groupFirst, groupEnd, 8);
+    SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_SORTED_PARTS);
+    SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_SORTED_PARTS_LATE);
     SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_TRANSLUCENT);
     SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_BACKGROUND);
     return groupEnd[GROUP_MARKER_COUNT - 1];
@@ -211,10 +211,10 @@ void UploadProjectionConstants(void)
         VifWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifBaseOffset(writer, 0, 0);
-        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionScale, 0);
-        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionOffset, 1);
-        CopyWordsToWriter(writer, VIF_UNPACK_V4_32, 1, (u32*)g_projectionExtraConstants, 0xC);
-        CopyWordsToWriter(writer, VIF_UNPACK_V2_32, 1, (u32*)&g_currentWorld->lightingParamB, 3);
+        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionScale, VU1_PROJECTION_SCALE);
+        CopyWordsToWriter(writer, VIF_UNPACK_V3_32, 1, (u32*)g_projectionOffset, VU1_PROJECTION_OFFSET);
+        CopyWordsToWriter(writer, VIF_UNPACK_V4_32, 1, (u32*)g_projectionExtraConstants, VU1_CLIP_GIF_TAG);
+        CopyWordsToWriter(writer, VIF_UNPACK_V2_32, 1, (u32*)&g_currentWorld->lightingParamB, VU1_LIGHTING_PARAMS);
         CloseDmaTag(writer);
     }
 }
@@ -361,7 +361,7 @@ void SubmitDeferredRequests(World* world, Camera* camera)
     g_depthCleared = 0;
     g_cameraUploadedThisFrame = 0;
     g_projectionConstantsUploaded = 0;
-    g_vu1BufferBase = 0x214;
+    g_vu1BufferBase = VU1_BUFFER_SECOND_BASE;
     s32 count = BucketDeferredRequests(queuedCount, g_sharedBuffers.render.deferredRequests, (void**)list);
     g_vifPacketWriter.registerCount = 1;
     CloseDmaTag(&g_vifPacketWriter);

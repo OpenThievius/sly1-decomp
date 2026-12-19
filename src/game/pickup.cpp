@@ -58,6 +58,9 @@
 #define PICKUP_MAX_LIVES 99
 // Most nitros the player's race vehicle holds (PathFollower::nitros).
 #define PICKUP_MAX_NITROS 99
+// The coins that make a lucky charm or an extra life (CollectCoin); the count stops one short
+// while neither can be given.
+#define PICKUP_COINS_PER_REWARD 100
 
 // The frame of a pickup's message handler (HandleCoinPickupNotification,
 // HandleSprintHourglassNotification, HandleExtraLifePickupNotification): the message it sends the
@@ -486,7 +489,7 @@ void BouncePickupOffSurfaces(Pickup* self)
                 }
             }
         } else if (collider->tree.nodes) {
-            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, NULL, &collider->meshCopy, 8, hits);
+            s32 hitCount = CollectMeshHits(&self->worldPos, self->collisionRadius, collider->tree.count, collider->tree.nodes, NULL, &collider->meshCopy, ARRAY_COUNT(hits), hits);
             for (s32 j = 0; j < hitCount; j++) {
                 MeshHitEntry* hit = &hits[j];
                 f32 depth = hit->depth;
@@ -975,7 +978,7 @@ void AddLife(void)
 void CollectCoin(CoinPickup* coin)
 {
     GameProgress* save = g_saveData;
-    if (++save->coins >= 100) {
+    if (++save->coins >= PICKUP_COINS_PER_REWARD) {
         if (save->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
             CounterCaption* caption = &g_coinCountCaption;
@@ -991,7 +994,7 @@ void CollectCoin(CoinPickup* coin)
             g_coinCountCaption.onDone = (void (*)(void*))AddLife;
             g_livesCaption.vt->show(&g_livesCaption);
         } else {
-            g_saveData->coins = 99;   // held at 99 until a life is free
+            g_saveData->coins = PICKUP_COINS_PER_REWARD - 1;   // held at 99 until a life is free
         }
     }
 }
@@ -1224,7 +1227,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     // Each dropped pickup of the class, by its squared distance from the viewer, gone ones as far
     // as can be
     s32 n = 0;
-    PickupCandidate* recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
+    PickupCandidate* recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * sizeof(PickupCandidate));
     for (Pickup* pickup = (Pickup*)self->pickupList.head; pickup; pickup = pickup->link.next) {
         if (pickup->pooled != 0 && pickup->desc->head.id == kind) {
             PickupCandidate* candidate = &recs[n++];
@@ -1238,7 +1241,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
         }
     }
     // Farthest first
-    SortElements(recs, n, 8, (s32 (*)(const void*, const void*))CompareFloatsDescending);
+    SortElements(recs, n, sizeof(PickupCandidate), (s32 (*)(const void*, const void*))CompareFloatsDescending);
     if (n < max) {
         max = n;
     }
@@ -1424,7 +1427,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     UpdatePickup(self, dt);
     Vu0::Q(probe) = Vu0::Add(Vec::Of(self->worldPos), Vec::Of(g_nitroProbeOffset)).q;
     // Each race vehicle near the nitro whose mesh touches it takes it
-    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 6, found);
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, ARRAY_COUNT(found), found);
     for (s32 i = 0; i < n; i++) {
         PathFollower* vehicle = (PathFollower*)found[i];
         Vec offset = Vu0::Sub(Vec::Of(vehicle->worldPos), Vec::Of(probe));

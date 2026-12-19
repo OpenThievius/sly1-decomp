@@ -25,6 +25,7 @@
 #include "functions/element_stack.h"
 #include "functions/screen_fade.h"
 #include "pad_pattern.h"
+#include "sound_level.h"
 
 // Other files' data.
 #include "functions/pause_menu.h"
@@ -297,7 +298,7 @@ void SetElementStackState(ElementStack* self, s32 state)
             break;
         case ELEMENT_STACK_PLAY:
             ApplyStackTimeScale(self, 1.0f);
-            g_previousSoundLevel = -100;    // none
+            g_previousSoundLevel = SOUND_LEVEL_SETTLED;
             break;
         case ELEMENT_STACK_PAUSED:
         case ELEMENT_STACK_WARP_MENU:

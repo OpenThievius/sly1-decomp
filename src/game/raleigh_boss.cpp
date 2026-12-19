@@ -191,7 +191,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 evt, Animation* clipOverride)
         }
         self->phasesLeft = 0;
         DecrementGaugeCount(&g_gaugeBarElement);
-        MarkBossBeaten(1);
+        MarkBossBeaten(EPISODE_TIDE_OF_TERROR);
         StartMemoryCardSave(&g_memoryCard);
         break;
     case AGENT_STATE_TAUNT:

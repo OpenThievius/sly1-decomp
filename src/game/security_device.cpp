@@ -62,6 +62,10 @@
 // A searchlight's thinnest cross-section (its scale) and the width of its beam.
 #define SEARCHLIGHT_THINNEST 0.1f
 #define SEARCHLIGHT_ZAP_WIDTH 10.0f
+// The sort key (Attachment::key) the searchlight's aim takes with its target near from the zap's
+// shrink step on (AimAttachment::nearKey; 0 at start): a higher key's pose wins in the owner's
+// attachments.
+#define SEARCHLIGHT_ZAP_AIM_KEY 4
 
 // FrameRange::mode: how a floor sensor's frame range is stepped through.
 #define FRAME_RANGE_LOOP 0
@@ -1158,7 +1162,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         break;
     case SEARCHLIGHT_ZAP_STEP_SHRINK:
         if (self->aimAttachment) {
-            self->aimAttachment->nearKey = 4;
+            self->aimAttachment->nearKey = SEARCHLIGHT_ZAP_AIM_KEY;
         }
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:

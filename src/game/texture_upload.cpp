@@ -38,6 +38,17 @@ FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 // A packet of masked images: room for 3 * 8 quadwords per palette slot and 8 per image slot, and
 // the tags around them.
 #define MASKED_IMAGES_PACKET_SIZE(paletteSlots, imageSlots) ((((paletteSlots) * 2 + (paletteSlots) + (imageSlots)) * 8) | 4)
+// The VIF packet of UploadImagesByMask: room for 3 * 10 quadwords per palette slot and 10 per
+// image slot (each record's transfer set-up sent DIRECT and the DIRECT reference to its data), and
+// the tags around them.
+#define IMAGE_UPLOAD_PACKET_SIZE(paletteSlots, imageSlots) (((paletteSlots) * 2 + (paletteSlots) + (imageSlots)) * 10 + 4)
+// A palette's colors: up to PALETTE_4BIT_COLORS for 4-bit indices (else 8-bit), uploaded as an
+// image PALETTE_ROW_WIDTH colors wide (PALETTE_4BIT_ROW_WIDTH for a 4-bit one).
+#define PALETTE_4BIT_COLORS 16
+#define PALETTE_ROW_WIDTH 16
+#define PALETTE_4BIT_ROW_WIDTH 8
+// FRAME's buffer width counts 64 pixels: the narrowest buffer, and the unit.
+#define GS_BUFFER_WIDTH_UNIT 64
 // AnimRecord::maskC of a mesh: shared between instances [inference: its strips are copied through a
 // local entry unless a frame cursor links them].
 #define STRIP_MESH_SHARED 0x10000000
@@ -111,7 +122,7 @@ void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
 {
     GsTex0* bits = (GsTex0*)&self->texWord;
     bits->cbp = address;
-    bits->psm = (self->colorCount <= 16) ? GS_PSMT4 : GS_PSMT8;
+    bits->psm = (self->colorCount <= PALETTE_4BIT_COLORS) ? GS_PSMT4 : GS_PSMT8;
     bits->cpsm = GS_PSMCT32;
     bits->csm = 0;
     bits->csa = 0;
@@ -122,7 +133,7 @@ void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
 // 16-color one) with as many rows as its colors fill.
 void StartPaletteUpload(PaletteRecord* palette, s32 address, GifWriter* writer)
 {
-    s32 rowWidth = (palette->colorCount > 16) ? 16 : 8;
+    s32 rowWidth = (palette->colorCount > PALETTE_4BIT_COLORS) ? PALETTE_ROW_WIDTH : PALETTE_4BIT_ROW_WIDTH;
     s32 lastColor = palette->colorCount - 1;
     s32 rows = ((lastColor + rowWidth) & -rowWidth) / rowWidth;
     BeginImageTransfer(address, 1, GS_PSMCT32, rowWidth, rows, palette->blockCount, writer);
@@ -240,7 +251,7 @@ void* BuildMaskedImagesPacket(s32 mask)
         AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
         EndGifPacket(&packet);
         AddDmaEndTag(&packet);
-        DetachPacketBufferCopy(&packet, NULL, NULL, &out, 7);
+        DetachPacketBufferCopy(&packet, NULL, NULL, &out, PACKET_MEMORY_TEXTURE);
         BuildAnimRecordGifPackets(mask);
     }
     PopBackMemoryMark();
@@ -374,7 +385,7 @@ void* UploadImagesByMask(u32 mask)
     VifWriter vifWriter;
     u8 scratch[160];
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&vifWriter, (g_imageSlotsB * 2 + g_imageSlotsB + g_imageSlotsA) * 10 + 4);
+    AllocateTempPacketBuffer(&vifWriter, IMAGE_UPLOAD_PACKET_SIZE(g_imageSlotsB, g_imageSlotsA));
     BeginDmaTag(&vifWriter);
     WriteVifFlush(&vifWriter);
     // The palettes.
@@ -426,7 +437,7 @@ void* UploadImagesByMask(u32 mask)
         CloseDmaTag(&vifWriter);
         *(u64*)vifWriter.cur = DMA_TAG_RET;
         vifWriter.cur += 0x10;
-        DetachPacketBufferCopy(&vifWriter, NULL, NULL, &result, 7);
+        DetachPacketBufferCopy(&vifWriter, NULL, NULL, &result, PACKET_MEMORY_TEXTURE);
         BuildAnimRecordGifPackets(mask);
     }
     PopBackMemoryMark();
@@ -441,12 +452,12 @@ void SetupTextureRenderTarget(TextureHeader* src, GifWriter* writer)
 {
     GsTex0* tex0 = (GsTex0*)&src->tex0;
     s32 width = 1 << tex0->tw;
-    s32 bufferWidth = 64;
+    s32 bufferWidth = GS_BUFFER_WIDTH_UNIT;
     if (bufferWidth < width) bufferWidth = width;
     s32 page = (s32)tex0->tbp >> 5; // 32 blocks to a page
     s32 height = 1 << tex0->th;
     BeginGifTag(writer, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
-    AddGifRegisterWrite(writer, GS_FRAME_2, GS_FRAME(page, bufferWidth / 64));
+    AddGifRegisterWrite(writer, GS_FRAME_2, GS_FRAME(page, bufferWidth / GS_BUFFER_WIDTH_UNIT));
     AddGifRegisterWrite(writer, GS_ZBUF_2, GS_ZBUF(page, GS_PSMZ32, 1));
     AddGifRegisterWrite(writer, GS_XYOFFSET_2, 0);
     AddGifRegisterWrite(writer, GS_SCISSOR_2, GS_SCISSOR(0, width - 1, 0, height - 1));

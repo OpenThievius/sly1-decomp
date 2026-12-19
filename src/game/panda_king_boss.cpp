@@ -70,7 +70,7 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
 {
     EnterAgentState(self, evt, anim);
     if (self->state == AGENT_STATE_DEFEATED) {
-        MarkBossBeaten(4);
+        MarkBossBeaten(EPISODE_FIRE_IN_THE_SKY);
         StartMemoryCardSave(&g_memoryCard);
     }
 }

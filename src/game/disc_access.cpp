@@ -43,6 +43,10 @@ enum DiscSectorCheckState {
 // The sector size the check's CRC-32 covers.
 #define DISC_SECTOR_SIZE 2048
 
+// The characters NormalizeDiscPath keeps of a path component: before its dot, and after it.
+#define DISC_NAME_LENGTH 8
+#define DISC_EXTENSION_LENGTH 3
+
 // The type NormalizeDiscPath reads the path's characters as: PAL reads them unsigned.
 #ifdef VERSION_EU
 typedef u8 DiscPathChar;
@@ -87,7 +91,7 @@ s32 NormalizeDiscPath(char* path)
     DiscPathChar* in = (DiscPathChar*)path;
     s32 count = 0;
     s32 componentLength = 0;
-    s32 componentLimit = 8;
+    s32 componentLimit = DISC_NAME_LENGTH;
     // Copy each component back in place, cut to 8 characters before its dot and 3 after it
     while (in < end) {
         switch (*in) {
@@ -97,16 +101,16 @@ s32 NormalizeDiscPath(char* path)
             if (componentLength != 0) {
                 *out++ = 0;
                 componentLength = 0;
-                componentLimit = 8;
+                componentLimit = DISC_NAME_LENGTH;
                 count++;
             }
             break;
         // The first dot of a component starts its extension
         case '.':
-            if (componentLength != 0 && componentLimit == 8) {
+            if (componentLength != 0 && componentLimit == DISC_NAME_LENGTH) {
                 *out++ = *in;
                 componentLength = 0;
-                componentLimit = 3;
+                componentLimit = DISC_EXTENSION_LENGTH;
             }
             break;
         // The ";1" at the very end is copied whole; any other ';' falls through to be replaced

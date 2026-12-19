@@ -828,7 +828,7 @@ void SetEffectSpawnerTriggered(EffectSpawner* self, s32 triggered)
 void SetSpawnRecordKind(EffectSpawnerRecord* self, s32 kind)
 {
     self->output.effects.kind = kind;
-    FillMemory(&self->radius, 0, 12);
+    FillMemory(&self->radius, 0, 3 * sizeof(f32));
     if (kind != EFFECT_KIND_SPINNING) {
         if (kind == EFFECT_KIND_MESSAGE) {
             self->targetId = OBJECT_ID_NONE;
@@ -881,7 +881,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
             if (sound) {
                 sound->baseVolume = volume;
             } else {
-                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, 3)], &collider->playingSound, collider, NULL, 10.0f, 1.0f, volume,
+                StartSoundEffect(g_surfaceContactSounds.ids[RandomIntInRange(0, ARRAY_COUNT(g_surfaceContactSounds.ids) - 1)], &collider->playingSound, collider, NULL, 10.0f, 1.0f, volume,
                                  0.0f, 0.0f, NULL, NULL);
             }
         }
@@ -1357,10 +1357,10 @@ void GenerateSpawnArrays(s32 count, EffectSpawnerRecord* rec, sptr* out)
         if (frame) {
             // The point turned and moved with the frame; its velocity turned, plus the frame's
             // velocity and the spin's sweep at the point.
-            Vec4* pos = (Vec4*)(i * 16 + out[0]);
+            Vec4* pos = (Vec4*)(i * sizeof(Vec4) + out[0]);
             Vu0::Q(*pos) = Vu0::Add(Vu0::Rotate(frame->rot, Vu0::Q(*pos)), Vu0::Q(frame->pos));
-            Vec4* vel = (Vec4*)(i * 16 + out[1]);
-            u128 rel = Vu0::Sub(Vu0::Q(*(Vec4*)(i * 16 + out[0])), Vu0::Q(frame->pos));
+            Vec4* vel = (Vec4*)(i * sizeof(Vec4) + out[1]);
+            u128 rel = Vu0::Sub(Vu0::Q(*(Vec4*)(i * sizeof(Vec4) + out[0])), Vu0::Q(frame->pos));
             u128 spun = Vu0::Cross(Vu0::Q(frame->spin), rel);
             u128 moved = Vu0::Add(Vu0::Rotate(frame->rot, Vu0::Q(*vel)), Vu0::Q(frame->vel));
             Vu0::Q(*vel) = Vu0::Add(moved, spun);
@@ -1408,27 +1408,27 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
                 last = timeLeft;
                 ComputeObjectFrameAtTime(member->rec->shape.target, NULL, last, &position, &rotation, &velocity, &spinRate);
             }
-            Vec4* point = (Vec4*)(i * 16 + second->out[0]);
+            Vec4* point = (Vec4*)(i * sizeof(Vec4) + second->out[0]);
             Vu0::Set(rotated, Vu0::Rotate(rotation, Vu0::Q(*point)));
             Vu0::Q(*point) = Vu0::Add(Vu0::Q(position), Vu0::Vec::Of(rotated).q);
             s32 mode = member->rec->shape.anchorMotionMode;
             if (mode != ANCHOR_MOTION_NONE) {
-                Vec4* secondVel = (Vec4*)(i * 16 + second->out[1]);
+                Vec4* secondVel = (Vec4*)(i * sizeof(Vec4) + second->out[1]);
                 Vu0::Q(*secondVel) = Vu0::Rotate(rotation, Vu0::Q(*secondVel));
                 if (mode != ANCHOR_MOTION_TURN_ONLY) {
                     // Plus the object's velocity and its spin's sweep, about the moved point
                     // (ANCHOR_MOTION_AT_POINT) or the turned offset.
-                    u128 moved = Vu0::Add(Vu0::Q(*(Vec4*)(i * 16 + second->out[1])), Vu0::Q(velocity));
+                    u128 moved = Vu0::Add(Vu0::Q(*(Vec4*)(i * sizeof(Vec4) + second->out[1])), Vu0::Q(velocity));
                     u128 spin = Vu0::Q(spinRate);
-                    Vu0::Q(*(Vec4*)(i * 16 + second->out[1])) = Vu0::Add(moved,
-                        Vu0::Cross(spin, Vu0::Q(mode == ANCHOR_MOTION_AT_POINT ? *(Vec4*)(second->out[0] + i * 16) : rotated)));
+                    Vu0::Q(*(Vec4*)(i * sizeof(Vec4) + second->out[1])) = Vu0::Add(moved,
+                        Vu0::Cross(spin, Vu0::Q(mode == ANCHOR_MOTION_AT_POINT ? *(Vec4*)(second->out[0] + i * sizeof(Vec4)) : rotated)));
                 }
             }
         }
         Vu0::Vec neg = Vu0::Vec::FromFloat(-1.0f);
-        u128 negated = Vu0::MulX(Vu0::Q(*(Vec4*)(i * 16 + second->out[1])), neg.q);
+        u128 negated = Vu0::MulX(Vu0::Q(*(Vec4*)(i * sizeof(Vec4) + second->out[1])), neg.q);
         Vu0::Set(rotated, neg.q);
-        Vu0::Q(*(Vec4*)(i * 16 + second->out[1])) = negated;
+        Vu0::Q(*(Vec4*)(i * sizeof(Vec4) + second->out[1])) = negated;
     }
     member->rec->shape.target = (PlacedObject*)saved;
 }
@@ -2044,7 +2044,8 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
 // The finders' mark in bits 42 to 45 of PlacedObject::flags (PlacedObject::mark): on the asker's
 // ancestors while a search runs, 1 + the ancestor's distance above the asker; 0 elsewhere.
 #define SEARCH_MARK_SHIFT 42
-#define SEARCH_MARK_BITS ((u64)0xF << SEARCH_MARK_SHIFT)
+#define SEARCH_MARK_MASK 0xF
+#define SEARCH_MARK_BITS ((u64)SEARCH_MARK_MASK << SEARCH_MARK_SHIFT)
 
 // Finds the member objects (MemberObject) among owner's children: none gives *out = 0, one gives
 // that one, and several are collected (up to MEMBER_GROUP_CAPACITY kept) in a new group object
@@ -2423,7 +2424,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
         while (up) {
             u64 upFlags = up->flags;
             if (upFlags & SEARCH_MARK_BITS) {
-                s32 level = (s32)(up->flags >> SEARCH_MARK_SHIFT) & 0xF;
+                s32 level = (s32)(up->flags >> SEARCH_MARK_SHIFT) & SEARCH_MARK_MASK;
                 u32 best = *nearestLevel;
                 if (best >= level) {
                     // A lower level restarts the list; the same level adds one more to it.

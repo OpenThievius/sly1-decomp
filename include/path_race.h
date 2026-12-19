@@ -18,6 +18,11 @@ enum PathFollowerKind {
     PATH_FOLLOWER_KIND_PLAIN = 2    // neither: no captions, no progress
 };
 
+// The race's progress: three markers a lap, each worth a tenth (UpdatePathFollowerPace,
+// path_follower_helpers.cpp's assist).
+#define RACE_MARKERS_PER_LAP 3
+#define RACE_PROGRESS_PER_MARKER 0.1f
+
 // PathFollower::mode.
 enum PathFollowerMode {
     PATH_FOLLOWER_MODE_IDLE = 0,    // stands still

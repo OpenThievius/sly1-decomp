@@ -427,7 +427,7 @@ void ApplyObjectClassDefaults(BaseObject* self)
         PropertyDescriptor* prop = entries[i].prop;
         if (prop->flags & PROP_CLASS_DEFAULT) {
             BufferedStream stream(0, NULL, 0);
-            OpenBufferedMemoryStream(&stream, 4, prop->value);
+            OpenBufferedMemoryStream(&stream, sizeof(prop->value), prop->value);
             ApplyPropertyRecord(self, prop, &stream);
         }
     }

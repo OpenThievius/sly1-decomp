@@ -875,7 +875,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             bar->cellsLeft = bar->cellsPerSegment;
             bar->fill = 0.0f;
             SetWorldActiveFollower(self->world, self);
-        } else if (mode < 4) {
+        } else if (mode < CLOCKWERK_BOSS_MODE_COUNT) {
             GaugeBar* bar = &g_gaugeBarElement;
             bar->vt->hide(bar);
             SetWorldActiveFollower(self->world, NULL);
@@ -918,7 +918,7 @@ void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 #define CLOCKWERK_HEAD_METER_SEGMENTS 4
 #define CLOCKWERK_HEAD_METER_CELLS_PER_SEGMENT 4
 // The episode whose boss Clockwerk is, for MarkBossBeaten.
-#define CLOCKWERK_EPISODE 5
+#define CLOCKWERK_EPISODE EPISODE_COLD_HEART_OF_HATE
 
 // Initializer of Clockwerk's head: CLOCKWERK_HEAD_HITS hits left, no pending state request and the
 // ending not started.

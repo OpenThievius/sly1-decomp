@@ -80,8 +80,6 @@ enum PadModuleCommand {
 #define PAD_CALL_REQUEST 1
 /* The controller type byte for which the library reports no type (it returns 0). */
 #define PAD_TYPE_BYTE_UNKNOWN 0xF3
-/* The actuator bytes a slot's DMA words carry. */
-#define PAD_ACTUATOR_BYTES 6
 /* The full button mask: the sixteen buttons and the two analog sticks' clicks [inference], and
  * the mask SendFullPadMask sends. */
 #define PAD_MASK_FULL 0x3FFFF

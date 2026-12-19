@@ -121,7 +121,12 @@ RingAnchor g_mzRubyBossRingAnchors[] = {
 #define MZ_RUBY_EPISODE 3
 
 // Mz. Ruby's music runs in bars of four beats.
-#define MZ_RUBY_BEATS_PER_BAR 4.0f
+#define MZ_RUBY_BEATS_PER_BAR 4
+
+// Her starting response delay, in beats and (at the first beat length, 1) in seconds.
+#define MZ_RUBY_DEFAULT_RESPONSE_DELAY_BEATS 8
+// The animation players her beat clock keeps in step (MzRubyBoss::syncedPlayers).
+#define MZ_RUBY_SYNCED_PLAYER_CAPACITY 128
 
 // The dodge collider's init method: runs InitSwitchedCollider, then sets its timing window by
 // blending between the two widths of g_mzRubyTimingWindowRange with a quadratic of the level's
@@ -387,6 +392,22 @@ enum MzRubyMusicSync {
     MZ_RUBY_MUSIC_REACHED = 2,   // the music is there: restart the clock and the pending timeline
 };
 
+// The sections of her music, one per stage of the fight (a round's slam and its after-hit share
+// one from the second round on), asked for through MUSIC_PARAM_WANTED_SECTION.
+enum MzRubyMusicSection {
+    MZ_RUBY_SECTION_INTRO = 0,
+    MZ_RUBY_SECTION_CAST_1 = 1,
+    MZ_RUBY_SECTION_SLAM_1 = 2,
+    MZ_RUBY_SECTION_AFTER_HIT_1 = 3,
+    MZ_RUBY_SECTION_CAST_2 = 4,
+    MZ_RUBY_SECTION_SLAM_2 = 5,     // and AFTER_HIT_2
+    MZ_RUBY_SECTION_CAST_3 = 6,
+    MZ_RUBY_SECTION_SLAM_3 = 7,     // and AFTER_HIT_3
+    MZ_RUBY_SECTION_CAST_4 = 8,
+    MZ_RUBY_SECTION_SLAM_4 = 9,
+    MZ_RUBY_SECTION_DEFEATED = 10,
+};
+
 // Mz. Ruby's init method: runs InitAgent, starts at 60 beats a minute with a response delay of 8
 // beats, allocates the 0x400-byte table of beat-synced players, marks the world as holding a beat
 // boss (beatBossLoaded) and stops the level music.
@@ -395,16 +416,16 @@ void InitMzRubyBoss(MzRubyBoss* self)
     InitAgent(self);
     self->tempo = 60;
     self->pendingBeatLength = 1.0f;
-    self->responseDelaySeconds = 8.0f;
+    self->responseDelaySeconds = MZ_RUBY_DEFAULT_RESPONSE_DELAY_BEATS;
     self->bar = 0;
     self->beatInBar = -1;
     self->beat = -1;
-    self->responseDelayBeats = 8;
-    self->syncedPlayers = (BeatSyncedPlayer*)AllocateFrontMemory(128 * sizeof(BeatSyncedPlayer));
+    self->responseDelayBeats = MZ_RUBY_DEFAULT_RESPONSE_DELAY_BEATS;
+    self->syncedPlayers = (BeatSyncedPlayer*)AllocateFrontMemory(MZ_RUBY_SYNCED_PLAYER_CAPACITY * sizeof(BeatSyncedPlayer));
     self->world->beatBossLoaded = 1;
     StopLevelMusic();
     g_mzRubyMusicSyncState = MZ_RUBY_MUSIC_REACHED; // start the clock on the first update
-    g_mzRubyPendingMusicSection = 0;
+    g_mzRubyPendingMusicSection = MZ_RUBY_SECTION_INTRO;
 }
 
 // Mz. Ruby's load method: loads the agent, then resolves her four note clips from
@@ -512,7 +533,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
         f32 level = agent->rampNode->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, agent->rampNode->level, &params.rows[2].shape);
-        DrawAngleSortedRing(&agent->worldPos, 7, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
+        DrawAngleSortedRing(&agent->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
     }
 }
 
@@ -653,7 +674,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 evt, Animation* clip)
     case AGENT_STATE_FACE_TARGET: {
         // The idle clip loops once a bar, every two beats in the intro and the first round
         // (INTRO, CAST_1, SLAM_1), and starts at her place in the bar.
-        s32 beatsPerLoop = 4;
+        s32 beatsPerLoop = MZ_RUBY_BEATS_PER_BAR;
         GetStateWalkerCurrentKey(self->walker, &loopStage);
         if (loopStage < MZ_RUBY_STAGE_AFTER_HIT_1) {
             if (loopStage >= MZ_RUBY_STAGE_INTRO) beatsPerLoop = 2;
@@ -750,19 +771,19 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* rec)
         if ((void*)rec == self->walker) {
             GetStateWalkerCurrentKey((StateWalker*)rec, &key);
             switch (key) {
-            case MZ_RUBY_STAGE_INTRO: section = 0; break;
-            case MZ_RUBY_STAGE_CAST_1: section = 1; break;
-            case MZ_RUBY_STAGE_SLAM_1: section = 2; break;
-            case MZ_RUBY_STAGE_AFTER_HIT_1: section = 3; break;
-            case MZ_RUBY_STAGE_CAST_2: section = 4; break;
+            case MZ_RUBY_STAGE_INTRO: section = MZ_RUBY_SECTION_INTRO; break;
+            case MZ_RUBY_STAGE_CAST_1: section = MZ_RUBY_SECTION_CAST_1; break;
+            case MZ_RUBY_STAGE_SLAM_1: section = MZ_RUBY_SECTION_SLAM_1; break;
+            case MZ_RUBY_STAGE_AFTER_HIT_1: section = MZ_RUBY_SECTION_AFTER_HIT_1; break;
+            case MZ_RUBY_STAGE_CAST_2: section = MZ_RUBY_SECTION_CAST_2; break;
             case MZ_RUBY_STAGE_SLAM_2:
-            case MZ_RUBY_STAGE_AFTER_HIT_2: section = 5; break;
-            case MZ_RUBY_STAGE_CAST_3: section = 6; break;
+            case MZ_RUBY_STAGE_AFTER_HIT_2: section = MZ_RUBY_SECTION_SLAM_2; break;
+            case MZ_RUBY_STAGE_CAST_3: section = MZ_RUBY_SECTION_CAST_3; break;
             case MZ_RUBY_STAGE_SLAM_3:
-            case MZ_RUBY_STAGE_AFTER_HIT_3: section = 7; break;
-            case MZ_RUBY_STAGE_CAST_4: section = 8; break;
-            case MZ_RUBY_STAGE_SLAM_4: section = 9; break;
-            case MZ_RUBY_STAGE_DEFEATED: section = 10; break;
+            case MZ_RUBY_STAGE_AFTER_HIT_3: section = MZ_RUBY_SECTION_SLAM_3; break;
+            case MZ_RUBY_STAGE_CAST_4: section = MZ_RUBY_SECTION_CAST_4; break;
+            case MZ_RUBY_STAGE_SLAM_4: section = MZ_RUBY_SECTION_SLAM_4; break;
+            case MZ_RUBY_STAGE_DEFEATED: section = MZ_RUBY_SECTION_DEFEATED; break;
             }
             if (section != GetMusicParam(MUSIC_PARAM_WANTED_SECTION)) {
                 g_mzRubyPendingMusicSection = section;
@@ -829,7 +850,7 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
         self->lastBeatTime = self->nextBeatTime;
         self->beat = beat;
         self->beatInBar = beatInBar;
-        if (beatInBar >= 4) {
+        if (beatInBar >= MZ_RUBY_BEATS_PER_BAR) {
             self->beatInBar = 0;
             self->bar++;
             if (self->beatLength != self->pendingBeatLength) {

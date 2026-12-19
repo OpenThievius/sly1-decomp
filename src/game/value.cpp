@@ -27,6 +27,13 @@
 // The size of a ScriptHostCall entry (three words: object, function, argument count).
 #define SCRIPT_HOST_CALL_SIZE 12
 
+// The entries of each script value pool (InitScriptValuePools).
+#define SCRIPT_VALUE_NODE_CAPACITY 8192
+#define SCRIPT_SCOPE_CAPACITY 400
+#define SCRIPT_KEYED_VALUE_CAPACITY 2048
+#define SCRIPT_FUNCTION_RECORD_CAPACITY 2048
+#define SCRIPT_HOST_CALL_CAPACITY 128
+
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up,
 // ShutDownScriptValuePools empties them all. Built at startup: the file's static initializer,
 // constructor and destructor are ConstructValuePools, ConstructValuePoolsAtStartup and
@@ -578,15 +585,15 @@ KeyedScriptValueList* NewKeyedList(void)
 void InitScriptValuePools(void)
 {
     ResetMarkRoots(&g_markStacks);
-    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), 8192);
+    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), SCRIPT_VALUE_NODE_CAPACITY);
     g_valueNodePool.removeCallback = (PoolRemoveFn)DestroyScriptValueNode;
-    InitEntryPool(&g_scopePool, sizeof(ScriptScope), 400);
+    InitEntryPool(&g_scopePool, sizeof(ScriptScope), SCRIPT_SCOPE_CAPACITY);
     g_scopePool.removeCallback = (PoolRemoveFn)ReleaseScriptScope;
-    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), 2048);
+    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), SCRIPT_KEYED_VALUE_CAPACITY);
     g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
-    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), 2048);
+    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), SCRIPT_FUNCTION_RECORD_CAPACITY);
     InitPayloadPools();
-    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, 128);
+    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, SCRIPT_HOST_CALL_CAPACITY);
 }
 
 // Shuts down the pools InitScriptValuePools set up, in the same order, and the mark roots.

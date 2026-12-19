@@ -64,7 +64,7 @@ void StepMemoryChecksum(void)
     // Fold this frame's words into the running CRC, low byte first.
     for (s32 i = 0; i < MEMORY_CHECKSUM_WORDS_PER_FRAME && bytesLeft > 0; i++) {
         u32 word = *cursor;
-        bytesLeft -= 4;
+        bytesLeft -= sizeof(*cursor);
         cursor++;
         crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)word);
         crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 8));

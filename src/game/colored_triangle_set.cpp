@@ -27,6 +27,7 @@
 // frame), blended source over destination.
 #define TRIANGLE_SET_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 // The frame around the shape: a color, then ten strip vertices.
+#define FRAME_STRIP_REGISTER_COUNT 11
 #define FRAME_STRIP_REGISTERS \
     (GIF_REGS10(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, \
                 GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2) | (u64)GIF_REG_XYZF2 << 40)
@@ -147,7 +148,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    for (s32 group = 4; group > 0; group--) {
+    for (s32 group = TRIANGLE_SET_LIST_COUNT - 1; group > 0; group--) {
         TriangleList* list = &self->lists[group];
         if (list->count > 0) {
             TriangleColor color;
@@ -201,7 +202,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
     // The lists, list 0 darkening toward black as the shape shrinks; all fade in at first.
     s32 visible = 0;
-    for (s32 group = 4; group >= 0; group--) {
+    for (s32 group = TRIANGLE_SET_LIST_COUNT - 1; group >= 0; group--) {
         TriangleList* list = &self->lists[group];
         TriangleColor col = list->col;
         if (group == 0) {
@@ -242,7 +243,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         TrianglePoint boundsMin, boundsMax;
         boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
         boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
-        BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), 0xB, FRAME_STRIP_REGISTERS);
+        BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), FRAME_STRIP_REGISTER_COUNT, FRAME_STRIP_REGISTERS);
         AddGifRgbaEntry(&g_gsPacketWriter, base.word);
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);

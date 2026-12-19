@@ -130,7 +130,7 @@ void UpdateTurret(Turret* self, f32 dt)
     SwitchedCollider* target = self->target;
     if (target) {
         if (target->descriptor()->getHitPhase(target)) {
-            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 8, guards);
+            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), guards);
             for (s32 i = 0; i < found; i++) {
                 Agent* guard = guards[i];
                 if (guard != self->target && guard->state != AGENT_STATE_DEFEATED) {
