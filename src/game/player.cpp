@@ -1215,7 +1215,7 @@ s32 AimPlayerAtTarget(Player* self)
 static inline void SampleCurveDirection(PathCurve* curve, PlacedObject* frame, f32 t, Vec4* dir)
 {
     if (curve->vt->sampleAtLength)
-        ((void (*)(PathCurve*, f32, s32, Vec4*))curve->vt->sampleAtLength)(curve, t, 0, dir);
+        curve->vt->sampleAtLength(curve, t, NULL, dir);
     TransformDirectionBetweenFrames(frame, NULL, dir, dir);
 }
 
@@ -1291,7 +1291,7 @@ void PosePlayerTargetPart(Player* self)
                 PathCurve* curve = target->curve;
                 frame = target->parent;
                 if (curve->vt->sampleAtTime)
-                    ((void (*)(PathCurve*, f32, Vec4*, Vec4*))curve->vt->sampleAtTime)(curve, self->railTime, &pos, &vel);
+                    curve->vt->sampleAtTime(curve, self->railTime, &pos, &vel);
                 TransformPointBetweenFrames(frame, NULL, &pos, &pos);
                 contactPoint = &pos;
                 // Sliding on a rail: the change of velocity between now and a point ahead on

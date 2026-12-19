@@ -91,7 +91,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
         self->nitroEffect->rateScale = g_unitRange.Clamp(g_nitroEffectFadeCurve.Eval(boostFraction));
         EffectSpawner* effect = self->nitroEffect;
         if (effect->rateScale == 0.0f) {
-            ((void (*)(BaseObject*))effect->desc->removeFromParent)(effect);
+            effect->desc->removeFromParent(effect);
         }
     }
     SpawnFrame spawn;

@@ -192,7 +192,7 @@ s32 g_levelImageTailBytes = 0;
 #ifdef VERSION_EU
 // PAL only: the 14 key records LoadWorld reads from the world's stream (GetLoadedKeyRecord).
 #define LOADED_KEY_RECORD_COUNT 14
-KeyRecord* g_loadedKeyRecords[14] = { NULL };
+KeyRecord* g_loadedKeyRecords[LOADED_KEY_RECORD_COUNT] = { NULL };
 #endif
 
 // PathFollower, after its update: for each contact of the follower with a body it has not pushed

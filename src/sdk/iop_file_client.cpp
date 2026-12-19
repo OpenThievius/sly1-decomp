@@ -77,7 +77,7 @@ struct FileHandleEntry {
 // The request CloseFile sends.
 struct FileCloseRequest {
     s32 sema;
-    s32 result;
+    void* resultDest;     // where the reply's result goes
     s32 resultSize;
     s32 id;
     s32 index;
@@ -93,7 +93,7 @@ struct FileControlBlock {
 // none).
 struct FileControlRequest {
     s32 sema;
-    s32 result;
+    void* resultDest;     // where the reply's result goes
     s32 resultSize;
     s32 id;
     s32 mode;
@@ -105,7 +105,7 @@ struct FileControlRequest {
 // The request ReadFile sends.
 struct FileReadRequest {
     s32 sema;
-    s32 result;
+    void* resultDest;     // where the reply's result goes
     s32 resultSize;
     s32 id;
     void* buf;
@@ -117,7 +117,7 @@ struct FileReadRequest {
 // The request WriteFile sends: the bytes before the buffer's first 16-byte boundary go with it.
 struct FileWriteRequest {
     s32 sema;
-    s32 result;
+    void* resultDest;     // where the reply's result goes
     s32 resultSize;
     s32 id;
     void* buf;
@@ -132,7 +132,7 @@ struct FileWriteRequest {
 // The request OpenFile sends (PAL only).
 struct FileOpenRequest {
     s32 sema;
-    s32 result;
+    void* resultDest;     // where the reply's result goes
     s32 resultSize;
     s32 flags;
     s32 mode;
@@ -496,7 +496,7 @@ extern "C" s32 OpenFile(const char* name, u32 flags, ...)
     request->mode = mode;
     request->index = index;
     sema = NewReplySemaphore();
-    request->result = (s32)&out;
+    request->resultDest = &out;
     request->sema = sema;
     request->resultSize = 4;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
@@ -553,7 +553,7 @@ extern "C" s32 CloseFile(s32 fd)
     request->index = entry - g_fileHandleTable;
     s32 sema = NewReplySemaphore();
     request->sema = sema;
-    request->result = (s32)&closeResult;
+    request->resultDest = &closeResult;
     request->resultSize = 4;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
     s32 reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, NULL, NULL);
@@ -602,7 +602,7 @@ extern "C" s32 ReadFile(s32 fd, void* buf, s32 size)
     request->size = size;
     s32 sema = NewReplySemaphore();
     request->sema = sema;
-    request->result = (s32)&bytesRead;
+    request->resultDest = &bytesRead;
     request->resultSize = 4;
     // A handle opened not to wait parks the semaphore, negated, in a free slot that the
     // reply clears.
@@ -671,7 +671,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
     request->buf = buf;
     s32 sema = NewReplySemaphore();
     request->sema = sema;
-    request->result = (s32)&bytesWritten;
+    request->resultDest = &bytesWritten;
     request->resultSize = 4;
     // A handle opened not to wait parks the semaphore, negated, in a free slot that the
     // reply clears.
@@ -780,7 +780,7 @@ s32 ControlFile(s32 fd, s32 mode, u32* out)
     }
     s32 sema = NewReplySemaphore();
     request->sema = sema;
-    request->result = (s32)&controlResult;
+    request->resultDest = &controlResult;
     request->resultSize = 4;
     WriteBackDataCacheRange(&g_fileRequestBuffer, sizeof(FileControlRequest));
     if (CallRemoteService(&g_fileClient, FILE_REQUEST_CONTROL, 0, &g_fileRequestBuffer, sizeof(FileControlRequest), g_fileCallResult, 4, NULL, NULL) < 0) {

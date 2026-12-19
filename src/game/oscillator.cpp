@@ -84,8 +84,6 @@ static inline void AddRatContact(ContactHazard* self, Rat* rat, Vec4* point, Vec
     }
 }
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // Initializer of the oscillator: no frame id waiting for a second wave, no entry
 // current and no time evaluated yet.
 void InitOscillator(Oscillator* self)
@@ -1427,7 +1425,7 @@ void PrepareTrackedNodeHit(HazardReturnPoints* self, void* source, HitRequest* o
     s32 kind = self->hitKind;
     out->context = self;
     out->kind = kind;
-    out->callback = (void (*)(void))ReturnPlayerToTrackedNode;
+    out->onPlayerHit = (void (*)(void*, Player*))ReturnPlayerToTrackedNode;
     TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 

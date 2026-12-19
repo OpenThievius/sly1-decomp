@@ -443,7 +443,7 @@ s32 g_optionsMenuItems[10] = { 0 };
 s32 g_languageMenuItems[8] = { 0 };
 // PAL only, where US has its label buffers: a 16-bit summary per save slot, 0x200 bytes apart,
 // that PAL's GetMenuChoiceLabel fills (FormatGameSummary) and returns.
-u16 g_wideSaveSlotLabels[3][0x100] = { 0 };
+u16 g_wideSaveSlotLabels[MEMORY_CARD_SLOT_COUNT][256] = { 0 };
 #else
 s32 g_optionsMenuItems[138] = { 0 };
 #endif

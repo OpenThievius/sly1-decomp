@@ -452,7 +452,7 @@ void DetonateExplosive(Explosive* self)
         if (IsObjectOfKind(collider, CLASS_SWITCHED_COLLIDER)) {
             HitRequest msg;
             InitHitRequest(&msg, self->hitKind, self);
-            msg.callback = (void (*)())ApplyExplosiveKnockback;
+            msg.onHit = (void (*)(void*, void*))ApplyExplosiveKnockback;
             SwitchedCollider* target = (SwitchedCollider*)collider;
             target->descriptor()->applyHit(target, &msg);
             continue;

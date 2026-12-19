@@ -170,7 +170,7 @@ KeyRecord* GetLoadedKeyRecord(u32 i);
 extern u16** g_textTableEntries;
 extern KeyRecord g_emptyKeyRecord;
 extern s32 g_textTableCount;
-extern KeyRecord* g_loadedKeyRecords[14];
+extern KeyRecord* g_loadedKeyRecords[];
 #endif
 
 #endif
