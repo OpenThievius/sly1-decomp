@@ -13,7 +13,7 @@ The progress report's `matched_functions` and `matched_code` include the listed 
 kinds `handwritten` and `remnant`; the kind `inline` is C still to match (below).
 The progress table of matching/README.md and `matching/tools/progress.py` show the two apart:
 
-    4,807 of 4,807 functions, 100.00% of code (4,541 exact C, 266 original assembly; 0 C with inline assembly to match)
+    4,807 of 4,807 functions, 100.00% of code (4,543 exact C, 264 original assembly; 0 C with inline assembly to match)
 
 A function is exact C when `src/` defines it and the build links it and still prints `MATCH`
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
@@ -54,15 +54,17 @@ after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
 func_001F9638 and func_0020B208).
 
-The US table holds 266 functions today: 115 `handwritten` and 151 `remnant`.
+The US table holds 264 functions today: 113 `handwritten` and 151 `remnant`.
 
 ### handwritten
 
 The function holds an instruction the compiler cannot emit, or other evidence says it was
 written as assembly. The rules, with the functions each holds today:
 
-- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 2 (563 on 2026-11-01; the
-  others became leftovers on 2026-11-13, see "remnant", or were matched in C, see "inline");
+- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): none (563 on 2026-11-01;
+  they became leftovers on 2026-11-13, see "remnant", or were matched in C, see "inline"; the
+  last two, the graphics library's ResetGsPaths and WaitGsPaths, on 2026-12-13, see "Two
+  graphics-library functions examined");
 - a 128-bit multimedia (MMI) instruction that no function matched in C contains: 19 (40 at
   first), all in the libraries (game code's last two, ComputeJetpackAnchor and
   ConvertRgbToHsv, matched in C on 2026-12-07 over `Vu0::FromFloats`). `mult1`
@@ -315,6 +317,51 @@ Decision (2026-11-08, the maintainer): both are matched as the C they were, with
 own forms allowed for these two functions only (matching/AGENTS.md, "Plain C++"): func_001FAA00's
 register variable in $t9, and the two system sequences as helpers in include/system.h
 (`SetTlbWired`, `CurrentThreadIdFromInterrupt`). They are out of the table.
+
+### Two graphics-library functions examined (2026-12-13)
+
+func_002018E8 (ResetGsPaths, 160 bytes) and func_00201988 (WaitGsPaths, 140 bytes) of
+src/sdk/graph.c were `handwritten` for their VU0 macro instructions (`cfc2`, `ctc2`) and as
+frameless leaves, which the `inline` rule cannot judge. Both are compiled C, around one
+function-specific asm statement each, by experiment: the file's own flags (`-O2 -G0`,
+2.9-ee-991111) give EXACT in US and in PAL (func_00202C28, func_00202CC8).
+
+For C:
+
+- WaitGsPaths loads its four register addresses into `$t0`-`$t2` and `$a3`, and the constant 1
+  into `$t3`, once before its loop, puts a `nop` before the loop label where the label would
+  not otherwise be 8-byte aligned (the compiler's loop alignment), turns each status test into a
+  conditional move (`movz`, then four `movn`) and fills the loop branch's slot with `return 0`'s
+  `move $v0,$zero`. The C is five
+  `if`s on the statuses; the first must be `busy = 1` after `busy = 0`, not `busy |= 1` nor a
+  `?:` (other conditional-move orders), and the read of VPU-STAT is the helper
+  `cfc2 %0,$vi29; nop` (`ReadVpuStat`, include/system.h): neither assembler puts the `nop` after
+  `cfc2` itself.
+- ResetGsPaths keeps the constant 1 in `$a3` from its first register store (VIF1_FBRST) to its
+  last (GIF_CTRL), across the asm, and interleaves the two quadword copies to VIF1's FIFO with
+  the `lui`/`addiu` of their sources, as the scheduler does.
+
+For one asm statement in ResetGsPaths:
+
+- the loop that waits for VU1 has no alignment `nop` before its label (0x201924 is not 8-byte
+  aligned), and three `nop`s after its `cfc2`; the compiler aligns its own loops (as in
+  WaitGsPaths). Written with one-instruction helpers and a C loop, 34 of 43 words differ;
+- the statement begins with retail's `move $a0,$zero`: given to the asm as an input instead
+  (`"0"(0)`, an initialized variable, a register variable), that move is scheduled before the
+  store to VIF1_ERR, 2 words off. The statement is `ResetVu1` in include/system.h.
+
+The return of ResetGsPaths is `sw $a3,0($a0); jr $ra; nop`: a volatile store left before a
+reorder-mode return. The toolchain's as.exe, its bin/ee-as.exe and the released source of
+2.9-ee-991111-01's assembler leave that slot empty; Sony's own June-2000 ee-as and
+matching/tools/volatile_slots.py move the store into it. So the graphics library went through
+an assembler that, unlike the one volatile_slots.py stands for, moves no volatile store:
+src/sdk/graph.c takes the toolchain's own assembler and no rewrite (`volatile_slots.UNSWAPPED`),
+and the file's other code is the same either way.
+
+Decision (2026-12-13, the maintainer): both are matched as C, with `ResetVu1` and `ReadVpuStat`
+allowed for these two functions only (matching/AGENTS.md, "Plain C++"). They are out of the
+table. src/asm/graph.c keeps FillClearSpritePacket (func_00202660), whose `sync` routine is
+still `handwritten`.
 
 ## What is not classified
 

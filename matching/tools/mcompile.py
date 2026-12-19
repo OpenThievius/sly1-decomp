@@ -11,10 +11,11 @@ before the assembler:
 - the linker remnants a file writes after its static initializer, moved before its _GLOBAL_$I$;
 - -fdata-sections for a file that is not yet a whole file (each global found and placed at its
   address), and each included assembly function in a section of its own;
-- Sony's libraries assembled by the June-2000 ee-as that built them (matching/tools/volatile_slots.py;
-  where it is missing, volatile_slots.fill makes its moves), which filled a call's delay slot with
-  the volatile store before it; and matching/tools/short_loops.py for every file, where the
-  assembler pads a short loop that needs no padding, as the assemblers that built retail never did.
+- Sony's libraries other than the graphics library assembled by the June-2000 ee-as that built
+  them (matching/tools/volatile_slots.py; where it is missing, volatile_slots.fill makes its
+  moves), which filled a call's delay slot with the volatile store before it; and
+  matching/tools/short_loops.py for every file, where the assembler pads a short loop that needs
+  no padding, as the assemblers that built retail never did.
 
 Every name of tools/compile.py is available here too, so `import mcompile as cc` stands in for it.
 """
@@ -300,7 +301,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
     defines = ["-include", os.path.relpath(NAMES, ROOT), "-include", os.path.relpath(ASM_FUNC_H, ROOT)] + list(defines)
 
     release = compiler_for(source)
-    own = volatile_slots.assembler(release)
+    own = volatile_slots.assembler(source, release)
 
     def rewrite(asm, unit):
         # -dp (regalloc.py) marks each instruction with its insn; the steps below read
@@ -318,7 +319,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         asm = drop_commons(asm, common_names())
         if keep:
             asm = only_functions(asm, keep)
-        if volatile_slots.rewrites(unit.release, own):
+        if volatile_slots.rewrites(source, unit.release, own):
             asm = volatile_slots.fill(asm)
         if short_loops.miscounts(unit):
             loops = short_loops.oracle(asm)

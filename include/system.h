@@ -66,4 +66,29 @@ static __inline__ s32 CurrentThreadIdFromInterrupt(void)
     return r;
 }
 
+// cfc2 r, $vi29; nop: VPU-STAT, the VU status register among VU0's control registers (bit 8,
+// VBS1, is set while VU1 runs a microprogram), and the nop retail puts after the read. Only the
+// graphics library's WaitGsPaths reads it this way.
+static __inline__ u32 ReadVpuStat(void)
+{
+    u32 r;
+    __asm__ volatile("cfc2 %0, $vi29\n\tnop" : "=r"(r));
+    return r;
+}
+
+// Resets VU1 through FBRST (VU0's control register 28): after a sync, sets FBRST's RS1 bit
+// (0x200), then sync.p, waits until VPU-STAT's VBS1 bit (0x100) clears, and writes FBRST 0x404,
+// both VUs' D bits (DE0, DE1). It clears its scratch register first, as retail's sequence does.
+// It is one statement: its loop has none of the compiler's loop alignment, and three nops follow
+// its read of VPU-STAT. Only the graphics library's ResetGsPaths does this.
+static __inline__ void ResetVu1(void)
+{
+    u32 r;
+    __asm__ volatile("move %0, $0\n\tsync\n\tcfc2 %0, $vi28\n\tnop\n\tori %0, %0, 0x200\n\t"
+                     "ctc2 %0, $vi28\n\tsync.p\n"
+                     "1:\n\tcfc2 %0, $vi29\n\tnop\n\tnop\n\tnop\n\tandi %0, %0, 0x100\n\tbnez %0, 1b\n\t"
+                     "li %0, 0x404\n\tctc2 %0, $vi28\n\tnop"
+                     : "=r"(r));
+}
+
 #endif

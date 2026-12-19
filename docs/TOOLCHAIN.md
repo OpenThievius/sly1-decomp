@@ -55,7 +55,9 @@ the compiler leaves macro expansion and hazards to it:
 
 The matching build adds two corrections where this assembler differs from the ones that built
 retail, each only where the assembler it is given needs it (matching/docs/LAYOUT.md); the game's
-build does not need them.
+build does not need them. The graphics library (src/sdk/graph.c) went through an assembler that,
+as this one, moves no volatile store into a delay slot, and takes at most the short-loop
+correction.
 
 GNU objcopy then reorders the object's symbol table the way a modern linker expects; it does not
 touch the code.

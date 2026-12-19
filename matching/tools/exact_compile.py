@@ -5,12 +5,12 @@
 
 The game's build assembles with the toolchain's assembler as it is. Retail's code went through
 assemblers that differ in two ways (matching/tools/mcompile.py): they never padded a short loop
-that needs no padding, and Sony's libraries had a volatile store moved into the delay slot of the
-call after it. This compile makes the same two changes and nothing else, so that a function the
-game's source shares with retail has retail's words (matching/tools/address_check.py): the first
-by matching/tools/short_loops.py where the assembler miscounts short loops, the second by
-assembling those files with the June-2000 ee-as that built them, or where it is missing by
-volatile_slots.fill.
+that needs no padding, and Sony's libraries other than the graphics library had a volatile store
+moved into the delay slot of the call after it. This compile makes the same two changes and
+nothing else, so that a function the game's source shares with retail has retail's words
+(matching/tools/address_check.py): the first by matching/tools/short_loops.py where the
+assembler miscounts short loops, the second by assembling those files with the June-2000 ee-as
+that built them, or where it is missing by volatile_slots.fill.
 """
 
 import sys
@@ -25,10 +25,10 @@ import volatile_slots  # noqa: E402
 def compile_file(src, out, defines):
     src = Path(src).resolve()
     release = cc.compiler_for(src)
-    own = volatile_slots.assembler(release)
+    own = volatile_slots.assembler(src, release)
 
     def rewrite(asm, unit):
-        if volatile_slots.rewrites(unit.release, own):
+        if volatile_slots.rewrites(src, unit.release, own):
             asm = volatile_slots.fill(asm)
         if short_loops.miscounts(unit):
             loops = short_loops.oracle(asm)
