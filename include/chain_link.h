@@ -14,8 +14,6 @@
 
 #include "placed_object.h"
 
-#include "shapes.h"   // Quad16
-
 // One link's step of the chain StartChainLink builds (and one more for the tip): where the link is,
 // how it moves, which way it points at rest, its length and its object.
 struct ChainStep {

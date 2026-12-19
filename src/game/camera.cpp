@@ -1275,7 +1275,7 @@ s32 HasColliderSecondTree(void* context, Collider* collider)
 // How far the camera's probe step is clear of the hit: the dot of step with the hit's normal minus
 // the clearance, which follows a ramp from the hit's depth toward the camera's near clearance less
 // the probe radius.
-f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitEntry* hit)
+f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* step, MeshHitEntry* hit)
 {
     f32 clearance;
     ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step, &g_cameraClearanceRamp.ramp, &clearance);
@@ -1285,7 +1285,7 @@ f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitE
 // The camera's sweep probe: the step's velocity from origin to dest, the colliders in a box of
 // 250 around the origin, and the push out of their meshes, scaled by the step, from the origin
 // into out.
-void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* out)
+void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
 {
     Vec4 velocity;
     Vec4 push;

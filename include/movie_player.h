@@ -64,9 +64,8 @@ public:
 
 // The movie's audio stream (StartMovieStream opens it): its first 0x28 bytes, the audio header,
 // come through the header ring (US reads nothing of it, PAL sets the sink up from it), the rest
-// through the data ring, which drains into the IOP's ring. The offsets are US's; PAL's header
-// starts at 0x08, its rings at 0x30 and 0x50, its sink (0x30 bytes) at 0x70 and the saved volumes
-// at 0xA0 and 0xA4.
+// through the data ring, which drains into the IOP's ring. PAL adds streamId before the header
+// and a longer sink (0x30 bytes), moving the fields after them on.
 struct MovieStream {
     s32 state;              // a MovieStreamState (movie_player.cpp)
 #ifdef VERSION_EU
@@ -86,9 +85,9 @@ struct MovieStream {
     s32 savedMasterVolume;  // IOP volume channel 8 (the master, PAL's 16) before the movie
 };
 
-// The offsets are US's; PAL's stream is 0x14 bytes longer, so the fields after it sit 0x14 later
-// (uploadPacket at 0x128, threadStep at 0x148, checksum at 0x14C), and PAL's player, without the
-// tail padding, is 0x158 bytes (US 0x148), as PAL's labels show (g_movieChecksumFailed at +0x158).
+// PAL's stream is 0x14 bytes longer, so the fields after it move on by that much, and PAL's
+// player, without the tail padding, is 0x158 bytes (US 0x148), as PAL's labels show
+// (g_movieChecksumFailed follows it).
 struct MoviePlayer {
     u32 movieIndex;             // the playing movie's index in g_movieKeys (PlayMovie)
     const IdentityKey* queued;  // the movie to play next; main_loop.cpp plays it when set

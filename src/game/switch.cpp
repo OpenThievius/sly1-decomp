@@ -365,7 +365,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 release.radius = radius;
                 receiver->desc->receiveMessage(receiver, &release);
             } else {
-                SendPointEventToWorldListener((Quad16*)&self->worldPos, radius);
+                SendPointEventToWorldListener(&self->worldPos, radius);
             }
             TransformPointBetweenFrames(self, NULL, &self->scatterPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);

@@ -69,6 +69,7 @@ enum HackingAvatarState {
 #include "functions/screen_element_set.h"
 #include "scalar_math.h"
 #include "level_ids.h"
+#include "unaligned_word.h"
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
 ObjectLink g_hackingAvatarLinks[] = {
@@ -125,9 +126,9 @@ void StartHackingAvatar(HackingAvatar* self)
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
     self->drivenBase = self->drivenObject->arcBox;
     CounterCaption* collectedCaption = &g_hackingCodeCaption;
-    ((PtrP*)&collectedCaption->target)->v = &self->collectedCount;
+    STORE_POINTER(&collectedCaption->target, &self->collectedCount);
     CounterCaption* hitsCaption = &g_hackingHitsCaption;
-    ((PtrP*)&hitsCaption->target)->v = &self->hitsLeft;
+    STORE_POINTER(&hitsCaption->target, &self->hitsLeft);
     collectedCaption->limit = &g_hackingCodeTotal;
     hitsCaption->rate = 4.0f;
     SetWorldActiveFollower(self->world, self);

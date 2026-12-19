@@ -14,8 +14,8 @@
 
 struct LevelInfo {
 #ifdef VERSION_EU
-    // PAL: a key per language. FindLevelInfoByAnyKey compares all five, 0x20 apart,
-    // with entries 0xAC apart up to +0x1EE8; another reader reads the id at +0xA0.
+    // PAL: a key per language. FindLevelInfoByAnyKey compares all five over every entry;
+    // another reader reads id.
     // The shared code PAL keeps (ConfirmHideoutChoice) reads the first key's words 1 and 7.
     union {
         IdentityKey keys[PAL_LANGUAGE_COUNT];

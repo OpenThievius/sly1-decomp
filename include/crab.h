@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Crab (descriptor g_crabClass, 0x5C0 bytes), a crab of Treasure in the Depths, its only
 // level: it leaves a tube, chases and grabs a treasure chest and carries it back to a tube
-// (CrabState, chest_hunt.cpp). A direct child of Collider with one state (0x550) and the objects
+// (CrabState, chest_hunt.cpp). A direct child of Collider with one state (state) and the objects
 // of that state. Its descriptor has Collider's slots (ColliderDescriptor).
 #ifndef CRAB_H
 #define CRAB_H
@@ -20,7 +20,7 @@ struct Crab : Collider {
     SpawnPoint* tube; // the tube (spawn point) it came out of, then the one it carries its chest to
     f32 maxSpeed;   // the fastest it steers (SteerCrabWithinArea)
     f32 maxTurn;    // the fastest it turns, in radians a second (SteerCrabWithinArea)
-    Vec4 steerTarget;  // the offset CRAB_WANDERING steers to (UpdateCrab); its y (0x574) is scaled by the controller's
+    Vec4 steerTarget;  // the offset CRAB_WANDERING steers to (UpdateCrab); its y is scaled by the controller's
     f32 nextOffsetTime; // the clock time after which CRAB_WANDERING moves the offset on (UpdateCrab)
     f32 offsetWaitMin; // 1.0 at set-up
     f32 offsetWaitMax; // 2.5 at set-up

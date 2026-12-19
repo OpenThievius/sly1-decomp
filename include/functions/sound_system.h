@@ -11,11 +11,10 @@ struct KeyRecord;
 struct PlacedObject;
 struct PlayingSound;
 struct Point2;
-struct Quad16;
 struct SoundLevelEntry;
 struct SoundRecord;
 struct SpirePoint;
-struct U64P;
+struct ValueRange;
 struct Vec4;
 struct World;
 
@@ -66,10 +65,10 @@ void FreeSoundRecord(PlayingSound* self);
 void StopSoundRecord(PlayingSound* self, s32 fadeTime);
 void SetSoundRecordPitch(PlayingSound* self, f32 pitch);
 void SetSoundRecordVolume(PlayingSound* self, f32 volume);
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance);
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, ValueRange* interval, ValueRange* ambientDistance);
 void StartSoundRecordVoice(PlayingSound* self, s32 entry);
 void ScheduleAmbientSoundRecord(PlayingSound* self);
-void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
+void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, ValueRange* interval, ValueRange* ambientDistance);
 void MarkSoundRecordFinished(s32 reply, s64 callbackArg);
 void SetWorldFadeVolume(s32 includeMusic, f32 factor);
 void UpdateSoundEmitters(void);
@@ -86,7 +85,7 @@ void PopIopChannel2Setting(World* self);
 void SetIopChannel2Setting(World* self, s32 index, s32 value);
 void AddWorldSoundEntry(World* self, s32 sound);
 void SetLastWorldSoundEntryDistance(World* self, Point2* point);
-void SetLastWorldSoundEntryInterval(World* self, U64P* interval);
+void SetLastWorldSoundEntryInterval(World* self, ValueRange* interval);
 void StartWorldSoundEntries(World* self);
 void SetMusicParam(s32 index, s32 value);
 s32 GetMusicParam(s32 index);
@@ -102,8 +101,8 @@ void RegisterSpirePoint(SpirePoint* self);
 void UnregisterSpirePoint(SpirePoint* self);
 void CopySpirePoint(SpirePoint* self, SpirePoint* src);
 
-#include <shapes.h>
 #include <sound_volume_channel.h>
+#include <value_range.h>
 
 extern s32 g_soundBankHandles[];
 extern s32 g_soundBankLoaded[];
@@ -125,8 +124,8 @@ extern f32 g_lastSilentSoundTime;
 extern s32 g_soundLevelStepCountdown;
 extern f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT];
 extern s32 g_iopChannel2Values[];
-extern U64P g_defaultSoundInterval;
-extern U64P g_defaultSoundDistance;
+extern ValueRange g_defaultSoundInterval;
+extern ValueRange g_defaultSoundDistance;
 extern s32 g_randomWalkPosition;
 extern f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT];
 extern PlayingSound* g_worldSoundHandle;

@@ -45,10 +45,10 @@ executable: no code, names, maps or splits are taken from other projects or from
      11 method slots that are 0 in every table and never called; generic lists, callback
      contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
      `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptHostCall::self`,
-     `HitRequest::context`, `CameraControllerEntry::arg`, `MeshFeature::any`, `PtrP::v`); the
-     library's callback arguments and handler type words; the class descriptors' parent, whose
-     two kinds a brace initializer cannot share; a table of zero words nothing reads; and code
-     addresses nothing dereferences.
+     `HitRequest::context`, `CameraControllerEntry::arg`, `MeshFeature::any`,
+     `UnalignedPointer::value`); the library's callback arguments and handler type words; the
+     class descriptors' parent, whose two kinds a brace initializer cannot share; a table of zero
+     words nothing reads; and code addresses nothing dereferences.
 2. **The disc's data.** Left: the roles the code does not show, and the sound banks' fields only
    the IOP's sound driver uses. Then OpenThievius's extractor, written from these formats.
 3. **A 64-bit port** ([PORTING.md](PORTING.md)). Left for the port itself: the script values'

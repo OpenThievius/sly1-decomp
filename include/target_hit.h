@@ -2,7 +2,7 @@
 // A target the player may jump at (target_arc.cpp): an object and the distance along its curve, or
 // none for a point on the ground, and the point the arc goes to. ChooseBestTargetCandidate sorts
 // and scores candidates of this shape (ScoreTargetCandidate) and gives the best one;
-// ComputeTargetArc computes the arc to it; the player keeps one at Player::contactQuads (0x2B70).
+// ComputeTargetArc computes the arc to it; the player keeps one at Player::contactQuads.
 #ifndef TARGET_HIT_H
 #define TARGET_HIT_H
 

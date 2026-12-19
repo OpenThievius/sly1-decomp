@@ -47,6 +47,7 @@
 #include "math_constants.h"
 #include "screen_to_gs.h"
 #include "level_ids.h"
+#include "unaligned_word.h"
 
 // The camera zoom the warp page is built at (ApplyWarpPageTransform).
 #ifdef VERSION_EU
@@ -55,7 +56,7 @@
 #define WARP_PAGE_ZOOM 1.0f
 #endif
 
-// A point of the fan DrawColoredCircle draws: its color and, at 0x10, its position.
+// A point of the fan DrawColoredCircle draws: its color and, after padding, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 
 // The target HandleWarpMenuInput eases WarpPageList::scale to over an entry that cannot be warped to
@@ -326,7 +327,7 @@ void StartWarpPage(WarpPage* self)
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     if (g_saveData->episodeIndex) {
         WarpPageList* list = &g_mapScreenList;
-        ((PtrP*)&list->current)->v = self;
+        STORE_POINTER(&list->current, self);
     }
     switch (self->id) {
     case WARP_PAGE_EPISODE_1: self->slot = EPISODE_TIDE_OF_TERROR; break;

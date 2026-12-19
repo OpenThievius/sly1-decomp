@@ -18,8 +18,8 @@
 //
 // The kinds, by what their own slots do (config/names/data.tsv names each table g_<kind>EffectMethods),
 // are listed in EffectKind below. The 27 kinds share one layout: the header and the fields the
-// shared slots read are the same for all, and each kind's own fields sit in the span from +0x28
-// to +0x140 where the others leave it free. Where two kinds read one offset differently (a float,
+// shared slots read are the same for all, and each kind's own fields sit in the span after the
+// shared fields where the others leave it free. Where two kinds read one field differently (a float,
 // an integer, a pointer), a union holds them. The tables are defined in
 // src/game/class_descriptors.cpp as arrays of function pointers; EffectKindMethods gives their
 // slots types.

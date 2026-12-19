@@ -8,6 +8,7 @@
 #define VERTEX_BATCH_H
 
 #include "shapes.h"
+#include "point2.h"
 
 struct AnimRecord;     // cursor_animator.h
 struct Light;
@@ -69,8 +70,8 @@ struct VertexBatch {
     f32 y;
     f32 z;
     f32 nx, ny, nz;         // the normal of the vertex being built, which nothing sets
-    U32P color;             // the color of the vertices that follow (SetVertexColor)
-    U64P texCoord;          // SetVertexTexCoord (ldl/ldr; the pair of floats the caller copies in)
+    Rgba color;             // the color of the vertices that follow (SetVertexColor)
+    Point2 texCoord;        // the texture coordinates (u, v) of the vertex being built (SetVertexTexCoord)
     s32 flag;               // the flag of the vertex being built (AddVertex)
     s32 vertexCount;        // the vertices in the area below
     BatchVertex vertex[VERTEX_BATCH_VERTEX_CAPACITY];  // the vertices AddVertex has added; ResetVertexBatch clears them all

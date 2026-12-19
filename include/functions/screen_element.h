@@ -117,7 +117,7 @@ void ConstructScreenTextStylesAtStartup(void);
 #include <ramp_profile.h>
 #include <shapes.h>
 
-extern Quadratic16 g_slideEaseOutCoefficients;
+extern PaddedQuadratic g_slideEaseOutCoefficients;
 extern f32 g_gaugeBarX;
 extern f32 g_gaugeBarY;
 extern f32 g_gaugeBarWidth;

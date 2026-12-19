@@ -929,7 +929,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                 FindFreeFollowCameraPlace(self, &lookPoint, &pos, &pos);
             }
         } else if (g_followCameraPushDisabled == 0) {
-            PushCameraOutOfGeometry(cam, (Quad16*)&self->placedPosition, (Quad16*)&pos, &pos);
+            PushCameraOutOfGeometry(cam, &self->placedPosition, &pos, &pos);
         }
     }
     // Keep the place, aim the camera from beyond the near distance, fade the parts in the way and

@@ -25,7 +25,7 @@ struct StateWalker {
     u8 reserved[4];
     StateWalker* next;      // in its graph's list (FindStateWalkerForObject walks it)
     StateWalker* prev;      // the previous one in its graph's list (the list code keeps it)
-    StateWalker* worldNext; // in World::walkerHandles (offset 0x10; FindObjectHandle walks it)
+    StateWalker* worldNext; // in World::walkerHandles (FindObjectHandle walks it)
     StateWalker* worldPrev; // the previous one in World::walkerHandles
     StateGraph* owner;      // the graph it walks (CreateStateWalker's first argument)
     BaseObject* object;     // the second: the object it drives, its key in the graph's list

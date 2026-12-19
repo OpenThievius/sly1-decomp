@@ -39,6 +39,7 @@
 #include "scalar_math.h"
 #include "scaled_quadword.h"
 #include "libm.h"
+#include "unaligned_word.h"
 
 float g_pathLookAhead = 850.0f;
 s32 g_pathFollowerTallyGoal = 60;
@@ -194,8 +195,8 @@ void StartPathFollower(PathFollower* self)
         // Each caption counts its own value, from 0
         CounterCaption* firstCaption = &g_firstTallyCaption;
         CounterCaption* secondCaption = &g_secondTallyCaption;
-        ((U32P*)&firstCaption->own)->v = 0;
-        ((U32P*)&secondCaption->own)->v = 0;
+        STORE_WORD(&firstCaption->own, 0);
+        STORE_WORD(&secondCaption->own, 0);
         firstCaption->target = &firstCaption->own;
         secondCaption->target = &secondCaption->own;
     }

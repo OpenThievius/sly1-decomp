@@ -15,7 +15,6 @@
 #include "time_polynomial.h"
 #include "value_range.h"
 
-struct Quad16;
 struct PointObject;       // point_object.h
 struct TransformObject;   // transform_object.h
 struct AimSpot;           // transform_object.h

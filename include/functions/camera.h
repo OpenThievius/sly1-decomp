@@ -17,7 +17,6 @@ struct Mat4A;
 struct MeshHitEntry;
 struct PadRecord;
 struct PlacedObject;
-struct Quad16;
 struct Rgba;
 struct Vec4;
 
@@ -84,8 +83,8 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
 void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, Vec4* out, f32 radius);
 void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
 s32 HasColliderSecondTree(void* context, Collider* collider);
-f32 ComputeCameraHitClearance(Camera* self, void* center, Quad16* step, MeshHitEntry* hit);
-void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* out);
+f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* step, MeshHitEntry* hit);
+void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out);
 void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);
 s32 PeekCameraStackValue(Camera* self);

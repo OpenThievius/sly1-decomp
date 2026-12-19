@@ -72,7 +72,7 @@ struct AnimatorParams {
     f32 vHigh;              // type 8: the high v limit, its only reader
 };
 
-struct Quad4;           // a quadword (shapes.h)
+struct Quad16;          // a quadword (shapes.h)
 
 // The frames of one of an AnimRecord's sources (LoadScreenResources allocates them, a mesh's
 // strips are its sources): the quadwords of one frame and the buffer of the frames, which
@@ -80,7 +80,7 @@ struct Quad4;           // a quadword (shapes.h)
 // moves (FlushCursors: source = frames + index * stride quadwords).
 struct FrameSource {
     s32 stride;             // the quadwords of one frame
-    Quad4* frames;
+    Quad16* frames;
 };
 // An entry of the mesh queue (g_meshQueueEntries, 0x4000 of them; texture_upload.cpp): SubmitMeshQueueEntry
 // copies count quadwords from value to dst and, with a flag, marks the copy's GIF tags.

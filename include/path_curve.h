@@ -8,7 +8,7 @@
 //
 // Kind 0 is the base (table g_polylinePathCurveMethods, a time-sorted list of 16-byte points); kind
 // 1 (SplinePathCurve, table g_splinePathCurveMethods) keeps in and out tangents as well (a Hermite
-// spline) and a cache of the samples of one segment. g_colliderClass+0x130 is an unreferenced table
+// spline) and a cache of the samples of one segment. Inside g_colliderClass's data lies an unreferenced table
 // of the abstract base with lengthAtTime to endLength only (GetBaseCurveLengthAtTime,
 // GetBaseCurveTimeAtLength and the two shared functions).
 #ifndef PATH_CURVE_H
@@ -19,7 +19,6 @@
 
 struct PathCurve;
 struct BufferedStream;
-struct Quad16;
 struct Mat4A;
 struct Rgba;
 struct VectorConstraint;   // an axis and how a difference is constrained by it (collider.cpp)

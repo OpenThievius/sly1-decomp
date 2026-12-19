@@ -14,7 +14,6 @@
 #include "base_object.h"
 #include "animation.h"  // Animation, BlendAnimation
 
-#include "shapes.h"   // Quad16
 #include "collider.h"  // CollisionMesh
 
 // A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
@@ -58,12 +57,12 @@ struct AimBlendGrid : BaseObject {
     f32 blendY;
     f32 blendZ;
     f32 sampleTime;         // the time StartAimBlendGrid sampled the blend at (ranges[1].start); never read
-    Quad16 blendPoint;
+    Vec4 blendPoint;
     s32 hasSecondVector;
     f32 secondBlendX;
     f32 secondBlendY;
     f32 secondBlendZ;
-    Quad16 originPoint;
+    Vec4 originPoint;
     CollisionMesh mesh;     // the grid's points (vertCount, verts) and faces, as read by ReadMeshFromStream
     GridRecord* pointRecords; // one per mesh point
     s32 cellCount;

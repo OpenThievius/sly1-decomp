@@ -174,6 +174,7 @@ extern const ChestHuntPose g_chestHuntPoseTable;
 #include "libm.h"
 #include "level_ids.h"
 #include "state_walker.h"
+#include "unaligned_word.h"
 
 ObjectLink g_submarineLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
 
@@ -913,7 +914,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         StepSequence* sequence = self->link;
         if (sequence) {
             BinocucomScreen* screen = &g_binocucomScreen;
-            ((PtrP*)&screen->sequence)->v = sequence;
+            STORE_POINTER(&screen->sequence, sequence);
             PushStackElement(&g_elementStack, screen);
         }
         break;

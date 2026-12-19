@@ -1649,8 +1649,8 @@ template <class F> static inline f32 PauseMenuLineHeight(F* font)
 // PAL's layout, a word longer (TextBoxLayout): the base's horizontal alignment is PAL's line
 // record, its vertical alignment PAL's horizontal one, and the word added PAL's vertical one.
 
-// SetupLayout on PAL's layout, its line record handed on. PAL hands the layout's word at 0x14 the
-// lines it wraps where US passes flags: left as the free function it was on that word (a 64-bit
+// SetupLayout on PAL's layout, its line record handed on. PAL passes the line record of the text it
+// wraps where US passes flags: left as the free function it was on that word (a 64-bit
 // hazard for a port), not a cast to the method's s32.
 static inline void PalSetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
 {

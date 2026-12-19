@@ -1272,8 +1272,8 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, Collider* target
 
 // Init method of the camera-space effect (kind 16, the flash of a collected coin, extra life
 // or clue bottle): projects its position into the camera's frame, starts it off at a random
-// velocity between the parameter block's rows 2 and 3 (its rows are quadwords: +0x20 the least,
-// +0x30 the most), with the shared camera-space life and the block's size curve (row 5).
+// velocity between the parameter block's rows 2 and 3 (its rows are quadwords: row 2 the least,
+// row 3 the most), with the shared camera-space life and the block's size curve (row 5).
 void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -1469,7 +1469,7 @@ void AdvanceEffectPhases(Effect* self, f32 dt)
     }
 }
 
-// A point of a phased effect's strip, as the effect's source writes them (+0x130): where the
+// A point of a phased effect's strip, as the effect's source writes them: where the
 // piece starts, the point whose x and y head to the next one and whose z is its width, then
 // what DrawPhasedEffect works out for it.
 struct PhasedEffectPoint {
@@ -1885,12 +1885,12 @@ void DrawHitMarkEffect(Effect* self, Camera* camera)
 // random axis (x and y in -1..1, z in 0.2..1.0, so it points upward).
 void SetRandomEffectSpin(Effect* self, EffectSpawnerRecord* record)
 {
-    Quad16 axis;
+    Vec4 axis;
     f32 x = RandomFloatInRange(-1.0f, 1.0f);
     f32 y = RandomFloatInRange(-1.0f, 1.0f);
     f32 z = RandomFloatInRange(0.1f, 0.9f) + 0.1f;
     Vu0::Q(axis) = Vu0::FromFloats(x, y, z);
-    BuildBasisFromX((Vec4*)&axis, &self->rotation);
+    BuildBasisFromX(&axis, &self->rotation);
 }
 
 // Turns an effect by angle about the second row of rot (its placement): the turn built into the

@@ -48,6 +48,7 @@
 #include "functions/step_sequence.h"
 #include "libm.h"
 #include "level_ids.h"
+#include "unaligned_word.h"
 
 // CLASS_STEP_SEQUENCE's init method: sets up the placed object, sets its flag bit 32 (as
 // SetArcSpecialObject does for an arc's object [inference: what it means is not known]) and has
@@ -192,7 +193,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     case SEQUENCE_STATE_CLOSING: {
         // The portraits are gone: the Binocucom screen forgets the sequence and turns off.
         BinocucomScreen* screen = &g_binocucomScreen;
-        ((PtrP*)&screen->sequence)->v = NULL;
+        STORE_POINTER(&screen->sequence, NULL);
         SetBinocucomState(screen, BINOCUCOM_STATE_OFF);
         break;
     }

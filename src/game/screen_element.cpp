@@ -136,9 +136,8 @@ void SetupScreenElementText(ScreenElement* self)
 #endif
 }
 
-// The slide's easing, 2p - p * p: a quadratic's coefficients, constant first, as Quadratic16
-// (include/shapes.h) holds them.
-Quadratic16 g_slideEaseOutCoefficients = { { 0.0f }, 2.0f, -1.0f, 0.0f };
+// The slide's easing, 2p - p * p.
+PaddedQuadratic g_slideEaseOutCoefficients = { { 0.0f, 2.0f, -1.0f } };
 
 // Per-frame slide of a screen element (its updateSlide method). Sliding in, the blend rises from 0
 // to 1 over the slide-in time (slideInTime); shown, the element starts sliding out once its hold
@@ -185,8 +184,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     // Still in the same mode: move along the eased slide
     if (mode == self->mode) {
         f32 blend = self->blend;
-        f32 eased = g_slideEaseOutCoefficients.x
-                  + blend * (g_slideEaseOutCoefficients.y + blend * g_slideEaseOutCoefficients.z);
+        f32 eased = g_slideEaseOutCoefficients.Eval(blend);
         self->x = self->hiddenX + eased * (self->shownX - self->hiddenX);
         self->y = self->hiddenY + eased * (self->shownY - self->hiddenY);
         PlaceAnchoredScreenElements(self);
@@ -2376,7 +2374,7 @@ void DrawTitleElement(TitleElement* self)
         TextureTable* textures = self->icon->elems;
         ImageRecord* image = textures->entries[0];
         u64 tex0 = GetTextureRegisterBits(textures, 0, 0);
-        Quad4 color;
+        AlignedRgba color;
         BeginGifTag(&g_gsPacketWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV, 10,
                     GIF_REGS10(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_AD,
                                GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2));
@@ -2385,8 +2383,8 @@ void DrawTitleElement(TitleElement* self)
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX0_1, tex0);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX1_1, GS_TEX1_LINEAR);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_CLAMP_1, GS_CLAMP_BOTH);
-        color.w[0] = (s32)0x80808080;      // untinted, opaque (0x80 is the GS's 1.0)
-        AddGifRgbaEntry(&g_gsPacketWriter, color.w[0]);
+        color.word = 0x80808080;      // untinted, opaque (0x80 is the GS's 1.0)
+        AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         // the image's bottom-left texel at the top-left corner, its top-right at the bottom-right
         // [inference: the image is stored upside down]
         AddGifUvEntry(&g_gsPacketWriter, 0, image->height << 4);

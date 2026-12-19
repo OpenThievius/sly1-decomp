@@ -344,46 +344,46 @@ void LoadScreenResources(BufferedStream* stream)
         case ANIM_RECORD_TEXTURED_C:
         case ANIM_RECORD_FIXED_TEST:
             entries[0].stride = 8;
-            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
+            entries[0].frames = (Quad16*)AllocateZeroedFrontMemory(record->count << 7);
             break;
         case ANIM_RECORD_FOUR_PASS: {
             s32 quadwords = (record->flags & ANIM_RECORD_FLAG_TEXTURED) ? 3 : 0;
             quadwords += 5;
             entry = entries + 1;
             entries[0].stride = quadwords;
-            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
+            entries[0].frames = (Quad16*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
             entry->stride = 5;
-            entry->frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entry->stride) << 4);
+            entry->frames = (Quad16*)AllocateZeroedFrontMemory((record->count * entry->stride) << 4);
             entry = entries + 2;
             entry->stride = 7;
-            entry->frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entry->stride) << 4);
+            entry->frames = (Quad16*)AllocateZeroedFrontMemory((record->count * entry->stride) << 4);
             entry = entries + 3;
             entry->stride = 4;
-            entry->frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 6);
+            entry->frames = (Quad16*)AllocateZeroedFrontMemory(record->count << 6);
             break;
         }
         case ANIM_RECORD_BLENDED:
         case ANIM_RECORD_BRIGHTENED:
             entries[0].stride = 6;
-            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
+            entries[0].frames = (Quad16*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
             break;
         case ANIM_RECORD_LAYERED:
             entry = entries + 1;
             entries[0].stride = 8;
-            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
+            entries[0].frames = (Quad16*)AllocateZeroedFrontMemory(record->count << 7);
             entry->stride = 8;
-            entry->frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
+            entry->frames = (Quad16*)AllocateZeroedFrontMemory(record->count << 7);
             entry = entries + 2;
             entry->stride = 8;
-            entry->frames = (Quad4*)AllocateZeroedFrontMemory(record->count << 7);
+            entry->frames = (Quad16*)AllocateZeroedFrontMemory(record->count << 7);
             break;
         case ANIM_RECORD_CONTEXT2:
             entries[0].stride = 7;
-            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
+            entries[0].frames = (Quad16*)AllocateZeroedFrontMemory((record->count * entries[0].stride) << 4);
             break;
         case ANIM_RECORD_UNTEXTURED:
             entries[0].stride = 4;
-            entries[0].frames = (Quad4*)AllocateZeroedFrontMemory(0x40);  // one packet, whatever the frame
+            entries[0].frames = (Quad16*)AllocateZeroedFrontMemory(0x40);  // one packet, whatever the frame
             break;
         }
     }

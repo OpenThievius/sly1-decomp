@@ -1913,9 +1913,9 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
 ScriptValue GetScriptMatrixTranslation(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    f32* translation = AcquireVectorPayload();
-    *(Quad16*)translation = *(Quad16*)args[0].matrix->m[3];
-    SetScriptValueVector(&result, translation);
+    ScriptVectorRow* translation = (ScriptVectorRow*)AcquireVectorPayload();
+    *translation = args[0].matrixRows->row[3];
+    SetScriptValueVector(&result, translation->v);
     return result;
 }
 
@@ -2652,8 +2652,8 @@ ScriptValue StartScriptPadRecordPattern(s32 count, ScriptValue* args, ScriptScop
 ScriptValue SendScriptPointEventToWorldListener(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    void* point = args[0].p;
-    SendPointEventToWorldListener((Quad16*)point, ConvertScriptValueToFloat(args + 1).f);
+    Vec4* point = args[0].vector;
+    SendPointEventToWorldListener(point, ConvertScriptValueToFloat(args + 1).f);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }

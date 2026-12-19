@@ -17,7 +17,7 @@
 
 #include "placed_object.h"
 
-#include "shapes.h"   // Quad16
+#include "shapes.h"   // Quad16 (packet)
 
 // The world list's link (next, previous), which the copy method keeps through the parent's copy.
 struct Light;
@@ -95,7 +95,7 @@ struct Light : PlacedObject {
     s32 mask;               // the visibility areas it reaches (QueryVisibilityAreaMask; all 28 bits for a directional light)
     u8 reservedAfterMask[12];
     union {
-        Quad16 axis;        // a spot light's axis, scaled by half the range to its middle (UpdateLightBounds)
+        Vec4 axis;          // a spot light's axis, scaled by half the range to its middle (UpdateLightBounds)
         Mat3 basis;         // the frame RefreshLightShape builds from the direction and the up hint
     };
     // One field named twice: the eight bytes a copy keeps (CopyLight) are the world list's

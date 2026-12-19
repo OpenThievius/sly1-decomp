@@ -3,7 +3,7 @@
 // Depths, its only level (formerly named HitTarget): dropped in by the chest hunt manager, it sinks
 // (its effect spawner runs by its fall speed), and breaks open after hitLimit hits (8 by default;
 // the level may load another), which counts it as opened; a crab may grab it and carry it off. A
-// direct child of Collider: a state (0x550) that counts up through eight steps (0x568) as it is
+// direct child of Collider: a state that counts up through eight steps (hitLimit) as it is
 // hit, then is done at 9. Its descriptor has class Collider's slots (ColliderDescriptor).
 #ifndef TREASURE_CHEST_H
 #define TREASURE_CHEST_H

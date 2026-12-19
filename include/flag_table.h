@@ -21,7 +21,7 @@ struct FlagBits {
 struct FlagTable {
     u8 reserved[4];         // no code reads or writes it
     s32 nextIndex;          // the last index TakeFlagTableIndex gave out (RestoreFlagTableSnapshot clears it)
-    FlagBits live;          // the flags (TestFlagTableBit reads bit n at 0xC + n / 8)
+    FlagBits live;          // the flags (TestFlagTableBit reads bit n of the table's bytes)
     s32 changed;            // set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
     Vec4 point;             // where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
     FlagBits saved;         // the snapshot

@@ -27,10 +27,10 @@
 #include "functions/render_frame.h"
 #include "libm.h"
 
-// The texture coordinates of a point's two vertices, each a pair of floats (u, v) in one
-// doubleword: (0, 1.0f) for the first edge, (0, 0) for the second (16 zero bytes).
-U64P g_trailEdgeTexCoord = { { { 0.0f, 1.0f } } };
-U64P g_trailZeroTexCoord[2] = { { 0 } };
+// The texture coordinates (u, v) of a point's two vertices: (0, 1.0f) for the first edge, (0, 0)
+// for the second (16 zero bytes).
+Point2 g_trailEdgeTexCoord = { 0.0f, 1.0f };
+Point2 g_trailZeroTexCoord[2] = { { 0.0f, 0.0f } };
 
 // Empties the trail's ring buffer (both ends back to 0).
 void ResetTrailRing(TrailRing* self)
