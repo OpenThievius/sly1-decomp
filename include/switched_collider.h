@@ -15,6 +15,7 @@
 #include "ramp_profile.h"
 #include "effect_spawner.h"   // EffectSpawnData
 #include "level_ids.h"
+#include "agent_state.h"     // AGENT_STATE_COUNT
 
 struct Effect;          // effect.h
 struct KeyLock; // key_lock.h
@@ -789,13 +790,13 @@ struct Agent : TurningCollider {
     f32 attackAngleLimit;   // the widest bearing to a target it attacks, in radians
     Animation* patrolClip;  // link 0x194 (g_agentStartLinks) or SetAgentPatrolClip; its track for the guard is the patrol route and its object-callback events the patrol stops
     AnimationPlayer* patrolPlayer; // plays patrolClip in PATROL and IDLE, and a patrol stop's animation in PATROL_ACTION (PlayAgentPatrolStopAnimation); its attachments steer the guard (mode 5)
-    IdObjectSlot stateClips[17]; // ids -1 at set-up (init)
+    IdObjectSlot stateClips[AGENT_STATE_COUNT]; // ids -1 at set-up (init)
     AnimationPlayer* statePlayer; // another (SeekAnimationPlayer, SetAnimationPlayerSpeed)
     s32 clipGroupCount;
     AgentClipGroup clipGroups[8];
     Animation* lastClip;    // the clip the state player last played
     f32 lastClipPhase;      // how far through lastClip it was
-    IdObjectSlot secondaryClips[17]; // ids -1 at set-up (init); each a mesh the agent's mesh follows in that state (EnterAgentState)
+    IdObjectSlot secondaryClips[AGENT_STATE_COUNT]; // ids -1 at set-up (init); each a mesh the agent's mesh follows in that state (EnterAgentState)
     Collider* defaultSecondaryClip; // the first secondary clip StartAgent finds, followed in states without one
     Vec4 searchSpot;        // where its squad sends it to search (AssignGuardSquadSearchSpots)
     f32 searchHeading;      // its heading there
@@ -898,7 +899,7 @@ struct FlashlightGuard : Agent {
     PlacedObject* closeZone; // the object of id closeZoneId, whose shape CanFlashlightGuardSeeTarget tests
     BaseObject* lookTarget; // the object of its look entry for the current state (EnterFlashlightGuardState), which the beam aims at while the squad is calm, searching or alerted (without a squad it aims ahead)
     AimAttachment* beamAim; // the attachment that aims the beam (AimFlashlightBeam)
-    IdObjectSlot lookEntries[17]; // ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
+    IdObjectSlot lookEntries[AGENT_STATE_COUNT]; // ids -1 at set-up (InitFlashlightGuard), resolved by ResolveFlashlightGuardObjects
     SoundLevelEntry* soundLevel; // a sound level (-0x14) pushed while the target is within closeRadius
     s32 searchLoopCount;    // the state clip's loops since it entered AGENT_STATE_SEARCH (HandleFlashlightGuardNotification, AnswerFlashlightGuardSearchPoll)
     s32 alwaysSees;         // set, CanFlashlightGuardSeeTarget reports the target seen at once

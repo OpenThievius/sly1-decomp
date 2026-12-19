@@ -127,11 +127,11 @@ void InitAgent(Agent* self)
     self->attackAngleLimit = DEGREES_TO_RADIANS(10.0f);
     self->attackRange.lo = 0;
     s32 i;
-    for (i = 16; i >= 0; i--) self->stateClips[i].id = OBJECT_ID_NONE;
+    for (i = AGENT_STATE_COUNT - 1; i >= 0; i--) self->stateClips[i].id = OBJECT_ID_NONE;
     ValueRange* leapRange = &self->leapFractionRange;
     ValueRange* tauntDelays = &self->tauntDelayRange;
     s32 noClip = OBJECT_ID_NONE;
-    for (i = 16; i >= 0; i--) self->secondaryClips[i].id = noClip;
+    for (i = AGENT_STATE_COUNT - 1; i >= 0; i--) self->secondaryClips[i].id = noClip;
     // Its own bit of the flag table, set once it is defeated, then the defaults of the leap, taunt,
     // push and fade settings. (The ledge class is set a second time.)
     self->defeatedFlagIndex = TakeFlagTableIndex(&g_flagTable);
@@ -222,7 +222,7 @@ void StartAgent(Agent* self)
     }
     ResolveAgentClips(self);
     // The first secondary clip given is the default and the target shape.
-    for (s32 i = 0; i < 17; i++) {
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
         Collider* item = (Collider*)self->secondaryClips[i].obj;
         if (item) {
             self->targetShape = item;

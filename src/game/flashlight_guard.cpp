@@ -56,7 +56,7 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->closeHeight = 300.0f;
     self->closeZoneId = OBJECT_ID_NONE;
     self->closeZone = NULL;
-    for (s32 i = 16; i >= 0; i--) {
+    for (s32 i = AGENT_STATE_COUNT - 1; i >= 0; i--) {
         self->lookEntries[i].id = OBJECT_ID_NONE;
     }
     self->beamId = OBJECT_ID_NONE;
@@ -68,7 +68,7 @@ void InitFlashlightGuard(FlashlightGuard* self)
 void ResolveFlashlightGuardObjects(FlashlightGuard* self)
 {
     // The look entries, by id (-1: none).
-    for (s32 j = 0; j < 17; j++) {
+    for (s32 j = 0; j < AGENT_STATE_COUNT; j++) {
         IdObjectSlot* entry = &self->lookEntries[j];
         if (entry->id == OBJECT_ID_NONE) {
             entry->obj = NULL;
