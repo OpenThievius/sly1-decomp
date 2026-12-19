@@ -246,9 +246,10 @@ struct BodyContactTable {
 // AddSecurityDeviceExcludedClassId, AddTeleportVolumeId and AddTeleportVolumeClassId add one;
 // IsObjectInAcceptLists, IsObjectExcluded and TestTeleportVolumeIgnoresContact test an object's id
 // (MatchesObjectId) or its class (IsObjectOfKind) against them.
+#define OBJECT_ID_LIST_CAPACITY 4
 struct ObjectIdList {
     s32 count;
-    s32 items[4];
+    s32 items[OBJECT_ID_LIST_CAPACITY];
 };
 
 // A link between an object and a Collider it is attached to (Collider::attached; AddColliderAttachment adds

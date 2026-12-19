@@ -23,6 +23,7 @@
 #define OBJECT_LINK_H
 
 #include "common.h"
+#include "game_progress.h"
 
 struct ObjectLink {
     u32 flags;              // ObjectLinkFlag bits
@@ -42,7 +43,8 @@ enum ObjectLinkFlag {
 
 typedef char check_ObjectLink[sizeof(ObjectLink) == 0xC ? 1 : -1];
 
-// Nine entries and the zero word after them, which selection_menus.cpp defines with the label.
-struct SouvenirDisplayLinks { ObjectLink links[9]; s32 end; };
+// One entry per level of the episode and the zero word after them, which selection_menus.cpp
+// defines with the label.
+struct SouvenirDisplayLinks { ObjectLink links[EPISODE_LEVEL_COUNT]; s32 end; };
 
 #endif

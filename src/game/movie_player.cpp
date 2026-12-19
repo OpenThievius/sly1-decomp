@@ -353,7 +353,7 @@ s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other)
 void AddShotIgnoredId(ExplosiveShot* self, s32 id)
 {
     u32 count = self->ignoredIdCount;
-    if (count < 4) {
+    if (count < SHOT_IGNORED_ID_CAPACITY) {
         self->ignoredIds[count] = id;
         self->ignoredIdCount = count + 1;
     }
@@ -363,7 +363,7 @@ void AddShotIgnoredId(ExplosiveShot* self, s32 id)
 void AddShotIgnoredKind(ExplosiveShot* self, s32 kind)
 {
     s32 count = self->ignoredKindCount;
-    if ((u32)count < 4) {
+    if ((u32)count < SHOT_IGNORED_KIND_CAPACITY) {
         self->ignoredKinds[count] = kind;
         self->ignoredKindCount = count + 1;
     }

@@ -279,7 +279,7 @@ void PostLoadLaser(Laser* self)
                 }
             }
         } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER)) {
-            if ((u32)self->beams[0].cutEffectCount < 4) {
+            if ((u32)self->beams[0].cutEffectCount < LASER_CUT_EFFECT_CAPACITY) {
                 LaserCutEffect* entry = &self->beams[0].cutEffects[self->beams[0].cutEffectCount++];
                 entry->spawner = (EffectSpawner*)child;
                 entry->needsLockedBody = child->id == LASER_LOCKED_BODY_SPAWNER_ID;

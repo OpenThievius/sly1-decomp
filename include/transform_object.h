@@ -41,6 +41,8 @@ struct RatHole : MeshObject {
     u8 reserved[8];
 };
 
+#define TRANSFORM_SET_KEYED_CAPACITY 4  // TransformSet::keyed
+
 // 0x74 (0x100 bytes): a set of objects of its own. Loading (LoadArrivalPoint) makes each
 // object from the stream and has it load itself, then reads a list of ids; copying
 // (CopyArrivalPoint) copies the objects; starting (StartArrivalPoint) gives each its parent
@@ -57,7 +59,7 @@ struct TransformSet : TransformObject {
     s32* ids;
     s32 arrivalId;          // the id FindArrivalPoint matches (a fade's arrival key)
     s32 keyedCount;         // the entries in keyed
-    WalkerTargetEntry keyed[4]; // the keyed walker targets
+    WalkerTargetEntry keyed[TRANSFORM_SET_KEYED_CAPACITY]; // the keyed walker targets
 };
 
 struct MemberGroup;
@@ -69,11 +71,14 @@ struct MemberObject : TransformObject {
     u8 reserved[12];
 };
 
+// The most members a member group holds (MemberGroup::members).
+#define MEMBER_GROUP_CAPACITY 8
+
 // 0x78: a group of up to eight members; copying it copies them (CopyGroupMembers), messages
 // go to every member (BroadcastMessageToMembers).
 struct MemberGroup : MemberObject {
     s32 count;
-    MemberObject* members[8];
+    MemberObject* members[MEMBER_GROUP_CAPACITY];
     u8 reserved[12];
 };
 

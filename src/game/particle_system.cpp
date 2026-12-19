@@ -52,8 +52,6 @@
 #define PARTICLE_CHUNK_EXTRA_SIZE 1408
 // The far fade distance a particle system starts with: never faded.
 #define PARTICLE_FADE_DISTANCE_NONE 1e10f
-// The texture frames a particle system keeps at most (ParticleSystem::frames).
-#define PARTICLE_TEXTURE_FRAME_LIMIT 32
 
 // The draw settings at PARTICLE_VU_DRAW.
 // ParticleDrawParams::flags.

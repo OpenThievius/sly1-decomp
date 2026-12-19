@@ -34,8 +34,6 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-#define VAULT_DIAL_COUNT 3
-#define VAULT_REACTION_GROUP_COUNT 6
 // VAULT_REWARD_ALL widened to a long, as StartVault tests the reward against it.
 #define VAULT_REWARD_ALL_MASK ((long)(u32)VAULT_REWARD_ALL)
 
@@ -104,7 +102,7 @@ void StartVault(Vault* self)
         return;
     }
     self->world->vault = self;
-    for (s32 g = 0; g < VAULT_REACTION_GROUP_COUNT; g++) {
+    for (s32 g = 0; g < VAULT_REACTION_COUNT; g++) {
         VaultReactionGroup* group = &self->reactionGroups[g];
         for (s32 k = 0; k < group->count; k++) {
             StepSequence* line = (StepSequence*)FindNearestObjectById(self->world, group->keys[k], self);
@@ -423,7 +421,7 @@ void AddVaultReactionKey(Vault* self, u32 reaction, s32 key)
 {
     VaultReactionGroup* group = &self->reactionGroups[reaction];
     u32 count = group->count;
-    if (count < 4) {
+    if (count < VAULT_REACTION_KEY_CAPACITY) {
         group->keys[count] = key;
         group->count = count + 1;
     }

@@ -61,6 +61,11 @@ struct ModelLink {
 
 typedef char check_ModelLink[sizeof(ModelLink) == 0x90 ? 1 : -1];
 
+// The bones that move one strip or outline (ModelStrip::bones, ModelOutline::bones), and the
+// packets the strip builders make for a strip (ModelStrip::qwc, ModelStrip::addr).
+#define MODEL_BONE_CAPACITY 4
+#define MODEL_STRIP_PACKET_COUNT 3
+
 // One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the
 // three packets the strip builders made for it, and the bones that move it.
 struct ModelStrip {
@@ -71,9 +76,9 @@ struct ModelStrip {
     StripUnpack* unpack;    // the VU addresses its packets unpack to (in its first packet)
     StripExtra* extra;      // a linked part's pointers into the packets
     s32 nbones;             // the bones that move it (0 to 4)
-    s32 bones[4];           // their indices in the skin's bones (DrawModelPart)
-    s32 qwc[3];             // the quadwords of each packet
-    u8* addr[3];            // the packets
+    s32 bones[MODEL_BONE_CAPACITY]; // their indices in the skin's bones (DrawModelPart)
+    s32 qwc[MODEL_STRIP_PACKET_COUNT]; // the quadwords of each packet
+    u8* addr[MODEL_STRIP_PACKET_COUNT]; // the packets
 };
 
 // One outline of a part (0x20 bytes each): the ink lines drawn along the silhouette of the part's
@@ -84,7 +89,7 @@ struct ModelOutline {
     u16* unpack;            // the VU addresses its packet unpacks to (BuildOutlinePacket): [0] the
                             //       vertices, [2] the edge records, [4] the bone matrices, [5] the skin words
     s32 nbones;
-    s32 bones[4];
+    s32 bones[MODEL_BONE_CAPACITY];
     s32 qwc;                // the quadwords of its packet
     u8* addr;               // the packet
 };
@@ -143,6 +148,10 @@ struct ModelPart {
     Mat4A* matrix;          // a matrix the transform is multiplied by
     PortraitArc* portraitArc; // the portrait arc that shows its object (SetObjectTreeRecordsValue); the arc's light lights the part
 };
+
+// The owners a strip's MeshRangeCache holds in one frame.
+#define RANGE_SLOT_MAX_OWNERS 4
+
 // A strip's cache (ModelPartState::strips, one per strip, 0x30 bytes). BuildPartVifPackets builds a
 // lit strip's two lighting packets into it, which DrawModelPart sends by reference instead of
 // lighting the strip again: the first when the lights did not change (lighting mode 0), the second
@@ -159,10 +168,14 @@ struct MeshRangeCache {
                             // packed run
     f32 lastTime;           // the game time the range records below were added in
     s32 count;              // how many (up to four)
-    RangeRecord* nodes[4];
+    RangeRecord* nodes[RANGE_SLOT_MAX_OWNERS];
 };
 
 typedef char check_MeshRangeCache[sizeof(MeshRangeCache) == 0x30 ? 1 : -1];
+
+// The prebuilt DMA chains of a part, one for each VU1 buffer its first batch can start in
+// (ModelPartState::chain).
+#define MODEL_PART_CHAIN_COUNT 2
 
 // A part's state (partStates, 0x28 bytes each).
 struct ModelPartState {
@@ -177,9 +190,9 @@ struct ModelPartState {
     f32 fade;               // the part's own fade, 1 when read in; eased to 1, or 0.5 until
                             // `until`, and the part's outer fade is scaled by it
     f32 until;
-    s32 chainQwc[2];        // the sizes of the two DMA chains BuildAttachmentDmaChain prebuilds,
+    s32 chainQwc[MODEL_PART_CHAIN_COUNT]; // the sizes of the two DMA chains BuildAttachmentDmaChain prebuilds,
                             // one for each VU1 buffer the part's first batch can start in; 0 for none
-    u8* chain[2];           // and their addresses (DrawModelPart calls the one for its buffer)
+    u8* chain[MODEL_PART_CHAIN_COUNT]; // and their addresses (DrawModelPart calls the one for its buffer)
 };
 
 typedef char check_ModelPartState[sizeof(ModelPartState) == 0x28 ? 1 : -1];

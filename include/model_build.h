@@ -10,12 +10,15 @@
 #include "placed_object.h"
 struct Oscillator;      // oscillator.h
 
+// The extra streams a linked part's strip has pointers for (StripExtra).
+#define STRIP_EXTRA_STREAM_CAPACITY 4
+
 // A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.
 struct StripExtra {
     Vec4* positions;        // the strip's vertex positions in its packet (an oscillator reads them)
-    s32 secondStreamTags[4]; // per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its framesA
-    s32 firstStreamTags[4]; // the same for the first stream; an oscillator points it at its framesB
-    s32 streamData[4];      // per extra stream, its unpacked vertex data (ReserveVifUnpack)
+    s32 secondStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its framesA
+    s32 firstStreamTags[STRIP_EXTRA_STREAM_CAPACITY]; // the same for the first stream; an oscillator points it at its framesB
+    s32 streamData[STRIP_EXTRA_STREAM_CAPACITY]; // per extra stream, its unpacked vertex data (ReserveVifUnpack)
 };
 
 struct ParentFrame { Mat3 rot; Vec4 pos; };

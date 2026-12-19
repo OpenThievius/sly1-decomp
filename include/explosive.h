@@ -51,6 +51,7 @@ enum ExplosivePoseMode {
     EXPLOSIVE_POSE_KEEP = 2,          // its own rotation
 };
 
+#define EXPLOSIVE_DEBRIS_CAPACITY 16        // Explosive::debris: the debris the blast scatters
 struct Explosive : Collider {
     s32 contactMode;        // ExplosiveContactMode; 0 at set-up; a message of kind 10 starts the clock while it is 0
     f32 blastTime;          // FLT_MAX at set-up; the clock plus a delay (StartExplosiveCountdown)
@@ -62,7 +63,7 @@ struct Explosive : Collider {
     ValueRange massRange;   // 50.0, 5000.0
     f32 maxMass;            // 5000.0
     s32 debrisCount;        // the objects of debris (at most 16)
-    Collider* debris[16];   // its children of CLASS_DEBRIS (Debris) that the start method found: the debris the blast scatters
+    Collider* debris[EXPLOSIVE_DEBRIS_CAPACITY]; // its children of CLASS_DEBRIS (Debris) that the start method found: the debris the blast scatters
     MemberObject* memberGroup; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // sent with the blast message to memberGroup
     ExplosiveCurve speedCurve;
@@ -106,6 +107,8 @@ struct ExplosiveShotDescriptor {
 // it a target object and point (anchorObject, anchorOffset) and starts its linked animation; while
 // ready it faces its velocity. It ignores contacts with the launcher's root (allowedContact) and
 // with up to four object ids and four object kinds (TestExplosiveShotIgnoresContact).
+#define SHOT_IGNORED_ID_CAPACITY 4          // ExplosiveShot::ignoredIds
+#define SHOT_IGNORED_KIND_CAPACITY 4        // ExplosiveShot::ignoredKinds
 struct ExplosiveShot : Explosive {
     f32 initialSpeed;       // a launch speed: Carmelita launches a straight shot at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
     PlacedObject* anchorObject; // the target object the launch gives (none for a point in the world); a homing shot (0x3E) flies to its frame
@@ -114,9 +117,9 @@ struct ExplosiveShot : Explosive {
     AnimationPlayer* animationPlayer; // the player of that animation; given back by the unregister method (StopAnimationPlayer)
     s32 ready;              // 1 at set-up (the init method); while set it faces its velocity (the move and launch methods)
     s32 ignoredIdCount;     // the ids in ignoredIds
-    s32 ignoredIds[4];      // ids of objects it ignores (AddShotIgnoredId, TestExplosiveShotIgnoresContact)
+    s32 ignoredIds[SHOT_IGNORED_ID_CAPACITY]; // ids of objects it ignores (AddShotIgnoredId, TestExplosiveShotIgnoresContact)
     s32 ignoredKindCount;   // the kinds in ignoredKinds
-    s32 ignoredKinds[4];    // object kinds it ignores (AddShotIgnoredKind, TestExplosiveShotIgnoresContact)
+    s32 ignoredKinds[SHOT_IGNORED_KIND_CAPACITY]; // object kinds it ignores (AddShotIgnoredKind, TestExplosiveShotIgnoresContact)
     PlacedObject* allowedContact; // an object it always ignores (TestExplosiveShotIgnoresContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 reserved3[8];
 

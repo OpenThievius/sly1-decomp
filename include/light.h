@@ -59,6 +59,10 @@ struct LightFalloff {
     f32 zeroAt;
 };
 
+// The planes of a light's volume (Light::planes), and the quadwords of its VIF packet (Light::packet).
+#define LIGHT_PLANE_COUNT 6
+#define LIGHT_PACKET_CAPACITY 32
+
 struct Light : PlacedObject {
     s32 mode;               // LightKind; 0 at setup
     s32 shape;              // LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)
@@ -86,7 +90,7 @@ struct Light : PlacedObject {
     LightFalloff innerRatioRoot; // zeroAt 1.0 at set-up
     LightFalloff innerRatioX; // zeroAt 1.0 at set-up
     LightFalloff innerRatioY; // zeroAt 1.0 at set-up
-    Vec4 planes[6];         // the four sides (BuildFrustumSideNormals), the far and the near plane, each with its distance in w;
+    Vec4 planes[LIGHT_PLANE_COUNT]; // the four sides (BuildFrustumSideNormals), the far and the near plane, each with its distance in w;
                             // a spot light sends them to VU0 (UploadLightVolumes)
     s32 mask;               // the visibility areas it reaches (QueryVisibilityAreaMask; all 28 bits for a directional light)
     u8 reservedAfterMask[12];
@@ -101,7 +105,7 @@ struct Light : PlacedObject {
         Light* next;        // the next in the world's list (World::lights)
     };
     s32 packetSize;         // DetachPacketBuffer's count for the packet below
-    Quad16 packet[32];      // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
+    Quad16 packet[LIGHT_PACKET_CAPACITY]; // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
                             // and the start of its kind's microprogram), which the lit draws reference
                             // (DrawModelPart, BuildLitVertexPacket)
 };

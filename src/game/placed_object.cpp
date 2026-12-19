@@ -470,7 +470,7 @@ void SwitchAlarmDevicesToAlarm(Alarm* self)
 void AddAlarmBoxId(Alarm* self, s32 id)
 {
     u32 count = self->alarmBoxIdCount;
-    if (count < 4) {
+    if (count < ALARM_BOX_ID_CAPACITY) {
         self->alarmBoxIds[count] = id;
         self->alarmBoxIdCount = count + 1;
     }
@@ -480,7 +480,7 @@ void AddAlarmBoxId(Alarm* self, s32 id)
 void AddAlarmDeviceId(Alarm* self, s32 id)
 {
     u32 count = self->deviceIdCount;
-    if (count < 16) {
+    if (count < ALARM_DEVICE_CAPACITY) {
         self->deviceIds[count] = id;
         self->deviceIdCount = count + 1;
     }
@@ -490,7 +490,7 @@ void AddAlarmDeviceId(Alarm* self, s32 id)
 void AddAlarmGuardId(Alarm* self, s32 id)
 {
     u32 count = self->guardIdCount;
-    if (count < 6) {
+    if (count < ALARM_GUARD_ID_CAPACITY) {
         self->guardIds[count] = id;
         self->guardIdCount = count + 1;
     }
@@ -500,7 +500,7 @@ void AddAlarmGuardId(Alarm* self, s32 id)
 // stops sounding (8 at most): the object id's walker goes to state (key selects the walker).
 void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 {
-    UpsertKeyedEntry(self->walkerTargets, 8, &self->walkerTargetCount,
+    UpsertKeyedEntry(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount,
               onState, id, key, state);
 }
 
@@ -3963,7 +3963,7 @@ void InitCodeChecksum(CodeChecksum* self)
     self->length = (s32)g_codeChecksumLength;
     self->crc = CRC32_INITIAL;
     // The table entry of each byte value: its CRC after eight shifts
-    for (s32 byte = 0; byte < 256; byte++) {
+    for (s32 byte = 0; byte < CODE_CHECKSUM_TABLE_COUNT; byte++) {
         crc = (u32)byte;
         s32 bitsLeft = 7;
         do {
@@ -4153,7 +4153,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
                 i--;
                 merged = 1;
                 joined = earlier->firstArg.sound;
-                if (joined->count >= 6) break;  // already full: the id is lost
+                if (joined->count >= SOUND_CHOICE_ID_CAPACITY) break;  // already full: the id is lost
                 joined->ids[joined->count++] = choice.ids[0];
                 break;
             }
@@ -4333,8 +4333,6 @@ void StartLinkedObjectAnimation(Animation* self)
     CreateAnimationPlayerWithoutPresetTargets(self, object, 0.0f, 1.0f, 0, &player);
 }
 
-#define ANIMATION_PLAYER_MAX_ROOTS 32     // the roots array's room
-
 // Makes a player for the animation starting at startTime with the given speed, and links it into
 // the animation's list and the world's (listed or unlisted) player list. Each target of its tracks
 // is then resolved to an object, from the explicit key/object bindings first, otherwise by
@@ -4421,7 +4419,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
             root = target;
             while (root->parent) root = root->parent;
         }
-        if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_MAX_ROOTS) {
+        if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_ROOT_CAPACITY) {
             root->flags |= PLACED_FLAG_ROOT_TAKEN;
             player->roots.objects[player->roots.count++] = root;
         }

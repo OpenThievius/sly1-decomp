@@ -421,7 +421,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 
     s32 shown = ClampInt(g_saveData->luckyCharms, 0, 2);
 
-    for (s32 i = 0; i < 3; i++) {
+    for (s32 i = 0; i < SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT; i++) {
         BaseObject* display = self->data.charmDisplays[i];
         if ((self->flags & PLACED_FLAG_HIDDEN) == 0 && i == shown) {
             if (display) {
@@ -490,7 +490,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
         // else from every trail node already laid.
         PlacedObject* target = NULL;
         PlacedObject** sources = self->data.trailSources;
-        for (u32 k = 0; k < 4; k++) {
+        for (u32 k = 0; k < SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY; k++) {
             if (sources[k] && IsObjectAttached(sources[k])) {
                 target = sources[k];
                 break;

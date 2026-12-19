@@ -15,6 +15,8 @@ struct ParticleSystem; // particle_system.h
 
 // The particles one chunk holds.
 #define PARTICLE_CHUNK_CAPACITY 44
+// The banks of a chunk: the particles move from the one in use into the other each frame.
+#define PARTICLE_CHUNK_BANK_COUNT 2
 
 // One quadword of a particle: four words, read as integers or floats by what it holds.
 union ParticleQuad {
@@ -41,9 +43,9 @@ struct ParticleSecondEnd {
 
 struct ParticleChunk {
     union {
-        Vec4 points[2][0x84];   // the two banks as vectors, as particle_system.cpp walks them
+        Vec4 points[PARTICLE_CHUNK_BANK_COUNT][3 * PARTICLE_CHUNK_CAPACITY]; // the two banks as vectors, as particle_system.cpp walks them
                                 // (PARTICLE_CHUNK_VELOCITIES and _LOOKS index the arrays)
-        ParticleBank banks[2];  // the same, as EmitParticleChunk writes them
+        ParticleBank banks[PARTICLE_CHUNK_BANK_COUNT]; // the same, as EmitParticleChunk writes them
     };
     s32 bank;               // the bank in use
     s32 count;              // the particles in use

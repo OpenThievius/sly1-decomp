@@ -14,9 +14,12 @@ typedef struct LibraryStream {
     u8 b[88];
 } LibraryStream;
 
+// The stream records of the state record (LibraryState::streamRecords).
+#define LIBRARY_STREAM_COUNT 3
+
 typedef struct LibraryState {
     s32 error;                          // the error number
-    LibraryStream* streams[3];          // streamRecords' three records
+    LibraryStream* streams[LIBRARY_STREAM_COUNT]; // streamRecords' three records
     u32 reservedAfterStreams[9];
     const char* currentLocale;          // the locale's name, "C"; no code of the game reads it
     u32 reservedAfterLocale[8];
@@ -24,7 +27,7 @@ typedef struct LibraryState {
     u32 reservedAfterSeed[94];
     s32* signalHandlers;                // the 32 signal handlers, made on first use (MakeSignalTable)
     u32 reservedAfterSignals[3];
-    LibraryStream streamRecords[3];
+    LibraryStream streamRecords[LIBRARY_STREAM_COUNT];
 } LibraryState;
 
 typedef char check_LibraryState[sizeof(LibraryState) == 0x2EC ? 1 : -1];

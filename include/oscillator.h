@@ -76,6 +76,9 @@ struct OscillatorEntry {
 };
 typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 
+#define OSCILLATOR_ENTRY_CAPACITY 8     // the entries an oscillator holds
+#define OSCILLATOR_FRAME_CAPACITY 4     // the frame ids its entries write, each one set of frames A and B
+
 // 0x8D: a mesh deformer. Its entries (0xD0 bytes each) are waves and wobbles; the level
 // data adds them and sets their properties (AddOscillatorWave, AddOscillatorWobble and the
 // entry's property records, FillObjectPropertyTable). The model parts attached to it
@@ -90,11 +93,11 @@ struct Oscillator : BaseObject {
     s32 entryCount;         // the entries
     s32 nextId;             // the next entry id (an X entry takes it, a YZ entry uses one up)
     s32 pendingId;          // the id the next X entry takes as its pair (-1 for none)
-    OscillatorEntry entries[8]; // the entries
+    OscillatorEntry entries[OSCILLATOR_ENTRY_CAPACITY]; // the entries
     s32 currentEntry;       // the index of the current entry (-1 for none)
-    OscillatorFrame framesA[4]; // per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
+    OscillatorFrame framesA[OSCILLATOR_FRAME_CAPACITY]; // per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
                             //        three-component offset and rate rows, a wobble's turn matrix less the identity
-    OscillatorFrame framesB[4]; // a wave's second set of rows, two components each (the entry's pairs at
+    OscillatorFrame framesB[OSCILLATOR_FRAME_CAPACITY]; // a wave's second set of rows, two components each (the entry's pairs at
                             //        cosineB and sineB [inference: a texture-coordinate offset])
     ModelLink* partList;    // the parts the oscillator moves, linked by oscillatorNext (AttachPartToOscillator)
     s32 framesDirty;        // set when an entry changed (RefreshOscillatorFrames)

@@ -721,7 +721,7 @@ void RefreshLightShape(Light* self)
         self->shape = LIGHT_SHAPE_THIRD_ONLY;
     }
     // The color at full value, and the three falloff lines through the angle and level samples.
-    UsePacketBufferMemory(&writer, 0x20, self->packet);
+    UsePacketBufferMemory(&writer, LIGHT_PACKET_CAPACITY, self->packet);
     Vec4 color;
     if (self->hsv.z > LIGHT_EPSILON) {
         ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&color);

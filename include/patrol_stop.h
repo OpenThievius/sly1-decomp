@@ -20,6 +20,9 @@ enum PatrolStopState {
     PATROL_STOP_ON = 2,     // acting: its guard plays its animation and its walker targets are on, until it times out (no animation) or its guard hands it back (LeaveAgentState)
 };
 
+// The keyed walker targets a patrol stop holds (PatrolStop::targets).
+#define PATROL_STOP_TARGET_CAPACITY 4
+
 // 0x62: a patrol stop: an object a guard's patrol clip names in an object-callback event, where the
 // guard stops to play this object's animation (AGENT_STATE_PATROL_ACTION; HandleAgentNotification).
 // InitPatrolStop sets state and groupId to -1 (none); HandlePatrolStopNotification resets the
@@ -33,7 +36,7 @@ struct PatrolStop : PlacedObject {
                             // time out (UpdatePatrolStopGroup)
     s32 groupId;            // -1 for none
     s32 targetCount;
-    WalkerTargetEntry targets[4]; // the keyed walker targets
+    WalkerTargetEntry targets[PATROL_STOP_TARGET_CAPACITY]; // the keyed walker targets
     PatrolStopGroup* group; // the record of the ones sharing groupId (GroupGuardSquadPatrolStops), whose timeouts an agent schedules
     u8 reserved[4];
 };
@@ -42,13 +45,16 @@ typedef char check_PatrolStop[sizeof(PatrolStop) == 0x330 ? 1 : -1];
 
 struct GuardSquad;          // include/guard_squad.h
 
+// The patrol stops a group holds (PatrolStopGroup::items).
+#define PATROL_STOP_GROUP_CAPACITY 8
+
 // The 48-byte record of the CLASS_PATROL_STOP objects that share an id (PatrolStop::group):
 // CreatePatrolStopGroup makes it, AddPatrolStopToGroup and RemovePatrolStopFromGroup keep its
 // objects, QueuePatrolStopGroupUpdate queues UpdatePatrolStopGroup on it.
 struct PatrolStopGroup {
     void** methods;         // g_patrolStopGroupMethods, a table of six zero words (CreatePatrolStopGroup); no code reads the field or the table
     s32 count;
-    PatrolStop* items[8];
+    PatrolStop* items[PATROL_STOP_GROUP_CAPACITY];
     s32 scheduled;          // UpdatePatrolStopGroup is queued
     GuardSquad* owner;      // the keeper that made it (GroupGuardSquadPatrolStops)
 };

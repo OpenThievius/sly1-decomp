@@ -40,9 +40,6 @@
 #include "math_constants.h"
 #include "level_ids.h"
 
-// How many objects it shows: up to 16 flying ones and, in perch mode, 8 perched ones.
-#define BEE_FLY_OBJECT_COUNT 16
-#define BEE_PERCH_OBJECT_COUNT 8
 // Its sounds: the loop it flies with in loop mode, and the one it makes when struck (the sound
 // the rat makes when caught, RAT_SOUND_CAUGHT).
 #define BEE_SOUND_LOOP 0x41

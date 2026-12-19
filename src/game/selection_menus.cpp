@@ -105,14 +105,14 @@ inline void FadeColorAlpha(Rgba* color, f32 blend)
 void StartSouvenirDisplay(SouvenirDisplay* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 9, g_souvenirDisplayLinks.links);
+    ResolveObjectLinks(self, EPISODE_LEVEL_COUNT, g_souvenirDisplayLinks.links);
 
     // The five episode displays show their souvenirs by the save's progress.
     if (self->id >= SOUVENIR_DISPLAY_FIRST_EPISODE_ID && self->id < SOUVENIR_DISPLAY_FIRST_EPISODE_ID + SOUVENIR_DISPLAY_EPISODE_COUNT) {
         s32 episode = self->id - (SOUVENIR_DISPLAY_FIRST_EPISODE_ID - 1);
         s32 episodeLevelBase = episode << 8;
 
-        for (s32 i = 0; i < 9; i++) {
+        for (s32 i = 0; i < EPISODE_LEVEL_COUNT; i++) {
             if (!self->souvenirs[i]) {
                 continue;
             }
@@ -182,7 +182,7 @@ void SetupHideoutChoices(Hideout* self)
     // once the story is finished, every vault opened and every sprint beaten. The first one played
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = NULL;
-    for (s32 i = 0; i < 4; i++) {
+    for (s32 i = 0; i < HIDEOUT_SEQUENCE_COUNT; i++) {
         StepSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
             bool holds = false;
@@ -254,7 +254,7 @@ void SetupHideoutChoices(Hideout* self)
     // once the story is finished, every vault opened and every sprint beaten. The first one played
     // saves to the memory card before it starts (HandleHideoutCaptionInput).
     self->pendingSequence = NULL;
-    for (s32 i = 0; i < 4; i++) {
+    for (s32 i = 0; i < HIDEOUT_SEQUENCE_COUNT; i++) {
         StepSequence* sequence = self->sequences[i];
         if (sequence && *sequence->playedSlot == 0) {
             bool holds = false;

@@ -92,6 +92,16 @@ enum WorldKeyedSlot {
     WORLD_KEYED_PICKUP_LISTENER = 30,   // told when a pickup vanishes or is collected (its message: kind 1, the pickup)
 };
 
+// The slots of World::keyedObjects, one for each key a level's slot objects are stored under
+// (FIRST_SLOT_KEY on, MapKeyToSlotIndex).
+#define SLOT_KEY_COUNT 31
+
+#define WORLD_HASH_LIST_COUNT 512       // World::hashLists, a power of two (the hash is masked by it)
+#define CLASS_DESCRIPTOR_COUNT 149      // the entries of g_classDescriptorTable, ending with g_emptyClass
+#define WORLD_SOUND_ENTRY_MAX 16        // World::soundEntries
+#define WORLD_CLONE_BATCH_CAPACITY 8    // World::cloneBatches
+#define IOP_CHANNEL2_STACK_MAX 4        // the depth of World::channel2
+
 struct World : BaseObject {
     s32 colliderCount;      // the colliders in the world (RegisterCollider, UnregisterCollider)
     s32 bodyCount;          // the bodies among them (colliders without a parent)
@@ -101,8 +111,8 @@ struct World : BaseObject {
     ObjectList activeRoots; // the awake roots: the placed objects without a parent or a clock of their own whose group is active (RegisterPlacedObject, UpdateGroupsNearCamera); UpdateObjectTree runs them each frame with game time
     ObjectList updatedObjects; // the objects updated every frame
     ObjectList steppedRootObjects; // the placed objects without a parent that are on the frame step clock (PlacedObject::frameStepClock set)
-    ObjectList hashLists[512];   // the 0x200 hash lists (linked at BaseObject::nextHashed, InitWorldHashLists)
-    BaseObject* objectsByClass[149];  // the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
+    ObjectList hashLists[WORLD_HASH_LIST_COUNT];   // the hash lists (linked at BaseObject::nextHashed, InitWorldHashLists)
+    BaseObject* objectsByClass[CLASS_DESCRIPTOR_COUNT];  // the objects of each class by its index, chained at BaseObject::nextOfClass, newest first (CreateTypedRecord; GatherObjectsOfClass)
     u8* sweepAxes;          // 0x4800 bytes, the three sweep axes (world_contacts.cpp)
     u8* tablePairFlags;     // 0x10000 bytes, a byte for each pair of contact tables (ReleaseContactTable)
     BodyContactTable* tables; // the bodies' contact tables (ReleaseContactTable numbers one by its place)
@@ -153,7 +163,7 @@ struct World : BaseObject {
     ObjectList chickenHuntAgents; // the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink
     ObjectList runningScreenFlashes; // the screen flashes that are running (StartScreenFlash), linked at ScreenFlash::link
     Vault* vault;           // the level's vault while it is not opened (StartVault)
-    BaseObject* keyedObjects[31]; // objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
+    BaseObject* keyedObjects[SLOT_KEY_COUNT]; // objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
                                    //         [11] is Searchlight's default for its zapBeamObject (StartSearchlight),
                                    //         [30] is told (its message receiver) when a 0x55-family object ends
     union {
@@ -172,7 +182,7 @@ struct World : BaseObject {
     s32 musicOn;            // a level property (1 by default); 0 has LoadWorld silence the level music (SilenceLevelMusic), but ResetVolumeChannelFactors at the end of RunPendingWorldLoad gives it back
     f32 musicVolume;        // a level property (1.0 by default): the music's factor (VOLUME_ROW_LEVEL_MUSIC) after a world load
     s32 soundCount;         // the number of soundEntries (AddWorldSoundEntry)
-    WorldSoundEntry soundEntries[16]; // the level's sounds, started by StartWorldSoundEntries
+    WorldSoundEntry soundEntries[WORLD_SOUND_ENTRY_MAX]; // the level's sounds, started by StartWorldSoundEntries
     VisibilityAreaTree* visibilityAreaTree; // the level's visibility area tree (InitVisibilityAreaTree); the areas QueryVisibilityAreaMask and LookupVisibilityTreeLeaf look up
     QueuedCall* queuedCallHead; // the callback list's first entry (AppendQueuedCall appends, RunQueuedCalls runs them)
     QueuedCall* queuedCallTail; // its last
@@ -183,7 +193,7 @@ struct World : BaseObject {
     WorldScriptEntry* scriptEntries; // 8-byte entries, an expression and the scope it was evaluated in (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)
     s32 scheduledCallsKey;  // the stream's name count (LoadScriptEntryTable), the key of the world scope's list of delayed calls (ScheduleScriptCall adds, RunDueDelayedScriptCalls runs); one past the level's names [inference]
     s32 cloneBatchCount;
-    CloneBatch cloneBatches[8]; // the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
+    CloneBatch cloneBatches[WORLD_CLONE_BATCH_CAPACITY]; // the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
     u8 reservedAfterCloneBatches[960];
     s32 clueBottleCount;    // the level's clue bottles (InitClueBottle numbers them)
     s32 signalRepeaterCount; // numbers SignalRepeater's objects (InitSignalRepeater)
@@ -195,7 +205,7 @@ struct World : BaseObject {
     s32 padSelectHolds;     // how many holds of the pad select flag
     s32 letterboxHolds;     // how many holds keep the letterbox bars (g_letterboxElement) shown (ShowLetterbox, HideLetterbox)
     PlacedObject* activeFollower; // the object whose screen elements are shown (SetWorldActiveFollower: the bosses, the minigame managers, the swamp skiff, the path followers); NotifyWorldActiveFollower calls its showScreenElements each frame
-    IopChannelSetting channel2[4]; // the stack of IOP channel 2 settings (PushIopChannel2Setting pushes, PopIopChannel2Setting pops)
+    IopChannelSetting channel2[IOP_CHANNEL2_STACK_MAX]; // the stack of IOP channel 2 settings (PushIopChannel2Setting pushes, PopIopChannel2Setting pops)
     s32 channel2Count;
     f32 value;              // the value that approaches valueTarget
     f32 valueTarget;

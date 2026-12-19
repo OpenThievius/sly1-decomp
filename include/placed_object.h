@@ -217,6 +217,9 @@ typedef char check_PlacedObjectModel[sizeof(PlacedObjectModel) == 0x58 ? 1 : -1]
 
 struct FoundList;
 
+// The link groups an object is in at most (PlacedObject::linkGroups, RegisterObjectGroup).
+#define PLACED_OBJECT_LINK_GROUP_CAPACITY 4
+
 struct PlacedObject : BaseObject {
     ObjectList children;    // the child objects, linked at BaseObject::next (offset 0x1C)
     ObjectListLink activeRootLink; // the link in World::activeRoots (offset 0x40, InitWorldPools;
@@ -228,8 +231,8 @@ struct PlacedObject : BaseObject {
     ObjectListLink linkListEntry; // the link in its owner's linkList
     ObjectList linkList;    // the objects of its link list, linked at linkListEntry (offset 0x58); a
                             // root heads its own, MergeObjectLinkLists splices another's onto it
-    s32 linkGroupCount;     // the number of linkGroups (at most 4)
-    FoundList* linkGroups[4]; // the groups it is in (RegisterObjectGroup); each group merges its
+    s32 linkGroupCount;     // the number of linkGroups (at most PLACED_OBJECT_LINK_GROUP_CAPACITY)
+    FoundList* linkGroups[PLACED_OBJECT_LINK_GROUP_CAPACITY]; // the groups it is in (RegisterObjectGroup); each group merges its
                             // members' link lists (MergeObjectGroupMembers)
     f32 fadeDistanceFar;    // the object's draw distance at fadeCullMode 2: it is culled beyond it
                             // (scaled by rangeScale, plus boundRadius) and its outerFade falls to 0 over the

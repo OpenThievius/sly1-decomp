@@ -13,6 +13,9 @@ struct PalTextLine {
     f32 width;                  // its width, less its trailing spaces
 };
 
+// The lines a laid-out text holds at most.
+#define PAL_TEXT_LINE_CAPACITY 32
+
 // The line breaks of a laid-out text (BreakTextIntoLines, fills it from a reader
 // and a width limit; PAL's text layout takes it in its word at 0x14, text_box_layout.h).
 struct PalTextLines {
@@ -20,7 +23,7 @@ struct PalTextLines {
     f32 width;                  // the widest line's width
     f32 height;                 // the lines' height
     s32 count;                  // lines laid out
-    PalTextLine lines[32];
+    PalTextLine lines[PAL_TEXT_LINE_CAPACITY];
 };
 
 typedef char check_PalTextLines[sizeof(PalTextLines) == 0x110 ? 1 : -1];   // the element's text record ends at 0x518

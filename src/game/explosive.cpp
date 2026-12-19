@@ -52,8 +52,6 @@
 
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
 #define EXPLOSIVE_NO_BLAST F32_MAX
-// The most children of CLASS_DEBRIS an explosive keeps as its debris.
-#define EXPLOSIVE_MAX_DEBRIS 16
 // The most aim spots an explosive records as contacts in a frame (aimSpotHits).
 #define EXPLOSIVE_MAX_AIM_HITS 4
 // An explosive the blast reaches goes off this many seconds later.
@@ -136,7 +134,7 @@ void StartExplosive(Explosive* self)
     for (void* child = frame.Next(); child; child = frame.Next()) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_DEBRIS)) {
             s32 count = self->debrisCount;
-            if ((u32)count < EXPLOSIVE_MAX_DEBRIS) {
+            if ((u32)count < EXPLOSIVE_DEBRIS_CAPACITY) {
                 self->debris[count] = (Collider*)child;
                 self->debrisCount = count + 1;
                 StartAndDetachObject((BaseObject*)child);

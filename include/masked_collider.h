@@ -69,9 +69,15 @@ enum MaskedRadiusKind {
     MASKED_RADIUS_OUTER = 1,                // outerRadius or boundRadius; the class default
 };
 
+// The most queued children, accepted object ids, accepted kinds (each) and event kinds a masked
+// collider lists.
+#define MASKED_SLOT_CAPACITY 16
+#define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
+#define MASKED_EVENT_KIND_CAPACITY 3
+
 struct MaskedCollider : Collider {
     s32 slotCount;          // entries of slots
-    MaskedQueueEntry slots[16]; // AddIgnoredMaskedChild, AddFlungMaskedChild, AddHiddenAtRestMaskedChild and AddAtRestMaskedChild append
+    MaskedQueueEntry slots[MASKED_SLOT_CAPACITY]; // AddIgnoredMaskedChild, AddFlungMaskedChild, AddHiddenAtRestMaskedChild and AddAtRestMaskedChild append
     s32 receiverKey;        // a key for FindFirstObjectById, -1 at set-up
     BaseObject* receiver;   // the object it found (the load method, FindOrBuildMemberGroup when receiverKey is -1)
     s32 radiusKind;         // a MaskedRadiusKind: which radius the activation handler sends
@@ -84,11 +90,11 @@ struct MaskedCollider : Collider {
     s32 matchKey;           // the id key the activation handler checks each with (MatchesObjectId)
     s32 mask;               // MaskedAcceptBit bits, which objects IsObjectAccepted accepts (0: any)
     s32 acceptedIdCount;
-    s32 acceptedIds[4];     // object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
+    s32 acceptedIds[MASKED_ACCEPTED_CAPACITY]; // object ids; AddAcceptedObjectId appends (sets bit 1 of mask)
     s32 acceptedKindCount;
-    s32 acceptedKinds[4];   // the accepted object kinds (AddAcceptedKind appends)
+    s32 acceptedKinds[MASKED_ACCEPTED_CAPACITY]; // the accepted object kinds (AddAcceptedKind appends)
     s32 eventKindCount;
-    s32 eventKinds[3];      // class ids (a script's ARG_CLASS_KIND) whose objects' events it always takes (AddMaskedColliderListEntry appends, HandleMaskedColliderEvent)
+    s32 eventKinds[MASKED_EVENT_KIND_CAPACITY]; // class ids (a script's ARG_CLASS_KIND) whose objects' events it always takes (AddMaskedColliderListEntry appends, HandleMaskedColliderEvent)
     s32 busy;               // busy; the update method clears it and calls the activation handler
     s32 keep;               // set, the activation handler leaves it in its parent's list
     s32 hold;               // SetObjectHold (an id of the table at g_flagTable is kept at flagIndex)
@@ -121,6 +127,8 @@ struct AlarmBox : PlayerFlaggedCollider {
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
 
+#define SHOOTER_MAX_ITEMS 8             // itemIds, items and collected hold at most this many
+
 // DartShooter: a dart shooter, placed in A Cunning Disguise (9) and A Daring Rescue (3). It fills
 // the world's shared queue with copies of its template dart, aims a turning part (aimPart) at Sly
 // or at a rat that scripts report in range (RecordCollectedItem), and fires darts (dart.cpp).
@@ -143,11 +151,11 @@ struct DartShooter : PlayerFlaggedCollider {
     StateGraph* stateGraph;
     StateWalker* walker;
     s32 itemIdCount;
-    s32 itemIds[8];         // object ids
+    s32 itemIds[SHOOTER_MAX_ITEMS]; // object ids
     s32 itemCount;
-    Rat* items[8];          // the objects of itemIds that are rats (PostLoadDartShooter); RecordCollectedItem collects those it touches
+    Rat* items[SHOOTER_MAX_ITEMS]; // the objects of itemIds that are rats (PostLoadDartShooter); RecordCollectedItem collects those it touches
     s32 collectedCount;
-    Rat* collected[8];      // the rats in range (RecordCollectedItem)
+    Rat* collected[SHOOTER_MAX_ITEMS]; // the rats in range (RecordCollectedItem)
     s32 playerTouched;      // set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdateDartShooter)
 };
 

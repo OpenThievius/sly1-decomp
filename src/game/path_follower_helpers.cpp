@@ -44,7 +44,6 @@ enum FollowerWheel {
     FOLLOWER_WHEEL_FRONT_RIGHT = 1,
     FOLLOWER_WHEEL_REAR_LEFT = 2,
     FOLLOWER_WHEEL_REAR_RIGHT = 3,
-    FOLLOWER_WHEEL_COUNT = 4
 };
 
 // A wheel throws its first emitter's particles only above this speed.

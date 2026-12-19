@@ -62,8 +62,6 @@ struct RangeUniforms {
 #define RANGE_RECORD_DEFAULT_FAR 400.0f
 // The tolerance under which two ranges or coordinates count as equal.
 #define RANGE_RECORD_EPSILON 0.0001f
-// The owners a strip's MeshRangeCache holds in one frame.
-#define RANGE_SLOT_MAX_OWNERS 4
 // The range record packet: the uniforms (six quadwords of 32-bit words) at VU1 address 0x16 and
 // the linked mesh's data at 0x1C, then the range microprogram.
 #define RANGE_VU_UNIFORMS 0x16

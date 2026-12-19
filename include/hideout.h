@@ -22,6 +22,13 @@ struct ChoiceWalker {
     StateWalker* walker;
 };
 
+// The hideout's state walkers (objects 0x4F9 to 0x4FC), its episode choices (episodes 1 to 5),
+// its choices (the movies and the five episodes) and its candidate step sequences (0x33B to 0x33E).
+#define HIDEOUT_WALKER_COUNT 4
+#define HIDEOUT_EPISODE_CHOICE_COUNT 5
+#define HIDEOUT_CHOICE_COUNT 6
+#define HIDEOUT_SEQUENCE_COUNT 4
+
 // 0x69: after loading (its start method) it sets two bits of the parent's flags, sets choice to
 // -1 and has its level call SetupHideoutChoices on it (AppendQueuedCall). It is the level
 // hideout's episode choice: SetHideoutChoice sets the choice, MoveHideoutChoice moves it, ConfirmHideoutChoice
@@ -36,7 +43,7 @@ struct Hideout : PlacedObject {
     s32 choice;             // the current choice (-1 after loading; SetHideoutChoice)
     s32 keyIndex;           // which state of the choice walker 0 goes to: CHOICE_KEY_BROWSE, CHOICE_KEY_CONFIRMED
     f32 choiceTime;         // the clock when the choice was set
-    ChoiceWalker walkers[4]; // the graphs of objects 0x4F9 to 0x4FC
+    ChoiceWalker walkers[HIDEOUT_WALKER_COUNT]; // the graphs of objects 0x4F9 to 0x4FC
     s32 lastChoice;         // the last choice the cursor reaches (SetupHideoutChoices counts down from 5);
                             // in US the episode there is Murray's while it is not yet open
     s32 murrayChoice;       // the choice walkers 2 and 3 stand at; while it is an episode not yet entered its
@@ -45,11 +52,11 @@ struct Hideout : PlacedObject {
     u8 reserved[4];
     StepSequence* pendingSequence; // chosen at set-up, run once by HandleHideoutCaptionInput
     u8 sequenceReserved[4];
-    BaseObject* episodeObjects[5];   // objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
+    BaseObject* episodeObjects[HIDEOUT_EPISODE_CHOICE_COUNT]; // objects 0x510 to 0x514, by episode 1 to 5; SetupHideoutChoices adds
                                      // each to the world (addToParent) once its episode has been entered
-    Animation* episodeStartAnimations[6]; // by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
+    Animation* episodeStartAnimations[HIDEOUT_CHOICE_COUNT]; // by choice (objects 0x50B to 0x50F for episodes 1 to 5; none for
                                           // the movies), played when an episode not yet entered is confirmed
-    StepSequence* sequences[4]; // step sequences 0x33B to 0x33E, the candidates for pendingSequence
+    StepSequence* sequences[HIDEOUT_SEQUENCE_COUNT]; // step sequences 0x33B to 0x33E, the candidates for pendingSequence
 };
 
 typedef char check_Hideout[sizeof(Hideout) == 0x350 ? 1 : -1];

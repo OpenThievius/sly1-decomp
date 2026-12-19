@@ -21,15 +21,20 @@ struct BufferedStream;
 
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
 
+// The animations a signal repeater holds (animationIds, animations), and its trigger shapes
+// (triggerIds, triggers).
+#define SIGNAL_REPEATER_ANIMATION_CAPACITY 4
+#define SIGNAL_REPEATER_TRIGGER_CAPACITY 4
+
 struct SignalRepeater : Collider {
     s32 animationIdCount;   // the ids at animationIds (ResolveSignalRepeaterIds looks each up)
-    s32 animationIds[4];    // AddSignalRepeaterAnimationId adds them (a level-data property)
+    s32 animationIds[SIGNAL_REPEATER_ANIMATION_CAPACITY]; // AddSignalRepeaterAnimationId adds them (a level-data property)
     s32 animationCount;     // the animations found (kind 0x83), its children's and by id
-    BaseObject* animations[4]; // started once each activation (ActivateSignalRepeater)
+    BaseObject* animations[SIGNAL_REPEATER_ANIMATION_CAPACITY]; // started once each activation (ActivateSignalRepeater)
     s32 triggerIdCount;     // the ids at triggerIds
-    s32 triggerIds[4];      // AddSignalRepeaterTriggerId adds them (a level-data property)
+    s32 triggerIds[SIGNAL_REPEATER_TRIGGER_CAPACITY]; // AddSignalRepeaterTriggerId adds them (a level-data property)
     s32 triggerCount;       // the trigger shapes found (kind 0x7B)
-    BaseObject* triggers[4]; // the shapes the player activates it by entering (TestPointAgainstObjectShape)
+    BaseObject* triggers[SIGNAL_REPEATER_TRIGGER_CAPACITY]; // the shapes the player activates it by entering (TestPointAgainstObjectShape)
     s32 arrivalId;          // the id of its arrival point (-1 until found; SetSignalRepeaterArrivalId)
     BaseObject* arrivalPoint; // that object (CLASS_ARRIVAL_POINT; by id, else its last child of the kind), where the
                             //        player comes back after a death once it is active (SaveFlagTableSnapshot)

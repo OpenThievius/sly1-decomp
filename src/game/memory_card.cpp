@@ -682,7 +682,7 @@ void SetMemoryCardState(MemoryCard* self, s32 state)
     case MEMORY_CARD_STATE_SLOTS_LOADED:
         // Slot 0 first, then any used slot with a newer file; empty ones reset
         self->newestSlot = &self->slots[0];
-        for (s32 i = 0; i < 3; i++) {
+        for (s32 i = 0; i < MEMORY_CARD_SLOT_COUNT; i++) {
             CardSlot* slot = &self->slots[i];
             if (slot->data.totalTime != 0.0f) {
                 if (CompareMemoryCardEntryTimes(&self->newestSlot->info, &slot->info) < 0) self->newestSlot = slot;
@@ -780,7 +780,7 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
             if (result == MEMORY_CARD_OK) {
                 result = WriteMemoryCardIcon(self, dir);
                 if (result == MEMORY_CARD_OK) {
-                    for (s32 i = 0; i < 3; i++) {
+                    for (s32 i = 0; i < MEMORY_CARD_SLOT_COUNT; i++) {
                         FormatToString(name, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, i + 1);
                         result = WriteMemoryCardSlot(self, name, &self->slots[i].data, &self->slots[i].info);
                         if (result != MEMORY_CARD_OK) return result;
@@ -813,7 +813,7 @@ s32 LoadMemoryCardSaveSlots(MemoryCard* self)
     }
     s32 slotIndex = 0;
     if (result == MEMORY_CARD_OK) {
-        for (; result == MEMORY_CARD_OK && slotIndex < 3; slotIndex++) {
+        for (; result == MEMORY_CARD_OK && slotIndex < MEMORY_CARD_SLOT_COUNT; slotIndex++) {
             FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotIndex + 1);
             ReadMemoryCardSlotFile(self, slotPath.path, &self->slots[slotIndex].data, &self->slots[slotIndex].info);
         }

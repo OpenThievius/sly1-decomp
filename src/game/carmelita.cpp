@@ -50,8 +50,6 @@
 // squad's.
 #define CARMELITA_SOUND_LEVEL 0x6B
 
-#define ENTRY_TABLE_CAPACITY 16         // CarmelitaAttackPattern::entries: its target points
-
 // Carmelita, the attack pattern (0x64) and the perch zone
 // (0x2A): the current follower, the two link tables of Carmelita and the two floats
 // LaunchPoolItemAtTarget reads.
@@ -604,10 +602,10 @@ void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_ENTRY_CAPACITY, self->entries);
     self->entryCount = count;
-    if ((u32)count > ENTRY_TABLE_CAPACITY) {
-        self->entryCount = ENTRY_TABLE_CAPACITY;
+    if ((u32)count > ATTACK_PATTERN_ENTRY_CAPACITY) {
+        self->entryCount = ATTACK_PATTERN_ENTRY_CAPACITY;
     }
 }
 

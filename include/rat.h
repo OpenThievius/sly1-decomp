@@ -28,6 +28,9 @@ enum RatState {
     RAT_STATE_HIDDEN = 4,  // inside the rat hole: suspended, not drawn
 };
 
+// The frames each of a rat's cycles holds (Rat::wanderFrames, Rat::fleeFrames).
+#define RAT_FRAME_CAPACITY 16
+
 struct Rat : Collider {
     s32 state;              // RatState; RAT_STATE_NONE at set-up (StartRat, the rat's start method)
     f32 stateStartTime;     // the clock when the state last changed (SetRatState)
@@ -35,9 +38,9 @@ struct Rat : Collider {
     f32 nextSoundTime;      // the clock of its next idle sound (about 3 seconds apart, NextRatSoundTime)
     s32 frame;              // the frame of the cycle it shows (ApplyRatTransform)
     s32 wanderFrameCount;   // how many of wanderFrames are filled (LoadRat, the rat's load method)
-    PlacedObject* wanderFrames[16]; // the wandering cycle, its children of ids 0x269..0x278
+    PlacedObject* wanderFrames[RAT_FRAME_CAPACITY]; // the wandering cycle, its children of ids 0x269..0x278
     s32 fleeFrameCount;     // how many of fleeFrames are filled
-    PlacedObject* fleeFrames[16]; // the fleeing cycle, ids 0x279..0x287
+    PlacedObject* fleeFrames[RAT_FRAME_CAPACITY]; // the fleeing cycle, ids 0x279..0x287
     PlacedObject* idleObject; // what it shows idle, the object of id 0x268 (g_ratLoadLinks)
     f32 wanderFrameStep;    // how far it moves wandering before the next frame
     f32 fleeFrameStep;      // the same fleeing

@@ -152,6 +152,9 @@ struct MpegPictureInfo {
 #define MPEG_INFO_PROGRESSIVE_FRAME_SHIFT 7
 #define MPEG_INFO_PROGRESSIVE_SEQUENCE_SHIFT 8
 
+// The pictures (or fields) a handle reports for one output (MpegHandle::info).
+#define MPEG_OUTPUT_FIELD_COUNT 2
+
 // What the library hands out: the decoder state (decoder) and the information about the last
 // pictures output.
 struct MpegHandle {
@@ -159,9 +162,12 @@ struct MpegHandle {
     s32 pictureHeight;      // the movie player sizes its GS packets by them
     s32 pictureIndex;       // the output picture's number counted from the first one output (0 for
                             // it), cleared by ResetMpegDecoder; StepMovieFrame builds its packets at 0
-    MpegPictureInfo info[2]; // the first picture (or field) and the second field
+    MpegPictureInfo info[MPEG_OUTPUT_FIELD_COUNT]; // the first picture (or field) and the second field
     MpegDecoder* decoder;
 };
+
+// The picture display extension's center offsets (one per field displayed, up to three).
+#define MPEG_CENTER_OFFSET_CAPACITY 3
 
 // A picture buffer of the decoder, in three views of each of its three frames (the frame, its
 // top field, its bottom field): its address, its size in pixels and in macroblocks, its time
@@ -182,8 +188,8 @@ struct MpegPicture {
     s32 progressiveFrame;
     s32 topFieldFirst;
     s32 repeatFirstField;
-    s32 centerHorizontal[3];
-    s32 centerVertical[3];
+    s32 centerHorizontal[MPEG_CENTER_OFFSET_CAPACITY];
+    s32 centerVertical[MPEG_CENTER_OFFSET_CAPACITY];
     s32 displayWidth;
     s32 displayHeight;
 };
@@ -214,6 +220,9 @@ enum MpegMotionType {
 
 typedef void (*MpegBlockFn)(MpegBlockPart*);
 
+// The predictions of one macroblock (MpegMacroblock::src0 and the rest).
+#define MPEG_PREDICTION_CAPACITY 4
+
 // One of the two macroblocks the decoder works on, one being predicted while the other has its
 // residual added (the decoder's currentMacroblock): its two scratchpad buffers, the sources
 // of its predictions, the routines that predict (and add) and their luma and chroma blocks, then
@@ -221,12 +230,12 @@ typedef void (*MpegBlockFn)(MpegBlockPart*);
 struct MpegMacroblock {
     u8* work;               // the scratchpad buffer the predictions are fetched to
     u8* output;             // the scratchpad buffer the IPU's output goes to
-    u8* src0[4];            // the source of each prediction's first transfer
-    u8* src1[4];            // and of its second
-    MpegBlockFn luma[4];
-    MpegBlockFn chroma[4];
-    MpegBlockPart lumaPart[4];
-    MpegBlockPart chromaPart[4];
+    u8* src0[MPEG_PREDICTION_CAPACITY]; // the source of each prediction's first transfer
+    u8* src1[MPEG_PREDICTION_CAPACITY]; // and of its second
+    MpegBlockFn luma[MPEG_PREDICTION_CAPACITY];
+    MpegBlockFn chroma[MPEG_PREDICTION_CAPACITY];
+    MpegBlockPart lumaPart[MPEG_PREDICTION_CAPACITY];
+    MpegBlockPart chromaPart[MPEG_PREDICTION_CAPACITY];
     u8* destination;        // where the macroblock goes in the picture
     s32 count;              // the predictions
     s32 intra;
@@ -249,13 +258,24 @@ enum MpegOverridePhase {
     MPEG_OVERRIDE_DUE = 2,      // FillPictureOutputInfo gives the next output picture overridePts
 };
 
+// The message kinds the decoder has a callback for (MpegDecoder::callbacks), the picture coding
+// types it counts (pictureLimit, pictureCount, by type - 1), its frame buffers, the views of
+// them (a frame, its top field and its bottom field each), the slots that point at those views
+// (MpegPictureSlot), and the macroblocks it alternates between.
+#define MPEG_CALLBACK_COUNT 7
+#define MPEG_PICTURE_TYPE_COUNT 3
+#define MPEG_FRAME_BUFFER_COUNT 3
+#define MPEG_PICTURE_VIEW_COUNT 9
+#define MPEG_PICTURE_SLOT_COUNT 12
+#define MPEG_MACROBLOCK_COUNT 2
+
 // The state of one decoder: the sequence and picture headers it has read, its pictures, and the
 // IPU's registers as it last left them.
 struct MpegDecoder {
     s32 ended;              // the sequence's end code was read
     s32 pending;            // pictures decoded and not yet output
     s32 phase;              // an MpegDecoderPhase
-    MpegCallback callbacks[7]; // the table SetMpegCallback fills in and RunMpegCallback runs
+    MpegCallback callbacks[MPEG_CALLBACK_COUNT]; // the table SetMpegCallback fills in and RunMpegCallback runs
     MpegStreamEntry* streamTable; // the demultiplexer's table (0x40 entries)
     s32 streamCount;
     IpuDmaState dmaState;   // saved and restored around the IPU's use (SaveMpegDmaState, RestoreMpegDmaState)
@@ -266,12 +286,12 @@ struct MpegDecoder {
     s64 lastFieldUnits;
     s32 halfTickCount;      // counts the odd halves FillPictureOutputInfo's time stamps drop;
                             // its parity rounds every other one up [inference]
-    s32 pictureLimit[3];    // how many frames, top fields and bottom fields to decode (-1: all)
-    s32 pictureCount[3];    // how many of each have been decoded
+    s32 pictureLimit[MPEG_PICTURE_TYPE_COUNT]; // how many I, P and B pictures to decode (-1: all), by type - 1
+    s32 pictureCount[MPEG_PICTURE_TYPE_COUNT]; // how many of each have been decoded
     s32 firstPictureNumber;
     s32 convertColors;     // set by DecodeMpegPicture before it runs the picture loop
-    s32 outputCenterHorizontal[3]; // the output picture's display extension
-    s32 outputCenterVertical[3];
+    s32 outputCenterHorizontal[MPEG_CENTER_OFFSET_CAPACITY]; // the output picture's display extension
+    s32 outputCenterVertical[MPEG_CENTER_OFFSET_CAPACITY];
     s32 outputDisplayWidth;
     s32 outputDisplayHeight;
     s32 firstStructure;     // the first picture's structure
@@ -282,7 +302,7 @@ struct MpegDecoder {
     s32 olderReferenceLost; // like brokenLink, makes a B picture of an open group drop the older reference; only ever cleared
     s64 overridePts;        // -1 when none
     s32 overridePhase;      // an MpegOverridePhase
-    u32 frameBuffer[3];     // the three frames' addresses
+    u32 frameBuffer[MPEG_FRAME_BUFFER_COUNT]; // the three frames' addresses
     MpegRing ring;
     s32 pictureNumber;
     s32 errored;
@@ -311,16 +331,16 @@ struct MpegDecoder {
     s32 concealmentMotionVectors;
     s32 repeatFirstField;
     s32 progressiveFrame;
-    s32 centerHorizontal[3]; // the picture display extension's offsets (ReadPictureDisplayExtension)
-    s32 centerVertical[3];
+    s32 centerHorizontal[MPEG_CENTER_OFFSET_CAPACITY]; // the picture display extension's offsets (ReadPictureDisplayExtension)
+    s32 centerVertical[MPEG_CENTER_OFFSET_CAPACITY];
     s32 closedGop;
     s32 brokenLink;
     s32 pictureOrder;
     s32 dcReset;
     s32 quantizerScale;
-    MpegPicture* pictures[12];
-    MpegPicture views[9];
-    MpegMacroblock macroblock[2];
+    MpegPicture* pictures[MPEG_PICTURE_SLOT_COUNT];
+    MpegPicture views[MPEG_PICTURE_VIEW_COUNT];
+    MpegMacroblock macroblock[MPEG_MACROBLOCK_COUNT];
     s32 currentMacroblock;
     s32 pictureStartFlag;   // cleared with currentMacroblock at each picture's start; never read
     u32 windowInvalid;      // the IPU's setting, as SendIpuCommand last wrote it

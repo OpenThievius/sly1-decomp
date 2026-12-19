@@ -55,7 +55,6 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-#define MUGGSHOT_PHASES 3                       // the fights before he is beaten
 #define MUGGSHOT_RING_REQUEST_GROUP 0xD         // the deferred request group the ring is drawn in
 #define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: skip a first hit at the segment's start
 #define MUGGSHOT_BLOCKER_KINDS 5                // the classes in g_muggshotBossBlockerKinds
@@ -105,7 +104,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
     self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_START, 0);
-    for (s32 phase = 0; phase < MUGGSHOT_PHASES; phase++)
+    for (s32 phase = 0; phase < MUGGSHOT_PHASE_COUNT; phase++)
         self->phaseEndClips[phase] = ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
     self->ringAnchorCount = MUGGSHOT_RING_ANCHOR_COUNT;
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);

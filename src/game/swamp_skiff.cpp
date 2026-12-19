@@ -451,7 +451,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     // The ground normal: the mean of the surface normals under the four probes (a moving
     // surface's moved by its oscillator); a hit steeper than 0.7 keeps the old normal
     sum = g_zeroVector;
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < SWAMP_SKIFF_GROUND_PROBE_COUNT; i++) {
         // The colliders in a vertical box around the probe, and the nearest surface in it
         ConvertPositionToWorld(self->groundProbes[i], &probePos);
         boxTop = probePos;

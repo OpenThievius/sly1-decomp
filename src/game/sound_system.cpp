@@ -100,8 +100,6 @@ enum LevelMusicState {
 #define SOUND_BANK_COUNT 7
 #define SOUND_ENTRY_COUNT 771       // the entries the first load of a bank scans
 #define MUSIC_PARAM_COUNT 8          // the parameters ClearMusicParams resets
-#define WORLD_SOUND_ENTRY_MAX 16
-#define IOP_CHANNEL2_STACK_MAX 4
 #define DISC_READY 2                // WaitDiscReady's answer once the drive is free [inference]
 
 // How far the listener is from a position (MeasureCameraWeightedDistance or MeasureListenerDistance, as ChooseSoundListenerFunction chooses).

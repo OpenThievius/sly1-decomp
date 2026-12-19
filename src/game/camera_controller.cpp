@@ -141,7 +141,7 @@ void StartCameraSounds(TargetCameraController* self)
 void PushStackValue(TargetCameraController* self, s32 value)
 {
     s32 count = self->count;
-    if ((u32)count < 4) {
+    if ((u32)count < TARGET_CAMERA_MODE_CAPACITY) {
         self->items[count] = value;
         self->count = count + 1;
     }

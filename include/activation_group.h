@@ -24,11 +24,14 @@ struct FoundList {
     };
 };
 
+// How many member ids an activation group has room for (ActivationGroup::ids).
+#define ACTIVATION_GROUP_ID_CAPACITY 8
+
 // 0x87: up to eight member ids (count idCount); ResolveLookupIds (its start method) looks each up
 // under its parent (FindDescendantById) and keeps the hits in found, the group it registers.
 struct ActivationGroup : BaseObject {
     s32 idCount;
-    s32 ids[8];
+    s32 ids[ACTIVATION_GROUP_ID_CAPACITY];
     FoundList found;
 };
 

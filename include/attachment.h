@@ -142,6 +142,9 @@ enum AnimationPlayerFlag {
     ANIMATION_PLAYER_SETTLE_POSES = 0x4,  // ApplyListedPoseSources's flag
 };
 
+// The most roots an animation player drives (AnimationPlayer::rootStore), one per object tree.
+#define ANIMATION_PLAYER_ROOT_CAPACITY 32
+
 // The player an animation track attachment follows (g_trackPoseSourceMethods): it holds the animation, a
 // time and a speed, the attachment it drives (driven) and the list of the ones that follow it
 // (followers). ApplyAnimationLoopMode keeps time and speed within the length.
@@ -174,7 +177,7 @@ struct AnimationPlayer {
     FoundList roots;        // the roots (CreateAnimationPlayer), their objects rootStore from set-up
                             // (NewAnimationPlayer): RegisterObjectGroup takes them (CreateAnimationPlayer),
                             // UnregisterObjectGroup gives them back (StopAnimationPlayer)
-    PlacedObject* rootStore[32]; // the roots, one per object tree the player drives (CreateAnimationPlayer)
+    PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // the roots, one per object tree the player drives (CreateAnimationPlayer)
     QueuedCall* callbacks;  // its callbacks, records of World::queuedCallPool (NotifyAnimationPlayerCallbacks calls each, StopAnimationPlayer gives them back)
     s32 sortKey;            // the sort key the script property reads (its setter, SetAttachmentSortKeys, gives the key to the followers)
 };

@@ -17,15 +17,18 @@
 struct Padlock; // padlock.h
 struct BufferedStream;
 
+// The most padlocks and padlock ids a key lock lists.
+#define KEY_LOCK_MAX_PADLOCKS 8
+
 struct KeyLock : PlacedObject {
     s32 flagMask;           // its flag in the episode's flags (SetKeyLockMaskBit): tested to choose the walkers' first key;
                             //        the player's key scene sets it there when every key is found
     StateGraph* graph;      // what its state walker is made from (g_keyLockLoadLinks)
     StateWalker* walker;    // its own state walker (StartKeyLock)
     s32 idCount;            // ids in the list below
-    s32 ids[8];             // ids of further padlocks (AddKeyLockId)
+    s32 ids[KEY_LOCK_MAX_PADLOCKS]; // ids of further padlocks (AddKeyLockId)
     s32 objectCount;        // how many padlocks it has
-    Padlock* objects[8]; // its padlocks (those under it, found by kind 0x5C, then those ids names)
+    Padlock* objects[KEY_LOCK_MAX_PADLOCKS]; // its padlocks (those under it, found by kind 0x5C, then those ids names)
 };
 
 typedef char check_KeyLock[sizeof(KeyLock) == 0x330 ? 1 : -1];

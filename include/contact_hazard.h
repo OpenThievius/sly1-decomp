@@ -18,6 +18,9 @@ struct Rat;             // rat.h
 
 struct ContactHazard;
 
+// The most ids and return points a hazard's record holds (HazardReturnPoints::keys, nodes).
+#define HAZARD_RETURN_POINT_CAPACITY 32
+
 // The places a hazard puts the player back at after its hit, a contact hazard's rec and a liquid
 // volume's trackedNodes. InitTrackedNodes sets it up,
 // FillTrackedNodes fills nodes from the owner's point and path-curve children and from the
@@ -34,9 +37,9 @@ struct HazardReturnPoints {
                             // (ReturnPlayerToTrackedNode) sets the player down at the chosen node and he
                             // falls; zero, it tosses him there
     s32 count;              // the ids in keys
-    s32 keys[32];           // ids of objects to put the player back at (AddTrackedKey)
+    s32 keys[HAZARD_RETURN_POINT_CAPACITY]; // ids of objects to put the player back at (AddTrackedKey)
     u32 found;              // the objects in nodes
-    BaseObject* nodes[32];  // the return points
+    BaseObject* nodes[HAZARD_RETURN_POINT_CAPACITY]; // the return points
     u8 reserved[8];         // no reader
 };
 
@@ -48,13 +51,16 @@ struct HeldContact {
     Vec4 normal;
 };
 
+// The most rats a contact hazard holds (ContactHazard::slots).
+#define HAZARD_CONTACT_CAPACITY 10
+
 // 0x36: InitContactHazard makes it a hitting part (partMode = 1, which makes UpdatePlayer deal a
 // knockback hit on contact; flag bits 36 to 39 = 2) and sets up the record; the hit it prepares
 // (PrepareContactHazardHit) is the record's. Its update method (CollectTouchingObjects) holds up to
 // ten rats that touch it in `slots` and sends each an object event, which catches it.
 struct ContactHazard : Collider {
     HazardReturnPoints rec; // where the player is put back at after its hit
-    HeldContact slots[10];  // the rats touching it this frame
+    HeldContact slots[HAZARD_CONTACT_CAPACITY]; // the rats touching it this frame
     s32 count;              // the rats in slots
 };
 

@@ -654,16 +654,16 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     VertexBatch batch;
     BeginDmaTag(&g_vifPacketWriter);
     SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
-    Quadratic16 rows[3];
+    Quadratic16 rows[RING_ROW_COUNT];
     s32 row;
-    for (row = 0; row < 3; row++) {
+    for (row = 0; row < RING_ROW_COUNT; row++) {
         rows[row] = params->rows[row].shape;
         rows[row].x /= center.z;
         rows[row].z *= center.z;
     }
     // For each texture, a strip between two of the three rows: u runs round the ring (in mode 1
     // by the angle from straight up) and scrolls with time
-    for (s32 strip = 0; strip < 2; strip++) {
+    for (s32 strip = 0; strip < RING_STRIP_COUNT; strip++) {
         AnimRecord* texture = params->textures[strip];
         if (!texture) {
             continue;

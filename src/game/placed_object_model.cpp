@@ -321,9 +321,9 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                         ReadBufferedStreamBytes(stream, nrefs * 2, ents[weight].nrm);
                     }
                 }
-                VifWriter packets[3];
+                VifWriter packets[MODEL_STRIP_PACKET_COUNT];
                 s32 queued = g_meshQueueCount;
-                for (s32 n = 0; n < 3; n++) {
+                for (s32 n = 0; n < MODEL_STRIP_PACKET_COUNT; n++) {
                     AllocateTempPacketBuffer(&packets[n], 1024);
                 }
                 StripOutputs outs;
@@ -350,8 +350,8 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                                             packets, outs.p);
                     break;
                 }
-                u8* starts[3];
-                for (s32 n = 0; n < 3; n++) {
+                u8* starts[MODEL_STRIP_PACKET_COUNT];
+                for (s32 n = 0; n < MODEL_STRIP_PACKET_COUNT; n++) {
                     if (packets[n].cur != packets[n].begin) {
                         DetachPacketBufferCopy(&packets[n], &strip->qwc[n], &starts[n], &strip->addr[n], 0x13);
                         RemapMeshQueueValues(queued, strip->qwc[n] * 16, starts[n], strip->addr[n]);
@@ -1179,7 +1179,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
         // queued again (once) into the copy, against the mesh strip their source lies in, and the
         // attachment streams' pointers follow.
         if (animated || linked) {
-            for (s32 j = 0; j < 3; j++) {
+            for (s32 j = 0; j < MODEL_STRIP_PACKET_COUNT; j++) {
                 u8* old = strip->addr[j];
                 if (old) {
                     s32 size = strip->qwc[j] << 4;
@@ -1214,7 +1214,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                     if (linked) {
                         strip->extra = (StripExtra*)CopyToFrontMemory(sizeof(StripExtra), strip->extra);
                         MovePointerInto((s32*)&strip->extra->positions, old, strip->qwc[j] << 4, strip->addr[j]);
-                        for (s32 k = 0; k < 4; k++) {
+                        for (s32 k = 0; k < STRIP_EXTRA_STREAM_CAPACITY; k++) {
                             MovePointerInto(&strip->extra->secondStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);
                             MovePointerInto(&strip->extra->firstStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);
                             MovePointerInto(&strip->extra->streamData[k], old, strip->qwc[j] << 4, strip->addr[j]);
@@ -1318,7 +1318,7 @@ void BuildAttachmentDmaChain(PlacedObjectModel* model, ModelPart* part, ModelPar
     for (k = 0; k < part->noutlines; k++) {
         if (part->outlines[k].nbones) return;
     }
-    for (s32 pass = 0; pass < 2; pass++) {
+    for (s32 pass = 0; pass < MODEL_PART_CHAIN_COUNT; pass++) {
         // The base before the first batch: the first batch flips it to 0x28 in pass 0 and to the
         // other buffer in pass 1.
         bufferBase = VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE;

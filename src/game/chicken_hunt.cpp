@@ -617,7 +617,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
 // animation, counts it out and schedules the next one after a random delay.
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
 {
-    ChickenHuntSpawn* freeSpawns[16];
+    ChickenHuntSpawn* freeSpawns[CHICKEN_HUNT_SPAWN_CAPACITY];
     Vec4 position;
     Mat3 rotation;
     if (self->chickensOut >= self->maxChickens) {

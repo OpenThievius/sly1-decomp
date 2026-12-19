@@ -108,9 +108,6 @@ struct ClassCopyCount { s32 classId; s32 count; };
 #define SOUND_NITRO_BOOST 0x5A              // a nitro is spent
 #define SOUND_NITRO_REFUSED 0x73            // Square with no nitro, or too soon after the last
 
-// The most markers a path follower keeps (PathFollower::markers).
-#define PATH_FOLLOWER_MAX_MARKERS 16
-
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 247
 
@@ -439,7 +436,7 @@ static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
 void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, FaceTreeNode* faceList, FaceTreeNode* cursor)
 {
     if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
-        for (u32 i = 0; i < 4; i++) {
+        for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
             FollowerObjectSlot* wheel = &self->wheels[i];
             s32 frontPair = (s32)i < 2;
             Vec4 from;
@@ -548,7 +545,7 @@ static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
 void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
 {
     UpdateAttachmentFrames(self, frame);
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         Mat3 world;
         Mat3 tilt;
@@ -606,8 +603,8 @@ void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale
     }
     // The beams between the wheel pairs
     if (self->frontBeam || self->rearBeam) {
-        Vec4 wheelPoints[4];
-        for (s32 i = 0; i < 4; i++) {
+        Vec4 wheelPoints[FOLLOWER_WHEEL_COUNT];
+        for (s32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
             TransformPointBetweenFrames(self, NULL, &self->wheels[i].placedPos, &wheelPoints[i]);
         }
         if (self->frontBeam) {
@@ -624,7 +621,7 @@ void DrawPathFollower(PathFollower* self, Camera* viewer, ScaledTransform* scale
 void UpdatePathFollowerBounds(PathFollower* self)
 {
     UpdateColliderBounds(self);
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         if (wheel->obj) {
             Vec4 center = wheel->obj->initialPos;
@@ -756,7 +753,7 @@ void AddPathFollowerEntry(PathFollower* self, PlacedObject* item)
         return;
     }
     s32 index = self->markerCount;
-    if ((u32)index >= PATH_FOLLOWER_MAX_MARKERS) {
+    if ((u32)index >= PATH_FOLLOWER_MARKER_CAPACITY) {
         return;
     }
     self->markerCount = index + 1;
@@ -788,7 +785,7 @@ void AddPathFollowerEntry(PathFollower* self, PlacedObject* item)
 // parameters.
 void AddPathFollowerActiveEntry(PathFollower* self, void* item, f32 x, f32 y, s32 b, s32 c)
 {
-    if (item && (u32)self->markerCount < PATH_FOLLOWER_MAX_MARKERS) {
+    if (item && (u32)self->markerCount < PATH_FOLLOWER_MARKER_CAPACITY) {
         PathMarker* marker = &self->markers[self->markerCount];
         self->markerCount++;
         marker->item = (PlacedObject*)item;
@@ -1936,7 +1933,7 @@ void SetEntrySlotValue(void* self, s32 levelId, s32 key, s32 value)
     LevelRecord* table = GetLevelRecord(levelId);
     if (table) {
         EntrySlot* found = NULL;
-        for (u32 i = 0; i < 4; i++) {
+        for (u32 i = 0; i < LEVEL_ENTRY_SLOT_COUNT; i++) {
             EntrySlot* slot = &table->entrySlots[i];
             if (!found && slot->key == 0) {
                 found = slot;
@@ -1961,7 +1958,7 @@ s32 GetEntrySlotValue(void* self, s32 levelId, s32 key)
     LevelRecord* table = GetLevelRecord(levelId);
     if (table) {
         EntrySlot* slot = table->entrySlots;
-        for (u32 i = 0; i < 4; i++) {
+        for (u32 i = 0; i < LEVEL_ENTRY_SLOT_COUNT; i++) {
             if (slot->key == key) {
                 return slot->value;
             }

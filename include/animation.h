@@ -47,9 +47,10 @@ struct EventAttachmentDrive { s32 owner; f32 minimum; f32 maximum; };
 
 // The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
 // each time other than the last (RunAnimationEvent), the object it plays on, and its ranges.
+#define SOUND_CHOICE_ID_CAPACITY 6
 struct SoundChoice {
     s16 count;
-    s16 ids[6];
+    s16 ids[SOUND_CHOICE_ID_CAPACITY];
     s16 cur;
     s16 target;
     s32 nearRange;

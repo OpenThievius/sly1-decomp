@@ -42,21 +42,24 @@ struct CollectibleDescriptor {
     void* reservedSlot;             // 0 in all three classes; nothing calls it
 };
 
+#define COLLECTIBLE_KEY_CAPACITY 4          // Collectible::keys
+#define COLLECTIBLE_MEMBER_CAPACITY 4       // Collectible::found and memberAnimationEnded
+
 struct Collectible : Collider {
     f32 reachBonus;         // added to the active collider's pickup reach radius (UpdateCollectible); 100 by default
     s32 activated;          // the init method (InitCollectible) sets 1: the collectible starts active; GetCollectibleActivationState (getActivationState) tests it
     s32 hasScreenFadeMember; // StartCollectible (the start method) sets 1 when a member's animation has a screen fade
     s32 keyCount;           // how many ids follow; AddCollectibleKey appends at keys[keyCount++]
-    s32 keys[4];            // the ids of further member animations, which PostLoadCollectible (the post-load method) looks up in the world
+    s32 keys[COLLECTIBLE_KEY_CAPACITY]; // the ids of further member animations, which PostLoadCollectible (the post-load method) looks up in the world
     s32 foundCount;         // how many member animations were found
-    BaseObject* found[4];   // its member animations: its children of an animation class (LoadCollectible) and the objects
+    BaseObject* found[COLLECTIBLE_MEMBER_CAPACITY]; // its member animations: its children of an animation class (LoadCollectible) and the objects
                             //        keys names; started and detached at load and start, played when it is collected
                             //        (CollectCollectible); HandleCollectibleNotification compares each with the anim of an
                             //        animation player that ended
     MemberObject* memberGroup; // the member (MemberObject) or member group (0x78) among its
                             //        children that LoadCollectible finds (FindOrBuildMemberGroup);
                             //        NotifyCollectibleTarget sends it a message
-    s32 memberAnimationEnded[4]; // HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read
+    s32 memberAnimationEnded[COLLECTIBLE_MEMBER_CAPACITY]; // HandleCollectibleNotification (the notification handler) marks the members whose animation ended; never read
     s32 playerAnimationEnded; // set when the player's state animation player ended (HandleCollectibleNotification); never read
     s32 contactLatched;     // LatchCollectibleContact (the contact-value method)
 

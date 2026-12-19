@@ -113,6 +113,10 @@ struct LaserCutEffect {
     s32 needsLockedBody;    // the spawner's id is 0x289: only a body flagged COLLIDER_FLAG_LOCKED_TO_BODY holds it
 };
 
+// A laser beam's cut effects: the slots it has, and the most PostLoadLaser fills.
+#define LASER_CUT_EFFECT_SLOT_COUNT 5
+#define LASER_CUT_EFFECT_CAPACITY 4
+
 // A laser beam: the path curve it runs along and where an object cut it.
 struct LaserBeam {
     PathCurveObject* curveObject; // the path curve object (kind 0) the beam runs along
@@ -122,15 +126,18 @@ struct LaserBeam {
     Vec4 cutPoint;          // where it cut the beam
     s32 cutSegment;         // index of the curve segment it cut
     s32 cutEffectCount;
-    LaserCutEffect cutEffects[5]; // at most four are filled (PostLoadLaser)
+    LaserCutEffect cutEffects[LASER_CUT_EFFECT_SLOT_COUNT]; // at most LASER_CUT_EFFECT_CAPACITY are filled (PostLoadLaser)
 };
+
+// The beams a laser holds (Laser::beams).
+#define LASER_BEAM_CAPACITY 16
 
 // 0x31, the laser: up to 16 beams, traced once every 1/30 s (the lasers of the world staggered
 // over it, list World::lasers, link listNext).
 struct Laser : SecurityDevice {
     s32 sensesPlayer;       // loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
     s32 beamCount;
-    LaserBeam beams[16];
+    LaserBeam beams[LASER_BEAM_CAPACITY];
     s32 maxBeamPoints;      // the point count of its longest curve, the size of the point buffers
     PlacedObject* idleBeamObject; // the beam object drawn in idle mode (states 0 to 3)
     PlacedObject* alarmBeamObject; // the beam object drawn in alarm mode (states 4 to 7)

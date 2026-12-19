@@ -124,9 +124,9 @@ typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 #include "functions/value.h"
 #include "libm.h"
 
-// The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30].
+// The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30]
+// (SLOT_KEY_COUNT, world.h).
 #define FIRST_SLOT_KEY 12
-#define SLOT_KEY_COUNT 31
 
 // A weight key whose outKind has this value holds its value until the next key
 // (HermiteScalarKey::outKind, BezierScalarKey::outKind).

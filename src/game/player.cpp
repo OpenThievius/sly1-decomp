@@ -1128,7 +1128,7 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
         ObjectNotice* notice = (ObjectNotice*)arg;
         if (notice->object == self) {
             self->containingCollider = notice->source;
-            for (u32 slot = 0; slot < 8; slot++) {
+            for (u32 slot = 0; slot < PLAYER_HIT_STAMP_COUNT; slot++) {
                 self->hitStamps[slot].time = 0;
             }
         }

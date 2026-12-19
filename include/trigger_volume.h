@@ -13,13 +13,16 @@
 struct BufferedStream;
 struct CarmelitaAttackPattern;  // carmelita_attack_pattern.h
 
+// The objects a trigger volume watches: its ids, the objects found for them and those inside.
+#define TRIGGER_VOLUME_OBJECT_CAPACITY 8
+
 struct TriggerVolume : Collider {
     s32 countIds;           // how many ids it was loaded with (the start method looks each up)
-    s32 ids[8];
+    s32 ids[TRIGGER_VOLUME_OBJECT_CAPACITY];
     s32 countObjs;          // the objects the start method found
-    s32 objs[8];            // (the objects as the loop stores them)
+    s32 objs[TRIGGER_VOLUME_OBJECT_CAPACITY]; // (the objects as the loop stores them)
     s32 countInside;        // the objects inside at the last update (UpdateTriggerVolume keeps them)
-    PlacedObject* inside[8]; // the objects found inside (UpdateTriggerVolume); ListTriggerVolumeInside hands each to a script list
+    PlacedObject* inside[TRIGGER_VOLUME_OBJECT_CAPACITY]; // the objects found inside (UpdateTriggerVolume); ListTriggerVolumeInside hands each to a script list
     s32 testsActiveCollider; // set to 1 when there are no ids
     TriggerZoneRecord zone; // its helpers take the record's address (InitZoneRecord, CollectZoneChildren, StartZoneRecord, SetZoneMode)
     s32 timedModeNext;      // UpdateTriggerVolume's next mode when a timed mode 2 runs out (1 if set, else 0)

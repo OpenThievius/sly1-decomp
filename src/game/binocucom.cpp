@@ -2112,7 +2112,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         PalTextReader all(self->wideText, self->font, 0);
         s32 total = CountTextChars((TextReader*)&all);
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
-        u16 text[512];
+        u16 text[SCREEN_ELEMENT_TEXT_CAPACITY];
         PalTextLines lines = self->lines;
         if (shown >= total) {
             shown = total;
@@ -2296,7 +2296,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         }
         // A copy cut at the typed length, the cursor appended: shown while typing, and blinking
         // four times a second once all is typed.
-        char text[512];
+        char text[SCREEN_ELEMENT_TEXT_CAPACITY];
         CopyString(text, self->text);
         line++;     // the lines shown: those typed and the one being typed
         TextReader reader(text, self->font);

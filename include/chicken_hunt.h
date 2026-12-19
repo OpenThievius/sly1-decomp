@@ -100,12 +100,14 @@ struct ChickenHuntSpawn {
     s32 taken;              // an agent holds the slot
 };
 
+#define CHICKEN_HUNT_SPAWN_CAPACITY 16      // ChickenHuntManager::spawns
+
 struct ChickenHuntManager : PlacedObject {
     s32 chickenCount;       // the chickens whacked (CountWhackedChicken)
     s32 chickenGoal;        // 50 at setup
     f32 timeLimit;          // 90.0 at setup
     s32 spawnCount;         // spawns in use
-    ChickenHuntSpawn spawns[16];
+    ChickenHuntSpawn spawns[CHICKEN_HUNT_SPAWN_CAPACITY];
     ObjectPool* bombRoosterPool; // the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
     ObjectPool* chickenPool; // the pool of chickens (ReleaseChickenAtRandomSpawn)
     StateGraph* stageGraph; // the graph of its stages (a link resolved at start)

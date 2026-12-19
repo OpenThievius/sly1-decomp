@@ -1282,7 +1282,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
     f32 trail = width;
     FillMemory(layout, 0, sizeof(PalTextLines));
     PalTextLine* line = layout->lines;
-    PalTextLine* end = layout->lines + 32;
+    PalTextLine* end = layout->lines + PAL_TEXT_LINE_CAPACITY;
     RewindTextReader(self);
     s32 c;
     // Measure each character; the spaces at the end of a line (trail) are kept out of its width
@@ -1321,7 +1321,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         if (limit == 0.0f || !(limit < width)) {
             continue;
         }
-        if ((u32)layout->count >= 32) {
+        if ((u32)layout->count >= PAL_TEXT_LINE_CAPACITY) {
             break;
         }
         charWidth = width - charWidth;
