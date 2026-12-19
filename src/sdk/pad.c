@@ -10,6 +10,7 @@
 #include "system.h"
 #include "pad_library.h"
 #include "iop_dma_transfer.h"
+#include "functions/iop_reset.h"
 
 /* A port's slot: the buffer of its two frames, its DMA words and the IOP's address they are
  * sent to (iopBuffer, from the open request's reply), whether it is open. */
@@ -86,9 +87,8 @@ enum PadModuleCommand {
  * the mask SendFullPadMask sends. */
 #define PAD_MASK_FULL 0x3FFFF
 #define PAD_MASK_REQUESTED 0xFFF
-/* The EE data cache's lines, and COP0 Status's EIE bit (interrupts enabled). */
+/* The EE data cache's lines. */
 #define DATA_CACHE_LINE_MASK 0x3F
-#define COP0_STATUS_EIE 0x10000
 
 /* The requests sent to the pad module, each a view of the request buffer. */
 typedef struct PadRequest {
@@ -562,6 +562,33 @@ s32 GetPadModuleVersion(void)
     if (CallRemoteService(g_padClients, PAD_CALL_REQUEST, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, NULL, NULL) < 0)
         return 0;
     return request->result;
+}
+
+/* The physical address bits of a data cache line's tag (COP0 TagLo). */
+#define DATA_CACHE_TAG_ADDRESS 0xFFFFF000
+/* The size of one way of the data cache: 64 sets of 64-byte lines. */
+#define DATA_CACHE_WAY_SIZE 0x1000
+
+/* For every set of the data cache, reads the tag of each of its two ways and, when the line's
+ * address (the tag's address bits plus the set's offset) lies in [start, end], writes the line
+ * back and invalidates it. */
+void WriteBackDataCacheRangeByTag(u32 start, u32 end)
+{
+    s32 set;
+
+    for (set = 0; set < DATA_CACHE_WAY_SIZE; set += DATA_CACHE_LINE_MASK + 1) {
+        u32 line;
+
+        LoadDataCacheTag(set, 0);
+        line = (ReadCop0TagLo() & DATA_CACHE_TAG_ADDRESS) + set;
+        if (line >= start && line <= end)
+            WriteBackInvalidateDataCacheIndex(set, 0);
+        LoadDataCacheTag(set, 1);
+        line = (ReadCop0TagLo() & DATA_CACHE_TAG_ADDRESS) + set;
+        if (line >= start && line <= end)
+            WriteBackInvalidateDataCacheIndex(set, 1);
+        Sync();
+    }
 }
 
 /* Writes the data cache back and invalidates it over a range (WriteBackDataCacheRangeByTag), its

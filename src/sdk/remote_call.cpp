@@ -13,6 +13,7 @@
 #include "semaphore_params.h"
 #include "command_channel.h"
 #include "functions/command_channel.h"
+#include "functions/iop_reset.h"
 #include "functions/request_thread.h"
 #include "functions/remote_call.h"
 #include "ee_registers.h"

@@ -19,6 +19,7 @@
 #include "functions/mpeg_ipu_decode.h"
 #include "functions/multiply.h"
 #include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // The start codes (after the prefix 0x000001) the decoder looks for.
 enum MpegStartCode {

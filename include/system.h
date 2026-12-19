@@ -26,6 +26,9 @@ static __inline__ void SyncAndEnableInterrupts(void)
     __asm__ volatile("sync\n\tei");
 }
 
+// The COP0 Status register's EIE bit (16): interrupts are enabled.
+#define COP0_STATUS_EIE 0x10000
+
 // mfc0 r, $12: the COP0 Status register, read into the register of the value that keeps it
 // (bit 16, EIE, says whether interrupts are enabled: the four wrappers of system_calls.cpp and
 // RefreshPadFrames disable them around their call only when it is set).
@@ -33,6 +36,37 @@ static __inline__ u32 ReadCop0Status(void)
 {
     u32 r;
     __asm__ volatile("mfc0 %0, $12" : "=r"(r));
+    return r;
+}
+
+// ei: sets the COP0 Status register's EIE bit (16), enabling interrupts (EnableInterrupts; an
+// interrupt handler's end is SyncAndEnableInterrupts).
+static __inline__ void SetStatusEie(void)
+{
+    __asm__ volatile("ei");
+}
+
+// The data cache's index operations, each between two `sync`s as the libraries issue them. index
+// selects the set (address bits 6-11); `way`, a constant offset of 0 or 1, selects the way.
+// cache 0x10 (index load tag): copies the selected line's tag into COP0 TagLo.
+static __inline__ void LoadDataCacheTag(u32 index, s32 way)
+{
+    __asm__ volatile("sync\n\tcache 0x10, %1(%0)\n\tsync" : : "r"(index), "i"(way));
+}
+
+// cache 0x14 (index writeback invalidate): writes the selected line back if it is dirty and
+// invalidates it.
+static __inline__ void WriteBackInvalidateDataCacheIndex(u32 index, s32 way)
+{
+    __asm__ volatile("sync\n\tcache 0x14, %1(%0)\n\tsync" : : "r"(index), "i"(way));
+}
+
+// mfc0 r, $28: COP0 TagLo, the tag LoadDataCacheTag read (the line's physical address in bits
+// 12-31).
+static __inline__ u32 ReadCop0TagLo(void)
+{
+    u32 r;
+    __asm__ volatile("mfc0 %0, $28" : "=r"(r));
     return r;
 }
 

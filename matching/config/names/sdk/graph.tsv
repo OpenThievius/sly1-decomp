@@ -13,4 +13,4 @@ func_00202120	GetGsInterruptMask	returns the GS interrupt mask (ReadGsInterruptM
 func_00202140	FillDisplayRegisterWords	fills a display register set for a pixel format and size, printing its message for an unsupported display mode (FillDisplayDoubleBuffer calls it)
 func_002023B0	CountFrameBufferPages	returns the GS pages a frame buffer of a pixel format and size takes, doubled when g_videoModeSettings says interlaced frame mode
 func_00202478	FillDrawRegisterWrites	fills a drawing register packet for a pixel format, size and offset (FillDisplayDoubleBuffer calls it)
-func_00202660	FillClearSpritePacket	original assembly: fills the packet that clears a rectangle (FillDisplayDoubleBuffer calls it when asked to clear)
+func_00202660	FillClearSpritePacket	fills the packet that clears a rectangle (FillDisplayDoubleBuffer calls it when asked to clear)

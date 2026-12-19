@@ -14,6 +14,7 @@
 #include "command_channel.h"
 #include "system.h"
 #include "ee_registers.h"
+#include "functions/iop_reset.h"
 
 /* The IOP's disc services the clients bind to (the init, the second (S) and the first (N)
  * client's commands, and the ready wait), and the IOP command whose handler runs the game's

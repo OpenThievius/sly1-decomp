@@ -13,6 +13,7 @@
 #include "functions/system_calls.h"
 #include "functions/tlb.h"
 #include "functions/command_channel.h"
+#include "functions/iop_reset.h"
 #include "ee_registers.h"
 #include "iop_dma_transfer.h"
 #include "command_channel.h"
