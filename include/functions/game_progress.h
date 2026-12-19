@@ -24,7 +24,7 @@ struct MeshEdge;
 struct MeshTree;
 struct PlacedObject;
 struct PlacedObjectModel;
-struct U64P;
+struct Point2;
 struct Vec3;
 struct Vec4;
 struct VertexBatch;
@@ -117,7 +117,7 @@ void BuildLitVertexPacket(VertexBatch* batch);
 void FlushVertexBatch(VertexBatch* batch);
 void SetVertexPosition(VertexBatch* batch, Vec3* position);
 void SetVertexColor(VertexBatch* batch, void* color);
-void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord);
+void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord);
 void AddVertex(VertexBatch* batch, s32 flag);
 void CollectNonNullRefs(PlacedObjectModel* owner);
 

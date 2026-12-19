@@ -15,7 +15,7 @@
 
 #include "activation_group.h"   // FoundList
 #include "placed_object.h"
-#include "shapes.h"   // Quad16
+#include "shapes.h"   // Mat4A
 #include "value_range.h"
 struct PlayingSound;    // playing_sound.h
 

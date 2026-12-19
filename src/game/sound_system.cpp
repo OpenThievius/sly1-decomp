@@ -146,8 +146,8 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
     { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
 };
 s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
-U64P g_defaultSoundInterval = { { { 4.0f, 6.0f } } };      // 4 to 6 seconds between plays
-U64P g_defaultSoundDistance = { { { 3000.0f, 8000.0f } } }; // low and high distance from the listener
+ValueRange g_defaultSoundInterval = { 4.0f, 6.0f };      // 4 to 6 seconds between plays
+ValueRange g_defaultSoundDistance = { 3000.0f, 8000.0f }; // low and high distance from the listener
 s32 g_randomWalkPosition = 0;
 f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = { 0 };
 PlayingSound* g_worldSoundHandle = NULL;
@@ -929,13 +929,13 @@ void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 // far and near range, base volume, pitch and Doppler scale, a serial number, a random poll tick,
 // the optional repeat interval and range (-1 when none), and whether it is positional; then its
 // first volume, pan and Doppler offset.
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance)
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, ValueRange* interval, ValueRange* ambientDistance)
 {
     // Clear the record but keep its list link; an object's position overrides the one given.
     ListLink keep = self->link;
     FillMemory(self, 0, sizeof(PlayingSound));
     self->link = keep;
-    if (object) position = (Quad16*)&object->worldPos;
+    if (object) position = &object->worldPos;
     self->owner = owner;
     if (owner) *owner = self;
     self->pitch = pitch;
@@ -951,11 +951,11 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     g_nextSoundRecordId = serial;
     // A random poll tick spreads the records' voice polls over four frames.
     self->pollTick = RandomIntInRange(0, SOUND_POLL_FRAMES - 1);
-    if (interval) self->interval.bytes = *interval; else self->interval.value = -1.0f;
-    if (ambientDistance) self->ambientDistance.bytes = *ambientDistance; else self->ambientDistance.value = -1.0f;
+    if (interval) self->interval = *interval; else self->interval.lo = -1.0f;
+    if (ambientDistance) self->ambientDistance = *ambientDistance; else self->ambientDistance.lo = -1.0f;
     if (position) self->position = *position;
     // Positional when it has a place or repeats; then its first volume, pan and Doppler offset.
-    self->positional = position || self->interval.value >= 0.0f;
+    self->positional = position || self->interval.lo >= 0.0f;
     ComputeSoundAttenuation(position, &self->volume, &self->pan, baseVolume, farRange, nearRange);
     ComputeSoundRecordDoppler(self);
 }
@@ -982,7 +982,7 @@ void StartSoundRecordVoice(PlayingSound* self, s32 entry)
     }
     // Only an audible, non-repeating sound starts now; the others wait silent for
     // UpdateSoundEmitters.
-    if (self->volume != 0.0f && self->interval.value < 0.0f) {
+    if (self->volume != 0.0f && self->interval.lo < 0.0f) {
         s32 voice = StartSoundVoice(bank, index, 0, 0, 0, 0);
         self->silent = 0;
         self->voice = voice;
@@ -1000,10 +1000,10 @@ void StartSoundRecordVoice(PlayingSound* self, s32 entry)
 // range, on the ground plane. Each range is a pair of floats, low then high.
 void ScheduleAmbientSoundRecord(PlayingSound* self)
 {
-    self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.range.low, self->interval.range.high);
+    self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.lo, self->interval.hi);
     if (!self->object) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI); // a full turn, 2 pi
-        f32 distance = RandomFloatInRange(self->ambientDistance.range.low, self->ambientDistance.range.high);
+        f32 distance = RandomFloatInRange(self->ambientDistance.lo, self->ambientDistance.hi);
         u128 offset = Vu0::FromFloats(Cosine(angle) * distance, Sine(angle) * distance, 0.0f);
         Vu0::Q(self->position) = offset;
         Vu0::Q(self->position) = Vu0::Add(offset, Vu0::Q(*GetSoundListenerPosition()));
@@ -1015,7 +1015,7 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
 // base volume, pitch, Doppler scale, and a repeat interval and distance range for an ambient
 // sound), with *out set to it; otherwise it is a one-shot voice at that volume and pitch.
 void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance) {
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, ValueRange* interval, ValueRange* ambientDistance) {
     s32 loops;
     if (id == SOUND_EFFECT_NONE) return;
     // A sound of a bank other than bank 0 plays only in the world that uses that bank.
@@ -1030,9 +1030,9 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
     if (position || object || out) {
         // A one-off sound gets a record only while it is audible now (a probe record measures it);
         // a looping or repeating one always does.
-        if (loops == 0 && (!interval || *interval < 0.0f)) {
+        if (loops == 0 && (!interval || interval->lo < 0.0f)) {
             PlayingSound probe;
-            InitSoundRecord(&probe, out, 0, object, (Quad16*)position, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
+            InitSoundRecord(&probe, out, 0, object, position, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
             if (probe.volume != 0.0f) {
                 record = (PlayingSound*)AllocateSoundRecord();
                 if (record) {
@@ -1046,13 +1046,13 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
         } else {
             record = (PlayingSound*)AllocateSoundRecord();
             if (!record) return;
-            InitSoundRecord(record, out, loops, object, (Quad16*)position, farRange, nearRange, volume, pitch, dopplerScale, (U64P*)interval, ambientDistance);
+            InitSoundRecord(record, out, loops, object, position, farRange, nearRange, volume, pitch, dopplerScale, interval, ambientDistance);
         }
         // A repeating sound starts at a random time within its first interval.
         if (record) {
-            if (record->interval.value >= 0.0f) {
+            if (record->interval.lo >= 0.0f) {
                 ScheduleAmbientSoundRecord(record);
-                record->nextTime = g_gameTime + RandomFloatInRange(0.0f, record->interval.value);
+                record->nextTime = g_gameTime + RandomFloatInRange(0.0f, record->interval.lo);
             }
             StartSoundRecordVoice(record, id);
         }
@@ -1159,7 +1159,7 @@ void UpdateSoundEmitters(void)
         // polled.
         if (sound->silent == 0) {
             if (sound->finished != 0) {
-                if (sound->interval.value >= 0.0f) {
+                if (sound->interval.lo >= 0.0f) {
                     sound->voice = 0;
                 } else {
                     if (sound->object) sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
@@ -1177,7 +1177,7 @@ void UpdateSoundEmitters(void)
             }
         }
         // A repeating sound plays again at its next time (silent ones at most one a second).
-        if (sound->interval.value >= 0.0f) {
+        if (sound->interval.lo >= 0.0f) {
             GameClock* clock = &g_gameClock;
             if (clock->time < sound->nextTime) {
                 if (sound->silent != 0) continue;
@@ -1196,7 +1196,7 @@ void UpdateSoundEmitters(void)
         if (sound->object) soundPos = &sound->object->worldPos;
         distance = measureDistance(listener, soundPos);
         if (sound->farRange < distance) {
-            if (sound->interval.value >= 0.0f) continue;
+            if (sound->interval.lo >= 0.0f) continue;
             if (sound->silent != 0) continue;
             if (sound->keepWhenFar != 0 || sound->nextTime > 0.0f) {
                 StopSoundVoice(sound->voice);
@@ -1363,13 +1363,13 @@ void SetLastWorldSoundEntryDistance(World* self, Point2* point)
     s32 count = self->soundCount;
     if (count != 0) {
         WorldSoundEntry* entry = &self->soundEntries[count - 1];
-        entry->distanceLow = 8000.0f - point->y * 50.0f;
-        entry->distanceHigh = 8000.0f - point->x * 50.0f;
+        entry->distance.lo = 8000.0f - point->y * 50.0f;
+        entry->distance.hi = 8000.0f - point->x * 50.0f;
     }
 }
 
 // Sets the interval (low and high seconds between plays) of the world's last sound entry.
-void SetLastWorldSoundEntryInterval(World* self, U64P* interval)
+void SetLastWorldSoundEntryInterval(World* self, ValueRange* interval)
 {
     if (!self->soundCount) return;
     WorldSoundEntry* entry = &self->soundEntries[self->soundCount - 1];
@@ -1383,7 +1383,7 @@ void StartWorldSoundEntries(World* self)
 {
     for (s32 i = 0; i < self->soundCount; i++) {
         WorldSoundEntry* entry = &self->soundEntries[i];
-        StartSoundEffect(entry->sound, &g_worldSoundHandle, NULL, NULL, 8000.0f, 3000.0f, 1.0f, 0.0f, 0.0f, (f32*)&entry->interval, &entry->distance);
+        StartSoundEffect(entry->sound, &g_worldSoundHandle, NULL, NULL, 8000.0f, 3000.0f, 1.0f, 0.0f, 0.0f, &entry->interval, &entry->distance);
     }
 }
 

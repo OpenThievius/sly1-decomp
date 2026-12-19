@@ -153,7 +153,7 @@ ObjectLink g_clockwerkHeadLinks[] = {
     { 0, 0x479, offsetof(ClockwerkHead, altHitAnimation) },
     { 0, 0x47A, offsetof(ClockwerkHead, thirdHitAnimation) }
 };
-// size: s32, word load/store only
+// The head state UpdateClockwerkHead enters on its next update, CLOCKWERK_HEAD_STATE_NONE for none.
 s32 g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_IDLE;
 
 s32 g_clockwerkHeadEndingStarted = 0;

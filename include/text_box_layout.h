@@ -6,8 +6,8 @@
 // `#pragma implementation` (src/game/binocucom.cpp) writes them out, after its static
 // initializer; every other file refers to them by name.
 //
-// PAL's layout is a word longer: the word at 0x14 holds a record of the text's lines (lines, which
-// PAL's DrawWrappedAlignedText reads), and the two alignments move to 0x18 and 0x1C. The setters here are
+// PAL's layout is a word longer: the word US keeps the horizontal alignment in holds a record of the
+// text's lines (lines, which PAL's DrawWrappedAlignedText reads), and the two alignments move one word on. The setters here are
 // the same bytes in both versions, so in PAL SetHorizontalAlign writes the line record and
 // SetVerticalAlign the horizontal alignment; PAL's own SetTextLayoutVerticalPlacement
 // writes the vertical one, the word PAL adds (verticalPlacement). PAL's code

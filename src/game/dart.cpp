@@ -251,7 +251,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
                 ev.vb = self->worldPos;
                 group->desc->receiveMessage(group, &ev);
             } else {
-                SendPointEventToWorldListener((Quad16*)&self->worldPos, self->landEventValue);
+                SendPointEventToWorldListener(&self->worldPos, self->landEventValue);
             }
             self->desc->reparent(self, NULL);
             self->desc->removeFromParent(self);
@@ -578,7 +578,7 @@ void ThrowHeldDart(DartShooter* self)
     SetDartState(thrown, DART_STATE_THROWN);
     thrown->flightTarget = (Collider*)target;
     thrown->aimHeight = height;
-    SendPointEventToWorldListener((Quad16*)&thrown->worldPos, thrown->throwEventValue);
+    SendPointEventToWorldListener(&thrown->worldPos, thrown->throwEventValue);
     args[0] = &thrown;
     TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, args);
 }

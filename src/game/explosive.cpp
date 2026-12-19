@@ -526,7 +526,7 @@ void DetonateExplosive(Explosive* self)
             msg.owner = self;
             self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         } else {
-            SendPointEventToWorldListener((Quad16*)&self->worldPos, self->blastRadius);
+            SendPointEventToWorldListener(&self->worldPos, self->blastRadius);
         }
         Vec4* blastPos = &self->worldPos;
         SoundRecord* sound = self->blastSound;

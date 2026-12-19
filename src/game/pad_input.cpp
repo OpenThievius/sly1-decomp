@@ -128,14 +128,16 @@ u16 g_allLevelsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_TRIANGLE };
 ButtonCode g_allLevelsButtonCode = { g_allLevelsButtonSequence, ARRAY_COUNT(g_allLevelsButtonSequence), UnlockAllLevels, 0x0 };
 u16 g_passwordMessageButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE };
 ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, ARRAY_COUNT(g_passwordMessageButtonSequence), ShowPasswordMessage, 0x0 };
-// size: s32 flags, word accesses only
+// The ButtonCodeFlag bits the button codes have set (button_code.h).
 s32 g_buttonCodeFlags = 0;
-// size: s32 flags, word accesses only
+// The PAD_ROUTING_* bits: who reads the real pad (the player, the camera, the screens); the others
+// read g_blankPadRecord.
 s32 g_padRouting = 0;
-// size: s32 flags, word accesses only
+// The PAD_SELECT_* bits: what holds the pad (a menu, a scene, an entry queue, a level load).
 s32 g_padSelectFlags = 0;
 PadRecord g_padRecord = {};
-// size: chosen with g_padRecord as the same pad pointer (conditional)
+// A pad record that never shows input, read in place of g_padRecord by whoever the pad is not
+// routed to.
 PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = NULL;

@@ -140,7 +140,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
     SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
     SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
-                  (Vec4*)&self->blendPoint, NULL, NULL, NULL);
+                  &self->blendPoint, NULL, NULL, NULL);
     self->sampleTime = self->blendAnimation->sequences->ranges[1].start;
     if (self->hasSecondVector != 0) {
         ComputeGridBlendWeights(self, weights, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
@@ -149,7 +149,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
         SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
         SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
-                      (Vec4*)&self->originPoint, NULL, NULL, NULL);
+                      &self->originPoint, NULL, NULL, NULL);
     } else {
         self->originPoint = self->blendPoint;
     }
@@ -160,7 +160,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
 // corner's weight is the point's barycentric coordinate, its distance from the face opposite the
 // corner as a share of the corner's own; the corners' 24 slot weights summed by those weights go
 // to the grid's slots and on to the blend animation.
-void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
+void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Vec4* point)
 {
     s32 face[GRID_CELL_CORNER_COUNT - 1];
     Vec4 side1;
@@ -416,8 +416,8 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
 // frame), in the grid root's frame, limited to the grid, and the cell's corner poses blended there.
 void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target)
 {
-    Quad16 targetPoint;
-    Quad16 aimPoint;
+    Vec4 targetPoint;
+    Vec4 aimPoint;
     GridCell* cell;
     f32 dist;
     if (target) {
@@ -425,8 +425,8 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target)
         if (timeLeft < g_gameClock.dt) {
             timeLeft = g_gameClock.dt;
         }
-        PlaceFramePointInOwnerFrame(grid, target, (Vec4*)&targetPoint, timeLeft);
-        FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
+        PlaceFramePointInOwnerFrame(grid, target, &targetPoint, timeLeft);
+        FindNearestAcceptedPointOnSegment(grid, &targetPoint, &aimPoint, &cell, &dist);
         BlendCellCornerRecords(grid, cell, &aimPoint);
     }
 }
@@ -439,8 +439,8 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
 {
     Vec4 local;
     Vec4 onCurve;
-    Quad16 targetPoint;
-    Quad16 aimPoint;
+    Vec4 targetPoint;
+    Vec4 aimPoint;
     GridCell* cell;
     f32 dist;
     TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
@@ -448,7 +448,7 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
     if (curve->vt->findNearestNearLength) {
         curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
     }
-    TransformPointBetweenFrames(path->parent, self, &onCurve, (Vec4*)&targetPoint);
-    FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
+    TransformPointBetweenFrames(path->parent, self, &onCurve, &targetPoint);
+    FindNearestAcceptedPointOnSegment(grid, &targetPoint, &aimPoint, &cell, &dist);
     BlendCellCornerRecords(grid, cell, &aimPoint);
 }

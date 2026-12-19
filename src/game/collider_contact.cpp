@@ -156,7 +156,7 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
     contact->bounce = GetSurfacePairBounce(surfaces);
     contact->featureEnd0.any = featureEnd0;
     contact->featureEnd1.any = featureEnd1;
-    // Each end's computeContactValue handler (0x100) may adjust it; then the ends are told and it
+    // Each end's computeContactValue handler may adjust it; then the ends are told and it
     // joins the list
     for (side = 0; side < 2; side++) {
         Collider* obj = FindHandlerForSlot(contact->end[side].part, SLOT_COMPUTE_CONTACT_VALUE);

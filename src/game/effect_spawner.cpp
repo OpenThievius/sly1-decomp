@@ -926,7 +926,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, LiquidVolume* liquid, Vec4* fl
 
 // Sends the world's listener in slot WORLD_KEYED_FOLLOW_UP_EFFECT, if any, a spawn message at a
 // point, scaled by a value given as a percent (the scale left 0).
-void SendPointEventToWorldListener(Quad16* point, f32 value)
+void SendPointEventToWorldListener(Vec4* point, f32 value)
 {
     BaseObject* obj = g_currentWorld->keyedObjects[WORLD_KEYED_FOLLOW_UP_EFFECT];
     if (obj) {
@@ -1192,7 +1192,7 @@ void ChooseSpawnDirectionAndLifetime(EffectSpawnData* self, SpawnRing* ring, Spa
 // times of the other arrays: finds (or acquires, sets up from the record and caches in slot) the
 // effect owner, then makes each effect with its scale, motion, times, look and a trail when the
 // record names one.
-void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Quad16* pos, Quad16* dirs, f32* starts, f32* ends)
+void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Vec4* pos, Vec4* dirs, f32* starts, f32* ends)
 {
     PlacedObject* followed = self->shape.target;
     EffectOwner* owner = NULL;
@@ -1216,7 +1216,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
         for (s32 i = 0; i < n; i++) {
             Effect* effect = CreateEffect(output->effects.kind, owner);
             if (!effect) break;
-            Quad16* at = pos + i;
+            Vec4* at = pos + i;
             const EffectKindMethods* methods = effect->vt;
             f32 scale = RandomFloatInRange(output->effects.scaleRange.lo, output->effects.scaleRange.hi);
             methods->init(effect, at, scale, output->effects.collider);
@@ -1258,7 +1258,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
 // and first texture frame, a turn rate and angle for spinning sprites, and its second end in a
 // curved system. A particle is written into both banks, so it is right whichever bank is in use;
 // each array is written through its own pointer, the copy through the other bank's.
-void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Quad16* pos, Quad16* vel, f32* starts, f32* ends, Quad16* secondPos, Quad16* secondVel)
+void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Vec4* pos, Vec4* vel, f32* starts, f32* ends, Vec4* secondPos, Vec4* secondVel)
 {
     ParticleSystem* owner = NULL;
     // The particle system: the slot's cached one, or a free one set up from the record when the
@@ -1293,9 +1293,9 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             ParticleQuad* particlePos = &chunk->banks[0].pos[index];
             ParticleQuad* particleVel = &chunk->banks[0].vel[index];
             ParticleQuad* look = &chunk->banks[0].look[index];
-            particlePos->q = pos[i];
+            particlePos->v = pos[i];
             particlePos->f[3] = starts[i];
-            particleVel->q = vel[i];
+            particleVel->v = vel[i];
             particleVel->f[3] = ends[i];
             FillMemory(look, 0, sizeof(*look));
             // A random color (an even one with paired colors) and, when the record asks, a random first texture frame.
@@ -1309,7 +1309,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
                 f32 turnRate = RandomInRange(self->output.particles.turnRateRange);
                 look->f[2] = turnRate;
                 if (self->output.particles.fixedTurnDirection == 0) {
-                    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(particleVel->q))) > 0.0f) look->f[2] = -turnRate;
+                    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(particleVel->v))) > 0.0f) look->f[2] = -turnRate;
                 }
                 if (self->output.particles.randomAngle != 0) look->f[3] = RandomFloatInRange(-PI, PI);
             }
@@ -1442,7 +1442,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
     setup.flag = 1;
     GenerateSpawnArrays(count, rec, setup.out);
     if (rec->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
-        SpawnRecordEffects(rec, (EffectOwnerSlot*)slot, count, (Quad16*)setup.out[0], (Quad16*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3]);
+        SpawnRecordEffects(rec, (EffectOwnerSlot*)slot, count, (Vec4*)setup.out[0], (Vec4*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3]);
     } else {
         if (rec->output.particles.motionMode == PARTICLE_MOTION_CURVED) {
             GenerateSpawnSetupPair(count, rec, &setup, (SpawnSetup*)setup.pair);
@@ -1450,7 +1450,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
             setup.pair[0] = 0;
             setup.pair[1] = 0;
         }
-        EmitParticleChunk(rec, (EffectOwnerSlot*)slot, count, (Quad16*)setup.out[0], (Quad16*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3], (Quad16*)setup.pair[0], (Quad16*)setup.pair[1]);
+        EmitParticleChunk(rec, (EffectOwnerSlot*)slot, count, (Vec4*)setup.out[0], (Vec4*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3], (Vec4*)setup.pair[0], (Vec4*)setup.pair[1]);
     }
     PopBackMemoryMark();
 }
@@ -1650,7 +1650,7 @@ void SendEmptyMessage(MemberObject* self)
 
 // Sends a message carrying two words, two vectors and two floats through the
 // message receiver (receiveMessage).
-void SendTwoVectorMessage(MemberObject* self, s32 kind, PlacedObject* owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius)
+void SendTwoVectorMessage(MemberObject* self, s32 kind, PlacedObject* owner, Vec4* firstVector, Vec4* secondVector, f32 scale, f32 radius)
 {
     SlotMessage message;
     message.kind = kind;
@@ -1982,11 +1982,11 @@ void HandleSpawnMessage(HoldingMember* member, SlotMessage* message)
         rec.spawn.speed.hi *= ratio;
         f32 smallest = 0.5f;
         scale = MaxF(smallest, scale);
-        Quad16* size = (Quad16*)&rec.output.particles.sizeCurve;
+        u128* size = (u128*)&rec.output.particles.sizeCurve;
         StoreFloatAsQuadword(&scaleQuad, scale);
         u128 scaleBits = scaleQuad;
         CopyQuadword(&original, size);
-        StoreQuadword((u128*)size, ScaleQuadword(scaleBits, original));
+        StoreQuadword(size, ScaleQuadword(scaleBits, original));
     }
     if (rec.output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
         if (message->flags & SPAWN_MESSAGE_EFFECT_SCALE) {
@@ -2746,7 +2746,7 @@ SpawnOutput g_spawnRecordDefaults = {
     SPAWN_EFFECT_MODE_PARTICLES, { 0 },
     {
         0, 45, { 0 },
-        { 25.0f, 0.0f, 0.0f }, { 0 }, { { 0, 0, 0, 0 } }, { 0.0f, 1.0f, 0.0f }, { 0 },
+        { 25.0f, 0.0f, 0.0f }, { 0 }, { { 0.0f, 0.0f, 0.0f } }, { 0.0f, 1.0f, 0.0f }, { 0 },
         1, 0.0f, 0, 0,
         NULL, 0, -1, NULL,
         0, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 },

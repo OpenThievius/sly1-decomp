@@ -672,7 +672,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         f32 scroll = WrapModulo(g_gameClock.time * params->rate, 1.0f);
         for (i = 0; i <= count;) {
             Vec4 fromCenter;
-            f32 texCoord[2];
+            Point2 texCoord;
             next = i + 1;
             entry = &entries[i];
             Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
@@ -684,19 +684,19 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             switch (params->mode) {
             case 0:
             default:
-                texCoord[0] = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
+                texCoord.x = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
                 break;
             case 1:
-                texCoord[0] = scroll + params->uScale * fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
+                texCoord.x = scroll + params->uScale * fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
                 break;
             }
             for (row = strip; row <= strip + 1; row++) {
-                texCoord[1] = params->rows[row].v;
+                texCoord.y = params->rows[row].v;
                 f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(fromCenter)));
                 Vu0::Vec radiusScale = Vu0::Vec::Scalar(((rows + row)->x + distance * ((rows + row)->y + distance * (rows + row)->z)) / distance);
                 Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
-                SetVertexTexCoord(&batch, (U64P*)texCoord);
+                SetVertexTexCoord(&batch, &texCoord);
                 RingColor color = params->rows[row].color;
                 SetVertexColor(&batch, &color);
                 SetVertexPosition(&batch, (Vec3*)&point);

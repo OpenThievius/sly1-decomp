@@ -13,14 +13,13 @@ struct BufferedStream;
 struct GridCell;
 struct PathCurveObject;
 struct Player;
-struct Quad16;
 struct TransformObject;
 struct Vec4;
 
 void InitAimBlendGrid(AimBlendGrid* obj);
 void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream);
 void StartAimBlendGrid(AimBlendGrid* self);
-void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point);
+void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Vec4* point);
 void ComputeGridBlendWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z);
 void DecodeAimBlendGridIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z);
 void SetAimBlendGridVector(AimBlendGrid* self, f32 x, f32 y, f32 z);

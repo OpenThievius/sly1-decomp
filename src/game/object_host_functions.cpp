@@ -404,7 +404,7 @@ ScriptValue SetScriptExtraObjectPropertyQuadratic(BaseObject* obj, s32 count, Sc
 {
     ScriptValue result;
     Kinds2 kinds;
-    Quad16 vec;
+    PaddedQuadratic vec;
     s32 property;
     kinds = g_setScriptExtraObjectPropertyQuadraticArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
@@ -419,7 +419,7 @@ ScriptValue SetScriptExtraObjectPropertyPair(BaseObject* obj, s32 count, ScriptV
 {
     ScriptValue result;
     Kinds2 kinds;
-    Quad16 vec;
+    ScriptValuePair vec;
     s32 property;
     kinds = g_setScriptExtraObjectPropertyPairArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
@@ -448,7 +448,7 @@ ScriptValue SetScriptExtraObjectPropertyVector(BaseObject* obj, s32 count, Scrip
 {
     ScriptValue result;
     Kinds2 kinds;
-    Quad16 vec;
+    Vec4 vec;
     s32 property;
     kinds = g_setScriptExtraObjectPropertyVectorArgKinds;
     result = StoreScriptArgumentsVa(2, args, &kinds, &property, &vec);
@@ -1043,8 +1043,8 @@ ScriptValue SendScriptHoldingMemberTwoVectorMessage(HoldingMember* obj, s32 coun
 {
     ScriptValue result;
     Kinds6 kinds;
-    Quad16 firstVector;
-    Quad16 secondVector;
+    Vec4 firstVector;
+    Vec4 secondVector;
     s32 kind;
     PlacedObject* owner;
     f32 scale;
@@ -1074,8 +1074,8 @@ ScriptValue SendScriptMemberGroupTwoVectorMessage(MemberGroup* obj, s32 count, S
 {
     ScriptValue result;
     Kinds6 kinds;
-    Quad16 firstVector;
-    Quad16 secondVector;
+    Vec4 firstVector;
+    Vec4 secondVector;
     s32 kind;
     PlacedObject* owner;
     f32 scale;
@@ -1120,7 +1120,7 @@ ScriptValue ScatterScriptRandomCoins(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    Quad4 point;
+    Vec4U point;
     s32 fewest;
     s32 most;
     kinds = g_scatterScriptRandomCoinsArgKinds.kinds;
@@ -1777,7 +1777,7 @@ ScriptValue LaunchScriptPlayerOnArc(Player* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     Kinds3 kinds;
-    Quad4 target;
+    Vec4U target;
     f32 angle;
     f32 speedScale;
     kinds = g_testScriptSphereInCameraViewArgKinds.kinds;
@@ -2315,7 +2315,7 @@ ScriptValue ResetScriptPathFollower(PathFollower* obj, s32 count, ScriptValue* a
 ScriptValue TestScriptPointAgainstObjectShape(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    Quad4 vec;
+    Vec4U vec;
     s32 kinds = ARG_VECTOR;
     result = StoreScriptArgumentsVa(1, args, &kinds, &vec);
     SetScriptValueBool(&result, TestPointAgainstObjectShape(obj, &vec));
@@ -2327,7 +2327,7 @@ ScriptValue TestScriptPointAgainstObjectShape(PlacedObject* obj, s32 count, Scri
 ScriptValue TestScriptPointInsideFaceTreeObject(FlashlightBeam* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    Quad4 vec;
+    Vec4U vec;
     s32 kinds = ARG_VECTOR;
     result = StoreScriptArgumentsVa(1, args, &kinds, &vec);
     SetScriptValueBool(&result, IsPointInsideObjectFaces(obj, &vec));

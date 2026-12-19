@@ -20,10 +20,8 @@ struct __attribute__((aligned(16))) ModelPartRequest {
     ScaledTransform block;  // the object's transform and the part's two fades (the outer one the
                             // strips' alpha, the inner one, times the outer, the outlines'), as the queuers
                             // build it; DrawModelPart copies the matrix into the part's header
-    union {
-        Vec4 pos;           // the part's center in the world, as the queuers place it
-        Quad16 center;      // the same, as DrawModelPart copies it into the part's header
-    };
+    Vec4 pos;               // the part's center in the world, as the queuers place it; DrawModelPart
+                            // copies it into the part's header
     PlacedObject* obj;      // the object drawn; a collider with face references (Collider::faceStarts)
                             // keeps the range records per strip (MeshRangeCache)
     PlacedObjectModel* model;  // its model (PlacedObject::model)

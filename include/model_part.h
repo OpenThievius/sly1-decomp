@@ -136,7 +136,7 @@ struct ModelPart {
     CursorAnimator* animator; // read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
     f32 fogStrength;        // the factor of the camera's fog strength for the part (ComputeCameraFogTerms)
     union {
-        QuadP fog;          // the part's fog terms, computed when it is read, copied whole into the draw's header
+        Vec4U fog;          // the part's fog terms, computed when it is read, copied whole into the draw's header
         f32 fogTerms[4];    // the same by term; [0] is the base the strip builders add 0x7000 (0x8000 at a restart) to in each position's w
     };
     f32 radiusScale;        // the scale of each strip's radius in the range records' test

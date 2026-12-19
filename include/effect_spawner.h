@@ -238,7 +238,7 @@ struct SpawnParticleParams {
     u8 textureKeyPadding[8];
     Vec3 sizeCurve;         // a particle's size over its life
     u8 sizeCurvePadding[4];
-    Quad16 frameCurve;      // the texture frame added to a particle's first frame over its age, in
+    PaddedQuadratic frameCurve; // the texture frame added to a particle's first frame over its age, in
                             // seconds, taken as it is when neither frame rate is set
     Vec3 colorWeightCurve;  // the weight of a particle's color when pairedColors is set
     u8 colorWeightCurvePadding[4];
@@ -316,7 +316,7 @@ struct EffectSpawner : PlacedObject {
     s32 colliderId;         // the collider each effect is tested against (SpawnEffectParams::collider, kept only when of Collider)
     s32 hitMarkId;          // the object a projectile effect's hit mark shows (SpawnEffectParams::hitMarkObject)
     s32 triggered;          // set, a burst spawner starts stopped and stops again after each burst, so it bursts once per ResumeEffectSpawner
-    s32 linkSourceId;       // an object whose word at 0x34 becomes the record's linkCount and whose object at 0x18 its target
+    s32 linkSourceId;       // an object whose linkCount (LinkSourceObject) becomes the record's linkCount and whose parent its target
     s32 sharedId;           // -1 at setup
     ObjectList feeders;     // the spawners that feed this shared one (StartEffectSpawner), linked through feederLink
     EffectSpawner* feederLink[2]; // this spawner's link in a shared spawner's feeder list: next, previous

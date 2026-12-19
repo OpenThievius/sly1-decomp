@@ -248,8 +248,8 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueBool(&result, *(s32*)source);
             break;
         case ARG_VECTOR: {
-            Quad16* payload = (Quad16*)AcquireVectorPayload();
-            *payload = *(Quad16*)source;
+            Vec4* payload = (Vec4*)AcquireVectorPayload();
+            *payload = *(Vec4*)source;
             SetScriptValueVector(&result, (f32*)payload);
             break;
         }
@@ -260,8 +260,8 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             break;
         }
         case ARG_QUADRATIC: {
-            Quad16* payload = (Quad16*)AcquireQuadraticPayload();
-            *payload = *(Quad16*)source;
+            PaddedQuadratic* payload = (PaddedQuadratic*)AcquireQuadraticPayload();
+            *payload = *(PaddedQuadratic*)source;
             SetScriptValueQuadratic(&result, (f32*)payload);
             break;
         }

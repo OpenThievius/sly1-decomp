@@ -41,6 +41,7 @@
 #include "functions/switched_collider.h"
 #include "libm.h"
 #include "level_ids.h"
+#include "unaligned_word.h"
 
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
@@ -387,7 +388,7 @@ void GetSwitchedColliderInteractFlags(SwitchedCollider* self, void* other, s32* 
 void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
 {
     BinocucomScreen* screen = &g_binocucomScreen;
-    ((PtrP*)&screen->sequence)->v = value;
+    STORE_POINTER(&screen->sequence, value);
     PushStackElement(&g_elementStack, &g_binocucomScreen);
 }
 

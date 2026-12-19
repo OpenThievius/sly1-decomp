@@ -1,24 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// The small shapes many files declare for themselves: blocks of four words, vectors and matrices of
-// floats, an unaligned word and a color.
+// The small shapes many files declare for themselves: blocks of four words, quadratics, vectors and
+// matrices of floats, and a color. A word, doubleword or pointer at any address is
+// unaligned_word.h's.
 //
-// The alignment is part of each shape: a 16-aligned block is copied as a quadword, a 4-aligned
-// one as four words, a packed one as unaligned words. Data takes the shape whose alignment it
-// has, never another of the same size. The 16-aligned four floats and the three-row matrix are
+// The alignment is part of each shape: a 16-aligned block moves whole, a 4-aligned one a word at a
+// time, and a packed one may sit at any address. Data takes the shape whose alignment it has, never
+// another of the same size. The 16-aligned four floats and the three-row matrix are
 // Vec4 and Mat3 (placed_object.h); this header does not repeat them.
 #ifndef SHAPES_H
 #define SHAPES_H
 
 #include "common.h"
 
-// Four words moved as one quadword (the 105 views of this shape that copy with lq/sq).
+// Four raw words, 16-aligned: a quadword of a packet buffer (DMA, GIF and VIF data), or of a block
+// laid out as another record's quadwords (InitSpawnRecord's shape defaults, the switched
+// colliders' default data).
 struct __attribute__((aligned(16))) Quad16 {
     s32 w[4];
 };
 
-// The coefficients of a quadratic, constant first (c.x + t * (c.y + t * c.z)): four floats,
-// 16-aligned. Its first float is a union's member (a ring's rows, the spawn block's first and
-// last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
+// Four floats, 16-aligned, whose first is a union's member: the coefficients of a quadratic,
+// constant first (x + t * (y + t * z): a ring's rows, the spawn block's size and opacity curves,
+// MoveEmitterEffect's two curves), and the particles' low and high bounds (StepMovingParticles,
+// MoveParticleSystem). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
         f32 x;
@@ -30,54 +34,22 @@ struct __attribute__((aligned(16))) Quadratic16 {
 };
 
 // A quadratic in t, c[0] + t * (c[1] + t * c[2]) (Eval, or EvaluateQuadratic on the coefficients),
-// padded to a 16-aligned quadword like Quadratic16: the curves of .data (agent.cpp,
-// hacking_avatar.cpp, the path follower's and the effects' curves) start on a 16-byte line, so a
-// two-float range or a ramp before one is followed by padding.
+// padded to a 16-aligned quadword: the tuning curves of .data (agent.cpp, hacking_avatar.cpp, the
+// path follower's and the effects' curves, the screen elements' slide) start on a 16-byte line,
+// so a two-float range or a ramp before one is followed by padding.
 struct __attribute__((aligned(16))) PaddedQuadratic {
     f32 c[3];
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * c[2]); }
 };
 
-// Four words moved one by one (the views that copy with four lw/sw).
+// Four raw words at 4-byte alignment: the shape of Quad16 where the data is not 16-aligned.
 struct Quad4 {
     s32 w[4];
 };
 
-// Sixteen bytes at an address the code does not trust to be aligned: two doublewords, as the
-// views read them (ldl/ldr).
-struct __attribute__((packed)) QuadP {
-    u64 lo;
-    u64 hi;
-};
-
-// One word read and written with lwl/lwr (a color or a key at an unaligned address).
-struct __attribute__((packed)) U32P {
-    u32 v;
-};
-
-// A pointer stored with swl/swr, as U32P does a word: the view a site casts a pointer field to
-// so the store is unaligned. Generic by design: each site writes a field of its own type through
-// it, and the field keeps that type (MemoryCard::saveSlot's CardSlot* in ResetGameSession,
-// CounterCaption::target's s32* in StartHackingAvatar, BinocucomScreen::sequence in
-// SetChestHuntState, ShowSequenceOnBinocucomScreen and SetStepSequenceState,
-// WarpPageList::current's WarpPage* in StartWarpPage).
-struct __attribute__((packed)) PtrP {
-    void* v;                // the pointer, of the type of the field the site casts
-};
-
-// A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetLightRange).
-struct __attribute__((packed)) U64P {
-    union {
-        struct { f32 low; f32 high; } pair; // as two floats (an initializer gives these)
-        u64 v;
-    };
-};
-
 // A color as the GS takes it: one byte a channel (red, green, blue, alpha), at any address. The
 // channels are read and written by name or index, and the four together as one word, `word`
-// (r | g << 8 | b << 16 | a << 24). A color is copied as four bytes at any alignment; its word is
-// read and written as an aligned word where the record or local holding the color is aligned,
-// and as an unaligned one through a pointer to the color.
+// (r | g << 8 | b << 16 | a << 24).
 struct __attribute__((packed)) Rgba {
     union {
         struct {
@@ -105,14 +77,14 @@ struct BuiltRgba : AlignedRgba {
 // and charm tints blend from: 0x80101010 (defined and built at startup in placed_object_model.cpp).
 extern BuiltRgba g_defaultOutlineColor;
 
-// Three floats: a point or a direction without the fourth word (24 views).
+// Three floats: a point or a direction without the fourth word.
 struct Vec3 {
     f32 x;
     f32 y;
     f32 z;
 };
 
-// Four floats at 4-byte alignment (the 26 views that are not Vec4: lwc1/swc1 one by one).
+// Four floats at 4-byte alignment: the shape of Vec4 where the data is not 16-aligned.
 struct Vec4U {
     f32 x;
     f32 y;
@@ -126,8 +98,7 @@ struct Mat3U {
     f32 m[3][4];
 };
 
-// Four rows of four floats at 4-byte alignment (the lit vertex packet: all the 4-row views are
-// 4-aligned).
+// Four rows of four floats at 4-byte alignment (the lit vertex packet).
 struct Mat4 {
     f32 m[4][4];
 };
@@ -146,9 +117,6 @@ struct PaddedMat4A {
 typedef char check_Quadratic16[sizeof(Quadratic16) == 0x10 && __alignof__(Quadratic16) == 16 ? 1 : -1];
 typedef char check_Quad16[sizeof(Quad16) == 0x10 && __alignof__(Quad16) == 16 ? 1 : -1];
 typedef char check_Quad4[sizeof(Quad4) == 0x10 && __alignof__(Quad4) == 4 ? 1 : -1];
-typedef char check_QuadP[sizeof(QuadP) == 0x10 && __alignof__(QuadP) == 1 ? 1 : -1];
-typedef char check_U32P[sizeof(U32P) == 4 && __alignof__(U32P) == 1 ? 1 : -1];
-typedef char check_U64P[sizeof(U64P) == 8 && __alignof__(U64P) == 1 ? 1 : -1];
 typedef char check_Rgba[sizeof(Rgba) == 4 && __alignof__(Rgba) == 1 ? 1 : -1];
 typedef char check_AlignedRgba[sizeof(AlignedRgba) == 4 && __alignof__(AlignedRgba) == 4 ? 1 : -1];
 typedef char check_BuiltRgba[sizeof(BuiltRgba) == 4 && __alignof__(BuiltRgba) == 4 ? 1 : -1];

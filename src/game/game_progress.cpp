@@ -95,6 +95,7 @@ struct LitUnpackHeader { u16 arrayOffset; u16 arraysEnd; u8 reserved0[4]; u16 fr
 #include "functions/screen_element_set.h"
 #include "vu_programs.h"
 #include "level_ids.h"
+#include "unaligned_word.h"
 
 // An integer clamped between lo and hi (ComputeCompletionPercent's 1 to 99); ClampBetween is the float one.
 static inline s32 PercentClampS32(s32 v, s32 lo, s32 hi)
@@ -376,7 +377,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         self->descriptor()->setSpin(self, &self->frozenAngularVelocity);
         SoundRecord* sound = self->soundRecord;
         if (sound) {
-            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval, NULL);
         }
     }
 }
@@ -897,7 +898,7 @@ s32 GetLevelRecordFlags(s32 id)
 void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
-    ((PtrP*)&g_memoryCard.saveSlot)->v = NULL;
+    STORE_POINTER(&g_memoryCard.saveSlot, NULL);
     ClearTwoWords(&g_sprintSpeedUpCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;
@@ -1745,14 +1746,13 @@ void SetVertexPosition(VertexBatch* batch, Vec3* position)
 // Copies a packed 32-bit color into the batch as the color of the vertices that follow.
 void SetVertexColor(VertexBatch* batch, void* color)
 {
-    batch->color = *(U32P*)color;
+    batch->color = *(Rgba*)color;
 }
 
 // Sets the texture coordinates of the vertex the batch builds next.
-void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord)
+void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord)
 {
-    U64P* to = &batch->texCoord;
-    to->v = texCoord->v;
+    batch->texCoord = *texCoord;
 }
 
 // The vertices a batch holds before AddVertex flushes it: fewer for the lit packet, whose

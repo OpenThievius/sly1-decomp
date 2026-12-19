@@ -1315,8 +1315,8 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         } else {
             for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
                 MeshEdge* edge = player->meshCopy.edges + i;
-                Quad16* verts = (Quad16*)player->meshCopy.verts;
-                if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge->v[0]], (Vec4*)&verts[edge->v[1]], NULL, 1, &hit.span) == 0) {
+                Vec4* verts = player->meshCopy.verts;
+                if (CollectTreeNodeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL, 1, &hit.span) == 0) {
                     return;
                 }
                 if (hit.span.entryFace) {

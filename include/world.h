@@ -10,7 +10,8 @@
 #define WORLD_H
 
 #include "placed_object.h"
-#include "shapes.h"      // U64P
+#include "shapes.h"
+#include "value_range.h"
 
 struct VisibilityAreaTree; // visibility_area_tree.h
 struct ScriptValueNode; // script_value.h
@@ -40,17 +41,12 @@ struct FreeSlot { FreeSlot* next; };
 struct FreeListPool { s32 size; u8* base; FreeSlot* head; };
 
 // A sound of the level (20 bytes; AddWorldSoundEntry appends one, StartWorldSoundEntries starts them all):
-// an ambient sound repeating at random, its two pairs of floats handed to StartSoundEffect as blocks.
+// an ambient sound repeating at random, its two ranges handed to StartSoundEffect.
 struct WorldSoundEntry {
     s32 sound;              // its g_soundEntries row
-    U64P interval;          // the low and high seconds between its plays (4.0, 6.0 at first)
-    union {
-        U64P distance;      // the low and high distance from the listener it plays at (3000.0, 8000.0 at first)
-        struct {
-            f32 distanceLow;  // SetLastWorldSoundEntryDistance sets 8000 - 50 y
-            f32 distanceHigh; // SetLastWorldSoundEntryDistance sets 8000 - 50 x
-        };
-    };
+    ValueRange interval;    // the low and high seconds between its plays (4.0, 6.0 at first)
+    ValueRange distance;    // the low and high distance from the listener it plays at (3000.0, 8000.0 at
+                            // first; SetLastWorldSoundEntryDistance sets 8000 - 50 y and 8000 - 50 x)
 };
 
 // A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
@@ -153,7 +149,7 @@ struct World : BaseObject {
     ObjectList pickupList;  // the pickups (include/pickup.h)
     ObjectList rats; // Rat's objects (linked at Rat::ratLink)
     ObjectList ratHoles; // RatHole's objects (RegisterRatHole, UnregisterRatHole)
-    ObjectList darts; // Dart's objects (offset 0x56C)
+    ObjectList darts; // Dart's objects (linked at Dart::ownWords)
     ObjectList spirePoints; // SpirePoint's objects
     ObjectList rails;       // the rails (Rail)
     ObjectList perchCurves; // PerchCurve's objects, the curves bees land on (FindBeeLandingPoint)

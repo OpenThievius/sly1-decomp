@@ -60,7 +60,7 @@ struct ParticleSystem : PlacedObject {
     u8 sizeCurvePadding[4];
     Vec3 opacityCurve;      // its opacity, likewise (EffectSpawnData::opacityCurve)
     union {
-        Quad16 frameCurve;  // the texture frame added to a particle's first frame over its age: zeroed, then
+        PaddedQuadratic frameCurve; // the texture frame added to a particle's first frame over its age: zeroed, then
                             // the record's (SpawnParticleParams::frameCurve) or a rate (ApplySpawnRecordLook)
         struct {
             f32 frameStart; // its constant term

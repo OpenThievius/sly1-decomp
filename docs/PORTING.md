@@ -64,7 +64,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   the node a point falls in
   (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
   of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer stored at an address the code does not
-  trust to be aligned is `PtrP` (include/shapes.h).
+  trust to be aligned is stored with `STORE_POINTER` (include/unaligned_word.h).
   What still carries an address in 32 bits:
   - **script values.** The script machine's integer (`ScriptValue::i`, tag 0x14) holds object
     and sound-level handles (PushSoundLevelBuiltin, ReadPropertyValue's property references):

@@ -9,7 +9,6 @@
 #define PARTICLE_CHUNK_H
 
 #include "placed_object.h"
-#include "shapes.h"
 
 struct ParticleSystem; // particle_system.h
 
@@ -18,9 +17,9 @@ struct ParticleSystem; // particle_system.h
 // The banks of a chunk: the particles move from the one in use into the other each frame.
 #define PARTICLE_CHUNK_BANK_COUNT 2
 
-// One quadword of a particle: four words, read as integers or floats by what it holds.
+// One quadword of a particle: a vector, or four words read as integers or floats by what it holds.
 union ParticleQuad {
-    Quad16 q;
+    Vec4 v;
     s32 w[4];
     f32 f[4];
 };

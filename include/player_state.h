@@ -146,7 +146,7 @@ enum PlayerCaneMode {
     PLAYER_CANE_MODE_CLIMB_RELEASE = 11,    // letting go of a climbable into the air
 };
 
-// The deferred changes queued in Player::pendingFlags (0x2254), carried out by
+// The deferred changes queued in Player::pendingFlags, carried out by
 // ApplyPendingPlayerStateRequest at the next step.
 enum PlayerPendingFlag {
     PLAYER_PENDING_STATE = 0x1,       // pendingState and pendingSubState

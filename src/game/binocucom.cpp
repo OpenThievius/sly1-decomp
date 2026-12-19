@@ -435,15 +435,15 @@ void SetupBinocucomScreen(BinocucomScreen* self)
 // to clear (SetTextLayoutVerticalPlacement) and the screen is PAL's 468.6 units (256 lines a field)
 // high.
 
-// The full-screen layout the compass points are drawn in: the screen's size, a color written into
-// a four-word buffer and passed by the buffer's address, and the other words cleared.
+// The full-screen layout the compass points are drawn in: the screen's size and a color, the other
+// words cleared.
 static inline void ResetCompassStripLayout(TextBoxLayout* l, s32 color)
 {
-    Quad4 col;
+    Rgba col;
     l->Pos(0.0f, 0.0f);
     l->Size(SCREEN_WIDTH, SCREEN_HEIGHT);
-    col.w[0] = color;
-    l->Color(BufferColor(col));
+    col.word = color;
+    l->Color(&col);
     l->SetHorizontalAlign(0);
     l->SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(l, 0);
@@ -702,7 +702,7 @@ enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 // PAL: the Binocucom screen's open flag and state sit 0x310 later (open, state); the gauge's top
 // and the label row are 24.19 less and the screen is PAL's 256-line field (the screen y scale); the
 // layout has a fourth word (verticalPlacement, SetTextLayoutVerticalPlacement), and the words US
-// writes at 0x14 and 0x18 are at 0x18 and 0x1C; and "Move" and "Zoom" are text ids (0x4F, 0x50)
+// writes to the alignments move one word down, after the line record; and "Move" and "Zoom" are text ids (0x4F, 0x50)
 // read into text readers (0xC0 bytes, InitTextReaderFromTextTable) and drawn with
 // DrawWrappedAlignedText, in the player's language.
 
@@ -1209,7 +1209,7 @@ static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifW
 #ifdef VERSION_EU
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, InitWideTextReader)
 // and laid out into the Binocucom screen's line record lines (BreakTextIntoLines), whose height
-// places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
+// places and sizes the label; the layout carries that record (SetLines) and has a fourth
 // word to clear (SetTextLayoutVerticalPlacement); the reader is drawn (DrawWrappedAlignedText),
 // and the screen is PAL's 468.6 units (256 lines a field) high.
 

@@ -17,7 +17,7 @@ struct PalTextLine {
 #define PAL_TEXT_LINE_CAPACITY 32
 
 // The line breaks of a laid-out text (BreakTextIntoLines, fills it from a reader
-// and a width limit; PAL's text layout takes it in its word at 0x14, text_box_layout.h).
+// and a width limit; PAL's text layout holds it, text_box_layout.h).
 struct PalTextLines {
     f32 limit;                  // the width limit it was laid out to, 0 for none (BreakTextIntoLines); never read
     f32 width;                  // the widest line's width
@@ -26,6 +26,6 @@ struct PalTextLines {
     PalTextLine lines[PAL_TEXT_LINE_CAPACITY];
 };
 
-typedef char check_PalTextLines[sizeof(PalTextLines) == 0x110 ? 1 : -1];   // the element's text record ends at 0x518
+typedef char check_PalTextLines[sizeof(PalTextLines) == 0x110 ? 1 : -1];   // ScreenElement::color follows it in PAL
 
 #endif

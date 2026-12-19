@@ -115,6 +115,7 @@
 #include "libm.h"
 #include "level_ids.h"
 #include "sound_level.h"
+#include "unaligned_word.h"
 
 // An alarm's siren.
 #define ALARM_SIREN_SOUND 0x15     // played while sounding, unless silent
@@ -861,7 +862,7 @@ void StartPlacedObject(PlacedObject* self)
         }
         if (self->soundRecord) {
             SoundRecord* sound = self->soundRecord;
-            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval, NULL);
         }
     }
     if (self->model.valueCount != 0) {
@@ -1877,7 +1878,7 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
     if (mode == OBJECT_NOTIFY_ATTACHED) {
         SoundRecord* sound = self->soundRecord;
         if (sound && g_gameClock.time != 0.0f && !sound->sound) {
-            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval.lo, NULL);
+            StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->outerRange, sound->innerRange, sound->baseVolume, sound->pitch, sound->startParam, &sound->interval, NULL);
         }
     }
 }
@@ -3540,7 +3541,7 @@ void RestartSoundWithId(PlacedObject* self, s32 soundId)
     StopSoundRecord(self->soundRecord->sound, 0);
     self->soundRecord->soundId = soundId;
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->interval.lo, NULL);
+    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->interval, NULL);
 }
 
 // Gives the sound's id, -1 when the object has no sound record.
@@ -3661,7 +3662,7 @@ void StartSoundWithParams(PlacedObject* self, s32 soundId, ValueRange* pair, f32
     self->soundRecord->interval = *pair;
     StopSoundRecord(self->soundRecord->sound, 0);
     SoundRecord* record = self->soundRecord;
-    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->interval.lo, NULL);
+    StartSoundEffect(record->soundId, &record->sound, self, NULL, record->outerRange, record->innerRange, record->baseVolume, record->pitch, record->startParam, &record->interval, NULL);
 }
 
 // Stops the object's sound if it has a sound record.
@@ -5365,7 +5366,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK:
     {
         ElementStack* stack = &g_elementStack;
-        ((U32P*)&stack->resumeState)->v = 0;
+        STORE_WORD(&stack->resumeState, 0);
         SetElementStackState(stack, ELEMENT_STACK_MEMORY_CARD);
     }
         break;

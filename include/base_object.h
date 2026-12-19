@@ -125,7 +125,7 @@ struct BaseObject {
     KeyedScriptValueList* keyedList; // a 4-byte block NewKeyedList makes (EnsureKeyedList); copied through CopyKeyedList by the copy method
     s32 id;                 // the object's id (MatchesObjectId), given by the level data or the creator; not unique: the finders gather every object of an id
     BaseObject* nextHashed; // the link in its bucket of World::hashLists, GetHashedSlot(world, id): CreateTypedRecord
-    BaseObject* prevHashed; // appends it there (InitWorldHashLists sets the lists' link offset 0xC), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
+    BaseObject* prevHashed; // appends it there (InitWorldHashLists sets the lists' link to nextHashed), CopyObjectData moves it to its new id's, GatherObjectsWithId walks the bucket
     World* world;
     PlacedObject* parent;   // the object whose list of children (PlacedObject::children) holds it; 0 at the top, in the world's list
     BaseObject* next;       // the link in the parent's list of children (PlacedObject::children)

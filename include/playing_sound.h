@@ -5,8 +5,9 @@
 #define PLAYING_SOUND_H
 
 #include "common.h"
-#include "shapes.h"
+#include "value_range.h"
 #include "base_object.h"
+#include "placed_object.h"  // Vec4
 
 // A sound playing in the world: a 0x90-byte record of World::soundRecordPool, kept on
 // World::soundRecords. AllocateSoundRecord takes one, InitSoundRecord fills it, StartSoundRecordVoice starts its
@@ -19,7 +20,7 @@ struct PlayingSound {
     f32 startTime;          // g_gameTime when its voice started; never read
     f32 baseVolume;         // the volume before distance; SetSoundRecordVolume rescales by it
     s32 voice;              // the IOP voice handle, 0 while silent
-    Quad16 position;        // where it plays when it follows no object
+    Vec4 position;          // where it plays when it follows no object
     PlacedObject* object;     // the object it follows (its PlacedObject::worldPos)
     f32 farRange;           // beyond it the sound is silenced or ended (UpdateSoundEmitters)
     f32 nearRange;
@@ -37,8 +38,8 @@ struct PlayingSound {
     s32 pitchBaseValid;
     s32 pitchBase;          // the entry's pitch from GetSoundPitchBase, cached
     f32 nextTime;           // when an ambient repeat plays next
-    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } interval; // the ambient repeat interval, < 0 for none
-    union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } ambientDistance; // the low and high distance from the listener
+    ValueRange interval;    // the ambient repeat interval in seconds, its low < 0 for none
+    ValueRange ambientDistance; // the low and high distance from the listener
                             // a repeat without an object is placed at (ScheduleAmbientSoundRecord)
     s32 Clamp(s32 v, s32 lo, s32 hi)
     {

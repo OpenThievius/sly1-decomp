@@ -549,11 +549,11 @@ void SetExtraObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 }
 
 // Sets the object's extra property key to a quadratic value (tag 0x18) (a pooled copy of the 16 bytes at src).
-void SetExtraObjectPropertyQuadratic(BaseObject* self, s32 key, void* src)
+void SetExtraObjectPropertyQuadratic(BaseObject* self, s32 key, const PaddedQuadratic* src)
 {
     ScriptValue value;
-    Quad16* payload = (Quad16*)AcquireQuadraticPayload();
-    *payload = *(Quad16*)src;
+    PaddedQuadratic* payload = (PaddedQuadratic*)AcquireQuadraticPayload();
+    *payload = *src;
     SetScriptValueQuadratic(&value, (f32*)payload);
     SetExtraObjectProperty(self, key, &value);
 }
@@ -578,11 +578,11 @@ void SetExtraObjectPropertyWord(BaseObject* self, s32 key, s32 n)
 }
 
 // Sets the object's extra property key to a vector value (tag 0x16) (a pooled copy of the 16 bytes at src).
-void SetExtraObjectPropertyVector(BaseObject* self, s32 key, void* src)
+void SetExtraObjectPropertyVector(BaseObject* self, s32 key, const Vec4* src)
 {
     ScriptValue value;
-    Quad16* payload = (Quad16*)AcquireVectorPayload();
-    *payload = *(Quad16*)src;
+    Vec4* payload = (Vec4*)AcquireVectorPayload();
+    *payload = *src;
     SetScriptValueVector(&value, (f32*)payload);
     SetExtraObjectProperty(self, key, &value);
 }

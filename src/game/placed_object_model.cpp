@@ -1380,16 +1380,13 @@ void FlipVifBaseOffset(void)
 struct PartHeaderBatch {
     Mat4A m;
     Mat4A inverse;          // m's rigid inverse
-    QuadP fog;
+    Vec4U fog;
     f32 alphaScale;         // the request's outerFade, at VertexBatch::alphaScale's place in the same
                             // header: B_ScaleBaseColors multiplies each vertex's alpha by it
     s32 mode;               // LightingMode
     s32 cullBackfaces;      // 1 drops the triangles facing away (B_CullBackface, TOP+9.z)
     s32 strongestLight;     // LightShape: the highest among the part's lights (CollectLightsForSphere)
-    union {
-        Quad16 center;
-        struct { f32 pad[3]; f32 worldValue; } w; // 1.0 for a part with MODEL_PART_UNIT_WORLD_VALUE, else World::value
-    };
+    Vec4 center;            // the part's center in the world; w: 1.0 for a part with MODEL_PART_UNIT_WORLD_VALUE, else World::value
 };
 // The header batch's size in quadwords (PartHeaderBatch).
 #define PART_HEADER_QWORDS 11
@@ -1552,12 +1549,12 @@ void DrawModelPart(ModelPartRequest* self)
             lightCount = 1;
             staticLightCount = 1;
             lights[0] = part->portraitArc->light;
-            header.center = self->center;
+            header.center = self->pos;
             header.mode = LIGHTING_MODE_GROUPED;
             header.strongestLight = LIGHT_SHAPE_FIRST;
         } else if (part->skinned != 0) {
             header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
-            header.center = self->center;
+            header.center = self->pos;
             header.mode = LIGHTING_MODE_GROUPED;
         } else if (!cache) {
             header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
@@ -1594,14 +1591,14 @@ void DrawModelPart(ModelPartRequest* self)
     s32 useCache = cache && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts;
     s32 rangeRecordCount = 0;
     if (!useCache && (part->flags & (MODEL_PART_RANGE_BLENDED | MODEL_PART_RANGE_BRIGHTENED))) {
-        CollectRangeRecordsInReach(g_currentWorld, &self->center, ARRAY_COUNT(rangeRecords), &rangeRecordCount, rangeRecords, part->radius);
+        CollectRangeRecordsInReach(g_currentWorld, &self->pos, ARRAY_COUNT(rangeRecords), &rangeRecordCount, rangeRecords, part->radius);
     }
     header.alphaScale = self->block.outerFade;
     header.cullBackfaces = 1;
     if (part->flags & MODEL_PART_UNIT_WORLD_VALUE) {
-        header.w.worldValue = 1.0f;
+        header.center.w = 1.0f;
     } else {
-        header.w.worldValue = g_currentWorld->value;
+        header.center.w = g_currentWorld->value;
     }
     s32 batchCount = 0;
 
@@ -1708,7 +1705,7 @@ slow:
                 LightCaptureRecord* record = g_buildLightCaptures++;
                 record->begin = (Vu1LitVertex*)(((base + strip->unpack->off[0]) << 4) + VU1_DATA_MEMORY);
                 record->end = (Vu1LitVertex*)(((base + strip->unpack->off[1]) << 4) + VU1_DATA_MEMORY);
-                record->run = (Quad16*)(((base + strip->unpack->strip[3]) << 4) + VU1_DATA_MEMORY);
+                record->run = (Vu1Color*)(((base + strip->unpack->strip[3]) << 4) + VU1_DATA_MEMORY);
                 record->out = stripCache;
                 if (k < lightCount) {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[1], strip->addr[1]);

@@ -111,16 +111,16 @@ enum NearestSpanFlag {
 #define SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY 4
 #define SWITCHED_COLLIDER_EFFECT_CAPACITY 9         // the key effects of a key scene
 struct SwitchedColliderData {
-    s32 pickupReachActive; // (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
-    PlacedObject* charmAnchor; // (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
-    PlacedObject* charmDisplays[SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT]; // (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
-    f32 pickupReachRadius; // (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
-    PlacedObject* pickupReachObject; // (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
-    PlacedObject* trailSources[SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-    Effect* effects[SWITCHED_COLLIDER_EFFECT_CAPACITY]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
-    s32 effectCount; // (0x5D0): how many entries effects holds
-    Vec4 keyTrailPoint; // (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
-    Animation* keyAnimation; // (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
+    s32 pickupReachActive; // set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
+    PlacedObject* charmAnchor; // link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
+    PlacedObject* charmDisplays[SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT]; // links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
+    f32 pickupReachRadius; // how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
+    PlacedObject* pickupReachObject; // the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
+    PlacedObject* trailSources[SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY]; // links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
+    Effect* effects[SWITCHED_COLLIDER_EFFECT_CAPACITY]; // effectCount of them (startEffect makes the first; the notification handler forgets one)
+    s32 effectCount; // how many entries effects holds
+    Vec4 keyTrailPoint; // where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
+    Animation* keyAnimation; // the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
 };
 typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
 

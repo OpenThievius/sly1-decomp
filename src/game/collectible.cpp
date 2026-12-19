@@ -527,7 +527,7 @@ void RecordClueBottleFound(ClueBottle* self)
 // when no effect is free; then collects it as a collectible.
 void CollectClueBottle(ClueBottle* self)
 {
-    Quad16 effectPos;
+    Vec4 effectPos;
     g_clueBottleCaption.vt->show(&g_clueBottleCaption);
     Effect* effect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
     if (effect) {
@@ -536,7 +536,7 @@ void CollectClueBottle(ClueBottle* self)
         }
         effect->source = self;
         effect->params = &g_clueBottleEffectParams;
-        TransformPointBetweenFrames(self, NULL, &self->anchorObject->pos, (Vec4*)&effectPos);
+        TransformPointBetweenFrames(self, NULL, &self->anchorObject->pos, &effectPos);
         effect->vt->init(effect, &effectPos, 1.0f, NULL);
         effect->object = self->anchorObject;
     } else {

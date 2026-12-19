@@ -55,19 +55,25 @@
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
 
+// A color as the lighting microprograms leave it in VU1 data memory: one word a channel (red,
+// green, blue, alpha), each 0..255.
+struct __attribute__((aligned(16))) Vu1Color {
+    s32 channel[4];
+};
+
 // A lit vertex in VU1 data memory (four quadwords: normal or UV, color, second color, position), as
 // CaptureStaticLighting reads it through a LightCaptureRecord.
 struct Vu1LitVertex {
-    Quad16 normalOrUv;
-    Quad16 firstColor;
-    Quad16 secondColor;
-    Quad16 position;
+    Vec4 normalOrUv;
+    Vu1Color firstColor;
+    Vu1Color secondColor;
+    Vec4 position;
 };
 
-// A color as four words, packed into one: each word a byte, the first lowest.
-static inline u32 PackColor(Quad16 color)
+// A color packed into one word, a byte a channel, red lowest.
+static inline u32 PackColor(Vu1Color color)
 {
-    return color.w[0] | color.w[1] << 8 | color.w[2] << 16 | color.w[3] << 24;
+    return color.channel[0] | color.channel[1] << 8 | color.channel[2] << 16 | color.channel[3] << 24;
 }
 
 // The VIF1 interrupt handler (a VIFcode's interrupt bit stalls the VIF1 in the frame's packet):
@@ -91,10 +97,10 @@ s32 CaptureStaticLighting(s32 cause)
     }
     s32 entryCount = end - begin;
     dst += 2;
-    Quad16* run = g_drawLightCaptures->run;
-    Quad16* runEnd = run + entryCount;
-    for (Quad16* quad = run; quad < runEnd; quad++) {
-        *dst++ = PackColor(*quad);
+    Vu1Color* run = g_drawLightCaptures->run;
+    Vu1Color* runEnd = run + entryCount;
+    for (Vu1Color* color = run; color < runEnd; color++) {
+        *dst++ = PackColor(*color);
     }
     g_drawLightCaptures++;
     *(volatile u32*)VIF1_FBRST = VIF_FBRST_STC;

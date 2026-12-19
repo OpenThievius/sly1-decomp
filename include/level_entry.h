@@ -14,7 +14,7 @@ struct LevelEntry {
     s32 levelId;            // FindLevelEntry's key, (episode << 8) | level
     f32 timerDuration;      // the sprint's time, seconds (World::timerDuration; 0 keeps the world's)
 #ifdef VERSION_EU
-    // PAL has no record: FindLevelEntry steps 12 bytes up to +0x18C.
+    // PAL has no record: entries are 12 bytes (FindLevelEntry).
     const char* credits;
 #else
     // the key record of the level's commentary, streamed as a voice (World::commentaryRecord,

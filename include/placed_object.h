@@ -138,8 +138,8 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectVectorFn setPosition; /* (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition) */ \
     PlacedObjectRotationFn setRotation; /* set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation) */ \
     PlacedObjectPairFn copyFrameFrom; /* take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame) */ \
-    PlacedObjectVectorFn setVelocity; /* the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity) */ \
-    PlacedObjectVectorFn setSpin;   /* the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin) */ \
+    PlacedObjectVectorFn setVelocity; /* sets velocity (SetPlacedObjectVelocity, SetColliderVelocity) */ \
+    PlacedObjectVectorFn setSpin;   /* sets angularVelocity (SetPlacedObjectSpin, SetColliderSpin) */ \
     PlacedObjectPositionAtFn getPositionAt; /* the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it) */ \
     PlacedObjectRotationAtFn getRotationAt; /* the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it) */ \
     PlacedObjectDrawFn applyTransform; /* the slot before the draw slot, with the transform m (or 0) (ApplyPlacedObjectTransform and 11 overrides) */ \
@@ -150,7 +150,7 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     /* and the other pose sources of pose_source.cpp) hand it what they give when it is set, as */ \
     /* they hand applyFrameOffsetToPose the orientation, for the owner to adjust [inference]. */ \
     PlacedObjectPoseFn adjustAttachedPosition; \
-    PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* the orientation an attachment gives, offset by the +0x224 record's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it) */ \
+    PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* the orientation an attachment gives, offset by linkRecord's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it) */ \
     PlacedObjectMatrixFn removeFrameOffsetFromPose; /* undo applyFrameOffsetToPose (RemoveObjectFrameOffsetFromPose) */ \
     PlacedObjectFn chooseActiveAttachments; /* pick the attachments that give the position, orientation and values (ChooseActiveAttachments) */ \
     PlacedObjectFn updateLinkConstraint; /* (UpdateLinkConstraint, SimulateChain); draw calls it */ \
@@ -221,15 +221,15 @@ struct FoundList;
 #define PLACED_OBJECT_LINK_GROUP_CAPACITY 4
 
 struct PlacedObject : BaseObject {
-    ObjectList children;    // the child objects, linked at BaseObject::next (offset 0x1C)
-    ObjectListLink activeRootLink; // the link in World::activeRoots (offset 0x40, InitWorldPools;
+    ObjectList children;    // the child objects, linked at BaseObject::next
+    ObjectListLink activeRootLink; // the link in World::activeRoots (InitWorldPools;
                             // RegisterPlacedObject appends a root to it)
-    ObjectListLink rootListLink; // the link in World::rootPlacedObjects or steppedRootObjects (offset
-                            // 0x48, InitWorldPools; UpdateGroupsNearCamera walks the roots by it)
+    ObjectListLink rootListLink; // the link in World::rootPlacedObjects or steppedRootObjects
+                            // (InitWorldPools; UpdateGroupsNearCamera walks the roots by it)
     PlacedObject* root;     // the topmost object above it (itself at the top)
     PlacedObject* linkListOwner; // the owner of its link list (MergeObjectLinkLists); given back with DissolveObjectLinkList by the unregister method
     ObjectListLink linkListEntry; // the link in its owner's linkList
-    ObjectList linkList;    // the objects of its link list, linked at linkListEntry (offset 0x58); a
+    ObjectList linkList;    // the objects of its link list, linked at linkListEntry; a
                             // root heads its own, MergeObjectLinkLists splices another's onto it
     s32 linkGroupCount;     // the number of linkGroups (at most PLACED_OBJECT_LINK_GROUP_CAPACITY)
     FoundList* linkGroups[PLACED_OBJECT_LINK_GROUP_CAPACITY]; // the groups it is in (RegisterObjectGroup); each group merges its
@@ -269,7 +269,7 @@ struct PlacedObject : BaseObject {
                             // (InitSnapshotPoseSource, InitLinkedPoseSource)
     Mat3 initialRot;       // rot then, passed to the remove-frame-offset method
     Vec4 initialAngles;    // the Euler angles of initialRot (MatrixToEulerAngles)
-    ObjectList attachments; // the attachments (Attachment records), linked at Attachment::link (offset 8)
+    ObjectList attachments; // the attachments (Attachment records), linked at Attachment::link
     Attachment* positionAttachment; // the attachment that gives the position (its getPos)
     Attachment* orientationAttachment; // the one that gives the orientation (its getRot)
     Attachment* matrixAttachment;
@@ -294,7 +294,7 @@ struct PlacedObject : BaseObject {
     ColorRecord* colorRecord; // a 0x40-byte record
     f32 xyScale;
     f32 zScale;
-    s32 frameStepClock;     // in the world's list at 0x78 instead of 0x54
+    s32 frameStepClock;     // its node goes in World::stepClockNodes instead of worldClockNodes
     WorldObjectNode* rampNode; // its node in the world's list (EnsureObjectWorldNode)
     f32 eventTimer;         // a timer SuppressScriptEvent drops events by; the script builtin
                             // SetScriptObjectEventTimer sets it, freezing the object clears it

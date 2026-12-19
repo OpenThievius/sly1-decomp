@@ -206,9 +206,9 @@ struct ScreenElement {
     Font* font;                             // the font object (GetFontById) the text is drawn with
 #ifdef VERSION_EU
     // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
-    // `color` is at 0x518 and every field after it 0x310 later than in US
-    u16 wideText[SCREEN_ELEMENT_TEXT_CAPACITY]; // PAL 0x008: its first character is the visible flag
-    PalTextLines lines;                     // PAL 0x408: the text's line breaks
+    // `color` and every field after it sit 0x310 bytes later than in US
+    u16 wideText[SCREEN_ELEMENT_TEXT_CAPACITY]; // its first character is the visible flag
+    PalTextLines lines;                     // the text's line breaks
 #else
     char text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; its first byte is the element's visible flag
 #endif
@@ -337,7 +337,7 @@ struct PointerTextCaption : ScreenElement {
 struct CopiedTextCaption : ScreenElement {
     s32 pending;
 #ifdef VERSION_EU
-    u16 pendingText[SCREEN_ELEMENT_TEXT_CAPACITY]; // PAL 0x574: 16-bit, as the base's text (announce at 0x974: UpdateLevelExit's PAL definition)
+    u16 pendingText[SCREEN_ELEMENT_TEXT_CAPACITY]; // PAL: 16-bit, as the base's text (announce follows it: UpdateLevelExit's PAL definition)
 #else
     char pendingText[SCREEN_ELEMENT_TEXT_CAPACITY];
 #endif
@@ -442,7 +442,7 @@ struct PortraitArc : ScreenElement {
     PlacedObject* special;      // the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
     Light* light;               // the light CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
     PortraitArcPoint pts[ARC_POINT_COUNT]; // the half circle's points; in PAL the fields after them
-                                // start at 0x116C and the object is 0x1198 bytes
+                                // move on and the object is 0x1198 bytes
     f32 centerOffsetX;          // the half circle's center from the box's left: w - 62.7 on the left arc, 62.7 on the right
     f32 edgeOffsetX;            // the straight edge from the box's left: 0 on the left arc, w on the right
     f32 tickLength;             // 3.3, how far each tick reaches out past the radius (WriteArcTickVertices)
@@ -515,7 +515,7 @@ struct BinocucomScreen : ScreenElement {
     f32 textSince;              // the clock when the text was set (SetBinocucomText; the typing starts here)
 #ifndef VERSION_EU
     // PAL keeps the line breaks in the base's line record: its charsPerSecond follows textSince
-    // directly, at 0x57C
+    // directly
     s32 lineCount;              // line breaks found in the text
     s32 lineBreaks[BINOCUCOM_LINE_BREAK_CAPACITY]; // the character index of each
     u8 reserved[64];

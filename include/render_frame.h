@@ -16,10 +16,9 @@
 
 #include "base_object.h"
 
-struct Quad4;           // a quadword (shapes.h)
-struct Quad16;          // a quadword (shapes.h)
 struct MeshRangeCache;  // a strip's cache (model_part.h)
 struct Vu1LitVertex;    // a lit vertex in VU1 data memory (render_frame.cpp)
+struct Vu1Color;        // a lit color in VU1 data memory (render_frame.cpp)
 
 // The static lighting a strip's cache keeps. When DrawModelPart recollects a lit strip's lights
 // (lighting mode 3), it adds a light capture record to the frame and starts g_litBatchSecondProgram
@@ -32,7 +31,7 @@ struct Vu1LitVertex;    // a lit vertex in VU1 data memory (render_frame.cpp)
 struct LightCaptureRecord {
     Vu1LitVertex* begin;
     Vu1LitVertex* end;
-    Quad16* run;            // one quadword for each vertex
+    Vu1Color* run;          // one color for each vertex
     MeshRangeCache* out;
 };
 

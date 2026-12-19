@@ -8,7 +8,6 @@
 #define SOUND_RECORD_H
 
 #include "common.h"
-#include "shapes.h"   // U64P
 #include "value_range.h"
 struct PlayingSound;    // playing_sound.h
 
