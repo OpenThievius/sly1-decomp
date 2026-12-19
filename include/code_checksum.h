@@ -10,6 +10,8 @@
 
 #include "placed_object.h"
 
+#define CODE_CHECKSUM_TABLE_COUNT 256       // CodeChecksum::table: one entry per byte value
+
 struct CodeChecksum : PlacedObject {
     u32 crc;                // the running sum, 0xFFFFFFFF at the start
     union {
@@ -20,7 +22,7 @@ struct CodeChecksum : PlacedObject {
         s32 length;         // the range's byte count, which InitCodeChecksum sets (g_codeChecksumLength)
         s32 remaining;      // the bytes left (UpdateCodeChecksum)
     };
-    u32 table[256];         // the CRC-32 table (polynomial 0xEDB88320)
+    u32 table[CODE_CHECKSUM_TABLE_COUNT]; // the CRC-32 table (polynomial 0xEDB88320)
     u8 reserved[4];
 };
 

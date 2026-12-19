@@ -42,6 +42,10 @@ enum BeeState {
     BEE_STATE_PERCH = 6,   // sits upright and still, showing its perched objects
 };
 
+// How many objects it shows: up to 16 flying ones and, in perch mode, 8 perched ones.
+#define BEE_FLY_OBJECT_COUNT 16
+#define BEE_PERCH_OBJECT_COUNT 8
+
 // 0x40: mode 0 shows its objects in turn, one a frame, and keeps a handle on its looping sound at
 // 0x5E4 (StartSoundEffect makes it); mode 1 steps through its objects with the timers below.
 struct Bee : Collider {
@@ -52,9 +56,9 @@ struct Bee : Collider {
     s32 startState;         // the state the start method starts in
     s32 count;              // how many objects in objs
     s32 index;              // the one shown
-    PlacedObject* objs[16]; // found by kind 0x23C + i (LoadBee)
+    PlacedObject* objs[BEE_FLY_OBJECT_COUNT]; // found by kind 0x23C + i (LoadBee)
     s32 altCount;           // how many in altObjects
-    PlacedObject* altObjects[8]; // mode 1 only: found by kind 0x24D + i
+    PlacedObject* altObjects[BEE_PERCH_OBJECT_COUNT]; // mode 1 only: found by kind 0x24D + i
     PlacedObject* struckObject; // link 0x256 (g_beeLoadLinks); drawn fading out while the bee is struck (DrawBee)
     MemberObject* group;    // a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by the load method)
     PlacedObject* maskedObject; // an object whose visibility mask it sets

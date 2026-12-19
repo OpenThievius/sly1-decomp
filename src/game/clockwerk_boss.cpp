@@ -715,14 +715,6 @@ void InitClockwerkBoss(ClockwerkBoss* self)
     self->mode = CLOCKWERK_BOSS_MODE_NONE;
 }
 
-// Clockwerk's blend clips: four for flight (items 0 and 2 by his velocity along his x axis, plus or
-// minus, item 1 the rest, and a fourth held at g_clockwerkFourthBlendWeight), four for hovering
-// (rest, along x, and either way along y) and five for his look (ahead, then two by pitch and two
-// by yaw).
-#define CLOCKWERK_FLIGHT_CLIP_COUNT 4
-#define CLOCKWERK_HOVER_CLIP_COUNT 4
-#define CLOCKWERK_LOOK_CLIP_COUNT 5
-
 // Starts the flying Clockwerk (class slot start): resolves his links, builds his three blend
 // animations (flight with its fourth clip at weight 1, hover and look at rest), starts flying and
 // turns his look on.

@@ -33,19 +33,26 @@ struct MarkRecord {
     MarkEntry* body;
 };
 
+// The room of the collector's roots, root lists and its three mark stacks (MarkStacks).
+#define MARK_ROOT_CAPACITY 320
+#define MARK_ROOT_LIST_CAPACITY 128
+#define MARK_OBJECT_STACK_CAPACITY 512
+#define MARK_CHAIN_STACK_CAPACITY 256
+#define MARK_RECORD_STACK_CAPACITY 1024
+
 // g_markStacks: the collector's roots and its three mark stacks. Each is a count followed by its
 // items; ResetMarkRoots clears the two root counts, CollectScriptPools the three stack counts.
 struct MarkStacks {
     s32 rootCount;              // AddUniqueMarkRoot
-    MarkEntry* roots[320];
+    MarkEntry* roots[MARK_ROOT_CAPACITY];
     s32 listCount;              // AddMarkRootList
-    KeyedScriptValueList* lists[128];
+    KeyedScriptValueList* lists[MARK_ROOT_LIST_CAPACITY];
     s32 objectCount;            // PushMarkObject, PopMarkObject
-    MarkEntry* objects[512];
+    MarkEntry* objects[MARK_OBJECT_STACK_CAPACITY];
     s32 chainCount;             // PushMarkChain, PopMarkChain
-    MarkEntry* chains[256];
+    MarkEntry* chains[MARK_CHAIN_STACK_CAPACITY];
     s32 recordCount;            // PushMarkRecord, PopMarkRecord
-    MarkRecord* records[1024];
+    MarkRecord* records[MARK_RECORD_STACK_CAPACITY];
     u8 reserved[4];             // to the label's end
     MarkStacks();
     ~MarkStacks();

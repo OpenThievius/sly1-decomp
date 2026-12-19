@@ -251,9 +251,9 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
 // most.
 void ReadSpawnRecordColors(SpawnParticleParams* self, s32 count, void* owner, BufferedStream* stream)
 {
-    // At most 32 are kept.
-    s32 limit = 31;
-    s32 cap = (limit < count) ? 32 : count;
+    // At most PARTICLE_COLOR_CAPACITY are kept.
+    s32 limit = PARTICLE_COLOR_CAPACITY - 1;
+    s32 cap = (limit < count) ? PARTICLE_COLOR_CAPACITY : count;
     self->colorCount = cap;
     self->colors = (Rgba*)AllocateFrontMemory(cap * sizeof(Rgba));
     self->pairedColors = ReadBufferedU8(stream);
@@ -1671,9 +1671,6 @@ void SendTwoVectorMessage(MemberObject* self, s32 kind, PlacedObject* owner, Qua
 void SendMemberObjectMessage()
 {
 }
-
-// The most members a member group holds (MemberGroup::members).
-#define MEMBER_GROUP_CAPACITY 8
 
 // CLASS_GROUP_MEMBERS's load method: reads a group of objects from the stream: the transform, then
 // for each member three ids that create it (by type) as a child of the group, and its own data.

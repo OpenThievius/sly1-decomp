@@ -1307,18 +1307,18 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
                 for (s32 i = 0; i < self->clipGroupCount; i++) {
                     AgentClipGroup* group = &self->clipGroups[i];
                     u32 j;
-                    for (j = 0; j < 4; j++) {
+                    for (j = 0; j < AGENT_CLIP_GROUP_ID_COUNT; j++) {
                         if (self->lastClip->id == group->ids[j]) {
                             break;
                         }
                     }
-                    if (j < 4) {
-                        for (j = 0; j < 4; j++) {
+                    if (j < AGENT_CLIP_GROUP_ID_COUNT) {
+                        for (j = 0; j < AGENT_CLIP_GROUP_ID_COUNT; j++) {
                             if (clip->id == group->ids[j]) {
                                 break;
                             }
                         }
-                        if (j < 4) {
+                        if (j < AGENT_CLIP_GROUP_ID_COUNT) {
                             phase = self->lastClipPhase;
                             break;
                         }
@@ -1829,17 +1829,10 @@ void DrawAgent(Agent* self, Camera* camera, ScaledTransform* matrix)
     DrawTurningCollider(self, camera, matrix);
 }
 
-// The agent's clip tables: one state clip and one secondary clip slot per state (17), and short
-// lists of at most 4 hit clips and attack parts.
-enum {
-    AGENT_SHORT_LIST_CAPACITY = 4,
-    AGENT_CLIP_SLOT_COUNT = 17,
-};
-
-// True for a valid clip slot index (0 to 16).
+// True for a valid clip slot index (0 to 16): one state clip and one secondary clip slot per state.
 s32 IsAgentSlotIndex(s32 index)
 {
-    return (u32)index < AGENT_CLIP_SLOT_COUNT;
+    return (u32)index < AGENT_STATE_COUNT;
 }
 
 // Script built-in: stores a state clip's id for ResolveAgentClips to look up.
@@ -1877,7 +1870,7 @@ void* GetAgentStateClip(Agent* self, s32 index)
 void AddAgentHitClip(Agent* self, s32 attackMask, s32 id)
 {
     s32 n = self->hitClipCount;
-    if ((u32)n < AGENT_SHORT_LIST_CAPACITY) {
+    if ((u32)n < AGENT_HIT_CLIP_CAPACITY) {
         self->hitClipCount = n + 1;
         AgentHitClip* entry = &self->hitClips[n];
         entry->attackMask = attackMask;
@@ -1904,7 +1897,7 @@ Animation* ResolveAgentClip(Agent* self, s32 id)
 void ResolveAgentClips(Agent* self)
 {
     IdObjectSlot* slot = self->stateClips;
-    for (s32 left = AGENT_CLIP_SLOT_COUNT - 1; left >= 0; left--, slot++) {
+    for (s32 left = AGENT_STATE_COUNT - 1; left >= 0; left--, slot++) {
         if (slot->id != OBJECT_ID_NONE) {
             slot->obj = ResolveAgentClip(self, slot->id);
             slot->id = OBJECT_ID_NONE;
@@ -1944,7 +1937,7 @@ void SetAgentSecondaryClipId(Agent* self, s32 index, s32 value)
 // Looks up the objects of the 17 secondary clips by id and starts each one that is found.
 void ResolveAgentSecondaryClips(Agent* self)
 {
-    for (s32 i = 0; i < AGENT_CLIP_SLOT_COUNT; i++) {
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
         IdObjectSlot* slot = &self->secondaryClips[i];
         if (slot->id != OBJECT_ID_NONE) {
             BaseObject* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
@@ -1959,7 +1952,7 @@ void ResolveAgentSecondaryClips(Agent* self)
 void AddAgentAttackPart(Agent* self, s32 id, s32 hitKind)
 {
     u32 n = self->attackPartCount;
-    if (n < AGENT_SHORT_LIST_CAPACITY) {
+    if (n < AGENT_ATTACK_PART_CAPACITY) {
         self->attackPartCount = n + 1;
         AgentAttackPart* part = &self->attackParts[n];
         part->id = id;
@@ -2124,7 +2117,7 @@ void AddAgentAlarm(Agent* self, Alarm* alarm)
 // the old and new clip in one group to carry a blend over.
 void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
 {
-    if ((u32)self->clipGroupCount < 8) {
+    if ((u32)self->clipGroupCount < AGENT_CLIP_GROUP_CAPACITY) {
         AgentClipGroup* group = &self->clipGroups[self->clipGroupCount];
         self->clipGroupCount++;
         group->ids[0] = id0;

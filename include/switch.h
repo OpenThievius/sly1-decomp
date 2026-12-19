@@ -16,16 +16,19 @@
 struct BufferedStream;
 struct HookSpot;
 
+#define ZONE_QUEUE_CAPACITY 16      // IdQueue and ZoneObjectQueue
+#define ZONE_TARGET_CAPACITY 8      // TriggerZoneRecord::walkerTargets
+
 // Up to sixteen values, counted (AppendToObjectQueue appends).
 struct IdQueue {
     s32 count;
-    s32 values[16];
+    s32 values[ZONE_QUEUE_CAPACITY];
 };
 
 // The objects queued for one side of the zone (AppendToQueuedObjects appends, a function of the zone code runs them).
 struct ZoneObjectQueue {
     s32 count;
-    BaseObject* values[16];
+    BaseObject* values[ZONE_QUEUE_CAPACITY];
 };
 
 // The ids one side of the zone has seen and the objects queued for it.
@@ -70,7 +73,7 @@ struct TriggerZoneRecord {
     s32 sequenceId;         // the step sequence activating triggers and deactivating resets; -1 at set-up
     u8 sequenceReserved[4];
     s32 walkerTargetCount;  // the entries of walkerTargets (UpsertKeyedEntry)
-    WalkerTargetEntry walkerTargets[8]; // objects' state walkers and their on and off states (SetGatheredWalkerTargets)
+    WalkerTargetEntry walkerTargets[ZONE_TARGET_CAPACITY]; // objects' state walkers and their on and off states (SetGatheredWalkerTargets)
 };
 
 // A slider's point marker position (its parent's frame).
@@ -93,22 +96,27 @@ enum SwitchKind {
     SWITCH_KIND_HOOK = 4,                   // on while Sly swings on its hook
 };
 
+// The ids and kinds each of a switch's filters holds (Switch::idsIn, idsOut, kindsIn, kindsOut),
+// and the points a slider holds (Switch::slidePoints).
+#define SWITCH_FILTER_CAPACITY 8
+#define SWITCH_SLIDE_POINT_CAPACITY 8
+
 struct Switch : Collider {
     s32 kind;               // a SwitchKind, what turns it on and off (UpdateSwitch)
     TriggerZoneRecord zone;
     s32 countIdsIn;         // ids an object must have, if any (PassesSwitchFilters); AddSwitchIncludedId appends
-    s32 idsIn[8];
+    s32 idsIn[SWITCH_FILTER_CAPACITY];
     s32 countIdsOut;        // ids it must not have; AddSwitchExcludedId appends
-    s32 idsOut[8];
+    s32 idsOut[SWITCH_FILTER_CAPACITY];
     s32 countKindsIn;       // kinds it must be, if any; AddSwitchIncludedKind appends
-    s32 kindsIn[8];
+    s32 kindsIn[SWITCH_FILTER_CAPACITY];
     s32 countKindsOut;      // kinds it must not be; AddSwitchExcludedKind appends
-    s32 kindsOut[8];
+    s32 kindsOut[SWITCH_FILTER_CAPACITY];
     s32 targetIndex;        // the end a slider or lever springs toward: 0 off, 1 on (StepSwitch)
     s32 slidePointCount;    // the number of slidePoints
     u8 slideReserved[8];
     union {
-        SwitchSlidePoint slidePoints[8]; // a slider's points, the off end first (AddSwitchSlidePoint inserts)
+        SwitchSlidePoint slidePoints[SWITCH_SLIDE_POINT_CAPACITY]; // a slider's points, the off end first (AddSwitchSlidePoint inserts)
         struct {
             u8 leverReserved[32];
             s32 leverRotationCount; // a lever's rotations

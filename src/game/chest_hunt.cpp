@@ -248,7 +248,7 @@ void StartSubmarine(Submarine* self)
         if (self->aimStateGraph) {
             self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
         }
-        self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
+        self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, SUBMARINE_SPAWNER_CAPACITY, self->spawners);
         SetSubmarineState(self, SUBMARINE_STATE_STARTING);
         SetSubmarineAimState(self, SUBMARINE_AIM_RESTING);
     } else {
@@ -759,7 +759,7 @@ void BlendChestHuntManagerPose(ChestHuntManager* self)
         f32* fromA = self->poseA;
         f32* fromB = self->poseB;
         f32* blended = self->poseOut;
-        for (u32 i = 0; i < 48; i++) {
+        for (u32 i = 0; i < CHEST_HUNT_POSE_FLOAT_COUNT; i++) {
             *blended++ = weightA * *fromA++ + t * *fromB++;
         }
         UpdateChestHuntTuning(self, 0.0f);
@@ -1409,7 +1409,7 @@ void RandomizeCrabRoamPoint(ChestHuntManager* self, Crab* obj)
 // set through it): poses of 0xC0 bytes from poseA, poseIndex picks one.
 void* GetChestHuntManagerPose(ChestHuntManager* self)
 {
-    return &self->poseA[self->poseIndex * 48];
+    return &self->poseA[self->poseIndex * CHEST_HUNT_POSE_FLOAT_COUNT];
 }
 
 // The crab's init method: collider set-up, no state yet (-1), a new roaming point every 1 to

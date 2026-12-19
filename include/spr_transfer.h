@@ -18,11 +18,14 @@ enum SprTransferState {
     SPR_TRANSFER_SENDING_BACK = 3,  // on its way back to memory (StartFromSprChain)
 };
 
+// The blocks a scratchpad transfer's chain holds (SprTransfer::addrs, SprTransfer::sizes).
+#define SPR_TRANSFER_BLOCK_CAPACITY 8
+
 struct SprTransfer {
     DmaTag* tags;           // the chain's tags
     s32 base;               // the scratchpad address of the first block's tag
-    u32 addrs[8];           // each block's address, after its 16-byte tag
-    s32 sizes[8];           // each block's size, rounded up to 16
+    u32 addrs[SPR_TRANSFER_BLOCK_CAPACITY]; // each block's address, after its 16-byte tag
+    s32 sizes[SPR_TRANSFER_BLOCK_CAPACITY]; // each block's size, rounded up to 16
     s32 count;              // the number of blocks
     s32 state;              // 1 sent in, 3 sending back (StartFromSprChain), 2 while its parts or blocks are worked on, 0 done
 };

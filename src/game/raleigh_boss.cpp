@@ -29,13 +29,10 @@ ObjectLink g_raleighBossLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E3, offsetof(RaleighBoss, platforms[2]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E4, offsetof(RaleighBoss, platforms[3]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E5, offsetof(RaleighBoss, platforms[4]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E6, offsetof(RaleighBoss, platforms[5]) }
 };
 
-// Sir Raleigh's counts: the hits of his power meter, his ring of platforms and the bounces of each
-// chase (more when, outside RALEIGH_PHASE_3, it starts within RALEIGH_HOME_RADIUS of where he was
-// placed, initialPos).
+// Sir Raleigh's bounces of each chase (more when, outside RALEIGH_PHASE_3, it starts within
+// RALEIGH_HOME_RADIUS of where he was placed, initialPos).
 enum {
-    RALEIGH_HIT_COUNT = 4,
     RALEIGH_BOUNCES = 5,
-    RALEIGH_PLATFORM_COUNT = 6,
     RALEIGH_BOUNCES_FROM_HOME = 8,
 };
 #define RALEIGH_HOME_RADIUS 300.0f
@@ -79,7 +76,7 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
 {
     f32 best = g_platformSearchStartDistance[0];
     PlacedObject* nearest = NULL;
-    for (u32 i = 0; i < 6; i++) {
+    for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
         PlacedObject* platform = self->platforms[i];
         u128 d = Vu0::Sub(Vu0::Q(platform->worldPos), Vu0::Q(*point));
         f32 dist = Vu0::ToFloat(Vu0::DotXY(d, d));

@@ -13,8 +13,6 @@
 #include "functions/screen_element_set.h"
 #include "scalar_math.h"
 
-// The number of items a column owns (ItemColumn::items).
-#define ITEM_COLUMN_ITEM_COUNT 4
 // The shortest hold an item is shown for: one frame (PAL's display runs at 50 Hz).
 #ifdef VERSION_EU
 #define ITEM_COLUMN_MIN_HOLD (1.0f / 50.0f)

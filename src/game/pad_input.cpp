@@ -61,10 +61,10 @@ enum PadReportByte {
 #define DPAD_DIAGONAL_SCALE 0.8f
 
 // The analog sticks (ReadAnalogStick): the raw band around the center a resting stick reads in,
-// the directions whose widest reaches it tracks, the reach each starts at, and the dead zone.
+// the reach each direction it tracks (STICK_DIRECTION_COUNT, pad_record.h) starts at, and the
+// dead zone.
 #define STICK_RAW_CENTER_LO 0x60
 #define STICK_RAW_CENTER_HI 0xA0
-#define STICK_DIRECTION_COUNT 4
 #define STICK_START_REACH 0.75f
 #define STICK_DEAD_ZONE 0.35f
 

@@ -44,6 +44,9 @@ struct ScriptHostCall {
     s32 count;              // PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
 };
 
+// The enclosing scopes a scope holds (ScriptScope::parents).
+#define SCRIPT_SCOPE_PARENT_CAPACITY 4
+
 // A scope: up to four enclosing scopes searched after its own names, and its names as a list of
 // KeyedScriptValue (key: the name, value: what it holds). 0x1C bytes from the pool g_scopePool, cleared
 // (NewScriptScope); SetScriptScopeParent gives it one enclosing scope, DefineScriptVariable adds a name,
@@ -51,7 +54,7 @@ struct ScriptHostCall {
 // CopyScriptScope copies one.
 struct ScriptScope {
     s32 count;              // SetScriptScopeParent, FindScriptVariable, CopyScriptScope
-    ScriptScope* parents[4]; // SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
+    ScriptScope* parents[SCRIPT_SCOPE_PARENT_CAPACITY]; // SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
     KeyedScriptValue* head; // DefineScriptVariable, FindScriptVariable, CopyScriptScope
     s32 busy;               // FindScriptVariable
 };

@@ -199,7 +199,7 @@ void StartPathFollower(PathFollower* self)
         secondCaption->target = &secondCaption->own;
     }
     // Note where each wheel was placed
-    for (s32 i = 0; i < 4; i++) {
+    for (s32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         wheel->placedPos = wheel->obj->pos;
     }
@@ -231,7 +231,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 supportForce = 0.0f;
     u32 i;
     FollowerObjectSlot* wheel;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
         wheel = &self->wheels[i];
         if (wheel->contactStamp != self->contactStamp) {
             continue;
@@ -365,7 +365,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     Vu0::Q(worldAccel) = Vu0::Rotate(self->rot, Vu0::Q(localAccel));
     AddColliderForce(self, &worldAccel);
     // Wheels in contact spin up their first emitter by how hard it accelerates
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
         wheel = &self->wheels[i];
         if (wheel->contactStamp == self->contactStamp) {
             f32 spinAmount = g_wheelSpinRange.Limit(g_wheelSpinCurve.Eval(Vu0::ToFloat(Vu0::Length(Vu0::Q(delta))) * dt));
@@ -589,7 +589,7 @@ void SteerPathFollower(PathFollower* self)
     f32 headingError = WrapAngle(self->targetHeading - heading);
     f32 wantedAngle = ClampToMagnitude(g_steerAngleGain * headingError, g_steerAngleLimit);
     self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_gameClock.dt, &g_steerAngleRamp, NULL);
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < FOLLOWER_WHEEL_COUNT; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         if ((s32)i < 2) {
             wheel->turnRate = self->targetSpeed / self->frontWheelRadius;

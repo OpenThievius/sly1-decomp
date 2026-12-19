@@ -70,6 +70,9 @@ typedef char check_FontGlyph[sizeof(FontGlyph) == 8 ? 1 : -1];   // `n << 3` byt
 
 struct FontScale { f32 x, y; };
 
+// The scales a font's stack holds (FontBase::stack).
+#define FONT_SCALE_STACK_CAPACITY 4
+
 struct Vec4U;
 class GifWriter;
 struct FrameStyle;
@@ -81,7 +84,7 @@ struct FontBase {
     s32 advance;            // width of a character the table lacks (Width, Draw)
     s32 height;             // line height in texels
     s32 depth;              // how many scales the stack holds
-    FontScale stack[4];     // the pushed (x, y) scales
+    FontScale stack[FONT_SCALE_STACK_CAPACITY]; // the pushed (x, y) scales
     s32 useTestWord;
     u64 testWord;           // the GS TEST word drawn with when useTestWord is set (Font::Begin)
     s32 drawZ;              // the texture word passed to AddGifXyzfRegListEntry

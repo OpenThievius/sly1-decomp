@@ -17,6 +17,9 @@ struct TextureRenderObject; // texture_render_object.h
 struct AnimRecord;
 struct FrameTarget;
 
+// The quadwords a range record's packet is built in (RangeRecord::packetBlock).
+#define RANGE_RECORD_PACKET_CAPACITY 32
+
 struct RangeRecord {
     AnimRecord* link;       // what FindAnimRecord finds for a key (LinkRangeRecord; 0x2C when -1); PrepareRangeRecord reads its maskC
     f32 nearRange;          // the slab's half-width at innerDistance (ScaleRangeRecordByAngle: tan(angle / 2) innerDistance); -1 at set-up (InitRangeRecord); HasRangeRecordRanges tests it, StoreRangeRecordNear sets it
@@ -37,7 +40,7 @@ struct RangeRecord {
     u8 reserved[4];
     s32 packetQuads;        // the quadwords of the built packet (BuildRangeRecordPacket); 0 when it must be
                             // built again (InvalidateRangeRecordPacket, whenever a value above changes)
-    Quad16 packetBlock[32];   // the 0x20 quadwords the record's packet is built in (BuildRangeRecordPacket)
+    Quad16 packetBlock[RANGE_RECORD_PACKET_CAPACITY]; // the quadwords the record's packet is built in (BuildRangeRecordPacket)
     FrameTarget* meshQueueEntry;    // its entry of g_meshQueueEntries (PrepareRangeRecord)
 };
 

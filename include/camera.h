@@ -74,7 +74,9 @@ enum CameraControllerKey {
 //
 // The controllers are the kind t2173 (include/camera_controller.h). The camera keeps the ones in action in
 // a stack ordered by key: PushCameraController pushes, RemoveCameraControllers removes, UpdateCamera runs the
-// first. The stack's size is the span up to the first controller (no code checks a limit).
+// the first. The stack's size is the span up to the first controller (no code checks a limit).
+#define CAMERA_OBJECT_CAPACITY 8            // Camera::objects: the objects it keeps in view
+#define CAMERA_CONTROLLER_CAPACITY 8        // Camera::stack: the controllers in action
 struct Camera : BaseObject {
     Vec4 position;          // the camera's position
     f32 planes[3][4];       // the rows of a 3x4 matrix whose columns are the normals of
@@ -157,7 +159,7 @@ struct Camera : BaseObject {
                             //       SetColliderPosition clears it when the object jumps)
     CameraPlacement placement; // the record of the target in action (UpdateCamera)
     s32 objectCount;        // how many objects are in objects
-    PlacedObject* objects[8]; // up to eight objects the camera keeps in view
+    PlacedObject* objects[CAMERA_OBJECT_CAPACITY]; // up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // the game time the first controller last started
     Mat3 groundFrame;       // the backward axis flattened to the ground, the side axis and
                             //       the up axis (BuildCameraGroundFrame, which also fills billboardFrame)
@@ -165,7 +167,7 @@ struct Camera : BaseObject {
                             //       and left negated): DrawPhasedEffect turns each piece of its strip
                             //       by it, so the piece faces the camera
     s32 stackCount;         // how many entries are in use
-    CameraControllerEntry stack[8]; // the first is in action
+    CameraControllerEntry stack[CAMERA_CONTROLLER_CAPACITY]; // the first is in action
     CameraController baseController; // g_cameraControllerMethods
     TargetCameraController targetController; // g_targetCameraControllerMethods
     FrameCameraController frameController; // g_frameCameraControllerMethods

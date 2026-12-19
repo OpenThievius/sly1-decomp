@@ -51,9 +51,6 @@ f32 g_guardSquadSearchRadiusScale[] = { 0.8f, 1.2f, 0.0f, 0.0f };
 #define GUARD_SQUAD_SOUND_SPOTTED 0x3F
 #define GUARD_SQUAD_ALERT_SOUND_LEVEL 0x6B
 
-// The most members, member ids, search spots and search spot ids a squad lists.
-enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
-
 // Creates a guard squad record (GuardSquad) and queues GroupGuardSquadPatrolStops on it;
 // StartAgent calls it.
 GuardSquad* CreateGuardSquad(void* world)
@@ -326,7 +323,7 @@ void AddGuardSquadAlarm(GuardSquad* self, Alarm* alarm)
     for (s32 i = 0; i < self->alarmCount; i++)
         if (alarm == self->alarms[i]) return;
     s32 n = self->alarmCount;
-    if ((u32)n < 4) {
+    if ((u32)n < GUARD_SQUAD_ALARM_CAPACITY) {
         self->alarms[n] = alarm;
         self->alarmCount = n + 1;
     }

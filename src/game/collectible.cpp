@@ -63,7 +63,6 @@
 // The end of a clue bottle's keyframe objects (its bob): 32 ids from CLUE_BOTTLE_KEYFRAME_FIRST.
 #define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
 
-#define KEY_LOCK_MAX_PADLOCKS 8
 // EpisodeRecord::flags bits 1 to 4: the flags key locks follow (KeyLock::flagMask,
 // SetKeyLockMaskBit).
 #define EPISODE_FLAG_KEY_LOCKS 0x1E
@@ -719,6 +718,6 @@ void MarkEpisodeVisited(s32 index)
 // that the episode choice shows them.
 void UnlockAllLevels(s32 arg)
 {
-    for (s32 i = 0; i < 6; i++) MarkEpisodeVisited(i);
+    for (s32 i = 0; i < EPISODE_COUNT; i++) MarkEpisodeVisited(i);
     if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT) ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
 }

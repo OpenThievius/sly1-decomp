@@ -42,12 +42,16 @@ struct RingRow {
     RingColor color;
 };
 
+// The rows of a ring's strip, and the strips drawn between consecutive rows, one per texture.
+#define RING_ROW_COUNT 3
+#define RING_STRIP_COUNT 2
+
 struct RingParams {
     s32 mode;               // 1, u from the angle's distance to pi/2; otherwise from the angle
     f32 uScale;
     f32 rate;               // u's scroll per second
-    RingRow rows[3];
-    AnimRecord* textures[2]; // one strip drawn for each that is set
+    RingRow rows[RING_ROW_COUNT];
+    AnimRecord* textures[RING_STRIP_COUNT]; // one strip drawn for each that is set
 };
 
 typedef char check_RingRow[sizeof(RingRow) == 0x20 ? 1 : -1];

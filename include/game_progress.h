@@ -113,6 +113,11 @@ struct EntrySlot {
 
 // The step sequences whose played flag a level record keeps (LevelRecord::playedFlags).
 #define PLAYED_FLAG_COUNT 12
+// The key/value slots of a level record (LevelRecord::entrySlots).
+#define LEVEL_ENTRY_SLOT_COUNT 4
+// The clue bottles and the progress marks a level record has a bit for.
+#define LEVEL_CLUE_BOTTLE_CAPACITY 64
+#define LEVEL_PROGRESS_MARK_CAPACITY 32
 
 // One level's record in the saved game.
 struct LevelRecord {
@@ -127,17 +132,22 @@ struct LevelRecord {
     s32 playedFlags[PLAYED_FLAG_COUNT]; // the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot,
                             // which step sequences read and set); the first is the chest hunt
                             // manager's intro: nonzero, SetChestHuntState does not look it up again
-    EntrySlot entrySlots[4]; // the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
+    EntrySlot entrySlots[LEVEL_ENTRY_SLOT_COUNT]; // the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
     s32 clueBottlesFound;   // the bits set in clueBottleBits (MarkClueBottleFound)
-    u8 clueBottleBits[8]; // one bit per clue bottle, by its number
+    u8 clueBottleBits[LEVEL_CLUE_BOTTLE_CAPACITY / 8]; // one bit per clue bottle, by its number
     s32 progressMarkCount;  // the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress;
                             // ResetAssist clears it); only saved and checksummed with the save block, never read
-    u8 progressMarks[4]; // one bit per checkpoint reached (a signal repeater's ordinal) or a race's lap
+    u8 progressMarks[LEVEL_PROGRESS_MARK_CAPACITY / 8]; // one bit per checkpoint reached (a signal repeater's ordinal) or a race's lap
 };
+
+// The levels of an episode (EpisodeRecord::levels).
+#define EPISODE_LEVEL_COUNT 9
+// The episodes of the saved game, Paris and the five episodes (GameProgress::episodes).
+#define EPISODE_COUNT 6
 
 // One episode's record in the saved game.
 struct EpisodeRecord {
-    LevelRecord levels[9];  // by the level's number within the episode
+    LevelRecord levels[EPISODE_LEVEL_COUNT]; // by the level's number within the episode
     s32 keysFound;          // the treasure keys found (SetTreasureKeyState), the count screen element 5 shows
     s32 vaultsOpened;       // OpenVault counts one
     s32 sprintsBeaten;      // SetSprintCaptionState counts one on a first win
@@ -158,7 +168,7 @@ struct GameProgress {
                             // by WriteMemoryCardSlotFile and checked by ReadMemoryCardSlotFile
     f32 totalTime;          // seconds played (AddElapsedTime); 0.0 marks an empty save slot
                             // (ResumeAtSavedLevel, the pause menu's slot pages, FormatGameSummary)
-    EpisodeRecord episodes[6]; // Paris and the five episodes
+    EpisodeRecord episodes[EPISODE_COUNT]; // Paris and the five episodes
     s32 episodeIndex;       // the episode being played
     s32 levelIndex;         // the level being played, its number within the episode
     s32 lives;              // 5 at the start, at most 99; LoseLife's game over is a count below 0

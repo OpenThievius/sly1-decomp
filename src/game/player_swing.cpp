@@ -76,8 +76,8 @@ void CreateThreeEntryBlend(Collider* owner, BlendItemSlot* record, BlendAnimatio
     record[0].weight = 0.0f;
     record[1].weight = 0.0f;
     record[2].weight = 1.0f;
-    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), 3, (u8*)record, 0, NULL, NULL, &blend);
-    SetBlendItemWeights(blend, sizeof(BlendItemSlot), 3, record);
+    BuildCombinedBlendAnimation(owner, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, (u8*)record, 0, NULL, NULL, &blend);
+    SetBlendItemWeights(blend, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, record);
     if (out) {
         *out = blend;
     }
@@ -441,7 +441,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
     self->linkBlendItems[0].weight = moveWeight * towardWeight;
     self->linkBlendItems[1].weight = moveWeight * (1.0f - towardWeight);
     self->linkBlendItems[2].weight = 1.0f - moveWeight;
-    SetBlendItemWeights(self->linkBlend, sizeof(BlendItemSlot), 3, self->linkBlendItems);
+    SetBlendItemWeights(self->linkBlend, sizeof(BlendItemSlot), PLAYER_LINK_BLEND_ITEM_COUNT, self->linkBlendItems);
     f32 swingPhase = ClampBetween(swingAngle / g_linkAngleScale, -1.0f, 1.0f);
     self->stateAnimPlayer->speed = ClampToMagnitude((self->linkBlend->length * (swingPhase + 1.0f) * 0.5f - self->stateAnimPlayer->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }

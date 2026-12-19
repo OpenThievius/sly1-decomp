@@ -14,13 +14,18 @@
 struct Alarm;
 struct Agent;     // its guards (switched_collider.h); each keeps it at Agent::squad
 
+// The most members, member ids, search spots and search spot ids a squad lists.
+#define GUARD_SQUAD_LIST_CAPACITY 16
+// The most alarms a squad lists (GuardSquad::alarms).
+#define GUARD_SQUAD_ALARM_CAPACITY 4
+
 // A group of up to sixteen objects: the ones found so far, then the ids still to find
 // (ResolveGuardSquadIds looks each one up and adds what it finds).
 struct GuardGroup {
     s32 count;
-    Agent* found[16];
+    Agent* found[GUARD_SQUAD_LIST_CAPACITY];
     s32 wantedCount;
-    s32 wanted[16];         // their ids
+    s32 wanted[GUARD_SQUAD_LIST_CAPACITY]; // their ids
 };
 
 struct GuardSquad : BaseObject {
@@ -30,7 +35,7 @@ struct GuardSquad : BaseObject {
     GuardGroup members;     // its guards (their squad is set to it)
     GuardGroup searchSpots; // objects whose positions and headings are its search spots
     s32 alarmCount;         // the alarms in alarms (AddGuardSquadAlarm adds one once)
-    Alarm* alarms[4]; // the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
+    Alarm* alarms[GUARD_SQUAD_ALARM_CAPACITY]; // the alarms of its guards (ResolveAlarmObjects, AddAgentAlarm); alerted sets them sounding, calm idle, empty disabled (SetGuardSquadAlarmStates)
     s32 queued;             // an update is queued (QueueGuardSquadUpdate; UpdateGuardSquad clears it)
     s32 waitingStopGroupId; // the groupId of the patrol stops that go READY and wait for their group: set by the first member to reach a stop with a groupId (HandleAgentNotification), -1 again once UpdatePatrolStopGroup finds every stop of that group READY and turns them ON
     SoundLevelEntry* alertSoundLevel; // the sound level 0x6B pushed while alerted [inference: the alert music]

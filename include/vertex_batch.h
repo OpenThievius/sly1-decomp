@@ -40,6 +40,9 @@ enum LightingMode {
     LIGHTING_MODE_GROUPED = 4,              // the lights collected for the sphere, applied to four normals at a time (a skinned part, a portrait arc's speaker, a vertex batch)
 };
 
+#define VERTEX_BATCH_LIGHT_CAPACITY 16      // VertexBatch::lights
+#define VERTEX_BATCH_VERTEX_CAPACITY 148    // VertexBatch::vertex
+
 struct VertexBatch {
     Mat4A transform;        // the transform SetVertexBatchTransform builds
     Mat4A rigidInverse;     // its rigid inverse
@@ -59,7 +62,7 @@ struct VertexBatch {
                             // (World::value, PartHeaderBatch::w.worldValue)
     s32 flaggedLightCount;  // how many of `lights` are static (LIGHT_GROUP_STATIC)
     s32 lightCount;
-    Light* lights[16];      // the lights CollectLightsForSphere gives; BuildLitVertexPacket sends their packets
+    Light* lights[VERTEX_BATCH_LIGHT_CAPACITY]; // the lights CollectLightsForSphere gives; BuildLitVertexPacket sends their packets
     AnimRecord* record;     // the record the batch draws with (SetVertexBatchMode), its kind picking the
                             // packet (FlushVertexBatch); 0 for none
     f32 x;                  // SetVertexPosition
@@ -70,7 +73,7 @@ struct VertexBatch {
     U64P texCoord;          // SetVertexTexCoord (ldl/ldr; the pair of floats the caller copies in)
     s32 flag;               // the flag of the vertex being built (AddVertex)
     s32 vertexCount;        // the vertices in the area below
-    BatchVertex vertex[148];  // the vertices AddVertex has added; ResetVertexBatch clears them all
+    BatchVertex vertex[VERTEX_BATCH_VERTEX_CAPACITY];  // the vertices AddVertex has added; ResetVertexBatch clears them all
 
     VertexBatch();
     ~VertexBatch();

@@ -38,7 +38,7 @@ void RegisterButtonCodes(void);
 #include <pad_record.h>
 
 extern const char g_passwordMessageFormat[];
-extern f32 g_stickDirectionAxes[][2];
+extern f32 g_stickDirectionAxes[STICK_DIRECTION_COUNT][2];
 extern u16 g_padButtonMasks[PAD_PRESSURE_COUNT];
 extern u16 g_reloadButtonSequence[];
 extern ButtonCode g_reloadButtonCode;

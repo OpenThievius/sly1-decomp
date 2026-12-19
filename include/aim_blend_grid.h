@@ -77,7 +77,7 @@ struct AimBlendGrid : BaseObject {
     AimPlaneNode* nodes;
     AimPlaneEdge* leaves;
     f32 trailingValue;      // the stream's last float (LoadAimBlendGrid); never read
-    GridBlendSlot slots[24];
+    GridBlendSlot slots[AIM_BLEND_SLOT_COUNT];
     BlendAnimation* blendAnimation;
 };
 

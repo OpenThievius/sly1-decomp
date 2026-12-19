@@ -8,6 +8,10 @@
 
 #include "common.h"
 
+// The size of the output buffer's staging area (AppendToOutputBuffer flushes when it holds this
+// many bytes).
+#define OUTPUT_BUFFER_STAGING_SIZE 1024
+
 struct OutputBuffer {
     u8* target;             // AppendToOutputBuffer (memory written to directly when set)
     s32 capacity;           // AppendToOutputBuffer (limit of target)
@@ -15,7 +19,7 @@ struct OutputBuffer {
     s32 handle;             // FlushOutputBuffer (negative: no output)
     s32 count;              // FormatConversionArg, FormatToOutputBuffer
     s32 pending;            // FlushOutputBuffer, AppendToOutputBuffer (bytes buffered)
-    u8 buf[1024];           // the staging area (AppendToOutputBuffer, FlushOutputBuffer)
+    u8 buf[OUTPUT_BUFFER_STAGING_SIZE]; // the staging area (AppendToOutputBuffer, FlushOutputBuffer)
 
     OutputBuffer(s32 handle);
     OutputBuffer(u8* target, s32 capacity);

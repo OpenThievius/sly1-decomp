@@ -55,6 +55,9 @@ struct TuningBlends {
     BlendedPair crabTurn; // the crabs' top turn rate (crabTurn)
 };
 
+#define CHEST_HUNT_TUBE_ID_CAPACITY 19      // ChestHuntManager::ids: the tubes' ids
+#define CHEST_HUNT_POSE_FLOAT_COUNT 48      // the floats of one pose (ChestHuntManager::poseA, poseB, poseOut)
+
 // 0x5F: InitChestHuntManager sets it up (the lists, the ids, the tuning values and two copies of the
 // pose table); BlendChestHuntManagerPose blends poseA with poseB into poseOut.
 struct ChestHuntManager : PlacedObject {
@@ -63,7 +66,7 @@ struct ChestHuntManager : PlacedObject {
     s32 submarineId;
     s32 targetId;
     s32 idCount;
-    s32 ids[19]; // the tubes' ids (AppendChestHuntTubeId)
+    s32 ids[CHEST_HUNT_TUBE_ID_CAPACITY]; // the tubes' ids (AppendChestHuntTubeId)
     Vec4 spawnCenter; // the center new objects start around
     // the radius of the circle around spawnCenter: a new object starts beyond it (plus
     // its own radius at 0x3D0), and SteerCrabWithinArea turns a crab's path
@@ -93,10 +96,10 @@ struct ChestHuntManager : PlacedObject {
         Vec4 assistCurveQuad;         // set from g_unitXQuad (1, 0, 0: poseB whatever the assist)
         ChestHuntAssistCurve assistCurve; // the same, read as the curve
     };
-    f32 poseA[48];
-    f32 poseB[48];
+    f32 poseA[CHEST_HUNT_POSE_FLOAT_COUNT];
+    f32 poseB[CHEST_HUNT_POSE_FLOAT_COUNT];
     union {
-        f32 poseOut[48];
+        f32 poseOut[CHEST_HUNT_POSE_FLOAT_COUNT];
         TuningBlends blend; // the same bytes, read as the tuning blends
     };
     s32 poseIndex;

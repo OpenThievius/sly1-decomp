@@ -41,8 +41,6 @@
 #include "screen_to_gs.h"
 #include "level_ids.h"
 
-// The charm displays after the turret's charm anchor.
-#define TURRET_CHARM_DISPLAY_COUNT 3
 #define TURRET_ID_LIMIT 17   // the linked ids it keeps (one more than its 0x40-byte tables hold)
 #define TURRET_TABLE_SIZE 64
 
@@ -97,7 +95,7 @@ void StartTurret(Turret* self)
         agent->partner = self;
         self->data.pickupReachObject = agent;
         self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_ANCHOR_ID, agent);
-        for (s32 i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
+        for (s32 i = 0; i < SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT; i++) {
             self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;

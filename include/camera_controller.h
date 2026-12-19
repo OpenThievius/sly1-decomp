@@ -75,6 +75,7 @@ enum TargetCameraMode {
 // DeactivateTargetCameraController (its deactivate method) hands the camera its place back. The eye sits
 // behind the target point (g_cameraEyeOffset, 150 units; g_binocucomEyeOffset, 25, while Sly looks through
 // the Binocucom) along the view the controller's yaw and pitch give.
+#define TARGET_CAMERA_MODE_CAPACITY 4       // TargetCameraController::items: the stack of modes
 struct TargetCameraController : CameraController {
     f32 yawSpeed;           // the yaw speed (UpdateTargetCameraController), 0 at activation
     f32 pitch;              // the view's pitch, g_cameraStartPitch at activation
@@ -89,7 +90,7 @@ struct TargetCameraController : CameraController {
     f32 fieldOfViewMax;     // the camera's fieldOfViewGoal at activation, not zoomed;
                             // DeactivateTargetCameraController gives it back
     f32 savedNearDistance;  // the camera's nearDistance; DeactivateTargetCameraController gives it back
-    s32 items[4];           // the stack of numbers: TargetCameraMode values
+    s32 items[TARGET_CAMERA_MODE_CAPACITY]; // the stack of numbers: TargetCameraMode values
     s32 count;              // how many
     s32 soundPaused;        // set while zoomSound's voice is paused (UpdateTargetCameraController)
     PlayingSound* zoomSound; // the zoom's looping sound (effect 0x71, StartCameraSounds), heard while the zoom moves;

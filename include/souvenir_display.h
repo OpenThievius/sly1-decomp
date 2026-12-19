@@ -11,13 +11,14 @@
 #define SOUVENIR_DISPLAY_H
 
 #include "placed_object.h"
+#include "game_progress.h"     // EPISODE_LEVEL_COUNT
 
 // 0x6A: in its start method (after loading, StartSouvenirDisplay), the displays 0x515..0x519
 // (episodes 1 to 5) add to the world each of their souvenirs whose progress is done: souvenir i for
 // level i of the episode (its key found, or for a level without a key, visited), the ninth
 // for the boss.
 struct SouvenirDisplay : PlacedObject {
-    BaseObject* souvenirs[9]; // objects 0x51A to 0x522; StartSouvenirDisplay adds the ones whose progress is done to the world (addToParent)
+    BaseObject* souvenirs[EPISODE_LEVEL_COUNT]; // objects 0x51A to 0x522; StartSouvenirDisplay adds the ones whose progress is done to the world (addToParent)
 };
 
 typedef char check_SouvenirDisplay[sizeof(SouvenirDisplay) == 0x300 ? 1 : -1];

@@ -109,6 +109,9 @@ enum StepWaitKey {
 
 typedef char check_SequenceStep[sizeof(SequenceStep) == 0x28 ? 1 : -1];
 
+// The other levels' played flags a sequence holds (StepSequence::extraPlayedSlots).
+#define STEP_SEQUENCE_EXTRA_PLAYED_SLOT_CAPACITY 4
+
 struct StepSequence : PlacedObject {
     s32 mode;               // a SEQUENCE_MODE_ value
     s32 state;              // the state machine's state (0 to 6)
@@ -131,7 +134,7 @@ struct StepSequence : PlacedObject {
     s32 ownPlayedSlot;      // the word used when the level has no slot (StartStepSequence)
     s32 playedSlotIndex;    // -1 at load (a property may set it); then the sequence's own id (StartStepSequence)
     s32 extraPlayedSlotCount; // the entries of extraPlayedSlots
-    s32* extraPlayedSlots[4]; // other levels' played flags (AddStepSequencePlayedSlot); any set counts it as played (TriggerStepSequence)
+    s32* extraPlayedSlots[STEP_SEQUENCE_EXTRA_PLAYED_SLOT_CAPACITY]; // other levels' played flags (AddStepSequencePlayedSlot); any set counts it as played (TriggerStepSequence)
     s32 startPending;       // a property: start as soon as Sly allows it and no fade runs (UpdateStepSequence)
     s32 interruptBlocked;   // a property: another triggered sequence does not skip this one while it runs (UpdateStepSequence)
     s32 buttonSkipBlocked;  // a property: L1/R1 does not skip it (HandleStepSequenceSkipButtons, ControlPlayer)

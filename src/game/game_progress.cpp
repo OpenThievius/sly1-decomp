@@ -263,7 +263,7 @@ void RegisterObjectGroup(World* world, FoundList* group)
         for (s32 i = 0; i < group->count; i++) {
             PlacedObject* member = group->objects[i];
             u32 groupCount = member->linkGroupCount;
-            if (groupCount < 4) {
+            if (groupCount < PLACED_OBJECT_LINK_GROUP_CAPACITY) {
                 member->linkGroups[groupCount] = group;
                 member->linkGroupCount = groupCount + 1;
             }
@@ -1753,7 +1753,7 @@ void SetVertexTexCoord(VertexBatch* batch, U64P* texCoord)
 // The vertices a batch holds before AddVertex flushes it: fewer for the lit packet, whose
 // vertices take more VU memory.
 #define VERTEX_BATCH_MAX_LIT 0x50
-#define VERTEX_BATCH_MAX_UNLIT 0x94
+#define VERTEX_BATCH_MAX_UNLIT VERTEX_BATCH_VERTEX_CAPACITY
 
 // Adds the vertex being built (its last word set to flag) to the batch; when the batch is full it
 // flushes it and keeps the last two vertices as the start of the next strip.

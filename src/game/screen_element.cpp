@@ -259,7 +259,7 @@ void SetScreenElementWideText(ScreenElement* self, const u16* s)
 // through SetScreenElementByteText, which widens it.
 void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
 {
-    char buf[512];
+    char buf[SCREEN_ELEMENT_TEXT_CAPACITY];
     char* dst = buf;
     u8 c;
     for (; *s != 0; s++) {
@@ -301,7 +301,7 @@ void SubstituteScreenElementGlyphs(ScreenElement* self, u8* s)
 #else
 void SubstituteScreenElementGlyphs(ScreenElement* self)
 {
-    char rewritten[512];
+    char rewritten[SCREEN_ELEMENT_TEXT_CAPACITY];
     char* src = self->text;
     char* dst = rewritten;
     for (; *src != 0; src++) {
@@ -841,7 +841,7 @@ void DrawCounterCaption(CounterCaption* self)
 // PAL: the text is built in a buffer of its own, which SubstituteScreenElementGlyphs sets.
 void FormatCounterCaption(CounterCaption* self)
 {
-    char text[512];
+    char text[SCREEN_ELEMENT_TEXT_CAPACITY];
     switch (self->index) {
     case SCREEN_ELEMENT_LIVES:
         FormatToStringBounded(text, sizeof(text), "%c%d", COUNTER_GLYPH_LIFE, self->shown);
@@ -1975,7 +1975,7 @@ const char* g_episodeTitles[] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vi
 // totals in pale gold, the glyphs as FormatFlagGlyphs draws them).
 void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 {
-    char text[512];
+    char text[SCREEN_ELEMENT_TEXT_CAPACITY];
     s32 keys, vaults, sprints;
     CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
     EpisodeRecord* record = &g_saveData->episodes[episode];

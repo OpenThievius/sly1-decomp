@@ -27,6 +27,7 @@
 #include "common.h"
 #include "shapes.h"
 #include "pause_menu_page.h"   // PAUSE_MENU_LAYER_COUNT
+#include "game_progress.h"     // EPISODE_COUNT
 #ifdef VERSION_EU
 #include "pal_text_lines.h"
 #endif
@@ -190,6 +191,9 @@ typedef f32 (*ElementTimeFn)(ScreenElement* self);
 typedef void (*ElementClockFn)(ScreenElement* self, f32* clock);
 typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 
+// The characters an element's text holds, its terminator included (ScreenElement::text).
+#define SCREEN_ELEMENT_TEXT_CAPACITY 512
+
 // The base element, 0x260 bytes (the four items of g_itemColumn are this big).
 struct ScreenElement {
     const ScreenElementMethods* vt;
@@ -197,10 +201,10 @@ struct ScreenElement {
 #ifdef VERSION_EU
     // PAL: 16-bit characters, then the text's line breaks (PalTextLines, pal_text_lines.h), so
     // `color` is at 0x518 and every field after it 0x310 later than in US
-    u16 wideText[512];                      // PAL 0x008: its first character is the visible flag
+    u16 wideText[SCREEN_ELEMENT_TEXT_CAPACITY]; // PAL 0x008: its first character is the visible flag
     PalTextLines lines;                     // PAL 0x408: the text's line breaks
 #else
-    char text[512];                         // the text; its first byte is the element's visible flag
+    char text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; its first byte is the element's visible flag
 #endif
     Rgba color;                 // 0xFF808080 is "no tint"
     f32 scale;                  // text size
@@ -327,9 +331,9 @@ struct PointerTextCaption : ScreenElement {
 struct CopiedTextCaption : ScreenElement {
     s32 pending;
 #ifdef VERSION_EU
-    u16 pendingText[512];       // PAL 0x574: 16-bit, as the base's text (announce at 0x974: UpdateLevelExit's PAL definition)
+    u16 pendingText[SCREEN_ELEMENT_TEXT_CAPACITY]; // PAL 0x574: 16-bit, as the base's text (announce at 0x974: UpdateLevelExit's PAL definition)
 #else
-    char pendingText[512];
+    char pendingText[SCREEN_ELEMENT_TEXT_CAPACITY];
 #endif
     s32 announce;               // 1 while the announcement is shown in the middle
 };
@@ -484,6 +488,11 @@ enum ReticlePalette {
     RETICLE_PALETTE_RED = 2,        // the player or an agent of Murray
 };
 
+// The line breaks the Binocucom's text keeps (US, BinocucomScreen::lineBreaks), and the markers it
+// holds (BinocucomScreen::markers).
+#define BINOCUCOM_LINE_BREAK_CAPACITY 16
+#define BINOCUCOM_MARKER_CAPACITY 31
+
 // The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
 // g_elementStack when Sly raises the Binocucom (SetPlayerState, PLAYER_SUBSTATE_BINOCUCOM_LOOK)
 // and when a step sequence shows its text (ShowStepSequenceText, ReceivePlayerNode). Its
@@ -502,7 +511,7 @@ struct BinocucomScreen : ScreenElement {
     // PAL keeps the line breaks in the base's line record: its charsPerSecond follows textSince
     // directly, at 0x57C
     s32 lineCount;              // line breaks found in the text
-    s32 lineBreaks[16];         // the character index of each
+    s32 lineBreaks[BINOCUCOM_LINE_BREAK_CAPACITY]; // the character index of each
     u8 reserved[64];
 #endif
     f32 charsPerSecond;     // the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
@@ -533,7 +542,7 @@ struct BinocucomScreen : ScreenElement {
     f32 arrowGlow[BINOCUCOM_ARROW_COUNT]; // each side's arrow brightness, ramped toward arrowWanted (DrawBinocucomRewardOverlays)
     f32 lastMarkerTime;         // the clock when the last marker started (0 once they end)
     s32 markerCount;            // the markers below
-    BinocucomMarker markers[31]; // `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
+    BinocucomMarker markers[BINOCUCOM_MARKER_CAPACITY]; // `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
 #ifdef VERSION_EU
     u8 tail[12];     // PAL 0x6DC: unused to the object's end
 #else
@@ -566,10 +575,11 @@ struct PauseMenu : ScreenElement {
     s32 sound;                  // the sound handle HasStreamVoice gave, 0 for none
 };
 
-// The map screen's list (g_mapScreenListMethods, g_mapScreenList): it holds the objects of kind 0x67 by slot.
+// The map screen's list (g_mapScreenListMethods, g_mapScreenList): it holds the objects of kind 0x67 by slot,
+// the episode index (EPISODE_COUNT, game_progress.h).
 struct WarpPageList : ScreenElement {
     WarpPage* current;          // the object it shows
-    WarpPage* nodes[6];         // the warp pages, by their slot (StartWarpPage enters them)
+    WarpPage* nodes[EPISODE_COUNT]; // the warp pages, by their slot (StartWarpPage enters them)
     f32 scale;                  // eased toward `scaleTarget` (HandleWarpMenuInput), set to 1 on open
                                 //        (SetWarpMenuOpen); nothing reads it, DrawWarpMenu included
     f32 scaleTarget;            // 1, or g_warpMenuUnavailableScale over an entry that cannot be warped to
@@ -621,12 +631,15 @@ struct AimReticle : ScreenElement {
     f32 alphaScale;             // 0.0 at the start, stored through F32P (StartJetpack, StartTurretVan)
 };
 
+// The number of items a column owns (ItemColumn::items).
+#define ITEM_COLUMN_ITEM_COUNT 4
+
 // g_itemColumnMethods (g_itemColumn): the item column, up to four lines of text
 // an animation posts and stacks downward (ANIM_EVENT_RESIZE_CAPTIONS, ANIM_EVENT_POST_CAPTION;
 // item_column.cpp), each its own base element sliding in and out on the animation's clock.
 struct ItemColumn : ScreenElement {
     s32 count;                  // how many of `items` are in use (ResizeItemColumn)
-    ButtonHintElement items[4]; // 0x260 bytes each (InitItemColumn)
+    ButtonHintElement items[ITEM_COLUMN_ITEM_COUNT]; // 0x260 bytes each (InitItemColumn)
 };
 
 #ifdef VERSION_EU

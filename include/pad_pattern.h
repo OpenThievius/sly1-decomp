@@ -14,10 +14,13 @@ struct PadStep {
     f32 delay;
 };
 
+// The steps a pad pattern holds.
+#define PAD_PATTERN_STEP_CAPACITY 32
+
 // A pad pattern (g_padPatterns, 0x104 bytes): count steps, played in a loop.
 struct PadPattern {
     s32 count;
-    PadStep steps[32];
+    PadStep steps[PAD_PATTERN_STEP_CAPACITY];
 };
 
 // The pad pattern player's states (PadPatternPlayer::state, SetPadPatternState).

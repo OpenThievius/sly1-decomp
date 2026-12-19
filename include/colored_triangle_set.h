@@ -45,13 +45,15 @@ struct TriangleList {
     TriangleIndices* triangles;
 };
 
+#define TRIANGLE_SET_LIST_COUNT 5           // ColoredTriangleSet::lists
+
 struct ColoredTriangleSet : BaseObject {
     s32 pointCount;         // the number of points
     TrianglePoint* points;  // the points
     TrianglePoint boundsMin; // the low corner, w 1.0 as each point's
     TrianglePoint boundsMax; // the high corner, w 1.0
     f32 width;              // boundsMax.x - boundsMin.x
-    TriangleList lists[5];
+    TriangleList lists[TRIANGLE_SET_LIST_COUNT];
 };
 
 typedef char check_ColoredTriangleSet[sizeof(ColoredTriangleSet) == 0xA0 ? 1 : -1];

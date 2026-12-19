@@ -9,10 +9,13 @@
 #include "common.h"
 #include "placed_object.h"
 
+// The flags a table holds, one bit each.
+#define FLAG_TABLE_FLAG_CAPACITY 4096
+
 struct FlagBits {
     s32 count;              // the flags set (SetFlagTableBit, ClearFlagTableBit, ResetFlagTable); saved and
                             // restored with the table, never read
-    u8 bits[512];
+    u8 bits[FLAG_TABLE_FLAG_CAPACITY / 8];
 };
 
 struct FlagTable {

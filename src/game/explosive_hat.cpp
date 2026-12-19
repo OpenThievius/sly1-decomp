@@ -38,7 +38,7 @@ void DropPlayerExplosiveHat(Player* self)
     if (hat) {
         BaseObject* target = NULL;
         u32 i = 0;
-        while (i < 4) {
+        while (i < PLAYER_WORN_HAT_COUNT) {
             target = self->wornHats[i];
             if (target && IsObjectAttached(target)) {
                 break;

@@ -35,6 +35,13 @@ enum AlarmMessage {
     ALARM_MESSAGE_DISABLE = 2,  // to ALARM_STATE_DISABLED
 };
 
+// How many ids, devices, guards and walker targets an alarm has room for (Alarm::alarmBoxIds,
+// deviceIds and devices, guardIds, walkerTargets).
+#define ALARM_BOX_ID_CAPACITY 4
+#define ALARM_DEVICE_CAPACITY 16
+#define ALARM_GUARD_ID_CAPACITY 6
+#define ALARM_WALKER_TARGET_CAPACITY 8
+
 struct Alarm : Collider {
     s32 state;              // an AlarmState, set by SetAlarmState (-1 at set-up)
     f32 stateTime;          // the clock when the state changed (g_gameTime)
@@ -42,19 +49,19 @@ struct Alarm : Collider {
     StateWalker* walker;    // a handle CreateStateWalker makes for stateGraph
     f32 resetDelay;         // how long it sounds before it falls back to idle; 0, until something silences it
     s32 alarmBoxIdCount;    // the ids at alarmBoxIds; after ResolveAlarmObjects, the alarm boxes found
-    s32 alarmBoxIds[4];     // AddAlarmBoxId appends
+    s32 alarmBoxIds[ALARM_BOX_ID_CAPACITY]; // AddAlarmBoxId appends
     s32 deviceIdCount;
-    s32 deviceIds[16];      // AddAlarmDeviceId appends; objects of kind 0x30 are put in devices
+    s32 deviceIds[ALARM_DEVICE_CAPACITY]; // AddAlarmDeviceId appends; objects of kind 0x30 are put in devices
     s32 deviceCount;
-    SecurityDevice* devices[16]; // the security devices found (kind 0x30); the state changes tell them
+    SecurityDevice* devices[ALARM_DEVICE_CAPACITY]; // the security devices found (kind 0x30); the state changes tell them
     s32 guardIdCount;
-    s32 guardIds[6];        // AddAlarmGuardId appends; objects of kind 8 are told AddAgentAlarm
+    s32 guardIds[ALARM_GUARD_ID_CAPACITY]; // AddAlarmGuardId appends; objects of kind 8 are told AddAgentAlarm
     s32 brokenBoxCount;     // counted up by CountBrokenAlarmBox; the alarm is disabled when it equals alarmBoxIdCount
     PlayingSound* siren;    // the siren (sound 0x15), stopped when it stops sounding
     SoundLevelEntry* soundLevel; // the sound level 0x6B pushed while sounding [inference: the alert music, as GuardSquad::alertSoundLevel]
     s32 silent;             // set, sounding does not start the siren
     s32 walkerTargetCount;  // the entries of walkerTargets (UpsertKeyedEntry)
-    WalkerTargetEntry walkerTargets[8]; // up to 8 objects' state walkers and the states they go to when it starts and stops sounding (AddAlarmWalkerTarget, SetGatheredWalkerTargets)
+    WalkerTargetEntry walkerTargets[ALARM_WALKER_TARGET_CAPACITY]; // up to 8 objects' state walkers and the states they go to when it starts and stops sounding (AddAlarmWalkerTarget, SetGatheredWalkerTargets)
     s32 flagIndex;          // its bit of the table at g_flagTable, set once disabled (TakeFlagTableIndex)
     u8 reserved[12];
 };

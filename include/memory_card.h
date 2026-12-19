@@ -73,6 +73,9 @@ struct CardSlot {
 
 typedef char check_CardSlot[sizeof(CardSlot) == 0x1A5C ? 1 : -1];
 
+// The save files on a card (MemoryCard::slots).
+#define MEMORY_CARD_SLOT_COUNT 3
+
 struct MemoryCard {
     u8 reserved[4];         // no code reads or writes it (InitMemoryCard's clear zeroes it)
     s32 port;               // the card's port, the first argument of every card call
@@ -89,7 +92,7 @@ struct MemoryCard {
     s32 freeBlocks;         // the card's free 1 KiB blocks (CreateMemoryCardSaveFiles,
                             // GetMemoryCardFreeBytes)
     s32 formatted;          // nonzero when the card is formatted (PollMemoryCard)
-    CardSlot slots[3];      // the three save files read from the card (LoadMemoryCardSaveSlots)
+    CardSlot slots[MEMORY_CARD_SLOT_COUNT]; // the three save files read from the card (LoadMemoryCardSaveSlots)
     CardSlot* saveSlot;     // the slot the game in play is saved to and loaded from: set by
                             // the pause menu's new, load and save pages and, on the title screen, to
                             // newestSlot (UpdateElementStack); every save (SaveGameToMemoryCardSlot)

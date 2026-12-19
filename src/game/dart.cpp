@@ -49,7 +49,6 @@
 #define DART_RUMBLE_CAUGHT 4            // the pad pattern when a dart sticks in the barrel Sly is in
 #define DART_MAX_LEAD_TIME 0.25f        // a thrown dart aims at most this far ahead of its target
 #define SHOOTER_RAT_THROW_HEIGHT 15.0f  // the height above an aimed rat a throw goes to
-#define SHOOTER_MAX_ITEMS 8             // itemIds, items and collected hold at most this many
 
 // Dart's init method: sets up the collider with no state yet.
 void InitDart(Dart* self)

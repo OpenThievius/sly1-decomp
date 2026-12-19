@@ -79,7 +79,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // ResetCamera: every area bit, and a shake start long enough ago that no shake is running.
 #define CAMERA_ALL_AREAS 0x0FFFFFFF
 #define CAMERA_NO_SHAKE_TIME -10.0f
-#define CAMERA_MAX_OBJECTS 8
 // A camera object with this flag has the parts between it and the camera faded out.
 #define CAMERA_OBJECT_FADES_OBSTACLES (1ULL << 37)
 #define CAMERA_PART_FADE_TIME 0.1f
@@ -406,11 +405,11 @@ void ClearCameraObjectList(Camera* self)
     self->objectCount = 0;
 }
 
-// Appends an object to the camera's list (CAMERA_MAX_OBJECTS at most).
+// Appends an object to the camera's list (CAMERA_OBJECT_CAPACITY at most).
 void AddCameraObject(Camera* self, PlacedObject* object)
 {
     u32 count = self->objectCount;
-    if (count < CAMERA_MAX_OBJECTS) {
+    if (count < CAMERA_OBJECT_CAPACITY) {
         self->objects[count] = object;
         self->objectCount = count + 1;
     }

@@ -328,7 +328,7 @@ s32 AddMurrayObject(Murray* self, Agent* item)
 {
     if (item && IsObjectAttached(item) && (!IsObjectOfKind(item, CLASS_AGENT) || item->state != AGENT_STATE_DEFEATED)) {
         s32 count = self->objectCount;
-        if ((u32)count < 4) {
+        if ((u32)count < MURRAY_OBJECT_CAPACITY) {
             self->objects[count] = item;
             self->objectCount = count + 1;
             return 1;

@@ -8,9 +8,7 @@
 #include "functions/iop_file_client.h"
 #include "functions/output_buffer.h"
 
-// The size of the output buffer's staging area (AppendToOutputBuffer flushes when it holds this
-// many bytes) and the most FlushOutputBuffer prints at once.
-#define OUTPUT_BUFFER_STAGING_SIZE 1024
+// The most FlushOutputBuffer prints at once.
 #define OUTPUT_BUFFER_PRINT_PIECE 0x80
 
 // A buffer that writes through the given handle, with no target memory.

@@ -181,7 +181,7 @@ void UpdatePlayerWaterContact(Player* self)
     // On the surface: each recently struck member whose height span holds the point is told,
     // at most every 0.05 seconds.
     f32 minInterval = 0.05f;
-    for (u32 i = 0; i < 8; i++) {
+    for (u32 i = 0; i < PLAYER_HIT_STAMP_COUNT; i++) {
         HitStamp* stamp = &self->hitStamps[i];
         MemberObject* struck = stamp->obj;
         if (!struck) {
@@ -191,7 +191,7 @@ void UpdatePlayerWaterContact(Player* self)
             continue;
         }
         // A member group stands for its members, a lone member for itself
-        MemberObject* members[8];
+        MemberObject* members[MEMBER_GROUP_CAPACITY];
         s32 count;
         if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS)) {
             CopyMemory(members, ((MemberGroup*)struck)->members, sizeof(members));

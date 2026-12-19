@@ -47,6 +47,12 @@ enum ParticleSpriteKind {
                                     // (g_spinningParticleProgram)
 };
 
+// The texture frames a particle system keeps at most (ParticleSystem::frames).
+#define PARTICLE_TEXTURE_FRAME_LIMIT 32
+// The colors a particle system holds (ParticleSystem::colors); a spawn record keeps as many
+// (ReadSpawnRecordColors).
+#define PARTICLE_COLOR_CAPACITY 32
+
 struct ParticleSystem : PlacedObject {
     EffectSpawner* spawner; // the spawner it was copied from (AddParticleSystemListener); drawn at each of its feeders
     u8 spawnerPadding[12];
@@ -71,10 +77,10 @@ struct ParticleSystem : PlacedObject {
     AnimRecord* textureRecord; // the record of its particles' textures and blend (SetParticleTextureRecord);
                             // UpdateParticleSystem and RebuildParticleTexturesInAreas test its area mask
     s32 frameCount;         // the texture frames, a power of two up to 16 (BuildParticleTextureFrames)
-    TextureRegWrite frames[32]; // one TEX0 write for each texture entry, the first ones doubled to fill frameCount
+    TextureRegWrite frames[PARTICLE_TEXTURE_FRAME_LIMIT]; // one TEX0 write for each texture entry, the first ones doubled to fill frameCount
     s32 colorCount;         // the colors in colors: the record's (ApplySpawnRecordLook), or 1 taken from
                             // the texture record (SetParticleTextureRecord)
-    u8 colors[32][4];       // halved bytes (the GS's 0x80 is full): the record's colors last first, or the
+    u8 colors[PARTICLE_COLOR_CAPACITY][4]; // halved bytes (the GS's 0x80 is full): the record's colors last first, or the
                             // texture record's bytes 4..7
     s32 pairedColors;       // the colors go in pairs: each particle takes an even index and is drawn with
                             // the next color, scaled by colorWeightCurve (the microprograms' flag bit 0)

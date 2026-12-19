@@ -55,7 +55,7 @@ void StartPatrolStop(PatrolStop* self)
 // Adds or updates a keyed entry in the object's table of 4 (a script built-in calls it).
 s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state)
 {
-    return UpsertKeyedEntry(self->targets, 4, &self->targetCount, isOn, id, key, state);
+    return UpsertKeyedEntry(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, key, state);
 }
 
 // Update slot of the patrol stop: does nothing.
@@ -106,7 +106,7 @@ PatrolStopGroup* CreatePatrolStopGroup(void)
 void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* value)
 {
     u32 count = self->count;
-    if (count < 8) {
+    if (count < PATROL_STOP_GROUP_CAPACITY) {
         self->items[count] = value;
         self->count = count + 1;
     }

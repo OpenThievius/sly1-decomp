@@ -67,13 +67,8 @@
 #include "libm.h"
 #include "level_ids.h"
 
-// The most ids and return points a hazard's record holds (HazardReturnPoints::keys, nodes).
-#define RETURN_POINT_CAPACITY 32
 // The most objects a gather in this file looks at.
 #define GATHER_CAPACITY 64
-
-// The most rats a contact hazard holds (ContactHazard::slots).
-#define HAZARD_CONTACT_CAPACITY 10
 
 // Holds a contact with a rat (its point and normal) in the contact hazard's slots, unless they are
 // full or the rat is caught.
@@ -827,7 +822,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
 }
 
 // Adds or updates one of the arrival point's four keyed values (UpsertKeyedEntry).
-s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry(((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
+s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry(((TransformSet*)self)->keyed, TRANSFORM_SET_KEYED_CAPACITY, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
 
 // The setter of the arrival point's heading offset: stores it and marks that the arrival turns the camera.
 void StoreValueAndMarkSet(TransformSet* self, f32 value) { self->headingOffset = value; self->hasHeading = 1; }
@@ -1386,7 +1381,7 @@ void FillTrackedNodes(HazardReturnPoints* self)
     BeginListWalk(&walk, &self->owner->children);
     while ((node = NextInList<BaseObject>(&walk))) {
         s32 classId = node->desc->head.id;
-        if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) && self->found < RETURN_POINT_CAPACITY) {
+        if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) && self->found < HAZARD_RETURN_POINT_CAPACITY) {
             self->nodes[self->found++] = node;
         }
     }
@@ -1437,14 +1432,14 @@ void PrepareTrackedNodeHit(HazardReturnPoints* self, void* source, HitRequest* o
 }
 
 // Adds an id to the hazard's list of ids (FillTrackedNodes finds their objects), if it has room.
-void AddTrackedKey(HazardReturnPoints* self, s32 id) { u32 count = self->count; if (count < RETURN_POINT_CAPACITY) { self->keys[count] = id; self->count = count + 1; } }
+void AddTrackedKey(HazardReturnPoints* self, s32 id) { u32 count = self->count; if (count < HAZARD_RETURN_POINT_CAPACITY) { self->keys[count] = id; self->count = count + 1; } }
 
 // Adds an object to the hazard's return points, if it has room and the object is a place the
 // player can be put back at: a point (or a spire point), a path curve (a climbable or a rail) or a
 // hook.
 void AddTrackedNode(HazardReturnPoints* self, BaseObject* object)
 {
-    if (self->found < RETURN_POINT_CAPACITY) {
+    if (self->found < HAZARD_RETURN_POINT_CAPACITY) {
         if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT) || IsObjectOfKind(object, CLASS_HOOK_SPOT) ||
             IsObjectOfKind(object, CLASS_CLIMBABLE) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT)) {
             self->nodes[self->found++] = object;

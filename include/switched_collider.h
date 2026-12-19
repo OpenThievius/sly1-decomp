@@ -105,14 +105,17 @@ enum NearestSpanFlag {
 // collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. The default block
 // g_defaultSwitchedColliderData is a brace initializer (switched_collider.cpp), and Vault's
 // activation handler copies the player's whole.
+#define SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT 3     // one per charm count shown, 0 to 2
+#define SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY 4
+#define SWITCHED_COLLIDER_EFFECT_CAPACITY 9         // the key effects of a key scene
 struct SwitchedColliderData {
     s32 pickupReachActive; // (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, collectible.cpp); 1 at set-up, 0 while the player is hurt or the turret van is in modes 0, 2 and 3
     PlacedObject* charmAnchor; // (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
-    PlacedObject* charmDisplays[3]; // (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
+    PlacedObject* charmDisplays[SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT]; // (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, add-to-parent) and hides the others (remove-from-parent); an arriving charm flies along the frame of the second (MovePickup) [inference]
     f32 pickupReachRadius; // (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in Turret, 200.0 for a path follower, 150.0 for the hover blaster)
     PlacedObject* pickupReachObject; // (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in Turret and PathFollower; an orbiting charm takes its heading (MovePickup)
-    PlacedObject* trailSources[4]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-    Effect* effects[9]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
+    PlacedObject* trailSources[SWITCHED_COLLIDER_TRAIL_SOURCE_CAPACITY]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
+    Effect* effects[SWITCHED_COLLIDER_EFFECT_CAPACITY]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
     s32 effectCount; // (0x5D0): how many entries effects holds
     Vec4 keyTrailPoint; // (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
     Animation* keyAnimation; // (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
@@ -128,8 +131,9 @@ struct IdObjectSlot {
 
 // Agent::clipGroups: clips that blend into one another, so a change of state between two of them
 // starts the new clip at the old one's phase (EnterAgentState, AddAgentClipGroup).
+#define AGENT_CLIP_GROUP_ID_COUNT 4
 struct AgentClipGroup {
-    s32 ids[4];
+    s32 ids[AGENT_CLIP_GROUP_ID_COUNT];
 };
 
 // Agent::attackParts: a part of the guard (a weapon or limb [inference]) whose contact hits what
@@ -170,11 +174,12 @@ struct FootProbe {
 
 // One of the vault's six reaction groups (VaultReaction, Vault::reactionGroups): count keys, the
 // n objects they resolve to (the start method), and the one picked at random.
+#define VAULT_REACTION_KEY_CAPACITY 4   // the keys of a group, and the lines they resolve to
 struct VaultReactionGroup {
     s32 count;
-    s32 keys[4];
+    s32 keys[VAULT_REACTION_KEY_CAPACITY];
     s32 n;
-    StepSequence* list[4];
+    StepSequence* list[VAULT_REACTION_KEY_CAPACITY];
     s32 pick;
 };
 
@@ -422,6 +427,10 @@ struct MemberObject;
 
 // An item of the player's six-entry blends (0x50 bytes, a 3 by 2 grid; CreateSixEntryBlend builds
 // the blend from them, UpdateSixEntryBlendWeights and SetPlayerBlendWeights set their weights).
+// The six-entry blend's grid: three rows of two items (FillOuterProductTable).
+#define SIX_BLEND_ROWS 3
+#define SIX_BLEND_COLUMNS 2
+#define SIX_BLEND_ITEMS (SIX_BLEND_ROWS * SIX_BLEND_COLUMNS)
 struct PlayerBlendItem {
     f32 weight;             // its weight in the blend (SetBlendItemWeights)
     Animation* anim;        // its animation (a link of g_playerCharacterLinks); none leaves the item out
@@ -436,6 +445,7 @@ struct PlayerBlendItem {
 
 // A slot of the player's eight-entry blends (0x20 bytes; CreateEightEntryBlend builds the blend,
 // UpdateEightEntryBlendWeights sets the weights from the heading velocity).
+#define EIGHT_BLEND_SLOTS 8
 struct BlendSlot {
     f32 weight;             // its weight in the blend
     Animation* anim;        // its animation
@@ -518,28 +528,36 @@ struct FootstepCues {
     f32 secondVolume;
 };
 
+#define PLAYER_SUBSTATE_COUNT 59            // the sub-states, PlayerSubState (player_state.h)
+#define PLAYER_LINK_BLEND_ITEM_COUNT 3      // the hook's toward, away and idle clips
+#define PLAYER_WORN_HAT_COUNT 4
+#define PLAYER_FOOTSTEP_CUE_COUNT 5         // the walk clips with footstep cues
+#define PLAYER_FOUND_NODE_CAPACITY 32
+#define PLAYER_HIT_STAMP_COUNT 8
+#define PLAYER_TARGET_MEMO_CAPACITY 32
+
 struct Player : TurningCollider {
-    PlayerBlendItem sixWayItems[6]; // the six items of state 1's blend (CreateSixEntryBlend)
+    PlayerBlendItem sixWayItems[SIX_BLEND_ITEMS]; // the six items of state 1's blend (CreateSixEntryBlend)
     BlendAnimation* sixWayBlend; // the blend of state 1, six entries
-    BlendSlot eightWaySlots[8]; // the eight slots of state 5's blend, and of the invisible sneak
+    BlendSlot eightWaySlots[EIGHT_BLEND_SLOTS]; // the eight slots of state 5's blend, and of the invisible sneak
     BlendAnimation* eightWayBlend; // the blend of state 5, eight entries
     s32 eightWayHalf;       // EightWayHalf: which three of the blend slots take the weights (UpdateEightEntryBlendWeights)
-    BlendSlot sneakSlots[8]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
+    BlendSlot sneakSlots[EIGHT_BLEND_SLOTS]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
     BlendAnimation* sneakBlend;
     Animation* sneakIdleAnim; // link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
     Animation* sneakEndLeftAnim; // link 0xA9; the animation of CONTEXT_END_LEFT in SNEAK (SetPlayerState)
     Animation* sneakEndRightAnim; // link 0xA8; that of CONTEXT_END_RIGHT in SNEAK
-    BlendSlot sneakReversedSlots[8]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
+    BlendSlot sneakReversedSlots[EIGHT_BLEND_SLOTS]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK_REVERSED's blend
     BlendAnimation* sneakReversedBlend;
     Animation* sneakReversedIdleAnim; // link 0xB2; the same for SNEAK_REVERSED and INVISIBLE
     Animation* sneakReversedEndLeftAnim; // link 0xB4; the same two for SNEAK_REVERSED
     Animation* sneakReversedEndRightAnim; // link 0xB3
-    PlayerBlendItem barrelItems[6]; // the six items of PLAYER_CONTEXT_MODE_BARREL's blend
+    PlayerBlendItem barrelItems[SIX_BLEND_ITEMS]; // the six items of PLAYER_CONTEXT_MODE_BARREL's blend
     BlendAnimation* barrelBlend;
     Animation* barrelIdleAnim; // link 0xBB; the animation of CONTEXT_IDLE and CONTEXT_ENTER in a barrel
     Animation* unreadBarrelAnim; // link 0xBC; nothing reads it
     Animation* barrelExitAnim; // link 0xBD; SetPlayerState plays it in PLAYER_SUBSTATE_BARREL_EXIT
-    PlayerBlendItem railItems[6]; // the six items of PLAYER_CONTEXT_MODE_RAIL's blend
+    PlayerBlendItem railItems[SIX_BLEND_ITEMS]; // the six items of PLAYER_CONTEXT_MODE_RAIL's blend
     BlendAnimation* railBlend;
     Animation* reachIdleAnim; // link 0xC4; the animation of CONTEXT_IDLE and CONTEXT_ENTER in REACH
     Animation* climbGrabAnim; // the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
@@ -560,7 +578,7 @@ struct Player : TurningCollider {
     BlendAnimation* pathLeanBlend; // the blend those items make (InitPlayer)
     f32 pathLean;           // eased toward the side the path turns to (PosePlayerTargetPart)
     f32 pathLeanRate;       // its rate
-    Animation* subStateAnims[59]; // the animation of each sub-state (subState), by its number (SetPlayerState)
+    Animation* subStateAnims[PLAYER_SUBSTATE_COUNT]; // the animation of each sub-state (subState), by its number (SetPlayerState)
     StateGraph* stateGraph; // the state graph the player's walker runs
     s32 edgeEntered;        // set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
     FootProbe footProbeA;   // footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
@@ -573,7 +591,7 @@ struct Player : TurningCollider {
     Collider* unreadNodes[14]; // links 0x6E to 0x75 in [0] to [7], 0x76, 0x78, 0x77, 0x79 and 0x7A in [9] to [13] ([8] none); nothing reads them
     u8 reserved5[36];
     BaseObject* hatDropMount; // link 0x50; DropPlayerExplosiveHat drops mine from its place when none of wornHats is attached, and leaves it shown [inference]
-    BaseObject* wornHats[4]; // links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (remove-from-parent) [inference: the cap Sly takes off]
+    BaseObject* wornHats[PLAYER_WORN_HAT_COUNT]; // links 0x18E..0x191; DropPlayerExplosiveHat drops mine from the place of the first attached one and takes that one out of the world (remove-from-parent) [inference: the cap Sly takes off]
     ExplosiveHat* mine;     // link 0x192, the Mine power-up's explosive hat: Triangle drops it (PLAYER_SUBSTATE_MINE_DROP) or, while it is out, sets it off (PLAYER_SUBSTATE_MINE_DETONATE); SelectPowerUp fades it out (power_up.cpp)
     BodyContact* contactChainHead; // the contacts with hitting parts, gathered by ExtractContactsByPartMode
     TrailRing trail;        // the cane's trail (StartPlayer sets it up; BlendPlayerPose adds its points, DrawPlayer queues its ribbon)
@@ -630,7 +648,7 @@ struct Player : TurningCollider {
     Vec4 linkPoseOffset;    // armPartB's offset from the link pose on entering PLAYER_STATE_SWING, eased to zero (UpdateHookArmPose)
     Mat3 linkArmRotation;   // armPartB's rotation against the link pose, eased to identity (snapshotPoseFirst)
     Mat3 linkCaneRotation;  // the cane's, the same (snapshotPoseSecond)
-    BlendItemSlot linkBlendItems[3]; // the toward, away and idle clips (links 0x157 to 0x159) and the
+    BlendItemSlot linkBlendItems[PLAYER_LINK_BLEND_ITEM_COUNT]; // the toward, away and idle clips (links 0x157 to 0x159) and the
                             //        weights ControlPlayerOnHook gives them (CreateThreeEntryBlend)
     BlendAnimation* linkBlend; // the blend those weights go to
     f32 linkTowardRamp;     // eased to 1 pushing toward, 0 pushing away (ControlPlayerOnHook): splits the push weight between the toward and away clips
@@ -668,7 +686,7 @@ struct Player : TurningCollider {
     f32 spinAngle;          // the spin angle
     Collider* containingCollider; // the liquid volume the player is in (message 10 names it, 11 releases it); UpdatePlayerWaterContact tests a water one
     TextureRenderObject* textureObject;
-    FootstepCues footstepCues[5]; // per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_runFootstepCues, g_eightWayFootstepCues, g_unreadFootstepCues, g_sneakFootstepCues and g_reversedSneakFootstepCues at set-up (InitPlayer)
+    FootstepCues footstepCues[PLAYER_FOOTSTEP_CUE_COUNT]; // per walk clip, the two step points of its phase and their volumes (PlayFootstepSound): [0] the run and the context move, [1] the eight-way walk and the invisible sneak, [3] the sneak, [4] the reversed sneak; g_runFootstepCues, g_eightWayFootstepCues, g_unreadFootstepCues, g_sneakFootstepCues and g_reversedSneakFootstepCues at set-up (InitPlayer)
     ChainLink* tailChain;   // link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water): Sly's ringed tail, the chain links the levels hang under Sly (the developers name his tail's code as the fire slugs' and the van's raccoon tail's, the two other users of chain links)
     ChainLink* secondChain; // link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // set by a jump, cleared by the double jump and the air moves
@@ -711,8 +729,8 @@ struct Player : TurningCollider {
     Animation* binocucomLowerAnim; // link 0x10A; the same for BINOCUCOM_LOWER, whose end queues standing (after 0.25 s when it is null)
     Animation* rollAnim;    // link 0x11A; SetPlayerState plays it in ROLL, ROLL_AIRBORNE and ROLL_END
     Collider* attackVolumes[ATTACK_VOLUME_COUNT]; // by AttackVolume; the collider ApplyPlayerAttackHits reaches with in each attack
-    s32 foundNodeCount;     // the number of foundNodes entries (ApplyPlayerAttackHits adds up to 32); cleared by the cane attacks (SetPlayerCaneMode)
-    PlacedObject* foundNodes[32]; // the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
+    s32 foundNodeCount;     // the number of foundNodes entries (ApplyPlayerAttackHits adds up to PLAYER_FOUND_NODE_CAPACITY); cleared by the cane attacks (SetPlayerCaneMode)
+    PlacedObject* foundNodes[PLAYER_FOUND_NODE_CAPACITY]; // the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // contacts ApplyPlayerAttackHits reads, then gives back to the world's pool
     CameraZone* forcedCameraZone; // the camera zone the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerSneakPhase compares it with ownCameraZone
     CameraZone* ownCameraZone; // the record ResetPlayerCameraZone fills
@@ -733,7 +751,7 @@ struct Player : TurningCollider {
     f32 pulseFadeStart;     // F32_MAX while hurt, the clock when PLAYER_STATE_HURT ended: the protection and the red fade from there (SetPlayerState)
     f32 pulseFadeDuration;  // 2 s (InitPlayer): how long the protection lasts after the hurt state; Mz. Ruby's fight sets its own
     KeyLock* keyLock;       // the key lock whose key scene the player plays (state 9, RunPlayerQueuedActivations)
-    HitStamp hitStamps[8];  // the objects UpdatePlayerWaterContact hit and when
+    HitStamp hitStamps[PLAYER_HIT_STAMP_COUNT];  // the objects UpdatePlayerWaterContact hit and when
 
     s32 padSelectMode;      // a PathMoveMode (SetPlayerPadSelectMode)
     MemberObject* landingListener; // link 0x185; sent an empty message when the player lands from the air on the ground or in a sneak (SetPlayerState)
@@ -755,8 +773,8 @@ struct Player : TurningCollider {
     s32 stunActive;         // set while the stun is on (SetStunActive): guards keep their state and facing
     Animation* mineDropAnim; // link 0x155; SetPlayerState plays it in MINE_DROP
     Animation* mineDetonateAnim; // link 0x156; SetPlayerState plays it in MINE_DETONATE
-    s32 targetMemoCount;    // how many targetMemo entries are used (up to 0x20)
-    TargetMemo targetMemo[32]; // the places it has stood (RecordPlayerTargetMemo)
+    s32 targetMemoCount;    // how many targetMemo entries are used (up to PLAYER_TARGET_MEMO_CAPACITY)
+    TargetMemo targetMemo[PLAYER_TARGET_MEMO_CAPACITY]; // the places it has stood (RecordPlayerTargetMemo)
     union {
         Vec4 contactQuads[2]; // the two quads TossPlayerAtTarget copies from what ComputeTargetArc takes
         struct {
@@ -779,6 +797,10 @@ struct Player : TurningCollider {
 // Agent: a character the AI drives (state machine, path, targets, attacks). The base of the
 // guards (FlashlightGuard, ConeGuard), the bosses and the minigame creatures (Piranha, Chicken,
 // BombRooster); its squad, alert and search fields serve the guards.
+#define AGENT_CLIP_GROUP_CAPACITY 8
+#define AGENT_PATH_POINT_CAPACITY 16
+#define AGENT_ATTACK_PART_CAPACITY 4
+#define AGENT_HIT_CLIP_CAPACITY 4
 struct Agent : TurningCollider {
     GuardSquad* squad;      // the GuardSquad it belongs to, which holds the alert shared by its guards
     s32 state;              // its AgentState
@@ -796,7 +818,7 @@ struct Agent : TurningCollider {
     IdObjectSlot stateClips[AGENT_STATE_COUNT]; // ids -1 at set-up (init)
     AnimationPlayer* statePlayer; // another (SeekAnimationPlayer, SetAnimationPlayerSpeed)
     s32 clipGroupCount;
-    AgentClipGroup clipGroups[8];
+    AgentClipGroup clipGroups[AGENT_CLIP_GROUP_CAPACITY];
     Animation* lastClip;    // the clip the state player last played
     f32 lastClipPhase;      // how far through lastClip it was
     IdObjectSlot secondaryClips[AGENT_STATE_COUNT]; // ids -1 at set-up (init); each a mesh the agent's mesh follows in that state (EnterAgentState)
@@ -811,7 +833,7 @@ struct Agent : TurningCollider {
     PointGraphObject* pathGraph; // the point graph of pathGraphId (FindNearestObjectById), 0 for straight paths
     s32 pathCount;          // how many pathPoints are in use (2..16)
     s32 pathIndex;          // the path point it heads for; pathCount once every point is passed
-    Vec4 pathPoints[16];    // the path from where it stood to snappedGoal (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
+    Vec4 pathPoints[AGENT_PATH_POINT_CAPACITY];    // the path from where it stood to snappedGoal (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
     Vec4 goalPoint;         // the last point SetAgentGoalPoint was given
     Vec4 snappedGoal;       // goalPoint snapped onto pathGraph, the end of the path; kept while pathValid is set
     s32 pathValid;          // set by BuildAgentPath; cleared when the goal moves more than g_agentGoalReplanDistance, the path graph changes, a leap starts or lands, or the guard unregisters
@@ -821,14 +843,14 @@ struct Agent : TurningCollider {
     f32 fadeDelay;          // the wait after the defeat clip before it fades out (EnterAgentState, when fadesOut is set)
     PatrolStop* patrolStop; // the patrol stop patrolClip reached (OBJECT_NOTIFY_ANIMATION_OBJECT), whose animation PATROL_ACTION plays
     s32 attackPartCount;    // the number of attackParts (AddAgentAttackPart)
-    AgentAttackPart attackParts[4]; // the parts of it whose contact hits (each with the hit kind it sends)
+    AgentAttackPart attackParts[AGENT_ATTACK_PART_CAPACITY]; // the parts of it whose contact hits (each with the hit kind it sends)
     BodyContact* attackContacts; // the contacts CollideAgentWithObject gathers; DeliverAgentAttackHits handles
                             // and frees them
     Vec4 launchVelocity;    // the velocity DeliverAgentAttackHits launches an object with
                             // (LaunchObjectWithAgentVelocity hands it on)
     s32 ignoresAttackGrace; // set, its attack parts hit the player even in the first AGENT_PLAYER_ATTACK_GRACE of the player's attack on it (DeliverAgentAttackHits)
     s32 hitClipCount;       // the number of hitClips entries (AddAgentHitClip)
-    AgentHitClip hitClips[4]; // the clips particular attacks play as the hurt or defeat clip (HandleAgentObjectEvent)
+    AgentHitClip hitClips[AGENT_HIT_CLIP_CAPACITY]; // the clips particular attacks play as the hurt or defeat clip (HandleAgentObjectEvent)
     s32 hasMemberGroupId;   // set by SetAgentMemberGroupId: memberGroup is looked up by memberGroupId instead of gathered
     s32 memberGroupId;
     BaseObject* memberGroup; // the object of memberGroupId, or the member objects under the agent (FindOrBuildMemberGroup, PostLoadAgent); its spawner members make the hit effects (HandleAgentObjectEvent)
@@ -958,15 +980,17 @@ typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 // 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
 // over a ring of six platforms and, once his bounces run out, gives the chase up; he takes four
 // hits, each moving him to his next phase (RALEIGH_PHASE_*, level_ids.h).
+#define RALEIGH_HIT_COUNT 4         // the hits of his power meter, one per phase
+#define RALEIGH_PLATFORM_COUNT 6    // his ring of platforms
 struct RaleighBoss : ConeGuard {
     StateGraph* stateGraph; // the graph of his phase walker
     StateWalker* stateWalker; // his phase walker
     s32 phase;              // his RALEIGH_PHASE_* key
     s32 bouncesLeft;        // 5 at each chase (8 when, outside phase 3, it starts within 300 of initialPos); at 0 he no longer sees Sly (CanRaleighBossSeeTarget) and gives the chase up [inference: deflated, open to the cane]
     BaseObject* returnObject; // link 0x2E7, found in the world: what he heads back to (AGENT_STATE_RETURN) unless disabled
-    PlacedObject* platforms[6]; // the six platforms, which the contact-ignore test never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
+    PlacedObject* platforms[RALEIGH_PLATFORM_COUNT]; // the six platforms, which the contact-ignore test never ignores (TestRaleighBossIgnoresContactExceptPlatforms)
     PlacedObject* lastPlatform; // the platform he last landed on in RALEIGH_PHASE_3
-    s32 phaseFlagIndices[4]; // a flag table bit per phase, set by its hit
+    s32 phaseFlagIndices[RALEIGH_HIT_COUNT]; // a flag table bit per phase, set by its hit
     s32 phasesLeft;         // the hits still to land; no code reads it
     u8 reserved[12];
 };
@@ -975,9 +999,10 @@ struct RaleighBoss : ConeGuard {
 // (MUGGSHOT_STAGE_*, level_ids.h). A hurt never uses up a hit (EnterMuggshotBossState): the level's
 // script ends each fight (AdvanceMuggshotBossPhase) and he retreats to the next [inference: when
 // Sly has turned the mirrors' light on him, which burns him].
+#define MUGGSHOT_PHASE_COUNT 3  // the fights before he is beaten
 struct MuggshotBoss : Agent {
     s32 disabled;           // a script property, as ConeGuard::disabled: while set he does not go for Sly (CanMuggshotBossSeeTarget)
-    PlayerBlendItem blendItems[6]; // the six entries of his chase clip's blend (CreateSixEntryBlend)
+    PlayerBlendItem blendItems[SIX_BLEND_ITEMS]; // the six entries of his chase clip's blend (CreateSixEntryBlend)
     BlendAnimation* blendView;
     s32 footAInFirstRange;  // footA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
     s32 footBInFirstRange;  // the same for footB
@@ -990,7 +1015,7 @@ struct MuggshotBoss : Agent {
     RingAnchor* ringAnchors; // the burn ring's anchors (a copy of g_muggshotBossRingAnchors)
     s32 phase;              // the fights ended (AdvanceMuggshotBossPhase)
     s32 burning;            // set between his clip's markers MUGGSHOT_MARKER_BURN_ON and _OFF: the burn ring is drawn
-    Animation* phaseEndClips[3]; // the clip of each fight's end state (g_muggshotBossClipIds, ResolveAgentClip)
+    Animation* phaseEndClips[MUGGSHOT_PHASE_COUNT]; // the clip of each fight's end state (g_muggshotBossClipIds, ResolveAgentClip)
     s32 pendingWalkerTarget; // the walker key to go to when state 16 ends
     Vec4 launchPoint;       // where his guns aim: the target a lead time ahead (UpdateMuggshotBossState)
 };
@@ -1020,9 +1045,10 @@ struct PandaKingBoss : Agent {
 // (RETURN). It never attacks. A hit defeats it unless Sly wears a lucky charm and the hit was not
 // the turret's own shot, and a marker of its state clip costs the player a life
 // (SEEK_MARKER_LOSE_LIFE, HandleMurrayNotification).
+#define MURRAY_OBJECT_CAPACITY 4
 struct Murray : Agent {
     s32 objectCount;        // the number of objects (AddMurrayObject)
-    Agent* objects[4];      // the objects to be dealt with at stateTarget (a script built-in adds them)
+    Agent* objects[MURRAY_OBJECT_CAPACITY];      // the objects to be dealt with at stateTarget (a script built-in adds them)
     BaseObject* walkTarget; // a frame (TransformObject) RETURN heads for and IDLE faces along (script property)
     BaseObject* stateTarget; // a frame (TransformObject) CHASE heads for and FACE_TARGET faces along (script property); dropped once no object is left (HasAttachedSeekingTarget) and on entering RETURN
     Turret* partner;        // the turret that covers it (StartTurret); leaving HURT calls its finishHit
@@ -1157,6 +1183,7 @@ typedef char check_HoverBlaster[sizeof(HoverBlaster) == 0x760 ? 1 : -1];
 // level: the left stick moves it (SUBMARINE_MOVE_STICK_THRESHOLD), the right aims (and fires
 // [inference]) past SUBMARINE_AIM_STICK_THRESHOLD; it starts with its start animation and leaves
 // the level with its exit animation once the hunt is done. Formerly named WalkerCollider.
+#define SUBMARINE_SPAWNER_CAPACITY 3
 struct Submarine : SwitchedCollider {
     s32 state;              // its SubmarineState, -1 at set-up
     s32 aimState;           // its SubmarineAimState, -1 at set-up
@@ -1177,7 +1204,7 @@ struct Submarine : SwitchedCollider {
     EffectSpawner* stopSpawnerB; // link 0x298; the same for code 0x296
     BaseObject* spawnerScope; // link 0x299; the object StartSubmarine gathers the effect spawners (id 0x50) under
     s32 spawnerCount;       // how many effect spawners spawners holds
-    EffectSpawner* spawners[3]; // the effect spawners gathered at start
+    EffectSpawner* spawners[SUBMARINE_SPAWNER_CAPACITY]; // the effect spawners gathered at start
     ChestHuntManager* controller; // the chest hunt manager watching it (ResolveChestHuntManagerLinks); without one StartSubmarine turns it off
     Animation* exitAnimation; // link 0x29B; played on entering state 3, which begins the level exit
     Animation* startAnimation; // link 0x29A; played on entering state 2, the state it starts in
@@ -1243,6 +1270,9 @@ enum VaultReaction {
 // whose key (0x390 + digit) is the digit it is set to.
 struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 
+#define VAULT_DIAL_COUNT 3
+#define VAULT_REWARD_COUNT 28   // the rows of g_vaultRewardTable (vault.cpp)
+
 // Vault: a level's vault, a safe with a three-digit combination lock. It opens when the
 // clue bottles of the level are all found and Sly dials the combination, and gives a reward
 // (VaultReward): the police file in Paris, the episode's blueprints for its third vault, else
@@ -1251,7 +1281,7 @@ struct Vault : SwitchedCollider {
     StateGraph* stateGraph; // the graph of the walker
     StateWalker* stateWalker; // a handle (CreateStateWalker)
     BaseObject* useObject;  // the object Sly uses the vault from (link 0x37C, vault.cpp; ChooseNearbyPlayerTarget)
-    VaultDial dials[3];     // StartVaultDial sets each up
+    VaultDial dials[VAULT_DIAL_COUNT];     // StartVaultDial sets each up
     s32 combination;        // the three-digit combination, hundreds first, the dials are compared with
     s32 extraId;            // the link id of the extra object
     StepSequence* extraObject; // the extra object's sequence, queued on every activation (HandleVaultActivation)
@@ -1261,7 +1291,7 @@ struct Vault : SwitchedCollider {
     VaultReactionGroup reactionGroups[VAULT_REACTION_COUNT]; // the lines played as bottles are found (VaultReaction)
     s32 reward;             // the VaultReward bit it gives, 0 for none
     s32 rewardIndex;        // the index of reward in g_vaultRewardTable, -1 for none
-    StepSequence* rewardSequences[28]; // the sequence played for each reward of g_vaultRewardTable (links of g_vaultLinks)
+    StepSequence* rewardSequences[VAULT_REWARD_COUNT]; // the sequence played for each reward of g_vaultRewardTable (links of g_vaultLinks)
     s32 queueCount;         // how many objects are queued
     StepSequence* queue[1]; // the queued objects, run one at a time
     u8 reserved[32];
@@ -1270,6 +1300,7 @@ struct Vault : SwitchedCollider {
 // 0x18, the swamp skiff of Piranha Lake: driven with the stick, it fires its flamethrower (Cross
 // or Square) with a shot of fuel from a caught piranha to light the tiki torches within the time
 // limit.
+#define SWAMP_SKIFF_GROUND_PROBE_COUNT 4
 struct SwampSkiff : SwitchedCollider {
     StateGraph* carryGraph;
     StateWalker* carryWalker; // a handle (CreateStateWalker)
@@ -1284,7 +1315,7 @@ struct SwampSkiff : SwitchedCollider {
     LiquidVolume* liquid; // the liquid volume it floats on (Piranha Lake's water: the class's only level),
                             //       from OBJECT_NOTIFY_CONTACT_BEGAN/_ENDED; it sets the afloat speeds
     BaseObject* unreadUnattachedLink; // link 0x3DE, searched among unattached objects too (g_swampSkiffStartLinks); never read
-    BaseObject* groundProbes[4]; // the four objects whose floor UpdateSwampSkiff samples
+    BaseObject* groundProbes[SWAMP_SKIFF_GROUND_PROBE_COUNT]; // the four objects whose floor UpdateSwampSkiff samples
     PlacedObject* poseObject;
     BaseObject* restTarget; // the pose source's target when nothing is carried
     AimAttachment* poseSource;
@@ -1317,6 +1348,10 @@ struct PathEmitters {
     BaseObject* firstEmitter; // the object the wheels hand their particles to as a spawn message (its message receiver, EmitPathFollowerWheelParticles)
     BaseObject* secondEmitter;
 };
+
+#define FOLLOWER_WHEEL_COUNT 4              // the front left, front right, rear left and rear right wheels
+#define PATH_FOLLOWER_MARKER_CAPACITY 16
+#define PATH_FOLLOWER_PUSHED_CAPACITY 8
 
 struct PathFollower : SwitchedCollider {
     f32 frontWheelRadius;   // the radius of the front wheels
@@ -1351,7 +1386,7 @@ struct PathFollower : SwitchedCollider {
     f32 targetSpeed;        // divided by frontWheelRadius or rearWheelRadius into the wheels' turnRate (SteerPathFollower); 0 in UpdatePathFollower
     f32 steerAngle;         // eased by SteerPathFollower
     s32 contactStamp;       // the contact generation; a wheel stamped with it touched this step
-    FollowerObjectSlot wheels[4]; // the four wheels
+    FollowerObjectSlot wheels[FOLLOWER_WHEEL_COUNT]; // the four wheels
     PathCurveObject* path;  // the path it follows (SetPathFollowerPath)
     f32 pathLength;         // the path's length
     f32 pathTime;           // the time it samples the path at (RecomputeTurretVan)
@@ -1369,7 +1404,7 @@ struct PathFollower : SwitchedCollider {
     f32 grip;
     f32 pushedTime;         // -10.0 at reset (ResetPathFollower)
     s32 markerCount;        // the number of markers in use
-    PathMarker markers[16]; // markerCount of them
+    PathMarker markers[PATH_FOLLOWER_MARKER_CAPACITY]; // markerCount of them
     PathMarker* firstMarker; // the first object marker
     PathMarker* currentMarker; // the current one
     PathEmitters* activeZone; // the emitters it uses in place of firstEmitter and secondEmitter, none for those (EmitPathFollowerWheelParticles)
@@ -1393,7 +1428,7 @@ struct PathFollower : SwitchedCollider {
     StateWalker* walker;
     Collider* contactMesh;  // the mesh object CollidePathFollowerWithObject tests the other against
     s32 pushedCount;        // the objects in pushed (ProcessPathFollowerContacts)
-    Collider* pushed[8];    // the objects its contacts pushed, each once (ProcessPathFollowerContacts)
+    Collider* pushed[PATH_FOLLOWER_PUSHED_CAPACITY];    // the objects its contacts pushed, each once (ProcessPathFollowerContacts)
     BodyContact* contacts;  // the contacts to process, given back to the world's pool (ProcessPathFollowerContacts)
     Agent* partner;         // the class 0x104 object it hands effects to
     PlayingSound* slideSound;
@@ -1499,6 +1534,7 @@ struct Jetpack : SwitchedCollider {
 // 0x1C, Mz. Ruby's dodge collider: judges Sly's presses against her notes on the beat
 // (JudgeMzRubyDodgeInput) and plays the dodge of each button [inference: each button a dodge, as
 // the fight plays].
+#define MZ_RUBY_EXPECTED_PRESS_CAPACITY 8
 struct MzRubyDodgeCollider : SwitchedCollider {
     StateGraph* walkerGraph;
     StateWalker* walker;
@@ -1506,7 +1542,7 @@ struct MzRubyDodgeCollider : SwitchedCollider {
     EntryQueue* entryQueue; // the entry queue it binds to the player (JudgeMzRubyDodgeInput)
     s32 nextEntry;          // the index of the entry being judged
     s32 entryCount;         // the number of entries held
-    MzRubyExpectedPress entries[8]; // the presses expected, entryCount of them, nextEntry the next (the control method, JudgeMzRubyDodgeInput)
+    MzRubyExpectedPress entries[MZ_RUBY_EXPECTED_PRESS_CAPACITY]; // the presses expected, entryCount of them, nextEntry the next (the control method, JudgeMzRubyDodgeInput)
     f32 pressBeat;          // the beat position of the press
     s32 pressedNote;        // the MzRubyNote pressed
     TransformObject* frameAnchor; // the transform the collider and Sly are held on
@@ -1525,10 +1561,13 @@ struct MzRubyDodgeCollider : SwitchedCollider {
 // game and swells the collider to push what touches it away; with none left a touch is a real hit:
 // a Lucky Charm saves it (and refills 3), else it fails and the try-again page opens. Touching an
 // object of id HACKING_CODE_ID collects it. Formerly named HitCountCollider.
+#define HACKING_AVATAR_STATE_ANIM_COUNT 4
+#define HACKING_AVATAR_PLACE_POINT_CAPACITY 32
+#define HACKING_AVATAR_ITEM_CAPACITY 16
 struct HackingAvatar : SwitchedCollider {
     s32 state;
     f32 stateTime;
-    Animation* stateAnims[4]; // the animation of states 0 to 3 (state 4 plays the last)
+    Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the animation of states 0 to 3 (state 4 plays the last)
     AnimationPlayer* animPlayer; // the player of the state's animation
     CaptionSpeaker* drivenObject; // the caption speaker whose arcBoxU/arcBoxV it drives by the stick (hacking_avatar.cpp)
     f32 drivenBaseX;
@@ -1555,10 +1594,10 @@ struct HackingAvatar : SwitchedCollider {
     s32 hitsLeft;           // the touches it takes before a real hit: 5 at start, 3 after a
                             //       Lucky Charm saved it, 0 once hit (g_hackingHitsCaption)
     s32 placePointCount;    // the objects in placePoints
-    BaseObject* placePoints[32]; // objects the script adds (AddHackingAvatarPlacePoint), where
+    BaseObject* placePoints[HACKING_AVATAR_PLACE_POINT_CAPACITY]; // objects the script adds (AddHackingAvatarPlacePoint), where
                             //       PlaceHackingAvatarItem puts items back
     s32 itemCount;
-    PlacedObject* items[16];
+    PlacedObject* items[HACKING_AVATAR_ITEM_CAPACITY];
 };
 
 typedef char check_FootProbe[sizeof(FootProbe) == 0x100 ? 1 : -1];

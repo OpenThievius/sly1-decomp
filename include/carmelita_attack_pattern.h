@@ -21,10 +21,12 @@ enum EntryPickMode {
     ENTRY_PICK_RANDOM = 1               // a target point at random
 };
 
+#define ATTACK_PATTERN_ENTRY_CAPACITY 16    // CarmelitaAttackPattern::entries: its target points
+
 // InitCarmelitaAttackPattern sets the firing settings; LoadEntryTable gathers the target points
 // (the TransformObject objects under it, at most 0x10 of them) after the common load.
 struct CarmelitaAttackPattern : PlacedObject {
-    TransformObject* entries[16]; // its target points
+    TransformObject* entries[ATTACK_PATTERN_ENTRY_CAPACITY]; // its target points
     s32 entryCount;         // how many were found (at most 0x10)
     s32 pickMode;           // an EntryPickMode: the target point nearest to the active collider, or a random one (ChooseAttackPatternTarget)
     s32 followerMode;       // 0, 1 or other: which clips Carmelita plays to fire (SetCarmelitaMode); also the

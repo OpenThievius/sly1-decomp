@@ -71,6 +71,9 @@ enum PadConnectionStep {
     PAD_STEP_PRESSURE = 4,  // the buttons report their pressure
 };
 
+// The directions along which ReadAnalogStick tracks each stick's widest reach (PadRecord::stickRanges).
+#define STICK_DIRECTION_COUNT 4
+
 struct PadRecord {
     u8 reserved[4];
     s32 port;               // InitPadRecord, UpdatePadConnection, PollPadInput
@@ -94,14 +97,14 @@ struct PadRecord {
     u8 stickPrevRawX;       // PollPadInput
     u8 stickPrevRawY;
     s32 stickActive;        // set once the left stick has read off center or moved (ReadAnalogStick), cleared when the pad becomes ready
-    ValueRange stickRanges[4]; // the left stick's widest reach seen each way along four directions (ReadAnalogStick), reset to -0.75 and 0.75 when the pad becomes ready
+    ValueRange stickRanges[STICK_DIRECTION_COUNT]; // the left stick's widest reach seen each way along four directions (ReadAnalogStick), reset to -0.75 and 0.75 when the pad becomes ready
     f32 secondStickX;       // PollPadInput
     f32 secondStickY;       // DrawBinocucomReticle, PollPadInput
     f32 secondStickMagnitude; // TestStepWaitConditions, PollPadInput
     u8 secondStickPrevRawX; // PollPadInput
     u8 secondStickPrevRawY;
     s32 secondStickActive;  // the same for the right stick
-    ValueRange secondStickRanges[4]; // the same for the right stick
+    ValueRange secondStickRanges[STICK_DIRECTION_COUNT]; // the same for the right stick
     u16 buttons;            // PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
     u16 pressed;            // the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
     u16 released;           // PollPadInput

@@ -26,13 +26,6 @@ s32 g_playerBlendMarkerIdsB[] = {288, 289};
 s32 g_sixBlendKeyCounts[] = {2, 2};
 s32 g_sixBlendKeyOffsets[] = {offsetof(PlayerBlendItem, timeAtFirstKey), offsetof(PlayerBlendItem, timeAtSecondKey)};
 
-// The six-entry blend's grid: three rows of two items (FillOuterProductTable).
-
-#define SIX_BLEND_ROWS 3
-#define SIX_BLEND_COLUMNS 2
-#define SIX_BLEND_ITEMS (SIX_BLEND_ROWS * SIX_BLEND_COLUMNS)
-// The eight-entry blend's slot count.
-#define EIGHT_BLEND_SLOTS 8
 // Track keys (object ids) of the six-entry blend: 0x37..0x39 keep their own curves, 0x3A..0x3C
 // follow the blend's second sequence [inference: the two legs' sides; 0x37 and 0x38 are the link
 // ids of footTipA and legPartA, 0x3A and 0x3B those of footTipB and legPartB].

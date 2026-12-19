@@ -17,10 +17,12 @@
 #include "pal_language.h"
 #endif
 
+#define IDENTITY_KEY_WORD_COUNT 8
+
 struct IdentityKey {
     union {
-        u32 words[8];           // PlayMovie, g_levelInfos's entries (u32)
-        s32 signedWords[8];     // StartFadeSkip, FindLevelInfoByKey, FindLevelInfoByAnyKey (s32 words 2 and 6), ConfirmHideoutChoice (1 and 7)
+        u32 words[IDENTITY_KEY_WORD_COUNT]; // PlayMovie, g_levelInfos's entries (u32)
+        s32 signedWords[IDENTITY_KEY_WORD_COUNT]; // StartFadeSkip, FindLevelInfoByKey, FindLevelInfoByAnyKey (s32 words 2 and 6), ConfirmHideoutChoice (1 and 7)
     };
 };
 

@@ -55,9 +55,6 @@
 #include "level_ids.h"
 #include "state_walker.h"
 
-#define MASKED_SLOT_CAPACITY 16
-#define MASKED_ACCEPTED_CAPACITY 4          // acceptedIds and acceptedKinds
-#define MASKED_EVENT_KIND_CAPACITY 3
 #define MASKED_SOUND_PARAMS_SIZE 36         // the block soundParams points at
 #define MASKED_RECEIVER_LOOKUP 0x101        // FindFirstObjectById's mode for the receiver
 #define MASKED_RELEASE_MESSAGE 9            // SlotMessage::kind of the blast the receiver is sent
@@ -898,8 +895,6 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
 }
 
 #define ZONE_OBJECT_LOOKUP 0x104    // FindFirstObjectById's mode for a zone side's objects
-#define ZONE_QUEUE_CAPACITY 16      // IdQueue and ZoneObjectQueue
-#define ZONE_TARGET_CAPACITY 8      // TriggerZoneRecord::walkerTargets
 #define ZONE_DEFERRED_PASS 0xC      // the queue pass DeferZoneRecordActivation activates in
 
 // Finds the object of each id a zone side has listed (looked up from context) and queues and
@@ -1708,7 +1703,7 @@ void SetTriggerVolumeMode(TriggerVolume* self, s32 mode)
 // and raises the script event when they change.
 void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
 {
-    PlacedObject* found[8];
+    PlacedObject* found[TRIGGER_VOLUME_OBJECT_CAPACITY];
     Vec4 pos;
     PlacedObject* candidate;
     UpdateCollider(self, dt);
