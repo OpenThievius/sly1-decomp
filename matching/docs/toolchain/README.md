@@ -157,10 +157,15 @@ and it is what let func_001BC0E0 be linked.
 
 ### Sony's library assembler
 
-Sony's libraries went through a different assembler, and
-matching/tools/volatile_slots.py reproduces what it did for every file compiled with
-2.9-ee-991111. Each library function
-that matched before still matches with it.
+Sony's libraries went through a different assembler: Sony's own June-2000 build of
+2.9-ee-991111-01's GNU as, which tests the flag of the instruction before a jump with `&`
+where its released source has `&&`, and so fills slots that the source's build and
+2.9-ee-991111b's leave empty. Every file compiled with 2.9-ee-991111, assembled by it with no
+rewrite, is retail's (2026-12-13 and 2026-12-18, US and PAL MATCH). The matching
+build uses it where tools/toolchain.py finds it (slot_filling_assembler, a probe of a store
+before a return); elsewhere matching/tools/volatile_slots.py makes its moves in the text given
+to 2.9-ee-991111b's, and both builds match either way. The build of the released source (the
+`ee/bin/as` of the 2023 Linux package) behaves as 2.9-ee-991111b's here and is no substitute.
 
 - **Volatile stores before a call.** 2.9-ee-991111 never puts a volatile store
   in a delay slot itself. It marks the store `.set volatile` (kept as a comment)

@@ -200,7 +200,7 @@ class Unit:
 
 
 def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, keep_asm=None, keep_dumps=None,
-                 depfile=False, release=None):
+                 depfile=False, release=None, assembler=None):
     """Compile `src` to the object `out`. Returns the compiler's assembly text, after `rewrite`.
 
     source: the file whose config/cflags.tsv row applies (by default `src`).
@@ -211,12 +211,15 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
     assembly as unit.s.
     depfile: write OUT.d for make.
     release: the compiler release (by default config/cflags.tsv's for `source`).
+    assembler: the command running the assembler (by default the toolchain's, tools/toolchain.py).
     """
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
     release = release or compiler_for(source)
     is_c = src.suffix == ".c"
     progs = tools(release)
+    if assembler:
+        progs = progs._replace(assembler=assembler)
     front = progs.cc1 if is_c else progs.cc1plus
     if front is None:
         raise CompileError("no %s of %s, or nothing to run it (python3 tools/toolchain.py)"

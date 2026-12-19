@@ -92,6 +92,13 @@ How each program is found and run (tools/toolchain.py):
 - Where two trees hold one release, the one whose compiler prints the banner of the table above
   is used (SN's GCC 2.95.3 exists in several builds; the game needs 1.14).
 - The assembler is `ee/bin/as` of the tree that holds 2.9-ee-991111, whatever other trees hold.
+- Optionally, Sony's own June-2000 build of 2.9-ee-991111-01's `ee/bin/as`, in any tree or
+  package: `python3 tools/toolchain.py` lists it as `June-2000 as` when it finds it. That build
+  moves the instruction before a jump or a return into its delay slot in reorder mode, where the
+  build of its released source (the one most packages hold) and 2.9-ee-991111b's leave the slot
+  empty, and a probe tells them apart. The matching build assembles most of Sony's libraries
+  with it, and stands in for it where it is missing (matching/docs/LAYOUT.md); the game's build
+  does not use it.
 
 The toolchain and runner links are ignored by git, and `tests/check_repository.py` refuses them
 if they are ever staged.

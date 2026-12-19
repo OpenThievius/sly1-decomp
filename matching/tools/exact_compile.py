@@ -3,11 +3,13 @@
 
     make COMPILE="python3 matching/tools/exact_compile.py" BUILD=matching/build/game/us
 
-The game's build assembles with the toolchain's as.exe as it is. Retail's code went through
+The game's build assembles with the toolchain's assembler as it is. Retail's code went through
 assemblers that differ in two ways (matching/tools/mcompile.py): they never padded a short loop
 that needs no padding, and Sony's libraries had a volatile store moved into the delay slot of the
-call after it. This compile makes the same two changes and nothing else, so that a function the
-game's source shares with retail has retail's words (matching/tools/address_check.py).
+call after it. This compile makes the same two changes and nothing else (the second by
+assembling those files with the June-2000 ee-as that built them, or where it is missing by
+volatile_slots.fill), so that a function the game's source shares with retail has retail's words
+(matching/tools/address_check.py).
 """
 
 import sys
@@ -19,11 +21,18 @@ import short_loops  # noqa: E402
 import volatile_slots  # noqa: E402
 
 
-def rewrite(asm, unit):
-    if unit.release == "2.9-ee-991111":
-        asm = volatile_slots.fill(asm)
-    loops = short_loops.oracle(asm)
-    return short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
+def compile_file(src, out, defines):
+    src = Path(src).resolve()
+    release = cc.compiler_for(src)
+    own = volatile_slots.assembler(release)
+
+    def rewrite(asm, unit):
+        if volatile_slots.rewrites(unit.release, own):
+            asm = volatile_slots.fill(asm)
+        loops = short_loops.oracle(asm)
+        return short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
+
+    cc.compile_file(src, out, defines=defines, rewrite=rewrite, depfile=True, release=release, assembler=own)
 
 
 def main(argv=None):
@@ -35,7 +44,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        cc.compile_file(args.src, args.out, defines=["-D" + d for d in args.defines], rewrite=rewrite, depfile=True)
+        compile_file(args.src, args.out, ["-D" + d for d in args.defines])
     except cc.CompileError as e:
         print("error: %s: %s" % (args.src, e), file=sys.stderr)
         Path(args.out).unlink(missing_ok=True)
