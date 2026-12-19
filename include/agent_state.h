@@ -29,6 +29,7 @@ enum AgentState {
                                     // (ForceAgentState) does: it plays the state's clip, and a flying
                                     // agent aims higher in it as in the alert states (FaceAgentAlongPath)
     AGENT_STATE_HURT = 16,          // hit with hits left
+    AGENT_STATE_COUNT               // the states the per-state clips and look entries cover
 };
 
 // Agent::patrolReturnMode: where AGENT_STATE_RETURN rejoins the patrol route (UpdateAgentGoal).
