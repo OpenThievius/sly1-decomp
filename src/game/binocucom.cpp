@@ -216,13 +216,13 @@ f32 g_pointLabelOffsetX = 40.0f;
 f32 g_pointLabelOffsetY = -20.0f;
 f32 g_pointLabelLeaderOffsetX = -15.0f;
 f32 g_pointLabelLeaderOffsetY = 1.0f;
-f32 g_binocucomArrowCornersX[4][4] = {
+f32 g_binocucomArrowCornersX[BINOCUCOM_ARROW_COUNT][4] = {
     { -5.0f, -15.0f, -35.0f, -15.0f },
     { 5.0f, 15.0f, 35.0f, 15.0f },
     { 0.0f, 10.0f, 0.0f, -10.0f },
     { 0.0f, -10.0f, 0.0f, 10.0f },
 };
-f32 g_binocucomArrowCornersY[4][4] = {
+f32 g_binocucomArrowCornersY[BINOCUCOM_ARROW_COUNT][4] = {
     { 0.0f, -11.0f, 0.0f, 11.0f },
     { 0.0f, 11.0f, 0.0f, -11.0f },
     { -4.4f, -15.4f, -35.2f, -15.4f },
@@ -1424,7 +1424,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
             darkOlive.word = 0xFF406060;
             gray.word = 0xFF404040;
             f32 pulse = Cosine(g_gameClock.time * g_binocucomArrowPulseRate[0]) * 0.5f + 0.5f;
-            for (u32 i = 0; i < 4; i++) {
+            for (u32 i = 0; i < BINOCUCOM_ARROW_COUNT; i++) {
                 f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, &g_binocucomArrowGlowRamp, NULL);
                 self->arrowGlow[i] = glow;
                 for (s32 channel = 0; channel < 4; channel++) {
@@ -1518,14 +1518,6 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
 
 enum {
     MAX_MARKER_CANDIDATES = 0x80,   // the objects of a kind considered
-};
-
-// The sides of the view an arrow points off screen toward (BinocucomScreen::arrowWanted).
-enum BinocucomArrow {
-    ARROW_LEFT = 0,
-    ARROW_RIGHT = 1,
-    ARROW_UP = 2,
-    ARROW_DOWN = 3,
 };
 
 // The callbacks a kind's markers read their object through: its position and radius for the
@@ -1623,13 +1615,13 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
             heading = WrapAngle(heading - g_camera->targetController.yaw);
             f32 elevation = WrapAngle(worldElevation - g_camera->targetController.pitch);
             if (g_camera->fieldOfView * (g_camera->aspectRatio * 0.45f) < heading) {
-                self->arrowWanted[ARROW_LEFT] = 1;
+                self->arrowWanted[BINOCUCOM_ARROW_LEFT] = 1;
             } else if (heading < g_camera->fieldOfView * (g_camera->aspectRatio * -0.45f)) {
-                self->arrowWanted[ARROW_RIGHT] = 1;
+                self->arrowWanted[BINOCUCOM_ARROW_RIGHT] = 1;
             } else if (g_camera->fieldOfView * 0.45f < elevation) {
-                self->arrowWanted[ARROW_UP] = 1;
+                self->arrowWanted[BINOCUCOM_ARROW_UP] = 1;
             } else if (elevation < g_camera->fieldOfView * -0.45f) {
-                self->arrowWanted[ARROW_DOWN] = 1;
+                self->arrowWanted[BINOCUCOM_ARROW_DOWN] = 1;
             }
         }
         // The object's marker, if it has one.
