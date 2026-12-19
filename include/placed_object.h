@@ -9,6 +9,7 @@
 #define PLACED_OBJECT_H
 
 #include "base_object.h"
+#include "attack_kind.h"     // ATTACK_EVENT_SLOT_COUNT
 
 struct ModelPartState;  // model_part.h
 struct ModelPart;       // model_part.h
@@ -300,7 +301,7 @@ struct PlacedObject : BaseObject {
                             // and sphereRadius
     f32 boundRadius;        // the radius for culling and ranges
     SoundRecord* soundRecord; // a 0x24-byte record
-    u8 eventFlagsByAttack[5]; // the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
+    u8 eventFlagsByAttack[ATTACK_EVENT_SLOT_COUNT]; // the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
     s32 keyedValueCount;
     KeyedValues* keyedValues; // keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
     OwnerPointerAttachment* keyedValueAttachment; // the attachment SelectValueEntryByKey points at the values of a key of keyedValues

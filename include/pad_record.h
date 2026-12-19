@@ -51,6 +51,7 @@ enum PadPressure {
     PAD_PRESSURE_R1 = 9,
     PAD_PRESSURE_L2 = 10,
     PAD_PRESSURE_R2 = 11,
+    PAD_PRESSURE_COUNT
 };
 
 // PadRecord::connectionMode: where the pad's connection state machine is (UpdatePadConnection).
@@ -104,7 +105,7 @@ struct PadRecord {
     u16 buttons;            // PollPadInput, GetPadVerticalStep, GetPadButtonAnalog, AdvanceButtonCodes
     u16 pressed;            // the buttons newly down at the last read (PollPadInput); a reader that takes a press clears its bit (ClearPadPressedBits)
     u16 released;           // PollPadInput
-    u8 pressure[12]; // PollPadInput, GetPadButtonAnalog
+    u8 pressure[PAD_PRESSURE_COUNT]; // PollPadInput, GetPadButtonAnalog
     PadPatternPlayer* patternPlayer; // InitPadRecord, UpdatePadConnection, StartPadRecordPattern
     s32 patternsEnabled;    // set by InitPadRecord and cleared by no code: UpdatePadConnection plays the vibration
                             // pattern while it is set, StartPadRecordPattern starts one only then

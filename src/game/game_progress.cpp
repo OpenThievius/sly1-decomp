@@ -1015,7 +1015,6 @@ s32 HasLuckyCharm()
 // The step sequences whose played flag the level record keeps (ids 0x33B to 0x346, the sequences'
 // object ids, LevelRecord::playedFlags).
 #define PLAYED_FLAG_FIRST_ID 0x33B
-#define PLAYED_FLAG_COUNT 12
 
 // Gives the address of the played flag of the step sequence with id (0x33B to 0x346) in a level
 // record, or 0 outside that range (the sequence then keeps its own word, StartStepSequence).

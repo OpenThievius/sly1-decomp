@@ -87,13 +87,13 @@ f32 g_mzRubyKnockbackLift = 650.0f;
 
 // By MzRubyNote: the dodge collider's walker key for the dodge of each note's button, and the
 // sound it plays [inference: each with Sly's sung reply].
-s32 g_mzRubyDodgeStates[4] = {
+s32 g_mzRubyDodgeStates[MZ_RUBY_NOTE_COUNT] = {
     MZ_RUBY_DODGE_STATE_RIGHT, MZ_RUBY_DODGE_STATE_DUCK, MZ_RUBY_DODGE_STATE_LEFT, MZ_RUBY_DODGE_STATE_JUMP
 };
-s32 g_mzRubyDodgeSounds[4] = {
+s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT] = {
     MZ_RUBY_SOUND_DODGE_RIGHT, MZ_RUBY_SOUND_DODGE_DUCK, MZ_RUBY_SOUND_DODGE_LEFT, MZ_RUBY_SOUND_DODGE_JUMP
 };
-s32 g_mzRubyBossNoteClipIds[4] = { 1247, 1248, 1249, 1250 };
+s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT] = { 1247, 1248, 1249, 1250 };
 ObjectLink g_mzRubyBossStartLinks[5] = {
     { OBJECT_LINK_SEARCH_WORLD, 0x4EB, offsetof(MzRubyBoss, walkerGraph) },
     { 0, 0x4E7, offsetof(MzRubyBoss, notePools[0]) },
@@ -412,7 +412,7 @@ void InitMzRubyBoss(MzRubyBoss* self)
 void LoadMzRubyBoss(MzRubyBoss* self, BufferedStream* reader)
 {
     LoadAgent(self, reader);
-    for (s32 i = 0; i < 4; i++) {
+    for (s32 i = 0; i < MZ_RUBY_NOTE_COUNT; i++) {
         self->noteClips[i] = ResolveAgentClip(self, g_mzRubyBossNoteClipIds[i]);
     }
 }

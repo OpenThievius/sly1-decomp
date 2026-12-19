@@ -26,9 +26,12 @@ struct SlotObject { SlotObjectFn* vtbl; };
 struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
 // The leaf cells a node's two sides end in, when they have no child node.
 struct AimPlaneEdge { u8* behindCell; u8* frontCell; };
-// A grid point's record: its id and its 24 slot weights (ComputeGridBlendWeights). The id is a
+// How many pose slots an aim blend grid blends (AimBlendGrid::slots, a GridRecord's weights).
+#define AIM_BLEND_SLOT_COUNT 24
+
+// A grid point's record: its id and its slot weights (ComputeGridBlendWeights). The id is a
 // stream byte per point LoadAimBlendGrid stores; never read.
-struct GridRecord { s32 id; f32 weights[24]; };
+struct GridRecord { s32 id; f32 weights[AIM_BLEND_SLOT_COUNT]; };
 
 // Samples the chain of objects from o up to top (not included) at time t and scale: the n
 // positions, rotations, velocities and spins, each output optional (placed_object.cpp).
@@ -37,9 +40,6 @@ struct Vec4;
 struct Mat3;
 void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* o, PlacedObject* top, s32 n, Vec4* pos, Mat3* rot,
                    Vec4* vel, Vec4* spin);
-
-// How many pose slots an aim blend grid blends (AimBlendGrid::slots, a GridRecord's weights).
-#define AIM_BLEND_SLOT_COUNT 24
 
 struct GridBlendSlot {
     f32 weight;                 // the slot's blend weight

@@ -16,6 +16,8 @@
 #include "effect_spawner.h"   // EffectSpawnData
 #include "level_ids.h"
 #include "agent_state.h"     // AGENT_STATE_COUNT
+#include "player_state.h"    // PLAYER_STATE_COUNT
+#include "boss_stage.h"      // MZ_RUBY_NOTE_COUNT
 
 struct Effect;          // effect.h
 struct KeyLock; // key_lock.h
@@ -446,7 +448,8 @@ enum AttackVolume {
     ATTACK_VOLUME_JUMP_ATTACK = 1,     // link 0x7F: JUMP_ATTACK (mask 4)
     ATTACK_VOLUME_DIVE = 2,            // link 0x80: state DIVE (mask 8)
     ATTACK_VOLUME_DIVE_COLLECTION = 3, // link 0x1B9: DIVE_COLLECTION (mask 4)
-    ATTACK_VOLUME_ELECTRIC_ROLL = 4    // link 0x81: ROLL with VAULT_REWARD_ELECTRIC_ROLL (mask 8)
+    ATTACK_VOLUME_ELECTRIC_ROLL = 4,   // link 0x81: ROLL with VAULT_REWARD_ELECTRIC_ROLL (mask 8)
+    ATTACK_VOLUME_COUNT
 };
 
 // Player::padSelectMode: -1 while the stick moves the player along the path; 0 or 1 force a way
@@ -562,7 +565,7 @@ struct Player : TurningCollider {
     s32 edgeEntered;        // set once the foot probes have sent the state walker to PLAYER_WALKER_ENTRY_EDGE; cleared on PLAYER_STATE_STAND
     FootProbe footProbeA;   // footA's probes: MeasurePlayerFootProbe's, and the placement BuildFootProbe, KeepNearestFootProbeHit and PlaceFootAtProbeHit work
     FootProbe footProbeB;   // the same for footB
-    Collider* stateNodes[17];   // the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
+    Collider* stateNodes[PLAYER_STATE_COUNT];   // the shape of each state, the player's target shape while in it (SelectPlayerStateAnimation)
     Collider* contextModeNodes[17];   // those of state 6, by contextMode
     Collider* subStateNodes[21];   // those of state 4, by sub-state
     Collider* specialNode;  // the mesh of state 6's special cases
@@ -707,7 +710,7 @@ struct Player : TurningCollider {
     Animation* binocucomRaiseAnim; // link 0x109; SetPlayerState plays it on BINOCUCOM_RAISE, and its end queues BINOCUCOM_LOOK (HandlePlayerNotification); when it is null, ControlPlayer moves on after 0.5 s
     Animation* binocucomLowerAnim; // link 0x10A; the same for BINOCUCOM_LOWER, whose end queues standing (after 0.25 s when it is null)
     Animation* rollAnim;    // link 0x11A; SetPlayerState plays it in ROLL, ROLL_AIRBORNE and ROLL_END
-    Collider* attackVolumes[5]; // by AttackVolume; the collider ApplyPlayerAttackHits reaches with in each attack
+    Collider* attackVolumes[ATTACK_VOLUME_COUNT]; // by AttackVolume; the collider ApplyPlayerAttackHits reaches with in each attack
     s32 foundNodeCount;     // the number of foundNodes entries (ApplyPlayerAttackHits adds up to 32); cleared by the cane attacks (SetPlayerCaneMode)
     PlacedObject* foundNodes[32]; // the objects ApplyPlayerAttackHits's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // contacts ApplyPlayerAttackHits reads, then gives back to the world's pool
@@ -1080,9 +1083,9 @@ struct BeatSyncedPlayer {
 // (UpdateMzRubyBoss) and sends notes to arrive on them, for her dodge collider to judge Sly's
 // presses against (JudgeMzRubyDodgeInput); her fight's stages are MZ_RUBY_STAGE_* (level_ids.h).
 struct MzRubyBoss : Agent {
-    Animation* noteClips[4]; // the clip she casts each note with, by MzRubyNote (g_mzRubyBossNoteClipIds)
+    Animation* noteClips[MZ_RUBY_NOTE_COUNT]; // the clip she casts each note with, by MzRubyNote (g_mzRubyBossNoteClipIds)
     Animation* castClip;    // the clip of the note just scheduled, played on her next attack in a cast stage
-    ObjectPool* notePools[4]; // the pools of note projectiles, by MzRubyNote (links 0x4E7 to 0x4EA)
+    ObjectPool* notePools[MZ_RUBY_NOTE_COUNT]; // the pools of note projectiles, by MzRubyNote (links 0x4E7 to 0x4EA)
     MzRubyTimeline* pendingTimeline; // the timeline to start when the beat clock restarts
     MzRubyTimeline* timeline; // the timeline she runs (EndMzRubyBossTimeline)
     MzRubyDodgeCollider* dodgeCollider; // the active dodge collider (HandleMzRubyDodgeColliderActivation sets it)
@@ -1233,6 +1236,7 @@ enum VaultReaction {
     VAULT_REACTION_ONE_LEFT = 3,
     VAULT_REACTION_ALL_FOUND = 4,
     VAULT_REACTION_LAST_VAULT_LOCKED = 5,   // every bottle found, but IsLastVaultLocked
+    VAULT_REACTION_COUNT
 };
 
 // One of a vault's three dials: its object, the object that shows its digit, and the walker
@@ -1254,7 +1258,7 @@ struct Vault : SwitchedCollider {
     s32 triggerId;          // the link id of the trigger object
     BaseObject* triggerObject; // the object that announces the player's step
     s32 seatsPlayer;        // set, the trigger object's message 12 puts Sly at the vault (PLAYER_CONTEXT_MODE_VAULT) instead of playing a reaction line (HandleVaultNotification)
-    VaultReactionGroup reactionGroups[6]; // the lines played as bottles are found (VaultReaction)
+    VaultReactionGroup reactionGroups[VAULT_REACTION_COUNT]; // the lines played as bottles are found (VaultReaction)
     s32 reward;             // the VaultReward bit it gives, 0 for none
     s32 rewardIndex;        // the index of reward in g_vaultRewardTable, -1 for none
     StepSequence* rewardSequences[28]; // the sequence played for each reward of g_vaultRewardTable (links of g_vaultLinks)
@@ -1498,7 +1502,7 @@ struct Jetpack : SwitchedCollider {
 struct MzRubyDodgeCollider : SwitchedCollider {
     StateGraph* walkerGraph;
     StateWalker* walker;
-    TransformObject* noteTargets[4]; // where each note's projectile flies to, by MzRubyNote
+    TransformObject* noteTargets[MZ_RUBY_NOTE_COUNT]; // where each note's projectile flies to, by MzRubyNote
     EntryQueue* entryQueue; // the entry queue it binds to the player (JudgeMzRubyDodgeInput)
     s32 nextEntry;          // the index of the entry being judged
     s32 entryCount;         // the number of entries held

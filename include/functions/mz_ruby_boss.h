@@ -76,6 +76,7 @@ void AppendMzRubyTimelineResponseEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 void AppendMzRubyTimelineCallStart(MzRubyTimeline* self, s32 bar, f32 beat);
 void AppendMzRubyTimelineCallEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 
+#include <boss_stage.h>
 #include <mz_ruby_timeline.h>
 #include <object_link.h>
 #include <ring_params.h>
@@ -87,9 +88,9 @@ extern ObjectLink g_mzRubyDodgeColliderLoadLinks[1];
 extern ObjectLink g_mzRubyDodgeColliderStartLinks[4];
 extern f32 g_mzRubyKnockbackSpeed;
 extern f32 g_mzRubyKnockbackLift;
-extern s32 g_mzRubyDodgeStates[4];
-extern s32 g_mzRubyDodgeSounds[4];
-extern s32 g_mzRubyBossNoteClipIds[4];
+extern s32 g_mzRubyDodgeStates[MZ_RUBY_NOTE_COUNT];
+extern s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT];
+extern s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT];
 extern ObjectLink g_mzRubyBossStartLinks[5];
 extern RingAnchor g_mzRubyBossRingAnchors[9];
 extern s32 g_mzRubyMusicSyncState;

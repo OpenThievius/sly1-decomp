@@ -48,12 +48,10 @@
 // out ARC_TICK_LENGTH past the radius, and a pulse running up it is scaled to just under the point
 // count, so that a pulse of 1 lands on the last point.
 #ifdef VERSION_EU
-#define ARC_POINT_COUNT 69
 #define ARC_RADIUS 63.152542f
 #define ARC_TICK_LENGTH 2.7457628f
 #define ARC_PULSE_SCALE 68.999f
 #else
-#define ARC_POINT_COUNT 57
 #define ARC_RADIUS 62.7f
 #define ARC_TICK_LENGTH 3.3000002f
 #define ARC_PULSE_SCALE 56.999f
