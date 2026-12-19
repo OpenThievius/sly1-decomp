@@ -1127,7 +1127,7 @@ void UpdateSoundEmitters(void)
             if (g_soundLevelStepCountdown < 0) {
                 s32 iopLevel = g_previousSoundLevel;
                 s32 stepped = (g_currentSoundLevel < iopLevel) ? iopLevel - 1 : iopLevel + 1;
-                g_soundLevelBelowZero = (u32)stepped >> 31;
+                g_soundLevelBelowZero = stepped < 0;
                 g_previousSoundLevel = stepped;
                 SendIopSoundLevel(stepped + SOUND_LEVEL_IOP_BIAS);
                 if (g_previousSoundLevel < 0) {
@@ -1141,7 +1141,7 @@ void UpdateSoundEmitters(void)
         }
         // Reached (or passed) the wanted level: send it exactly and settle.
         if (rising ? g_previousSoundLevel >= g_currentSoundLevel : g_previousSoundLevel <= g_currentSoundLevel) {
-            g_soundLevelBelowZero = (u32)g_previousSoundLevel >> 31;
+            g_soundLevelBelowZero = g_previousSoundLevel < 0;
             SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
             g_previousSoundLevel = SOUND_LEVEL_SETTLED;
         }
