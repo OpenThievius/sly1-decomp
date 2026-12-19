@@ -25,5 +25,7 @@ typedef struct UnalignedDword {
 #define STORE_WORD(p, v) (((UnalignedWord*)(p))->value = (v))
 #define LOAD_DWORD(p) (((const UnalignedDword*)(p))->value)
 #define STORE_DWORD(p, v) (((UnalignedDword*)(p))->value = (v))
+// A copy of the word at src to dst, whatever their alignment.
+#define COPY_WORD(dst, src) (*(UnalignedWord*)(dst) = *(const UnalignedWord*)(src))
 
 #endif

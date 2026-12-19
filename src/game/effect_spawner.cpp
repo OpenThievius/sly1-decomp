@@ -152,8 +152,8 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // particle system and the effect owner it uses are cached, and the listener a new owner is given;
 // cleared when made.
 struct EffectOwnerSlot {
-    s32* particleOwnerCache;
-    s32* effectOwnerCache;
+    ParticleSystem** particleOwnerCache;
+    EffectOwner** effectOwnerCache;
     void* ownerArgument;
     EffectOwnerSlot() { FillMemory(this, 0, sizeof(*this)); }
 };
@@ -690,8 +690,8 @@ spawn:
     // Spawn them from the record, at this spawner unless the record follows a linked object.
     if (n != 0) {
         EffectOwnerSlot slot;
-        slot.particleOwnerCache = (s32*)&self->particleOwner;
-        slot.effectOwnerCache = (s32*)&self->effectOwner;
+        slot.particleOwnerCache = &self->particleOwner;
+        slot.effectOwnerCache = &self->effectOwner;
         slot.ownerArgument = self;
         void* prev = self->rec->shape.target;
         if (self->targetId == OBJECT_ID_NONE) {
@@ -1176,7 +1176,7 @@ void ComputeSpawnRingDirection(SpawnRing* ring, ParticleRange* speed, Vec4* axis
 // Picks the velocity, start time and end time of spawn index: the velocity from the ring (its
 // length the speed), a start a random age before now, the end its life after the start, and the
 // position moved along the velocity for a random travel time.
-void ChooseSpawnDirectionAndLifetime(EffectSpawnData* self, SpawnRing* ring, s32 shape, s32 index, Vec4* pos, Vec4* axis,
+void ChooseSpawnDirectionAndLifetime(EffectSpawnData* self, SpawnRing* ring, SpawnShape* shape, s32 index, Vec4* pos, Vec4* axis,
                    Vec4* dir, f32* start, f32* end)
 {
     Vec4 push;
@@ -1201,13 +1201,13 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
     SpawnOutput* output = &self->output;
     // The effect owner: the slot's cached one, or a new one set up from the record.
     if (slot) {
-        if (slot->effectOwnerCache) owner = (EffectOwner*)*slot->effectOwnerCache;
+        if (slot->effectOwnerCache) owner = *slot->effectOwnerCache;
     }
     if (!owner) {
         owner = AcquireEffectOwner(g_currentWorld, output->effects.ownerExclusive);
         if (!owner) return;
         if (slot) {
-            if (slot->effectOwnerCache) *slot->effectOwnerCache = (s32)owner;
+            if (slot->effectOwnerCache) *slot->effectOwnerCache = owner;
         }
         CopyEffectOwnerMargin(owner, self);
         if (slot && slot->ownerArgument) {
@@ -1267,7 +1267,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
     // The particle system: the slot's cached one, or a free one set up from the record when the
     // world's pools have room.
     if (slot) {
-        if (slot->particleOwnerCache) owner = (ParticleSystem*)*slot->particleOwnerCache;
+        if (slot->particleOwnerCache) owner = *slot->particleOwnerCache;
     }
     if (!owner) {
         World* world = g_currentWorld;
@@ -1278,7 +1278,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
         owner = AcquireParticleSystem(world);
         if (!owner) return;
         if (slot) {
-            if (slot->particleOwnerCache) *slot->particleOwnerCache = (s32)owner;
+            if (slot->particleOwnerCache) *slot->particleOwnerCache = owner;
         }
         ApplySpawnRecordLook(owner, self);
         if (slot && slot->ownerArgument) {
@@ -1351,7 +1351,7 @@ void GenerateSpawnArrays(s32 count, EffectSpawnerRecord* rec, sptr* out)
     // Each point and its direction and times, then carried by the followed object's frame.
     for (s32 i = 0; i < count; i++) {
         ChooseSpawnPosition(&rec->shape, i, count, (Vec4*)out[0] + i, &axis);
-        ChooseSpawnDirectionAndLifetime(&rec->spawn, &ring, (s32)&rec->shape, i, (Vec4*)out[0] + i, &axis,
+        ChooseSpawnDirectionAndLifetime(&rec->spawn, &ring, &rec->shape, i, (Vec4*)out[0] + i, &axis,
                       (Vec4*)out[1] + i, (f32*)out[2] + i, (f32*)out[3] + i);
         SpawnFrame* frame = rec->shape.frame;
         if (frame) {
@@ -1462,7 +1462,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
 // Spawns count effects at point without a spawner: builds a temporary spawn record of effects
 // from the point, direction, spawn block and effect parameters, and calls SpawnEffectsFromRecord
 // with it.
-void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, s32* effectOwnerCache, void* ownerArgument)
+void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, EffectOwner** effectOwnerCache, void* ownerArgument)
 {
     EffectSpawnerRecord record;
     InitSpawnRecord(&record);

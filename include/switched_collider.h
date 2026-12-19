@@ -9,12 +9,14 @@
 #include "hit_request.h"
 #include "collider.h"
 #include "shapes.h"
+#include "point2.h"
 #include "trail_ring.h"
 #include "value_range.h"
 #include "blend_item_slot.h"
 #include "ramp_profile.h"
 #include "effect_spawner.h"   // EffectSpawnData
 #include "level_ids.h"
+#include "target_binding.h"
 #include "agent_state.h"     // AGENT_STATE_COUNT
 #include "player_state.h"    // PLAYER_STATE_COUNT
 #include "boss_stage.h"      // MZ_RUBY_NOTE_COUNT
@@ -895,8 +897,7 @@ struct Agent : TurningCollider {
     s32 turnsToPush;        // 1 at set-up
     ValueRange tauntDelayRange; // the shortest and longest wait after the player is hit before it taunts
     f32 groundFriction;     // the friction of its ground contacts (ComputeAgentContactValue), 1.25 at set-up
-    s32 bindingKey;         // the id its state player's extra target binding uses (-1 none)
-    s32 bindingObject;      // the object that binding gives the state player
+    TargetBinding binding;  // its state player's extra target binding: the id (-1 none) and the object it gives the player
     f32 searchEndTime;      // the clock when it stops searching after its squad has (g_guardSearchTimeRange)
     f32 alertReactTime;     // FLT_MAX at set-up: the clock when it reacts to its squad's alert; now for the guard that saw the target, later for the others (g_guardAlertReactDelayRange)
     f32 tauntTime;          // the clock when it taunts (AGENT_STATE_TAUNT)
@@ -1569,9 +1570,8 @@ struct HackingAvatar : SwitchedCollider {
     f32 stateTime;
     Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the animation of states 0 to 3 (state 4 plays the last)
     AnimationPlayer* animPlayer; // the player of the state's animation
-    CaptionSpeaker* drivenObject; // the caption speaker whose arcBoxU/arcBoxV it drives by the stick (hacking_avatar.cpp)
-    f32 drivenBaseX;
-    f32 drivenBaseY;
+    CaptionSpeaker* drivenObject; // the caption speaker whose arcBox it drives by the stick (hacking_avatar.cpp)
+    Point2 drivenBase;      // drivenObject's arcBox at the start, which the stick's gain scales
     s32 acceptedMark;       // set after an accepted request
     f32 acceptedTime;
     f32 markStartTime;

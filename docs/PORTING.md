@@ -58,10 +58,10 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   address in an integer, because a pointer type would change retail's code, the integer is
   `sptr` or `uptr` (include/common.h): `s32` and `u32` here, `intptr_t` and `uintptr_t` in a port
   on 64-bit pointers, which changes only those two lines. They hold the property descriptors'
-  getters and setters (include/property_descriptor.h), the list walks' frames (`WordListFrame`,
-  include/list_iter.h), the stream readers' buffer addresses (include/stream_reader.h,
-  include/buffered_stream.h), the spawners' arrays (`SpawnSetup`, src/game/effect_spawner.cpp),
-  the plane trees' children (`PlaneNode`, include/plane_node.h) and the node a point falls in
+  getters and setters (include/property_descriptor.h), the stream readers' buffer addresses
+  (include/stream_reader.h, include/buffered_stream.h), the spawners' arrays (`SpawnSetup`,
+  src/game/effect_spawner.cpp), the plane trees' children (`PlaneNode`, include/plane_node.h) and
+  the node a point falls in
   (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
   of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer stored at an address the code does not
   trust to be aligned is `PtrP` (include/shapes.h).

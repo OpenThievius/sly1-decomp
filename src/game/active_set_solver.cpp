@@ -5,7 +5,7 @@
 // it hands MultiplyMatrices.
 #include "common.h"
 #include "shapes.h"
-#include "list_iter.h"
+#include "list_walk.h"
 #include "texture_render_object.h"
 #include "packet_writer.h"
 #include "collider.h"
@@ -332,20 +332,11 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
 {
     // Activate every equality item and solve for them, walking the pending list with a list frame
     // (list_iter.h) since the walk unlinks items
-    WordListFrame walk;
+    ListFrame walk;
     ListFrame unusedFrame;
-    s32 pending = (s32)&self->pending;
-    walk.link = pending;
-    walk.list = pending;
-    ListFrame* outerFrame = g_activeListFrames;
-    s32 linkOffset = ((ObjectList*)pending)->offset;
-    g_activeListFrames = (ListFrame*)&walk;
-    walk.prev = outerFrame;
-    s32 head = *(s32*)pending;
-    walk.offset = linkOffset;
-    walk.link = head + linkOffset;
-    ActiveSetItem* node = (ActiveSetItem*)head;
-    while (node) {
+    BeginListWalk(&walk, &self->pending);
+    ActiveSetItem* node;
+    while ((node = NextInList<ActiveSetItem>(&walk))) {
         if (node->kind == ACTIVE_SET_KIND_EQUALITY) {
             if (!node->row) {
                 BuildContactItemRows(self, flags, node, contactCount, contacts, sizes, lists);
@@ -354,12 +345,9 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
             AppendToList(&self->active, node);
             self->activeCount++;
         }
-        ActiveSetItem* next = *(ActiveSetItem**)walk.link;
-        walk.link = (s32)next + walk.offset;
-        node = next;
     }
     PivotActiveSet(self, NULL);
-    g_activeListFrames = walk.prev;
+    EndListWalk(&walk);
     // Then pivot in the pending item with the most negative residual until none is low enough
     for (;;) {
         f32 lowest = ACTIVE_SET_ENTER_RESIDUAL;

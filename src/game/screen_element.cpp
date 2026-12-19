@@ -2428,13 +2428,10 @@ void InitPromptElement(PromptElement* self)
         self->frame = &g_promptStyle;
         self->frame->font = GetFontById(FONT_ID_COUNTER);
     }
-    s32 offersResume = 0;
     self->offersResume = 0;
-    *&self->controllerConnected = g_padConnectionMode == PAD_CONNECTION_READY;
-    if (g_memoryCardNewestSlot && g_memoryCardNewestSlot->data.totalTime != 0.0f) {
-        offersResume = 1;
-    }
-    self->offersResume = offersResume;
+    s32& connected = self->controllerConnected;
+    connected = g_padConnectionMode == PAD_CONNECTION_READY;
+    self->offersResume = g_memoryCardNewestSlot && g_memoryCardNewestSlot->data.totalTime != 0.0f;
 #ifdef VERSION_EU
     RebuildPromptWideText(self);
 #else

@@ -17,12 +17,4 @@ struct ListFrame {
     ListFrame* prev;
 };
 
-// The same frame as some walks keep it: the list and the slot handled as ints.
-struct WordListFrame {
-    sptr list;              // set by the walks; never read (RemoveFromList reads only link and prev)
-    sptr link;
-    s32 offset;
-    ListFrame* prev;
-};
-
 #endif

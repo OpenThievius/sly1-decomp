@@ -166,7 +166,8 @@ void InitSprintCaption(SprintCaption* self)
         self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
-    *&self->color.word = TEXT_COLOR_TRANSLUCENT;
+    u32& color = self->color.word;
+    color = TEXT_COLOR_TRANSLUCENT;
     // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
     // commentary while some is left.
     if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {

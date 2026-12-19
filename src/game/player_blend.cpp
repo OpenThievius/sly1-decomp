@@ -366,17 +366,16 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
     f32 scaledLength0 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity0, velocity0));
     f32 dot0 = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity0));
     f32 along0 = dot0 / scaledLength0;
-    f32 zero = 0.0f;
     u128 velocity2 = Vu0::Q(slots[half + 2].velocity);
     f32 scaledLength2 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity2, velocity2));
     u128 velocity4 = Vu0::Q(slots[half + 4].velocity);
     f32 scaledLength4 = scale * Vu0::ToFloatFromGpr(Vu0::Dot(velocity4, velocity4));
-    f32 weight0 = MaxF(along0, zero);
+    f32 weight0 = MaxF(along0, 0.0f);
     slots[half + 0].weight = weight0;
     f32 along2 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), velocity2)) / scaledLength2;
-    f32 weight2 = MaxF(along2, zero);
+    f32 weight2 = MaxF(along2, 0.0f);
     slots[half + 2].weight = weight2;
-    f32 weight4 = MaxF(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[half + 4].velocity))) / scaledLength4, zero);
+    f32 weight4 = MaxF(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[half + 4].velocity))) / scaledLength4, 0.0f);
     slots[half + 4].weight = weight4;
     // More than 1 in all: scaled down to 1; else the rest goes to slot half + 6
     f32 sum = weight0 + weight2 + weight4;
@@ -386,7 +385,7 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 
         slots[half + 0].weight = weight0 / sum;
         slots[half + 2].weight = weight2 / sum;
         slots[half + 4].weight = weight4 / sum;
-        slots[half + 6].weight = zero;
+        slots[half + 6].weight = 0.0f;
     }
 }
 

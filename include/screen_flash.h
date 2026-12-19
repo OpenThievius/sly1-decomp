@@ -2,8 +2,9 @@
 // the screen flash: a timed full-screen color that fades in, holds and fades out, which only a
 // script starts (StartScriptScreenFlash, property 0x10B). The 0x60-byte record DrawScreenFill and
 // UpdateScreenFlash (effect_spawner.cpp) take as the first parameter (RemoveFromList takes it out
-// of its list): a method table at +0, three colors and the times to go from the first to the
-// second, hold the second and go to the third, then the start time. The levels use it for:
+// of its list): an object of class CLASS_SCREEN_FLASH, with three colors and the times to go from
+// the first to the second, hold the second and go to the third, then the start time. The levels
+// use it for:
 // - the checkpoint's photo flash: 43 of the 51 signal repeaters hold one (pale blue to a near-white
 //   flash at about 70%, 0.14 s in all); the repeater's activation animation shows a model of its
 //   own for a moment, and that model's script starts the flash when it is added to the tree;
@@ -20,10 +21,7 @@
 #define SCREEN_FLASH_H
 
 #include "shapes.h"
-#include "base_object.h"    // ListLink
-
-struct ScreenFlash;
-typedef void (*DrawHook)(ScreenFlash* self, void* camera, s32 transform);
+#include "base_object.h"    // BaseObject, ListLink
 
 // Where a screen flash's full-screen fill is drawn (ScreenFlash::mode, UpdateScreenFlash).
 enum ScreenFlashMode {
@@ -31,9 +29,7 @@ enum ScreenFlashMode {
     SCREEN_FLASH_OVERLAY = 1,       // over the scene, in DRAW_GROUP_OVERLAY
 };
 
-struct ScreenFlash {
-    DrawHook* methods;      // its method table (RunWorldFrameLists calls slot DRAW_HOOK_SLOT to draw it)
-    u8 reserved[48];
+struct ScreenFlash : BaseObject {
     ListLink link;          // in World::runningScreenFlashes (StartScreenFlash)
     Rgba startColor;       // UpdateScreenFlash
     Rgba holdColor;

@@ -1272,12 +1272,12 @@ void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 register
 {
     self->Close(0);
 
-    u8* tagStart = self->cur;
+    u64* tagStart = (u64*)self->cur;
     u64 tag = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
-    self->cur = tagStart + 16;
+    self->cur = (u8*)(tagStart + 2);
     // the tag's two doublewords: packet data, not an object
-    *(u64*)(tagStart + 8) = registers;
-    *(u64*)tagStart = tag;
+    tagStart[1] = registers;
+    tagStart[0] = tag;
     if (out) {
         *out = self->cur;
     }
@@ -1289,13 +1289,13 @@ void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 register
 void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers)
 {
     self->Close(0);
-    u8* tagStart = self->cur;
+    u64* tagStart = (u64*)self->cur;
     s64 fields = ((s64)registerCount << GIF_TAG_NREG_SHIFT) | ((s64)1 << GIF_TAG_PRE_SHIFT);
     s64 tag = ((s64)prim << GIF_TAG_PRIM_SHIFT) | fields;
-    self->cur = tagStart + 0x10;
+    self->cur = (u8*)(tagStart + 2);
     // the tag's two doublewords: packet data, not an object
-    *(s64*)tagStart = tag;
-    *(u64*)(tagStart + 8) = registers;
+    tagStart[0] = tag;
+    tagStart[1] = registers;
     self->openTag = (u32*)tagStart;
     self->registerCount = registerCount;
     self->entryCount = 0;
@@ -1335,16 +1335,22 @@ void AddGifStEntry(GifWriter* self, f32 s, f32 t, f32 q)
     entry[2] = q;
 }
 
-// Appends one XYZ2 entry to the open tag: x and y words, then z as a doubleword.
+// A PACKED XYZ2 entry: x and y words, then z as a doubleword.
+struct GifXyzEntry {
+    s32 x;
+    s32 y;
+    u64 z;
+};
+
+// Appends one XYZ2 entry to the open tag.
 void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZ2);
-    u8* entry = self->cur;
-    self->cur = entry + 0x10;
-    // the entry's words: packet data, not an object
-    *(s32*)(entry + 0x0) = x;
-    *(s32*)(entry + 0x4) = y;
-    *(u64*)(entry + 0x8) = z;
+    GifXyzEntry* entry = (GifXyzEntry*)self->cur;
+    self->cur = (u8*)(entry + 1);
+    entry->x = x;
+    entry->y = y;
+    entry->z = z;
 }
 
 // Appends one XYZF2 entry (x, y, z, then the 8-bit fog value shifted left 4) to the open tag as

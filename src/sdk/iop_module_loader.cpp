@@ -42,7 +42,7 @@ extern const char g_unusedModuleLoaderAllText[] = "all";
 
 static ModuleLoadBuffer g_moduleLoaderBuffer __attribute__((aligned(64)));
 static RemoteCallClient g_moduleLoaderClient __attribute__((aligned(64)));
-static s32 g_moduleLoaderVersion;
+static char g_moduleLoaderVersion[4];
 
 // Binds g_moduleLoaderClient to the IOP's service 0x80000006 once, retrying until it is bound, and
 // keeps the service's version word in g_moduleLoaderVersion.
@@ -61,7 +61,7 @@ s32 BindModuleLoader(void)
                 if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, NULL, 0, &g_moduleLoaderBuffer, 4, NULL, NULL) < 0) {
                     return MODULE_LOADER_ERROR_CALL;
                 }
-                *(UnalignedWord*)&g_moduleLoaderVersion = *(UnalignedWord*)&g_moduleLoaderBuffer;
+                COPY_WORD(g_moduleLoaderVersion, &g_moduleLoaderBuffer);
                 return 0;
             }
             // The service is not up yet: spin a while before binding again.
@@ -77,8 +77,8 @@ s32 IsModuleLoaderMismatched(void)
 {
     s32 result = 0;
     void* libraryVersion = &g_kernelLibraryId[KERNEL_LIBRARY_VERSION_OFFSET];
-    if (CompareMemory(&g_moduleLoaderVersion, libraryVersion, 4) != 0) {
-        if (CompareMemory(&g_moduleLoaderVersion, g_moduleLoaderAnyVersion, 4) != 0) {
+    if (CompareMemory(g_moduleLoaderVersion, libraryVersion, 4) != 0) {
+        if (CompareMemory(g_moduleLoaderVersion, g_moduleLoaderAnyVersion, 4) != 0) {
             result = CompareMemory(libraryVersion, g_moduleLoaderAnyVersion, 4) != 0;
         }
     }
@@ -89,7 +89,7 @@ s32 IsModuleLoaderMismatched(void)
 s32 ForgetModuleLoader(void)
 {
     g_moduleLoaderBound = -1;
-    FillMemory(&g_moduleLoaderVersion, 0, 4);
+    FillMemory(g_moduleLoaderVersion, 0, 4);
     return 0;
 }
 

@@ -190,9 +190,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
 
     // Sort the children: trigger shapes (kind 0x7B) and animations (kind 0x83)
     ListWalk frame(&self->children);
-    BaseObject* head = *(BaseObject**)&self->children;
-    frame.link = (u8*)((s32)head + frame.offset);
-    for (BaseObject* node = head; node; node = (BaseObject*)frame.Next()) {
+    for (BaseObject* node = (BaseObject*)frame.First(); node; node = (BaseObject*)frame.Next()) {
         if (IsObjectOfKind(node, CLASS_ZONE_SHAPE)) {
             self->triggers[self->triggerCount++] = node;
         } else if (IsObjectOfKind(node, CLASS_ANIMATION)) {

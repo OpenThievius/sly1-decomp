@@ -20,7 +20,7 @@ struct TriggerVolume : Collider {
     s32 countIds;           // how many ids it was loaded with (the start method looks each up)
     s32 ids[TRIGGER_VOLUME_OBJECT_CAPACITY];
     s32 countObjs;          // the objects the start method found
-    s32 objs[TRIGGER_VOLUME_OBJECT_CAPACITY]; // (the objects as the loop stores them)
+    PlacedObject* objs[TRIGGER_VOLUME_OBJECT_CAPACITY];
     s32 countInside;        // the objects inside at the last update (UpdateTriggerVolume keeps them)
     PlacedObject* inside[TRIGGER_VOLUME_OBJECT_CAPACITY]; // the objects found inside (UpdateTriggerVolume); ListTriggerVolumeInside hands each to a script list
     s32 testsActiveCollider; // set to 1 when there are no ids

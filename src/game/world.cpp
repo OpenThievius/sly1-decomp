@@ -1708,21 +1708,12 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     RunQueuedCalls(self);
     // Start every object, walking under a list frame so that the list may change meanwhile
-    ObjectList* list = &self->rootObjects;
-    frame.list = list;
-    frame.offset = list->offset;
-    frame.prev = g_activeListFrames;
-    g_activeListFrames = &frame;
-    BaseObject* head = *(BaseObject**)frame.list;
-    frame.link = (u8*)head + frame.offset;
-    BaseObject* object = head;
-    while (object) {
+    BeginListWalk(&frame, &self->rootObjects);
+    BaseObject* object;
+    while ((object = NextInList<BaseObject>(&frame))) {
         object->desc->start(object);
-        BaseObject* next = *(BaseObject**)frame.link;
-        frame.link = (u8*)next + frame.offset;
-        object = next;
     }
-    g_activeListFrames = frame.prev;
+    EndListWalk(&frame);
     RunQueuedCalls(self);
     // 7. and 8. The assist level, the element stack, the camera and the world's sounds
     ApplyLevelEntryAssist(&g_assistController);

@@ -94,7 +94,7 @@ void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin)
 {
     CloseDmaTag(self);
     if (outCount) {
-        *outCount = ((u32)self->cur - (u32)self->begin) >> 4;
+        *outCount = (u32)(self->cur - self->begin) >> 4;
     }
     if (outBegin) {
         *outBegin = self->begin;
@@ -107,7 +107,7 @@ void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin)
 void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 memoryTag)
 {
     CloseDmaTag(self);
-    u32 n = ((u32)self->cur - (u32)self->begin) >> 4;
+    u32 n = (u32)(self->cur - self->begin) >> 4;
     if (count) {
         *count = n;
     }
@@ -133,10 +133,10 @@ void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma)
 // Opens a count tag at the cursor (its data follows it); CloseDmaTag fills in its size later.
 static inline void OpenCountTag(PacketWriter* self)
 {
-    u8* tag = self->cur;
-    self->openHeader = (u64*)tag;
-    self->cur = tag + 16;
-    *(u64*)tag = DMA_TAG_CNT;
+    u64* tag = (u64*)self->cur;
+    self->openHeader = tag;
+    self->cur = (u8*)(tag + 2);
+    tag[0] = DMA_TAG_CNT;
     self->openHeader[1] = 0;
 }
 
@@ -156,10 +156,10 @@ void AddDmaRefTag(PacketWriter* self, s32 qwc, void* address)
         CloseDmaTag(self);
         reopen = 1;
     }
-    u8* tag = self->cur;
-    self->cur = tag + 16;
-    *(u64*)tag = (u64)qwc | DMA_TAG_REFS | ((u64)(u32)address << 32);
-    *(u64*)(tag + 8) = 0;
+    u64* tag = (u64*)self->cur;
+    self->cur = (u8*)(tag + 2);
+    tag[0] = (u64)qwc | DMA_TAG_REFS | ((u64)(u32)address << 32);
+    tag[1] = 0;
     if (reopen != 0) {
         OpenCountTag(self);
     }
@@ -174,10 +174,10 @@ void AddDmaCallTag(PacketWriter* self, void* address)
         CloseDmaTag(self);
         reopen = 1;
     }
-    u8* tag = self->cur;
-    self->cur = tag + 16;
-    *(u64*)tag = ((u64)(u32)address << 32) | DMA_TAG_CALL;
-    *(u64*)(tag + 8) = 0;
+    u64* tag = (u64*)self->cur;
+    self->cur = (u8*)(tag + 2);
+    tag[0] = ((u64)(u32)address << 32) | DMA_TAG_CALL;
+    tag[1] = 0;
     if (reopen != 0) {
         OpenCountTag(self);
     }
@@ -188,7 +188,7 @@ void AddDmaReturnTag(PacketWriter* self)
 {
     CloseDmaTag(self);
     u64* tag = (u64*)self->cur;
-    self->cur = (u8*)tag + 16;
+    self->cur = (u8*)(tag + 2);
     tag[0] = DMA_TAG_RET;
     tag[1] = 0;
 }
@@ -204,10 +204,10 @@ void AppendPacketQuadwords(PacketWriter* self, s32 n, void* src)
 void AddDmaEndTag(PacketWriter* self)
 {
     CloseDmaTag(self);
-    u8* tag = self->cur;
-    self->cur = tag + 16;
-    *(u64*)tag = DMA_TAG_END;
-    *(u64*)(tag + 8) = 0;
+    u64* tag = (u64*)self->cur;
+    self->cur = (u8*)(tag + 2);
+    tag[0] = DMA_TAG_END;
+    tag[1] = 0;
 }
 
 // Ends the open DMA tag: pads the write cursor with zero words to a quadword, then stores in the

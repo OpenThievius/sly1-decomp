@@ -123,9 +123,9 @@ void StartAimBlendGrid(AimBlendGrid* self)
     // Combine the 24 slot animations into one blend.
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
         GridBlendSlot* blendSlot = &self->slots[i];
-        SlotObject* slotObject = (SlotObject*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
-        blendSlot->object = slotObject;
-        if (slotObject) slotObject->vtbl[7](slotObject);
+        Animation* clip = (Animation*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
+        blendSlot->clip = clip;
+        if (clip) clip->desc->removeFromParent(clip);
     }
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
     BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);

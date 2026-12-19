@@ -421,16 +421,12 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     }
     // Move the children with it, and recompute its frame unless quiet
     ListWalk frame(&self->children);
-    PlacedObject* first = *(PlacedObject**)frame.list;
-    frame.link = (u8*)first + frame.offset;
-    PlacedObject* child = first;
+    PlacedObject* child = (PlacedObject*)frame.First();
     while (child) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->descriptor()->move(child, dt, 1);
         }
-        PlacedObject* next = *(PlacedObject**)frame.link;
-        frame.link = (u8*)next + frame.offset;
-        child = next;
+        child = (PlacedObject*)frame.Next();
     }
     if (quiet == 0) {
         void (*fn)(BaseObject*) = self->desc->recomputeFrame;
@@ -628,7 +624,7 @@ void UpdatePickup(Pickup* self, f32 dt)
             msg.units = (s32)self->countAccum;
             msg.state = PICKUP_MESSAGE_COUNTED;
             msg.sender = self;
-            self->countListener->vtbl[31](self->countListener, &msg);
+            self->countListener->desc->receiveMessage(self->countListener, &msg);
             self->countAccum -= (f32)(s32)self->countAccum;
         }
     }
@@ -1032,7 +1028,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
                 PickupListenerMessage msg;
                 msg.state = PICKUP_STATE_COLLECTED;
                 msg.sender = self;
-                self->collectListener->vtbl[31](self->collectListener, &msg);
+                self->collectListener->desc->receiveMessage(self->collectListener, &msg);
             }
             mode = PICKUP_STATE_GONE;
             break;
@@ -1184,7 +1180,7 @@ void SetSprintHourglassState(SprintHourglass* self, s32 mode)
         if (self->collectListener) {
             msg.state = mode;
             msg.sender = self;
-            self->collectListener->vtbl[31](self->collectListener, &msg);
+            self->collectListener->desc->receiveMessage(self->collectListener, &msg);
         }
         mode = PICKUP_STATE_GONE;
     }
@@ -1396,7 +1392,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
             PickupListenerMessage msg;
             msg.state = PICKUP_STATE_COLLECTED;
             msg.sender = self;
-            self->collectListener->vtbl[31](self->collectListener, &msg);
+            self->collectListener->desc->receiveMessage(self->collectListener, &msg);
         }
         mode = PICKUP_STATE_GONE;
         break;
@@ -1456,7 +1452,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
             PickupListenerMessage msg;
             msg.state = 1;
             msg.sender = self;
-            self->collectListener->vtbl[31](self->collectListener, &msg);
+            self->collectListener->desc->receiveMessage(self->collectListener, &msg);
         }
         StartSoundEffect(SOUND_EFFECT_NITRO_PICKUP, NULL, NULL, &self->worldPos, 7500.0f, 2500.0f, 2.0f, g_nitroSoundPitch, 0.0f, NULL, NULL);
         self->descriptor()->setState(self, PICKUP_STATE_GONE);

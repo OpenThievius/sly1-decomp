@@ -618,8 +618,8 @@ void QueueArcDraw(PortraitArc* self)
     }
     // The speaker's place in the arc's box, unprojected at its depth
     CaptionSpeaker* speaker = self->current;
-    f32 screenX = ((1.0f - speaker->arcBoxU) * self->x + speaker->arcBoxU * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
-    f32 screenY = 1.0f - ((1.0f - speaker->arcBoxV) * self->y + speaker->arcBoxV * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
+    f32 screenX = ((1.0f - speaker->arcBox.x) * self->x + speaker->arcBox.x * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
+    f32 screenY = 1.0f - ((1.0f - speaker->arcBox.y) * self->y + speaker->arcBox.y * (self->y + self->h)) * SCREEN_TO_PROJECTION_Y;
     Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, speaker->closeUpDistance);
     UnprojectCameraPoint(g_camera, &screen.x, &world);
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the

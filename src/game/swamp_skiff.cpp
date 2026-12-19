@@ -39,7 +39,7 @@
 #include "functions/vector_math.h"
 #include "functions/liquid_volume.h"
 
-#include "list_iter.h"
+#include "list_walk.h"
 #include "object_group.h"
 #include "world.h"
 #include "tiki_torch.h"
@@ -156,7 +156,6 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     s32 i;
     s32 id;
     PlacedObject* child;
-    PlacedObject* first;
 
     // The group's frame
     SetListLinkOffset(&self->cells, offsetof(GroupCell, next));
@@ -238,22 +237,13 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         ObjectList* list = &self->children;
         ReadSlotObjects(self->world, self, stream);
         if (!IsListEmpty(list)) {
-            // Walk the children under a list frame (list_iter.h)
-            frame.list = list;
-            frame.prev = g_activeListFrames;
-            frame.offset = list->offset;
-            g_activeListFrames = &frame;
+            // Walk the children under a list frame (list_walk.h)
+            BeginListWalk(&frame, list);
             member = members[0];
-            first = *(PlacedObject**)list;
-            frame.link = (u8*)first + frame.offset;
-            child = first;
-            while (child) {
+            while ((child = NextInList<PlacedObject>(&frame))) {
                 child->desc->reparent(child, member);
-                PlacedObject* nextChild = *(PlacedObject**)frame.link;
-                frame.link = (u8*)nextChild + frame.offset;
-                child = nextChild;
             }
-            g_activeListFrames = frame.prev;
+            EndListWalk(&frame);
         }
     }
     self->desc->removeFromParent(self);

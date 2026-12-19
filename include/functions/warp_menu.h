@@ -18,7 +18,7 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry);
 void StartWarpPage(WarpPage* self);
 void PostLoadWarpPage(WarpPage* self);
 void SelectWarpPageEntry(WarpPage* self, s32 entry);
-void SetPendingWarpEntry(s32 unused, s32 entry, s32 reversed);
+void SetPendingWarpEntry(WarpPage* self, s32 entry, s32 reversed);
 void AnnouncePendingWarpEntry(WarpPage* self);
 void UpdateWarpPage(WarpPage* self, f32 dt);
 void ApplyWarpPageTransform(WarpPage* obj, Camera* cam, ScaledTransform* xf);

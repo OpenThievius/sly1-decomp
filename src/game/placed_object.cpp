@@ -10,7 +10,7 @@
 #include "player_state.h"
 #include "vu0.h"
 #include "mul_rotation.h"
-#include "list_iter.h"
+#include "list_walk.h"
 #include "placed_object.h"
 #include "object_event.h"
 #include "attack_kind.h"
@@ -200,7 +200,7 @@ ColorRecord g_colorPresets[COLOR_PRESET_COUNT] = {
 };
 
 // RunAnimationEvent's stop flag and the script event's argument.
-struct EndEventLocals { s32 stop; s32 eventArg; };
+struct EndEventLocals { s32 stop; BaseObject** eventArg; };
 
 // RunAnimationEvent's scratch block, shared by the kinds: a request, a pose
 // sample's vectors, a notification (ObjectNotice) or a script event's two pointers.
@@ -1782,7 +1782,7 @@ void BuildCameraFacingMatrix(void* object, Camera* cam, s32 facing, f32* pos, Ma
     Mat4A offset;
     Vec4 scratch;
     Vu0::Set(scratch, Vu0::FromFloat(-1.0f));
-    Vu0::Q(back) = Vu0::MulX(Vu0::Q(cam->rotation), *(u128*)&scratch);
+    Vu0::Q(back) = Vu0::MulX(Vu0::Q(cam->rotation), Vu0::Vec::Of(scratch).q);
     BuildShortestArcRotation((const Vec4*)matrix, &back, &rot);
     offset = *matrix;
     offset.m[3][0] -= pos[0];
@@ -5483,7 +5483,7 @@ void ReleaseWorldListEntry(void* player)
 // attachments and sends script event 0xB.
 void StopAnimationPlayer(AnimationPlayer* self)
 {
-    WordListFrame fr;
+    ListFrame fr;
     EndEventLocals locals;
     Animation* anim = self->anim;
     World* world = anim->world;
@@ -5507,29 +5507,17 @@ void StopAnimationPlayer(AnimationPlayer* self)
     }
     AppendToList(&world->endedAnimationPlayers, self);
     // Release the attachments the player drives
-    sptr objectSlot = (sptr)&self->object;
-    sptr list = (sptr)&self->followers;
-    fr.link = list;
-    fr.list = list;
-    s32 link = ((ObjectList*)list)->offset;
-    fr.prev = g_activeListFrames;
-    g_activeListFrames = (ListFrame*)&fr;
-    fr.offset = link;
-    sptr head = *(sptr*)list;
-    fr.link = head + fr.offset;
-    sptr follower = head;
-    while (follower != 0) {
-        Attachment* attachment = (Attachment*)follower;
-        attachment->vt->release(attachment, RELEASE_KEEP_ALL);
-        sptr next = *(sptr*)fr.link;
-        fr.link = next + fr.offset;
-        follower = next;
+    BaseObject** objectSlot = &self->object;
+    BeginListWalk(&fr, &self->followers);
+    Attachment* follower;
+    while ((follower = NextInList<Attachment>(&fr))) {
+        follower->vt->release(follower, RELEASE_KEEP_ALL);
     }
     if (self->sound)
         ClearSoundRecordHandle(&self->sound);
     locals.eventArg = objectSlot;
     TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &locals.eventArg);
-    g_activeListFrames = fr.prev;
+    EndListWalk(&fr);
 }
 
 // Releases the player's attachment of the given owner (with the given mode), if it has one.
@@ -6091,12 +6079,12 @@ s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* key)
 // Called when something touches the teleport volume: fires script events 2 and 0x1D (with the
 // other party's data), then, when it has a place and nothing pending, takes the other party as
 // the object to move, unless the one it last moved is still near the place.
-// table holds the two parties' 64-byte entries; which is the volume's own one.
-void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
+// which is the volume's own end of the contact.
+void HandleTeleportVolumeContact(TeleportVolume* self, BodyContact* contact, s32 which)
 {
     Vec4 loc;
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
-    u8* pairEntry = table + ((1 - which) << 6) + 4; // into the other party's entry
+    Collider** pairEntry = &contact->end[1 - which].part; // into the other party's end
     TriggerScriptEvent(self, SCRIPT_EVENT_PAIR_CONTACT, 1, &pairEntry);
     // The other party becomes the pending target, unless the placed target is still within twice
     // its outer radius of the place: the point child's position (mode 1) or the found object's
@@ -6119,8 +6107,8 @@ void HandleTeleportVolumeContact(TeleportVolume* self, u8* table, s32 which)
                 return;
             }
         }
-        // The other party's object, the first word of its entry
-        self->pendingTarget = *(PlacedObject**)(table + ((1 - which) << 6));
+        // The other party's body
+        self->pendingTarget = contact->end[1 - which].body;
     }
 }
 

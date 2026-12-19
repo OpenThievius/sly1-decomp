@@ -593,7 +593,8 @@ void InitHideoutCaption(HideoutCaption* self)
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->hideout = NULL;
-    *&self->color.word = TEXT_COLOR_TRANSLUCENT;
+    u32& color = self->color.word;
+    color = TEXT_COLOR_TRANSLUCENT;
     self->voicePlaying = 0;
     self->lastLineTime = -g_hideoutChoiceSoundGap;
 }

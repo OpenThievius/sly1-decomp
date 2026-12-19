@@ -14,6 +14,7 @@
 
 #include "placed_object.h"
 #include "shapes.h"
+#include "point2.h"
 
 // 0x66: SetObjectLinkId sets the id: it lets go of the old state walker (DestroyStateWalker), looks
 // the id up among its descendants, attached or not (FindFirstObjectById with 0x101), and walks the
@@ -28,9 +29,9 @@ struct CaptionSpeaker : PlacedObject {
                             //       (QueueArcDraw); 4/9 of it is how far the camera stands from
                             //       it in a caption close-up (UpdateTargetCameraController's mode 4,
                             //       where it is an arc's target)
-    f32 arcBoxU;            // 0.5 at set-up; where across the arc's box it stands, 0 to 1 (QueueArcDraw);
-                            //       the hacking avatar drives it by the stick
-    f32 arcBoxV;            // 0.5 at set-up; and down the box (QueueArcDraw)
+    Point2 arcBox;          // (0.5, 0.5) at set-up; where across (x) and down (y) the arc's box it
+                            //       stands, 0 to 1 (QueueArcDraw); the hacking avatar drives it
+                            //       by the stick
     Vec4 arcOffset;         // (0, 0, 50) at set-up; the arc's light's offset in the camera's frame (QueueArcDraw)
     Vec4 arcPoint;          // (100, 80, 50) at set-up; the arc's light's point in the arc's special object's
                             //       frame in a cutscene caption (QueueArcDraw)
