@@ -408,26 +408,26 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
         DecodePictureData(decoder);
     }
     // The second field: its header, of the other parity, then its data.
-    s32 one = 1;
-    decoder->secondField = one;
+    decoder->secondField = 1;
     if (ParseMpegHeaders(decoder) == 0) {
         FlushPendingPicture(self);
-        decoder->ended = one;
+        decoder->ended = 1;
         return 0;
     }
     // The other field: top (1) after a bottom first field, bottom (2) after a top one.
-    s32 expected = (decoder->firstStructure ^ MPEG_STRUCTURE_TOP_FIELD) != 0 ? one : MPEG_STRUCTURE_BOTTOM_FIELD;
+    s32 expected = (decoder->firstStructure ^ MPEG_STRUCTURE_TOP_FIELD) != 0 ? MPEG_STRUCTURE_TOP_FIELD : MPEG_STRUCTURE_BOTTOM_FIELD;
     if (decoder->pictureStructure != expected) {
         return -1;
     }
     s32 selected = SelectPictureBuffer(decoder, 1);
     s32 haveBuffer = 0;
     if (selected != 0) {
-        haveBuffer = one;
+        haveBuffer = 1;
     }
     s32 result = 0;
     if (haveBuffer != 0 && belowLimit != 0) {
-        result = (DecodePictureData(decoder) != 0) ? one : 0;
+        s32 decodedResult = 1;
+        result = (DecodePictureData(decoder) != 0) ? decodedResult : 0;
     }
     // Output the pair and count the picture.
     OutputPictureIfDecoded(decoder, decoder->pictureNumber, decoder->pending);

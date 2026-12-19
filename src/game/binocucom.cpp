@@ -1193,23 +1193,11 @@ s32 CompareObjectsFarthestFirst(void** a, void** b)
     return aIsNearer == 0 ? -1 : 1;
 }
 
-// A slot of the font's vtable as g++ lays it out: the adjustment to `this`, the slot's index and
-// the method (DrawFrame's in slot FONT_VTABLE_DRAW_FRAME). The vtable pointer is FontBase's last
-// word.
-enum { FONT_VTABLE_DRAW_FRAME = 9 };
-struct FontVtableSlot {
-    s16 delta;
-    s16 index;
-    void (*drawFrame)(Font* self, FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
-};
-
-// DrawFrameStyleBox as the point labels call it, reading DrawFrame from the font's vtable.
+// Draws the style's box around the layout through the style's font, when it has one.
 static inline void DrawLabelFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* gs)
 {
     if (style->font) {
-        const FontVtableSlot* vtable =
-            *(const FontVtableSlot**)((u8*)style->font + sizeof(FontBase) - sizeof(void*));
-        vtable[FONT_VTABLE_DRAW_FRAME].drawFrame((Font*)((u8*)style->font + vtable[FONT_VTABLE_DRAW_FRAME].delta), style, layout, gs);
+        style->font->DrawFrame(style, layout, gs);
     }
 }
 
@@ -1387,8 +1375,8 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
         const f32* alphaCurve = g_pointLabelAlphaParabola;
         const ValueRange* unitRange = &g_unitRange;
         ProjectPointToCamera(g_camera, &position, &projected);
-        Vu0::Vec fromCenter = Vu0::Vec::Of(projected);
-        f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter.q, fromCenter.q)));
+        u128 fromCenter = Vu0::Q(projected);
+        f32 distance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(fromCenter, fromCenter)));
         f32 curve = alphaCurve[0] + distance * (alphaCurve[1] + distance * alphaCurve[2]);
         f32 alpha = unitRange->Limit(curve);
         if (point != nearest) {
@@ -2035,14 +2023,14 @@ static inline TextBoxLayout* SetPlacedLayout(TextBoxLayout* l, f32 x, f32 y, f32
 //
 // The record is copied first and its address taken after.
 
-static inline TextBoxLayout* SetPalPlacedLayout(TextBoxLayout* l, f32 x, f32 y, f32 w, f32 h, s32 color, s32 lineRecord)
+static inline TextBoxLayout* SetPalPlacedLayout(TextBoxLayout* l, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines)
 {
     Quad4 col;
     l->Pos(x, y);
     l->Size(w, h);
     col.w[0] = color;
     l->Color(BufferColor(col));
-    l->SetHorizontalAlign(lineRecord);  // PAL's line record, in the US horizontal alignment's word
+    l->SetHorizontalAlign((sptr)lines);  // PAL's line record, in the US horizontal alignment's word
     l->SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(l, 0);
     return l;
@@ -2107,7 +2095,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     }
     s32 boxColor = TEXT_BOX_GRAY;
     TextBoxLayout box;
-    SetPalPlacedLayout(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, 0);
+    SetPalPlacedLayout(&box, shiftX + TEXT_BOX_LEFT, shiftY + TEXT_BOX_TOP, width, height, boxColor, NULL);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
     f32 fade = 1.0f;
     if (g_leftArcElement.target) {
@@ -2182,7 +2170,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         TextBoxLayout layout;
         f32 noScroll = 0.0f;
         SetPalPlacedLayout(&layout, shiftX + TEXT_BOX_LEFT, (shiftY + TEXT_BOX_TOP) - MaxF(noScroll, textHeight - height),
-                                   width, textHeight, color.word, (s32)&lines);
+                                   width, textHeight, color.word, &lines);
         DrawWrappedAlignedText(&typed, &layout, (Vec4U*)&box, &g_gsPacketWriter);
     }
     PopFontScale(self->font);
@@ -2204,7 +2192,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
         PushFontScale(font, size, size);
         s32 glyphColor = TEXT_BOX_GRAY;
         TextBoxLayout at;
-        TextBoxLayout* l = SetPalPlacedLayout(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
+        TextBoxLayout* l = SetPalPlacedLayout(&at, x, y, 0.0f, 0.0f, glyphColor, NULL);
         l->verticalAlign = TEXT_ALIGN_CENTER;
         l->verticalPlacement = TEXT_ALIGN_CENTER;
         DrawFontString(font, glyph, l, NULL, &g_gsPacketWriter);

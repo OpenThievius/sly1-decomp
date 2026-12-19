@@ -151,7 +151,7 @@ void InitAgent(Agent* self)
     leapRange->hi = 2.5f;
     self->tauntDelayRange.lo = 0;
     tauntDelays->hi = 0.8f;
-    self->bindingKey = -1;
+    self->binding.key = -1;
     self->pushTurnFraction = 1.0f;
     self->fadesOut = 1;
     self->groundFriction = 1.25f;
@@ -1035,10 +1035,10 @@ void PlayAgentPatrolStopAnimation(Agent* self)
 {
     PatrolStop* patrolStop = self->patrolStop;
     if (patrolStop->animation) {
-        s32 binding[2];
-        binding[0] = patrolStop->id;
-        binding[1] = (s32)self;
-        CreateAnimationPlayer(patrolStop->animation, self, 1, (TargetBinding*)binding, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer, 0.0f, 1.0f);
+        TargetBinding binding;
+        binding.key = patrolStop->id;
+        binding.object = self;
+        CreateAnimationPlayer(patrolStop->animation, self, 1, &binding, ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer, 0.0f, 1.0f);
         AddAnimationPlayerRecordCallback(self->patrolPlayer, (PlacedObject**)self->patrolStop);
         Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
         if (attachment == self->positionAttachment) {
@@ -1331,10 +1331,10 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         if (previousState == AGENT_STATE_DEFEATED) {
             playMode |= ANIMATION_PLAYER_SETTLE_POSES;
         }
-        if (self->bindingKey == -1 || self->bindingObject == 0) {
+        if (self->binding.key == -1 || !self->binding.object) {
             CreateAnimationPlayerWithoutPresetTargets(clip, self, phase * clip->length, 1.0f, playMode, &self->statePlayer);
         } else {
-            CreateAnimationPlayer(clip, self, 1, (TargetBinding*)&self->bindingKey, playMode, &self->statePlayer, phase * clip->length, 1.0f);
+            CreateAnimationPlayer(clip, self, 1, &self->binding, playMode, &self->statePlayer, phase * clip->length, 1.0f);
         }
         self->lastClip = clip;
         self->lastClipPhase = 0.0f;

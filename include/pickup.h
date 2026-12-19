@@ -37,13 +37,6 @@ struct PickupListenerMessage {
     u8 reservedEnd[12];
 };
 
-// What a pickup tells when it is collected (collectListener) or counts (countListener): an object
-// that takes a message in its class's message receiver (receiveMessage, word 31 of the descriptor:
-// 4 * 31 = 0x7C).
-struct PickupListener {
-    void (**vtbl)(PickupListener* self, void* message);
-};
-
 struct Pickup;
 
 // The states of a pickup (Pickup::state), set through its class's set-state method (SetPickupState
@@ -112,8 +105,8 @@ struct Pickup : PlacedObject {
     s32 orbitSettled;       // set once an orbiting charm has come to rest beside Sly (MovePickup)
     PickupLink link;        // the link in the world's pickup list (World::pickupList), which CopyPickup keeps
     s32 collectedFlagIndex; // its flag-table bit (InitPickup takes it), set when an extra life is collected
-    PickupListener* collectListener; // told when it is collected
-    PickupListener* countListener; // told the whole units countAccum counts while pulled (UpdatePickup)
+    BaseObject* collectListener; // told when it is collected, through its class's receiveMessage
+    BaseObject* countListener; // told the whole units countAccum counts while pulled (UpdatePickup), through its class's receiveMessage
     f32 countRate;          // units counted per second while pulled, 30 at set-up; a script property
     f32 countAccum;         // countRate per second, added up while pulled
 

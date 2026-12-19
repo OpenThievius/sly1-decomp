@@ -2206,7 +2206,7 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 // entry queue running) the pad is a cleared record. It works out a jump (Cross near a floor), a
 // double jump, a walk off an edge and a caption skip, then changes state until the state it
 // chooses is the one it is in, and runs the state's own control. A Cross press that cannot jump
-// yet is remembered in jumpPressTime, except while hurt (the goto, past that).
+// yet is remembered in jumpPressTime, except while hurt.
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
     // A stick push or a face button lets go of anything the animation carries; otherwise the
@@ -4619,7 +4619,7 @@ void GetPlayerInteractFlags(Player* self, StepSequence* other, s32* out)
         break;
     case PLAYER_STATE_BINOCUCOM:
         out[0] = 0;
-        out[1] = (s32)self->pendingCaption == (s32)other;
+        out[1] = self->pendingCaption == other;
         break;
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_KEY_SCENE:

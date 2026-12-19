@@ -388,8 +388,8 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry)
 }
 
 // Stores the warp entry whose animation has just played and whether it played in reverse, for
-// AnnouncePendingWarpEntry in the level the warp loads; the first argument (the page) is unused.
-void SetPendingWarpEntry(s32 unused, s32 entry, s32 reversed)
+// AnnouncePendingWarpEntry in the level the warp loads; the page itself is unused.
+void SetPendingWarpEntry(WarpPage* self, s32 entry, s32 reversed)
 {
     g_pendingWarpEntry = entry;
     g_pendingWarpEntryReversed = reversed;
@@ -507,7 +507,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                     rate = -1.0f;
                 }
                 ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->entryPlayer, start, rate);
-                SetPendingWarpEntry((s32)self, target, reverse);
+                SetPendingWarpEntry(self, target, reverse);
             }
             self->warpChosen = 0;
             self->lastCursor = self->cursor;

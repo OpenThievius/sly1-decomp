@@ -161,8 +161,8 @@ struct Effect {
     u8 reserved2[4];
     // Kinds 16 and 26 keep a point or an axis over the four fields after it.
     union {
-        Vec4U cameraPoint;  // kind 16: its point in the camera's frame (InitCameraSpaceEffect, MoveCameraSpaceEffect)
-        Vec4U turnAxis;     // kind 26: the axis it turns about, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
+        Vec4 cameraPoint;   // kind 16: its point in the camera's frame (InitCameraSpaceEffect, MoveCameraSpaceEffect)
+        Vec4 turnAxis;      // kind 26: the axis it turns about, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
         struct {
             union {
                 f32 radius;         // kind 24's radius at a contact (HandleEffectContact) and how far along Z from its point it is drawn (DrawSpinningEffect)

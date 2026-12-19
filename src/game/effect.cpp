@@ -1279,7 +1279,7 @@ void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     const CollectFlightParams* params = self->params;
-    ProjectPointToCamera(g_camera, (Vec4*)pos, (Vec4*)&self->cameraPoint);
+    ProjectPointToCamera(g_camera, (Vec4*)pos, &self->cameraPoint);
     f32 x = RandomFloatInRange(params->rows[8], params->rows[12]);
     f32 y = RandomFloatInRange(params->rows[9], params->rows[13]);
     f32 z = RandomFloatInRange(params->rows[10], params->rows[14]);
@@ -1298,8 +1298,8 @@ void MoveCameraSpaceEffect(Effect* self, f32 dt)
     Vec4 newVelocity;
     f32 timeLeft = self->start + self->life - g_gameTime;
     timeLeft = MaxF(timeLeft, dt);
-    EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, (const Vec4*)&self->cameraPoint, &self->velocity, (const Vec4*)self->params, (const Vec4*)(self->params->rows + 4), &newPoint, &newVelocity, NULL);
-    *(Vec4*)&self->cameraPoint = newPoint;
+    EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->cameraPoint, &self->velocity, (const Vec4*)self->params, (const Vec4*)(self->params->rows + 4), &newPoint, &newVelocity, NULL);
+    self->cameraPoint = newPoint;
     self->velocity = newVelocity;
     UnprojectCameraPoint(g_camera, (f32*)&newPoint, &self->pos);
 }
@@ -2225,7 +2225,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
                                      Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
     MultiplyTransposedByMatrix3x3(&endRot, &self->rotation, &turn);
-    MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
+    MatrixToAxisAngle(&turn, &self->turnAngle, &self->turnAxis);
     if (self->turnAngle > 0.0f) {
         self->turnAngle += TWO_PI;
     } else {
@@ -2282,7 +2282,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
         u128 pull = Vu0::MulX(Vu0::Q(self->acceleration), Vu0::Scalar(timeLeft));
         Vu0::Q(endTangent) = Vu0::MulXSum3(toEnd, w1, Vu0::Q(self->velocity), w2, pull, w3);
         EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->pos, &self->velocity, &endPos, &endTangent, &newPos, &newVel, NULL);
-        BuildAxisAngleMatrix((Vec4*)&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);
+        BuildAxisAngleMatrix(&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);
         self->pos = newPos;
         self->velocity = newVel;
         MulRows(&self->rotation, turn, endRot);

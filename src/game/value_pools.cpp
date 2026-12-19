@@ -190,13 +190,13 @@ void ReleaseDeadPoolEntries(EntryPool* self)
 // The payload of a pool entry: the bytes after its 8-byte header.
 void* GetPoolEntryPayload(PoolEntryHeader* entry)
 {
-    return (u8*)entry + POOL_ENTRY_HEADER_SIZE;
+    return entry + 1;
 }
 
 // The header of the pool entry whose payload starts at base.
 PoolEntryHeader* GetPoolEntryHeader(u8* base)
 {
-    return (PoolEntryHeader*)(base - POOL_ENTRY_HEADER_SIZE);
+    return (PoolEntryHeader*)base - 1;
 }
 
 // Whether the collector has not marked this payload's entry as used.

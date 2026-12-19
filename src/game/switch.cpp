@@ -875,7 +875,7 @@ sptr FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 // A pointer into one block moved to the same place in a copy of the block.
 template <class T> static inline T* RelocatePointer(T* pointer, void* oldBase, void* newBase)
 {
-    return (T*)((s32)newBase + ((s32)pointer - (s32)oldBase));
+    return (T*)((u8*)newBase + ((u8*)pointer - (u8*)oldBase));
 }
 
 // Copies a mesh's BSP tree for a copy of the mesh (base): the counts, and a new node array (from
@@ -1672,7 +1672,7 @@ void StartTriggerVolume(TriggerVolume* self)
         void* object = FindNearestObjectById(self->world, self->ids[i], self);
         if (object) {
             s32 count = self->countObjs;
-            self->objs[count] = (s32)object;
+            self->objs[count] = (PlacedObject*)object;
             self->countObjs = count + 1;
         }
     }
@@ -1729,14 +1729,14 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     if (self->testsActiveCollider != 0) {
         candidate = GetActiveSwitchedCollider();
         if (candidate) {
-            self->objs[0] = (s32)candidate;
+            self->objs[0] = candidate;
             self->countObjs = 1;
         } else {
             self->countObjs = 0;
         }
     }
     for (s32 i = 0; i < self->countObjs; i++) {
-        candidate = (PlacedObject*)self->objs[i];
+        candidate = self->objs[i];
         // Its position in the world, by what it is.
         if (candidate->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             pos = candidate->worldPos;

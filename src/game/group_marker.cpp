@@ -11,7 +11,7 @@
 #include "screen_element.h"
 #include "functions/collider.h"
 #include "world.h"
-#include "list_iter.h"
+#include "list_walk.h"
 #include "camera.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
@@ -78,7 +78,7 @@ s32 CompareEntriesByValueDescending(void* a, void* b)
     DeferredRequest* right = *(DeferredRequest**)b;
     if (right->depth < left->depth) return -1;
     if (left->depth < right->depth) return 1;
-    return ((s32)left - (s32)right) >> 7;
+    return left - right;
 }
 
 // Heap sorts the requests of one group of BucketDeferredRequests' list, deepest first.
@@ -133,73 +133,34 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
     return groupEnd[GROUP_MARKER_COUNT - 1];
 }
 
-// The slot of an object's function table that queues its draw requests.
-#define DRAW_HOOK_SLOT 40
-
-// Per-frame walk of the world's three lists: calls the draw hook of each object in the first two
-// (resetting the deferred request cursor first) and updates each screen flash of the third.
+// Per-frame walk of the world's three lists: calls applyTransform of each placed object in the
+// first two (resetting the deferred request cursor first) and updates each screen flash of the
+// third.
 void RunWorldFrameLists(World* self, Camera* camera)
 {
     ListFrame startFrame;
     ListFrame stepFrame;
     ListFrame fadeFrame;
-    // The draw hook of each object waiting to start (the deferred requests start empty)
-    s32 startList = (s32)&self->activeRoots;
-    startFrame.link = (u8*)startList;
-    startFrame.list = (ObjectList*)startList;
-    s32 outerFrame = (s32)g_activeListFrames;
-    s32 startOffset = ((ObjectList*)startList)->offset;
+    PlacedObject* node;
+    // applyTransform of each awake root object (the deferred requests start empty)
+    BeginListWalk(&startFrame, &self->activeRoots);
     g_deferredQueue.next = g_sharedBuffers.render.deferredRequests;
-    g_activeListFrames = &startFrame;
-    startFrame.prev = (ListFrame*)outerFrame;
-    startFrame.offset = startOffset;
-    s32 startHead = *(s32*)startList;
-    startFrame.link = (u8*)(startHead + startOffset);
-    s32 node = startHead;
-    while (node != 0) {
-        ScreenFlash* object = (ScreenFlash*)node;
-        object->methods[DRAW_HOOK_SLOT](object, camera, 0);
-        s32 next = *(s32*)startFrame.link;
-        startFrame.link = (u8*)(next + startFrame.offset);
-        node = next;
+    while ((node = NextInList<PlacedObject>(&startFrame))) {
+        node->descriptor()->applyTransform(node, camera, NULL);
     }
-    // The draw hook of each stepped root object
-    s32 stepList = (s32)&self->steppedRootObjects;
-    s32 stepOuterFrame = (s32)g_activeListFrames;
-    stepFrame.link = (u8*)stepList;
-    stepFrame.list = (ObjectList*)stepList;
-    s32 stepOffset = ((ObjectList*)stepList)->offset;
-    g_activeListFrames = &stepFrame;
-    stepFrame.prev = (ListFrame*)stepOuterFrame;
-    s32 stepHead = *(s32*)&self->steppedRootObjects;
-    stepFrame.offset = stepOffset;
-    stepFrame.link = (u8*)(stepHead + stepOffset);
-    node = stepHead;
-    while (node != 0) {
-        ScreenFlash* object = (ScreenFlash*)node;
-        object->methods[DRAW_HOOK_SLOT](object, camera, 0);
-        s32 next = *(s32*)stepFrame.link;
-        stepFrame.link = (u8*)(next + stepFrame.offset);
-        node = next;
+    // applyTransform of each stepped root object
+    BeginListWalk(&stepFrame, &self->steppedRootObjects);
+    while ((node = NextInList<PlacedObject>(&stepFrame))) {
+        node->descriptor()->applyTransform(node, camera, NULL);
     }
     // The running screen flashes
-    s32 fadeList = (s32)&self->runningScreenFlashes;
-    s32 fadeOuterFrame = (s32)g_activeListFrames;
-    s32 fadeOffset = ((ObjectList*)fadeList)->offset;
-    fadeFrame.prev = (ListFrame*)fadeOuterFrame;
-    g_activeListFrames = &fadeFrame;
-    fadeFrame.list = (ObjectList*)fadeList;
-    s32 fadeHead = *(s32*)&self->runningScreenFlashes;
-    fadeFrame.offset = fadeOffset;
-    fadeFrame.link = (u8*)(fadeHead + fadeOffset);
-    node = fadeHead;
-    while (node != 0) {
-        UpdateScreenFlash((ScreenFlash*)node);
-        s32 next = *(s32*)fadeFrame.link;
-        fadeFrame.link = (u8*)(next + fadeFrame.offset);
-        node = next;
+    ScreenFlash* flash;
+    BeginListWalk(&fadeFrame, &self->runningScreenFlashes);
+    while ((flash = NextInList<ScreenFlash>(&fadeFrame))) {
+        UpdateScreenFlash(flash);
     }
-    g_activeListFrames = startFrame.prev;
+    // Pop all three frames
+    EndListWalk(&startFrame);
 }
 
 // Once per run of the flag, sends the projection constants (scale, offset, extra constants and a

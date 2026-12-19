@@ -54,8 +54,6 @@ FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 #define STRIP_MESH_SHARED 0x10000000
 // The image masks: bits of the image records' flags (as anim_record.cpp).
 #define IMAGE_MASK_UPLOADED 0x40000000      // with one of the six low bits: an upload of its own
-// FrameTarget::value of a node link: the cursor's words from +0xC.
-#define CURSOR_LINK_DATA_OFFSET 0xC
 // The size of a cursor's FrameLink (AllocateZeroedFrontMemory).
 #define FRAME_LINK_SIZE 12
 
@@ -317,7 +315,7 @@ void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size
     }
 }
 
-// Queues a copy of size quadwords of the cursor's own words (from +0xC) to dstAddr: a pool entry,
+// Queues a copy of size quadwords of the cursor's own words (from u) to dstAddr: a pool entry,
 // or a local one when the pool is full, submitted at once and, while the pool has room, linked to
 // the cursor with no frame source.
 void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor)
@@ -333,7 +331,7 @@ void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor)
         g_meshQueueCount = queued + 1;
     }
     entry->count = size;
-    entry->source = (u8*)cursor + CURSOR_LINK_DATA_OFFSET;
+    entry->source = (u8*)&cursor->u;
     entry->dstAddr = dstAddr;
     entry->flag = 0;
     SubmitMeshQueueEntry(entry);

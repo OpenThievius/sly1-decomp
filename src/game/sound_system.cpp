@@ -1456,8 +1456,8 @@ void InitCaptionSpeaker(CaptionSpeaker* self)
     self->color.word = 0x80808080;
     self->arcZoom = 0.5f;
     self->closeUpDistance = 400.0f;
-    self->arcBoxU = 0.5f;
-    self->arcBoxV = 0.5f;
+    self->arcBox.x = 0.5f;
+    self->arcBox.y = 0.5f;
     self->closeUpScreenX = 0.3f;
     self->closeUpScreenY = 0.5f;
     Vu0::Q(self->arcOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);

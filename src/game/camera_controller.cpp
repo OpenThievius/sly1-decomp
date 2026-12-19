@@ -229,10 +229,8 @@ static inline Vu0::Vec Normalized(Vu0::Vec v)
 static inline Vu0::Vec ScalarHere(f32 f)
 {
     Vu0::Slot t;
-    *(u128*)&t = Vu0::FromFloat(f);
-    Vu0::Vec r;
-    r.q = *(u128*)&t;
-    return r;
+    Vu0::Set(t, Vu0::FromFloat(f));
+    return Vu0::Vec::Of(t);
 }
 
 // Per-frame update of the target camera controller. Its mode (from a value stack) picks how the

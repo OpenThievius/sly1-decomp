@@ -17,10 +17,6 @@
 #include "shapes.h"   // Quad16
 #include "collider.h"  // CollisionMesh
 
-struct SlotObject;
-typedef void (*SlotObjectFn)(SlotObject* n);
-struct SlotObject { SlotObjectFn* vtbl; };
-
 // A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
 // behind and in front of it (0 where that side ends in a leaf cell, AimPlaneEdge).
 struct AimPlaneNode { MeshFace* face; AimPlaneNode* behind; AimPlaneNode* front; };
@@ -43,7 +39,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
 
 struct GridBlendSlot {
     f32 weight;                 // the slot's blend weight
-    SlotObject* object;         // the object named by the id
+    Animation* clip;            // the slot's animation, named by the id (a BlendEntry's clip)
     u8 reserved[4];
     s32 id;                 // the id read from the stream
     u8 keyRanges[16];       // the slot clip's two key ranges between its markers (FillBlendItemKeyRanges)

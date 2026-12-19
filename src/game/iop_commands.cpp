@@ -206,7 +206,10 @@ s32 g_iopDebugPrintsOff;
 void InitIopCommandChannels(s32 flags)
 {
     s32 spin;
-    s32 args[2];
+    struct SharedPacketMessage {
+        volatile IopSharedPacket* packet;
+        s32 flags;
+    } args;
 
     // The two command buffers, each with its reply and callback table: one fills while the other is
     // with the IOP.
@@ -244,9 +247,9 @@ void InitIopCommandChannels(s32 flags)
     g_iopCommandSpace[0] = IOP_BUFFER_FREE_BYTES;
     g_iopCommandSpace[1] = IOP_BUFFER_FREE_BYTES;
     g_iopSharedPacket.result = 0;
-    args[0] = (s32)&g_iopSharedPacket;
-    args[1] = flags;
-    SendIopCommandAndWait(IOP_CMD_SET_SHARED_PACKET, sizeof(args), args);
+    args.packet = &g_iopSharedPacket;
+    args.flags = flags;
+    SendIopCommandAndWait(IOP_CMD_SET_SHARED_PACKET, sizeof(args), &args);
 }
 #else
 void InitIopCommandChannels(void)
@@ -873,13 +876,17 @@ s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode)
         return 0;
     }
     // The IOP clears the shared packet's busy word when the read is done.
-    s32 args[3];
-    args[0] = sector;
+    struct DiscReadMessage {
+        s32 sector;
+        s32 count;
+        void* buffer;
+    } args;
+    args.sector = sector;
     g_iopSharedPacket.busy = 1;
     g_iopSharedPacket.result = 0;
-    args[1] = count;
-    args[2] = (s32)buffer;
-    QueueIopCommand(IOP_CMD_READ_DISC, sizeof(args), args, NULL, 0);
+    args.count = count;
+    args.buffer = buffer;
+    QueueIopCommand(IOP_CMD_READ_DISC, sizeof(args), &args, NULL, 0);
     g_discReadPending = 1;
     g_discReadDone = 0;
     return 1;

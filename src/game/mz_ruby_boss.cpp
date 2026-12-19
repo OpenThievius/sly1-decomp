@@ -197,6 +197,16 @@ void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self)
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
+// Moves past the dodge collider's next expected press; past the last one the list is emptied.
+static inline void AdvanceMzRubyExpectedPress(MzRubyDodgeCollider* self)
+{
+    self->nextEntry++;
+    if (self->nextEntry == self->entryCount) {
+        self->nextEntry = 0;
+        self->entryCount = 0;
+    }
+}
+
 // The dodge collider's control method: judges Sly's answers to Mz. Ruby's notes each frame. While
 // judging, a press of Square, Triangle, Circle or Cross (MzRubyNote) is a dodge when the next
 // expected press has that note and its beat is within half the timing window of her bar position
@@ -276,7 +286,9 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
                 SetMusicParam(MZ_RUBY_MUSIC_PARAM_SONG_STOPPED, 1);
-                goto advance; // the entry is spent without the Cross hand-back below
+                // The entry is spent without the Cross hand-back below.
+                AdvanceMzRubyExpectedPress(self);
+                return;
             }
             // A charm takes the hit: Sly pulses until the end of the current response.
             if (self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
@@ -310,12 +322,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
             BindEntryQueueToObject(self->entryQueue, g_player);
             self->entryQueue = NULL;
         }
-    advance:
-        self->nextEntry++;
-        if (self->nextEntry == self->entryCount) {
-            self->nextEntry = 0;
-            self->entryCount = 0;
-        }
+        AdvanceMzRubyExpectedPress(self);
     }
 }
 

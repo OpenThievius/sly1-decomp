@@ -163,17 +163,12 @@ void MoveRoboFalcon(RoboFalcon* self, s32 skipRecompute, f32 dt)
     }
     // Move the placed children with it, then let the class rebuild the frame.
     ListWalk frame(&self->children);
-    void* head = *(void**)&self->children;
-    frame.link = (u8*)((s32)head + frame.offset);
-    BaseObject* child = (BaseObject*)head;
+    PlacedObject* child = (PlacedObject*)frame.First();
     while (child) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            PlacedObject* placed = (PlacedObject*)child;
-            placed->descriptor()->move(placed, dt, 1);
+            child->descriptor()->move(child, dt, 1);
         }
-        void* next = *(void**)frame.link;
-        frame.link = (u8*)((s32)next + frame.offset);
-        child = (BaseObject*)next;
+        child = (PlacedObject*)frame.Next();
     }
     if (skipRecompute == 0) {
         void (*recompute)(BaseObject*) = self->desc->recomputeFrame;

@@ -106,7 +106,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
         self->beamAim->hasTarget = 1;
         self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
         InsertAttachment(self->beam, self->beamAim);
-        self->bindingObject = (s32)self->beam;
+        self->binding.object = self->beam;
     }
 }
 

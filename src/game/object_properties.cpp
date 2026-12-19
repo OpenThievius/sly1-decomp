@@ -697,17 +697,17 @@ void StartToSprChain(s32 size, ...)
 // the channel; the other transfer buffer is then marked free if it was being copied.
 void StartFromSprChain(void* first, ...)
 {
-    s32 dsts[SPR_TRANSFER_MAX_BLOCKS];
+    void* dsts[SPR_TRANSFER_MAX_BLOCKS];
     SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
     s32 block = 0;
-    s32 dst = (s32)first;
+    void* dst = first;
     transfer->state = SPR_TRANSFER_SENDING_BACK;
     WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
     // The destination addresses, up to the 0 that ends them.
     char* ap = VA_START(first);
     while (dst) {
         dsts[block] = dst;
-        dst = VA_ARG_WORD(ap, s32);
+        dst = VA_ARG_WORD(ap, void*);
         block++;
     }
     // The last blocks laid out go back to them: a CNT tag before each in the scratchpad, END
@@ -715,12 +715,12 @@ void StartFromSprChain(void* first, ...)
     s32 i = 0;
     block = transfer->count - block;
     while (block < transfer->count - 1) {
-        *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)dsts[i] << 32);
+        *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)(sptr)dsts[i] << 32);
         block++;
         i++;
     }
     DmaChannel* channel = g_fromSprChannel;
-    *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)dsts[i] << 32);
+    *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)(sptr)dsts[i] << 32);
     // Start the copy out of the scratchpad (the tags stay behind); the other buffer, if it was
     // being copied out, is free
     channel->chcr &= ~DMA_CHCR_TTE;
