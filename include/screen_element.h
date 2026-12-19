@@ -466,6 +466,15 @@ enum BinocucomState {
     BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandleTurretActivation, while a turret is the active switched collider: the reticle alone, held 50 below the center, its colors by what it aims at
 };
 
+// The sides of the view an arrow points off screen toward (BinocucomScreen::arrowWanted).
+enum BinocucomArrow {
+    BINOCUCOM_ARROW_LEFT = 0,
+    BINOCUCOM_ARROW_RIGHT = 1,
+    BINOCUCOM_ARROW_UP = 2,
+    BINOCUCOM_ARROW_DOWN = 3,
+    BINOCUCOM_ARROW_COUNT
+};
+
 // BinocucomScreen::reticlePalette: the reticle's colors by what the turret's sight aims at
 // (AimTurret); DrawBinocucomReticle picks the color pair, and the target camera does not zoom out
 // on yellow (UpdateTargetCameraController).
@@ -520,8 +529,8 @@ struct BinocucomScreen : ScreenElement {
                                 //        (its label g_binocucomScreen.sequence)
     s32 markersOn;              // 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // markersOn when the screen was last closed (SetBinocucomScreenOpen)
-    s32 arrowWanted[4];         // 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
-    f32 arrowGlow[4];           // each side's arrow brightness, ramped toward arrowWanted (DrawBinocucomRewardOverlays)
+    s32 arrowWanted[BINOCUCOM_ARROW_COUNT]; // 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
+    f32 arrowGlow[BINOCUCOM_ARROW_COUNT]; // each side's arrow brightness, ramped toward arrowWanted (DrawBinocucomRewardOverlays)
     f32 lastMarkerTime;         // the clock when the last marker started (0 once they end)
     s32 markerCount;            // the markers below
     BinocucomMarker markers[31]; // `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
