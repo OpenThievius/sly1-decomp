@@ -686,7 +686,9 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     if (!found) {
         fallback = NULL;
         mapArrival = NULL;
-        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, 0x100, points);
+        // The call allows 256 entries, though points holds GATHER_CAPACITY: a world with more
+        // than GATHER_CAPACITY of them would overrun it.
+        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, NULL, 256, points);
         count = MinInt(count, GATHER_CAPACITY);
         for (s32 i = 0; i < count; i++) {
             TransformSet* point = points[i];
@@ -850,7 +852,9 @@ LevelExit* FindActiveLevelExit(void)
 {
     void* found[GATHER_CAPACITY];
     LevelExit* active = NULL;
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, 0x100, found);
+    // The call allows 256 entries, though found holds GATHER_CAPACITY: a world with more
+    // than GATHER_CAPACITY of them would overrun it.
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL, 256, found);
     count = MinInt(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         LevelExit* candidate = (LevelExit*)found[i];

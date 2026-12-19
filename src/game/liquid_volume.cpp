@@ -194,7 +194,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         }
         from.z += h;
         to.z += h;
-        if (CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, 0x10, spans) <= 0) {
+        if (CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0) {
             continue;
         }
         if (!spans[0].entryFace) {
@@ -340,7 +340,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
         from.z += (o->boundsMin.z - o->worldPos.z);
     }
     to.z += (o->boundsMax.z - o->worldPos.z);
-    s32 n = CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, 0x10, spans);
+    s32 n = CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans);
     if (n == 0) {
         if (hitOut) {
             *hitOut = g_unitZVector;

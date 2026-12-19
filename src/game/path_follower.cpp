@@ -186,7 +186,7 @@ void StartPathFollower(PathFollower* self)
     }
     // The tally kind counts on the tally captions and hears the objects of id 0x426.
     if (self->kind == PATH_FOLLOWER_KIND_TALLY) {
-        s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PATH_FOLLOWER_TALLY_COLLIDER_ID, NULL, 0x10, listeners);
+        s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PATH_FOLLOWER_TALLY_COLLIDER_ID, NULL, ARRAY_COUNT(listeners), listeners);
         for (s32 i = 0; i < count; i++) {
             listeners[i]->desc->addListener(listeners[i], self);
         }
@@ -466,7 +466,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     Vec4 sidePathPoint;
     // Keep clear of the followers behind on the same path, each by a width that shrinks with its
     // distance; the two spans past the side limits keep it on the track.
-    s32 followerCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, 0x10, followers);
+    s32 followerCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, NULL, ARRAY_COUNT(followers), followers);
     s32 count = 0;
     s32 spanCount = 0;
     for (s32 i = 0; i < followerCount; i++) {

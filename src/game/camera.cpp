@@ -466,7 +466,7 @@ void FadeCameraObstructingParts(Camera* self)
             if (!(object->flags & CAMERA_OBJECT_FADES_OBSTACLES)) {
                 continue;
             }
-            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos, collider->nodeGroups, 0x20, spans);
+            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos, collider->nodeGroups, ARRAY_COUNT(spans), spans);
             ColliderSpan* end = &spans[spanCount];
             for (ColliderSpan* span = spans; span < end; span++) {
                 if (span->group < 0) {
@@ -1167,7 +1167,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
     f32 start;
     f32 end;
     for (s32 i = 0; i < count; i++) {
-        total += CollectTreeNodeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, 0x40 - total, &spans[total]);
+        total += CollectTreeNodeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, ARRAY_COUNT(spans) - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
     // Walk the gaps: before the first span, between spans, and after the last.
@@ -1237,7 +1237,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->cameraTree.nodes) {
-            total += CollectMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity, collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy, 0x40 - total, &hits[total]);
+            total += CollectMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity, collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy, ARRAY_COUNT(hits) - total, &hits[total]);
         }
     }
     if (total == 0) {

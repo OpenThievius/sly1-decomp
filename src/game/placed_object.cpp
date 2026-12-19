@@ -1834,7 +1834,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     CopyObjectData(self, src);
     CopyAttachmentBlock(&self->model, self, &src->model);
     if (self->linkRecord) {
-        self->linkRecord = (LinkRecord*)CopyToFrontMemory(0xC0, self->linkRecord);
+        self->linkRecord = (LinkRecord*)CopyToFrontMemory(sizeof(LinkRecord), self->linkRecord);
     }
     // Put them back; the copy has no children of its own yet
     ClearList(&self->children);
@@ -1868,19 +1868,19 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         AppendToList(&self->world->rangeRecords, record);
     }
     if (src->soundRecord) {
-        self->soundRecord = (SoundRecord*)CopyToFrontMemory(0x24, src->soundRecord);
+        self->soundRecord = (SoundRecord*)CopyToFrontMemory(sizeof(SoundRecord), src->soundRecord);
     }
     if (src->colorRecord) {
-        self->colorRecord = (ColorRecord*)CopyToFrontMemory(0x40, src->colorRecord);
+        self->colorRecord = (ColorRecord*)CopyToFrontMemory(sizeof(ColorRecord), src->colorRecord);
     }
     if (self->flags & PLACED_FLAG_CAMERA_TRACKED && IsObjectAttached(self)) {
         AddCameraObject(g_camera, self);
     }
     // Springs other than the defaults are its own too
-    if (self->positionSpring != &g_defaultPositionSpring) self->positionSpring = (SpringGains*)CopyToFrontMemory(0x10, self->positionSpring);
-    if (self->velocitySpring != &g_defaultVelocitySpring) self->velocitySpring = (SpringGains*)CopyToFrontMemory(0x10, self->velocitySpring);
-    if (self->rotationSpring != &g_defaultRotationSpring) self->rotationSpring = (SpringGains*)CopyToFrontMemory(0x10, self->rotationSpring);
-    if (self->spinSpring != &g_defaultSpinSpring) self->spinSpring = (SpringGains*)CopyToFrontMemory(0x10, self->spinSpring);
+    if (self->positionSpring != &g_defaultPositionSpring) self->positionSpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->positionSpring);
+    if (self->velocitySpring != &g_defaultVelocitySpring) self->velocitySpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->velocitySpring);
+    if (self->rotationSpring != &g_defaultRotationSpring) self->rotationSpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->rotationSpring);
+    if (self->spinSpring != &g_defaultSpinSpring) self->spinSpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->spinSpring);
 }
 
 // On notification 1 (attached), starts the object's sound if it has a record, is not yet playing
@@ -3249,7 +3249,7 @@ void SetRotationRampAccelScale(PlacedObject* self, f32 scale)
 void SetRotationRamp(PlacedObject* self, RampProfile* src)
 {
     if (self->rotationRamp == &g_defaultRotationRamp) {
-        self->rotationRamp = (RampProfile*)AllocateFrontMemory(0x10);
+        self->rotationRamp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
     }
     *self->rotationRamp = *src;
 }
@@ -3927,7 +3927,7 @@ void SetFollowObjects(PlacedObject* self, PlacedObject* positionTarget, PlacedOb
 {
     if (positionTarget == self->parent || rotationTarget == self->parent || positionTarget == rotationTarget) {
         if ((positionTarget || rotationTarget) && !self->linkRecord) {
-            self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
+            self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
         }
         // Both targets go to the same field, and a target that is the parent clears every flag
         // but its own (& where & ~ was meant).

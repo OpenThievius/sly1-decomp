@@ -626,7 +626,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         *outs[2] = (s32)uvOut;
     }
     if (part->link) {
-        StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(0x34);
+        StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(sizeof(StripExtra));
         hdr->extra = extra;
         extra->positions = (Vec4*)posOut;
     }
@@ -822,7 +822,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
         *outs[1] = (s32)posOut;
     }
     if (part->link) {
-        StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(0x34);
+        StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(sizeof(StripExtra));
         hdr->extra = extra;
         extra->positions = (Vec4*)posOut;
     }
@@ -1112,7 +1112,7 @@ void CopyAttachmentBlock(PlacedObjectModel* self, PlacedObject* owner, void* src
     self->animatorCount = 0;
     self->targets = (AttachmentTarget*)AllocateZeroedFrontMemory(self->targetCount * sizeof(AttachmentTarget));
     self->currentValues = (f32*)CopyToFrontMemory(self->valueCount << 2, self->currentValues);
-    self->partStates = (ModelPartState*)CopyToFrontMemory(self->count * 0x28, self->partStates);
+    self->partStates = (ModelPartState*)CopyToFrontMemory(self->count * sizeof(ModelPartState), self->partStates);
     ModelPart* oldParts = self->parts;
     for (; i < self->count; i++) {
         ModelPart* part = &self->parts[i];
@@ -1146,7 +1146,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
 {
     ModelPart* part = (ModelPart*)partArg;
     ModelPartState* record = (ModelPartState*)recordArg;
-    record->strips = (MeshRangeCache*)CopyToFrontMemory(part->nstrips * 0x30, record->strips);
+    record->strips = (MeshRangeCache*)CopyToFrontMemory(part->nstrips * sizeof(MeshRangeCache), record->strips);
     if (part->animator) {
         owner->animatorCount++;
     }
@@ -1575,15 +1575,15 @@ void DrawModelPart(ModelPartRequest* self)
             header.mode = LIGHTING_MODE_GROUPED;
             header.strongestLight = LIGHT_SHAPE_FIRST;
         } else if (part->skinned != 0) {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, 0x80, &staticLightCount, &lightCount, lights);
+            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
             header.center = self->center;
             header.mode = LIGHTING_MODE_GROUPED;
         } else if (!cache) {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED, 0x80, &staticLightCount, &lightCount, lights);
+            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
             header.mode = LIGHTING_MODE_COLLECTED;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_KEYED, 0x80, NULL, &lightCount, lights);
+                header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_KEYED, ARRAY_COUNT(lights), NULL, &lightCount, lights);
             }
             if (lightCount != 0) {
                 header.mode = LIGHTING_MODE_CACHED_AND_DYNAMIC;
@@ -1595,7 +1595,7 @@ void DrawModelPart(ModelPartRequest* self)
                 header.strongestLight = cache->strongestLight;
             }
         } else {
-            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED | LIGHT_GROUP_FROZEN, 0x80, &staticLightCount, &lightCount, lights);
+            header.strongestLight = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC | LIGHT_GROUP_KEYED | LIGHT_GROUP_FROZEN, ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.mode = LIGHTING_MODE_COLLECTED;
             } else {
@@ -1613,7 +1613,7 @@ void DrawModelPart(ModelPartRequest* self)
     s32 useCache = cache && (owner->desc->flags & CLASS_FLAG_COLLIDER) && ((Collider*)owner)->faceStarts;
     s32 rangeRecordCount = 0;
     if (!useCache && (part->flags & (MODEL_PART_RANGE_BLENDED | MODEL_PART_RANGE_BRIGHTENED))) {
-        CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &rangeRecordCount, rangeRecords, part->radius);
+        CollectRangeRecordsInReach(g_currentWorld, &self->center, ARRAY_COUNT(rangeRecords), &rangeRecordCount, rangeRecords, part->radius);
     }
     header.alphaScale = self->block.outerFade;
     header.cullBackfaces = 1;

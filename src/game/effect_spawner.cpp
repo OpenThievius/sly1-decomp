@@ -2376,7 +2376,7 @@ void StartScreenFlash(ScreenFlash* self)
 // lists.
 ObjectList* GetHashedSlot(World* world, s32 n)
 {
-    return &world->hashLists[(n * 0x95675) & (ARRAY_COUNT(world->hashLists) - 1)];
+    return &world->hashLists[(n * 611957) & (ARRAY_COUNT(world->hashLists) - 1)];
 }
 
 // Tests one candidate against the search scope (see GatherObjectsWithId) and, if it passes,

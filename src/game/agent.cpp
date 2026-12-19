@@ -894,7 +894,7 @@ void BuildAgentPath(Agent* self)
         // A walking agent: the path graph's route to the goal, or a straight line.
         self->pathCount = 0;
         if (self->pathGraph) {
-            self->pathCount = FindOwnerGraphPath(self->pathGraph, &self->worldPos, &self->snappedGoal, 0x10, self->pathPoints);
+            self->pathCount = FindOwnerGraphPath(self->pathGraph, &self->worldPos, &self->snappedGoal, ARRAY_COUNT(self->pathPoints), self->pathPoints);
         }
         if (self->pathCount == 0) {
             self->pathCount = 2;
@@ -1755,7 +1755,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
         f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(mine->worldPos))));
         s32 count = 0;
         s32 nearer = 0;
-        s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 0x20, found);
+        s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(found), found);
         for (s32 i = 0; i < n; i++) {
             Agent* mate = (Agent*)found[i];
             if (mate == self) {
@@ -2041,7 +2041,7 @@ void PickAgentSecondaryTarget(Agent* self)
     Vec4 leadSplat;
     // Lead each position by its horizontal velocity over g_agentLeadTime (the lead time's splat
     // is kept in leadSplat).
-    s32 n = GatherObjectsWithId(self->world, OBJECT_SEARCH_WORLD, self->secondaryTargetKey, NULL, 0x20, found);
+    s32 n = GatherObjectsWithId(self->world, OBJECT_SEARCH_WORLD, self->secondaryTargetKey, NULL, ARRAY_COUNT(found), found);
     PlacedObject* pick = NULL;
     f32 bestDistSq = F32_MAX;
     vel = self->velocity;

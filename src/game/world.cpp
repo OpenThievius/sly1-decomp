@@ -141,6 +141,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 #include "scalar_math.h"
 #include "level_ids.h"
 #include "particle_chunk.h"
+#include "screen_flash.h"
 
 Vec4 g_pushVelocity = { 2000.0f, 0.0f, 2000.0f, 0.0f };
 f32 g_pushVelocityShare = 0.5f;
@@ -861,7 +862,7 @@ Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secon
 void InitWorldHashLists(World* self)
 {
     for (u32 i = 0; i < ARRAY_COUNT(self->hashLists); i++) {
-        SetListLinkOffset(&self->hashLists[i], 0xC);
+        SetListLinkOffset(&self->hashLists[i], offsetof(BaseObject, nextHashed));
     }
 }
 
@@ -890,7 +891,7 @@ void InitWorldPools(World* self)
     InitSlotPool(&self->rangeRecordPool, sizeof(RangeRecord), 32);
     InitSlotPool(&self->delayedMessagePool, sizeof(DelayedMessage), 32);
     InitSlotPool(&self->touchNodePool, sizeof(TouchedObjectLink), 128);
-    InitSlotPool(&self->clockNodePool, 20, 256);
+    InitSlotPool(&self->clockNodePool, sizeof(WorldObjectNode), 256);
     self->regroupObjects = (PlacedObject**)AllocateFrontMemory(0x1000);
     // The world's object lists, each by its link's offset in the objects
     SetListLinkOffset(&self->rootObjects, offsetof(BaseObject, next));
@@ -912,7 +913,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->bees, offsetof(Bee, beeLink));
     SetListLinkOffset(&self->pickupList, offsetof(Pickup, link));
     SetListLinkOffset(&self->rats, offsetof(Rat, ratLink));
-    SetListLinkOffset(&self->ratHoles, 0x90);
+    SetListLinkOffset(&self->ratHoles, offsetof(RatHole, holeLink));
     SetListLinkOffset(&self->darts, offsetof(Dart, ownWords));
     SetListLinkOffset(&self->spirePoints, offsetof(SpirePoint, link));
     SetListLinkOffset(&self->rails, offsetof(Rail, link));
@@ -920,10 +921,10 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->lasers, offsetof(Laser, listNext));
     SetListLinkOffset(&self->activeParticleSystems, offsetof(ParticleSystem, next));
     SetListLinkOffset(&self->freeParticleSystems, offsetof(ParticleSystem, next));
-    SetListLinkOffset(&self->worldClockNodes, 0xC);
-    SetListLinkOffset(&self->stepClockNodes, 0xC);
+    SetListLinkOffset(&self->worldClockNodes, offsetof(WorldObjectNode, link));
+    SetListLinkOffset(&self->stepClockNodes, offsetof(WorldObjectNode, link));
     SetListLinkOffset(&self->chickenHuntAgents, offsetof(ChickenHuntAgent, listLink));
-    SetListLinkOffset(&self->runningScreenFlashes, 0x34);
+    SetListLinkOffset(&self->runningScreenFlashes, offsetof(ScreenFlash, link));
     // Defaults: gravity (lighter under the low-gravity code; InitCollider gives it to each
     // collider, but the player sets his own, CLASS_STRAIGHT_SHOT zeroes its own and the level can
     // override any), the fill color, the sound bank, the timers and the world's value
@@ -1587,7 +1588,7 @@ u16* GetTextTableEntry(s32 i)
 // charm, each set up and started hidden.
 void FillPickupDropPool(World* self)
 {
-    ClassCopyCount copyCounts[2] = { { CLASS_COIN_PICKUP, 0x23 }, { CLASS_LUCKY_CHARM_PICKUP, 0x5 } };
+    ClassCopyCount copyCounts[2] = { { CLASS_COIN_PICKUP, 35 }, { CLASS_LUCKY_CHARM_PICKUP, 5 } };
     for (u32 i = 0; i < 2; i++) {
         // The first pooled pickup of the class, if the world has one
         Pickup* source;
@@ -1739,7 +1740,7 @@ void LoadWorld(World* self, BufferedStream* stream)
 // empty record.
 KeyRecord* GetLoadedKeyRecord(u32 i)
 {
-    if (i < 0xE) {
+    if (i < 14) {
         return g_loadedKeyRecords[i];
     }
     return &g_emptyKeyRecord;

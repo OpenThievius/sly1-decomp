@@ -776,7 +776,7 @@ void EndEffectWithImpact(Effect* self, s32 inside)
         ColliderSpan crossings[16];
         crossings[0].q[0] = self->pos;
         if (self->target->tree.nodes) {
-            CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, 0x10, crossings);
+            CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, ARRAY_COUNT(crossings), crossings);
         }
         Effect* impact = CreateEffect(EFFECT_KIND_IMPACT, NULL);
         if (impact) {
@@ -1514,7 +1514,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     s32 cur;
     PhasedEffectPoint* p;
     // up to 63 points; the entry after the last repeats the first, closing the loop
-    s32 count = self->points(self->source, 0x3F, pts);
+    s32 count = self->points(self->source, ARRAY_COUNT(pts) - 1, pts);
     pts[count] = pts[0];
     f32 scaleMin = F32_MAX;
     draw.innerFade = 1.0f;
