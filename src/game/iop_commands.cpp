@@ -159,17 +159,19 @@ LoadBusyFlag g_soundBankLoadBusy = { 0, 0 };
 IopCallback g_soundBankLoadCallback = { NULL, 0, 0 };
 ReplyCallback g_iopReplyCallback = { NULL, 0 };
 u64 g_iopReplyCallbackArg[3] = { 0, 0, 0 };
-IopCommandReply g_iopCommandReply = { 0 };
-u8 g_iopCommandArgs[320] = { 0 };
-s32 g_iopCommandBuffer0[1024] = { 0 };
-s32 g_iopCommandBuffer1[1024] = { 0 };
+// The buffers the remote calls send to the IOP or receive from it go by SIF DMA, which moves whole
+// 64-byte cache lines, so each starts on a 64-byte boundary.
+IopCommandReply g_iopCommandReply __attribute__((aligned(64))) = { 0 };
+u8 g_iopCommandArgs[320] __attribute__((aligned(64))) = { 0 };
+s32 g_iopCommandBuffer0[1024] __attribute__((aligned(64))) = { 0 };
+s32 g_iopCommandBuffer1[1024] __attribute__((aligned(64))) = { 0 };
 IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS] = { NULL };
 IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS] = { NULL };
-s32 g_iopReplyTable0[272] = { 0 };
-s32 g_iopReplyTable1[272] = { 0 };
-volatile IopSharedPacket g_iopSharedPacket = { 0 };
-IopRpcResult g_soundBankLoadResult = { 0 };
-s32 g_soundBankLoadArgs[8] = { 0 };
+s32 g_iopReplyTable0[272] __attribute__((aligned(64))) = { 0 };
+s32 g_iopReplyTable1[272] __attribute__((aligned(64))) = { 0 };
+volatile IopSharedPacket g_iopSharedPacket __attribute__((aligned(64))) = { 0 };
+IopRpcResult g_soundBankLoadResult __attribute__((aligned(64))) = { 0 };
+s32 g_soundBankLoadArgs[8] __attribute__((aligned(64))) = { 0 };
 
 // Halts with the message of a failed bind; line is the source line the message names.
 #define REQUIRE_RPC_BIND(cond, line) \

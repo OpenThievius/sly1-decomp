@@ -154,6 +154,13 @@ The PAL build, `build/eu/SCES_509.17` with the PAL disc, was run the same way on
 title screen, a level and a movie looked and played as in the real game, at 50 frames a second,
 with the code checks passing.
 
+On 2026-12-18 both builds were run again in PCSX2 2.8.2: the US build ran at 60 frames a second
+and the PAL build at 50, past the boot videos, with the three code checks passing. A build whose
+data the linker lays out freely must give every buffer that goes to the IOP by SIF DMA its 64-byte
+alignment in the source: without it (from 2026-12-10 to 2026-12-18) the sound library's command
+buffers landed on 8-byte boundaries, and the game stopped on a black screen after its first
+frame.
+
 To repeat these runs: the frame rate is PCSX2's on-screen counter, and the three checks' flags
 are words whose addresses `build/us/SCUS_971.98.map` (`build/eu/SCES_509.17.map` for PAL) gives;
 read them in PCSX2's debugger (its memory view) once the title screen shows. Each is 0 when its
