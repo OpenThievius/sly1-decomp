@@ -1477,7 +1477,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, ScaledTransfor
     ModelPartRequest request;
     ModelPartState* state = NULL;
     s32 drawn = 0;
-    FillMemory(&request, 0, 0x80);
+    FillMemory(&request, 0, sizeof(request));
     BuildPlacedObjectTransform(self, src, &request.block);
     request.fn = DrawModelPart;
     request.obj = self;

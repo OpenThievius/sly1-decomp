@@ -673,7 +673,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         off += hdr->nbones * 4;
         hdr->unpack->off[3] = off;
         off += vertexCount;
-        FillMemory(buf, 0, 0x10);
+        FillMemory(buf, 0, sizeof(buf));
         WriteVifStrow(pkt, buf);
         WriteVifStmask(pkt, g_stripStmasks[hdr->nbones]);
         ReserveVifUnpack(pkt, g_stripWeightFormats[hdr->nbones], vertexCount, hdr->unpack->off[3], NULL, (u8**)&wOut);
@@ -842,7 +842,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
         off += hdr->nbones * 4;
         hdr->unpack->off[3] = off;
         off += vertexCount;
-        FillMemory(buf, 0, 0x10);
+        FillMemory(buf, 0, sizeof(buf));
         WriteVifStrow(&pkt[0], buf);
         WriteVifStmask(&pkt[0], g_litStripStmasks[hdr->nbones]);
         ReserveVifUnpack(&pkt[0], g_litStripWeightFormats[hdr->nbones], vertexCount, hdr->unpack->off[3], NULL, (u8**)&wOut);
@@ -942,7 +942,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
                     quads->x[j] = quads->y[j] = quads->z[j] = 0.0f;
                 }
             }
-            FillMemory(quads->w, 0, 0x10);
+            FillMemory(quads->w, 0, sizeof(quads->w));
             quads++;
         }
     }
