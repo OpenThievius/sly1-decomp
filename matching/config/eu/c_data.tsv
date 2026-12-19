@@ -36,7 +36,7 @@ D_0024CC14	0024CC14	12	.rodata	src/game/target_lists.cpp
 D_0024CC20	0024CC20	1	.rodata	src/game/selection_menus.cpp
 D_0024CC24	0024CC24	12	.rodata	src/game/two_bone_chain.cpp
 D_0024CC30	0024CC30	88	.rodata	src/game/carmelita.cpp
-D_0024CC88	0024CC88	24	.rodata	src/game/pad_input.cpp
+D_0024CC88	0024CC88	20	.rodata	src/game/pad_input.cpp
 D_0024CCA0	0024CCA0	1844	.rodata	src/game/player.cpp
 D_0024D3E0	0024D3E0	84	.rodata	src/game/target_arc.cpp
 D_0024D434	0024D434	4	.rodata	src/game/clockwerk_boss.cpp

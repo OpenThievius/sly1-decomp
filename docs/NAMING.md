@@ -64,7 +64,7 @@ header that holds a type is named after it in `snake_case` (`include/button_code
 | --- | --- | --- |
 | a function | `PascalCase`, a verb first | `RegisterButtonCodes`, `AdvanceButtonCodes` |
 | a global | `g_` and `camelCase` | `g_buttonCodes` |
-| a type | `PascalCase`, a noun | `ButtonCode`, `ButtonCodeSlot` |
+| a type | `PascalCase`, a noun | `ButtonCode`, `PadRecord` |
 | a field, a parameter, a local | `camelCase` | `length`, `pos`, `next` |
 | a function-pointer type | the type it serves and `Fn` | `ButtonCodeFn` |
 | a constant | `SCREAMING_SNAKE_CASE`, an enumerator of the type it is a value of, prefixed with that type's name | `PAUSE_MENU_PAGE_GAME_OVER`, `BUTTON_CODE_FLAG_INFINITE_CHARMS` |
