@@ -4115,6 +4115,7 @@ func_001F9A90	func_001FAE20	match
 func_001F9AD8	func_001FAE68	match	
 func_001F9C18	func_001FAFA8	match	
 func_001F9C50	func_001FAFE0	match	rodata
+func_001F9D60	func_001FB0F0	match	
 func_001F9DA8	func_001FB138	match	
 func_001F9DC0	func_001FB150	match	
 func_001F9E08	func_001FB198	match	

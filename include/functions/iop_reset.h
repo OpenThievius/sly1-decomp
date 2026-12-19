@@ -9,6 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
 void InitKernelLibrary();
 #ifdef __cplusplus
