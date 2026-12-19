@@ -21,7 +21,7 @@ typedef struct LibraryState {
     const char* currentLocale;          // the locale's name, "C"; no code of the game reads it
     u32 reservedAfterLocale[8];
     u32 randomSeed;                     // SeedRandom's, 1 at first
-    u32 reservedAfterSeed[0x5E];
+    u32 reservedAfterSeed[94];
     s32* signalHandlers;                // the 32 signal handlers, made on first use (MakeSignalTable)
     u32 reservedAfterSignals[3];
     LibraryStream streamRecords[3];

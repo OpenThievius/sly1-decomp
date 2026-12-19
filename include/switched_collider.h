@@ -1335,7 +1335,7 @@ struct SwampSkiff : SwitchedCollider {
 // A zone marker (PathMarker of kind 1) as a path follower inside it reads it (activeZone): the grip,
 // the top speed and the two emitters it uses in place of the follower's own.
 struct PathEmitters {
-    u8 reserved[0x18];
+    u8 reserved[24];
     f32 grip;               // the grip a path follower using them has in place of its own grip (StepPathFollower)
     f32 maxSpeed;           // the most pace a path follower using them may have (ControlPathFollower)
     BaseObject* firstEmitter; // the object the wheels hand their particles to as a spawn message (its message receiver, EmitPathFollowerWheelParticles)

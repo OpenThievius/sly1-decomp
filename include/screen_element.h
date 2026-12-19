@@ -490,7 +490,7 @@ struct BinocucomScreen : ScreenElement {
     // directly, at 0x57C
     s32 lineCount;              // line breaks found in the text
     s32 lineBreaks[16];         // the character index of each
-    u8 reserved[0x40];
+    u8 reserved[64];
 #endif
     f32 charsPerSecond;     // the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (StartSequenceStep)
     Rgba textColor;         // the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (StartSequenceStep)

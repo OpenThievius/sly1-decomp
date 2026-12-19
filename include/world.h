@@ -185,7 +185,7 @@ struct World : BaseObject {
     s32 scheduledCallsKey;  // the stream's name count (LoadScriptEntryTable), the key of the world scope's list of delayed calls (ScheduleScriptCall adds, RunDueDelayedScriptCalls runs); one past the level's names [inference]
     s32 cloneBatchCount;
     CloneBatch cloneBatches[8]; // the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
-    u8 reservedAfterCloneBatches[0x3C0];
+    u8 reservedAfterCloneBatches[960];
     s32 clueBottleCount;    // the level's clue bottles (InitClueBottle numbers them)
     s32 signalRepeaterCount; // numbers SignalRepeater's objects (InitSignalRepeater)
     f32 deadlineTime;       // the game time after which a sprint hourglass at rest vanishes (UpdateSprintHourglass); a level property, 15 at set-up

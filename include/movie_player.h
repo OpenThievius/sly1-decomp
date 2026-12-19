@@ -102,7 +102,7 @@ struct MoviePlayer {
     MovieStream stream;
     u8* uploadPacket;           // the GS packet that uploads a picture (UploadMovieFrame)
     u8* drawPacket;             // the GS packet that draws it (DrawMovieFrame)
-    u8 reserved[0x14];
+    u8 reserved[20];
     s32 frameSemaphore;         // posted for each picture, which the decode thread sends
     volatile s32 threadStep;    // the decode thread's step (0, 1, 2); FinishMovie waits for 0
     u32 checksum;               // AdvanceCodeChecksum's running CRC-32

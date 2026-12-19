@@ -37,7 +37,7 @@ struct MeshObject : TransformObject {
 // both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers itself
 // in World::ratHoles (its register and unregister methods, RegisterRatHole).
 struct RatHole : MeshObject {
-    u8 reserved[0x10];
+    u8 reserved[16];
 };
 
 // 0x74 (0x100 bytes): a set of objects of its own. Loading (LoadArrivalPoint) makes each
@@ -66,7 +66,7 @@ struct MemberGroup;
 // it).
 struct MemberObject : TransformObject {
     MemberGroup* group;
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 // 0x78: a group of up to eight members; copying it copies them (CopyGroupMembers), messages
@@ -74,7 +74,7 @@ struct MemberObject : TransformObject {
 struct MemberGroup : MemberObject {
     s32 count;
     MemberObject* members[8];
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 struct EffectSpawnerRecord;   // effect_spawner.h
@@ -118,7 +118,7 @@ struct AimSpot : TransformObject {
     s32 attackMask;         // the AttackKinds it answers to (all but the hook and the landing at set-up)
     f32 radius;             // 25.0 at set-up
     s32 enabled;
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 // HookSpot::swingFacing: the way the player faces as he catches the hook (SetPlayerState).

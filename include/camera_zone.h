@@ -46,7 +46,7 @@ struct __attribute__((aligned(16))) FollowCameraSettings {
     f32 distance;           // how far along the rail each side's camera is from the rail
                             // angle (side 1 ahead, side 2 behind); its magnitude is the camera's
                             // distance when it turns freely without a rail
-    u8 reservedAfterDistance[0xC];
+    u8 reservedAfterDistance[12];
     f32 orbitPoly[12];      // the orbit's polynomial rows, one of four floats per coordinate
                             // (PlaceFollowCameraOnRail); orbitPoly[8], the z row's constant term, is
                             // also the free camera's height without a rail
@@ -57,15 +57,15 @@ struct __attribute__((aligned(16))) FollowCameraSettings {
                             // for the look point (BlendFollowCameraLookPoint)
     f32 turnRate;           // the free turn's scale while the placement allows it
     f32 followSpeed;        // scales how fast the camera drifts toward a side
-    u8 reservedAfterFollowSpeed[0x4];
+    u8 reservedAfterFollowSpeed[4];
     f32 lookScaleX;         // the look point's offset along the rail frame's x, y and z, as a
     f32 lookScaleY;         // scale of the target's frame coordinates (BlendFollowCameraLookPoint's
     f32 lookScaleZ;         // linear terms); SetCameraZoneLookScale sets x and y to a value
                             // and z to 1
-    u8 reservedAfterLookScale[0x4];
+    u8 reservedAfterLookScale[4];
     f32 springStiffness;    // the distance and height springs' stiffness and damping, times
     f32 springDamping;      // the camera's (g_cameraAimSpringStiffness, ...Damping)
-    u8 reservedTail[0x8];
+    u8 reservedTail[8];
 };
 
 typedef char check_FollowCameraSettings[sizeof(FollowCameraSettings) == 0x90 ? 1 : -1];
