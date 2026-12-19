@@ -94,8 +94,8 @@ typedef char PasswordLetter;
 // ReadAnalogStick reads, the button masks,
 // the code sequences with their slots, the flags, the two records, the list head and the timer.
 
-extern const char g_passwordMessageFormat[24] = "The password is: %s";
-f32 g_stickDirectionAxes[8] = { 1.0f, 0.0f, 0.0f, 1.0f, 0.7f, 0.7f, 0.7f, -0.7f };
+extern const char g_passwordMessageFormat[] = "The password is: %s";
+f32 g_stickDirectionAxes[STICK_DIRECTION_COUNT][2] = { { 1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.7f, 0.7f }, { 0.7f, -0.7f } };
 
 // The button of each of the pad's pressure bytes, in their order (GetPadButtonAnalog).
 u16 g_padButtonMasks[PAD_PRESSURE_COUNT] = {
@@ -105,30 +105,29 @@ u16 g_padButtonMasks[PAD_PRESSURE_COUNT] = {
 };
 
 // The debug button codes (include/button_code.h). Each is entered on the pad during play: the same
-// ten buttons, then one or three more that pick the code. Zeros pad each sequence to a multiple of
-// 8 bytes.
+// ten buttons, then one or three more that pick the code.
 #define BUTTON_CODE_PREFIX \
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_LEFT, PAD_BUTTON_CIRCLE
-u16 g_reloadButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
-ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, ReloadLevel, RELOAD_LEVEL_KEEP_LIVES } };
-u16 g_disableCodesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
-ButtonCodeSlot g_disableCodesButtonCode = { { g_disableCodesButtonSequence, 0xB, DisableButtonCodes, 0x0 } };
-u16 g_lowGravityButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_LEFT };
-ButtonCodeSlot g_lowGravityButtonCode = { { g_lowGravityButtonSequence, 0xB, SetButtonCodeFlags, BUTTON_CODE_FLAG_LOW_GRAVITY | BUTTON_CODE_FLAG_RELOAD } };
-u16 g_slipperyObjectsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_RIGHT };
-ButtonCodeSlot g_slipperyObjectsButtonCode = { { g_slipperyObjectsButtonSequence, 0xB, SetButtonCodeFlags, BUTTON_CODE_FLAG_SLIPPERY_OBJECTS } };
-u16 g_infiniteCharmsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_CIRCLE };
-ButtonCodeSlot g_infiniteCharmsButtonCode = { { g_infiniteCharmsButtonSequence, 0xB, SetButtonCodeFlags, BUTTON_CODE_FLAG_INFINITE_CHARMS } };
-u16 g_allClueBottlesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_UP };
-ButtonCodeSlot g_allClueBottlesButtonCode = { { g_allClueBottlesButtonSequence, 0xB, CollectAllClueBottles, 0x0 } };
-u16 g_allPagesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_DOWN };
-ButtonCodeSlot g_allPagesButtonCode = { { g_allPagesButtonSequence, 0xB, SetVaultRewards, VAULT_REWARD_ALL } };
-u16 g_allLevelsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_TRIANGLE };
-ButtonCodeSlot g_allLevelsButtonCode = { { g_allLevelsButtonSequence, 0xB, UnlockAllLevels, 0x0 } };
-u16 g_passwordMessageButtonSequence[16] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE };
-ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, 0xD, ShowPasswordMessage, 0x0 };
+u16 g_reloadButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
+ButtonCode g_reloadButtonCode = { g_reloadButtonSequence, ARRAY_COUNT(g_reloadButtonSequence), ReloadLevel, RELOAD_LEVEL_KEEP_LIVES };
+u16 g_disableCodesButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
+ButtonCode g_disableCodesButtonCode = { g_disableCodesButtonSequence, ARRAY_COUNT(g_disableCodesButtonSequence), DisableButtonCodes, 0x0 };
+u16 g_lowGravityButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_LEFT };
+ButtonCode g_lowGravityButtonCode = { g_lowGravityButtonSequence, ARRAY_COUNT(g_lowGravityButtonSequence), SetButtonCodeFlags, BUTTON_CODE_FLAG_LOW_GRAVITY | BUTTON_CODE_FLAG_RELOAD };
+u16 g_slipperyObjectsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_RIGHT };
+ButtonCode g_slipperyObjectsButtonCode = { g_slipperyObjectsButtonSequence, ARRAY_COUNT(g_slipperyObjectsButtonSequence), SetButtonCodeFlags, BUTTON_CODE_FLAG_SLIPPERY_OBJECTS };
+u16 g_infiniteCharmsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_CIRCLE };
+ButtonCode g_infiniteCharmsButtonCode = { g_infiniteCharmsButtonSequence, ARRAY_COUNT(g_infiniteCharmsButtonSequence), SetButtonCodeFlags, BUTTON_CODE_FLAG_INFINITE_CHARMS };
+u16 g_allClueBottlesButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_UP };
+ButtonCode g_allClueBottlesButtonCode = { g_allClueBottlesButtonSequence, ARRAY_COUNT(g_allClueBottlesButtonSequence), CollectAllClueBottles, 0x0 };
+u16 g_allPagesButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_DOWN };
+ButtonCode g_allPagesButtonCode = { g_allPagesButtonSequence, ARRAY_COUNT(g_allPagesButtonSequence), SetVaultRewards, VAULT_REWARD_ALL };
+u16 g_allLevelsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_TRIANGLE };
+ButtonCode g_allLevelsButtonCode = { g_allLevelsButtonSequence, ARRAY_COUNT(g_allLevelsButtonSequence), UnlockAllLevels, 0x0 };
+u16 g_passwordMessageButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE };
+ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, ARRAY_COUNT(g_passwordMessageButtonSequence), ShowPasswordMessage, 0x0 };
 // size: s32 flags, word accesses only
 s32 g_buttonCodeFlags = 0;
 // size: s32 flags, word accesses only
@@ -421,7 +420,7 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     f32 length;   // the projection on each direction, then the stick's length
     f32 response; // the projection's fraction of its widest reach, then the response
     for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
-        length = stickX * g_stickDirectionAxes[i * 2] + stickY * g_stickDirectionAxes[i * 2 + 1];
+        length = stickX * g_stickDirectionAxes[i][0] + stickY * g_stickDirectionAxes[i][1];
         if (length >= 0.0f) {
             if (ranges[i].hi < length) ranges[i].hi = length;
             response = length / ranges[i].hi;
@@ -810,13 +809,13 @@ void ShowPasswordMessage(s32 arg)
 // Adds the game's nine built-in button-code sequences to the list the pad watches.
 void RegisterButtonCodes(void)
 {
-    AddButtonCode(&g_reloadButtonCode.rec);
-    AddButtonCode(&g_disableCodesButtonCode.rec);
-    AddButtonCode(&g_lowGravityButtonCode.rec);
-    AddButtonCode(&g_slipperyObjectsButtonCode.rec);
-    AddButtonCode(&g_infiniteCharmsButtonCode.rec);
-    AddButtonCode(&g_allClueBottlesButtonCode.rec);
-    AddButtonCode(&g_allPagesButtonCode.rec);
-    AddButtonCode(&g_allLevelsButtonCode.rec);
+    AddButtonCode(&g_reloadButtonCode);
+    AddButtonCode(&g_disableCodesButtonCode);
+    AddButtonCode(&g_lowGravityButtonCode);
+    AddButtonCode(&g_slipperyObjectsButtonCode);
+    AddButtonCode(&g_infiniteCharmsButtonCode);
+    AddButtonCode(&g_allClueBottlesButtonCode);
+    AddButtonCode(&g_allPagesButtonCode);
+    AddButtonCode(&g_allLevelsButtonCode);
     AddButtonCode(&g_passwordMessageButtonCode);
 }

@@ -7,9 +7,6 @@
 // g_buttonCodes. RegisterButtonCodes registers all nine through AddButtonCode, AdvanceButtonCodes advances
 // every record's position on a button change (a match moves it on, a miss back to 0), and
 // RunCompletedButtonCode runs the callback of the completed record with the longest sequence.
-//
-// The records are 0x1C bytes; in .data they are 4 bytes apart from their neighbors (the next
-// data block starts 8-aligned), which ButtonCodeSlot adds for the eight that are followed by one.
 #ifndef BUTTON_CODE_H
 #define BUTTON_CODE_H
 
@@ -38,13 +35,6 @@ struct ButtonCode {
     ButtonCode* next;       // the next record in g_buttonCodes
 };
 
-// A record followed by the 4 bytes that keep the next data block 8-aligned.
-struct ButtonCodeSlot {
-    ButtonCode rec;
-    u8 reserved[4];
-};
-
 typedef char check_ButtonCode[sizeof(ButtonCode) == 0x1C ? 1 : -1];
-typedef char check_ButtonCodeSlot[sizeof(ButtonCodeSlot) == 0x20 ? 1 : -1];
 
 #endif
