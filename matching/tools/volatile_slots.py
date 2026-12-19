@@ -21,10 +21,25 @@ before it or the instruction before it was emitted under noreorder (a branch's s
 assembler did not swap, and retail keeps both of func_00202DA0's volatile loads before their
 calls. An assembler macro (`li`, `la`, `dli`) is left where it is (func_001F9AD8).
 
+That assembler is the `ee/bin/as` of Sony's own 2.9-ee-991111-01 of June 2000 (not the build of
+its released source, which fills no slot, as 2.9-ee-991111b's as.exe), found by
+tools/toolchain.py's probe (slot_filling_assembler). Every file compiled with 2.9-ee-991111,
+assembled by it instead of as.exe, gives retail's code with no rewrite (2026-12-18, both
+versions). Where it is here, the matching build assembles those files with it (`assembler`);
+fill() stands in for it where it is missing (`rewrites`).
+
     python3 matching/tools/volatile_slots.py IN.s [OUT.s]    (rewrites IN.s in place without OUT.s)
 """
 import re
 import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import toolchain  # noqa: E402
+
+# The release whose compiler built the files this applies to.
+COMPILER_RELEASE = "2.9-ee-991111"
 
 STORE = re.compile(r"^\s*(sb|sh|sw|sd)\s+(\$\w+),\s*(.+?)\s*$")
 LOAD = re.compile(r"^\s*(lb|lbu|lh|lhu|lw|lwu|ld)\s+(\$\w+),\s*(-?\w*\(?.*?\(\$\w+\))\s*$")
@@ -67,6 +82,20 @@ def movable(line):
         based = BASED.match(m.group(3))
         return m.group(2) not in RA and not (based and based.group(2) in RA)
     return bool(ALU.match(line)) and not any(r in RA for r in re.findall(r"\$\w+", line))
+
+
+def assembler(release):
+    """The command running the assembler that built the files `release` compiled, where that is
+    the June-2000 ee-as and it is here; None for the toolchain's own."""
+    if release != COMPILER_RELEASE:
+        return None
+    return toolchain.slot_filling_assembler()
+
+
+def rewrites(release, own):
+    """Whether fill() must stand in for that assembler: `release` compiled the file, and `own`
+    (assembler()) is None."""
+    return own is None and release == COMPILER_RELEASE
 
 
 def fill(asm):

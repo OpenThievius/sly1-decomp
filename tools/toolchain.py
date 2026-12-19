@@ -19,21 +19,26 @@ else a `wibo` link in the repository root, then `wibo` or `wine` from PATH), any
 directly (a 32-bit x86 Linux program; elsewhere than x86 Linux in an i386 container,
 SLY1_LINUX_RUNNER overrides it). Where two trees hold one release, the one whose compiler
 announces the build the release must be (RELEASE_BANNERS) is used. The assembler is the
-`ee/bin/as` of the tree that holds ASSEMBLER_RELEASE.
+`ee/bin/as` of the tree that holds ASSEMBLER_RELEASE. slot_filling_assembler() finds, among every
+tree's and package's `ee/bin/as`, Sony's June-2000 build of 2.9-ee-991111-01's by what it does
+with a probe; the matching build assembles most of Sony's libraries with it where it is here.
 
 Sony's Linux build 2.9-ee-991111-01 may also be a folder of a tree as unpacked from its own
-package (LINUX_TREES, or SLY1_LINUX_TOOLCHAIN): `cc1.bin` and `cc1plus.bin` run through the
-package's loader `lib/ld-2.3.6.so`.
+package (LINUX_TREES, or SLY1_LINUX_TOOLCHAIN): `cc1.bin`, `cc1plus.bin` and `ee/bin/as` run
+through the package's loader `lib/ld-2.3.6.so`.
 """
 
 import functools
 import os
 import platform
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import elf
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -47,6 +52,14 @@ RELEASE_BANNERS = {
 # The release whose tree holds the assembler every file goes through: GNU as 2.9-ee-991111b
 # (docs/TOOLCHAIN.md).
 ASSEMBLER_RELEASE = "2.9-ee-991111"
+# GNU as 2.9-ee-991111 of 2.9-ee-991111-01 exists in two builds that print the same --version:
+# the released source's, which leaves the slot of a jump or a branch in reorder mode empty as
+# 2.9-ee-991111b's does, and Sony's own of June 2000, which moves the instruction before it into
+# the slot. The probe tells them apart: a store before a return, the return first in the
+# June-2000 build's object.
+SLOT_FILLING_VERSION = "GNU assembler 2.9-ee-991111"
+PROBE = "\t.set\treorder\n\tsw\t$2,0($3)\n\tj\t$31\n"
+PROBE_RETURN = 0x03E00008
 # Releases whose preprocessor comes from another, and whose compilers fall back to that one's
 # when they are missing (the build still works, but its code differs from retail's).
 COMPANION = {"2.9-ee-991111-01": "2.9-ee-991111"}
@@ -172,18 +185,27 @@ def program(release, name):
     return None
 
 
-def packaged_linux(release, name):
-    """The command running cc1 or cc1plus of a Linux release unpacked as its own package (a
-    LINUX_TREES folder of a tree, or SLY1_LINUX_TOOLCHAIN), through the package's loader."""
+def packages():
+    """The folders of Linux releases unpacked as their own package (LINUX_TREES folders of the
+    trees, or SLY1_LINUX_TOOLCHAIN)."""
     env = os.environ.get("SLY1_LINUX_TOOLCHAIN")
-    folders = [Path(env).expanduser()] if env else [t / f for t in trees() for f in LINUX_TREES]
-    for folder in folders:
+    return [Path(env).expanduser()] if env else [t / f for t in trees() for f in LINUX_TREES]
+
+
+def packaged(folder, tool):
+    """The command running a program of a package folder through the package's loader."""
+    folder = folder.resolve()
+    lib = folder / "lib"
+    return (linux_runner([ROOT.resolve(), folder, Path(tempfile.gettempdir()).resolve()])
+            + [str(lib / "ld-2.3.6.so"), "--library-path", str(lib), str(tool.resolve())])
+
+
+def packaged_linux(release, name):
+    """The command running cc1 or cc1plus of a Linux release unpacked as its own package."""
+    for folder in packages():
         tool = folder / "lib" / "gcc-lib" / "ee" / release / (name + ".bin")
         if tool.exists():
-            folder = folder.resolve()
-            lib = folder / "lib"
-            return (linux_runner([ROOT.resolve(), folder, Path(tempfile.gettempdir()).resolve()])
-                    + [str(lib / "ld-2.3.6.so"), "--library-path", str(lib), str(tool.resolve())])
+            return packaged(folder, tool)
     return None
 
 
@@ -192,6 +214,43 @@ def assembler():
     tree = release_tree(ASSEMBLER_RELEASE)
     tool = find_file(tree / "ee" / "bin", "as") if tree else None
     return command(tool) if tool else None
+
+
+def assemblers():
+    """The commands running every `ee/bin/as` here: the trees', then the packages'."""
+    out = []
+    for tree in trees():
+        tool = find_file(tree / "ee" / "bin", "as")
+        cmd = command(tool) if tool else None
+        if cmd:
+            out.append(cmd)
+    for folder in packages():
+        tool = folder / "ee" / "bin" / "as"
+        if tool.is_file():
+            out.append(packaged(folder, tool))
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def fills_slots(cmd):
+    """Whether the assembler `cmd` (a tuple) is the June-2000 build of 2.9-ee-991111-01's: it says
+    SLOT_FILLING_VERSION and moves the probe's store into its return's slot."""
+    proc = subprocess.run(list(cmd) + ["--version"], capture_output=True, text=True, cwd=ROOT)
+    if (proc.stdout.splitlines() or [""])[0].strip() != SLOT_FILLING_VERSION:
+        return False
+    with tempfile.TemporaryDirectory(prefix="sly1-as-") as tmp:
+        src, obj = Path(tmp) / "probe.s", Path(tmp) / "probe.o"
+        src.write_text(PROBE)
+        if subprocess.run(list(cmd) + [str(src), "-o", str(obj)], capture_output=True, cwd=ROOT).returncode:
+            return False
+        found = elf.Elf(obj.read_bytes())
+        text = found.section(".text")
+        return text is not None and found.contents(text)[:4] == struct.pack("<I", PROBE_RETURN)
+
+
+def slot_filling_assembler():
+    """The command running the June-2000 build of 2.9-ee-991111-01's assembler, or None."""
+    return next((cmd for cmd in assemblers() if fills_slots(tuple(cmd))), None)
 
 
 def has_compiler(release):
@@ -241,6 +300,9 @@ def main():
                         % ASSEMBLER_RELEASE))
     if not ee_as:
         ok = False
+    filling = slot_filling_assembler()
+    print("%-17s %s" % ("June-2000 as:", " ".join(filling) if filling else
+                        "missing (optional; the matching build stands in for it)"))
     if any(program(r, "cc1plus") is None and find_file(t / "lib" / "gcc-lib" / "ee" / r, "cc1plus")
            for r in RELEASE_BANNERS for t in found):
         print("runner:    none for the Windows programs. Install wibo (github.com/decompals/wibo) or Wine,"
