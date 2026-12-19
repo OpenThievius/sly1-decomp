@@ -21,7 +21,7 @@ void StartTurretVan(TurretVan* self);
 void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt);
 void UpdateTurretVan(TurretVan* self, f32 dt);
 void RecomputeTurretVan(TurretVan* self);
-void HandleTurretVanActivation(TurretVan* self, void* active);
+void HandleTurretVanActivation(TurretVan* self, s32 active);
 void ApplyTurretVanTint(TurretVan* self, Camera* camera, ScaledTransform* transform);
 void CaptureTurretVanTarget(TurretVan* self, ColliderPose* pose);
 s32 IsTurretVanImmuneToHit(TurretVan* self);

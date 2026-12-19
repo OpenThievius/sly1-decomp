@@ -48,7 +48,7 @@ void StartPathFollowerEffect(PathFollower* self, s32 mode, PlacedObject* other);
 void FindPathFollowerPathPosition(PathFollower* self);
 void RecomputePathFollowerFrame(PathFollower* self);
 void CapturePathFollowerPose(PathFollower* self, ColliderPose* pose);
-void HandlePathFollowerActivation(PathFollower* self, void* active);
+void HandlePathFollowerActivation(PathFollower* self, s32 active);
 void HandlePathFollowerNotification(PathFollower* self, s32 code, void* msg);
 void SetPathFollowerPath(PathFollower* self, PathCurveObject* path);
 void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path);

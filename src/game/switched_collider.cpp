@@ -133,12 +133,12 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
     }
 }
 
-// The activation handler: made the active collider (activator set) it remembers its position as the
+// The activation handler: made the active collider (active set) it remembers its position as the
 // focus point and pushes the camera's follow controller (CAMERA_KEY_FOLLOW) for itself; no longer
 // active, it removes its camera controllers of keys CAMERA_KEY_FOLLOW to CAMERA_KEY_TARGET.
-void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
+void HandleSwitchedColliderActivation(SwitchedCollider* self, s32 active)
 {
-    if (activator) {
+    if (active) {
         self->focusPoint = self->worldPos;
         PushCameraController(g_camera, CAMERA_KEY_FOLLOW, &g_camera->followController, self, NULL);
         return;
@@ -329,7 +329,6 @@ void UnregisterSwitchedCollider(SwitchedCollider* self)
 // one gets the flag and the call with 1, each told the other.
 void ActivateSwitchedColliderIndex(s32 index)
 {
-    typedef void (*ActivationHook)(SwitchedCollider* self, s32 mode, SwitchedCollider* other);
     if (index == g_activeSwitchedCollider)
         return;
     // Each call reads the list slot again, as the flag store goes through it.
@@ -338,7 +337,7 @@ void ActivateSwitchedColliderIndex(s32 index)
         (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_SWITCHED;
         const SwitchedColliderDescriptor* desc = (*slot)->descriptor();
         SwitchedCollider* next = index >= 0 ? g_switchedColliders[index] : NULL;
-        ((ActivationHook)desc->handleActivation)(*slot, 0, next);
+        desc->handleActivation(*slot, 0, next);
     }
     s32 old = g_activeSwitchedCollider;
     g_activeSwitchedCollider = index;
@@ -347,7 +346,7 @@ void ActivateSwitchedColliderIndex(s32 index)
         (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_SWITCHED;
         const SwitchedColliderDescriptor* desc = (*slot)->descriptor();
         SwitchedCollider* prev = old >= 0 ? g_switchedColliders[old] : NULL;
-        ((ActivationHook)desc->handleActivation)(*slot, 1, prev);
+        desc->handleActivation(*slot, 1, prev);
     }
 }
 

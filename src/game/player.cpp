@@ -2156,12 +2156,12 @@ void FillPlayerPushRecord(Player* self, ColliderPose* out)
 }
 
 // Does the switched collider's activation and selects again the power-up the save remembers
-// (none when activator is null).
-void SetPlayerTracked(Player* self, void* activator)
+// (none when no longer active).
+void SetPlayerTracked(Player* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, activator);
+    HandleSwitchedColliderActivation(self, active);
     s32 powerUp;
-    if (activator) {
+    if (active) {
         powerUp = g_saveData->lastPowerUp;
     } else {
         powerUp = -1;

@@ -32,7 +32,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt);
 TikiTorch* FindUnlitTorchAhead(SwampSkiff* self);
 void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason);
-void HandleSwampSkiffActivation(SwampSkiff* self, void* activator);
+void HandleSwampSkiffActivation(SwampSkiff* self, s32 active);
 void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt);
 void ShowSwampSkiffDisplays(SwampSkiff* self);
 void SpawnPiranhaAtRandomNode(SwampSkiff* self);

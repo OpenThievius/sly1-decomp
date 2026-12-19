@@ -13,7 +13,7 @@ struct VaultDial;
 void InitVault(Vault* self);
 void StartVaultDial(VaultDial* self, s32 startKey);
 void StartVault(Vault* self);
-void HandleVaultActivation(Vault* self, void* active);
+void HandleVaultActivation(Vault* self, s32 active);
 void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt);
 void HandleVaultNotification(Vault* self, s32 kind, s32* message);
 void AddVaultReactionKey(Vault* self, u32 reaction, s32 key);

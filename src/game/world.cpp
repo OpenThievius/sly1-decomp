@@ -122,7 +122,6 @@ struct ClassCopyCount { s32 classId; s32 count; };
 #define VAULT_REWARD_SPARE_BITS 0x3C0000
 
 #include "functions/sound_system.h"
-Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second);
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/colored_triangle_set.h"
@@ -685,7 +684,7 @@ void CapturePathFollowerPose(PathFollower* self, ColliderPose* pose)
 // PathFollower's activation, after the switched collider's: once active (the vehicle the player
 // drives) the race captions follow its nitros, lap and place, and it becomes the world's active
 // follower; deactivated while driven by the pad, it goes idle.
-void HandlePathFollowerActivation(PathFollower* self, void* active)
+void HandlePathFollowerActivation(PathFollower* self, s32 active)
 {
     HandleSwitchedColliderActivation(self, active);
     if (active) {

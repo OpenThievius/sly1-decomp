@@ -580,10 +580,10 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
 
 // The activation handler: the switched collider's activation,
 // and no longer active it stops being tinted.
-void SetHoverBlasterTracked(HoverBlaster* self, void* activator)
+void SetHoverBlasterTracked(HoverBlaster* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, activator);
-    if (!activator) {
+    HandleSwitchedColliderActivation(self, active);
+    if (!active) {
         self->tinted = 0;
     }
 }
