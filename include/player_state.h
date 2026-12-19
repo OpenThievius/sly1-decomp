@@ -25,6 +25,7 @@ enum PlayerState {
     PLAYER_STATE_DECOY = 14,        // the Decoy power-up
     PLAYER_STATE_STUN = 15,         // the Stun power-up
     PLAYER_STATE_MINE = 16,         // the Mine power-up
+    PLAYER_STATE_COUNT
 };
 
 enum PlayerSubState {

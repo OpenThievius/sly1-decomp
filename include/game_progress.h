@@ -111,6 +111,9 @@ struct EntrySlot {
     s32 value;
 };
 
+// The step sequences whose played flag a level record keeps (LevelRecord::playedFlags).
+#define PLAYED_FLAG_COUNT 12
+
 // One level's record in the saved game.
 struct LevelRecord {
     union {
@@ -121,7 +124,7 @@ struct LevelRecord {
     f32 sprintBestTimeLeft; // the most time left on beating the Master Thief Sprint (SetSprintCaptionState)
     f32 assistLevel;        // the level's assist level, 0 to 1 (assist_controller.h)
     f32 extraLifeMeter;     // 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
-    s32 playedFlags[12];    // the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot,
+    s32 playedFlags[PLAYED_FLAG_COUNT]; // the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot,
                             // which step sequences read and set); the first is the chest hunt
                             // manager's intro: nonzero, SetChestHuntState does not look it up again
     EntrySlot entrySlots[4]; // the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)

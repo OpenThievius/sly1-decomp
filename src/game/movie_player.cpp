@@ -191,7 +191,7 @@ f32 g_homingShotLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector: PAL gives the text ids of
 // the titles in the text table.
 #ifdef VERSION_EU
-const char* g_movieTitles[16] = {
+const char* g_movieTitles[MOVIE_COUNT] = {
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_SECRET_POLICE_FILE),
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_TOKYO_POLICE_FILE),
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_MAKING_OF),

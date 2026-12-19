@@ -26,6 +26,7 @@
 
 #include "common.h"
 #include "shapes.h"
+#include "pause_menu_page.h"   // PAUSE_MENU_LAYER_COUNT
 #ifdef VERSION_EU
 #include "pal_text_lines.h"
 #endif
@@ -379,8 +380,15 @@ struct SavingIconElement : ScreenElement {
                                 //        letterbox hides it while set (SetElementModeFollowingFade)
 };
 
-// One of the 57 points down a portrait arc's half circle (1 / 57 apart in y, on the unit circle):
-// its place, the next point's place, its color and its flicker.
+// The points of a portrait arc's half circle (PortraitArc::pts): PAL's arc has more.
+#ifdef VERSION_EU
+#define ARC_POINT_COUNT 69
+#else
+#define ARC_POINT_COUNT 57
+#endif
+
+// One of the ARC_POINT_COUNT points down a portrait arc's half circle (1 / ARC_POINT_COUNT apart
+// in y, on the unit circle): its place, the next point's place, its color and its flicker.
 struct PortraitArcPoint {
     f32 x;                      // the point (InitArcPoints: sign * sqrt(1 - y * y))
     f32 nextX;                  // the next point's x (the last one's is 0, the circle's bottom)
@@ -423,12 +431,8 @@ struct PortraitArc : ScreenElement {
     CaptionSpeaker* current;    // the speaker it shows now, taken from `target` once the arc is gone, or at once in a cutscene caption (ApplyArcTarget)
     PlacedObject* special;      // the speaker's partner, whose frame places the model in a cutscene caption; its flag 0x100000000 set (SetArcSpecialObject)
     Light* light;               // the light CreateArcLight creates, the one light of the model's parts (DrawModelPart's lights[0], ModelPart::portraitArc)
-#ifdef VERSION_EU
-    PortraitArcPoint pts[69];   // PAL 0x590: 69 points (ARC_POINT_COUNT), the fields after them at 0x116C; the
-                                // object is 0x1198 bytes
-#else
-    PortraitArcPoint pts[57];   // the half circle's points
-#endif
+    PortraitArcPoint pts[ARC_POINT_COUNT]; // the half circle's points; in PAL the fields after them
+                                // start at 0x116C and the object is 0x1198 bytes
     f32 centerOffsetX;          // the half circle's center from the box's left: w - 62.7 on the left arc, 62.7 on the right
     f32 edgeOffsetX;            // the straight edge from the box's left: 0 on the left arc, w on the right
     f32 tickLength;             // 3.3, how far each tick reaches out past the radius (WriteArcTickVertices)
@@ -540,7 +544,7 @@ typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
 struct PauseMenu : ScreenElement {
     s32 page;                   // the screen on view, -1 for none (InitPauseMenu starts it at -1)
     s32 cursor;                 // the highlighted row of that screen
-    s32 want[3];                // the page each layer (PauseMenuLayer, pause_menu_page.h) asks for, -1 for none
+    s32 want[PAUSE_MENU_LAYER_COUNT]; // the page each layer (PauseMenuLayer, pause_menu_page.h) asks for, -1 for none
     s32 queued;                 // 1 while a screen waits for the slide out to finish
     s32 queuedPage;             // that screen
     s32 savePage;               // the page whose choice started a save (PAUSE_MENU_PAGE_CONFIRM_QUIT, which leaves

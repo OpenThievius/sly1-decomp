@@ -98,7 +98,7 @@ extern const char g_passwordMessageFormat[24] = "The password is: %s";
 f32 g_stickDirectionAxes[8] = { 1.0f, 0.0f, 0.0f, 1.0f, 0.7f, 0.7f, 0.7f, -0.7f };
 
 // The button of each of the pad's pressure bytes, in their order (GetPadButtonAnalog).
-u16 g_padButtonMasks[12] = {
+u16 g_padButtonMasks[PAD_PRESSURE_COUNT] = {
     PAD_BUTTON_RIGHT, PAD_BUTTON_LEFT, PAD_BUTTON_UP, PAD_BUTTON_DOWN,
     PAD_BUTTON_TRIANGLE, PAD_BUTTON_CIRCLE, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE,
     PAD_BUTTON_L1, PAD_BUTTON_R1, PAD_BUTTON_L2, PAD_BUTTON_R2,

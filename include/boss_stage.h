@@ -12,6 +12,7 @@ enum MzRubyNote {
     MZ_RUBY_NOTE_TRIANGLE = 1,
     MZ_RUBY_NOTE_CIRCLE = 2,
     MZ_RUBY_NOTE_CROSS = 3,             // also hands the entry queue back to the player (the jump)
+    MZ_RUBY_NOTE_COUNT
 };
 
 // TimelineEntry::kind (RunMzRubyTimelineEntry). She plays a phrase (call), then Sly answers it
