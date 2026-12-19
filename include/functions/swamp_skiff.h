@@ -62,9 +62,9 @@ extern f32 g_swampSkiffAfloatPushStrength;
 extern f32 g_swampSkiffFloorTopSpeed;
 extern f32 g_swampSkiffFloorPushStrength;
 extern s32 g_swampSkiffMaxFuelShots;
-extern ObjectLink g_swampSkiffLoadLinks[1];
-extern ObjectLink g_swampSkiffStartLinks[13];
-extern f32 g_swampSkiffTurnGain[6];
+extern ObjectLink g_swampSkiffLoadLinks[];
+extern ObjectLink g_swampSkiffStartLinks[];
+extern f32 g_swampSkiffTurnGain[];
 extern Vec4 g_swampSkiffDriveTurnCurve;
 extern Vec4 g_swampSkiffAirborneTime;
 extern Vec4 g_swampSkiffAirborneDriveCurve;
@@ -86,10 +86,10 @@ extern Vec4 g_piranhaWanderMinDistance;
 extern PaddedQuadratic g_piranhaAnimSpeedCurve;
 extern f32 g_piranhaAnimSpeedRange[4] __attribute__((aligned(16)));
 extern PaddedQuadratic g_piranhaAssistAnimSpeedCurve;
-extern f32 g_piranhaAssistAnimSpeedRange[2];
+extern f32 g_piranhaAssistAnimSpeedRange[];
 extern f32 g_piranhaLoseSightDistance;
 extern f32 g_piranhaSightDistance;
-extern ObjectLink g_tikiTorchLinks[3];
+extern ObjectLink g_tikiTorchLinks[];
 extern SwampSkiff* g_swampSkiff;
 
 #endif

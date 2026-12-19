@@ -66,9 +66,9 @@ CaneModeCounterparts g_caneModeStanceCounterpart = { { PLAYER_CANE_MODE_NONE, PL
     PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE }, 0.15f };
 float g_aimHitDistanceBias = -250.0f;
 f32 g_aimBlendOverride = -1.0f;
-f32 g_caneAttackAimOffset[4] = { 175.0f, 0.0f, 0.0f, 0.0f };
-f32 g_diveAimOffset[4] = { 250.0f, 0.0f, 125.0f, 0.0f };
-f32 g_jumpAttackAimOffset[4] = { 125.0f, 0.0f, 0.0f, 0.0f };
+f32 g_caneAttackAimOffset[] = { 175.0f, 0.0f, 0.0f, 0.0f };
+f32 g_diveAimOffset[] = { 250.0f, 0.0f, 125.0f, 0.0f };
+f32 g_jumpAttackAimOffset[] = { 125.0f, 0.0f, 0.0f, 0.0f };
 s32 g_forceAttackA = 0;
 s32 g_forceAttackB = 0;
 

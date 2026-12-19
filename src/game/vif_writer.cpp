@@ -6,7 +6,7 @@
 #include "ee_registers.h"
 #include "functions/packet_writer.h"
 
-s32 g_unpackBytesPerElement[16] = { 4, 2, 1, -1, 8, 4, 2, -1, 12, 6, 3, -1, 16, 8, 4, 2 };
+s32 g_unpackBytesPerElement[] = { 4, 2, 1, -1, 8, 4, 2, -1, 12, 6, 3, -1, 16, 8, 4, 2 };
 
 // A VIF writer: closing a DMA tag pads its data to a quadword; no mask set.
 VifWriter::VifWriter()

@@ -35,7 +35,7 @@ void StartFromSprChain(void* first, ...);
 
 #include <spr_transfer.h>
 
-extern SprTransfer g_sprTransfers[2];
+extern SprTransfer g_sprTransfers[];
 extern s32 g_sprTransferIndex;
 extern DmaTag g_sprChainTagsA[] __attribute__((aligned(64)));
 extern DmaTag g_sprChainTagsB[] __attribute__((aligned(64)));

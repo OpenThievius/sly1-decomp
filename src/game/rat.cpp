@@ -36,10 +36,10 @@
 #include "level_ids.h"
 
 // The file's globals. g_ratTurnRamp and g_ratApproachCurve are read by StepRat and UpdateRat.
-ObjectLink g_ratLoadLinks[1] = { { 0, 0x268, offsetof(Rat, idleObject) } };
-ObjectLink g_ratStartLinks[1] = { { OBJECT_LINK_NO_START, 0x267, offsetof(Rat, companionObject) } };
-f32 g_ratTurnRamp[4] = { 12.0f, 0.0f, 0.12f, 0.0f };
-f32 g_ratApproachCurve[4] = { 500.0f, 1.0f, 0.0f, 0.0f };
+ObjectLink g_ratLoadLinks[] = { { 0, 0x268, offsetof(Rat, idleObject) } };
+ObjectLink g_ratStartLinks[] = { { OBJECT_LINK_NO_START, 0x267, offsetof(Rat, companionObject) } };
+f32 g_ratTurnRamp[] = { 12.0f, 0.0f, 0.12f, 0.0f };
+f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };
 
 // The rat's idle sound (UpdateRat) and the sound of its catch (SetRatState).
 #define RAT_SOUND_IDLE 0x3B

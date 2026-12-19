@@ -1632,11 +1632,11 @@ void UploadAllFontImages(void)
 // (g_defaultFont), by '0'; font 1, the buttons' and sticks' glyphs ("&2X&." draws Cross), by '2';
 // font 2, the counters' and the frames' font ("&1%d" in a count), by '1'; fonts 3 and 4, which lend
 // a glyph another font lacks ("&3k&." a key), by '3' and '4'.
-s8 g_fontEscapeKeys[8] = "02134";
+s8 g_fontEscapeKeys[] = "02134";
 #ifdef VERSION_EU
 // PAL: the escape keys are followed by their full-width forms, data only PAL has (FindFontByKeyChar
 // matches a key against either form; PAL's UpdatePauseMenu reads key 1's).
-u16 g_fontEscapeWideKeys[6] = { 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14, 0 };
+u16 g_fontEscapeWideKeys[] = { 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14, 0 };
 #endif
 s32 g_glyphUOffset = -8;
 s32 g_glyphVOffset = -8;

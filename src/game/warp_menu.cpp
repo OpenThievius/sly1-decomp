@@ -64,8 +64,8 @@ f32 g_warpMenuUnavailableScale = 0.5f;
 // By slot (episode), the episode flag that makes WARP_ENTRY_HUB_GATE available: a key lock sets its
 // own flag on the episode when all its keys are found (player.cpp); episode 5 has none. Then the
 // page's links: the open and close animations, and each entry's animation, marks and anchors.
-s32 g_warpHubGateFlags[6] = { 0, 2, 4, 4, 4, 0 };
-ObjectLink g_warpPageLinks[52] = {
+s32 g_warpHubGateFlags[] = { 0, 2, 4, 4, 4, 0 };
+ObjectLink g_warpPageLinks[] = {
     { OBJECT_LINK_UNREAD, 0x1CB, offsetof(WarpPage, openAnimation) },
     { OBJECT_LINK_UNREAD, 0x1CC, offsetof(WarpPage, closeAnimation) },
     { OBJECT_LINK_UNREAD, 0x1CD, offsetof(WarpPage, entries[0].animation) },
@@ -124,7 +124,7 @@ RampProfile g_warpPointRamp = { 600.0f, 0.0f, 0.25f, 0.0f };
 RampProfile g_warpRingScaleRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 RampProfile g_warpMarkRampFromMenu = { 2.0f, 0.0f, 0.1f, 0.0f };
 RampProfile g_warpMarkRamp = { 1.0f, 0.0f, 0.2f, 0.0f };
-s32 g_tideOfTerrorWarpCursors[11][4] = {
+s32 g_tideOfTerrorWarpCursors[][4] = {
     { 1, 10, 10, 5 },
     { 2, 0, 3, 5 },
     { -1, 1, 3, 5 },
@@ -137,7 +137,7 @@ s32 g_tideOfTerrorWarpCursors[11][4] = {
     { -1, -1, -1, -1 },
     { 0, -1, -1, 0 }
 };
-s32 g_sunsetSnakeEyesWarpCursors[11][4] = {
+s32 g_sunsetSnakeEyesWarpCursors[][4] = {
     { 4, 10, 4, 10 },
     { 8, 0, 4, 3 },
     { 5, 3, 1, -1 },
@@ -150,7 +150,7 @@ s32 g_sunsetSnakeEyesWarpCursors[11][4] = {
     { -1, -1, -1, -1 },
     { 3, -1, 0, -1 }
 };
-s32 g_viciousVoodooWarpCursors[11][4] = {
+s32 g_viciousVoodooWarpCursors[][4] = {
     { 1, 10, 10, 1 },
     { 3, 0, 7, 2 },
     { 4, 0, 1, -1 },
@@ -163,7 +163,7 @@ s32 g_viciousVoodooWarpCursors[11][4] = {
     { -1, -1, -1, -1 },
     { 5, -1, -1, 0 }
 };
-s32 g_fireInTheSkyWarpCursors[11][4] = {
+s32 g_fireInTheSkyWarpCursors[][4] = {
     { 1, 10, 10, 2 },
     { 7, 0, 4, 2 },
     { 5, 0, 1, 5 },
@@ -176,7 +176,7 @@ s32 g_fireInTheSkyWarpCursors[11][4] = {
     { -1, -1, -1, -1 },
     { 4, -1, -1, 0 }
 };
-s32 g_coldHeartOfHateWarpCursors[11][4] = {
+s32 g_coldHeartOfHateWarpCursors[][4] = {
     { 2, 10, 2, 4 },
     { -1, -1, -1, -1 },
     { 3, 0, -1, 3 },
@@ -201,7 +201,7 @@ f32 g_warpUnusedScale2 = 0.6f;   // unread
 f32 g_warpCircleScale = 24.0f;
 f32 g_warpInnerCircleScale = g_warpCircleScale * 0.75f;
 s32 g_pendingWarpEntryReversed = 0;
-char g_warpUnusedText[8] = "jojo";
+char g_warpUnusedText[] = "jojo";
 // The build's date and time, and its stamp, as each version's bytes hold them.
 #ifdef VERSION_EU
 #define BUILD_DATE "11/21/02 21:05"
@@ -861,7 +861,7 @@ void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
 
 #ifndef VERSION_EU
 // US only: PAL's InitWarpMenu sets no hint text.
-extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
+extern const char g_warpMenuHint[] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp";
 #endif
 // The map screen list's set-up method (g_mapScreenList): the hint text ("Back / Move / Warp") in
 // the warp text style, shown for good at 0.6 scale, with no map page yet. PAL sets neither the

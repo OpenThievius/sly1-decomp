@@ -75,9 +75,9 @@ enum ContactDropMode {
 };
 
 // The file's globals.
-f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
-f32 g_colliderRotationGains[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
-AnchorPreset g_anchorPresets[8] = {
+f32 g_colliderPositionGains[] = { 0.0f, 3.0f, 0.0f, 0.0f };
+f32 g_colliderRotationGains[] = { 0.0f, 0.75f, 0.0f, 0.0f };
+AnchorPreset g_anchorPresets[] = {
     { &g_zeroVector, ANCHOR_FREE },
     { &g_zeroVector, ANCHOR_LOCKED },
     { &g_unitXVector, ANCHOR_ON_AXIS },

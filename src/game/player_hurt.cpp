@@ -58,18 +58,18 @@ typedef void (*PlayerRequestFn)(void* data, Player* self);
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
 #define PLAYER_RING_ANCHOR_COUNT 7
-RingAnchor g_playerRingAnchors[8] = {
+RingAnchor g_playerRingAnchors[] = {
     { 0x35, 30.0f, NULL }, { 0x36, 30.0f, NULL }, { 0x37, 30.0f, NULL }, { 0x3A, 30.0f, NULL },
     { 0x50, 60.0f, NULL }, { 0x58, 30.0f, NULL }, { 0x170, 30.0f, NULL }, { 0, 0.0f, NULL }
 };
-float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.01f, 0.0f};
+float g_hurtHoldVelocityGain[] = {0.0f, 10.0f, 0.01f, 0.0f};
 RampProfile g_knockbackTurnAwayRamp = { 3.5f, 0.0f, 0.5f, 0.0f };
 Vec4 g_sinkVelocity = { 0.0f, 0.0f, -1000.0f, 0.0f };
-f32 g_knockbackLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
-f32 g_knockbackLandingVolumeRange[2] = { 0.0f, 0.7f };
+f32 g_knockbackLandingVolumeCurve[] = { -0.5f, -0.0025f, 0.0f, 0.0f };
+f32 g_knockbackLandingVolumeRange[] = { 0.0f, 0.7f };
 f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
-Point2 g_ringSevenPoints[7] = {
+Point2 g_ringSevenPoints[] = {
     { 0.0f, 1.0f },
     { 0.7818315f, 0.6234898f },
     { 0.9749279f, -0.22252093f },
@@ -78,7 +78,7 @@ Point2 g_ringSevenPoints[7] = {
     { -0.9749279f, -0.22252093f },
     { -0.7818315f, 0.6234898f }
 };
-Point2 g_ringSeventeenPoints[17] = {
+Point2 g_ringSeventeenPoints[] = {
     { 1.0f, 0.0f },
     { 0.9324722f, 0.36124167f },
     { 0.7390089f, 0.6736956f },

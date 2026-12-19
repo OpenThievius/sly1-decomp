@@ -80,7 +80,7 @@
 // it).
 MeshFace g_planeTreeBelowBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
 MeshFace g_planeTreeAboveBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
-MeshFace* g_planeTreeEmptyBelow[4] = { &g_planeTreeBelowBounds, NULL, NULL, NULL };
+MeshFace* g_planeTreeEmptyBelow[] = { &g_planeTreeBelowBounds, NULL, NULL, NULL };
 FaceTreeNode g_planeTreeEmptyAbove = { &g_planeTreeAboveBounds, NULL, NULL };
 s32 g_discSectorCheckState = 0;
 

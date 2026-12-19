@@ -40,23 +40,23 @@ const type_info& GetTypeInfoOfSignedChar(void);
 #ifdef __cplusplus
 }
 
-extern void* g_voidTypeInfo[2];
-extern void* g_longLongTypeInfo[2];
-extern void* g_longTypeInfo[2];
-extern void* g_intTypeInfo[2];
-extern void* g_shortTypeInfo[2];
-extern void* g_boolTypeInfo[2];
-extern void* g_charTypeInfo[2];
-extern void* g_wcharTypeInfo[2];
-extern void* g_longDoubleTypeInfo[2];
-extern void* g_doubleTypeInfo[2];
-extern void* g_floatTypeInfo[2];
-extern void* g_unsignedIntTypeInfo[2];
-extern void* g_unsignedLongTypeInfo[2];
-extern void* g_unsignedLongLongTypeInfo[2];
-extern void* g_unsignedShortTypeInfo[2];
-extern void* g_unsignedCharTypeInfo[2];
-extern void* g_signedCharTypeInfo[2];
+extern void* g_voidTypeInfo[];
+extern void* g_longLongTypeInfo[];
+extern void* g_longTypeInfo[];
+extern void* g_intTypeInfo[];
+extern void* g_shortTypeInfo[];
+extern void* g_boolTypeInfo[];
+extern void* g_charTypeInfo[];
+extern void* g_wcharTypeInfo[];
+extern void* g_longDoubleTypeInfo[];
+extern void* g_doubleTypeInfo[];
+extern void* g_floatTypeInfo[];
+extern void* g_unsignedIntTypeInfo[];
+extern void* g_unsignedLongTypeInfo[];
+extern void* g_unsignedLongLongTypeInfo[];
+extern void* g_unsignedShortTypeInfo[];
+extern void* g_unsignedCharTypeInfo[];
+extern void* g_signedCharTypeInfo[];
 #endif
 
 #endif

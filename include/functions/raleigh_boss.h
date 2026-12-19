@@ -28,7 +28,7 @@ s32 TestRaleighBossIgnoresContactExceptPlatforms(RaleighBoss* self, Collider* pr
 
 #include <object_link.h>
 
-extern ObjectLink g_raleighBossLinks[8];
-extern const f32 g_platformSearchStartDistance[4];
+extern ObjectLink g_raleighBossLinks[];
+extern const f32 g_platformSearchStartDistance[];
 
 #endif

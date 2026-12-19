@@ -66,14 +66,14 @@ extern CameraZoneQuadratic g_cameraZoneLeadCurveDefault;
 extern ValueRange g_cameraZoneLeadRangeDefault;
 extern f32 g_followCameraTurnLimit;
 extern f32 g_followCameraAimGain;
-extern f32 g_followCameraStepRate[4];
-extern f32 g_followCameraTurnTiltCoefficients[4];
+extern f32 g_followCameraStepRate[];
+extern f32 g_followCameraTurnTiltCoefficients[];
 extern ValueRange g_followCameraTurnTiltLimits;
-extern f32 g_followCameraAngleProfileScales[6];
-extern f32 g_followCameraTurnBlendCoefficients[4];
+extern f32 g_followCameraAngleProfileScales[];
+extern f32 g_followCameraTurnBlendCoefficients[];
 extern RampProfile g_followCameraFadeRamp;
 extern RampProfile g_followCameraAngleRamp;
-extern Vec4 g_followCameraProbeOffsets[5];
+extern Vec4 g_followCameraProbeOffsets[];
 extern WorldLoadRequest g_worldLoadRequest;
 
 #endif

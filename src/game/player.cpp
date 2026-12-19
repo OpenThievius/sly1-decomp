@@ -143,7 +143,7 @@ f32 g_rollContactFriction = 0.8f;
 f32 g_rollContactBounce = 0.5f;
 f32 g_rollMinDuration = 0.25f;
 
-ObjectLink g_playerCharacterLinks[151] = {
+ObjectLink g_playerCharacterLinks[] = {
     {0, 0x145, offsetof(Player, stateGraph)},
     {0, 0x82, offsetof(Player, sixWayItems[0].anim)},
     {0, 0x83, offsetof(Player, sixWayItems[1].anim)},
@@ -296,7 +296,7 @@ ObjectLink g_playerCharacterLinks[151] = {
     {OBJECT_LINK_UNREAD, 0x155, offsetof(Player, mineDropAnim)},
     {OBJECT_LINK_UNREAD, 0x156, offsetof(Player, mineDetonateAnim)}
 };
-ObjectLink g_playerObjectLinks[27] = {
+ObjectLink g_playerObjectLinks[] = {
     { OBJECT_LINK_NO_START, 0x60, offsetof(Player, rigObject) },
     { OBJECT_LINK_UNREAD, 0x161, offsetof(Player, data.charmDisplays[0]) },
     { OBJECT_LINK_UNREAD, 0x162, offsetof(Player, data.charmDisplays[1]) },
@@ -338,18 +338,18 @@ Vec4 g_caneTrailAgeAlphaCurve = { 1.0f, -4.0f, 0.0f, 0.0f };
 RampProfile g_playerTiltRampProfile = { 10.0f, 0.0f, 0.5f, 50.0f };
 RampProfile g_steeringRampProfileSlow = { 40.0f, 0.0f, 0.25f, 200.0f };
 RampProfile g_steeringRampProfileFast = { 15.0f, 0.0f, 0.25f, 100.0f };
-f32 g_steeringBlendBySpeedCurve[4] = { -0.2f, 0.002f, 0.0f, 0.0f };
-f32 g_steeringBlendByLeanCurve[4] = { 0.2f, 0.0f, 0.8f, 0.0f };
-f32 g_rollEndTurnGain[4] = { 40.0f, 0.0f, 0.1f, 0.0f };
-f32 g_rollSpinGain[4] = { 0.0f, 2.5f, 0.0f, 0.0f };
-f32 g_keySceneStopGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
+f32 g_steeringBlendBySpeedCurve[] = { -0.2f, 0.002f, 0.0f, 0.0f };
+f32 g_steeringBlendByLeanCurve[] = { 0.2f, 0.0f, 0.8f, 0.0f };
+f32 g_rollEndTurnGain[] = { 40.0f, 0.0f, 0.1f, 0.0f };
+f32 g_rollSpinGain[] = { 0.0f, 2.5f, 0.0f, 0.0f };
+f32 g_keySceneStopGain[] = { 0.0f, 5.0f, 0.0f, 0.0f };
 f32 g_hurtContactFriction = 1.0f;
 f32 g_hurtContactBounce = 0.3f;
 f32 g_standContactFriction = 1.5f;
 
 f32 g_hurtContactLimitRate = 2.0f;
 
-f32 g_hurtContactLimitScale[3] = { 0.1f, 2.0f, 0.0f };
+f32 g_hurtContactLimitScale[] = { 0.1f, 2.0f, 0.0f };
 f32 g_keyEffectScale = 0.876f;
 s32 g_spinTargetRateDefault = 50;
 s32 g_diveCollectionSpinRate = 100;
@@ -357,12 +357,12 @@ f32 g_motionLookaheadTime = 0.1f;
 f32 g_followPullRange = 1000.0f;
 f32 g_followPullOffset = 20.0f;
 f32 g_followPullDrop = -7.5f;
-f32 g_followPullArmScale[2] = { 0.5f, 0.0f };
-f32 g_followPullCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_followPullArmScale[] = { 0.5f, 0.0f };
+f32 g_followPullCurve[] = { 0.0f, 2.0f, -1.0f, 0.0f };
 Vec4 g_railWalkAttackRigOffset = { -20.0f, 5.0f, -25.0f, 0.0f };
-f32 g_railWalkAttackRigAngles[4] = { 0.0f, -0.6f, 0.5f, 0.0f };
+f32 g_railWalkAttackRigAngles[] = { 0.0f, -0.6f, 0.5f, 0.0f };
 Vec4 g_railSlideAttackRigOffset = { -20.0f, 5.0f, -25.0f, 0.0f };
-f32 g_railSlideAttackRigAngles[4] = { 0.0f, -0.6f, 0.5f, 0.0f };
+f32 g_railSlideAttackRigAngles[] = { 0.0f, -0.6f, 0.5f, 0.0f };
 Vec4 g_railWalkAttackRigPivot = { 0.0f, 0.0f, -100.0f, 0.0f };
 f32 g_railWalkAttackTiltScale = -0.5f;
 f32 g_railWalkFootSpan = 100.0f;
@@ -378,25 +378,25 @@ f32 g_cameraPoseMaxOffset = 75.0f;
 f32 g_cameraPoseMinOffset = -325.0f;
 f32 g_cameraHeightMaxOffset = -50.0f;
 f32 g_cameraHeightMinOffset = -350.0f;
-f32 g_cameraHeightStartOffset[2] = { -300.0f, 0.0f };
-f32 g_standPoseWeightCurve[4] = { 1.5f, -0.5f, 0.0f, 0.0f };
+f32 g_cameraHeightStartOffset[] = { -300.0f, 0.0f };
+f32 g_standPoseWeightCurve[] = { 1.5f, -0.5f, 0.0f, 0.0f };
 RampProfile g_pivotApproachRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 RampProfile g_heightApproachRamp = { 4000.0f, 0.0f, 4.0f, 0.0f };
 RampProfile g_forceApproachRamp = { 600.0f, 300.0f, 0.1f, 50.0f };
-f32 g_hurtRecoverPressWindow[2] = { 0.15f, 0.25f };
+f32 g_hurtRecoverPressWindow[] = { 0.15f, 0.25f };
 RampProfileHead g_positionApproachRamp = { 1000.0f, 0.0f, 0.25f };
 f32 g_uprightThreshold = 0.9f;
-f32 g_rollEndSpinThreshold[2] = { 8.0f, 0.0f };
+f32 g_rollEndSpinThreshold[] = { 8.0f, 0.0f };
 
-s32 g_stateFallbackChain[16] = { -1, 36, 36, 36, -1, 36, 36, 36, 36, -1, 45, 45, 41, 40, 0, 0 };
+s32 g_stateFallbackChain[] = { -1, 36, 36, 36, -1, 36, 36, 36, 36, -1, 45, 45, 41, 40, 0, 0 };
 Vec4 g_hurtChainGravity = { 0.0f, 0.0f, -750.0f, 0.0f };
 Vec4 g_waterChainGravity = { 0.0f, 0.0f, 500.0f, 0.0f };
 f32 g_railReverseFacingDot = -0.2f;
 f32 g_leapSoundVolume = 1.0f;
 f32 g_leapSoundPitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
-f32 g_knockedTurnCurve[4] = { -1.0f, 0.004f, 0.0f, 0.0f };
-f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
+f32 g_knockedTurnCurve[] = { -1.0f, 0.004f, 0.0f, 0.0f };
+f32 g_rollHeadingStartSpeed[] = { 150.0f, -0.75f };
 s32 g_freezeShockedAnimation = 0;
 
 // The player's init method (Player), run when the object is created, after the turning

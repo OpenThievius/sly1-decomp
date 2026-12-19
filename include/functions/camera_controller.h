@@ -46,7 +46,7 @@ extern f32 g_cameraPitchMin;
 extern f32 g_cameraPitchMax;
 extern Vec4 g_cameraEyeOffset;
 extern Vec4 g_binocucomEyeOffset;
-extern f32 g_cameraStickSpeedCurve[4];
+extern f32 g_cameraStickSpeedCurve[];
 extern RampProfile g_cameraZoomRampFar;
 extern RampProfile g_cameraZoomRampNear;
 extern RampProfile g_cameraZoomSpeedDecayRamp;

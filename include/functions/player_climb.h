@@ -29,7 +29,7 @@ extern float g_climbUnusedFloat;
 extern float g_pathProbeDistance;
 extern float g_pathSpeedEaseRate;
 extern float g_pathTurnThreshold;
-extern float g_pathPlaceStep[2];
+extern float g_pathPlaceStep[];
 extern RampProfile g_pathVelocityRamp;
 
 #endif

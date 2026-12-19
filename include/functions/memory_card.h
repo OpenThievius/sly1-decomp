@@ -64,14 +64,14 @@ extern u8 g_cardDirectoryBuffer[1152] __attribute__((aligned(64)));
 extern char g_cardDirectoryPath[80] __attribute__((aligned(64)));
 extern MemoryCard g_memoryCard;
 extern BackgroundJob g_backgroundJob;
-extern const char g_cardRootPath[8];
+extern const char g_cardRootPath[];
 extern const char g_saveDirectoryPath[24];
 extern const char g_saveFilePath[48];
 extern const char g_saveTitle[16];
-extern const char g_saveSlotPathFormat[16];
+extern const char g_saveSlotPathFormat[];
 extern const char g_saveDirectoryName[24];
-extern const char g_saveSlotBaseName[8];
-extern const char g_pathJoinFormat[8];
+extern const char g_saveSlotBaseName[];
+extern const char g_pathJoinFormat[];
 extern const char g_iconSysFileName[24];
 
 #endif

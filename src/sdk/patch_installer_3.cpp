@@ -49,7 +49,7 @@ s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
 // SetUpTlbEntries make; 0x57 reads the entry at an index (tlbr) into four words; 0x58 finds the
 // entry of a virtual page (tlbp) and reads it; 0x59, a longer routine, calls 0x58's and writes
 // entries with tlbwi.
-u32 g_thirdKernelPatchCode[220] = {
+u32 g_thirdKernelPatchCode[] = {
     0x3C028007, 0x0000282D, 0x24435300, 0x00000000, 0x8C620000, 0x14820003, 0x24A50001, 0x03E00008,
     0x8C620004, 0x2CA20005, 0x1440FFF9, 0x24630008, 0x03E00008, 0x0000102D, 0x00051602, 0x304300F0,
     0x24020030, 0x10620014, 0x2C620031, 0x10400009, 0x24020010, 0x1062000E, 0x2C620011, 0x1040000A,
@@ -81,7 +81,7 @@ u32 g_thirdKernelPatchCode[220] = {
 };
 
 // Its handlers by address, so that they follow the code wherever it is linked.
-u32 g_thirdKernelPatchHandlers[16] = {
+u32 g_thirdKernelPatchHandlers[] = {
     SYSCALL_COPY_KERNEL_WORDS, (u32)CopyKernelWordsThirdPatch, SYSCALL_FIND_PATCHED_HANDLER, THIRD_PATCH_CODE_ADDRESS,
     SYSCALL_RESUME_SAVED_CONTEXT, (u32)ResumeFromSavedContext + RESUME_FROM_SAVED_CONTEXT_RESTORE,
     SYSCALL_TLB_WRITE_RANDOM, 0, SYSCALL_TLB_WRITE_INDEXED, 0, SYSCALL_TLB_READ, 0, SYSCALL_TLB_PROBE, 0, 0x59, 0,

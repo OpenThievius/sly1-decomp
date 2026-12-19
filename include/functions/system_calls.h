@@ -16,7 +16,7 @@ s32 DisableInterruptCause(s32 cause);
 s32 EnableInterruptCause(s32 cause);
 s32 DisableDmaInterrupt(s32 channel);
 s32 EnableDmaInterrupt(s32 channel);
-extern char g_kernelLibraryId[16];
+extern char g_kernelLibraryId[];
 #endif
 
 #endif

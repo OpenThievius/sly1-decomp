@@ -52,13 +52,13 @@ void EndBinocucomScreen(BinocucomScreen* self);
 
 #include <ramp_profile.h>
 
-extern s32 g_binocucomStickLabelOffset[4];
-extern s32 g_binocucomMarkerRewardMasks[2];
-extern const char* g_binocucomCompassPoints[8];
+extern s32 g_binocucomStickLabelOffset[];
+extern s32 g_binocucomMarkerRewardMasks[];
+extern const char* g_binocucomCompassPoints[];
 extern f32 g_pointLabelNearestScale;
 extern f32 g_pointLabelOtherScale;
-extern f32 g_pointLabelFocusPoint[4];
-extern f32 g_pointLabelAlphaParabola[4];
+extern f32 g_pointLabelFocusPoint[];
+extern f32 g_pointLabelAlphaParabola[];
 extern RampProfileHead g_pointLabelAlphaRamp;
 extern f32 g_pointLabelOtherAlpha;
 extern RampProfileHead g_pointLabelScaleRamp;
@@ -69,17 +69,17 @@ extern f32 g_pointLabelLeaderOffsetX;
 extern f32 g_pointLabelLeaderOffsetY;
 extern f32 g_binocucomArrowCornersX[BINOCUCOM_ARROW_COUNT][4];
 extern f32 g_binocucomArrowCornersY[BINOCUCOM_ARROW_COUNT][4];
-extern f32 g_binocucomArrowPulseRate[2];
+extern f32 g_binocucomArrowPulseRate[];
 extern RampProfileHead g_binocucomArrowGlowRamp;
 extern f32 g_binocucomMarkerInterval;
 extern f32 g_binocucomCompassLabelWidth;
 #ifdef VERSION_EU
 extern const char g_characterFormat[4];
 #else
-extern const char g_characterFormat[8];
+extern const char g_characterFormat[];
 #endif
-extern const char g_moveLabel[8];
-extern const char g_zoomLabel[8];
+extern const char g_moveLabel[];
+extern const char g_zoomLabel[];
 extern const RampProfileHead g_binocucomAimActiveRamp;
 extern const RampProfileHead g_binocucomAimIdleRamp;
 

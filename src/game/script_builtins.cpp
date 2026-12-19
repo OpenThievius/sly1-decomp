@@ -61,8 +61,8 @@ struct __attribute__((aligned(16))) ScriptVectorRow {
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-ScriptMathFn g_scriptMathFunctions[8] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
-ScriptBuiltin g_scriptBuiltins[125] = {
+ScriptMathFn g_scriptMathFunctions[] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
+ScriptBuiltin g_scriptBuiltins[] = {
     { AddScriptValues, 1, 1 },
     { SubtractScriptValues, 1, 1 },
     { MultiplyScriptValues, 1, 1 },

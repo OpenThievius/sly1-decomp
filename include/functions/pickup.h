@@ -78,7 +78,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt);
 #include <placed_object.h>
 #include <ramp_profile.h>
 
-extern ObjectLink g_pickupLinks[5];
+extern ObjectLink g_pickupLinks[];
 extern f32 g_pickupDragRate;
 extern f32 g_pickupAimZScale;
 extern f32 g_pickupGrowTime;
@@ -87,22 +87,22 @@ extern f32 g_pickupFallTimeout;
 extern Vec4 g_pickupFallAcceleration;
 extern Vec4 g_pickupOrbitTarget;
 extern RampProfile g_pickupRollRamp;
-extern RampProfile g_pickupOrbitRamps[3];
+extern RampProfile g_pickupOrbitRamps[];
 extern f32 g_pickupTouchRadius;
 extern f32 g_pickupGlintInterval;
 extern Vec4 g_pickupFacingDirection;
-extern f32 g_charmPushOffOffset[4];
-extern f32 g_pickupGrowScaleCurve[4];
-extern f32 g_pickupArriveScaleCurve[4];
+extern f32 g_charmPushOffOffset[];
+extern f32 g_pickupGrowScaleCurve[];
+extern f32 g_pickupArriveScaleCurve[];
 extern Vec4 g_awardedCharmStartVelocity;
-extern f32 g_awardedCharmScreenPoint[4];
+extern f32 g_awardedCharmScreenPoint[];
 extern Vec4 g_awardedCharmVelocity;
 extern CollectFlightParams g_coinCollectEffectParams;
 extern f32 g_scatterStagger;
-extern f32 g_scatterSpeedRange[2];
-extern f32 g_scatterLiftRange[4];
+extern f32 g_scatterSpeedRange[];
+extern f32 g_scatterLiftRange[];
 extern CollectFlightParams g_extraLifeCollectEffectParams;
-extern f32 g_nitroProbeOffset[4];
+extern f32 g_nitroProbeOffset[];
 extern f32 g_nitroPushScale;
 extern f32 g_nitroSoundPitch;
 

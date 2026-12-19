@@ -27,7 +27,7 @@ void CopyCardInfoReply(void* base);
 s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing, s32 entryCount, void* entries);
 s32 RequestCardFormat(s32 port, s32 slot);
 s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path);
-extern char g_cardLibraryIdentification[16];
+extern char g_cardLibraryIdentification[];
 extern s32 g_cardRequestInFlight;
 extern s32 g_cardSemaphore;
 extern const char g_cardNewCardFailureMessage[];

@@ -506,7 +506,7 @@ void SetBeeState(Bee* self, s32 state)
     self->stateStart = g_gameClock.time;
 }
 
-extern const f32 g_beeNoLandingDistance[2] = {F32_MAX, 0.0f};
+extern const f32 g_beeNoLandingDistance[] = {F32_MAX, 0.0f};
 
 // In perch mode while flying: when it has a receiver (an effect spawner, link 0x259) and the next
 // message is due, sends it a spawn message with a point (messageSource's world position, or its
@@ -664,6 +664,6 @@ ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { OB
 ObjectLink g_beeStartLinks[2] = { { OBJECT_LINK_NO_START, 0x258, offsetof(Bee, maskedObject) }, { OBJECT_LINK_UNREAD, 0x25A, offsetof(Bee, messageSource) } };
 RampProfile g_beeRotationRamp = { 7.0f, 1.0f, 0.25f, 0.0f };
 SpringGains g_beeFallPositionSteer = { { 0.0f, 0.25f, 0.00025f, 0.0f } };
-f32 g_beeFallRotationSteer[4] = { 0.0f, 0.25f, 0.025f, 0.0f };
-f32 g_beeFadeOutCurve[4] = { 1.0f, 1.5f, -2.5f, 0.0f };
-f32 g_beeFadeInCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_beeFallRotationSteer[] = { 0.0f, 0.25f, 0.025f, 0.0f };
+f32 g_beeFadeOutCurve[] = { 1.0f, 1.5f, -2.5f, 0.0f };
+f32 g_beeFadeInCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };

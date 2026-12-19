@@ -19,7 +19,7 @@
 #include "kernel_calls.h"
 #include "scalar_math.h"
 
-f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
+f32 g_turnAngleSearchOrder[] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
 s32 g_screenOwner = 0;
 
 // The tag of a plane-tree child that is a triangle (a GraphTri's address with this bit set).

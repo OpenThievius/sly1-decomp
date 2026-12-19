@@ -20,6 +20,6 @@ MpegStreamFn SetStreamCallback(MpegHandle* self, s32 kind, s32 number, MpegStrea
 s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info);
 s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
 s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr);
-extern char g_mpegLibraryVersion[16];
+extern char g_mpegLibraryVersion[];
 
 #endif

@@ -34,9 +34,9 @@ void UnregisterRatHole(BaseObject* self);
 
 #include <object_link.h>
 
-extern ObjectLink g_ratLoadLinks[1];
-extern ObjectLink g_ratStartLinks[1];
-extern f32 g_ratTurnRamp[4];
-extern f32 g_ratApproachCurve[4];
+extern ObjectLink g_ratLoadLinks[];
+extern ObjectLink g_ratStartLinks[];
+extern f32 g_ratTurnRamp[];
+extern f32 g_ratApproachCurve[];
 
 #endif

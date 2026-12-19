@@ -51,9 +51,11 @@ address	size	align	before
 0024E83A	6	16	src/game/oscillator.cpp .rodata
 0024E979	7	8	src/sdk/library_state.c .rodata
 0024E982	6	8	src/sdk/request_thread.cpp .rodata
+0024E9AA	6	16	src/sdk/formatted_output.cpp .rodata
 0024EB04	12	16	src/sdk/iop_file_client.cpp .rodata
 0024EB7D	3	8	src/sdk/iop_module_loader.cpp .rodata
 0024EB8C	4	8	src/sdk/iop_reset.cpp .rodata
+0024ECAC	4	8	src/sdk/divide.c .rodata
 0024F0BA	6	8	src/sdk/exception.cpp .rodata
 0024F10B	5	16	src/sdk/unwind.c .rodata
 0024F1DC	4	8	src/sdk/new_handler.cpp .rodata

@@ -50,12 +50,12 @@ ValueRange g_nitroGripRange = { 1.0f, 1.5f };
 PaddedQuadratic g_maxAccelCurve = { { 9000.0f, 0.0f, -9000.0f } };
 ValueRange g_maxAccelRange = { 0.0f, 9000.0f };
 PaddedQuadratic g_nitroEffectFadeCurve = { { 1.0f, -1.0f, 0.0f } };
-f32 g_pathFollowerDefaultBlendEnds[16] = {
+f32 g_pathFollowerDefaultBlendEnds[] = {
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f,
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f
 };
 Vec4 g_pathFollowerDefaultPaceBlendCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
-ObjectLink g_pathFollowerLinks[20] = {
+ObjectLink g_pathFollowerLinks[] = {
     { OBJECT_LINK_NO_START, 0x416, offsetof(PathFollower, wheels[0].obj) },
     { OBJECT_LINK_NO_START, 0x417, offsetof(PathFollower, wheels[1].obj) },
     { OBJECT_LINK_NO_START, 0x418, offsetof(PathFollower, wheels[2].obj) },
@@ -84,10 +84,10 @@ PaddedQuadratic g_wheelSlipCurve = { { 0.0f, 0.01f, 0.0f } };
 ValueRange g_wheelSlipRange = { 0.0f, 45.0f };
 float g_suspensionDampingGain = 15.0f;
 float g_suspensionSpringGain = 90.0f;
-float g_suspensionDampingCurve[4] = {0.0f, 0.25f, 0.75f, 0.0f};
-float g_suspensionSpringCurve[4] = {0.0f, 0.0f, 1.0f, 0.0f};
+float g_suspensionDampingCurve[] = {0.0f, 0.25f, 0.75f, 0.0f};
+float g_suspensionSpringCurve[] = {0.0f, 0.0f, 1.0f, 0.0f};
 PaddedQuadratic g_airSteerCurve = { { 0.0f, 0.0f, 1.0f } };
-float g_airSteerTurn[4] = {0.0f, 2.5f, 0.25f, 0.0f};
+float g_airSteerTurn[] = {0.0f, 2.5f, 0.25f, 0.0f};
 float g_driveForceFull = 6000.0f;
 float g_gripLimitCap = 11250.0f;
 float g_steerRateGain = 7.0f;
@@ -101,13 +101,13 @@ PaddedQuadratic g_wheelSpinCurve = { { 0.0f, 0.03333333f, 0.0f } };
 ValueRange g_wheelSpinRange = { 0.0f, 50.0f };
 f32 g_forceLeverDrop = -10.0f;
 RampProfile g_paceRamp = { 0.05f, 0.0f, 0.25f, 0.0f };
-f32 g_paceChangeInterval[4] = { 1.5f, 2.5f, 0.0f, 0.0f };
+f32 g_paceChangeInterval[] = { 1.5f, 2.5f, 0.0f, 0.0f };
 PaddedQuadratic g_avoidSpanCurve = { { 1000.0f, -0.5f, 0.0f } };
 ValueRange g_avoidSpanRange = { 0.0f, 625.0f };
 ValueRange g_lateralOffsetRange = { -1300.0f, 1300.0f };
 RampProfileHead g_lateralOffsetRamp = { 1125.0f, 0.0f, 0.1f };
 f32 g_turnProbeLength = 750.0f;
-f32 g_cornerSpeedFactor[2] = { 1.0f, 0.0f };
+f32 g_cornerSpeedFactor[] = { 1.0f, 0.0f };
 RampProfileHead g_steerAngleRamp = { 8.0f, 0.0f, 0.25f };
 f32 g_steerAngleLimit = 0.7f;
 f32 g_steerAngleGain = 0.5f;

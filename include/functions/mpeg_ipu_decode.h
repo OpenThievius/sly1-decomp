@@ -58,7 +58,7 @@ s32 ContinueColorConversionOutput(s32 channel, void* context);
 void ConvertLargePictureColors(MpegDecoder* self, s32 output, s32 macroblocks);
 s32 ContinueColorConversionInput(s32 unusedChannel, void* context);
 void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture);
-extern u32 g_ipuCommandWindowInvalid[10];
-extern u32 g_displayFieldCounts[16];
+extern u32 g_ipuCommandWindowInvalid[];
+extern u32 g_displayFieldCounts[];
 
 #endif

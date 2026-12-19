@@ -24,8 +24,8 @@ void SetAssistLevel(AssistController* self, f32 level);
 #include <assist_controller.h>
 #include <threshold_range.h>
 
-extern ThresholdRange g_extraLifeIntervals[4];
-extern AssistTuning g_assistTuningNormal[2];
+extern ThresholdRange g_extraLifeIntervals[];
+extern AssistTuning g_assistTuningNormal[];
 extern AssistTuning g_assistTuningKeyFound;
 extern AssistTuning g_assistTuningNoCarryOver;
 extern AssistController g_assistController;

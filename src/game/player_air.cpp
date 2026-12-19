@@ -79,11 +79,11 @@ f32 g_holdJumpRiseSpeed = 700.0f;
 f32 g_jumpApexHeight = 245.0f;
 f32 g_jumpKind3RiseSpeed = 900.0f;
 f32 g_ledgeJumpRiseSpeed = 800.0f;
-f32 g_launchedVelocityGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
-f32 g_diveCollectionVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
-f32 g_doubleJumpLeapDelay[4] = { 0.4f, 0.0f, 0.0f, 0.0f };
+f32 g_launchedVelocityGain[] = { 0.0f, 5.0f, 0.0f, 0.0f };
+f32 g_diveCollectionVelocityGain[] = { 0.0f, 10.0f, 0.0f, 0.0f };
+f32 g_doubleJumpLeapDelay[] = { 0.4f, 0.0f, 0.0f, 0.0f };
 // The 22 segment ends TestProbeSegmentsAgainstColliders transforms; TransformByMatrixWithW loads each whole.
-Vec4 g_probeSegmentEndpoints[22] = {
+Vec4 g_probeSegmentEndpoints[] = {
     { 50.0f, 0.0f, 75.0f, 0.0f },
     { 50.0f, 0.0f, -150.0f, 0.0f },
     { 50.0f, 0.0f, 75.0f, 0.0f },
@@ -113,14 +113,14 @@ f32 g_diveLandingRadius = 300.0f;
 f32 g_coinSearchRadius = 500.0f;
 f32 g_diveLandingPushSpeed = 1000.0f;
 f32 g_diveLandingStrengthPerMass = 3000.0f;
-f32 g_diveLandingHeightBand[2] = { -150.0f, 150.0f };
+f32 g_diveLandingHeightBand[] = { -150.0f, 150.0f };
 f32 g_jumpAttackLandDelay = 0.35f;
 f32 g_diveLandingDelay = 0.35f;
-f32 g_leapMaxVelocityChange[2] = { 10000.0f, 0.0f };
-f32 g_leapLaunchRiseCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
-f32 g_leapLaunchRiseRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
-f32 g_doubleJumpRiseCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
-f32 g_doubleJumpRiseRange[2] = { -F32_MAX, 682.0f };
+f32 g_leapMaxVelocityChange[] = { 10000.0f, 0.0f };
+f32 g_leapLaunchRiseCurve[] = { 682.0f, 0.5f, 0.0f, 0.0f };
+f32 g_leapLaunchRiseRange[] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
+f32 g_doubleJumpRiseCurve[] = { 682.0f, 1.0f, 0.0f, 0.0f };
+f32 g_doubleJumpRiseRange[] = { -F32_MAX, 682.0f };
 // The leap target points (LeapTargetPoint) ControlPlayerInAir searches, linked through
 // LeapTargetPoint::link.
 ObjectList g_pointObjects = {NULL};

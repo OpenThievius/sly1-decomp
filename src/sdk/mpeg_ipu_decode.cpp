@@ -599,7 +599,7 @@ void ReadMotionVector(MpegDecoder* self, MpegMotionVector* vector, s32* dualPrim
 // By command code (IPU_COMMAND_SHIFT): whether the command leaves the decoder's copy of the bit
 // window stale, so the next peek must read IPU_TOP again (BCLR, IDEC, SETIQ, SETVQ, CSC, PACK and
 // SETTH; not BDEC, VDEC or FDEC, after which the decoder refreshes it itself).
-u32 g_ipuCommandWindowInvalid[10] = { 0x1, 0x1, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1 };
+u32 g_ipuCommandWindowInvalid[] = { 0x1, 0x1, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x1, 0x1 };
 
 // Writes a command to the IPU's command register and records whether it leaves the bit window
 // stale (g_ipuCommandWindowInvalid).
@@ -804,7 +804,7 @@ typedef void (*ExtensionHandlerFn)(MpegDecoder* self);
 
 // The handlers of the extensions by their 4-bit id (the sequence's in src/sdk/mpeg_decoder.cpp);
 // ReadExtensionsAndUserData copies the first 11.
-extern const ExtensionHandlerFn g_mpegExtensionHandlers[12] = { RejectUnknownExtension, ReadSequenceExtension, ReadSequenceDisplayExtension, ReadQuantizerMatrixExtension, ReadCopyrightExtension, RejectSequenceScalableExtension, RejectUnknownExtension, ReadPictureDisplayExtension, ReadPictureCodingExtension, RejectSpatialScalableExtension, RejectTemporalScalableExtension, NULL };
+extern const ExtensionHandlerFn g_mpegExtensionHandlers[] = { RejectUnknownExtension, ReadSequenceExtension, ReadSequenceDisplayExtension, ReadQuantizerMatrixExtension, ReadCopyrightExtension, RejectSequenceScalableExtension, RejectUnknownExtension, ReadPictureDisplayExtension, ReadPictureCodingExtension, RejectSpatialScalableExtension, RejectTemporalScalableExtension, NULL };
 
 // The highest extension id the table handles.
 #define MPEG_EXTENSION_ID_LAST 10
@@ -1297,7 +1297,7 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
 
 // A picture's display length in fields by its output flags' bits 5 to 8 (repeat first field, top
 // field first, progressive frame, progressive sequence), which OutputFramePicture reads.
-u32 g_displayFieldCounts[16] = { 0x2, 0x0, 0x2, 0x0, 0x2, 0x3, 0x2, 0x3, 0x0, 0x0, 0x0, 0x0, 0x2, 0x4, 0x0, 0x6 };
+u32 g_displayFieldCounts[] = { 0x2, 0x0, 0x2, 0x0, 0x2, 0x3, 0x2, 0x3, 0x0, 0x0, 0x0, 0x0, 0x2, 0x4, 0x0, 0x6 };
 
 // Outputs a frame picture: fills its time stamps and flags, keeps its display length and display
 // extension for the caller, checks the buffer size and, when the picture is decoded, converts or

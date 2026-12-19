@@ -28,9 +28,9 @@
 struct GridCell { s32 corner[4]; };
 
 // The file's globals, read by StartAimBlendGrid.
-s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
-s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
-s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
+s32 g_aimBlendGridMarkers[] = { 0x130, 0x132 };
+s32 g_aimBlendGridRangeCounts[] = { 2, 0 };
+s32 g_aimBlendGridRangeOffsets[] = { 0x10, 0, 0, 0 };
 
 // Initializes the object with both ids, rootObjectId and sampledObjectId, unset (-1).
 void InitAimBlendGrid(AimBlendGrid* obj)

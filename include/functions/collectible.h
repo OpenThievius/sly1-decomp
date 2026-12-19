@@ -66,12 +66,12 @@ void UnlockAllLevels(s32 arg);
 
 extern f32 g_collectiblePushSpeed;
 extern f32 g_collectibleLiftSpeed;
-extern ObjectLink g_padlockLoadLinks[1];
-extern ObjectLink g_padlockStartLinks[1];
-extern ObjectLink g_keyLockLoadLinks[1];
-extern ObjectLink g_clueBottleLinks[1];
-extern f32 g_clueBottleSpinRange[2];
-extern f32 g_clueBottleBobJitterRange[2];
+extern ObjectLink g_padlockLoadLinks[];
+extern ObjectLink g_padlockStartLinks[];
+extern ObjectLink g_keyLockLoadLinks[];
+extern ObjectLink g_clueBottleLinks[];
+extern f32 g_clueBottleSpinRange[];
+extern f32 g_clueBottleBobJitterRange[];
 extern f32 g_clueBottleReachRadius;
 extern CollectFlightParams g_clueBottleEffectParams;
 

@@ -52,6 +52,6 @@ void RejectTemporalScalableExtension(MpegDecoder* self);
 void SaveMpegDmaState(MpegHandle* self);
 void RestoreMpegDmaState(MpegHandle* self);
 extern u8 g_defaultIntraQuantizer[64] __attribute__((aligned(64)));
-extern u8 g_defaultNonIntraQuantizer[64];
+extern u8 g_defaultNonIntraQuantizer[];
 
 #endif

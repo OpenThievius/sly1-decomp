@@ -60,9 +60,9 @@ enum FollowerWheel {
 #define RACE_PROGRESS_PER_MARKER 0.1f
 #define RACE_ASSIST_PLACES 3
 
-f32 g_wheelParticleTurnRange[2] = { 0.4f, 0.8f };
-f32 g_wheelParticleNarrowTurnRange[2] = { 0.05f, 0.3f };
-f32 g_wheelParticleTiltRange[2] = { 0.1f, 0.4f };
+f32 g_wheelParticleTurnRange[] = { 0.4f, 0.8f };
+f32 g_wheelParticleNarrowTurnRange[] = { 0.05f, 0.3f };
+f32 g_wheelParticleTiltRange[] = { 0.1f, 0.4f };
 RampProfileHead g_followerSpeedRamp = { 10.0f, 0.0f, 0.1f };
 f32 g_followerSoundSpeedScale = 4000.0f;
 Vec4 g_followerEngineAPitchCoefficients = { -0.5f, 0.7f, 0.0f, 0.0f };

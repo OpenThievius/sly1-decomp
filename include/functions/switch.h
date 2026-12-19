@@ -124,7 +124,7 @@ void SetTriggerVolumeWalkerTarget(TriggerVolume* self, s32 flag, s32 id, s32 key
 
 extern MeshFace g_planeTreeBelowBounds;
 extern MeshFace g_planeTreeAboveBounds;
-extern MeshFace* g_planeTreeEmptyBelow[4];
+extern MeshFace* g_planeTreeEmptyBelow[];
 extern FaceTreeNode g_planeTreeEmptyAbove;
 extern s32 g_discSectorCheckState;
 extern const Vec4 g_storedPointStartDistance;

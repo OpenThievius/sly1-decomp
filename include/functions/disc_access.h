@@ -22,10 +22,10 @@ s32 TestDiscReadDone(s32 value);
 extern u8 g_discCheckSectorBuffer[2048] __attribute__((aligned(64)));
 extern s32 g_discStatus;
 extern s32 g_lastDiscReadResult;
-extern s32 g_discReadErrors[6];
-extern const u16 g_discPathRootPrefix[4];
-extern const char g_discPathFormat[8];
-extern const char g_discDevicePrefix[8];
+extern s32 g_discReadErrors[];
+extern const u16 g_discPathRootPrefix[];
+extern const char g_discPathFormat[];
+extern const char g_discDevicePrefix[];
 extern const char g_emptyPathPrefix[4];
 
 #endif

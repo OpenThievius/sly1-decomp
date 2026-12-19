@@ -38,13 +38,13 @@
 #include "object_message.h"
 #include "scalar_math.h"
 
-float g_charmPulseFadeCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
-float g_charmPulseWaveCurve[4] = {0.7f, 0.3f, 0.0f, 0.0f};
+float g_charmPulseFadeCurve[] = {1.0f, 0.0f, -0.75f, 0.0f};
+float g_charmPulseWaveCurve[] = {0.7f, 0.3f, 0.0f, 0.0f};
 float g_hitRecoverHopSpeed = 650.0f;
 float g_waterProbeTop = 100.0f;
 float g_waterProbeBottom = -100.0f;
 float g_waterFeetLift = 50.0f;
-float g_swimDrag[2] = {-10.0f, 0.0f};
+float g_swimDrag[] = {-10.0f, 0.0f};
 RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
 // While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred

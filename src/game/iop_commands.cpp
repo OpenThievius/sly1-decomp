@@ -123,23 +123,23 @@ extern IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS];
 RemoteCallClient g_iopCommandRpc;
 RemoteCallClient g_iopBankLoadRpc;
 
-extern const char g_rpcBindErrorFormat[40] = "error: sceSifBindRpc in %s, at line %d\n";
-extern const char g_sndSourceName[16] = "989snd.c";
-extern const char g_rpcNotBusyMessage[136] = "989snd.c: Sif says RPC isn't busy, but we still don't have returns from the IOP!\n\000\000\000\000\000\000\000snd_BankLoad: Load already in progress!\n";
-extern const char g_rpcCollisionMessage[136] = "989snd.c: RPC collision!\n\000\000\000\000\000\000\000989snd.c: RPC call has failed inside snd_BankLoad\n\000\000\000\000\000\000snd_BankLoad_CB: Load already in progress!\n";
-extern const char g_bankLoadInProgressMessage[48] = "snd_BankLoadByLoc: Load already in progress!\n";
-extern const char g_bankLoadCdBusyMessage[32] = "snd_BankLoadByLoc: CD BUSY!\n";
+extern const char g_rpcBindErrorFormat[] = "error: sceSifBindRpc in %s, at line %d\n";
+extern const char g_sndSourceName[] = "989snd.c";
+extern const char g_rpcNotBusyMessage[] = "989snd.c: Sif says RPC isn't busy, but we still don't have returns from the IOP!\n\000\000\000\000\000\000\000snd_BankLoad: Load already in progress!\n";
+extern const char g_rpcCollisionMessage[] = "989snd.c: RPC collision!\n\000\000\000\000\000\000\000989snd.c: RPC call has failed inside snd_BankLoad\n\000\000\000\000\000\000snd_BankLoad_CB: Load already in progress!\n";
+extern const char g_bankLoadInProgressMessage[] = "snd_BankLoadByLoc: Load already in progress!\n";
+extern const char g_bankLoadCdBusyMessage[] = "snd_BankLoadByLoc: CD BUSY!\n";
 #ifdef VERSION_EU
 // PAL's sound library has no "CD BUSY!" texts for the bank loads from EE and IOP and adds those of
 // the MMD loads.
-extern const char g_bankLoadFailureMessages[640] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoad: Load already in progress!\n\000snd_MMDLoad_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoadByLoc: Load already in progress!\n\000\000\000\000snd_MMDLoadByLoc: CD BUSY!\n\000\000\000\000\000snd_MMDLoadByLoc_CB: Load already in progress!\n\000snd_MMDLoadByLoc_CB: CD BUSY!\n";
+extern const char g_bankLoadFailureMessages[] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoad: Load already in progress!\n\000snd_MMDLoad_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoadByLoc: Load already in progress!\n\000\000\000\000snd_MMDLoadByLoc: CD BUSY!\n\000\000\000\000\000snd_MMDLoadByLoc_CB: Load already in progress!\n\000snd_MMDLoadByLoc_CB: CD BUSY!\n";
 #else
-extern const char g_bankLoadFailureMessages[536] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000snd_BankLoadFromEE: CD BUSY!\n\000\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: CD BUSY!\n\000\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000snd_BankLoadFromIOP: CD BUSY!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_BankLoadFromIOP_CB: CD BUSY!\n";
+extern const char g_bankLoadFailureMessages[] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000snd_BankLoadFromEE: CD BUSY!\n\000\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: CD BUSY!\n\000\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000snd_BankLoadFromIOP: CD BUSY!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_BankLoadFromIOP_CB: CD BUSY!\n";
 #endif
-extern const char g_iopBufferFullMessage[96] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
+extern const char g_iopBufferFullMessage[] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
 #ifdef VERSION_EU
 // PAL spells "continuing" right.
-extern const char g_iopContinueMessage[48] = "snd_SendIOPCommandNoWait: continuing (%d).\n";
+extern const char g_iopContinueMessage[] = "snd_SendIOPCommandNoWait: continuing (%d).\n";
 #else
 extern const char g_iopContinueMessage[56] = "snd_SendIOPCommandNoWait: continueing (%d).\n";
 #endif
@@ -152,16 +152,16 @@ IopNotifyFn g_discReadDoneCallback = NULL;
 s32 g_discReadPending = 0;
 s32 g_discReadDone = 0;
 s32 g_iopReplyCallbackPending = 0;
-s32* g_iopCommandBuffers[2] = { g_iopCommandBuffer0, g_iopCommandBuffer1 };
-s32 g_iopCommandSpace[2] = { IOP_BUFFER_FREE_BYTES, IOP_BUFFER_FREE_BYTES };
-IopCallback* g_iopCallbackTables[2] = { g_iopCallbackTable0, g_iopCallbackTable1 };
-s32* g_iopReplyTables[2] = { g_iopReplyTable0, g_iopReplyTable1 };
+s32* g_iopCommandBuffers[] = { g_iopCommandBuffer0, g_iopCommandBuffer1 };
+s32 g_iopCommandSpace[] = { IOP_BUFFER_FREE_BYTES, IOP_BUFFER_FREE_BYTES };
+IopCallback* g_iopCallbackTables[] = { g_iopCallbackTable0, g_iopCallbackTable1 };
+s32* g_iopReplyTables[] = { g_iopReplyTable0, g_iopReplyTable1 };
 s32 g_iopBufferIndex = 0;
 s32 g_iopFlushDeferred = 0;
 LoadBusyFlag g_soundBankLoadBusy = { 0, 0 };
 IopCallback g_soundBankLoadCallback = { NULL, 0 };
 ReplyCallback g_iopReplyCallback = { NULL, 0 };
-u64 g_iopReplyCallbackArg[3] = { 0, 0, 0 };
+u64 g_iopReplyCallbackArg[] = { 0, 0, 0 };
 IopCommandReply g_iopCommandReply = { 0 };
 // The remote calls' other buffers to and from the IOP start on cache lines too.
 u8 g_iopCommandArgs[320] __attribute__((aligned(64))) = { 0 };

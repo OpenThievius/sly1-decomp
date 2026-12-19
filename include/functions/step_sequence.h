@@ -30,8 +30,8 @@ void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host);
 void TriggerStepSequence(StepSequence* self);
 void ResetStepSequence(StepSequence* self);
 void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind);
-extern u16 g_stepWaitButtonMasks[16];
-extern u8 g_stepWaitButtonGlyphs[16];
+extern u16 g_stepWaitButtonMasks[];
+extern u8 g_stepWaitButtonGlyphs[];
 extern s32 g_waitingSequenceCount;
 
 #endif

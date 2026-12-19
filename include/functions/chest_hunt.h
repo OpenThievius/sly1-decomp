@@ -118,18 +118,18 @@ void TogglePadPatternSetting(GameProgress* self);
 #include <pad_pattern.h>
 #include <ramp_profile.h>
 
-extern ObjectLink g_submarineLoadLinks[2];
-extern ObjectLink g_submarineStartLinks[6];
-extern f32 g_submarineTurnRamp[4];
-extern ObjectLink g_crabLinks[6];
-extern ObjectLink g_treasureChestLoadLinks[1];
-extern ObjectLink g_treasureChestStartLinks[1];
-extern f32 g_treasureChestTurnRamp[4];
-extern s32 g_treasureChestStateIds[10];
-extern ObjectLink g_spawnPointLinks[1];
-extern s32 g_spawnPointStateKeys[2];
-extern ObjectLink g_chestHuntKeyHolderLinks[1];
-extern PadPattern g_padPatterns[11];
+extern ObjectLink g_submarineLoadLinks[];
+extern ObjectLink g_submarineStartLinks[];
+extern f32 g_submarineTurnRamp[];
+extern ObjectLink g_crabLinks[];
+extern ObjectLink g_treasureChestLoadLinks[];
+extern ObjectLink g_treasureChestStartLinks[];
+extern f32 g_treasureChestTurnRamp[];
+extern s32 g_treasureChestStateIds[];
+extern ObjectLink g_spawnPointLinks[];
+extern s32 g_spawnPointStateKeys[];
+extern ObjectLink g_chestHuntKeyHolderLinks[];
+extern PadPattern g_padPatterns[];
 extern s32 g_padPatternSetting;
 extern const RampProfile g_submarineControlRamp;
 

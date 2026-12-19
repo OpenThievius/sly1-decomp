@@ -26,9 +26,9 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
 void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimation** out);
 void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation* blend);
 void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimation* blend, f32 heading, f32 speed);
-extern s32 g_playerBlendMarkerIdsA[2];
-extern s32 g_playerBlendMarkerIdsB[2];
-extern s32 g_sixBlendKeyCounts[2];
-extern s32 g_sixBlendKeyOffsets[2];
+extern s32 g_playerBlendMarkerIdsA[];
+extern s32 g_playerBlendMarkerIdsB[];
+extern s32 g_sixBlendKeyCounts[];
+extern s32 g_sixBlendKeyOffsets[];
 
 #endif

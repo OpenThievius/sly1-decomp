@@ -28,6 +28,6 @@ s32 AreArcMenusClosed(void);
 #include <element_stack.h>
 
 extern ElementStack g_elementStack;
-extern s32 g_elementStackUnusedWords[8];
+extern s32 g_elementStackUnusedWords[];
 
 #endif

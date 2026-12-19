@@ -2,6 +2,7 @@ address	size	align	before
 0024BA14	12	16	src/game/script_machine.cpp .rodata
 0024BB04	12	16	src/game/value.cpp .rodata
 0024BC44	4	8	src/game/iop_commands.cpp .rodata
+0024C0EC	4	16	src/game/pose_source.cpp .rodata
 0024C264	12	16	src/game/placed_object.cpp .rodata
 0024C514	12	16	src/game/binocucom.cpp .rodata
 0024C593	1	4	src/game/particle_system.cpp .rodata
@@ -51,9 +52,11 @@ address	size	align	before
 0024FB02	14	16	src/game/oscillator.cpp .rodata
 0024FC49	7	8	src/sdk/library_state.c .rodata
 0024FC52	6	8	src/sdk/request_thread.cpp .rodata
+0024FC7A	6	16	src/sdk/formatted_output.cpp .rodata
 0024FDD4	12	16	src/sdk/iop_file_client.cpp .rodata
 0024FE4D	3	8	src/sdk/iop_module_loader.cpp .rodata
 0024FE5C	4	8	src/sdk/iop_reset.cpp .rodata
+0024FF7C	4	8	src/sdk/divide.c .rodata
 0025038A	6	8	src/sdk/exception.cpp .rodata
 002503DB	5	16	src/sdk/unwind.c .rodata
 002504AC	4	8	src/sdk/new_handler.cpp .rodata

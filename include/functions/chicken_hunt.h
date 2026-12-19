@@ -42,7 +42,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
 extern s32 g_chickenGoalPeriod;
 extern f32 g_chickenNearRadius;
 extern f32 g_chickenFarRadius;
-extern ObjectLink g_chickenHuntManagerLinks[3];
+extern ObjectLink g_chickenHuntManagerLinks[];
 extern const ChickenHuntParams g_defaultChickenHuntParams;
 
 #endif

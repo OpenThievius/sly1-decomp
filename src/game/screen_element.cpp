@@ -1956,7 +1956,7 @@ void SetElementWideTextFromEntry(ScreenElement* self, s32 episode, s32 level)
 #ifdef VERSION_EU
 // PAL: the entries are text ids (and -1 for the first), where US has pointers to the strings: each
 // episode's title is its first movie's.
-const char* g_episodeTitles[6] = {
+const char* g_episodeTitles[] = {
     (const char*)-1,
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_TIDE_OF_TERROR),
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_SUNSET_SNAKE_EYES),
@@ -1965,7 +1965,7 @@ const char* g_episodeTitles[6] = {
     (const char*)(PAL_TEXT_MOVIE_TITLES + MOVIE_COLD_HEART_OF_HATE)
 };
 #else
-const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
+const char* g_episodeTitles[] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
 #endif
 
 #ifndef VERSION_EU
@@ -2401,15 +2401,15 @@ void DrawTitleElement(TitleElement* self)
 }
 
 f32 g_promptFontScaleX = 0.7f;
-f32 g_promptFontScaleY[2] = { 0.6f, 0.0f };
+f32 g_promptFontScaleY[] = { 0.6f, 0.0f };
 #ifdef VERSION_EU
 // PAL: the three entries are text ids, where US has pointers to the strings.
-const char* g_promptTexts[3] = { (const char*)PAL_TEXT_PROMPT_NEW_GAME, (const char*)PAL_TEXT_PROMPT_RESUME_GAME, (const char*)PAL_TEXT_PROMPT_MENU };
+const char* g_promptTexts[] = { (const char*)PAL_TEXT_PROMPT_NEW_GAME, (const char*)PAL_TEXT_PROMPT_RESUME_GAME, (const char*)PAL_TEXT_PROMPT_MENU };
 // PAL: 0, where US has a pointer to the string; no PAL code reads it (RebuildPromptWideText names
 // PAL_TEXT_NO_CONTROLLER itself).
 const char* g_noControllerText = (const char*)NULL;
 #else
-const char* g_promptTexts[3] = { "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu" };
+const char* g_promptTexts[] = { "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu" };
 const char* g_noControllerText = "No Controller";
 #endif
 FrameStyle g_promptStyle = {NULL};

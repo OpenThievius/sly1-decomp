@@ -154,7 +154,7 @@ extern Vec4 g_lightPosition;
 extern LightFalloff g_pointLightRange;
 extern LightFalloff g_squareSpotLightRange;
 extern LightFalloff g_roundSpotLightRange;
-extern Vec4 g_clipVolumePlanes[6];
+extern Vec4 g_clipVolumePlanes[];
 extern World* g_currentWorld;
 extern u32 g_scriptStreamExtras;
 extern u8* g_levelImageData;

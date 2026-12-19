@@ -58,4 +58,4 @@ s32 EnableDmaInterrupt(s32 channel)
     return CallWithInterruptsHeld<EnableDmaInterruptSyscall>(channel);
 }
 
-char g_kernelLibraryId[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };
+char g_kernelLibraryId[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };

@@ -103,14 +103,14 @@ CameraZoneQuadratic g_cameraZoneLeadCurveDefault = { { 0.0f, 0.5f, 0.0f, 0.0f } 
 ValueRange g_cameraZoneLeadRangeDefault = { 0, F32_MAX };
 f32 g_followCameraTurnLimit = 2.5f;
 f32 g_followCameraAimGain = 2.5f;
-f32 g_followCameraStepRate[4] = { 15.0f, 0.0f, 0.0f, 0.0f };
-f32 g_followCameraTurnTiltCoefficients[4] = { 1.0f, -2.0f, -2.0f, 0.0f };
+f32 g_followCameraStepRate[] = { 15.0f, 0.0f, 0.0f, 0.0f };
+f32 g_followCameraTurnTiltCoefficients[] = { 1.0f, -2.0f, -2.0f, 0.0f };
 ValueRange g_followCameraTurnTiltLimits = { 1.0f, 2.0f };
-f32 g_followCameraAngleProfileScales[6] = { 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
-f32 g_followCameraTurnBlendCoefficients[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_followCameraAngleProfileScales[] = { 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
+f32 g_followCameraTurnBlendCoefficients[] = { 0.0f, 1.0f, 0.0f, 0.0f };
 RampProfile g_followCameraFadeRamp = { 4.0f, 0.0f, 0.25f, 0.0f };
 RampProfile g_followCameraAngleRamp = { 2.5f, 0.0f, 0.35f, 15.0f };
-Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
+Vec4 g_followCameraProbeOffsets[] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
 
 // Gives the object's cameraSettings, or the default block when there is no object.
 FollowCameraSettings* GetCameraZoneSettings(CameraZone* self) { return self ? &self->cameraSettings : &g_cameraZoneSettingsDefaults; }

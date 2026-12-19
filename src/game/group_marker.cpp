@@ -47,8 +47,8 @@ SharedBuffers g_sharedBuffers;
 
 // The scale and offset the projection constants upload (UploadProjectionConstants); DrawProjectedLine reads
 // them too.
-f32 g_projectionScale[4] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
-f32 g_projectionOffset[4] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f };
+f32 g_projectionScale[] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
+f32 g_projectionOffset[] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f };
 
 // The deferred request queue, a GIF tag and the group markers: no initializer.
 DeferredQueue g_deferredQueue;

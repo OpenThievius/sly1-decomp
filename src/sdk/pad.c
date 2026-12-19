@@ -607,5 +607,5 @@ void RefreshPadFrames(void* start, void* end)
 
 /* The names of a slot's states and of a command's results, which no function of the game
  * reads. */
-const char* g_padSlotStateNames[8] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };
-const char* g_padResultNames[3] = { "COMPLETE", "FAILED", "BUSY" };
+const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };
+const char* g_padResultNames[] = { "COMPLETE", "FAILED", "BUSY" };

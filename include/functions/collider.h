@@ -126,7 +126,7 @@ void ProcessColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s3
 void ProcessColliderGroups(World* self, s32 flags, f32 dt);
 void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
-extern f32 g_colliderPositionGains[4];
-extern f32 g_colliderRotationGains[4];
+extern f32 g_colliderPositionGains[];
+extern f32 g_colliderRotationGains[];
 
 #endif

@@ -39,27 +39,27 @@ void DrawWarpMenu(WarpPageList* self);
 #include <ramp_profile.h>
 
 extern f32 g_warpMenuUnavailableScale;
-extern s32 g_warpHubGateFlags[6];
-extern ObjectLink g_warpPageLinks[52];
+extern s32 g_warpHubGateFlags[];
+extern ObjectLink g_warpPageLinks[];
 extern s32 g_pendingWarpEntry;
 extern RampProfile g_warpPointRamp;
 extern RampProfile g_warpRingScaleRamp;
 extern RampProfile g_warpMarkRampFromMenu;
 extern RampProfile g_warpMarkRamp;
-extern s32 g_tideOfTerrorWarpCursors[11][4];
-extern s32 g_sunsetSnakeEyesWarpCursors[11][4];
-extern s32 g_viciousVoodooWarpCursors[11][4];
-extern s32 g_fireInTheSkyWarpCursors[11][4];
-extern s32 g_coldHeartOfHateWarpCursors[11][4];
+extern s32 g_tideOfTerrorWarpCursors[][4];
+extern s32 g_sunsetSnakeEyesWarpCursors[][4];
+extern s32 g_viciousVoodooWarpCursors[][4];
+extern s32 g_fireInTheSkyWarpCursors[][4];
+extern s32 g_coldHeartOfHateWarpCursors[][4];
 extern f32 g_warpKeyGlyphScale;
 extern f32 g_warpUnusedScale1;
 extern f32 g_warpUnusedScale2;
 extern f32 g_warpCircleScale;
 extern f32 g_warpInnerCircleScale;
 extern s32 g_pendingWarpEntryReversed;
-extern char g_warpUnusedText[8];
+extern char g_warpUnusedText[];
 extern char g_buildDateText[16];
 extern char g_buildStampText[12];
-extern const char g_warpMenuHint[40];
+extern const char g_warpMenuHint[];
 
 #endif

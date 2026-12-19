@@ -18,7 +18,7 @@ void BuildPathSpeedProfile(RoboFalcon* self, PathCurveObject* path, f32 duration
 #include <object_link.h>
 #include <ramp_profile.h>
 
-extern ObjectLink g_roboFalconLinks[2];
+extern ObjectLink g_roboFalconLinks[];
 extern f32 g_roboFalconNearEndTime;
 extern f32 g_roboFalconHitRange;
 extern RampProfile g_roboFalconRotationRamp;

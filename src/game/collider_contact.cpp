@@ -47,7 +47,7 @@
 // the weights.
 struct SurfaceWeight { f32 weight; f32 value; };
 
-SurfaceWeight g_surfaceFriction[13] = {
+SurfaceWeight g_surfaceFriction[] = {
     {1.0f, 0.5f},
     {3.0f, 2.4f},
     {1.0f, 0.4f},
@@ -62,7 +62,7 @@ SurfaceWeight g_surfaceFriction[13] = {
     {1.0f, -10.0f},
     {1.0f, -10.0f}
 };
-SurfaceWeight g_surfaceBounce[13] = {
+SurfaceWeight g_surfaceBounce[] = {
     {1.0f, 0.5f},
     {5.0f, 1.0f},
     {1.0f, 0.8f},

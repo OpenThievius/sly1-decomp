@@ -56,18 +56,18 @@
 // (0x2A): the current follower, the two link tables of Carmelita and the two floats
 // LaunchPoolItemAtTarget reads.
 Carmelita* g_currentCarmelita = NULL;
-ObjectLink g_carmelitaLoadLinks[5] = {
+ObjectLink g_carmelitaLoadLinks[] = {
     { 0, 0x2EE, offsetof(Carmelita, stateGraph) },
     { 0, 0x2F8, offsetof(Carmelita, topProp) },
     { 0, 0x2F9, offsetof(Carmelita, lowerModel) },
     { 0, 0x2FB, offsetof(Carmelita, shortPropAnimation) },
     { 0, 0x2FC, offsetof(Carmelita, longPropAnimation) }
 };
-ObjectLink g_carmelitaResolveLinks[2] = {
+ObjectLink g_carmelitaResolveLinks[] = {
     { 0, 0x2FA, offsetof(Carmelita, handPoint) },
     { 0, 0x2F7, offsetof(Carmelita, heightObject) }
 };
-f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
+f32 g_followerLaunchLifetimeScale[] = { 1.25f, 1.5f };
 
 // Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
 // 1000 for its sound ranges, its tune values) and clears the current Carmelita.

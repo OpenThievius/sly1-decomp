@@ -41,12 +41,12 @@ void BuildAttachmentDmaChain(PlacedObjectModel* model, ModelPart* part, ModelPar
 void FlipVifBaseOffset(void);
 void DrawModelPart(ModelPartRequest* self);
 extern s32 g_unusedOutlineWord;
-extern s32 g_outlineStmasks[6];
-extern s32 g_outlineWeightFormats[6];
-extern s32 g_stripStmasks[6];
-extern s32 g_stripWeightFormats[6];
-extern s32 g_litStripStmasks[6];
-extern s32 g_litStripWeightFormats[5];
+extern s32 g_outlineStmasks[];
+extern s32 g_outlineWeightFormats[];
+extern s32 g_stripStmasks[];
+extern s32 g_stripWeightFormats[];
+extern s32 g_litStripStmasks[];
+extern s32 g_litStripWeightFormats[];
 extern s32 g_vu1BufferBase;
 
 #endif

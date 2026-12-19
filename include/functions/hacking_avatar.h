@@ -35,20 +35,20 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item);
 #include <ramp_profile.h>
 #include <shapes.h>
 
-extern ObjectLink g_hackingAvatarLinks[12];
+extern ObjectLink g_hackingAvatarLinks[];
 extern s32 g_hackingCodeTotal;
 extern f32 g_hackingAvatarHitRadius;
 extern PaddedQuadratic g_hackingAvatarStepScaleCurve;
 extern RampProfileHead g_hackingAvatarAimRamp;
 extern PaddedQuadratic g_hackingAvatarAlertFadeCurve;
 extern PaddedQuadratic g_hackingAvatarAlertPulseCurve;
-extern f32 g_hackingAvatarStickSpeedScale[2];
+extern f32 g_hackingAvatarStickSpeedScale[];
 extern f32 g_hackingAvatarMinSpeedLimit;
 extern f32 g_hackingAvatarAccelLimit;
 extern f32 g_hackingAvatarMinStickGain;
 extern RampProfileHead g_hackingAvatarTurnRamp;
 extern f32 g_hackingAvatarPushSpeed;
-extern f32 g_hackingAvatarItemSpeedRange[2];
+extern f32 g_hackingAvatarItemSpeedRange[];
 extern PaddedQuadratic g_hackingAvatarItemSpinRange;
 
 #endif

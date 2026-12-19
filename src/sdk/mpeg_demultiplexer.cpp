@@ -211,7 +211,7 @@ StreamIdMask g_streamIds[MPEG_STREAM_ID_KINDS] = {
 };
 
 // The library's identification string, 16 characters without a terminator.
-char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
+char g_mpegLibraryVersion[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
 
 // Registers a handler and its argument for the stream of a kind and number (GetStreamId) in the
 // table DemultiplexPacks looks packets up in, and returns the handler registered before for the

@@ -11,8 +11,8 @@ void InstallFirstKernelPatch(void);
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_firstKernelPatchCode[464];
-extern u32 g_firstKernelPatchStub[10];
-extern SyscallPatchSlot g_firstKernelPatchHandlers[8];
+extern u32 g_firstKernelPatchCode[];
+extern u32 g_firstKernelPatchStub[];
+extern SyscallPatchSlot g_firstKernelPatchHandlers[];
 
 #endif

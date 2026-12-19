@@ -228,23 +228,23 @@ extern "C" void* __dynamic_cast(const type_info& (*from)(void), const type_info&
 }
 
 // The type information of the builtin types, each built in its own storage when first asked for.
-void* g_voidTypeInfo[2] = { NULL, NULL };
-void* g_longLongTypeInfo[2] = { NULL, NULL };
-void* g_longTypeInfo[2] = { NULL, NULL };
-void* g_intTypeInfo[2] = { NULL, NULL };
-void* g_shortTypeInfo[2] = { NULL, NULL };
-void* g_boolTypeInfo[2] = { NULL, NULL };
-void* g_charTypeInfo[2] = { NULL, NULL };
-void* g_wcharTypeInfo[2] = { NULL, NULL };
-void* g_longDoubleTypeInfo[2] = { NULL, NULL };
-void* g_doubleTypeInfo[2] = { NULL, NULL };
-void* g_floatTypeInfo[2] = { NULL, NULL };
-void* g_unsignedIntTypeInfo[2] = { NULL, NULL };
-void* g_unsignedLongTypeInfo[2] = { NULL, NULL };
-void* g_unsignedLongLongTypeInfo[2] = { NULL, NULL };
-void* g_unsignedShortTypeInfo[2] = { NULL, NULL };
-void* g_unsignedCharTypeInfo[2] = { NULL, NULL };
-void* g_signedCharTypeInfo[2] = { NULL, NULL };
+void* g_voidTypeInfo[] = { NULL, NULL };
+void* g_longLongTypeInfo[] = { NULL, NULL };
+void* g_longTypeInfo[] = { NULL, NULL };
+void* g_intTypeInfo[] = { NULL, NULL };
+void* g_shortTypeInfo[] = { NULL, NULL };
+void* g_boolTypeInfo[] = { NULL, NULL };
+void* g_charTypeInfo[] = { NULL, NULL };
+void* g_wcharTypeInfo[] = { NULL, NULL };
+void* g_longDoubleTypeInfo[] = { NULL, NULL };
+void* g_doubleTypeInfo[] = { NULL, NULL };
+void* g_floatTypeInfo[] = { NULL, NULL };
+void* g_unsignedIntTypeInfo[] = { NULL, NULL };
+void* g_unsignedLongTypeInfo[] = { NULL, NULL };
+void* g_unsignedLongLongTypeInfo[] = { NULL, NULL };
+void* g_unsignedShortTypeInfo[] = { NULL, NULL };
+void* g_unsignedCharTypeInfo[] = { NULL, NULL };
+void* g_signedCharTypeInfo[] = { NULL, NULL };
 
 // The type information of void, built on first use.
 extern "C" const type_info& GetTypeInfoOfVoid(void)

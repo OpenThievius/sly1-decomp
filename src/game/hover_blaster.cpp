@@ -70,7 +70,7 @@ Vec4 g_chainLinkDefaultTipOffset = { 100.0f, 0.0f, 0.0f, 0.0f };
 Vec4 g_hoverBlasterHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 // The links StartHoverBlaster resolves (ResolveObjectLinks); the next table's alignment adds the
 // word after them.
-ObjectLink g_hoverBlasterLinks[9] = {
+ObjectLink g_hoverBlasterLinks[] = {
     { 0, 0x34D, offsetof(HoverBlaster, targetShape) },
     { 0, 0x350, offsetof(HoverBlaster, walkerGraph) },
     { OBJECT_LINK_NO_START, 0x60, offsetof(HoverBlaster, primaryPart) },
@@ -81,21 +81,21 @@ ObjectLink g_hoverBlasterLinks[9] = {
     { OBJECT_LINK_UNREAD, 0x163, offsetof(HoverBlaster, data.charmDisplays[2]) },
     { OBJECT_LINK_NO_START, 0x160, offsetof(HoverBlaster, data.charmAnchor) }
 };
-f32 g_hoverBlasterSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
-f32 g_hoverBlasterPositionSpringScale[1] = { 6.0f };
+f32 g_hoverBlasterSpringCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterPositionSpringScale[] = { 6.0f };
 f32 g_hoverBlasterRotationSpringScale = 3.0f;
 Vec4 g_hoverBlasterReachCurve = { 0.0f, 0.0f, 800.0f, 0.0f };
 ValueRange g_hoverBlasterReachRange = { 0.0f, 800.0f };
 PaddedQuadratic g_hoverBlasterLeanCurve = { { 0.0f, 1.0f, 0.0f } };
-f32 g_hoverBlasterLeanTiltFactor[4] = { 0.15f, 0.0f, 0.0f, 0.0f };
-f32 g_hoverBlasterPartLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_hoverBlasterBodyLeanFactor[4] = { -0.2f, 0.0f, 0.0f, 0.0f };
-f32 g_hoverBlasterSpeedInfluenceCurve[4] = { 0.0f, 0.00125f, 0.0f, 0.0f };
-f32 g_hoverBlasterStickInfluenceCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_hoverBlasterLeanTiltFactor[] = { 0.15f, 0.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterPartLeanCurve[] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterBodyLeanFactor[] = { -0.2f, 0.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterSpeedInfluenceCurve[] = { 0.0f, 0.00125f, 0.0f, 0.0f };
+f32 g_hoverBlasterStickInfluenceCurve[] = { 0.0f, 2.0f, -1.0f, 0.0f };
 f32 g_hoverBlasterSpeedInfluenceGain = 15.0f;
 f32 g_hoverBlasterStickInfluenceGain = 10.0f;
 Vec4 g_hoverBlasterTintTimeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
-f32 g_hoverBlasterPulseCurve[4] = { 0.7f, 0.3f, 0.0f, 0.0f };
+f32 g_hoverBlasterPulseCurve[] = { 0.7f, 0.3f, 0.0f, 0.0f };
 f32 g_hoverBlasterImpulseScale = 0.5f;
 f32 g_hoverBlasterLaunchSpeed = 700.0f;
 f32 g_hoverBlasterLaunchLift = 650.0f;
@@ -104,8 +104,8 @@ f32 g_hoverBlasterPushSpeed = 300.0f;
 f32 g_hoverBlasterBodyPushSpeed = 400.0f;
 f32 g_hoverBlasterBodyPushLift = -100.0f;
 f32 g_hoverBlasterBodySpinSpeed = 5.0f;
-f32 g_hoverBlasterGripScale[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
-f32 g_hoverBlasterGripCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterGripScale[] = { 1.5f, 0.0f, 0.0f, 0.0f };
+f32 g_hoverBlasterGripCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
 // The init method: initializes the placed object and sets its tip offset (100 along x).
 void InitChainLink(ChainLink* self)

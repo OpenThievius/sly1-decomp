@@ -36,8 +36,8 @@ extern char g_padLibraryVersion[16];
 extern s32 g_padLibraryInitialized;
 extern s32 g_padDiagnosticsEnabled;
 extern const char g_padDmaInvalidMessage[];
-extern const char* g_padSlotStateNames[8];
-extern const char* g_padResultNames[3];
+extern const char* g_padSlotStateNames[];
+extern const char* g_padResultNames[];
 #ifdef __cplusplus
 }
 #endif

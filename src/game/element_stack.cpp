@@ -33,7 +33,7 @@
 // state, the elements, their count and the resume state that the readers name by field.
 ElementStack g_elementStack = {0};
 // Unread and unexplained: a table of eight words.
-s32 g_elementStackUnusedWords[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
+s32 g_elementStackUnusedWords[] = { 3, 10, 6, 63, 3, 11, 5, 31 };
 
 // Initializes the global element stack that the pause and map screens push to and pop from.
 void InitGlobalElementStack(void)

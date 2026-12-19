@@ -108,12 +108,12 @@ void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
 // bits a field, 1 for the row: 0x54 fills y, z and w, 0x50 z and w, 0x40 w).
 BuiltRgba g_defaultOutlineColor(0x80101010);
 s32 g_unusedOutlineWord = 1;
-s32 g_outlineStmasks[6] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
-s32 g_outlineWeightFormats[6] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32, 0 };
-s32 g_stripStmasks[6] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
-s32 g_stripWeightFormats[6] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32, 0 };
-s32 g_litStripStmasks[6] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
-s32 g_litStripWeightFormats[5] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
+s32 g_outlineStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
+s32 g_outlineWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32, 0 };
+s32 g_stripStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
+s32 g_stripWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32, 0 };
+s32 g_litStripStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
+s32 g_litStripWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
 s32 g_vu1BufferBase = 0x28;
 
 // The part defaults; FLT_MAX in the stream means "use the default".

@@ -24,7 +24,7 @@
 #include "functions/screen_element_set.h"
 #include "math_constants.h"
 
-ObjectLink g_raleighBossLinks[8] = {
+ObjectLink g_raleighBossLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD, 0x2D5, offsetof(RaleighBoss, stateGraph) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD, 0x2E7, offsetof(RaleighBoss, returnObject) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E1, offsetof(RaleighBoss, platforms[0]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E2, offsetof(RaleighBoss, platforms[1]) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E3, offsetof(RaleighBoss, platforms[2]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E4, offsetof(RaleighBoss, platforms[3]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E5, offsetof(RaleighBoss, platforms[4]) }, { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2E6, offsetof(RaleighBoss, platforms[5]) }
 };
@@ -55,7 +55,7 @@ void InitRaleighBoss(RaleighBoss* self)
 }
 
 // The file's first read-only data, for FindNearestRaleighPlatform.
-extern const f32 g_platformSearchStartDistance[4] = {F32_MAX, 0.0f, 0.0f, 0.0f};
+extern const f32 g_platformSearchStartDistance[] = {F32_MAX, 0.0f, 0.0f, 0.0f};
 
 // Sir Raleigh's start method: resolves his links, makes himself the world's active follower,
 // creates his phase walker, sets four phases left (the four hits of his power meter) with a flag

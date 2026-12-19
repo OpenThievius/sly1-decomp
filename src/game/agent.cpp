@@ -86,8 +86,8 @@ enum AgentRequestBit {
 struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
 
 // The file's .data; its assembly reads the quadratics.
-ObjectLink g_agentLoadLinks[1] = { { OBJECT_LINK_UNREAD, 0x195, offsetof(Agent, secondaryClips[1].obj) } };
-ObjectLink g_agentStartLinks[2] = {
+ObjectLink g_agentLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x195, offsetof(Agent, secondaryClips[1].obj) } };
+ObjectLink g_agentStartLinks[] = {
     { OBJECT_LINK_UNREAD, 0x194, offsetof(Agent, patrolClip) },
     { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x50, offsetof(Agent, sightOrigin) }
 };
@@ -97,16 +97,16 @@ PaddedQuadratic g_agentSteerRatesA = { { 0.0f, 15.0f, 1.5f } };
 PaddedQuadratic g_agentSteerRatesB = { { 0.0f, 2.5f, 0.25f } };
 float g_agentGoalReplanDistance = 40.0f;
 float g_agentPathPointReachDistance = 50.0f;
-float g_agentPathRebuildInterval[2] = {0.5f, 0.0f};
+float g_agentPathRebuildInterval[] = {0.5f, 0.0f};
 PaddedQuadratic g_agentPitchDistanceCoefficients = { { 1.0f, -0.001f, 0.0f } };
 PaddedQuadratic g_agentPitchDistanceLimits = { { 0.25f, 1.0f, 0.0f } };
 PaddedQuadratic g_agentPitchHeightCoefficients = { { 0.0f, 0.005f, 0.0f } };
-float g_agentPitchHeightLimits[2] = {0.0f, 1.0f};
-float g_agentPitchScale[2] = {1.0f, 0.0f};
+float g_agentPitchHeightLimits[] = {0.0f, 1.0f};
+float g_agentPitchScale[] = {1.0f, 0.0f};
 PaddedQuadratic g_agentTargetRangeCoefficients = { { 0.0f, 0.005f, 0.0f } };
 float g_agentLeadTime = 0.35f;
 f32 g_agentDisabledContactFriction = 0.85f;
-f32 g_agentDisabledContactBounce[1] = { 0 };
+f32 g_agentDisabledContactBounce[] = { 0 };
 float g_agentHitVelocityBoost = 0.25f;
 float g_agentHitMinUpSpeed = 700.0f;
 float g_agentHitMaxSpeed = 1200.0f;

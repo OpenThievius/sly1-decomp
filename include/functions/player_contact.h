@@ -21,13 +21,13 @@ void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt);
 
 #include <ramp_profile.h>
 
-extern float g_charmPulseFadeCurve[4];
-extern float g_charmPulseWaveCurve[4];
+extern float g_charmPulseFadeCurve[];
+extern float g_charmPulseWaveCurve[];
 extern float g_hitRecoverHopSpeed;
 extern float g_waterProbeTop;
 extern float g_waterProbeBottom;
 extern float g_waterFeetLift;
-extern float g_swimDrag[2];
+extern float g_swimDrag[];
 extern RampProfile g_swimSurfaceRamp;
 
 #endif

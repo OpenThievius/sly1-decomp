@@ -1124,16 +1124,16 @@ ObjectLink g_hideoutLinks[18] = {
     { HIDEOUT_SEQUENCE_LINK, 0x33E, offsetof(Hideout, sequences[3]) }
 };
 // By choice, the browse and confirm states of the hideout's state graphs.
-ChoiceKeys g_hideoutChoiceKeys[6] = {
+ChoiceKeys g_hideoutChoiceKeys[] = {
     { 0x4FF, 0x505 }, { 0x500, 0x506 }, { 0x501, 0x507 }, { 0x502, 0x508 }, { 0x503, 0x509 },
     { 0x504, 0x50A }
 };
 #ifdef VERSION_EU
 // PAL: by choice, the id of the key record whose voice line SetHideoutChoice opens
 // through GetLoadedKeyRecord, where US holds the records themselves.
-s32 g_hideoutChoiceSounds[6] = { -1, 0, 1, 2, 3, 4 };
+s32 g_hideoutChoiceSounds[] = { -1, 0, 1, 2, 3, 4 };
 #else
-KeyRecord g_hideoutChoiceSounds[6] = {
+KeyRecord g_hideoutChoiceSounds[] = {
     { 0, 0, 0, 0, 0, 0, 0, 0 },
     { 0x635DE216, 0x4EC49A4B, 0xE334472E, 0xCEF69512, 0x21FD26D6, 0x635CED13, 0xE33445A7, 0x4EC400FB },
     { 0x3FB4CB9D, 0xE4C59CDC, 0xB54DAA16, 0x74DAA291, 0x4E0ADF39, 0x3FB04A25, 0xB54DA89D, 0xE4C5FF1C },

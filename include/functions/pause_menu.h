@@ -47,22 +47,22 @@ void CancelPauseMenuPage(PauseMenu* self);
 
 #include <key_record.h>
 
-extern s32 g_pauseMenuCandidates[8];
-extern s32 g_yesNoItems[2];
-extern s32 g_messagePageItems[2];
-extern s32 g_cardSlotItems[4];
-extern s32 g_optionsMenuCandidates[10];
-extern s32 g_controlsMenuItems[4];
-extern char* g_menuChoiceLabels[28];
+extern s32 g_pauseMenuCandidates[];
+extern s32 g_yesNoItems[];
+extern s32 g_messagePageItems[];
+extern s32 g_cardSlotItems[];
+extern s32 g_optionsMenuCandidates[];
+extern s32 g_controlsMenuItems[];
+extern char* g_menuChoiceLabels[];
 extern char* g_newGameSlotText;
 extern char* g_emptySlotText;
-extern char* g_quitChoiceTexts[2];
-extern char* g_vibrationChoiceTexts[2];
-extern char* g_musicChoiceTexts[2];
-extern char* g_speakerChoiceTexts[2];
-extern char* g_lookControlChoiceTexts[2];
-extern char* g_turretControlChoiceTexts[2];
-extern char* g_jetPackControlChoiceTexts[2];
+extern char* g_quitChoiceTexts[];
+extern char* g_vibrationChoiceTexts[];
+extern char* g_musicChoiceTexts[];
+extern char* g_speakerChoiceTexts[];
+extern char* g_lookControlChoiceTexts[];
+extern char* g_turretControlChoiceTexts[];
+extern char* g_jetPackControlChoiceTexts[];
 extern KeyRecord g_pauseStreamKey;
 extern f32 g_screenAdjustRateX;
 extern s32 g_pauseMenuItems[8];

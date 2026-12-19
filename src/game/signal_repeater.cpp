@@ -46,7 +46,7 @@
 
 // The loader's link table of SignalRepeater, then the flag table (its bitmap and the snapshot
 // SaveFlagTableSnapshot saves, 0x430 bytes).
-ObjectLink g_signalRepeaterLinks[1] = { { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph) } };
+ObjectLink g_signalRepeaterLinks[] = { { OBJECT_LINK_UNREAD, 0x545, offsetof(SignalRepeater, stateGraph) } };
 FlagTable g_flagTable = { { 0 } };
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a

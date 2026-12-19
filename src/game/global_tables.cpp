@@ -29,7 +29,7 @@
 
 #ifdef VERSION_EU
 // PAL's sound bank keys: every key is another.
-extern const KeyRecord g_soundBankKeys[7] = {
+extern const KeyRecord g_soundBankKeys[] = {
     { 0x2204CFA7, 0xCB8C6B9F, 0xA1FEBB87, 0xAA6C9A8F, 0xCC11C919, 0x22026695, 0xA1FEBB82, 0xCB87D10F },
     { 0xF601F0C1, 0x00064E9E, 0x7129C5F1, 0x5518A2BD, 0x31C66A0E, 0xF60D1AB3, 0x7129C5EB, 0x000F6E7E },
     { 0x4680D010, 0xD0C9FF06, 0x1016B0EF, 0x14454F55, 0xB9CA5740, 0x46863549, 0x1016B0FB, 0xD0C2951A },
@@ -39,7 +39,7 @@ extern const KeyRecord g_soundBankKeys[7] = {
     { 0xD1C6D721, 0x23535B69, 0x55542894, 0xE5EF5027, 0x95760261, 0xD1C08ABC, 0x55542892, 0x2356930D },
 };
 #else
-extern const KeyRecord g_soundBankKeys[7] = {
+extern const KeyRecord g_soundBankKeys[] = {
     { 0x586CE175, 0xA5D810DD, 0x6CE4D53F, 0xECC6A60C, 0xF9C79CAC, 0x586738D6, 0x6CE4D502, 0xA5D3AA4D },
     { 0x76189614, 0x6EE970CD, 0x717ACA47, 0xF4A7BE8B, 0x0813F34A, 0x7615DDF6, 0x717ACA02, 0x6EE0502D },
     { 0xD57DEF5E, 0xDE51C895, 0x60C9BCCE, 0x68BEB12D, 0x3C9CC701, 0xD57600A0, 0x60C9BC90, 0xDE5AA289 },
@@ -52,7 +52,7 @@ extern const KeyRecord g_soundBankKeys[7] = {
 
 // The sounds' table: each sound's bank and its index in the bank, by id (EnsureSoundEntryBankLoaded reads it;
 // UpdateSoundEmitters reads it from its second word, g_soundEntryIndexes).
-extern const SoundEntry g_soundEntries[771] = {
+extern const SoundEntry g_soundEntries[] = {
     { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 0, 6 }, { 0, 7 },
     { 0, 8 }, { 0, 9 }, { 0, 10 }, { 0, 11 }, { 0, 12 }, { 0, 13 }, { 0, 14 }, { 0, 15 },
     { 0, 16 }, { 0, 17 }, { 0, 18 }, { 0, 19 }, { 0, 20 }, { 0, 21 }, { 0, 22 }, { 0, 23 },
@@ -151,8 +151,8 @@ extern const SoundEntry g_soundEntries[771] = {
     { 6, 69 }, { 6, 70 }, { 6, 71 }, { 6, 72 }, { 6, 73 }, { 6, 74 }, { 6, 75 }, { 6, 76 },
     { 6, 77 }, { 6, 78 }, { 6, 79 },
 };
-extern const s32 g_soundEntryForcedLoops[772] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-extern const ClassHead* const g_classDescriptorTable[149] = {
+extern const s32 g_soundEntryForcedLoops[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+extern const ClassHead* const g_classDescriptorTable[] = {
     &g_classRoot,
     &g_objectClass.head,
     &g_placedObjectClass.head,
@@ -303,7 +303,7 @@ extern const ClassHead* const g_classDescriptorTable[149] = {
     &g_stateWalkerMethods,
     &g_emptyClass
 };
-extern const u32 g_crc32Table[256] = {
+extern const u32 g_crc32Table[] = {
     0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419, 0x706AF48F, 0xE963A535, 0x9E6495A3,
     0x0EDB8832, 0x79DCB8A4, 0xE0D5E91E, 0x97D2D988, 0x09B64C2B, 0x7EB17CBD, 0xE7B82D07, 0x90BF1D91,
     0x1DB71064, 0x6AB020F2, 0xF3B97148, 0x84BE41DE, 0x1ADAD47D, 0x6DDDE4EB, 0xF4D4B551, 0x83D385C7,
@@ -341,7 +341,7 @@ extern const u32 g_crc32Table[256] = {
 // reads and the CRC-32 it expects of it.
 extern const DiscReadMode g_discReadMode = { 0x7F, 1, 0, 0 };
 extern const u32 g_discCheckSector = DISC_CHECK_SECTOR;
-extern const u32 g_discCheckExpectedCrc[2] = { DISC_CHECK_EXPECTED_CRC, 0 };
+extern const u32 g_discCheckExpectedCrc[] = { DISC_CHECK_EXPECTED_CRC, 0 };
 #ifdef VERSION_EU
 // PAL: the key of the level the game starts in and returns to, in each of the five languages
 // (identity_key.h).
@@ -369,7 +369,7 @@ extern const IdentityKey g_hideoutLevelKey = { { { 0x2F5A2B8C, 0x7C1B2134, 0xF6C
 #endif
 #ifdef VERSION_EU
 // PAL: a key per language, and each name as a text id, PAL_TEXT_LEVEL_NAMES + the row (level_info.h).
-extern const LevelInfo g_levelInfos[46] = {
+extern const LevelInfo g_levelInfos[] = {
     { { {
         { { { 0x113A0F11, 0x014137E0, 0x35160811, 0xFECA7079, 0xE7066CE5, 0x11361CAB, 0x3516080A, 0x014356B9 } } },
         { { { 0x0CA7303B, 0xF406720F, 0xEDDE2F49, 0x836D1FD7, 0x73EACD53, 0x0CABA343, 0xEDDE2F55, 0xF40412FE } } },
@@ -694,7 +694,7 @@ extern const LevelInfo g_levelInfos[46] = {
       0x00000508, PAL_TEXT_LEVEL_NAMES + 45, 0x00000000 },
 };
 #else
-extern const LevelInfo g_levelInfos[46] = {
+extern const LevelInfo g_levelInfos[] = {
     { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 }, 0x00000002, g_levelNameSplash, 0x00000000 },
     { { 0x70692A0C, 0x7C1ADFDF, 0x8DDAB8A2, 0xFEC7AC06, 0xCF2C336D, 0x7065AED2, 0x8DDAB8A8, 0x7C53A53E }, 0x00000003, g_levelNameParisFrance, 0x00000000 },
     { { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 }, 0x00000004, g_levelNameTheHideout, 0x00000000 },
@@ -745,9 +745,9 @@ extern const LevelInfo g_levelInfos[46] = {
 #endif
 #ifdef VERSION_EU
 // PAL: the key record ids of the stream voices, where US has the key records themselves.
-extern const s32 g_streamVoiceKeys[7] = { 7, 8, 9, 10, 11, 12, 13 };
+extern const s32 g_streamVoiceKeys[] = { 7, 8, 9, 10, 11, 12, 13 };
 #else
-extern const KeyRecord g_streamVoiceKeys[7] = {
+extern const KeyRecord g_streamVoiceKeys[] = {
     {0x239C1F4B, 0x4F1B6BCE, 0x332880C9, 0xDC1FC810, 0xB3EF7189, 0x239FB500, 0x332882F6, 0x4F1B486E},
     {0x674A1AEF, 0xEAAAB4AD, 0xCE2EF724, 0xB0B61237, 0x30E7A079, 0x67448204, 0xCE2EF564, 0xEAAA8C7D},
     {0x9FFD39A4, 0x92C0B086, 0x1904453E, 0x13763226, 0x52A098D3, 0x9FFD0941, 0x1904477F, 0x92C08E66},
@@ -774,7 +774,7 @@ extern const IdentityKey g_logoMovieKey = { { { 0xEF312076, 0x53B6BFB5, 0x4846D1
 #endif
 #ifdef VERSION_EU
 // PAL's movie keys: every key is another.
-extern const IdentityKey g_movieKeys[16] = {
+extern const IdentityKey g_movieKeys[] = {
     { { { 0x39DE460B, 0xE26E408C, 0x1ECF3598, 0xFD1C7453, 0x84E29AFF, 0x39DD0963, 0x1ECF3589, 0xE7D9C088 } } },
     { { { 0x2D32B794, 0x6C6220C8, 0x4B331A65, 0xFCAF22E2, 0xB9EDB88A, 0x2D3D55B5, 0x4B331A73, 0x690660CC } } },
     { { { 0x2A66C27F, 0x802AF8B3, 0x3414D21B, 0xBD3090D9, 0x70C08245, 0x2A749D73, 0x3414D203, 0x94F238B7 } } },
@@ -793,7 +793,7 @@ extern const IdentityKey g_movieKeys[16] = {
     { { { 0xC6149092, 0x8B884F6E, 0xB39A863A, 0x386F47E1, 0xEF7A1346, 0xC6156C7C, 0xB39A8633, 0x8D9B8F6A } } },
 };
 #else
-extern const IdentityKey g_movieKeys[16] = {
+extern const IdentityKey g_movieKeys[] = {
     { { { 0xF5248332, 0x853A4F27, 0x46B9CAE3, 0x13D7C04C, 0x74F101E3, 0xF524CCCD, 0x46B9C9A3, 0x80694F23 } } },
     { { { 0xCE3D9360, 0x2F5524C3, 0xAD69A291, 0xE6559C19, 0x9871938B, 0xCE3E40C9, 0xAD69A1D0, 0x2A3164C7 } } },
     { { { 0xFB4E86C1, 0x6C87A1D9, 0x52316802, 0x5104AFFE, 0xBE64E217, 0xFB5EE14F, 0x52316B3E, 0x7992A1DD } } },
@@ -812,7 +812,7 @@ extern const IdentityKey g_movieKeys[16] = {
     { { { 0x1B7736BC, 0x08EA9779, 0x9ABAE153, 0x01F1543B, 0x48D846BE, 0x1B72254A, 0x9ABAE26B, 0x0D7F577D } } },
 };
 #endif
-extern ScreenElement* const g_screenElements[38] = {
+extern ScreenElement* const g_screenElements[] = {
     &g_letterboxElement,
     &g_binocucomScreen,
     &g_spinningSpriteElement,
@@ -854,7 +854,7 @@ extern ScreenElement* const g_screenElements[38] = {
 };
 #ifdef VERSION_EU
 // PAL: no record in the entries (level_entry.h).
-extern const LevelEntry g_levelEntries[33] = {
+extern const LevelEntry g_levelEntries[] = {
     { 0x00000100, 77.0f, g_levelCredits0100 },
     { 0x00000102, 60.0f, g_levelCredits0102 },
     { 0x00000103, 139.0f, g_levelCredits0103 },
@@ -890,7 +890,7 @@ extern const LevelEntry g_levelEntries[33] = {
     { 0x00000506, 0.0f, g_levelCredits0506 },
 };
 #else
-extern const LevelEntry g_levelEntries[33] = {
+extern const LevelEntry g_levelEntries[] = {
     { 0x00000100, 77.0f, { 0xB4D572D8, 0xF825BBFB, 0xD81D7156, 0x397F5178, 0x728793AF, 0xB4DDCF33, 0xD81D73EC, 0xF8032CCB }, g_levelCredits0100 },
     { 0x00000102, 60.0f, { 0x2D97B868, 0x3B2491E4, 0x149B5E84, 0xED6063AB, 0xEC614227, 0x2D9472EA, 0x149B5C3C, 0x3B063804 }, g_levelCredits0102 },
     { 0x00000103, 139.0f, { 0x7EA0F65C, 0xD2337F06, 0xBE2AFC49, 0x12C36311, 0x7C279683, 0x7EA42098, 0xBE2AFEF0, 0xD22162E6 }, g_levelCredits0103 },
@@ -936,7 +936,7 @@ extern const f32 g_colliderBoundsStartMax[4] = { -F32_MAX, -F32_MAX, -F32_MAX, 0
 // The words that bring the game's four code checks to zero, one each, in the order of the
 // checks' ends: VerifyCodeChecksum's, the movie player's, the CodeChecksum object's and
 // StepMemoryChecksum's (link/sly1.ld). The build writes them after the link (tools/checksums.py).
-extern const u32 g_codeChecksumWords[4] = { 0, 0, 0, 0 };
+extern const u32 g_codeChecksumWords[] = { 0, 0, 0, 0 };
 // The file's data.
 u8 g_unusedLeadingData[56] = { 0 };
 // The last descriptor of g_classDescriptorTable, after CLASS_STATE_WALKER_METHODS: two zero words.

@@ -11,7 +11,7 @@ struct RequestRing;
 void RunRequestThread(RequestRing* ring);
 s32 StartRequestThread(void);
 s32 WakeThreadOrQueueWake(s32 tid);
-extern const char g_requestThreadErrorText[40];
+extern const char g_requestThreadErrorText[];
 extern s32 g_requestThreadId;
 
 #endif

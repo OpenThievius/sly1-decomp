@@ -774,14 +774,14 @@ void AddStepSequencePlayedSlot(StepSequence* self, s32 key, u32 kind)
 
 // The globals the file's functions read.
 // The button each wait key 0 to 8 waits for; the conditions (StepWaitKey) have none.
-u16 g_stepWaitButtonMasks[16] = {
+u16 g_stepWaitButtonMasks[] = {
     PAD_BUTTON_CROSS, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE, PAD_BUTTON_CIRCLE, PAD_BUTTON_TRIANGLE,
     PAD_BUTTON_L1, PAD_BUTTON_L2, PAD_BUTTON_R1, PAD_BUTTON_R2, 0, 0, 0, 0, 0, 0, 0
 };
 // The letter of the button font drawn for each wait key: the face buttons by their initials,
 // 'L'/'l' and 'R'/'r' the shoulder buttons 1 and 2, '(' and ')' the left and right sticks, and
 // 'X' (Cross) for the double jump.
-u8 g_stepWaitButtonGlyphs[16] = {'X', 'X', 'S', 'O', 'T', 'L', 'l', 'R', 'r', '(', ')', '(', '(', 'X', 0, 0};
+u8 g_stepWaitButtonGlyphs[] = {'X', 'X', 'S', 'O', 'T', 'L', 'l', 'R', 'r', '(', ')', '(', '(', 'X', 0, 0};
 // The number of step sequences other than framed captions waiting to show (SetStepSequenceState);
 // ControlPlayer blanks Sly's pad while it is above 0.
 s32 g_waitingSequenceCount = 0;

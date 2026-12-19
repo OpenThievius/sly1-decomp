@@ -38,15 +38,15 @@ void DrawPlayerElectricRollRing(DeferredRequest* request);
 #include <ramp_profile.h>
 #include <ring_params.h>
 
-extern RingAnchor g_playerRingAnchors[8];
-extern float g_hurtHoldVelocityGain[4];
+extern RingAnchor g_playerRingAnchors[];
+extern float g_hurtHoldVelocityGain[];
 extern RampProfile g_knockbackTurnAwayRamp;
 extern Vec4 g_sinkVelocity;
-extern f32 g_knockbackLandingVolumeCurve[4];
-extern f32 g_knockbackLandingVolumeRange[2];
+extern f32 g_knockbackLandingVolumeCurve[];
+extern f32 g_knockbackLandingVolumeRange[];
 extern f32 g_hurtLandingSoundPitch;
 extern float g_hullAngleStep;
-extern Point2 g_ringSevenPoints[7];
-extern Point2 g_ringSeventeenPoints[17];
+extern Point2 g_ringSevenPoints[];
+extern Point2 g_ringSeventeenPoints[];
 
 #endif

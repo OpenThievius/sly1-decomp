@@ -28,7 +28,7 @@ u8 g_discCheckSectorBuffer[2048] __attribute__((aligned(64)));
 // word 0 is ever written, with the error after a refused read, and nothing reads them).
 s32 g_discStatus = -1;
 s32 g_lastDiscReadResult = 0;
-s32 g_discReadErrors[6] = { 0, 0, 0, 0, 0, 0 };
+s32 g_discReadErrors[] = { 0, 0, 0, 0, 0, 0 };
 
 // The drive status RefreshDiscStatus waits for: a disc in place and ready to read [inference].
 #define DISC_STATUS_READY 0x14
@@ -212,9 +212,9 @@ void StepDiscSectorCheck(void)
 }
 
 // The path pieces FormatDiscPath formats with, after NormalizeDiscPath's ";1".
-extern const u16 g_discPathRootPrefix[4] = { 0x5C, 0, 0, 0 };
-extern const char g_discPathFormat[8] = "%s\\%s";
-extern const char g_discDevicePrefix[8] = "cdrom0:";
+extern const u16 g_discPathRootPrefix[] = { 0x5C, 0, 0, 0 };
+extern const char g_discPathFormat[] = "%s\\%s";
+extern const char g_discDevicePrefix[] = "cdrom0:";
 extern const char g_emptyPathPrefix[4] = "";
 
 // Builds the full disc path of a file name into self: normalized, with backslash separators, behind
