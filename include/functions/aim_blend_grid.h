@@ -31,8 +31,8 @@ u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point
 void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* out, GridCell** cellOut, f32* distOut);
 void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target);
 void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path, f32* curvePos);
-extern s32 g_aimBlendGridMarkers[2];
-extern s32 g_aimBlendGridRangeCounts[2];
-extern s32 g_aimBlendGridRangeOffsets[4];
+extern s32 g_aimBlendGridMarkers[];
+extern s32 g_aimBlendGridRangeCounts[];
+extern s32 g_aimBlendGridRangeOffsets[];
 
 #endif

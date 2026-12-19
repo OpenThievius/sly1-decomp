@@ -55,14 +55,14 @@ s32 g_lastFootstepSoundId;
 #define STEP_SOUND_COUNT (STEP_SOUND_LAST - STEP_SOUND_FIRST + 1)
 
 // The file's globals.
-f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
-ObjectLink g_turningColliderLinks[6] = { {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x36, offsetof(TurningCollider, armPartB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x35, offsetof(TurningCollider, armPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x37, offsetof(TurningCollider, footTipA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3A, offsetof(TurningCollider, footTipB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x38, offsetof(TurningCollider, legPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3B, offsetof(TurningCollider, legPartB)} };
+f32 g_contactSideSigns[] = { 1.0f, -1.0f };
+ObjectLink g_turningColliderLinks[] = { {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x36, offsetof(TurningCollider, armPartB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x35, offsetof(TurningCollider, armPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x37, offsetof(TurningCollider, footTipA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3A, offsetof(TurningCollider, footTipB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x38, offsetof(TurningCollider, legPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3B, offsetof(TurningCollider, legPartB)} };
 f32 g_turningColliderPushFactor = 0.5f;
 Vec4 g_turningColliderHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 RampProfileHead g_turningColliderRestRamp = { 3000.0f, 0.0f, 2.0f };
 RampProfileHead g_turningColliderSinkRamp = { 3000.0f, 0.0f, 0.25f };
 f32 g_previousStickLevel = 0;
-f32 g_footstepSoundMinInterval[1] = { 0.1f };
+f32 g_footstepSoundMinInterval[] = { 0.1f };
 f32 g_phaseTimeOffset = -0.033f;
 RampProfileHead g_turningColliderHookRamp = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;

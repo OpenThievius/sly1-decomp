@@ -27,8 +27,8 @@ void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen);
 
 #include <placed_object.h>
 
-extern f32 g_flashlightSightPointsAlerted[16];
-extern f32 g_flashlightSightPointsCalm[16];
-extern Vec4 g_defaultLookPoint[2];
+extern f32 g_flashlightSightPointsAlerted[];
+extern f32 g_flashlightSightPointsCalm[];
+extern Vec4 g_defaultLookPoint[];
 
 #endif

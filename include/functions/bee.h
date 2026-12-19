@@ -36,7 +36,7 @@ s32 IsBeeUnsupported(Bee* self);
 #include <ramp_profile.h>
 #include <value_range.h>
 
-extern const f32 g_beeNoLandingDistance[2];
+extern const f32 g_beeNoLandingDistance[];
 extern ValueRange g_beeTargetRadiusRange;
 extern ValueRange g_beeTargetHeightRange;
 extern ValueRange g_beeTangentRadiusRange;
@@ -50,8 +50,8 @@ extern ObjectLink g_beeLoadLinks[2];
 extern ObjectLink g_beeStartLinks[2];
 extern RampProfile g_beeRotationRamp;
 extern SpringGains g_beeFallPositionSteer;
-extern f32 g_beeFallRotationSteer[4];
-extern f32 g_beeFadeOutCurve[4];
-extern f32 g_beeFadeInCurve[4];
+extern f32 g_beeFallRotationSteer[];
+extern f32 g_beeFadeOutCurve[];
+extern f32 g_beeFadeInCurve[];
 
 #endif

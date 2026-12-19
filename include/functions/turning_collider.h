@@ -61,14 +61,14 @@ void SetTurningColliderGravityScale(TurningCollider* self, f32 scale);
 #include <ramp_profile.h>
 
 extern s32 g_lastFootstepSoundId;
-extern f32 g_contactSideSigns[2];
-extern ObjectLink g_turningColliderLinks[6];
+extern f32 g_contactSideSigns[];
+extern ObjectLink g_turningColliderLinks[];
 extern f32 g_turningColliderPushFactor;
 extern Vec4 g_turningColliderHeadingWeightCurve;
 extern RampProfileHead g_turningColliderRestRamp;
 extern RampProfileHead g_turningColliderSinkRamp;
 extern f32 g_previousStickLevel;
-extern f32 g_footstepSoundMinInterval[1];
+extern f32 g_footstepSoundMinInterval[];
 extern f32 g_phaseTimeOffset;
 extern RampProfileHead g_turningColliderHookRamp;
 extern f32 g_turningColliderContactFriction;

@@ -37,9 +37,9 @@ void DrawMovieSelector(MovieSelector* self);
 extern SouvenirDisplayLinks g_souvenirDisplayLinks;
 extern ObjectLink g_hideoutLinks[18];
 #ifdef VERSION_EU
-extern s32 g_hideoutChoiceSounds[6];
+extern s32 g_hideoutChoiceSounds[];
 #else
-extern KeyRecord g_hideoutChoiceSounds[6];
+extern KeyRecord g_hideoutChoiceSounds[];
 #endif
 extern KeyRecord g_hideoutEnteredEpisodeSound;
 extern f32 g_hideoutChoiceSoundGap;

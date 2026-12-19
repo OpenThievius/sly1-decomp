@@ -39,8 +39,8 @@ f32 g_turretVanAimRateScale = 1.5f;
 RampProfile g_turretVanAimDistanceRamp = { 5000.0f, 500.0f, 0.15f, 0.0f };
 RampProfileHead g_turretVanReticleAlphaRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_turretVanReticleSpinRate = 3.0f;
-f32 g_turretVanReticleTexCoords[10] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_turretVanReticleCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
+f32 g_turretVanReticleTexCoords[] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_turretVanReticleCorners[] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
 
 // Steers the reticle (each frame the walker is aimed, ControlTurretVan): of the aim spots at least
 // 100 in front of the camera it picks the one nearest the reticle on screen, less its apparent

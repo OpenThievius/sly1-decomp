@@ -46,7 +46,7 @@
 #include "functions/screen_element_set.h"
 
 // The vault rewards that make each power-up usable (any of them), and its label under Triangle.
-s32 g_powerUpRewards[8] = {
+s32 g_powerUpRewards[] = {
     VAULT_REWARD_DIVE | VAULT_REWARD_DIVE_COLLECTION,
     VAULT_REWARD_ROLL | VAULT_REWARD_ELECTRIC_ROLL,
     VAULT_REWARD_SLOW_MOTION | VAULT_REWARD_PERPETUAL_SLOW,
@@ -68,13 +68,13 @@ const char* g_powerUpLabels[7] = {
     (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_STUN)
 };
 #else
-const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
+const char* g_powerUpLabels[] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
 #endif
 s32 g_selectedPowerUp = POWER_UP_NONE;
 RampProfileHead g_fastTimeRamp = { 2.0f, 0.0f, 0.1f };
 float g_fastTimeScale = 1.5f;
-float g_slowTimeScale[2] = {0.25f, 0.0f};
-s32 g_decoyLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
+float g_slowTimeScale[] = {0.25f, 0.0f};
+s32 g_decoyLinkIds[] = { 0x22, 0x152, 0x558, 0 };
 
 // The agents the stun reaches at most.
 #define STUN_AGENT_LIMIT 256

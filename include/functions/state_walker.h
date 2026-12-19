@@ -54,10 +54,10 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 dt);
 void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload);
 void AddStateWalkerListener(StateWalker* self, PlacedObject** listener);
 void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to);
-extern s32 g_stripOrderEven[4];
-extern s32 g_stripNextEven[4];
-extern s32 g_stripOrderOdd[4];
-extern s32 g_stripNextOdd[4];
-extern const char g_unusedKanjiTag[8];
+extern s32 g_stripOrderEven[];
+extern s32 g_stripNextEven[];
+extern s32 g_stripOrderOdd[];
+extern s32 g_stripNextOdd[];
+extern const char g_unusedKanjiTag[];
 
 #endif

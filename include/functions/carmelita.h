@@ -41,8 +41,8 @@ void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, vo
 #include <object_link.h>
 
 extern Carmelita* g_currentCarmelita;
-extern ObjectLink g_carmelitaLoadLinks[5];
-extern ObjectLink g_carmelitaResolveLinks[2];
-extern f32 g_followerLaunchLifetimeScale[2];
+extern ObjectLink g_carmelitaLoadLinks[];
+extern ObjectLink g_carmelitaResolveLinks[];
+extern f32 g_followerLaunchLifetimeScale[];
 
 #endif

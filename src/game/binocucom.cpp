@@ -172,7 +172,7 @@ static inline const Rgba* BufferColor(Quad4& buffer)
 
 // The file's globals. The colors and the two frame styles are
 // built by the static initializer (ConstructBinocucomStatics); their bytes are zero until then.
-s32 g_binocucomStickLabelOffset[4] = { 75, 0, 0, 0 };
+s32 g_binocucomStickLabelOffset[] = { 75, 0, 0, 0 };
 Parabola g_binocucomTopEdgeParabola = { 80.0f, -288.0f, 288.0f };          // y 80 at the sides, 8 at the middle
 Parabola g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f };  // y 280.8 at the sides, 374.8 at the middle (US)
 Parabola g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f };             // 8 above the center at the ends, 18 at the middle
@@ -188,26 +188,26 @@ GsColor g_binocucomReticleLightGray(0xE6, 0xE6, 0xE6, 0x80);
 GsColor g_binocucomGreen(0x2F, 0x72, 0x3E, 0x80);
 // By savedMarkersOn, the vault rewards that bring the markers back on opening: any episode's
 // blueprints, either way.
-s32 g_binocucomMarkerRewardMasks[2] = {
+s32 g_binocucomMarkerRewardMasks[] = {
     VAULT_REWARD_BLUEPRINTS_1 | VAULT_REWARD_BLUEPRINTS_2 | VAULT_REWARD_BLUEPRINTS_3 | VAULT_REWARD_BLUEPRINTS_4,
     VAULT_REWARD_BLUEPRINTS_1 | VAULT_REWARD_BLUEPRINTS_2 | VAULT_REWARD_BLUEPRINTS_3 | VAULT_REWARD_BLUEPRINTS_4,
 };
 // The eight compass points, read by SetupBinocucomScreen and DrawBinocucomCompass.
 #ifdef VERSION_EU
 // PAL: the eight entries are text ids, where US has pointers to the strings.
-const char* g_binocucomCompassPoints[8] = {
+const char* g_binocucomCompassPoints[] = {
     (const char*)PAL_TEXT_COMPASS_N, (const char*)PAL_TEXT_COMPASS_NW, (const char*)PAL_TEXT_COMPASS_W, (const char*)PAL_TEXT_COMPASS_SW,
     (const char*)PAL_TEXT_COMPASS_S, (const char*)PAL_TEXT_COMPASS_SE, (const char*)PAL_TEXT_COMPASS_E, (const char*)PAL_TEXT_COMPASS_NE
 };
 #else
-const char* g_binocucomCompassPoints[8] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
+const char* g_binocucomCompassPoints[] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
 #endif
 BuiltFrameStyle g_binocucomTextFrameStyle(FRAME_LINE_SINGLE, 2, 0.3f);
 BuiltFrameStyle g_binocucomPointLabelStyle(FRAME_LINE_SINGLE, 32, 16, 0.3f);
 f32 g_pointLabelNearestScale = 1.0f;
 f32 g_pointLabelOtherScale = 0.5f;
-f32 g_pointLabelFocusPoint[4] = { 0.0f, 0.3f, 0.0f, 0.0f };
-f32 g_pointLabelAlphaParabola[4] = { 1.5f, -1.5f, 0.0f, 0.0f };
+f32 g_pointLabelFocusPoint[] = { 0.0f, 0.3f, 0.0f, 0.0f };
+f32 g_pointLabelAlphaParabola[] = { 1.5f, -1.5f, 0.0f, 0.0f };
 RampProfileHead g_pointLabelAlphaRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_pointLabelOtherAlpha = 0.5f;
 RampProfileHead g_pointLabelScaleRamp = { 5.0f, 0.0f, 0.1f };
@@ -228,7 +228,7 @@ f32 g_binocucomArrowCornersY[BINOCUCOM_ARROW_COUNT][4] = {
     { -4.4f, -15.4f, -35.2f, -15.4f },
     { 4.4f, 15.4f, 35.2f, 15.4f },
 };
-f32 g_binocucomArrowPulseRate[2] = { 8.0f, 0.0f };
+f32 g_binocucomArrowPulseRate[] = { 8.0f, 0.0f };
 RampProfileHead g_binocucomArrowGlowRamp = { 8.0f, 0.0f, 0.15f };
 f32 g_binocucomMarkerInterval = 0.25f;
 NotchedEdge g_binocucomTopEdge;
@@ -628,12 +628,12 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 // PAL: four bytes.
 extern const char g_characterFormat[4] = "%c";
 #else
-extern const char g_characterFormat[8] = "%c";
+extern const char g_characterFormat[] = "%c";
 #endif
 #ifndef VERSION_EU
 // PAL reads Move and Zoom as text ids (PAL_TEXT_BINOCUCOM_MOVE, PAL_TEXT_BINOCUCOM_ZOOM).
-extern const char g_moveLabel[8] = "Move";
-extern const char g_zoomLabel[8] = "Zoom";
+extern const char g_moveLabel[] = "Move";
+extern const char g_zoomLabel[] = "Zoom";
 #endif
 
 // A text layout over the whole screen, aligned to the top left, in a given color.

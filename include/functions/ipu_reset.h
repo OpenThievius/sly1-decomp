@@ -8,6 +8,6 @@
 
 void StartIpuInputForReset(u32 control);
 void ResetIpu(void);
-extern char g_ipuLibraryVersion[16];
+extern char g_ipuLibraryVersion[];
 
 #endif

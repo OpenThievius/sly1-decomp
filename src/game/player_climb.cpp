@@ -47,7 +47,7 @@ float g_climbUnusedFloat = 10.0f;   // unread
 float g_pathProbeDistance = 50.0f;
 float g_pathSpeedEaseRate = 1.0f;
 float g_pathTurnThreshold = 0.4f;
-float g_pathPlaceStep[2] = {10.0f, 0.0f};
+float g_pathPlaceStep[] = {10.0f, 0.0f};
 RampProfile g_pathVelocityRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 
 // Sets up the player's path animations: each of the two path clips' speed (the forward velocity

@@ -212,25 +212,25 @@ static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
 // labels are written into at run time are zeros until then.
 // The main page's choices, of which BuildPauseMenuPage keeps those the game allows (Exit Level
 // may become Exit to Hideout).
-s32 g_pauseMenuCandidates[8] = {
+s32 g_pauseMenuCandidates[] = {
     PAUSE_MENU_CHOICE_RETURN_TO_GAME, PAUSE_MENU_CHOICE_RESTART_RACE, PAUSE_MENU_CHOICE_RESTART_SPRINT,
     PAUSE_MENU_CHOICE_RESTART_LEVEL, PAUSE_MENU_CHOICE_VIEW_MAP, PAUSE_MENU_CHOICE_OPTIONS,
     PAUSE_MENU_CHOICE_EXIT_LEVEL, PAUSE_MENU_CHOICE_QUIT
 };
-s32 g_yesNoItems[2] = { PAUSE_MENU_CHOICE_YES, PAUSE_MENU_CHOICE_NO };
+s32 g_yesNoItems[] = { PAUSE_MENU_CHOICE_YES, PAUSE_MENU_CHOICE_NO };
 // A notice's one choice ("Continue"); the second word is never shown (the pages count 1).
-s32 g_messagePageItems[2] = { PAUSE_MENU_CHOICE_CONTINUE, 0 };
-s32 g_cardSlotItems[4] = {
+s32 g_messagePageItems[] = { PAUSE_MENU_CHOICE_CONTINUE, 0 };
+s32 g_cardSlotItems[] = {
     PAUSE_MENU_CHOICE_SAVE_SLOT_0, PAUSE_MENU_CHOICE_SAVE_SLOT_1, PAUSE_MENU_CHOICE_SAVE_SLOT_2, PAUSE_MENU_CHOICE_BACK
 };
 // The options page's choices, of which BuildPauseMenuPage keeps those the game allows (New Game on
 // the title screen only, Save Game elsewhere); it never reads the last word.
-s32 g_optionsMenuCandidates[10] = {
+s32 g_optionsMenuCandidates[] = {
     PAUSE_MENU_CHOICE_NEW_GAME, PAUSE_MENU_CHOICE_LOAD_GAME, PAUSE_MENU_CHOICE_SAVE_GAME, PAUSE_MENU_CHOICE_MUSIC,
     PAUSE_MENU_CHOICE_SPEAKERS, PAUSE_MENU_CHOICE_VIBRATION, PAUSE_MENU_CHOICE_CENTER_SCREEN, PAUSE_MENU_CHOICE_CONTROLS,
     PAUSE_MENU_CHOICE_BACK, 0
 };
-s32 g_controlsMenuItems[4] = {
+s32 g_controlsMenuItems[] = {
     PAUSE_MENU_CHOICE_LOOK_CONTROL, PAUSE_MENU_CHOICE_TURRET_CONTROL, PAUSE_MENU_CHOICE_JET_PACK_CONTROL, PAUSE_MENU_CHOICE_BACK
 };
 #ifdef VERSION_EU
@@ -239,7 +239,7 @@ s32 g_controlsMenuItems[4] = {
 // the game's PAL name, and "console" for "system"), up to page 0x21, which lists the languages
 // (g_languageMenuItems, filled by PAL's BuildPauseMenuPage) under "Language...", and page 0x22
 // is PAL's boot-swap warning.
-MenuPage g_pauseMenuPages[35] = {
+MenuPage g_pauseMenuPages[] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_PAUSED, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_GAME_OVER, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Game Over. Try again?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_QUIT, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Really Quit?"
@@ -321,7 +321,7 @@ MenuChoiceTexts g_choiceTextIds[34] = {
     { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_KOREAN, 0x0 } },  // Korean, named in English; not offered
 };
 #else
-MenuPage g_pauseMenuPages[33] = {
+MenuPage g_pauseMenuPages[] = {
     { "Paused", 1.0f, 1.0f, 1, 8, g_pauseMenuItems },
     { "Game Over. Try again?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
     { "Really Quit?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
@@ -360,7 +360,7 @@ MenuPage g_pauseMenuPages[33] = {
 #ifndef VERSION_EU
 // PAL has none of these: its choices' labels are text ids (g_choiceTextIds, PAL's own after the
 // pages) and PAL's BuildPauseMenuPage starts no voice from a key of the file's.
-char* g_menuChoiceLabels[28] = {
+char* g_menuChoiceLabels[] = {
     "Yes",
     "No",
     "Continue",
@@ -392,15 +392,15 @@ char* g_menuChoiceLabels[28] = {
 };
 char* g_newGameSlotText = "New Game";
 char* g_emptySlotText = "Empty";
-char* g_quitChoiceTexts[2] = { "Quit Game", "Save and Quit" };
-char* g_vibrationChoiceTexts[2] = { "Vibrations: On", "Vibrations: Off" };
-char* g_musicChoiceTexts[2] = { "Music: On", "Music: Off" };
-char* g_speakerChoiceTexts[2] = { "Speakers: Stereo", "Speakers: Mono" };
-char* g_lookControlChoiceTexts[2] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc-u-com: &2(&. Up = Look Up" };
-char* g_turretControlChoiceTexts[2] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
-char* g_jetPackControlChoiceTexts[2] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
+char* g_quitChoiceTexts[] = { "Quit Game", "Save and Quit" };
+char* g_vibrationChoiceTexts[] = { "Vibrations: On", "Vibrations: Off" };
+char* g_musicChoiceTexts[] = { "Music: On", "Music: Off" };
+char* g_speakerChoiceTexts[] = { "Speakers: Stereo", "Speakers: Mono" };
+char* g_lookControlChoiceTexts[] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc-u-com: &2(&. Up = Look Up" };
+char* g_turretControlChoiceTexts[] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
+char* g_jetPackControlChoiceTexts[] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
 KeyRecord g_pauseStreamKey = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
-ChoiceLabels g_choiceTextSets[27] = {
+ChoiceLabels g_choiceTextSets[] = {
     { 0, NULL },
     { 0, NULL },
     { 0, NULL },

@@ -142,8 +142,8 @@ SpringGains g_defaultSpinSpring = { { 0.0f, 2.5f, 0.25f, 0.0f } };
 RampProfile g_defaultPositionRamp = { 1500.0f, 0.0f, 0.5f, 4500.0f };
 RampProfile g_defaultRotationRamp = { 15.0f, 0.0f, 0.5f, 45.0f };
 RampProfile g_fadeRampProfile = { 2.0f, 0.0f, 0.1f, 0.0f };
-f32 g_steeringHeadingCurve[4] = { -50.0f, 4.0f, 0.0f, 0.0f };
-f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
+f32 g_steeringHeadingCurve[] = { -50.0f, 4.0f, 0.0f, 0.0f };
+f32 g_steeringHeadingLimits[] = { 0.0f, 400.0f, 0.0f, 0.0f };
 
 // The set-up's small setters: the default orientation mode, and a matrix copy.
 static inline void SetDefaultOrientationMode(PlacedObject* o, s32 value) { o->defaultOrientationMode = value; }

@@ -44,12 +44,12 @@
 
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
-f32 g_climbableArcBackOffset[2] = { -75.0f, 0.0f };
-f32 g_targetArcDurations[10] = { 0.7f, 0.8f, 0.9f, 1.0f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 0.0f };
-Vec4 g_hitRingOffsets[8] = { { 40.0f, 0.0f, 0.0f, 0.0f }, { 28.3f, 28.3f, 0.0f, 0.0f }, { 0.0f, 40.0f, 0.0f, 0.0f }, { -28.3f, 28.3f, 0.0f, 0.0f }, { -40.0f, 0.0f, 0.0f, 0.0f }, { -28.3f, -28.3f, 0.0f, 0.0f }, { 0.0f, -40.0f, 0.0f, 0.0f }, { 28.3f, -28.3f, 0.0f, 0.0f } };
-f32 g_searchBoxMargin[4] = { 200.0f, 200.0f, 200.0f, 0.0f };
-f32 g_landingCrowdCostCurve[4] = { 400.0f, -1.0f, 0.0f, 0.0f };
-f32 g_landingCrowdCostRange[4] = { 0.0f, 1000.0f, 0.0f, 0.0f };
+f32 g_climbableArcBackOffset[] = { -75.0f, 0.0f };
+f32 g_targetArcDurations[] = { 0.7f, 0.8f, 0.9f, 1.0f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 0.0f };
+Vec4 g_hitRingOffsets[] = { { 40.0f, 0.0f, 0.0f, 0.0f }, { 28.3f, 28.3f, 0.0f, 0.0f }, { 0.0f, 40.0f, 0.0f, 0.0f }, { -28.3f, 28.3f, 0.0f, 0.0f }, { -40.0f, 0.0f, 0.0f, 0.0f }, { -28.3f, -28.3f, 0.0f, 0.0f }, { 0.0f, -40.0f, 0.0f, 0.0f }, { 28.3f, -28.3f, 0.0f, 0.0f } };
+f32 g_searchBoxMargin[] = { 200.0f, 200.0f, 200.0f, 0.0f };
+f32 g_landingCrowdCostCurve[] = { 400.0f, -1.0f, 0.0f, 0.0f };
+f32 g_landingCrowdCostRange[] = { 0.0f, 1000.0f, 0.0f, 0.0f };
 
 // The arc that carries the player to a target in dt seconds under gravity: the end point (by the
 // target's class: hook, path, curve, point or plain object, or a bare point), the launch velocity,

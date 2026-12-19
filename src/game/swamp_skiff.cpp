@@ -91,8 +91,8 @@ f32 g_swampSkiffAfloatPushStrength = 4000.0f;
 f32 g_swampSkiffFloorTopSpeed = 2000.0f;
 f32 g_swampSkiffFloorPushStrength = 4000.0f;
 s32 g_swampSkiffMaxFuelShots = 5;
-ObjectLink g_swampSkiffLoadLinks[1] = { { 0, 0x3D9, offsetof(SwampSkiff, carryGraph) } };
-ObjectLink g_swampSkiffStartLinks[13] = {
+ObjectLink g_swampSkiffLoadLinks[] = { { 0, 0x3D9, offsetof(SwampSkiff, carryGraph) } };
+ObjectLink g_swampSkiffStartLinks[] = {
     { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x3DD, offsetof(SwampSkiff, runOverZone) },
     { OBJECT_LINK_SEARCH_UNATTACHED, 0x3DE, offsetof(SwampSkiff, unreadUnattachedLink) },
     { 0, 0x3E7, offsetof(SwampSkiff, groundProbes[0]) },
@@ -107,7 +107,7 @@ ObjectLink g_swampSkiffStartLinks[13] = {
     { OBJECT_LINK_NO_START | OBJECT_LINK_SEARCH_UNATTACHED, 0x3EB, offsetof(SwampSkiff, freeFlameMember) },
     { OBJECT_LINK_SEARCH_WORLD, 0x3F1, offsetof(SwampSkiff, stageGraph) },
 };
-f32 g_swampSkiffTurnGain[6] = { 7.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f };
+f32 g_swampSkiffTurnGain[] = { 7.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f };
 Vec4 g_swampSkiffDriveTurnCurve = { 3.0f, -2.0f, -1.0f, 0.0f };
 Vec4 g_swampSkiffAirborneTime = { 0.25f, 0.0f, 0.0f, 0.0f };
 Vec4 g_swampSkiffAirborneDriveCurve = { 1.2f, -1.2f, 0.0f, 0.0f };
@@ -129,10 +129,10 @@ Vec4 g_piranhaWanderMinDistance = { 500.0f, 0.0f, 0.0f, 0.0f };
 PaddedQuadratic g_piranhaAnimSpeedCurve = { { 1.8f, -0.00024999998f, 0.0f } };
 f32 g_piranhaAnimSpeedRange[4] __attribute__((aligned(16))) = { 1.1f, 1.6f, 0.0f, 0.0f };
 PaddedQuadratic g_piranhaAssistAnimSpeedCurve = { { 1.4f, -0.005f, 0.0f } };
-f32 g_piranhaAssistAnimSpeedRange[2] = { 0.9f, 1.2f };
+f32 g_piranhaAssistAnimSpeedRange[] = { 0.9f, 1.2f };
 f32 g_piranhaLoseSightDistance = 2000.0f;
 f32 g_piranhaSightDistance = 1100.0f;
-ObjectLink g_tikiTorchLinks[3] = { { 0, 0x3E4, offsetof(TikiTorch, flame) }, { 0, 0x3E5, offsetof(TikiTorch, aimPoint) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x3E6, offsetof(TikiTorch, flameMember) } };
+ObjectLink g_tikiTorchLinks[] = { { 0, 0x3E4, offsetof(TikiTorch, flame) }, { 0, 0x3E5, offsetof(TikiTorch, aimPoint) }, { OBJECT_LINK_SEARCH_UNATTACHED, 0x3E6, offsetof(TikiTorch, flameMember) } };
 // The object InitSwampSkiff registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = NULL;
 

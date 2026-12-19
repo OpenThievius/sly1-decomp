@@ -77,7 +77,7 @@ static inline SprTransfer MakeSprTransfer(s32 index)
 // The two scratchpad transfer buffers (g_sprTransferIndex picks the current one): StartToSprChain
 // sends up to 8 blocks into the scratchpad by a DMA chain, StartFromSprChain sends them back to
 // memory.
-SprTransfer g_sprTransfers[2] = { MakeSprTransfer(0), MakeSprTransfer(1) };
+SprTransfer g_sprTransfers[] = { MakeSprTransfer(0), MakeSprTransfer(1) };
 s32 g_sprTransferIndex = 0;
 // The transfers' chain tags (declared above).
 DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS] __attribute__((aligned(64)));

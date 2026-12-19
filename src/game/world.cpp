@@ -171,7 +171,7 @@ LightFalloff g_roundSpotLightRange = { 500.0f, 2500.0f };
 // PAL only: the record GetLoadedKeyRecord returns for an id past the loaded ones.
 KeyRecord g_emptyKeyRecord = { 0 };
 #endif
-Vec4 g_clipVolumePlanes[6] = {
+Vec4 g_clipVolumePlanes[] = {
     { 1.0f, 0.0f, 0.0f, 1.0f }, { -1.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f, 1.0f },
     { 0.0f, -1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f }
 };

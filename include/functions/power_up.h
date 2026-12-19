@@ -27,12 +27,16 @@ void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg);
 
 #include <ramp_profile.h>
 
-extern s32 g_powerUpRewards[8];
+extern s32 g_powerUpRewards[];
+#ifdef VERSION_EU
 extern const char* g_powerUpLabels[7];
+#else
+extern const char* g_powerUpLabels[];
+#endif
 extern s32 g_selectedPowerUp;
 extern RampProfileHead g_fastTimeRamp;
 extern float g_fastTimeScale;
-extern float g_slowTimeScale[2];
-extern s32 g_decoyLinkIds[4];
+extern float g_slowTimeScale[];
+extern s32 g_decoyLinkIds[];
 
 #endif

@@ -82,7 +82,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "libm.h"
 #include "scalar_math.h"
 
-ObjectLink g_pickupLinks[5] = {
+ObjectLink g_pickupLinks[] = {
     { 0, 0x25F, offsetof(Pickup, stateGraph) },
     { OBJECT_LINK_UNREAD, 0x25B, offsetof(Pickup, glintAnchorAway) },
     { OBJECT_LINK_UNREAD, 0x25C, offsetof(Pickup, glintAnchorToward) },
@@ -97,7 +97,7 @@ f32 g_pickupFallTimeout = 5.0f;
 Vec4 g_pickupFallAcceleration = { 0.0f, 0.0f, -2250.0f, 0.0f };
 Vec4 g_pickupOrbitTarget = { 0.0f, 75.0f, 85.0f, 0.0f };
 RampProfile g_pickupRollRamp = { 10.0f, 0.0f, 0.25f, 0.0f };
-RampProfile g_pickupOrbitRamps[3] = {
+RampProfile g_pickupOrbitRamps[] = {
     { 20.0f, 5.0f, 0.15f, 120.0f },
     { 800.0f, 50.0f, 0.25f, 4500.0f },
     { 800.0f, 50.0f, 0.25f, 4500.0f }
@@ -107,18 +107,18 @@ f32 g_pickupGlintInterval = 1.0f;
 // The direction UpdatePickup converts out of the object's frame (TransformDirectionBetweenFrames
 // takes a Vec4).
 Vec4 g_pickupFacingDirection = { 1.0f, 1.0f, 0.0f, 0.0f };
-f32 g_charmPushOffOffset[4] = { -250.0f, 0.0f, 600.0f, 0.0f };
-f32 g_pickupGrowScaleCurve[4] = { 1.0f, -0.3f, 0.0f, 0.0f };
-f32 g_pickupArriveScaleCurve[4] = { 0.7f, -0.4f, 0.0f, 0.0f };
+f32 g_charmPushOffOffset[] = { -250.0f, 0.0f, 600.0f, 0.0f };
+f32 g_pickupGrowScaleCurve[] = { 1.0f, -0.3f, 0.0f, 0.0f };
+f32 g_pickupArriveScaleCurve[] = { 0.7f, -0.4f, 0.0f, 0.0f };
 Vec4 g_awardedCharmStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
-f32 g_awardedCharmScreenPoint[4] = { -0.6f, 0.85f, 300.0f, 0.0f };
+f32 g_awardedCharmScreenPoint[] = { -0.6f, 0.85f, 300.0f, 0.0f };
 Vec4 g_awardedCharmVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
 CollectFlightParams g_coinCollectEffectParams = { { -0.85f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectCoin };
 f32 g_scatterStagger = 0.05f;
-f32 g_scatterSpeedRange[2] = { 75.0f, 1e+02f };
-f32 g_scatterLiftRange[4] = { 1e+03f, 1.3e+03f, 0.0f, 0.0f };
+f32 g_scatterSpeedRange[] = { 75.0f, 1e+02f };
+f32 g_scatterLiftRange[] = { 1e+03f, 1.3e+03f, 0.0f, 0.0f };
 CollectFlightParams g_extraLifeCollectEffectParams = { { -0.05f, 0.8f, 100.0f, 0.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, -0.8f, 0.0f, 0.0f }, (void (*)(void*))CollectExtraLife };
-f32 g_nitroProbeOffset[4] = { 0.0f, 0.0f, 200.0f, 0.0f };
+f32 g_nitroProbeOffset[] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_nitroPushScale = 0.75f;
 f32 g_nitroSoundPitch = -1.0f;
 

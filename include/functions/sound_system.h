@@ -124,7 +124,7 @@ extern s32 g_nextSoundRecordId;
 extern f32 g_lastSilentSoundTime;
 extern s32 g_soundLevelStepCountdown;
 extern f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT];
-extern s32 g_iopChannel2Values[6];
+extern s32 g_iopChannel2Values[];
 extern U64P g_defaultSoundInterval;
 extern U64P g_defaultSoundDistance;
 extern s32 g_randomWalkPosition;

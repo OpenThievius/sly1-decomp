@@ -19,7 +19,7 @@ extern f32 g_turretVanAimRateScale;
 extern RampProfile g_turretVanAimDistanceRamp;
 extern RampProfileHead g_turretVanReticleAlphaRamp;
 extern f32 g_turretVanReticleSpinRate;
-extern f32 g_turretVanReticleTexCoords[10];
-extern f32 g_turretVanReticleCorners[16];
+extern f32 g_turretVanReticleTexCoords[];
+extern f32 g_turretVanReticleCorners[];
 
 #endif

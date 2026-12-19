@@ -63,13 +63,13 @@
 #define MUGGSHOT_BOSS_LEVEL 2                   // the boss MarkBossBeaten records
 #define MUGGSHOT_RING_ANCHOR_COUNT 6            // the objects his burn ring passes around
 
-ObjectLink g_muggshotBossLoadLinks[2] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
-ObjectLink g_muggshotBossStartLinks[3] = {
+ObjectLink g_muggshotBossLoadLinks[] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
+ObjectLink g_muggshotBossStartLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD, 0x437, offsetof(MuggshotBoss, walkerGraph) },
     { 0, 0x440, offsetof(MuggshotBoss, firstPool) },
     { 0, 0x441, offsetof(MuggshotBoss, secondPool) },
 };
-s32 g_muggshotBossClipIds[4] = { 0x446, 0x447, 0x448, 0 };
+s32 g_muggshotBossClipIds[] = { 0x446, 0x447, 0x448, 0 };
 // The objects the burn ring passes around, by id, each with its ring scale (copied into
 // ringAnchors, the object found for each id filled in at start): the parts of his links 0x35 and
 // 0x36 (the arms, as TurningCollider names them), 0x38 and 0x3B (the legs), 0x60 and 0x50.
@@ -136,17 +136,17 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     DrawAngleSortedRing(&agent->worldPos, 7, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
 }
 
-s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
+s32 g_muggshotBossBlockerKinds[] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
 f32 g_muggshotBossLineRadius = 1.5e+02f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
-f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };
-s32 g_muggshotBossPhaseEndStates[4] = { AGENT_STATE_HURT, AGENT_STATE_HURT, AGENT_STATE_DEFEATED, 0 };
-s32 g_muggshotBossRetreatStages[6] = { MUGGSHOT_STAGE_RETREAT_1, MUGGSHOT_STAGE_RETREAT_2, MUGGSHOT_STAGE_DEFEATED, 0, 0, 0 };
+f32 g_muggshotBossLeadTimeLimits[] = { 0.0f, 0.25f };
+s32 g_muggshotBossPhaseEndStates[] = { AGENT_STATE_HURT, AGENT_STATE_HURT, AGENT_STATE_DEFEATED, 0 };
+s32 g_muggshotBossRetreatStages[] = { MUGGSHOT_STAGE_RETREAT_1, MUGGSHOT_STAGE_RETREAT_2, MUGGSHOT_STAGE_DEFEATED, 0, 0, 0 };
 PaddedQuadratic g_muggshotBossPaceCurve = { { 0.0f, 0.00125f, 0.0f } };
 PaddedQuadratic g_muggshotBossAssistedPaceCurve = { { 0.0f, 0.0004f, 0.0f } };
 // The turn blend quadratic's three coefficients (EvaluateQuadratic), then a zero and a float
 // (0.1) that no code reads.
-f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
+f32 g_muggshotBossTurnBlendCurve[] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
 

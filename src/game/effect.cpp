@@ -87,9 +87,9 @@ Vec4 g_scaledEffectSizeCurve = { 0.5f, 2.0f, -2.0f, 0.0f };
 
 Vec4 g_trailSegmentAlphaCurve = { 0.5f, -0.5f, 0.0f, 0.0f };
 
-f32 g_trailSegmentSizeCurve[4] = { 1.0f, -1.0f, 0.0f, 0.0f };
+f32 g_trailSegmentSizeCurve[] = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-f32 g_spawningEffectSizeCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_spawningEffectSizeCurve[] = { 0.0f, 2.0f, -1.0f, 0.0f };
 
 Vec4 g_spawningEffectAlphaCurve = { 4.0f, -4.0f, 0.0f, 0.0f };
 
@@ -99,17 +99,17 @@ Vec4 g_followUpEffectAcceleration = { 0.0f, 0.0f, 50.0f, 0.0f };
 
 Vec4 g_wideTrailAlphaCurve = { 0.75f, -0.75f, -0.0f, 0.0f };
 
-f32 g_wideTrailSizeCurve[4] = { 1.0f, 2.0f, -3.0f, 0.0f };
+f32 g_wideTrailSizeCurve[] = { 1.0f, 2.0f, -3.0f, 0.0f };
 
-f32 g_cameraSpaceEffectLife[4] = { 0.5f, 0.0f, 0.0f, 0.0f };
+f32 g_cameraSpaceEffectLife[] = { 0.5f, 0.0f, 0.0f, 0.0f };
 
-f32 g_phaseFadeInSpeedCurve[4] = { 0.0f, 0.0f, 1.0f, 0.0f };
+f32 g_phaseFadeInSpeedCurve[] = { 0.0f, 0.0f, 1.0f, 0.0f };
 
-f32 g_phaseSpeedCurve[4] = { 1.0f, -0.7f, 0.0f, 0.0f };
+f32 g_phaseSpeedCurve[] = { 1.0f, -0.7f, 0.0f, 0.0f };
 
-f32 g_phaseFadeInSizeCurve[4] = { 135.0f, 0.0f, -85.0f, 0.0f };
+f32 g_phaseFadeInSizeCurve[] = { 135.0f, 0.0f, -85.0f, 0.0f };
 
-f32 g_phaseSizeCurve[4] = { 50.0f, 170.0f, -85.0f, 0.0f };
+f32 g_phaseSizeCurve[] = { 50.0f, 170.0f, -85.0f, 0.0f };
 
 PaddedQuadratic g_phaseScaleDistanceCurve = { { 1.0f, 0.0005f, 0.0f } };
 
@@ -127,17 +127,17 @@ Vec4 g_phaseFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 
 Vec4 g_phaseFadeOutAlphaCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-s32 g_effectImpactIgnoredKinds[4] = { CLASS_BEE, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
+s32 g_effectImpactIgnoredKinds[] = { CLASS_BEE, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
-f32 g_tumbleSpinCurve[4] = { 0.0f, -0.01f, 0.0f, 0.0f };
+f32 g_tumbleSpinCurve[] = { 0.0f, -0.01f, 0.0f, 0.0f };
 
-f32 g_tumbleSpinRange[2] = { -10.0f, 10.0f };
+f32 g_tumbleSpinRange[] = { -10.0f, 10.0f };
 
 f32 g_tumbleAlongDrag = -1.0f;
 
 f32 g_tumbleTargetSpeed = 200.0f;
 
-f32 g_spinLifeScaleRange[4] = { 0.75f, 1.25f, 0.0f, 0.0f };
+f32 g_spinLifeScaleRange[] = { 0.75f, 1.25f, 0.0f, 0.0f };
 
 PaddedQuadratic g_spinSpeedCurve = { { 0.0f, 0.001f, 0.0f } };
 

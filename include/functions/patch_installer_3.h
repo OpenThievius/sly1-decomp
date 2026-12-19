@@ -8,7 +8,7 @@
 
 s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes);
 void InstallThirdKernelPatch();
-extern u32 g_thirdKernelPatchCode[220];
-extern u32 g_thirdKernelPatchHandlers[16];
+extern u32 g_thirdKernelPatchCode[];
+extern u32 g_thirdKernelPatchHandlers[];
 
 #endif

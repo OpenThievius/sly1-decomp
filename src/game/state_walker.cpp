@@ -55,11 +55,11 @@ struct SjisCharEntry { u16 code; u16 id; };
 #define STATE_EDGE_FLAG_CUT_SHORT 0x2 // a new target ends it at once (SetStateWalkerTarget)
 
 // The file's globals.
-s32 g_stripOrderEven[4] = { 0, 1, 2, 0 };
-s32 g_stripNextEven[4] = { 2, 0, 1, 0 };
-s32 g_stripOrderOdd[4] = { 0, 2, 1, 0 };
-s32 g_stripNextOdd[4] = { 1, 0, 2, 0 };
-SjisCharEntry g_sjisCharTable[34] = {
+s32 g_stripOrderEven[] = { 0, 1, 2, 0 };
+s32 g_stripNextEven[] = { 2, 0, 1, 0 };
+s32 g_stripOrderOdd[] = { 0, 2, 1, 0 };
+s32 g_stripNextOdd[] = { 1, 0, 2, 0 };
+SjisCharEntry g_sjisCharTable[] = {
     { 0x8140, 0x0020 }, { 0x8149, 0x0021 }, { 0x8168, 0x0022 }, { 0x8194, 0x0023 },
     { 0x8190, 0x0024 }, { 0x8193, 0x0025 }, { 0x8195, 0x0026 }, { 0x8166, 0x0027 },
     { 0x8169, 0x0028 }, { 0x816A, 0x0029 }, { 0x8196, 0x002A }, { 0x817B, 0x002B },
@@ -70,7 +70,7 @@ SjisCharEntry g_sjisCharTable[34] = {
     { 0x8165, 0x0060 }, { 0x816F, 0x007B }, { 0x8162, 0x007C }, { 0x8170, 0x007D },
     { 0x8150, 0x007E }, { 0x0000, 0x0000 }
 };
-SjisCharEntry g_sjisCharRanges[4] = {
+SjisCharEntry g_sjisCharRanges[] = {
     { 0x824F, 0x0030 }, { 0x8260, 0x0041 }, { 0x8281, 0x0061 }, { 0x0000, 0x0000 }
 };
 
@@ -201,7 +201,7 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, Mod
     SetCursorCoords(&self->cursor, cursorU, cursorV);
 }
 
-extern const char g_unusedKanjiTag[8] = ".Kanji.";
+extern const char g_unusedKanjiTag[] = ".Kanji.";
 
 // Maps an ASCII character (0x20 to 0x7E) to its 16-bit code in the font's character table:
 // digits, upper case and lower case letters by a range base, punctuation by a table lookup; any

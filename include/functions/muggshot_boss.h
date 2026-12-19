@@ -42,19 +42,19 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut);
 #include <ring_params.h>
 #include <shapes.h>
 
-extern ObjectLink g_muggshotBossLoadLinks[2];
-extern ObjectLink g_muggshotBossStartLinks[3];
-extern s32 g_muggshotBossClipIds[4];
+extern ObjectLink g_muggshotBossLoadLinks[];
+extern ObjectLink g_muggshotBossStartLinks[];
+extern s32 g_muggshotBossClipIds[];
 extern RingAnchor g_muggshotBossRingAnchors[];
-extern s32 g_muggshotBossBlockerKinds[5];
+extern s32 g_muggshotBossBlockerKinds[];
 extern f32 g_muggshotBossLineRadius;
 extern f32 g_muggshotBossAimLookaheadTime;
-extern f32 g_muggshotBossLeadTimeLimits[2];
-extern s32 g_muggshotBossPhaseEndStates[4];
-extern s32 g_muggshotBossRetreatStages[6];
+extern f32 g_muggshotBossLeadTimeLimits[];
+extern s32 g_muggshotBossPhaseEndStates[];
+extern s32 g_muggshotBossRetreatStages[];
 extern PaddedQuadratic g_muggshotBossPaceCurve;
 extern PaddedQuadratic g_muggshotBossAssistedPaceCurve;
-extern f32 g_muggshotBossTurnBlendCurve[5];
+extern f32 g_muggshotBossTurnBlendCurve[];
 extern f32 g_muggshotBossShotHeight;
 extern f32 g_muggshotBossShotRaise;
 

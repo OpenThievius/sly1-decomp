@@ -231,10 +231,10 @@ void SetAssistLevel(AssistController* self, f32 level)
 
 // The globals its functions read
 // (g_assistController is read by many files, which keep it extern).
-ThresholdRange g_extraLifeIntervals[4] = {
+ThresholdRange g_extraLifeIntervals[] = {
     { 0.8f, 2, 5 }, { 0.4f, 6, 10 }, { 0.2f, 15, 25 }, { 0.0f, 50, 100 }
 };
-AssistTuning g_assistTuningNormal[2] = {
+AssistTuning g_assistTuningNormal[] = {
     { 0, 1.0f, 0.0f, 0.6f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 },
     { 0, 0.5f, 0.0f, 0.2f, 0.1f, -0.4f, -0.4f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 },
 };

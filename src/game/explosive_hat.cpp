@@ -21,10 +21,10 @@
 
 float g_explosiveHatSpinRate = 10.0f;
 float g_explosiveHatPushSpeed = 50.0f;
-float g_explosiveHatRotationPull[4] = {0.0f, 45.0f, 0.0f, 0.0f};
-float g_explosiveHatRotationTurn[4] = {0.0f, 2.5f, 0.0f, 0.0f};
-float g_explosiveHatPositionTurn[4] = {0.0f, 7.5f, 0.0f, 0.0f};
-float g_explosiveHatAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
+float g_explosiveHatRotationPull[] = {0.0f, 45.0f, 0.0f, 0.0f};
+float g_explosiveHatRotationTurn[] = {0.0f, 2.5f, 0.0f, 0.0f};
+float g_explosiveHatPositionTurn[] = {0.0f, 7.5f, 0.0f, 0.0f};
+float g_explosiveHatAgeCurve[] = {0.0f, 4.0f, 0.0f, 0.0f};
 
 // Drops the player's explosive hat (the Mine power-up): the script built-in
 // DropScriptPlayerExplosiveHat calls it [inference: from the mine-drop clip's script,

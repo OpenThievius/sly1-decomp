@@ -26,11 +26,11 @@ void RecordPlayerTargetMemo(Player* self);
 
 extern Vec4 g_targetArcEndOffset;
 extern Vec4 g_hookArcEndOffset;
-extern f32 g_climbableArcBackOffset[2];
-extern f32 g_targetArcDurations[10];
-extern Vec4 g_hitRingOffsets[8];
-extern f32 g_searchBoxMargin[4];
-extern f32 g_landingCrowdCostCurve[4];
-extern f32 g_landingCrowdCostRange[4];
+extern f32 g_climbableArcBackOffset[];
+extern f32 g_targetArcDurations[];
+extern Vec4 g_hitRingOffsets[];
+extern f32 g_searchBoxMargin[];
+extern f32 g_landingCrowdCostCurve[];
+extern f32 g_landingCrowdCostRange[];
 
 #endif

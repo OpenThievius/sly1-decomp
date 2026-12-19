@@ -100,24 +100,24 @@ s32 IsAgentFacingBlocked(Agent* self);
 #include <object_link.h>
 #include <shapes.h>
 
-extern ObjectLink g_agentLoadLinks[1];
-extern ObjectLink g_agentStartLinks[2];
+extern ObjectLink g_agentLoadLinks[];
+extern ObjectLink g_agentStartLinks[];
 extern PaddedQuadratic g_agentTurnBlendCoefficients;
 extern PaddedQuadratic g_agentSteerBlendCoefficients;
 extern PaddedQuadratic g_agentSteerRatesA;
 extern PaddedQuadratic g_agentSteerRatesB;
 extern float g_agentGoalReplanDistance;
 extern float g_agentPathPointReachDistance;
-extern float g_agentPathRebuildInterval[2];
+extern float g_agentPathRebuildInterval[];
 extern PaddedQuadratic g_agentPitchDistanceCoefficients;
 extern PaddedQuadratic g_agentPitchDistanceLimits;
 extern PaddedQuadratic g_agentPitchHeightCoefficients;
-extern float g_agentPitchHeightLimits[2];
-extern float g_agentPitchScale[2];
+extern float g_agentPitchHeightLimits[];
+extern float g_agentPitchScale[];
 extern PaddedQuadratic g_agentTargetRangeCoefficients;
 extern float g_agentLeadTime;
 extern f32 g_agentDisabledContactFriction;
-extern f32 g_agentDisabledContactBounce[1];
+extern f32 g_agentDisabledContactBounce[];
 extern float g_agentHitVelocityBoost;
 extern float g_agentHitMinUpSpeed;
 extern float g_agentHitMaxSpeed;

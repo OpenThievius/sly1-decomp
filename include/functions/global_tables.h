@@ -23,13 +23,13 @@ struct ScreenElement;
 #include <placed_object.h>
 #include <shapes.h>
 
-extern const KeyRecord g_soundBankKeys[7];
-extern const s32 g_soundEntryForcedLoops[772];
-extern const ClassHead* const g_classDescriptorTable[149];
-extern const u32 g_crc32Table[256];
+extern const KeyRecord g_soundBankKeys[];
+extern const s32 g_soundEntryForcedLoops[];
+extern const ClassHead* const g_classDescriptorTable[];
+extern const u32 g_crc32Table[];
 extern const DiscReadMode g_discReadMode;
 extern const u32 g_discCheckSector;
-extern const u32 g_discCheckExpectedCrc[2];
+extern const u32 g_discCheckExpectedCrc[];
 #ifdef VERSION_EU
 extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
@@ -40,20 +40,20 @@ extern const IdentityKey g_hideoutLevelKey[PAL_LANGUAGE_COUNT];
 #else
 extern const IdentityKey g_hideoutLevelKey;
 #endif
-extern const LevelInfo g_levelInfos[46];
+extern const LevelInfo g_levelInfos[];
 #ifdef VERSION_EU
-extern const s32 g_streamVoiceKeys[7];
+extern const s32 g_streamVoiceKeys[];
 #else
-extern const KeyRecord g_streamVoiceKeys[7];
+extern const KeyRecord g_streamVoiceKeys[];
 #endif
 extern const char g_scrambledPassword[24];
 extern const Mat3 g_identityMatrix;
 extern const PaddedMat4A g_identityMatrix4;
 extern const KeyRecord g_memoryCardIconKey;
 extern const IdentityKey g_logoMovieKey;
-extern const IdentityKey g_movieKeys[16];
-extern ScreenElement* const g_screenElements[38];
-extern const LevelEntry g_levelEntries[33];
+extern const IdentityKey g_movieKeys[];
+extern ScreenElement* const g_screenElements[];
+extern const LevelEntry g_levelEntries[];
 extern const Vec4 g_unitXVector;
 extern const Vec4 g_unitYVector;
 extern const Vec4 g_unitZVector;
@@ -61,7 +61,7 @@ extern const Vec4 g_zeroVector;
 extern const Vec4 g_unitScale;
 extern const f32 g_colliderBoundsStartMin[4];
 extern const f32 g_colliderBoundsStartMax[4];
-extern const u32 g_codeChecksumWords[4];
+extern const u32 g_codeChecksumWords[];
 extern u8 g_unusedLeadingData[56];
 extern ClassHead g_emptyClass;
 extern void* g_patrolStopGroupMethods[6];

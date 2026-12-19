@@ -38,7 +38,7 @@ void SetSignalRepeaterArrivalId(SignalRepeater* self, s32 value);
 #include <flag_table.h>
 #include <object_link.h>
 
-extern ObjectLink g_signalRepeaterLinks[1];
+extern ObjectLink g_signalRepeaterLinks[];
 extern FlagTable g_flagTable;
 
 #endif

@@ -162,9 +162,9 @@ extern const ChestHuntPose g_chestHuntPoseTable;
 #include "level_ids.h"
 #include "state_walker.h"
 
-ObjectLink g_submarineLoadLinks[2] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
+ObjectLink g_submarineLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
 
-ObjectLink g_submarineStartLinks[6] = {
+ObjectLink g_submarineStartLinks[] = {
     { OBJECT_LINK_NO_START, 0x291, offsetof(Submarine, aimedPart) },
     { OBJECT_LINK_NO_START, 0x299, offsetof(Submarine, spawnerScope) },
     { OBJECT_LINK_NO_START, 0x297, offsetof(Submarine, stopSpawnerA) },
@@ -173,9 +173,9 @@ ObjectLink g_submarineStartLinks[6] = {
     { OBJECT_LINK_UNREAD, 0x29B, offsetof(Submarine, exitAnimation) },
 };
 
-f32 g_submarineTurnRamp[4] = { 20.0f, 0.0f, 0.3f, 0.0f };
+f32 g_submarineTurnRamp[] = { 20.0f, 0.0f, 0.3f, 0.0f };
 
-ObjectLink g_crabLinks[6] = {
+ObjectLink g_crabLinks[] = {
     { OBJECT_LINK_UNREAD, 0x29C, offsetof(Crab, roamAnimation) },
     { OBJECT_LINK_UNREAD, 0x29D, offsetof(Crab, pairedAnimation) },
     { OBJECT_LINK_UNREAD, 0x29E, offsetof(Crab, attachAnimation) },
@@ -184,22 +184,22 @@ ObjectLink g_crabLinks[6] = {
     { OBJECT_LINK_UNREAD, 0x2A2, offsetof(Crab, successGraph) }
 };
 
-ObjectLink g_treasureChestLoadLinks[1] = { { OBJECT_LINK_UNREAD, 0x2A3, offsetof(TreasureChest, stateGraph) } };
+ObjectLink g_treasureChestLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x2A3, offsetof(TreasureChest, stateGraph) } };
 
-ObjectLink g_treasureChestStartLinks[1] = { { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, scaledObject) } };
+ObjectLink g_treasureChestStartLinks[] = { { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, scaledObject) } };
 
-f32 g_treasureChestTurnRamp[4] = { 2.0f, 0.0f, 0.7f, 0.0f };
+f32 g_treasureChestTurnRamp[] = { 2.0f, 0.0f, 0.7f, 0.0f };
 
-s32 g_treasureChestStateIds[10] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
+s32 g_treasureChestStateIds[] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
 
-ObjectLink g_spawnPointLinks[1] = { { OBJECT_LINK_UNREAD, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
+ObjectLink g_spawnPointLinks[] = { { OBJECT_LINK_UNREAD, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
 
 // The state keys of a spawn point's two states (SpawnPointState), its state walker's targets.
-s32 g_spawnPointStateKeys[2] = { 688, 689 };
+s32 g_spawnPointStateKeys[] = { 688, 689 };
 
-ObjectLink g_chestHuntKeyHolderLinks[1] = { { OBJECT_LINK_UNREAD, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
+ObjectLink g_chestHuntKeyHolderLinks[] = { { OBJECT_LINK_UNREAD, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
 
-PadPattern g_padPatterns[11] = {
+PadPattern g_padPatterns[] = {
     { 1, { { { 0x1, 0x0 }, 0.05f } } },
     { 2, { { { 0x0, 0x96 }, 0.05f }, { { 0x0, 0x0 }, 0.05f } } },
     { 2, { { { 0x0, 0xD2 }, 0.05f }, { { 0x0, 0x0 }, 0.1f } } },

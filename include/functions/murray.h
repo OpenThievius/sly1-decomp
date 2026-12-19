@@ -35,6 +35,6 @@ void HandleMurrayNotification(Murray* self, s32 code, ObjectNotice* req);
 
 #include <object_link.h>
 
-extern ObjectLink g_murrayStartLinks[2];
+extern ObjectLink g_murrayStartLinks[];
 
 #endif

@@ -741,13 +741,13 @@ s32 GetKeyedDataSize(const KeyRecord* record)
 #define SAVE_DIRECTORY_NAME "BASCUS-97198YAOTWTD!"
 #define SAVE_TITLE "Sly Cooper"
 #endif
-extern const char g_cardRootPath[8] = "/";
+extern const char g_cardRootPath[] = "/";
 extern const char g_saveDirectoryPath[24] = "/" SAVE_DIRECTORY_NAME;
 extern const char g_saveFilePath[48] = "/" SAVE_DIRECTORY_NAME "/" SAVE_DIRECTORY_NAME;
 extern const char g_saveTitle[16] = SAVE_TITLE;
-extern const char g_saveSlotPathFormat[16] = "/%s/%s%d";
+extern const char g_saveSlotPathFormat[] = "/%s/%s%d";
 extern const char g_saveDirectoryName[24] = SAVE_DIRECTORY_NAME;
-extern const char g_saveSlotBaseName[8] = "save";
+extern const char g_saveSlotBaseName[] = "save";
 
 // Creates the game's save on the card: checks the card has the blocks needed, then makes the
 // directory, the title file, the icon header (icon.sys) and icon (sly.ico), and the three slot files,
@@ -946,7 +946,7 @@ s32 CheckMemoryCardFileExists(MemoryCard* owner, const char* path, void* infoOut
 // The header and icon files' names.
 extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };
 extern const IconFileName g_iconFileName = { "sly.ico" };
-extern const char g_pathJoinFormat[8] = "%s/%s";
+extern const char g_pathJoinFormat[] = "%s/%s";
 extern const char g_iconSysFileName[24] = "icon.sys";
 
 // Writes the save's icon header file (icon.sys) into directory dir on the card: the browser's

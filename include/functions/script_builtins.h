@@ -149,6 +149,6 @@ u128 ScaleQuadword(u128 a, u128 b);
 
 #include <script_builtin.h>
 
-extern ScriptBuiltin g_scriptBuiltins[125];
+extern ScriptBuiltin g_scriptBuiltins[];
 
 #endif

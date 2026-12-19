@@ -52,7 +52,7 @@ enum VaultDialMove {
 // link from 0x3A2 on). Rows 4 (Invisibility, a boss's) and 17 to 22 have no link; row 10 is
 // VAULT_REWARD_CLUE_BOTTLE_MAGNET, which no vault gives (it is outside VAULT_REWARD_ALL), with
 // a link of its own (0x3AD).
-s32 g_vaultRewardTable[28] = {
+s32 g_vaultRewardTable[] = {
     VAULT_REWARD_DIVE, VAULT_REWARD_ROLL, VAULT_REWARD_SLOW_MOTION, VAULT_REWARD_DIVE_COLLECTION,
     VAULT_REWARD_INVISIBILITY, VAULT_REWARD_COIN_MAGNET, VAULT_REWARD_MINE, VAULT_REWARD_FAST,
     VAULT_REWARD_WATER_SAFETY, VAULT_REWARD_DECOY, VAULT_REWARD_CLUE_BOTTLE_MAGNET, VAULT_REWARD_ELECTRIC_ROLL,

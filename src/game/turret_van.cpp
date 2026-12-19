@@ -67,7 +67,7 @@ enum TurretVanMode {
 
 // The walker's links and tuning values. The words after g_turretVanRecoverPressWindow and
 // g_turretVanRotationSpring are padding, and the three vectors are aligned to 16 (Vec4).
-ObjectLink g_turretVanLinks[10] = {
+ObjectLink g_turretVanLinks[] = {
     { 0, 0x35D, offsetof(TurretVan, stateGraph) },
     { OBJECT_LINK_NO_START, 0x363, offsetof(TurretVan, aimPart) },
     { OBJECT_LINK_NO_START, 0x364, offsetof(TurretVan, sidePart) },
@@ -82,7 +82,7 @@ ObjectLink g_turretVanLinks[10] = {
 f32 g_turretVanRecoverPressWindow = 0.15f;
 RampProfileHead g_turretVanRotationRamp = { 30.0f, 0.0f, 0.5f };
 f32 g_turretVanAimShare = 0.5f;
-f32 g_turretVanSpringRampCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_turretVanSpringRampCurve[] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_turretVanPositionSpring = 6.0f;
 f32 g_turretVanRotationSpring = 3.0f;
 Vec4 g_turretVanTintFadeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };

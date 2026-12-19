@@ -38,12 +38,12 @@ struct GatheredPatrolStops {
 };
 
 // The file's data: the random ranges SetGuardSquadState and AssignGuardSquadSearchSpots draw from.
-f32 g_guardSearchTimeRange[2] = { 0.0f, 4.0f };
-f32 g_guardAlertReactDelayRange[2] = { 0.0f, 1.5f };
-f32 g_guardLoseTargetDelayRange[2] = { 0.0f, 0.3f };
-float g_guardSquadSearchSpacing[2] = {700.0f, 0.0f};
-float g_guardSquadSearchAngleJitter[2] = {-0.2f, 0.2f};
-f32 g_guardSquadSearchRadiusScale[4] = { 0.8f, 1.2f, 0.0f, 0.0f };
+f32 g_guardSearchTimeRange[] = { 0.0f, 4.0f };
+f32 g_guardAlertReactDelayRange[] = { 0.0f, 1.5f };
+f32 g_guardLoseTargetDelayRange[] = { 0.0f, 0.3f };
+float g_guardSquadSearchSpacing[] = {700.0f, 0.0f};
+float g_guardSquadSearchAngleJitter[] = {-0.2f, 0.2f};
+f32 g_guardSquadSearchRadiusScale[] = { 0.8f, 1.2f, 0.0f, 0.0f };
 
 // The sound a squad of flashlight guards plays as it goes from calm to alerted [inference: the
 // whistle players hear when a flashlight guard spots Sly], and the sound level it holds while

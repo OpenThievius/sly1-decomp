@@ -78,20 +78,16 @@ s32 ConvertSpeedToPitchOffset(s32 speed);
 
 extern RemoteCallClient g_iopCommandRpc;
 extern RemoteCallClient g_iopBankLoadRpc;
-extern const char g_rpcBindErrorFormat[40];
-extern const char g_sndSourceName[16];
-extern const char g_rpcNotBusyMessage[136];
-extern const char g_rpcCollisionMessage[136];
-extern const char g_bankLoadInProgressMessage[48];
-extern const char g_bankLoadCdBusyMessage[32];
+extern const char g_rpcBindErrorFormat[];
+extern const char g_sndSourceName[];
+extern const char g_rpcNotBusyMessage[];
+extern const char g_rpcCollisionMessage[];
+extern const char g_bankLoadInProgressMessage[];
+extern const char g_bankLoadCdBusyMessage[];
+extern const char g_bankLoadFailureMessages[];
+extern const char g_iopBufferFullMessage[];
 #ifdef VERSION_EU
-extern const char g_bankLoadFailureMessages[640];
-#else
-extern const char g_bankLoadFailureMessages[536];
-#endif
-extern const char g_iopBufferFullMessage[96];
-#ifdef VERSION_EU
-extern const char g_iopContinueMessage[48];
+extern const char g_iopContinueMessage[];
 #else
 extern const char g_iopContinueMessage[56];
 #endif
@@ -102,12 +98,12 @@ extern s32 g_iopDiscAccess;
 extern s32 g_discReadPending;
 extern s32 g_discReadDone;
 extern s32 g_iopReplyCallbackPending;
-extern s32* g_iopCommandBuffers[2];
-extern s32 g_iopCommandSpace[2];
-extern s32* g_iopReplyTables[2];
+extern s32* g_iopCommandBuffers[];
+extern s32 g_iopCommandSpace[];
+extern s32* g_iopReplyTables[];
 extern s32 g_iopBufferIndex;
 extern s32 g_iopFlushDeferred;
-extern u64 g_iopReplyCallbackArg[3];
+extern u64 g_iopReplyCallbackArg[];
 extern u8 g_iopCommandArgs[320] __attribute__((aligned(64)));
 extern s32 g_iopCommandBuffer0[1024] __attribute__((aligned(64)));
 extern s32 g_iopCommandBuffer1[1024] __attribute__((aligned(64)));

@@ -26,6 +26,6 @@ void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 addr
 void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt);
 void WriteVifDirectRef(VifWriter* self, s32 count, void* data, s32 interrupt);
 void WriteVifDirectFromWriter(VifWriter* self, PacketWriter* source);
-extern s32 g_unpackBytesPerElement[16];
+extern s32 g_unpackBytesPerElement[];
 
 #endif

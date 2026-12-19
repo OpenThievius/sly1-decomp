@@ -70,7 +70,7 @@ f32 MeasureTextWidth(TextReader* self);
 void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight);
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 void UploadAllFontImages(void);
-extern s8 g_fontEscapeKeys[8];
+extern s8 g_fontEscapeKeys[];
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
 extern s32 g_fontCount;
@@ -87,7 +87,7 @@ u8* AdvanceTextReader(PalTextReader* self, s32 n);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
 void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit);
 void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, GifWriter* writer);
-extern u16 g_fontEscapeWideKeys[6];
+extern u16 g_fontEscapeWideKeys[];
 #endif
 
 #endif

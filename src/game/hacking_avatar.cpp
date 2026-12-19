@@ -71,7 +71,7 @@ enum HackingAvatarState {
 #include "level_ids.h"
 
 // The file's data. Its PaddedQuadratics (shapes.h) start on a 16-byte line.
-ObjectLink g_hackingAvatarLinks[12] = {
+ObjectLink g_hackingAvatarLinks[] = {
     { OBJECT_LINK_NO_START, 0x525, offsetof(HackingAvatar, aimObject) },
     { OBJECT_LINK_NO_START, 0x528, offsetof(HackingAvatar, drivenObject) },
     { OBJECT_LINK_UNREAD, 0x162, offsetof(HackingAvatar, data.charmDisplays[1]) },
@@ -91,13 +91,13 @@ PaddedQuadratic g_hackingAvatarStepScaleCurve = { { 0.2f, 0.0f, 0.0f } };
 RampProfileHead g_hackingAvatarAimRamp = { 40.0f, 0.0f, 0.3f };
 PaddedQuadratic g_hackingAvatarAlertFadeCurve = { { 1.0f, 0.0f, -0.75f } };
 PaddedQuadratic g_hackingAvatarAlertPulseCurve = { { 0.7f, 0.3f, 0.0f } };
-f32 g_hackingAvatarStickSpeedScale[2] = { 1200.0f, 1.0f };
+f32 g_hackingAvatarStickSpeedScale[] = { 1200.0f, 1.0f };
 f32 g_hackingAvatarMinSpeedLimit = 0.25f;
 f32 g_hackingAvatarAccelLimit = 3000.0f;
 f32 g_hackingAvatarMinStickGain = 0.1f;
 RampProfileHead g_hackingAvatarTurnRamp = { 20.0f, 0.0f, 0.3f };
 f32 g_hackingAvatarPushSpeed = 1000.0f;
-f32 g_hackingAvatarItemSpeedRange[2] = { 0.0f, 300.0f };
+f32 g_hackingAvatarItemSpeedRange[] = { 0.0f, 300.0f };
 PaddedQuadratic g_hackingAvatarItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
 
 // Initializes the hacking avatar: the switched collider's defaults, no state yet and the

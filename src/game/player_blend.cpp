@@ -21,10 +21,10 @@
 #include "varargs.h"
 #include "functions/player_blend.h"
 
-s32 g_playerBlendMarkerIdsA[2] = {286, 287};
-s32 g_playerBlendMarkerIdsB[2] = {288, 289};
-s32 g_sixBlendKeyCounts[2] = {2, 2};
-s32 g_sixBlendKeyOffsets[2] = {offsetof(PlayerBlendItem, timeAtFirstKey), offsetof(PlayerBlendItem, timeAtSecondKey)};
+s32 g_playerBlendMarkerIdsA[] = {286, 287};
+s32 g_playerBlendMarkerIdsB[] = {288, 289};
+s32 g_sixBlendKeyCounts[] = {2, 2};
+s32 g_sixBlendKeyOffsets[] = {offsetof(PlayerBlendItem, timeAtFirstKey), offsetof(PlayerBlendItem, timeAtSecondKey)};
 
 // The six-entry blend's grid: three rows of two items (FillOuterProductTable).
 

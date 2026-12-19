@@ -143,7 +143,7 @@ struct CardReply {
 #include "kernel_calls.h"
 
 // The library's identification string, 16 characters without a terminator.
-char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
+char g_cardLibraryIdentification[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
 
 // The request in flight (0 when none) and the semaphore that serializes the requests.
 s32 g_cardRequestInFlight = 0;

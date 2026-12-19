@@ -18,6 +18,6 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt);
 void HandleVaultNotification(Vault* self, s32 kind, s32* message);
 void AddVaultReactionKey(Vault* self, u32 reaction, s32 key);
 void OpenVault(Vault* self);
-extern s32 g_vaultRewardTable[28];
+extern s32 g_vaultRewardTable[];
 
 #endif

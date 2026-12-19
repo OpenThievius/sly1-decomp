@@ -86,7 +86,7 @@ struct HeapBaseRecord { s32 word; void* heapBase; };
 typedef unsigned int Quadword __attribute__((mode(TI)));
 
 static HeapBaseRecord g_heapBaseRecord = { 0, g_heapBase };
-static s32 g_commandChannelReady[2] = { 0, 0 };
+static s32 g_commandChannelReady[] = { 0, 0 };
 
 static u8 g_commandReceiveBuffer[128];
 static u8 g_commandReceiveBuffer2[64];

@@ -71,8 +71,8 @@ void SetFloorSensorFrame(FloorSensor* self);
 
 #include <object_link.h>
 
-extern ObjectLink g_laserLinks[2];
+extern ObjectLink g_laserLinks[];
 extern s32 g_laserStaggerDirty;
-extern ObjectLink g_searchlightLinks[2];
+extern ObjectLink g_searchlightLinks[];
 
 #endif

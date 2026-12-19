@@ -21,9 +21,9 @@ void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* 
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
 extern float g_explosiveHatSpinRate;
 extern float g_explosiveHatPushSpeed;
-extern float g_explosiveHatRotationPull[4];
-extern float g_explosiveHatRotationTurn[4];
-extern float g_explosiveHatPositionTurn[4];
-extern float g_explosiveHatAgeCurve[4];
+extern float g_explosiveHatRotationPull[];
+extern float g_explosiveHatRotationTurn[];
+extern float g_explosiveHatPositionTurn[];
+extern float g_explosiveHatAgeCurve[];
 
 #endif

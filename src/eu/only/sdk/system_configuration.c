@@ -97,4 +97,4 @@ u32 GetSystemLanguage(void)
 }
 
 /* The days of each month of a common year. No code of PAL reads it. */
-const u8 g_daysPerMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+const u8 g_daysPerMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };

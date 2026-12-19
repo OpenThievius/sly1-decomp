@@ -72,7 +72,7 @@
 // The float UpdateClockwerkBoss reads as zero.
 f32 g_clockwerkFourthBlendWeight = 0.0f;
 
-ObjectLink g_jetpackLinks[26] = {
+ObjectLink g_jetpackLinks[] = {
     { 0, 0x453, offsetof(Jetpack, restClip) },
     { 0, 0x454, offsetof(Jetpack, negXClip) },
     { 0, 0x455, offsetof(Jetpack, posXClip) },
@@ -100,33 +100,33 @@ ObjectLink g_jetpackLinks[26] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x45E, offsetof(Jetpack, aimTargetObject) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, 0x460, offsetof(Jetpack, anchorFrame) }
 };
-f32 g_jetpackAnchorSideCurve[4] = { 0.0f, -600.0f, 0.0f, 0.0f };
-f32 g_jetpackAnchorVerticalCurve[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
+f32 g_jetpackAnchorSideCurve[] = { 0.0f, -600.0f, 0.0f, 0.0f };
+f32 g_jetpackAnchorVerticalCurve[] = { 0.0f, -300.0f, 0.0f, 0.0f };
 
-f32 g_jetpackAnchorPositionGain[4] = { 0.0f, 20.0f, 0.0f, 0.0f };
-f32 g_jetpackAnchorVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
-f32 g_jetpackRotationGain[3] = { 25.0f, 0.0f, 0.5f };
+f32 g_jetpackAnchorPositionGain[] = { 0.0f, 20.0f, 0.0f, 0.0f };
+f32 g_jetpackAnchorVelocityGain[] = { 0.0f, 10.0f, 0.0f, 0.0f };
+f32 g_jetpackRotationGain[] = { 25.0f, 0.0f, 0.5f };
 f32 g_jetpackLeanSmoothing = 0.7f;
-f32 g_jetpackRecoverPressWindow[2] = { 0.15f, 0.0f };
+f32 g_jetpackRecoverPressWindow[] = { 0.15f, 0.0f };
 RampProfile g_jetpackAimBoundsRamp = { 1.5f, 0.0f, 0.75f, 0.0f };
 RampProfile g_jetpackAimSpeedRamp = { 20.0f, 0.0f, 0.1f, 0.0f };
-f32 g_jetpackAimMargin[2] = { -1.0f, 1.0f };
+f32 g_jetpackAimMargin[] = { -1.0f, 1.0f };
 RampProfile g_jetpackSteerRamp = { 10.0f, 0.0f, 0.1f, 0.0f };
-f32 g_jetpackSteerLimits[4] = { -1.0f, 1.0f, 0.0f, 0.0f };
-f32 g_jetpackAimMapY[4] = { 0.0f, -750.0f, 0.0f, 0.0f };
-f32 g_jetpackAimMapZ[4] = { 0.0f, -450.0f, 0.0f, 0.0f };
-f32 g_jetpackSteerProgressCoefficients[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
-f32 g_jetpackBankCoefficients[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
-f32 g_jetpackPitchCoefficients[4] = { 0.0f, 0.3f, 0.0f, 0.0f };
-f32 g_jetpackTiltCoefficients[4] = { 0.0f, 0.001f, 0.0f, 0.0f };
-f32 g_jetpackTiltLimits[2] = { 0.0f, 0.3f };
+f32 g_jetpackSteerLimits[] = { -1.0f, 1.0f, 0.0f, 0.0f };
+f32 g_jetpackAimMapY[] = { 0.0f, -750.0f, 0.0f, 0.0f };
+f32 g_jetpackAimMapZ[] = { 0.0f, -450.0f, 0.0f, 0.0f };
+f32 g_jetpackSteerProgressCoefficients[] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_jetpackBankCoefficients[] = { 0.0f, 0.5f, 0.0f, 0.0f };
+f32 g_jetpackPitchCoefficients[] = { 0.0f, 0.3f, 0.0f, 0.0f };
+f32 g_jetpackTiltCoefficients[] = { 0.0f, 0.001f, 0.0f, 0.0f };
+f32 g_jetpackTiltLimits[] = { 0.0f, 0.3f };
 RampProfile g_jetpackPartRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
 RampProfile g_jetpackAimRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
 
 PaddedQuadratic g_jetpackHurtTintFadeCurve = { { 1.0f, 0.0f, -0.75f } };
-f32 g_jetpackHurtTintPulseCurve[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
+f32 g_jetpackHurtTintPulseCurve[] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
 
-ObjectLink g_clockwerkBossLinks[13] = {
+ObjectLink g_clockwerkBossLinks[] = {
     { 0, 0x468, offsetof(ClockwerkBoss, flightItems[3].clip) },
     { 0, 0x469, offsetof(ClockwerkBoss, flightItems[1].clip) },
     { 0, 0x46A, offsetof(ClockwerkBoss, flightItems[0].clip) },
@@ -148,7 +148,7 @@ f32 g_clockwerkHoverBlendSpeedY = 750.0f;
 
 f32 g_clockwerkHeadEndingDelay = 3.0f;
 
-ObjectLink g_clockwerkHeadLinks[3] = {
+ObjectLink g_clockwerkHeadLinks[] = {
     { 0, 0x478, offsetof(ClockwerkHead, hitAnimation) },
     { 0, 0x479, offsetof(ClockwerkHead, altHitAnimation) },
     { 0, 0x47A, offsetof(ClockwerkHead, thirdHitAnimation) }

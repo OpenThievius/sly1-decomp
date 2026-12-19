@@ -94,12 +94,12 @@ D_0024E7D0	0024E7D0	106	.rodata	src/game/warp_menu.cpp
 D_0024E840	0024E840	56	.rodata	src/game/oscillator.cpp
 D_0024E878	0024E878	257	.rodata	src/sdk/char_class_table.c
 D_0024E980	0024E980	2	.rodata	src/sdk/library_state.c
-D_0024E988	0024E988	40	.rodata	src/sdk/request_thread.cpp
+D_0024E988	0024E988	34	.rodata	src/sdk/request_thread.cpp
 D_0024E9B0	0024E9B0	340	.rodata	src/sdk/formatted_output.cpp
 D_0024EB10	0024EB10	109	.rodata	src/sdk/iop_file_client.cpp
 D_0024EB80	0024EB80	12	.rodata	src/sdk/iop_module_loader.cpp
 D_0024EB90	0024EB90	160	.rodata	src/sdk/iop_reset.cpp
-D_0024EC30	0024EC30	128	.rodata	src/sdk/tlb.cpp
+D_0024EC30	0024EC30	124	.rodata	src/sdk/tlb.cpp
 D_0024ECB0	0024ECB0	256	.rodata	src/sdk/divide.c
 D_0024EDB0	0024EDB0	256	.rodata	src/sdk/remainder.c
 D_0024EEB0	0024EEB0	256	.rodata	src/sdk/divide_unsigned.c

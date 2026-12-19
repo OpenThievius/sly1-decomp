@@ -8,9 +8,9 @@
 
 s32 SetUpTlbForMemory(void);
 s32 SetUpTlbEntries(void);
-extern const char g_tlbReportFormat[56];
-extern const char g_tlbOverflowMessage1[24];
-extern const char g_tlbOverflowMessage2[24];
-extern const char g_tlbOverflowMessage3[24];
+extern const char g_tlbReportFormat[];
+extern const char g_tlbOverflowMessage1[];
+extern const char g_tlbOverflowMessage2[];
+extern const char g_tlbOverflowMessage3[];
 
 #endif

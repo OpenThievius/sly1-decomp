@@ -82,19 +82,19 @@ void AppendMzRubyTimelineCallEnd(MzRubyTimeline* self, s32 bar, f32 beat);
 #include <ring_params.h>
 
 extern TimelineEntry g_mzRubySpareTimelineEntry;
-extern f32 g_mzRubyTimingWindowRange[4];
-extern f32 g_mzRubyTimingWindowCurve[4];
-extern ObjectLink g_mzRubyDodgeColliderLoadLinks[1];
-extern ObjectLink g_mzRubyDodgeColliderStartLinks[4];
+extern f32 g_mzRubyTimingWindowRange[];
+extern f32 g_mzRubyTimingWindowCurve[];
+extern ObjectLink g_mzRubyDodgeColliderLoadLinks[];
+extern ObjectLink g_mzRubyDodgeColliderStartLinks[];
 extern f32 g_mzRubyKnockbackSpeed;
 extern f32 g_mzRubyKnockbackLift;
 extern s32 g_mzRubyDodgeStates[MZ_RUBY_NOTE_COUNT];
 extern s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT];
 extern s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT];
-extern ObjectLink g_mzRubyBossStartLinks[5];
-extern RingAnchor g_mzRubyBossRingAnchors[9];
+extern ObjectLink g_mzRubyBossStartLinks[];
+extern RingAnchor g_mzRubyBossRingAnchors[];
 extern s32 g_mzRubyMusicSyncState;
 extern s32 g_mzRubyPendingMusicSection;
-extern s32 g_mzRubyUnusedWords[4];
+extern s32 g_mzRubyUnusedWords[];
 
 #endif

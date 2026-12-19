@@ -12,7 +12,7 @@ void InstallSecondKernelPatch(void);
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_secondKernelPatchCode[490];
-extern SyscallPatchSlot g_secondKernelPatchHandlers[3];
+extern u32 g_secondKernelPatchCode[];
+extern SyscallPatchSlot g_secondKernelPatchHandlers[];
 
 #endif

@@ -68,10 +68,10 @@
 // nothing reads it.
 TimelineEntry g_mzRubySpareTimelineEntry;
 
-f32 g_mzRubyTimingWindowRange[4] = { 0.5f, 0.8f, 0.0f, 0.0f };
-f32 g_mzRubyTimingWindowCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-ObjectLink g_mzRubyDodgeColliderLoadLinks[1] = { { 0, 0x4C9, offsetof(MzRubyDodgeCollider, walkerGraph) } };
-ObjectLink g_mzRubyDodgeColliderStartLinks[4] = {
+f32 g_mzRubyTimingWindowRange[] = { 0.5f, 0.8f, 0.0f, 0.0f };
+f32 g_mzRubyTimingWindowCurve[] = { 0.0f, 1.0f, 0.0f, 0.0f };
+ObjectLink g_mzRubyDodgeColliderLoadLinks[] = { { 0, 0x4C9, offsetof(MzRubyDodgeCollider, walkerGraph) } };
+ObjectLink g_mzRubyDodgeColliderStartLinks[] = {
     { OBJECT_LINK_NO_START, 0x4D0, offsetof(MzRubyDodgeCollider, noteTargets[0]) },
     { OBJECT_LINK_NO_START, 0x4D1, offsetof(MzRubyDodgeCollider, noteTargets[1]) },
     { OBJECT_LINK_NO_START, 0x4D2, offsetof(MzRubyDodgeCollider, noteTargets[2]) },
@@ -94,7 +94,7 @@ s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT] = {
     MZ_RUBY_SOUND_DODGE_RIGHT, MZ_RUBY_SOUND_DODGE_DUCK, MZ_RUBY_SOUND_DODGE_LEFT, MZ_RUBY_SOUND_DODGE_JUMP
 };
 s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT] = { 1247, 1248, 1249, 1250 };
-ObjectLink g_mzRubyBossStartLinks[5] = {
+ObjectLink g_mzRubyBossStartLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD, 0x4EB, offsetof(MzRubyBoss, walkerGraph) },
     { 0, 0x4E7, offsetof(MzRubyBoss, notePools[0]) },
     { 0, 0x4E8, offsetof(MzRubyBoss, notePools[1]) },
@@ -104,7 +104,7 @@ ObjectLink g_mzRubyBossStartLinks[5] = {
 // The objects her burn ring passes around, by id, each with its ring scale (StartMzRubyBoss copies
 // them into ringAnchors and fills each obj): Muggshot's six (the parts of links 0x35 and 0x36, the
 // arms as TurningCollider names them, 0x38 and 0x3B, the legs, 0x60 and 0x50) and 0x52 to 0x54.
-RingAnchor g_mzRubyBossRingAnchors[9] = {
+RingAnchor g_mzRubyBossRingAnchors[] = {
     { 0x35, 50.0f, NULL }, { 0x36, 50.0f, NULL }, { 0x38, 80.0f, NULL }, { 0x3B, 80.0f, NULL },
     { 0x60, 70.0f, NULL }, { 0x50, 220.0f, NULL }, { 0x52, 80.0f, NULL }, { 0x53, 80.0f, NULL },
     { 0x54, 80.0f, NULL }
@@ -520,7 +520,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
 // Mz. Ruby's beat clock's wait for the music (MzRubyMusicSync).
 s32 g_mzRubyMusicSyncState = 0;
 s32 g_mzRubyPendingMusicSection = 0;
-s32 g_mzRubyUnusedWords[4] = { 1, 2, 0, 0 };   // unread
+s32 g_mzRubyUnusedWords[] = { 1, 2, 0, 0 };   // unread
 // Mz. Ruby's transform method: while hurt she builds her own placed-object transform with its inner
 // fade cleared and applies that, otherwise it applies the one given.
 void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* cam, ScaledTransform* xf)

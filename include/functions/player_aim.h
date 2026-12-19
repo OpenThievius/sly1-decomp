@@ -28,9 +28,9 @@ extern f32 g_attackADuration;
 extern f32 g_attackBDuration;
 extern float g_aimHitDistanceBias;
 extern f32 g_aimBlendOverride;
-extern f32 g_caneAttackAimOffset[4];
-extern f32 g_diveAimOffset[4];
-extern f32 g_jumpAttackAimOffset[4];
+extern f32 g_caneAttackAimOffset[];
+extern f32 g_diveAimOffset[];
+extern f32 g_jumpAttackAimOffset[];
 extern s32 g_forceAttackA;
 extern s32 g_forceAttackB;
 

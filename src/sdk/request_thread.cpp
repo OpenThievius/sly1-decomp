@@ -38,7 +38,7 @@ static u8 g_requestThreadStack[1024];
 static s32 g_requestSemaphore;
 static RequestRing g_requestRing;
 
-extern const char g_requestThreadErrorText[40] = "## internel error in libkernl.a!\n";
+extern const char g_requestThreadErrorText[] = "## internel error in libkernl.a!\n";
 
 // The request thread's loop: waits on g_requestSemaphore, takes the next entry of the ring and runs
 // WakeThread, RotateReadyThreads or PauseThread on its argument, or prints the internal-error

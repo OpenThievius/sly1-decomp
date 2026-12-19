@@ -68,14 +68,14 @@
 #define FRAME_RANGE_PING_PONG 1
 
 // The beam objects a laser draws its beams with: 0x28A in idle mode, 0x28B in alarm mode.
-ObjectLink g_laserLinks[2] = {
+ObjectLink g_laserLinks[] = {
     { OBJECT_LINK_UNREAD, 0x28A, offsetof(Laser, idleBeamObject) },
     { OBJECT_LINK_UNREAD, 0x28B, offsetof(Laser, alarmBeamObject) },
 };
 
 s32 g_laserStaggerDirty = 0;   // the world's lasers are re-staggered (StaggerLaserSteps) at the next update
 
-ObjectLink g_searchlightLinks[2] = {
+ObjectLink g_searchlightLinks[] = {
     { OBJECT_LINK_UNREAD, 0x28C, offsetof(Searchlight, alarmModel) },
     { OBJECT_LINK_UNREAD, 0x28D, offsetof(Searchlight, zapBeamObject) },
 };

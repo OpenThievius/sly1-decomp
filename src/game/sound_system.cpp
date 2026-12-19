@@ -146,7 +146,7 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
     { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
 };
-s32 g_iopChannel2Values[6] = { 0, 2, 3, 4, 9, 1 };
+s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
 U64P g_defaultSoundInterval = { 0x40C0000040800000ULL };    // the floats 4 and 6: 4 to 6 seconds between plays
 U64P g_defaultSoundDistance = { 0x45FA0000453B8000ULL };     // the floats 3000 and 8000: low and high distance from the listener
 s32 g_randomWalkPosition = 0;

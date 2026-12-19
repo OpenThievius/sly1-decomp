@@ -35,7 +35,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
 void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out);
 void SetScreenOwner(s32 value);
 void ClearScreenOwner(s32 owner);
-extern f32 g_turnAngleSearchOrder[11];
+extern f32 g_turnAngleSearchOrder[];
 extern s32 g_screenOwner;
 
 #endif

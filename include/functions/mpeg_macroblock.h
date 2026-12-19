@@ -17,7 +17,7 @@ void AddMacroblockResiduals(MpegDecoder* self, s32 index);
 
 #include <mpeg_decoder.h>
 
-extern MpegBlockFn g_lumaBlockFunctions[8];
-extern MpegBlockFn g_chromaBlockFunctions[8];
+extern MpegBlockFn g_lumaBlockFunctions[];
+extern MpegBlockFn g_chromaBlockFunctions[];
 
 #endif

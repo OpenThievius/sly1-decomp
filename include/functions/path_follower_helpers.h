@@ -19,9 +19,9 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt);
 #include <shapes.h>
 #include <value_range.h>
 
-extern f32 g_wheelParticleTurnRange[2];
-extern f32 g_wheelParticleNarrowTurnRange[2];
-extern f32 g_wheelParticleTiltRange[2];
+extern f32 g_wheelParticleTurnRange[];
+extern f32 g_wheelParticleNarrowTurnRange[];
+extern f32 g_wheelParticleTiltRange[];
 extern RampProfileHead g_followerSpeedRamp;
 extern f32 g_followerSoundSpeedScale;
 extern Vec4 g_followerEngineAPitchCoefficients;
