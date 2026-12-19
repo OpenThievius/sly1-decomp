@@ -26,8 +26,7 @@
 #include "functions/vif_writer.h"
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"
-
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
+#include "functions/matrix.h"
 
 // The kind of the part requests DrawPlacedObjectParts makes [inference: DrawPlacedObjectParts is its one writer].
 #define PART_DRAW_FRAME_KIND 3

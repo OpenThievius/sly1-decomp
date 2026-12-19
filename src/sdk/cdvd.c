@@ -100,7 +100,6 @@ typedef struct ReadRequest {
     u32* result;
 } ReadRequest;
 
-s32 QueryThreadStatus(s32 thread, void* status);
 #include "functions/formatted_output.h"
 #include "functions/remote_call.h"
 #include "functions/command_channel.h"

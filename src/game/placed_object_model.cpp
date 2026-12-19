@@ -54,8 +54,6 @@ static inline void FixMovedPointer(T** p, u32 size, u8* start, u8* to)
     }
 }
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 #include "functions/main_loop.h"
 #include "functions/effect_spawner.h"
 #include "functions/game_clock.h"

@@ -26,11 +26,8 @@ typedef int V128 __attribute__((mode(TI)));
 #define GS_DRAW_ENV_REGISTER_COUNT 8
 
 #include "functions/text_format.h"
-void SetVideoModeSyscall(s32 interlace, s32 mode, s32 field);
-void RemoveInterruptHandler(s32 cause, s32 id);
-s32 ReadGsInterruptMask(void);
-s32 WriteGsInterruptMask(u64 mask);
 #include "functions/system_calls.h"
+#include "kernel_calls.h"
 
 /* The words the path reset writes to VIF1's FIFO, each 16 bytes. */
 u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { VIF_CODE_STCYCL | (4 << 8) | 4, VIF_CODE_STMASK, 0, VIF_CODE_STMOD };

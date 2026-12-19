@@ -14,8 +14,10 @@ struct Vec4;
 
 void ResetMatrixHomogeneous(Mat4A* self);
 void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source);
+Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 void InitIdentityMatrix(Mat4A* self);
 Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
+Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first);
 void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out);
 u128 TransformVector4(const Mat4A* m, u128 v);
 void CopyTransposedMatrix(const Mat4A* src, Mat4A* dst);
