@@ -1647,7 +1647,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
                 normals->m[0][column] = normals->m[1][column] = normals->m[2][column] = 0.0f;
             }
         }
-        FillMemory((ByteSpan*)normals->m[3], 0, 0x10);
+        FillMemory((ByteSpan*)normals->m[3], 0, sizeof(normals->m[3]));
         normals++;
     }
     for (i = 0; i < batch->vertexCount; i++) {
