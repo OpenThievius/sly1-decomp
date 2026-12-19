@@ -15,6 +15,8 @@ struct VideoModeSettings;
 #ifdef __cplusplus
 extern "C" {
 #endif
+void ResetGsPaths(void);
+s32 WaitGsPaths(s32 mode, s32 timeout);
 void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
 struct VideoModeSettings* GetVideoModeSettings(void);
 void WriteDisplayRegisters(struct DisplayRegisterWords* env);
@@ -27,8 +29,6 @@ s32 GetGsInterruptMask(void);
 void FillDisplayRegisterWords(struct DisplayRegisterWords* env, s16 psm, s16 w, s16 h, s16 dx, s16 dy);
 s32 CountFrameBufferPages(s16 psm, s16 w, s16 h);
 s32 FillDrawRegisterWrites(struct DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm);
-void ResetGsPaths(void);
-s32 WaitGsPaths(s32 mode, s32 timeout);
 s32 FillClearSpritePacket(u64* packet, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue, s32 alpha, s32 depth);
 extern u32 g_vif1ResetCodes[4] __attribute__((aligned(16)));
 extern u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16)));

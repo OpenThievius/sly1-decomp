@@ -104,7 +104,7 @@ Sony's manuals, which are confidential.
 |---|---|---|
 | memory_compare.c, memory_copy.c, memory_move.c, memory_set.c, string_compare.c, strncpy.c | CompareMemory, CopyBytes, MoveMemory, FillMemory, CompareStrings, CopyStringBounded | C on 8- and 16-byte words, with one-instruction helpers for the EE's multimedia instructions where C has no form (building a fill pattern, comparing 16 bytes); faster than retail's at the sizes and alignments the game uses, much faster on unaligned data |
 | mpeg_motion_compensation.c | the 16 prediction routines, AddAndClampMacroblock, ClampMacroblock | C on 128-bit values with one-instruction helpers for the EE's multimedia instructions, as fast as retail's or faster. Written one pixel at a time in C, the movies ran several times too slowly to keep up with their sound |
-| graph.c | ResetGsPaths, WaitGsPaths, FillClearSpritePacket | C, with one-instruction helpers for VU0's control registers and `sync` |
+| graph.c | FillClearSpritePacket | C, with a one-instruction helper for `sync` |
 | command_channel.cpp, pad.c | WriteBackDataCacheRange, WriteBackDataCacheRangeByTag | C around one-instruction `cache` helpers, eight lines between each pair of `sync`s |
 | global_constructors.cpp | ResumeFromSavedContext, RunConstructorList | an exception return: a saved context in our own layout (a C struct), restored by a file-scope asm block generated from a register list, with its handler entry kept at +0x40 (where the kernel patch installs it); the constructor walk in C |
 | iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |

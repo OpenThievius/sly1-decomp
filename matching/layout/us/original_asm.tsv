@@ -222,8 +222,6 @@ func_00201570	00201570	4	remnant	stripped-function leftover
 func_00201690	00201690	12	remnant	stripped-function leftover
 func_00201720	00201720	444	handwritten	assembled from a .S source (the toolchain's libc.a)
 func_002018E0	002018E0	4	remnant	stripped-function leftover
-func_002018E8	002018E8	160	handwritten	VU0 macro instruction
-func_00201988	00201988	140	handwritten	VU0 macro instruction
 func_00202660	00202660	260	handwritten	kernel or system instruction (sync)
 func_00202B58	00202B58	12	remnant	stripped-function leftover
 func_00202C30	00202C30	4	remnant	stripped-function leftover

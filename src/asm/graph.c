@@ -1,129 +1,16 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The graphics-library routines of src/sdk/graph.c that need inline assembly:
- * the reset of the paths to the GS (ResetGsPaths) and the wait for them to go idle
- * (WaitGsPaths), which need the VU control registers, and the clear packet (FillClearSpritePacket).
- * The registers and their bits are those of the public EE and GS documentation. */
+/* The graphics-library routine of src/sdk/graph.c that needs inline assembly: the clear packet
+ * (FillClearSpritePacket). The registers and their bits are those of the public GS
+ * documentation. */
 #include "common.h"
-#include "ee_registers.h"
 #include "gs_registers.h"
 #include "functions/graph.h"
 
-/* A quadword, written to a FIFO by one 128-bit store (sq). */
-typedef unsigned int u128 __attribute__((mode(TI)));
-
-/* The EE registers of the paths to the GS that ee_registers.h does not name. */
-#define VIF1_STAT 0x10003C00        /* VIF1's status: bits 0-1 (VPS) are 0 while it is idle */
-#define VIF1_ERR 0x10003C20         /* VIF1's error mask */
-#define VIF1_FIFO 0x10005000        /* VIF1's input FIFO: a 128-bit write queues a quadword */
-#define GIF_CTRL 0x10003000         /* the GIF's control register */
-#define GIF_STAT 0x10003020         /* the GIF's status: bits 10-11 (APATH), the active path */
-
-#define VIF_FBRST_RST 0x1           /* resets the VIF */
-#define VIF_ERR_ME0 0x2             /* masks the DMAtag mismatch error */
-#define VIF_STAT_VPS 0x3
-#define GIF_CTRL_RST 0x1            /* resets the GIF */
-#define GIF_STAT_APATH 0xC00
-
-/* The VU control registers, COP2 control registers 28 (FBRST) and 29 (VPU-STAT), and their
- * bits. */
-#define VU_FBRST_RS1 0x200          /* resets VU1 */
-#define VU_FBRST_DE0 0x4            /* VU0's D bit enabled */
-#define VU_FBRST_DE1 0x400          /* VU1's D bit enabled */
-#define VPU_STAT_VBS1 0x100         /* VU1 is running a microprogram */
-
-/* Inline assembly for what C cannot express: the COP2 control-register moves (cfc2/ctc2) and
- * the two synchronizing instructions. The .ni forms neither wait for nor stall on a VU0
- * microprogram. Each is volatile with a memory clobber, which keeps it in order
- * with the hardware-register accesses around it.
- *
- * No nop follows a cfc2 or the last ctc2: a cfc2's result may be used by the next
- * instruction, and the VIF1 codes sent after the last ctc2 start no VU1 program, so the D bits
- * it enables need not be in place for them. */
-static __inline__ u32 ReadVuFbrst(void)
-{
-    u32 value;
-    __asm__ volatile("cfc2.ni %0, $vi28" : "=r"(value) : : "memory");
-    return value;
-}
-
-static __inline__ void WriteVuFbrst(u32 value)
-{
-    __asm__ volatile("ctc2.ni %0, $vi28" : : "r"(value) : "memory");
-}
-
-static __inline__ u32 ReadVpuStat(void)
-{
-    u32 value;
-    __asm__ volatile("cfc2.ni %0, $vi29" : "=r"(value) : : "memory");
-    return value;
-}
-
-/* sync: every earlier load and store completes before any later one. */
+/* sync: every earlier load and store completes before any later one. Volatile with a memory
+ * clobber, so the compiler keeps it after the packet's stores. */
 static __inline__ void SyncMemory(void)
 {
     __asm__ volatile("sync" : : : "memory");
-}
-
-/* sync.p: the instructions before it complete before any after it issues. */
-static __inline__ void SyncPipeline(void)
-{
-    __asm__ volatile("sync.p" : : : "memory");
-}
-
-/* Resets the paths that carry data to the GS: resets VIF1 (masking its DMAtag mismatch error),
- * resets VU1 and waits for it to stop, enables both VUs' D bits, sends VIF1 its codes that clear
- * its cycle, mask, mode and PATH3 mask and its double-buffer registers, and resets the GIF.
- *
- * The sync makes VIF1's register writes complete before VU1 is reset through COP2, a different
- * route; the sync.p makes the reset take effect before VU1's status is polled. */
-void ResetGsPaths(void)
-{
-    EE_REGISTER(VIF1_FBRST) = VIF_FBRST_RST;
-    EE_REGISTER(VIF1_ERR) = VIF_ERR_ME0;
-    SyncMemory();
-    WriteVuFbrst(ReadVuFbrst() | VU_FBRST_RS1);
-    SyncPipeline();
-    while (ReadVpuStat() & VPU_STAT_VBS1) {
-    }
-    WriteVuFbrst(VU_FBRST_DE0 | VU_FBRST_DE1);
-    *(volatile u128*)VIF1_FIFO = *(u128*)g_vif1ResetCodes;
-    *(volatile u128*)VIF1_FIFO = *(u128*)g_vif1ResetPathCodes;
-    EE_REGISTER(GIF_CTRL) = GIF_CTRL_RST;
-}
-
-/* The paths WaitGsPaths waits on, one bit each. */
-#define PATH_BUSY_DMA_VIF1 0x1
-#define PATH_BUSY_DMA_GIF 0x2
-#define PATH_BUSY_VIF1 0x4
-#define PATH_BUSY_VU1 0x8
-#define PATH_BUSY_GIF 0x10
-
-/* Waits until everything bound for the GS is through: DMA channels 1 and 2 stopped, VIF1 idle,
- * VU1 stopped and no GIF path active. Each pass reads all five statuses in turn. The mode and
- * the timeout are not used: it always waits for all five. Returns 0. */
-s32 WaitGsPaths(s32 mode, s32 timeout)
-{
-    u32 busy;
-
-    do {
-        busy = 0;
-        if (EE_REGISTER(DMA_VIF1_CHCR) & DMA_CHCR_STR) {
-            busy |= PATH_BUSY_DMA_VIF1;
-        }
-        if (EE_REGISTER(DMA_GIF_CHCR) & DMA_CHCR_STR) {
-            busy |= PATH_BUSY_DMA_GIF;
-        }
-        if (EE_REGISTER(VIF1_STAT) & VIF_STAT_VPS) {
-            busy |= PATH_BUSY_VIF1;
-        }
-        if (ReadVpuStat() & VPU_STAT_VBS1) {
-            busy |= PATH_BUSY_VU1;
-        }
-        if (EE_REGISTER(GIF_STAT) & GIF_STAT_APATH) {
-            busy |= PATH_BUSY_GIF;
-        }
-    } while (busy != 0);
-    return 0;
 }
 
 /* The count of A+D register writes in a clear packet. */

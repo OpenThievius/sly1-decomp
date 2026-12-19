@@ -31,9 +31,11 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   microprograms' work in those two functions.
 - A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarGprMove` and
   `ScalarGprMoveSlot` (conversions of a float to a vector), `SetTlbWired` and
-  `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library). None
-  changes what its function computes. The one register variable of the source (`index` in
-  SetUpTlbEntries, src/sdk/tlb.cpp) is the same kind of exception.
+  `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library), and
+  `ResetVu1` and `ReadVpuStat` (include/system.h, VU1's reset and status for the graphics
+  library's ResetGsPaths and WaitGsPaths). None changes what its function computes. The one
+  register variable of the source (`index` in SetUpTlbEntries, src/sdk/tlb.cpp) is the same
+  kind of exception.
 
 ## The other PS2-specific parts
 
