@@ -520,7 +520,7 @@ void FinishJetpackHit(Jetpack* self)
 // Reacts to the jetpack becoming the active switched collider (or no longer being it): on
 // activation the aim reticle is put straight ahead at (0, 0, 2000); on deactivation the reticle
 // hides and the hurt flash ends.
-void HandleJetpackActivation(Jetpack* self, void* active)
+void HandleJetpackActivation(Jetpack* self, s32 active)
 {
     HandleSwitchedColliderActivation(self, active);
     if (active) {

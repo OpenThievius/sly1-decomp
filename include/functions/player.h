@@ -59,7 +59,7 @@ void CollidePlayerWithObject(Player* self, Collider* part, s32 count, FaceTreeNo
 s32 GetPlayerContactMode(Player* self);
 void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt);
 void FillPlayerPushRecord(Player* self, ColliderPose* out);
-void SetPlayerTracked(Player* self, void* activator);
+void SetPlayerTracked(Player* self, s32 active);
 s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset);
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt);
 void UpdatePlayer(Player* self, f32 dt);

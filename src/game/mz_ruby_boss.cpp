@@ -170,7 +170,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 // The dodge collider's activation handler: on activation starts judging and links it with the
 // level's Mz. Ruby; on deactivation goes back to idle
 // and sets the player's pulse fade duration to 2.0.
-void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active)
+void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, s32 active)
 {
     HandleSwitchedColliderActivation(self, active);
     MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);

@@ -274,7 +274,7 @@ void RecomputeTurretVan(TurretVan* self)
 
 // Activation handler: activates the path follower, then shows the reticle aimed straight ahead
 // (0, 0, 2000); on deactivation it hides the reticle and ends the pulse.
-void HandleTurretVanActivation(TurretVan* self, void* active)
+void HandleTurretVanActivation(TurretVan* self, s32 active)
 {
     HandlePathFollowerActivation(self, active);
     if (active) {

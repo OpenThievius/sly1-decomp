@@ -67,7 +67,10 @@ struct __attribute__((packed)) PtrP {
 
 // A doubleword read and written with ldl/ldr (GetAimYawLimits, SetVertexTexCoord, SetLightRange).
 struct __attribute__((packed)) U64P {
-    u64 v;
+    union {
+        struct { f32 low; f32 high; } pair; // as two floats (an initializer gives these)
+        u64 v;
+    };
 };
 
 // A color as the GS takes it: one byte a channel (red, green, blue, alpha), at any address. The

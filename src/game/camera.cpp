@@ -89,9 +89,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // pose (TargetCaptureFn).
 #define TARGET_CAPTURE_SLOT (0x124 / 4)
 
-// This file's functions.
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const Vec4* focus, s32 unusedWord, f32 stiffness, f32 damping,
-                   f32 unusedFloat, f32 screenOffsetX, f32 screenOffsetY, f32 dt);
 
 // The defaults and tuning values of the camera.
 Vec4 g_cameraResetPosition = { 0.0f, -2000.0f, 500.0f, 0.0f };

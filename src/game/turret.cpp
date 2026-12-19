@@ -171,10 +171,10 @@ void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
 // its turret sight and the camera's target controller (anchored on cameraAnchor, taking the
 // collider's rotation when useOwnRotation is set) and walks to TURRET_KEY_AIMING. Off: the
 // reverse, walking to TURRET_KEY_OFF.
-void HandleTurretActivation(Turret* self, u8* on)
+void HandleTurretActivation(Turret* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, on);
-    if (on) {
+    HandleSwitchedColliderActivation(self, active);
+    if (active) {
         g_camera->targetController.maxMagnification = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);

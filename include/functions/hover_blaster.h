@@ -26,7 +26,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt);
 void ResetHoverBlasterOrientation(HoverBlaster* self);
 void FinishHoverBlasterHit(HoverBlaster* self);
 void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad);
-void SetHoverBlasterTracked(HoverBlaster* self, void* activator);
+void SetHoverBlasterTracked(HoverBlaster* self, s32 active);
 void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, ScaledTransform* xf);
 void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 moved);
 s32 IsHoverBlasterImmuneToHit(HoverBlaster* self, s32 kind);

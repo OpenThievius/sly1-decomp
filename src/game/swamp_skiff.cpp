@@ -550,9 +550,9 @@ void EndSwampSkiffOnTimeout(TimerElement* timer, s32 reason)
 }
 
 // Activation of the swamp skiff: the switched collider's.
-void HandleSwampSkiffActivation(SwampSkiff* self, void* activator)
+void HandleSwampSkiffActivation(SwampSkiff* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, activator);
+    HandleSwitchedColliderActivation(self, active);
 }
 
 // Pad control of the swamp skiff: the stick sets the heading (camera-relative) and the push. A fire

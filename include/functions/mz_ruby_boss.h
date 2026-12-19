@@ -28,7 +28,7 @@ void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self);
 void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream);
 void CopyPlayerDataToMzRubyDodgeCollider(MzRubyDodgeCollider* self);
 void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self);
-void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active);
+void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, s32 active);
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self);
 void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt);
 s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self);

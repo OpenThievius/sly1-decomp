@@ -247,6 +247,7 @@ struct AgentListLink {
 // The types of the switched collider's slots, each taking the object as SwitchedCollider.
 typedef void (*SwitchedColliderFn)(SwitchedCollider* self);
 typedef void (*SwitchedColliderModeFn)(SwitchedCollider* self, s32 mode);
+typedef void (*SwitchedColliderActivationFn)(SwitchedCollider* self, s32 active, SwitchedCollider* other);
 typedef void (*SwitchedColliderControlFn)(SwitchedCollider* self, f32 dt, PadRecord* pad);
 typedef s32 (*SwitchedColliderTestFn)(SwitchedCollider* self);
 typedef s32 (*SwitchedColliderHitKindFn)(SwitchedCollider* self, s32 kind);
@@ -280,7 +281,7 @@ enum KeySceneMode {
 // The slots SwitchedCollider adds, 72 to 83, named for what their methods do
 // (config/names/).
 #define SWITCHED_COLLIDER_DESCRIPTOR_SLOTS \
-    SwitchedColliderModeFn handleActivation; /* made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...) */ \
+    SwitchedColliderActivationFn handleActivation; /* made the active one (1) or not (0) by ActivateSwitchedColliderIndex, told the other one (HandleSwitchedColliderActivation, SetPlayerTracked, ...) */ \
     SwitchedColliderControlFn control; /* read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05) */ \
     SwitchedColliderTestFn isCameraFree; /* (IsSwitchedColliderCameraFree, IsPlayerCameraFree) */ \
     SwitchedColliderHitKindFn isImmuneToHit; /* whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...) */ \

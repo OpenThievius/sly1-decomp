@@ -154,7 +154,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 struct EffectOwnerSlot {
     ParticleSystem** particleOwnerCache;
     EffectOwner** effectOwnerCache;
-    void* ownerArgument;
+    BaseObject* listener;
     EffectOwnerSlot() { FillMemory(this, 0, sizeof(*this)); }
 };
 
@@ -692,7 +692,7 @@ spawn:
         EffectOwnerSlot slot;
         slot.particleOwnerCache = &self->particleOwner;
         slot.effectOwnerCache = &self->effectOwner;
-        slot.ownerArgument = self;
+        slot.listener = self;
         void* prev = self->rec->shape.target;
         if (self->targetId == OBJECT_ID_NONE) {
             self->rec->shape.target = self;
@@ -1210,9 +1210,8 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n,
             if (slot->effectOwnerCache) *slot->effectOwnerCache = owner;
         }
         CopyEffectOwnerMargin(owner, self);
-        if (slot && slot->ownerArgument) {
-            typedef void (*AddListenerFn)(EffectOwner*, void*);
-            ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
+        if (slot && slot->listener) {
+            owner->desc->addListener(owner, slot->listener);
         }
     }
     if (owner) {
@@ -1281,9 +1280,8 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             if (slot->particleOwnerCache) *slot->particleOwnerCache = owner;
         }
         ApplySpawnRecordLook(owner, self);
-        if (slot && slot->ownerArgument) {
-            typedef void (*AddListenerFn)(ParticleSystem*, void*);
-            ((AddListenerFn)owner->desc->addListener)(owner, slot->ownerArgument);
+        if (slot && slot->listener) {
+            owner->desc->addListener(owner, slot->listener);
         }
         if (!owner) return;
     }
@@ -1462,7 +1460,7 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
 // Spawns count effects at point without a spawner: builds a temporary spawn record of effects
 // from the point, direction, spawn block and effect parameters, and calls SpawnEffectsFromRecord
 // with it.
-void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, EffectOwner** effectOwnerCache, void* ownerArgument)
+void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEffectParams* effects, EffectSpawnData* spawn, EffectOwner** effectOwnerCache, BaseObject* listener)
 {
     EffectSpawnerRecord record;
     InitSpawnRecord(&record);
@@ -1471,7 +1469,7 @@ void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEf
     record.shape.direction = *direction;
     record.spawn = *spawn;
     slot.effectOwnerCache = effectOwnerCache;
-    slot.ownerArgument = ownerArgument;
+    slot.listener = listener;
     record.output.effectMode = SPAWN_EFFECT_MODE_EFFECTS;
     record.output.effects = *effects;
     SpawnEffectsFromRecord(count, &record, &slot);

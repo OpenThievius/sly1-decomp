@@ -14,7 +14,7 @@ struct SwitchedColliderData;
 void InitSwitchedCollider(SwitchedCollider* self);
 void CopySwitchedCollider(SwitchedCollider* self, SwitchedCollider* src);
 void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* msg);
-void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator);
+void HandleSwitchedColliderActivation(SwitchedCollider* self, s32 active);
 void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt);
 s32 IsSwitchedColliderCameraFree(SwitchedCollider* self);
 void ActivateSwitchedColliderUnlessActive(void* self);

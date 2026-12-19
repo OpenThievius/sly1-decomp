@@ -124,9 +124,6 @@ s32 g_musicParams[0x60 / sizeof(s32)];
 // The data of other files.
 extern SoundEntry g_soundEntries[];
 
-// This file's functions, named before their definitions.
-void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 s32 g_levelMusicPlayState = 0;
 KeyRecord* g_levelMusicKey = NULL;
@@ -149,8 +146,8 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
     { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
 };
 s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
-U64P g_defaultSoundInterval = { 0x40C0000040800000ULL };    // the floats 4 and 6: 4 to 6 seconds between plays
-U64P g_defaultSoundDistance = { 0x45FA0000453B8000ULL };     // the floats 3000 and 8000: low and high distance from the listener
+U64P g_defaultSoundInterval = { { { 4.0f, 6.0f } } };      // 4 to 6 seconds between plays
+U64P g_defaultSoundDistance = { { { 3000.0f, 8000.0f } } }; // low and high distance from the listener
 s32 g_randomWalkPosition = 0;
 f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = { 0 };
 PlayingSound* g_worldSoundHandle = NULL;

@@ -179,7 +179,7 @@ static inline void QueueVaultLine(Vault* self, void* line)
 // GameProgress::optionFlags) before the extra object's line. Off: the walker rests, the queue is
 // cleared, and once every vault is opened the screen fades out to "The Thievius Raccoonus" movie
 // and the credits (FadeOutToGoalMovie).
-void HandleVaultActivation(Vault* self, void* active)
+void HandleVaultActivation(Vault* self, s32 active)
 {
     s32 key;
     s32 flags;

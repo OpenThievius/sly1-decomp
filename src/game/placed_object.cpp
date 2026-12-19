@@ -129,13 +129,6 @@
 typedef void (*PoseSampleFn)(void* src, PlacedObject* o, f32 t, f32 scale, s32 z, void* a, Vec4* b);
 
 RangeRecord g_sharedRangeRecord;
-void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
-                   Vec4* outDir);
-extern void SetPositionSourceMode(PlacedObject* self, s32 value);
-extern void EnsureBaseAttachment(void*);
-extern void SortAttachments(void*);
-void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
-                   Vec4* outPos, Vec4* outDir);
 
 SpringGains g_defaultPositionSpring = { { 0.0f, 15.0f, 0.015f, 0.0f } };
 SpringGains g_defaultVelocitySpring = { { 0.0f, 2.5f, 0.0025f, 0.0f } };

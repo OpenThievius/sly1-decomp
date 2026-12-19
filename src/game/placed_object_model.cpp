@@ -55,18 +55,6 @@ static inline void FixMovedPointer(T** p, u32 size, u8* start, u8* to)
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// This file's functions, named before their definitions.
-void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* hdr, s32 vertexCount, Vec3* vecs, s32 extra,
-                   void* extraData, WeightIndices* ents, Vec3* verts, void* data, VifWriter* pkt);
-void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh,
-                   Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
-                   WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt,
-                   StripOutputs* outs);
-void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr,
-                   AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
-                   s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
-                   f32* weights, VifWriter* pkt, StripOutputs* outs);
-
 #include "functions/main_loop.h"
 #include "functions/effect_spawner.h"
 #include "functions/game_clock.h"

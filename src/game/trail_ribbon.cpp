@@ -29,7 +29,7 @@
 
 // The texture coordinates of a point's two vertices, each a pair of floats (u, v) in one
 // doubleword: (0, 1.0f) for the first edge, (0, 0) for the second (16 zero bytes).
-U64P g_trailEdgeTexCoord = { 0x3F80000000000000ULL };
+U64P g_trailEdgeTexCoord = { { { 0.0f, 1.0f } } };
 U64P g_trailZeroTexCoord[2] = { { 0 } };
 
 // Empties the trail's ring buffer (both ends back to 0).
