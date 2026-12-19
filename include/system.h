@@ -46,6 +46,19 @@ static __inline__ void SetStatusEie(void)
     __asm__ volatile("ei");
 }
 
+// di: clears the COP0 Status register's EIE bit (16), disabling interrupts (DisableInterrupts).
+static __inline__ void ClearStatusEie(void)
+{
+    __asm__ volatile("di");
+}
+
+// sync.p: the instructions before it complete before any after it issues (DisableInterrupts,
+// after its di).
+static __inline__ void SyncPipeline(void)
+{
+    __asm__ volatile("sync.p");
+}
+
 // The data cache's index operations, each between two `sync`s as the libraries issue them. index
 // selects the set (address bits 6-11); `way`, a constant offset of 0 or 1, selects the way.
 // cache 0x10 (index load tag): copies the selected line's tag into COP0 TagLo.

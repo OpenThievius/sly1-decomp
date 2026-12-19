@@ -2,7 +2,7 @@
 // The kernel library's reset of the IOP and its set-ups. SendIopReset sends the IOP a reset
 // command (0x80000003) with its argument in the packet g_iopResetPacket and waits for the IOP to come
 // back; IsIopResetDone tells whether it has; ResetIop resets it with "rom0:UDNL " followed by
-// an argument of up to 69 characters. DisableInterrupts (written in assembly) and EnableInterrupts
+// an argument of up to 69 characters. DisableInterrupts and EnableInterrupts
 // disable and enable the interrupts. CreateLibrarySemaphores creates two semaphores (g_librarySemaphore0,
 // g_librarySemaphore1); FindSystemCallTable installs FindKernelWord, which finds a word in the kernel's memory,
 // as the system call g_kernelWordSearchCall names (0x83), through the file-local system call stubs
@@ -167,6 +167,22 @@ extern const char g_ttyPacketSizeText[] = "TTY: packet size larger than expect\n
 extern const char g_ttyReceiveErrorText[] = "TTY: receive error";
 extern const char g_ttySendErrorText[] = "TTY: send err %d\n";
 extern const char g_ttyWordLengthErrorText[] = "TTY: err ti->wlen=%08x\n";
+
+// Disables interrupts and returns 1 if they were enabled, 0 if they already were not. It repeats
+// di, waits for it with sync.p and reads Status again until EIE reads clear [inference: a di can
+// be lost when an interrupt is taken at the same moment].
+extern "C" s32 DisableInterrupts(void)
+{
+    u32 enabled = ReadCop0Status();
+    enabled &= COP0_STATUS_EIE;
+    if (enabled) {
+        do {
+            ClearStatusEie();
+            SyncPipeline();
+        } while (ReadCop0Status() & COP0_STATUS_EIE);
+    }
+    return enabled != 0;
+}
 
 // Enables interrupts and returns 1 if they already were enabled, 0 if they were not.
 extern "C" s32 EnableInterrupts(void)

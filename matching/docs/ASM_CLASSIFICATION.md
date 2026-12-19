@@ -13,7 +13,7 @@ The progress report's `matched_functions` and `matched_code` include the listed 
 kinds `handwritten` and `remnant`; the kind `inline` is C still to match (below).
 The progress table of matching/README.md and `matching/tools/progress.py` show the two apart:
 
-    4,807 of 4,807 functions, 100.00% of code (4,546 exact C, 261 original assembly; 0 C with inline assembly to match)
+    4,807 of 4,807 functions, 100.00% of code (4,547 exact C, 260 original assembly; 0 C with inline assembly to match)
 
 A function is exact C when `src/` defines it and the build links it and still prints `MATCH`
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
@@ -54,7 +54,7 @@ after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
 func_001F9638 and func_0020B208).
 
-The US table holds 261 functions today: 110 `handwritten` and 151 `remnant`.
+The US table holds 260 functions today: 109 `handwritten` and 151 `remnant`.
 
 ### handwritten
 
@@ -80,10 +80,10 @@ written as assembly. The rules, with the functions each holds today:
   constant from `.text` (0x20DED0). ResumeFromSavedContext (func_001FAC00) reloads every
   register from the frame at `$k0` with `lq` and returns with `eret`: an exception return no C
   function can be;
-- the disassembler's own "handwritten" mark: 84 (103 on 2026-11-01), among them the crt0 entry
+- the disassembler's own "handwritten" mark: 83 (103 on 2026-11-01), among them the crt0 entry
   (func_00100008), func_001000C0 at the start of game code and the library's kernel call stubs
   (EnableInterrupts and WriteBackDataCacheRangeByTag, which it marked too, were matched in C on
-  2026-12-13: "Three more library functions examined");
+  2026-12-13: "Three more library functions examined"; DisableInterrupts on 2026-12-18);
 - a kernel, cache or system-control instruction (`syscall`, `ei`, `di`, `eret`, `mfc0`, `mtc0`,
   `cache`, `sync`) or a paired-pipeline instruction (`multu1`, `mtsa`, ...): none (35 on
   2026-11-01; the last, FillClearSpritePacket, matched in C on 2026-12-13). Neither compiler emits them from plain C; a function matched in C holds one only
@@ -384,14 +384,12 @@ US and in PAL under their files' own flags (2.9-ee-991111, `-O2 -G0`):
   `WriteBackInvalidateDataCacheIndex`, each cache operation between two `sync`s, and the loop's
   alignment `nop` is the compiler's. It matched as first written.
 
-Two stay `handwritten`:
+Two stayed `handwritten` that day:
 
 - DisableInterrupts (func_001F9D60), EnableInterrupts' sibling, has the compiler's shape (the
   compare in a delay slot, the loop's alignment `nop`, the two returns) but loads its mask
-  again inside its loop: every C loop tried (do, while, for, with the mask in a variable or not,
-  di and sync.p as one statement or two) moves the constant out of the loop, in all three
-  compilers; only a jump into the loop's body from outside keeps it there, which is no way to
-  write C. src/asm/iop_reset.s keeps it.
+  again inside its loop, and every C loop tried then moved the constant out of the loop. It was
+  matched on 2026-12-18 (below).
 - WriteBackDataCacheRange (func_001FA7D8, src/sdk/command_channel.cpp) puts a label on a branch's
   delay slot (its eight-line loop starts in the slot of the test before it) and keeps its mask
   in `$t9`, which neither compiler does.
@@ -401,7 +399,28 @@ The kernel call stubs (`li $v1, N; syscall; jr $ra; nop`), the crt0 entry, the t
 
 Decision (2026-12-13, the maintainer): the three are matched as C, with the helpers each needs
 (matching/AGENTS.md, "Plain C++"). They are out of the table; src/asm/graph.c and src/asm/pad.c
-are gone, and src/asm/iop_reset.s keeps DisableInterrupts and the two kernel calls.
+are gone.
+
+### DisableInterrupts matched (2026-12-18)
+
+DisableInterrupts (func_001F9D60, src/sdk/iop_reset.cpp; PAL func_001FB0F0) is C over
+include/system.h's `ReadCop0Status`, `ClearStatusEie` (`di`) and `SyncPipeline` (`sync.p`),
+EXACT in US and in PAL under the file's own flags. The form that keeps the mask's `lui` inside
+the loop returns `enabled != 0` after the `if` that holds the loop:
+
+    u32 enabled = ReadCop0Status();
+    enabled &= COP0_STATUS_EIE;
+    if (enabled) {
+        do { ClearStatusEie(); SyncPipeline(); } while (ReadCop0Status() & COP0_STATUS_EIE);
+    }
+    return enabled != 0;
+
+Global CSE moves the comparison to the loop's entry, between its start note and its first
+label; the loop optimizer then finds no label to start its scan at, takes the loop for one it
+cannot scan, and moves nothing out of it, while the label keeps its alignment. Reorg puts the
+comparison (`sltu`) in the delay slot of the first branch. Computing the result before the `if`,
+or returning from inside it, leaves the loop to the optimizer, which hoists the constant.
+src/asm/iop_reset.s keeps the two kernel calls.
 
 ## What is not classified
 
