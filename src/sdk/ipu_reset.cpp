@@ -8,6 +8,7 @@
 #include "asm_functions.h"
 #include "ee_registers.h"
 #include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // One quadword of the IPU's input, written as two doublewords and read whole.
 union IpuQuadword {

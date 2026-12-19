@@ -4115,6 +4115,7 @@ func_001F9A90	func_001FAE20	match
 func_001F9AD8	func_001FAE68	match	
 func_001F9C18	func_001FAFA8	match	
 func_001F9C50	func_001FAFE0	match	rodata
+func_001F9DA8	func_001FB138	match	
 func_001F9DC0	func_001FB150	match	
 func_001F9E08	func_001FB198	match	
 func_001F9E50	func_001FB1E0	match	
@@ -4331,6 +4332,7 @@ func_00202120	func_00203460	match
 func_00202140	func_00203480	match	rodata
 func_002023B0	func_002036F0	match	
 func_00202478	func_002037B8	match	
+func_00202660	func_002039A0	match	
 func_00202768	func_00203AA8	match	
 func_002027A0	func_00203AE0	match	
 func_002027C8	func_00203B08	match	
@@ -4379,6 +4381,7 @@ func_00204C38	func_00205F78	match
 func_00204CE8	func_00206028	match	
 func_00204D48	func_00206088	match	
 func_00204DB8	func_002060F8	match	
+func_00204E20	func_00206160	match	
 func_00204EC8	func_00206208	match	
 func_00204F68	func_002062A8	match	rodata
 func_00205210	func_00206550	match	

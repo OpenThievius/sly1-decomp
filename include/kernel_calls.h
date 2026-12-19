@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The EE kernel's calls, through the stubs of src/asm/system_calls.s (each loads its call number
 // and enters the kernel; the kernel's result comes back as the stub's), and the interrupt
-// switches of src/asm/iop_reset.s. C and C++ both include it.
+// switch of src/asm/iop_reset.s. C and C++ both include it.
 #ifndef KERNEL_CALLS_H
 #define KERNEL_CALLS_H
 
@@ -39,7 +39,6 @@ s32 PostSemaphoreFromInterrupt(s32 sema);
 
 // Interrupts and DMA handlers.
 s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
 s32 DisableInterruptCauseSyscall(s32 cause);
 s32 EnableInterruptCauseSyscall(s32 cause);
 s32 DisableDmaInterruptSyscall(s32 channel);

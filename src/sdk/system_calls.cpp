@@ -8,6 +8,7 @@
 #include "common.h"
 #include "system.h"
 #include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // The COP0 Status register's EIE bit: interrupts are enabled (public EE documentation).
 #define COP0_STATUS_EIE 0x10000

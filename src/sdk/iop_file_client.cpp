@@ -23,6 +23,7 @@
 #include "ee_registers.h"
 #include "scalar_math.h"
 #include "varargs.h"
+#include "functions/iop_reset.h"
 
 #define UNCACHED(p) ((void*)((u32)(p) | EE_UNCACHED))
 

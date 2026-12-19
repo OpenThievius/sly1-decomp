@@ -16,6 +16,7 @@
 #include "functions/memory_set.h"
 #include "functions/mpeg_decoder.h"
 #include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // The EE's scratchpad: the decoder's macroblock work buffers live in it.
 #define MPEG_SCRATCHPAD 0x70000000

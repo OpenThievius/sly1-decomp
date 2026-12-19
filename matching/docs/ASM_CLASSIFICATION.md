@@ -13,7 +13,7 @@ The progress report's `matched_functions` and `matched_code` include the listed 
 kinds `handwritten` and `remnant`; the kind `inline` is C still to match (below).
 The progress table of matching/README.md and `matching/tools/progress.py` show the two apart:
 
-    4,807 of 4,807 functions, 100.00% of code (4,543 exact C, 264 original assembly; 0 C with inline assembly to match)
+    4,807 of 4,807 functions, 100.00% of code (4,546 exact C, 261 original assembly; 0 C with inline assembly to match)
 
 A function is exact C when `src/` defines it and the build links it and still prints `MATCH`
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
@@ -54,7 +54,7 @@ after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
 func_001F9638 and func_0020B208).
 
-The US table holds 264 functions today: 113 `handwritten` and 151 `remnant`.
+The US table holds 261 functions today: 110 `handwritten` and 151 `remnant`.
 
 ### handwritten
 
@@ -80,11 +80,13 @@ written as assembly. The rules, with the functions each holds today:
   constant from `.text` (0x20DED0). ResumeFromSavedContext (func_001FAC00) reloads every
   register from the frame at `$k0` with `lq` and returns with `eret`: an exception return no C
   function can be;
-- the disassembler's own "handwritten" mark: 86 (103 on 2026-11-01), among them the crt0 entry
-  (func_00100008), func_001000C0 at the start of game code and the library's kernel call stubs;
+- the disassembler's own "handwritten" mark: 84 (103 on 2026-11-01), among them the crt0 entry
+  (func_00100008), func_001000C0 at the start of game code and the library's kernel call stubs
+  (EnableInterrupts and WriteBackDataCacheRangeByTag, which it marked too, were matched in C on
+  2026-12-13: "Three more library functions examined");
 - a kernel, cache or system-control instruction (`syscall`, `ei`, `di`, `eret`, `mfc0`, `mtc0`,
-  `cache`, `sync`) or a paired-pipeline instruction (`multu1`, `mtsa`, ...): 1 (35 on
-  2026-11-01). Neither compiler emits them from plain C; a function matched in C holds one only
+  `cache`, `sync`) or a paired-pipeline instruction (`multu1`, `mtsa`, ...): none (35 on
+  2026-11-01; the last, FillClearSpritePacket, matched in C on 2026-12-13). Neither compiler emits them from plain C; a function matched in C holds one only
   through a helper of `include/` (include/system.h);
 - stores and `nop`s before the stack frame is set up (`swc1`, `nop`, then `addiu $sp`): none
   today (5 on 2026-11-01). Neither compiler ever schedules a store before its prologue, and no
@@ -360,8 +362,46 @@ and the file's other code is the same either way.
 
 Decision (2026-12-13, the maintainer): both are matched as C, with `ResetVu1` and `ReadVpuStat`
 allowed for these two functions only (matching/AGENTS.md, "Plain C++"). They are out of the
-table. src/asm/graph.c keeps FillClearSpritePacket (func_00202660), whose `sync` routine is
-still `handwritten`.
+table.
+
+### Three more library functions examined (2026-12-13)
+
+The same day, every `handwritten` function was looked at again for code the compiler shaped
+around its special instructions. Three are compiled C over include/system.h's helpers, EXACT in
+US and in PAL under their files' own flags (2.9-ee-991111, `-O2 -G0`):
+
+- FillClearSpritePacket (func_00202660, src/sdk/graph.c; PAL func_002039A0), held for its one
+  `sync`, is FillDrawRegisterWrites' sibling: sign extensions, a scheduled run of stores and
+  `Sync()` before the return. Each register's address is written before its value, as in
+  FillDrawRegisterWrites, and the corners are computed in 12.4 fixed point first (shifting them
+  inside the XYZ2 words swaps two `sll`s).
+- EnableInterrupts (func_001F9DA8, src/sdk/iop_reset.cpp; PAL func_001FB138): `mfc0`, the mask,
+  `ei`, and the compare in the return's delay slot. The mask must be its own statement before
+  the `ei` (`(status & EIE) != 0` in one expression folds to a shift and `andi`). It uses
+  `SetStatusEie`.
+- WriteBackDataCacheRangeByTag (func_00204E20, src/sdk/pad.c; PAL func_00206160): a C loop over
+  the cache's sets, with `LoadDataCacheTag`, `ReadCop0TagLo` and
+  `WriteBackInvalidateDataCacheIndex`, each cache operation between two `sync`s, and the loop's
+  alignment `nop` is the compiler's. It matched as first written.
+
+Two stay `handwritten`:
+
+- DisableInterrupts (func_001F9D60), EnableInterrupts' sibling, has the compiler's shape (the
+  compare in a delay slot, the loop's alignment `nop`, the two returns) but loads its mask
+  again inside its loop: every C loop tried (do, while, for, with the mask in a variable or not,
+  di and sync.p as one statement or two) moves the constant out of the loop, in all three
+  compilers; only a jump into the loop's body from outside keeps it there, which is no way to
+  write C. src/asm/iop_reset.s keeps it.
+- WriteBackDataCacheRange (func_001FA7D8, src/sdk/command_channel.cpp) puts a label on a branch's
+  delay slot (its eight-line loop starts in the slot of the test before it) and keeps its mask
+  in `$t9`, which neither compiler does.
+
+The kernel call stubs (`li $v1, N; syscall; jr $ra; nop`), the crt0 entry, the toolchain's
+`.S` members and the MPEG library's routines show nothing of a compiler and stay too.
+
+Decision (2026-12-13, the maintainer): the three are matched as C, with the helpers each needs
+(matching/AGENTS.md, "Plain C++"). They are out of the table; src/asm/graph.c and src/asm/pad.c
+are gone, and src/asm/iop_reset.s keeps DisableInterrupts and the two kernel calls.
 
 ## What is not classified
 

@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The graphics library: the reset of the paths to the GS and their wait (C around VU0's control
  * registers, include/system.h), the reset of the GS and its parameters, the display and
- * drawing register packets and their transfer through DMA channel 2. Its data holds the two
- * groups of VIF1 codes the path reset sends, the library's identification string, the GS
- * parameters and its two messages. */
+ * drawing register packets and the clear packet, and their transfer through DMA channel 2. Its
+ * data holds the two groups of VIF1 codes the path reset sends, the library's identification
+ * string, the GS parameters and its two messages. */
 #include "common.h"
 #include "system.h"
 #include "ee_registers.h"
@@ -253,8 +253,8 @@ void FillDisplayDoubleBuffer(DisplayDoubleBuffer* self, s16 psm, s16 w, s16 h, s
     if (clear) {
         s32 left = GS_DRAW_CENTER - (w >> 1);
         s32 top = GS_DRAW_CENTER - (h >> 1);
-        FillClearSpritePacket(self->clear0[0], ztest, left, top, w, h, 0, 0, 0, 0, 0);
-        FillClearSpritePacket(self->clear1[0], ztest, left, top, w, h, 0, 0, 0, 0, 0);
+        FillClearSpritePacket(self->clear0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
+        FillClearSpritePacket(self->clear1, ztest, left, top, w, h, 0, 0, 0, 0, 0);
     }
     /* Each half's GIF tag: A+D words for its 8 drawing registers, or 14 with the clear */
     *(V128*)&self->drawTag0 = 0;
@@ -446,4 +446,46 @@ s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 z
     }
     Sync();
     return GS_DRAW_ENV_REGISTER_COUNT;
+}
+
+/* RGBAQ's Q, 1.0f, in its high word. */
+#define RGBAQ_Q_ONE ((u64)0x3F800000 << 32)
+/* XYZ2 from x and y already in 12.4 fixed point (bits 0 and 16) and z (bit 32). The 12.4 values
+ * are sign-extended, so a negative coordinate (no caller passes one) sets every bit above its
+ * field. */
+#define CLEAR_XYZ(x, y, z) ((u64)(s64)(x) | (u64)(s64)(y) << 16 | (u64)(z) << 32)
+
+/* Writes into packet the A+D words of a clear: the depth test turned to "always", a sprite from
+ * (x, y) to (x + w, y + h) at depth `depth` in the color red, green, blue, alpha (their low
+ * bytes; the coordinates, sizes and ztest are taken as 16-bit values), and the depth test set
+ * back to method ztest & 3 (or to "always" when ztest is 0). Returns the count of register
+ * writes, 6. The closing sync makes the stores complete before the packet is sent by DMA. */
+s32 FillClearSpritePacket(u64 (*packet)[2], s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue,
+                          s32 alpha, s32 depth)
+{
+    /* The sprite's corners in 12.4 fixed point. */
+    s32 x0 = (s16)x << 4;
+    s32 y0 = (s16)y << 4;
+    s32 x1 = ((s16)x + (s16)w) << 4;
+    s32 y1 = ((s16)y + (s16)h) << 4;
+    s16 test = (s16)ztest;
+
+    packet[0][1] = GS_TEST_1;
+    packet[0][0] = GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS);
+    packet[1][1] = GS_PRIM;
+    packet[1][0] = GS_PRIM_SPRITE;
+    packet[2][1] = GS_RGBAQ;
+    packet[2][0] = (u64)(u8)red | (u64)(u8)green << 8 | (u64)(u8)blue << 16 | (u64)(u8)alpha << 24 | RGBAQ_Q_ONE;
+    packet[3][0] = CLEAR_XYZ(x0, y0, (u32)depth);
+    packet[3][1] = GS_XYZ2;
+    packet[4][1] = GS_XYZ2;
+    packet[4][0] = CLEAR_XYZ(x1, y1, (u32)depth);
+    packet[5][1] = GS_TEST_1;
+    if (test != 0) {
+        packet[5][0] = ((u64)(test & 3) << GS_TEST_ZTST_SHIFT) | GS_TEST_ZTE;
+    } else {
+        packet[5][0] = GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS);
+    }
+    Sync();
+    return GS_CLEAR_REGISTER_COUNT;
 }

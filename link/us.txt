@@ -191,11 +191,9 @@ src/sdk/signal.c
 src/sdk/signal_calls.c
 src/asm/strncpy.c
 src/sdk/graph.c
-src/asm/graph.c
 src/sdk/dma.c
 src/sdk/cdvd.c
 src/sdk/pad.c
-src/asm/pad.c
 src/libm/arctangent.c
 src/libm/cosine.c
 src/libm/absolute_value.c

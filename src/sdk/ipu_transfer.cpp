@@ -9,6 +9,7 @@
 #include "mpeg_decoder.h"
 #include "ee_registers.h"
 #include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // Starts DMA channel 3 (from the IPU) with the DMA suspended while its control register is written.
 void StartIpuOutputTransfer(u32 control)
