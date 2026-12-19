@@ -53,7 +53,6 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/sort.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/class_descriptors.h"

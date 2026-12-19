@@ -146,8 +146,6 @@ typedef char check_SurfaceContactSounds[sizeof(SurfaceContactSounds) == 0x128 ? 
 extern SpawnOutput g_spawnRecordDefaults;
 extern SurfaceContactSounds g_surfaceContactSounds;
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // What a spawn hands on to the owners it spawns into (SpawnEffectsFromRecord's slot): where the
 // particle system and the effect owner it uses are cached, and the listener a new owner is given;
 // cleared when made.

@@ -34,7 +34,6 @@
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
 #include "functions/packet_writer.h"
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 RampProfile g_pointFadeRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 

@@ -124,6 +124,8 @@ def items(path, key=None):
             kind = "decl"
         elif rest == "{" or rest.startswith("{") or (rest == "" and nxt.startswith("{")):
             kind = "def"
+        elif re.fullmatch(r"return\s+[A-Za-z_]\w*", rest) and nxt.startswith("{"):
+            kind = "def"    # g++'s named return value: `T F(args) return r` before the body
         else:
             i = j + 1
             continue

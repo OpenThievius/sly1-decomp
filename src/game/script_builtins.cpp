@@ -59,8 +59,6 @@ struct __attribute__((aligned(16))) ScriptVectorRow {
 // ScheduleScriptCall's record in g_scriptBuiltins, whose count it reads.
 #define SCRIPT_BUILTIN_SCHEDULE_CALL 97
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 ScriptMathFn g_scriptMathFunctions[] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
 ScriptBuiltin g_scriptBuiltins[] = {
     { AddScriptValues, 1, 1 },

@@ -50,9 +50,6 @@
 #include "libm.h"
 #include "mul_rotation.h"
 
-// matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
-Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
-
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
 #define HOVER_BLASTER_FADE_TIME_HELD F32_MAX
 // The color it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba bytes).

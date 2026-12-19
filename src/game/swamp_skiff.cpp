@@ -72,9 +72,6 @@
 #include "libm.h"
 #include "level_ids.h"
 
-// matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
-Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
-
 // The buttons that fire the flamethrower.
 #define SWAMP_SKIFF_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 

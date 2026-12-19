@@ -172,8 +172,6 @@ enum MovieStreamState {
 
 u8 g_movieDecodeThreadStack[MOVIE_DECODE_THREAD_STACK_SIZE] __attribute__((aligned(16)));
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // Fills keyId from a movie key: the movie's first disc sector (words 0 and 5, folded) and its
 // length in bytes (words 1 and 7, folded), which OpenSectorStreamRange reads; whether the key
 // gives a length.

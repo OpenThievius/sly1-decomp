@@ -51,8 +51,6 @@
 // fill the placement's pose for the frame's time step.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // The projection matrix maps the view to the 640x224 frame buffer (US; PAL's is 256 lines), in
 // the 1/4096 units of BuildProjectionMatrix's scales [inference].
 #define CAMERA_PROJECTION_UNIT 4096.0f
@@ -88,7 +86,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 // The method slot (ColliderDescriptor::capturePose) of a target's method table that captures its
 // pose (TargetCaptureFn).
 #define TARGET_CAPTURE_SLOT (0x124 / 4)
-
 
 // The defaults and tuning values of the camera.
 Vec4 g_cameraResetPosition = { 0.0f, -2000.0f, 500.0f, 0.0f };

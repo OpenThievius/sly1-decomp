@@ -70,8 +70,6 @@
 #define SOUND_LAST_BOTTLE_RECORDED 0x6A
 #define SOUND_LAST_BOTTLE_COLLECTED 0x21
 
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-
 // The file's data. g_collectiblePushSpeed and g_collectibleLiftSpeed are read by the VU0 function
 // UpdateCollectible, g_clueBottleReachRadius by UpdateClueBottle.
 f32 g_collectiblePushSpeed = 100.0f;

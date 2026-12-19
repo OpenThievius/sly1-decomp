@@ -27,6 +27,7 @@ void SleepCurrentThread(void);
 void WakeThread(s32 thread);
 s32 WakeThreadFromInterrupt(s32 thread);
 void PauseThread(s32 thread);
+s32 QueryThreadStatus(s32 thread, void* status);
 void ScheduleAlarm(s32 id, void (*callback)(s32 id, u16 time, s32 thread), s32 context);
 
 // Semaphores.
@@ -43,6 +44,7 @@ s32 EnableInterruptCauseSyscall(s32 cause);
 s32 DisableDmaInterruptSyscall(s32 channel);
 s32 EnableDmaInterruptSyscall(s32 channel);
 void AddInterruptHandler(s32 cause, void (*handler)(void), s32 next);
+void RemoveInterruptHandler(s32 cause, s32 id);
 s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
 s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
 s32 RemoveDmaHandler(s32 channel, s32 id);
@@ -56,6 +58,11 @@ s32 ArmIopDmaChainFromInterrupt(void);
 void StopIopDma(char* text, void* option);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
+
+// The display and the graphics synthesizer's interrupt mask.
+void SetVideoModeSyscall(s32 interlace, s32 mode, s32 field);
+s32 ReadGsInterruptMask(void);
+s32 WriteGsInterruptMask(u64 mask);
 
 // The machine.
 void ExitProgramSyscall(s32 status);

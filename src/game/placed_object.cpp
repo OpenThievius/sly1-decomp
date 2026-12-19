@@ -1296,14 +1296,6 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTr
     }
 }
 
-// PlacedObject's transform method, the base draw: the culling by the camera's planes and the
-// distance fades (into the transform's outerFade and innerFade), the world node's level, the parent's
-// unscaling, the attachment's matrix, the draw method, then each child drawn with its transform.
-// A child that follows the frame is placed through the inverse of its parent's world transform.
-// After each fade q, the offset from the camera, is taken again from the rebuilt transform.
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
-
 // The parent's rotation, its scale divided out, times the transform's (MulRotationRowsX).
 static inline void MulRotationRowsXW(Mat3* out, const Mat3& a, const Mat3& b)
 {
