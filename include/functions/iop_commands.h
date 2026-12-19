@@ -108,12 +108,12 @@ extern s32* g_iopReplyTables[2];
 extern s32 g_iopBufferIndex;
 extern s32 g_iopFlushDeferred;
 extern u64 g_iopReplyCallbackArg[3];
-extern u8 g_iopCommandArgs[320];
-extern s32 g_iopCommandBuffer0[1024];
-extern s32 g_iopCommandBuffer1[1024];
-extern s32 g_iopReplyTable0[272];
-extern s32 g_iopReplyTable1[272];
-extern s32 g_soundBankLoadArgs[8];
+extern u8 g_iopCommandArgs[320] __attribute__((aligned(64)));
+extern s32 g_iopCommandBuffer0[1024] __attribute__((aligned(64)));
+extern s32 g_iopCommandBuffer1[1024] __attribute__((aligned(64)));
+extern s32 g_iopReplyTable0[272] __attribute__((aligned(64)));
+extern s32 g_iopReplyTable1[272] __attribute__((aligned(64)));
+extern s32 g_soundBankLoadArgs[8] __attribute__((aligned(64)));
 
 #ifdef VERSION_EU
 void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace);
