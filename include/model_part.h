@@ -57,7 +57,6 @@ struct ModelLink {
                             // (RefreshOscillatorFrames)
     ModelLink* next;        // the model's list
     ModelLink* oscillatorNext; // the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
-    u8 unusedTail[8];
 };
 
 typedef char check_ModelLink[sizeof(ModelLink) == 0x90 ? 1 : -1];

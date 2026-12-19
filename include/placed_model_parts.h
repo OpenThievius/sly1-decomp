@@ -66,7 +66,7 @@ struct StripUnpack {
 // An entry of a model's links (PlacedObjectModel::targets, 0x90 bytes): the object found by id
 // (BindAttachmentTargets), a matrix (offsetMatrix), and ownerSpaceMatrix, the object's frame in the
 // owner's space times that matrix, written by UpdateAttachmentFrames.
-struct AttachmentTarget { PlacedObject* target; u8 reserved[12]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
+struct AttachmentTarget { PlacedObject* target; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
 typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
 struct PacketSlot {
 };

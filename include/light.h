@@ -62,7 +62,6 @@ struct LightFalloff {
 struct Light : PlacedObject {
     s32 mode;               // LightKind; 0 at setup
     s32 shape;              // LightShape: 2 with a first level and angle, 1 with a second, else 0 (RefreshLightShape)
-    u8 reservedAfterShape[8];
     Vec4 hsv;               // hue, saturation and value, 0 to 255 (SetLightColor, ConvertHsv255ToRgb255); the value is the first level
     f32 secondLevel;        // paired with secondAngle
     f32 thirdLevel;         // paired with 360 less thirdAngle
@@ -76,7 +75,6 @@ struct Light : PlacedObject {
                             // lighting is collected again. A script flag (SetLightValue); the first key
                             // CompareObjectsForSort sorts the lights by; compared by the copy method
     s32 sortKey;            // the second sort key; nonzero, its group is keyed (UploadLightVolumes)
-    u8 reservedAfterSortKey[4];
     Vec4 givenDirection;    // the direction SetLightDirection stores; direction is its negated unit vector
     Vec4 direction;         // the light's unit direction in its own frame, for the directional and spot kinds (RefreshLightShape); g_unitZVector at setup
     LightFalloff range;     // the distances the light is full to and reaches zero at: 200.0 and 2000.0 at setup
@@ -103,7 +101,6 @@ struct Light : PlacedObject {
         Light* next;        // the next in the world's list (World::lights)
     };
     s32 packetSize;         // DetachPacketBuffer's count for the packet below
-    u8 reservedAfterPacketSize[4];
     Quad16 packet[32];      // the VIF packet RefreshLightShape writes (its color, falloff lines, its kind's data
                             // and the start of its kind's microprogram), which the lit draws reference
                             // (DrawModelPart, BuildLitVertexPacket)

@@ -253,7 +253,6 @@ struct AimAxis {
         ValueRange limits;  // the low and high the result is clamped to
         s32 limitWords[2];  // the same, cleared as integers (ResolveFlashlightGuardObjects)
     };
-    u8 reserved[8];
 
     f32 Apply(f32 t) { return limits.Limit(curve.x + t * (curve.y + t * curve.z)); }
 };

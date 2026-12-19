@@ -34,7 +34,6 @@ enum ActiveSetItemKind {
 // contact facing up (its normal.z above 0.7).
 struct ActiveSetItem {
     BodyContact* contact;   // the contact it solves, whose groupIndex picks its entry of `responses` (AddActiveSetItem)
-    u8 reserved0[12];
     Vec4 axis;              // the item's direction (a contact's normal, a friction item's sliding direction), dotted with each item's responses (AddActiveSetItem)
     ImpulseRow* rows[2];    // one array of rows for each end of the contact: each part's change of velocity and spin per unit x (BuildContactItemRows)
     s32 kind;               // an ActiveSetItemKind
@@ -48,7 +47,6 @@ struct ActiveSetItem {
     ActiveSetItem* twin;    // a contact's normal item and the friction item added for it point at each other; the friction item's limit is its twin's x times the friction (AddFrictionItemsAndSolve)
     ActiveSetItem* next;    // the list link (ResetActiveSetSolver clears it and the word after)
     s32 afterNext;          // cleared with next by ResetActiveSetSolver, never read
-    u8 reserved1[12];
 };
 
 typedef char check_ActiveSetItem[sizeof(ActiveSetItem) == 0x60 ? 1 : -1];

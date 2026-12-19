@@ -50,7 +50,6 @@ typedef struct PadFrame {
     u8 maskByte1;
     u8 maskByte2;
     u8 maskByte3;
-    u8 reservedAfterMask[3];
 } PadFrame;
 typedef char check_PadFrame[sizeof(PadFrame) == 0x80 ? 1 : -1];
 

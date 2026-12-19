@@ -13,7 +13,6 @@ struct ContactlessCollider : Collider {
     Vec4 unusedVector;      // level properties 0x435, 0x436 and 0x437, loaded only: no code
     f32 unusedPair[2];      // reads them
     f32 unusedFloat;
-    u8 reserved[4];         // no reader
 };
 
 typedef char check_ContactlessCollider[sizeof(ContactlessCollider) == 0x570 ? 1 : -1];

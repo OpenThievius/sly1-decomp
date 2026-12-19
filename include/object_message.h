@@ -77,7 +77,6 @@ struct SlotMessage {
                             // spawn message makes its record's found[2] (SPAWN_MESSAGE_FOUND)
     SpawnFrame* frame;      // a frame a spawn message's points are placed in (SPAWN_MESSAGE_FRAME)
     s32 count;              // a spawn message's number of effects (SPAWN_MESSAGE_COUNT)
-    u8 reserved[12];
 };
 
 #endif

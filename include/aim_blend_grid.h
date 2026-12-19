@@ -62,7 +62,6 @@ struct AimBlendGrid : BaseObject {
     f32 blendY;
     f32 blendZ;
     f32 sampleTime;         // the time StartAimBlendGrid sampled the blend at (ranges[1].start); never read
-    u8 reserved3[12];
     Quad16 blendPoint;
     s32 hasSecondVector;
     f32 secondBlendX;
@@ -80,7 +79,6 @@ struct AimBlendGrid : BaseObject {
     f32 trailingValue;      // the stream's last float (LoadAimBlendGrid); never read
     GridBlendSlot slots[24];
     BlendAnimation* blendAnimation;
-    u8 reserved4[8];
 };
 
 typedef char check_AimBlendGrid[sizeof(AimBlendGrid) == 0x3F0 ? 1 : -1];

@@ -186,7 +186,6 @@ struct MpegPicture {
     s32 centerVertical[3];
     s32 displayWidth;
     s32 displayHeight;
-    u8 reserved[4];
 };
 
 // A motion vector: its horizontal and vertical components, in half pixels.

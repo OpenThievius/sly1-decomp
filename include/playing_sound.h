@@ -40,7 +40,6 @@ struct PlayingSound {
     union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } interval; // the ambient repeat interval, < 0 for none
     union { U64P bytes; f32 value; struct { f32 low; f32 high; } range; } ambientDistance; // the low and high distance from the listener
                             // a repeat without an object is placed at (ScheduleAmbientSoundRecord)
-    u8 reserved[8];
     s32 Clamp(s32 v, s32 lo, s32 hi)
     {
         if (v < lo) {

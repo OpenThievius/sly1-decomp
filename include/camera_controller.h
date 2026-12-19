@@ -106,7 +106,6 @@ typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60
 
 // g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to frame.
 struct FrameCameraController : CameraController {
-    u8 reserved[4];
     Vec4 mountOffset;       // rotated by the target's frame and added to the eye and the
                             //       point looked at (UpdateFrameCameraController); no code writes it
     Mat3 frame;             // a rotation InitFrameCameraController sets to the identity
@@ -140,7 +139,6 @@ struct FollowCameraController : CameraController {
     Vec4 placedPosition;    // where the camera was placed last, from which it is pushed out
                             // of geometry
     f32 lastMoveTime;       // the game time the camera last moved or was held
-    u8 reserved[12];
 };
 
 // One entry of the camera's stack (Camera::stack), sorted by key.

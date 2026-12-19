@@ -117,7 +117,6 @@ struct ChestHuntManager : PlacedObject {
     // 0x33B, 0x33E or 0x33D, as the box's child, which other code reads as one); state 5 starts the
     // target only while it is not playing (state 3) [inference: its class is not checked]
     StepSequence* link;
-    u8 reserved1[4];
 };
 
 typedef char check_ChestHuntManager[sizeof(ChestHuntManager) == 0x660 ? 1 : -1];

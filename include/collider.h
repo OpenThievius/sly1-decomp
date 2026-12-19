@@ -109,7 +109,6 @@ struct FaceTreeNode {
 // then its normal (FaceTreeNode::plane).
 struct FaceTreePlane {
     f32 dist;
-    u8 reserved[12];
     Vec4 normal;
 };
 
@@ -139,7 +138,6 @@ struct ContactEnd {
     Collider* part;
     s32 surface;                 // the part's surface kind (CreatePooledContact); friction and bounce come from
                                  // its local copy, so the field is never read
-    u8 reserved[4];
     Vec4 point;            // the touching point in the world: end 0's at the contact's point, end 1's
                             // depth back along the normal (CreatePooledContact); handed on with the
                             // contact's normal by CollectTouchingObjects
@@ -221,7 +219,6 @@ struct BodyContact {
     f32 closingSpeed;       // the speed along the normal the velocity solve starts from (negative while closing)
     s32 groupIndex;         // its place in the group solve (SolveColliderGroupContacts), which picks its entry of ActiveSetItem::responses
     BodyContact* next;
-    u8 reserved[12];  // copied with the rest (ExtractContactsByPartMode), never read or written alone
 };
 
 // A row of a body's contact table: its contacts with one other body (CollectGroupItems,

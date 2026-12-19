@@ -41,7 +41,6 @@ struct Crab : Collider {
         Crab* nextActive;  // the link of the controller's active list
         UnalignedDword keptBytes;  // kept across the copy method (CopyCrab)
     };
-    u8 reserved[8];
 };
 
 typedef char check_Crab[sizeof(Crab) == 0x5C0 ? 1 : -1];

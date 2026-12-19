@@ -33,7 +33,6 @@ struct ExplosiveAimSpotHit {
     Vec4 normal;            // the sphere's normal there
     f32 depth;              // point . normal, the contact's depth
     PlacedObject* key;      // the spot's owner object
-    u8 reserved[8];
 };
 
 typedef char check_ExplosiveAimSpotHit[sizeof(ExplosiveAimSpotHit) == 0x30 ? 1 : -1];
@@ -66,10 +65,8 @@ struct Explosive : Collider {
     Collider* debris[16];   // its children of CLASS_DEBRIS (Debris) that the start method found: the debris the blast scatters
     MemberObject* memberGroup; // the member object or member group (CLASS_GROUP_MEMBERS) under it, or 0 (FindOrBuildMemberGroup, the load method); DetonateExplosive sends it the blast
     f32 blastStrength;      // sent with the blast message to memberGroup
-    u8 reserved0[12];
     ExplosiveCurve speedCurve;
     ValueRange speedRange;
-    u8 reserved1[8];
     ExplosiveCurve spinCurve;
     ValueRange spinRange;
     s32 poseMode;           // ExplosivePoseMode: how RecordExplosiveHitPose takes the pose
@@ -112,7 +109,6 @@ struct ExplosiveShotDescriptor {
 struct ExplosiveShot : Explosive {
     f32 initialSpeed;       // a launch speed: Carmelita launches a straight shot at it (LaunchPoolItemAtTarget); the Mz. Ruby boss sets it too (mz_ruby_boss.cpp)
     PlacedObject* anchorObject; // the target object the launch gives (none for a point in the world); a homing shot (0x3E) flies to its frame
-    u8 reserved2[8];
     Vec4 anchorOffset;      // the target point the launch gives, in anchorObject's frame (in the world without one)
     Animation* animation;   // the animation slot 0x130 starts into animationPlayer
     AnimationPlayer* animationPlayer; // the player of that animation; given back by the unregister method (StopAnimationPlayer)
