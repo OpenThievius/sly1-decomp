@@ -259,14 +259,14 @@ void ReadTextureTable(BufferedStream* stream, TextureTable* table)
     if (table->entryCount != 0) {
         table->entries = (ImageRecord**)AllocateFrontMemory(table->entryCount * sizeof(void*));
         for (s32 i = 0; i < table->entryCount; i++) {
-            u16 index = ReadBufferedU16(stream);
+            s32 index = ReadBufferedU16(stream);
             table->entries[i] = &g_imageRecordsA[index];
         }
     }
     if (table->cellCount != 0) {
         table->cells = (PaletteRecord**)AllocateFrontMemory(table->cellCount * sizeof(void*));
         for (s32 i = 0; i < table->cellCount; i++) {
-            u16 index = ReadBufferedU16(stream);
+            const s32 index = ReadBufferedU16(stream);
             if (index == TEXTURE_CELL_NONE) {
                 table->cells[i] = NULL;
             } else {

@@ -13,11 +13,9 @@
 #include "runtime_float.h"
 #include "varargs.h"
 #include "functions/formatted_output.h"
+#include "functions/double_to_u64.h"
 
 typedef void (*OutputCharFn)(s32 c);
-
-// The double arithmetic of the toolchain's runtime, and the formatter's entry through the hook.
-extern "C" double ConvertDoubleToU64(double a);
 
 // The EE's serial port: its status word and transmit register (public hardware notes); output
 // waits while the status bit is set [inference: the transmit FIFO full].
@@ -140,7 +138,13 @@ void FormatExponent(double value)
             value = DivideDoubles(value, 10.0);
         }
     }
-    s32 digits = RoundDoubleToInteger(ConvertDoubleToU64(MultiplyDoubles(value, 1000000.0)));
+    // The scaled value's integer, whose bits RoundDoubleToInteger reads as a double's.
+    union {
+        u64 u;
+        double d;
+    } scaled;
+    scaled.u = ConvertDoubleToU64(MultiplyDoubles(value, 1000000.0));
+    s32 digits = RoundDoubleToInteger(scaled.d);
     PrintToOutputHook("0.%d", digits);
     if (exp10 >= 0)
         PrintToOutputHook("e+%d", exp10);
