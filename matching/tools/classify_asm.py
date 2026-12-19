@@ -251,17 +251,15 @@ def sdk_assembly(funcs):
     import check
     import elf
     import toolchain
-    root = toolchain.toolchain_dir()
-    if root is None:
-        return {}
+    trees = toolchain.trees()
     image = check.retail_image("us")
     by_size = {}
     for name, addr, size, _kind in funcs:
         by_size.setdefault(size, []).append((name, addr))
     out = {}
     for archive in ARCHIVES:
-        path = root / "ee" / "lib" / archive
-        if not path.exists():
+        path = next((t / "ee" / "lib" / archive for t in trees if (t / "ee" / "lib" / archive).exists()), None)
+        if path is None:
             continue
         with tempfile.TemporaryDirectory(prefix="sly1-sdk-") as tmp:
             subprocess.run(["mips-linux-gnu-ar", "x", str(path)], cwd=tmp, check=True)

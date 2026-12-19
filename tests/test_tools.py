@@ -1,13 +1,18 @@
 # SPDX-License-Identifier: CC0-1.0
 """Unit tests for the build's tools (tools/). They need no disc and no compiler."""
 
+import os
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import compile  # noqa: E402
 import proprietary  # noqa: E402
+import toolchain  # noqa: E402
 
 
 class CompileTest(unittest.TestCase):
@@ -16,6 +21,51 @@ class CompileTest(unittest.TestCase):
             self.assertIn(cxx, compile.CPP_DEFINES)
             self.assertNotIn(cxx, compile.C_DEFINES)
         self.assertIn("-D__GNUC__=2", compile.C_DEFINES)
+
+
+class ToolchainTest(unittest.TestCase):
+    """tools/toolchain.py finds each release's programs in a folder of toolchain trees; the
+    programs here are shell scripts that print a compiler's banner."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="sly1-tc-"))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        env = mock.patch.dict(os.environ, {"SLY1_TOOLCHAIN": str(self.tmp), "SLY1_LINUX_RUNNER": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        toolchain.release_tree.cache_clear()
+        self.addCleanup(toolchain.release_tree.cache_clear)
+
+    def program(self, path, banner="", executable=True):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\necho 'GNU C version %s (ee)' >&2\n" % banner)
+        path.chmod(0o755 if executable else 0o644)
+        return path
+
+    def release(self, tree, release, banner):
+        folder = self.tmp / tree / "lib" / "gcc-lib" / "ee" / release
+        for name in ("cpp", "cc1", "cc1plus"):
+            self.program(folder / name, banner)
+        return folder
+
+    def test_the_sn_build_is_picked_by_its_banner(self):
+        self.release("a-sn-1.36", "2.95.3", "2.95.3 SN BUILD 1.36 for Playstation2")
+        good = self.release("b-sn-1.14", "2.95.3", "2.95.3 SN BUILD 1.14 for Playstation2")
+        self.assertEqual(toolchain.program("2.95.3", "cc1plus")[-1], str((good / "cc1plus").resolve()))
+
+    def test_the_assembler_is_the_one_of_the_991111_tree(self):
+        self.release("a-01", "2.9-ee-991111-01", "2.9-ee-991111-01")
+        self.program(self.tmp / "a-01" / "ee" / "bin" / "as")
+        self.release("b-991111b", "2.9-ee-991111", "2.9-ee-991111b/r4")
+        good = self.program(self.tmp / "b-991111b" / "ee" / "bin" / "as")
+        self.assertEqual(toolchain.assembler()[-1], str(good.resolve()))
+
+    def test_a_windows_program_is_used_over_a_linux_file_that_cannot_run(self):
+        folder = self.tmp / "sdk" / "lib" / "gcc-lib" / "ee" / "2.95.3"
+        self.program(folder / "cc1plus", executable=False)
+        windows = self.program(folder / "cc1plus.exe")
+        with mock.patch.dict(os.environ, {"SLY1_RUNNER": "runner"}):
+            self.assertEqual(toolchain.program("2.95.3", "cc1plus"), ["runner", str(windows)])
 
 
 class ProprietaryTest(unittest.TestCase):

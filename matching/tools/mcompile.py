@@ -36,7 +36,7 @@ LAYOUT_FLAGS = ["-fdata-sections"]
 NAMES = ROOT / "matching" / "include" / "names.h"
 ASM_FUNC_H = ROOT / "matching" / "include" / "asm_func.h"
 objcopy, tools = _driver.objcopy, _driver.tools
-linux_cc1plus, LINUX_COMPANION, run_step = _driver.linux_cc1plus, _driver.LINUX_COMPANION, _driver.run_step
+run_step, toolchain = _driver.run_step, _driver.toolchain
 
 
 def generated_names(source):

@@ -341,7 +341,7 @@ def compile_sources(jobs, flow):
     missing = {}
     for src in flow.sources():
         release = cc.compiler_for(src)
-        if release in cc.LINUX_COMPANION and cc.linux_cc1plus(release) is None:
+        if release in cc.toolchain.COMPANION and not cc.toolchain.has_compiler(release):
             missing.setdefault(release, []).append(src)
     for release, srcs in missing.items():
         flow.missing_compiler(release, srcs)

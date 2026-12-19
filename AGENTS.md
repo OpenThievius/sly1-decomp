@@ -58,7 +58,7 @@ Paths are relative to the repository's root.
 | `make check` | the fast checks of the source (`tools/headers.py check`, `tools/modern_check.py --check`), the unit tests and `tests/check_repository.py`; needs no disc and no compiler |
 | `make clean` | removes `build/` |
 | `python3 tools/compile.py SRC OUT [-D NAME]` | compiles one file with its flags from `config/cflags.tsv`, writing `OUT.d` beside it (the Makefile's `COMPILE`) |
-| `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
+| `python3 tools/toolchain.py` | locates each release's compilers and the assembler (`SLY1_TOOLCHAIN`: the SDK's `ee/gcc` tree or a folder of native trees, docs/TOOLCHAIN.md) and the runner for Windows ones (`SLY1_RUNNER`, wibo, wine), then compiles a test unit with each |
 | `python3 tools/vu.py asm SOURCE.vsm -o OUT.bin [--version us]` | assembles VU microcode in our source syntax (docs/VU_MICROCODE.md) |
 | `python3 tools/headers.py write\|check` | generates the headers in include/functions/ from the definitions, or checks that they agree (CI, through tests/test_headers.py) |
 | `python3 tools/modern_check.py [--check]` | syntax-only compile of the source with a modern Clang, finding code a port's compiler would refuse (CI holds this at zero; docs/PORTING.md lists what a port must still rewrite) |
