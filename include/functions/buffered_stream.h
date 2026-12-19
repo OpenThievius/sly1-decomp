@@ -27,7 +27,7 @@ void UnpackBufferedStream(BufferedStream* stream);
 void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out);
 void AlignBufferedStreamPosition(BufferedStream* self, s32 alignment);
 s32 ReadBufferedU8(BufferedStream* self);
-u16 ReadBufferedU16(BufferedStream* self);
+s32 ReadBufferedU16(BufferedStream* self);
 u32 ReadBufferedU32(BufferedStream* self);
 s32 ReadBufferedS8(BufferedStream* self);
 s32 ReadBufferedS16(BufferedStream* self);

@@ -34,6 +34,7 @@
 #include "functions/vif_writer.h"
 #include "functions/heap.h"
 #include "functions/anim_record.h"
+#include "functions/buffered_stream.h"
 #include "placed_model_parts.h"
 #include "model_part_request.h"
 #include "class_id.h"
@@ -65,20 +66,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "vu_programs.h"
 #include "libm.h"
 #include "scalar_math.h"
-
-// The stream readers, declared here rather than through buffered_stream.h: this file takes the
-// unsigned 16-bit values as plain ints, where the header returns u16.
-s32 ReadBufferedU8(BufferedStream* self);
-s32 ReadBufferedU16(BufferedStream* self);
-s32 ReadBufferedS16(BufferedStream* self);
-s32 ReadBufferedS8(BufferedStream* self);
-u32 ReadBufferedU32(BufferedStream* self);
-f32 ReadBufferedFloat(BufferedStream* r);
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-void ReadBufferedMatrix4(BufferedStream* self, Mat4A* out);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
-void ReadBufferedVector4(BufferedStream* self, void* out);
-void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
 
 // The file's globals. g_defaultOutlineColor (a near-black) is built at startup, by
 // ConstructDefaultOutlineColor and ConstructDefaultOutlineColorAtStartup. The weight tables are

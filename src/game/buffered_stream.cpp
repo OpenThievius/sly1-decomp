@@ -414,8 +414,8 @@ s32 ReadBufferedU8(BufferedStream* self)
     return value;
 }
 
-// Reads a little-endian 16-bit unsigned value from the stream.
-u16 ReadBufferedU16(BufferedStream* self)
+// Reads a little-endian 16-bit unsigned value from the stream, as an int (as ReadBufferedU8).
+s32 ReadBufferedU16(BufferedStream* self)
 {
     s32 count = self->remaining;
     if (count >= 2) {
