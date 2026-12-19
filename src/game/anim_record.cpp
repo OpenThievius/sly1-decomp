@@ -1331,9 +1331,9 @@ void LoadTriangleAnimator(TriangleAnimator* self, const AnimatorParams* params)
 
 // The getOutputs method of a triangle: the addresses of the strip's point count, points and
 // coordinates, which the caller fills in.
-void GetTriangleOutputs(TriangleAnimator* self, void** outputs)
+void GetTriangleOutputs(TriangleAnimator* self, StripOutputs* outputs)
 {
-    outputs[0] = &self->count;
-    outputs[1] = &self->points;
-    outputs[2] = &self->coords;
+    outputs->count = &self->count;
+    outputs->points = &self->points;
+    outputs->coords = &self->coords;
 }

@@ -5,6 +5,7 @@
 #define FUNCTIONS_VIF_WRITER_H
 
 #include "common.h"
+#include <packet_writer.h>
 
 struct PacketWriter;
 struct VifWriter;
@@ -22,7 +23,7 @@ void WriteVifStmask(VifWriter* self, s32 value);
 s32 WriteVifUnpackHeader(VifWriter* self, s32 format, s32 count, s32 address);
 void ReserveVifUnpack(VifWriter* writer, s32 format, s32 size, s32 address, s32* outSize, u8** outCursor);
 void CopyWordsToWriter(VifWriter* writer, s32 format, s32 size, u32* src, s32 address);
-void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 address, s32* out);
+void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 address, DmaRefAddress** out);
 void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt);
 void WriteVifDirectRef(VifWriter* self, s32 count, void* data, s32 interrupt);
 void WriteVifDirectFromWriter(VifWriter* self, PacketWriter* source);
