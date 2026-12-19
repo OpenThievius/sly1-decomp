@@ -13,6 +13,10 @@ struct PauseMenu;
 struct Rgba;
 struct StateWalker;
 
+#ifdef VERSION_EU
+#include <memory_card.h>
+#endif
+
 LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* color0, const Rgba* color1, const Rgba* color2);
 void BeginLoadProgress(LoadProgress* progress);
 void UpdateLoadProgress(LoadProgress* self, s32 remaining);
@@ -88,7 +92,7 @@ extern f32 g_screenAdjustSavedY;
 
 #ifdef VERSION_EU
 extern s32 g_languageMenuItems[8];
-extern u16 g_wideSaveSlotLabels[3][0x100];
+extern u16 g_wideSaveSlotLabels[MEMORY_CARD_SLOT_COUNT][256];
 #endif
 
 #endif

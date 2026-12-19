@@ -2,6 +2,7 @@
 // The level names, the game progress pointers and the code around them, the GIF packet writer
 // (GifWriter), and the vertex batch.
 #include "common.h"
+#include "float_bits.h"
 #include "world_load_request.h"
 #include "class_id.h"
 #include "movie.h"
@@ -1412,8 +1413,9 @@ void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)
 void AddGifRegListFloat(GifWriter* self, s32 low, f32 value)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_RGBAQ);
-    s32 bits = *(s32*)&value;
-    u64 hi = (u64)(s64)bits << 32;
+    FloatBits bits;
+    bits.f = value;
+    u64 hi = (u64)(s64)bits.i << 32;
     u64 lo = (u64)(u32)low;
     u64* entry = (u64*)self->cur;
     self->cur = (u8*)(entry + 1);

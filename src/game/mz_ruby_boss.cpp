@@ -280,7 +280,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 HitRequest hit;
                 ActivateSwitchedCollider(g_player);
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
-                hit.callback = (void (*)(void))ContinueMzRubyDodgeColliderRequest;
+                hit.onPlayerHit = (void (*)(void*, Player*))ContinueMzRubyDodgeColliderRequest;
                 g_player->descriptor()->applyHit(g_player, &hit);
                 MzRubyBoss* ruby = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
                 EndMzRubyBossTimeline(ruby);

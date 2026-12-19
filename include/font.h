@@ -26,6 +26,10 @@ enum FontId {
     FONT_ID_FALLBACK_B = 4      // the same ("&4"); the gauge's and the movie selector's glyphs
 };
 
+// The number of fonts the registry holds (g_fonts), one per escape key of the text reader's "&"
+// code.
+#define FONT_SLOT_COUNT 5
+
 // An image record (g_imageRecordsA holds them; a font points to one at Font::imgA):
 // UploadFontImages reads it and AddFontImagesToFrame sends data and blockCount to the packet.
 struct ImageRecord {

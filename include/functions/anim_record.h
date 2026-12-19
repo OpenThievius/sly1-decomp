@@ -90,7 +90,7 @@ extern s32 g_imageSlotsA;
 extern s32 g_imageSlotsB;
 extern s32 g_activeImageMask;
 extern AnimCursor* g_pendingCursors;
-extern void* g_maskImageUploads[6];
+extern void* g_maskImageUploads[];
 extern void* g_maskedImagesPacket;
 extern s32 g_cursorAnimatorCount;
 extern CursorAnimator** g_cursorAnimators;

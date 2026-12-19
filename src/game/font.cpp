@@ -44,8 +44,6 @@ struct FontHeader {
     u16 glyphCount;
 };
 
-// The number of fonts the registry holds, one per escape key of the text reader's "&" code.
-#define FONT_SLOT_COUNT 5
 // FontHeader's paletteIndex for a font without a palette.
 #define FONT_NO_PALETTE 0xFFFF
 
@@ -1641,5 +1639,5 @@ s32 g_glyphUOffset = -8;
 s32 g_glyphVOffset = -8;
 s32 g_fontCount = 0;           // the fonts loaded (UploadAllFontImages)
 Font* g_fontRecords = NULL;       // the array of g_fontCount fonts
-Font* g_fonts[5] = {NULL};        // the fonts by id (FONT_SLOT_COUNT)
+Font* g_fonts[FONT_SLOT_COUNT] = {NULL};    // the fonts by id
 Font* g_defaultFont = NULL;

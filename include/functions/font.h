@@ -70,12 +70,15 @@ f32 MeasureTextWidth(TextReader* self);
 void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight);
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);
 void UploadAllFontImages(void);
+
+#include <font.h>
+
 extern s8 g_fontEscapeKeys[];
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
 extern s32 g_fontCount;
 extern Font* g_fontRecords;
-extern Font* g_fonts[5];
+extern Font* g_fonts[FONT_SLOT_COUNT];
 extern Font* g_defaultFont;
 
 #ifdef VERSION_EU

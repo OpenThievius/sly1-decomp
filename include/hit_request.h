@@ -25,7 +25,6 @@ struct HitRequest {
                             //       HazardReturnPoints that took the hit over (PrepareTrackedNodeHit, for
                             //       ReturnPlayerToTrackedNode). The receivers call the callback with it untouched
     union {
-        void (*callback)(void);                             // stored through a cast
         void (*onHit)(void* context, void* receiver);       // called by a receiver other than the player
         void (*onPlayerHit)(void* context, Player* player); // called by the player (ApplyHitToPlayer, RecoverPlayerFromHit)
         s32 word;                                           // cleared as a word (InitHitRequest)

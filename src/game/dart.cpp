@@ -188,7 +188,7 @@ void UpdateThrownDart(Dart* self, f32 dt)
         if (touched == g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest request;
             InitHitRequest(&request, HIT_KIND_KNOCKBACK, self);
-            request.callback = (void (*)())LaunchObjectFromDart;
+            request.onHit = (void (*)(void*, void*))LaunchObjectFromDart;
             g_player->descriptor()->applyHit(g_player, &request);
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
             // Caught: a sound (and a rumble when Sly carries the barrel), room made by fading

@@ -2253,7 +2253,7 @@ void DeliverAgentAttackHits(Agent* self)
                     switch (request.kind) {
                     case HIT_KIND_KNOCKDOWN:
                         if (self->usesPitch != 0) {
-                            request.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
+                            request.onHit = (void (*)(void*, void*))LaunchObjectWithAgentVelocity;
                             self->launchVelocity = g_zeroVector;
                             break;
                         }
@@ -2262,7 +2262,7 @@ void DeliverAgentAttackHits(Agent* self)
                         Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
                         ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
                         vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
-                        request.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
+                        request.onHit = (void (*)(void*, void*))LaunchObjectWithAgentVelocity;
                         self->launchVelocity = vel;
                         break;
                     }
