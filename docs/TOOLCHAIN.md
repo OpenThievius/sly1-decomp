@@ -53,8 +53,9 @@ the compiler leaves macro expansion and hazards to it:
 - it pads short loops for the R5900's short-loop erratum, putting nops before the backward
   branch until five instructions precede it.
 
-The matching build adds two corrections for differences between this assembler and the ones
-that built retail (matching/docs/LAYOUT.md); the game's build does not need them.
+The matching build adds two corrections where this assembler differs from the ones that built
+retail, each only where the assembler it is given needs it (matching/docs/LAYOUT.md); the game's
+build does not need them.
 
 GNU objcopy then reorders the object's symbol table the way a modern linker expects; it does not
 touch the code.

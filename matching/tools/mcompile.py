@@ -13,8 +13,8 @@ before the assembler:
   address), and each included assembly function in a section of its own;
 - Sony's libraries assembled by the June-2000 ee-as that built them (matching/tools/volatile_slots.py;
   where it is missing, volatile_slots.fill makes its moves), which filled a call's delay slot with
-  the volatile store before it; and matching/tools/short_loops.py for every file: the assemblers
-  that built retail never padded a short loop that needs no padding, where this one does.
+  the volatile store before it; and matching/tools/short_loops.py for every file, where the
+  assembler pads a short loop that needs no padding, as the assemblers that built retail never did.
 
 Every name of tools/compile.py is available here too, so `import mcompile as cc` stands in for it.
 """
@@ -320,9 +320,9 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
             asm = only_functions(asm, keep)
         if volatile_slots.rewrites(unit.release, own):
             asm = volatile_slots.fill(asm)
-        loops = short_loops.oracle(asm)
-        pads = short_loops.padding(unit.assemble(loops)) if loops else {}
-        asm = short_loops.rewrite(asm, pads)
+        if short_loops.miscounts(unit):
+            loops = short_loops.oracle(asm)
+            asm = short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
         if marked != asm and INSN_MARK.search(marked):
             asm = restore_marks(asm, marked)
         return asm

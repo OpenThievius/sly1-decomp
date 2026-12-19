@@ -192,11 +192,12 @@ def write_depfile(out, src, deps):
 
 class Unit:
     """What a `rewrite` step of compile_file is given: the file compiled, the file whose
-    config/cflags.tsv row applies, the compiler release, the flags, and `assemble(text)`, which
-    returns the object the assembler makes of a source."""
+    config/cflags.tsv row applies, the compiler release, the flags, the command running the
+    assembler, and `assemble(text)`, which returns the object that assembler makes of a source."""
 
-    def __init__(self, src, source, release, flags, assemble):
-        self.src, self.source, self.release, self.flags, self.assemble = src, source, release, flags, assemble
+    def __init__(self, src, source, release, flags, assembler, assemble):
+        self.src, self.source, self.release, self.flags = src, source, release, flags
+        self.assembler, self.assemble = assembler, assemble
 
 
 def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, keep_asm=None, keep_dumps=None,
@@ -252,7 +253,7 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
             return probe.with_suffix(".o").read_bytes()
 
         if rewrite:
-            asm = rewrite(asm, Unit(src, source, release, flags, assemble))
+            asm = rewrite(asm, Unit(src, source, release, flags, progs.assembler, assemble))
             s.write_text(asm)
         if keep_asm:
             Path(keep_asm).write_text(asm)
