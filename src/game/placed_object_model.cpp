@@ -41,19 +41,10 @@
 #include "gs_registers.h"
 #include "vertex_batch.h"
 
-// An animator's getOutputs method as the model reader calls it: with the
-// model, the part and the strip after the outputs.
-typedef void (*AnimatorBindFn)(CursorAnimator* self, s32** outs, PlacedObjectModel* model, ModelPart* part, ModelStrip* strip);
-
-// The three output pointers an animator's getOutputs method fills (AnimatorBindFn), cleared first.
-struct StripOutputs {
-    s32* p[3];
-    StripOutputs() { FillMemory(this, 0, sizeof(*this)); }
-};
-
 // Moves a pointer into a packet buffer with its copy.
 // Its arguments are in RemapMeshQueueValues's order (size, start, to).
-static inline void FixMovedPointer(s32* p, u32 size, u8* start, u8* to)
+template <class T>
+static inline void FixMovedPointer(T** p, u32 size, u8* start, u8* to)
 {
     if (p) {
         u8*& v = *(u8**)p;
@@ -70,11 +61,11 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* h
 void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
                    WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt,
-                   s32** outs);
+                   StripOutputs* outs);
 void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr,
                    AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
-                   f32* weights, VifWriter* pkt, s32** outs);
+                   f32* weights, VifWriter* pkt, StripOutputs* outs);
 
 #include "functions/main_loop.h"
 #include "functions/effect_spawner.h"
@@ -351,7 +342,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 StripOutputs outs;
                 CursorAnimator* anim = part->animator;
                 if (anim && anim->methods->getOutputs) {
-                    ((AnimatorBindFn)anim->methods->getOutputs)(anim, outs.p, self, part, strip);
+                    anim->methods->getOutputs(anim, &outs, self, part, strip);
                 }
                 switch (mesh->kind) {
                 case ANIM_RECORD_DEPTH_GREATER:
@@ -364,12 +355,12 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 case ANIM_RECORD_FIXED_TEST:
                     BuildStripMeshPacket(self, part, packetIndex++, strip, mesh,
                                          vecs, nrms, tints, uvs, nrefs, refs, ents, verts, vnrms, weights,
-                                         packets, outs.p);
+                                         packets, &outs);
                     break;
                 case ANIM_RECORD_LAYERED:
                     BuildLitStripMeshPacket(self, part, headerByte, packetIndex++, strip,
                                             mesh, vecs, nrms, tints, uvs, nrefs, refs, ents, verts, vnrms, weights,
-                                            packets, outs.p);
+                                            packets, &outs);
                     break;
                 }
                 u8* starts[MODEL_STRIP_PACKET_COUNT];
@@ -377,11 +368,11 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                     if (packets[n].cur != packets[n].begin) {
                         DetachPacketBufferCopy(&packets[n], &strip->qwc[n], &starts[n], &strip->addr[n], PACKET_MEMORY_MODEL);
                         RemapMeshQueueValues(queued, strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                        FixMovedPointer(outs.p[1], strip->qwc[n] * 16, starts[n], strip->addr[n]);
-                        FixMovedPointer(outs.p[2], strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                        FixMovedPointer(outs.points, strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                        FixMovedPointer(outs.coords, strip->qwc[n] * 16, starts[n], strip->addr[n]);
                         if (strip->extra) {
                             StripExtra* extra = strip->extra;
-                            FixMovedPointer((s32*)&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
+                            FixMovedPointer(&extra->positions, strip->qwc[n] * 16, starts[n], strip->addr[n]);
                             for (s32 slot = 0; slot < part->link->extraCount; slot++) {
                                 FixMovedPointer(&extra->secondStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
                                 FixMovedPointer(&extra->firstStreamTags[slot], strip->qwc[n] * 16, starts[n], strip->addr[n]);
@@ -573,7 +564,7 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* h
 void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* hdr, AnimRecord* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
                    WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, VifWriter* pkt,
-                   s32** outs)
+                   StripOutputs* outs)
 {
     u32 buf[4];
     f32* posOut;
@@ -638,14 +629,14 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     }
     ReserveVifUnpack(pkt, VIF_UNPACK_V4_32, vertexCount, hdr->unpack->off[0] + 2, NULL, (u8**)&posOut);
     WriteVifStcycl(pkt, 1, 1);
-    if (outs[0]) {
-        *outs[0] = vertexCount;
+    if (outs->count) {
+        *outs->count = vertexCount;
     }
-    if (outs[1]) {
-        *outs[1] = (s32)posOut;
+    if (outs->points) {
+        *outs->points = (StripPoint*)posOut;
     }
-    if (outs[2]) {
-        *outs[2] = (s32)uvOut;
+    if (outs->coords) {
+        *outs->coords = (StripCoord*)uvOut;
     }
     if (part->link) {
         StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(sizeof(StripExtra));
@@ -734,7 +725,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     if (hdr->extra) {
         StripExtra* extra = hdr->extra;
         for (s32 streamIndex = 0; streamIndex < part->link->extraCount; streamIndex++) {
-            ReserveVifUnpack(pkt, VIF_UNPACK_V4_32, vertexCount, off, NULL, (u8**)&extra->streamData[streamIndex]);
+            ReserveVifUnpack(pkt, VIF_UNPACK_V4_32, vertexCount, off, NULL, &extra->streamData[streamIndex]);
             if (part->link->firstStream != 0) {
                 WriteVifUnpack(pkt, VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_ADDR, &extra->firstStreamTags[streamIndex]);
                 WriteVifMscal(pkt, g_extraStreamFirstProgram);
@@ -791,7 +782,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
 void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 headerByte, s32 batchIndex, ModelStrip* hdr,
                    AnimRecord* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 vertexCount, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
-                   f32* weights, VifWriter* pkt, s32** outs)
+                   f32* weights, VifWriter* pkt, StripOutputs* outs)
 {
     u32 buf[4];
     f32* posOut;
@@ -837,11 +828,11 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     WriteVifStcycl(&pkt[0], 1, VERTEX_PACKET_LIT_STRIDE);
     ReserveVifUnpack(&pkt[0], VIF_UNPACK_V4_32, vertexCount, hdr->unpack->off[0] + 3, NULL, (u8**)&posOut);
     WriteVifStcycl(&pkt[0], 1, 1);
-    if (outs[0]) {
-        *outs[0] = vertexCount;
+    if (outs->count) {
+        *outs->count = vertexCount;
     }
-    if (outs[1]) {
-        *outs[1] = (s32)posOut;
+    if (outs->points) {
+        *outs->points = (StripPoint*)posOut;
     }
     if (part->link) {
         StripExtra* extra = (StripExtra*)AllocateZeroedFrontMemory(sizeof(StripExtra));
@@ -973,8 +964,8 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     WriteVifStcycl(&pkt[2], 1, VERTEX_PACKET_LIT_STRIDE);
     ReserveVifUnpack(&pkt[2], VIF_UNPACK_V3_32, vertexCount, hdr->unpack->off[0], NULL, (u8**)&uvOut);
     WriteVifStcycl(&pkt[2], 1, 1);
-    if (outs[2]) {
-        *outs[2] = (s32)uvOut;
+    if (outs->coords) {
+        *outs->coords = (StripCoord*)uvOut;
     }
     for (i = 0; i < vertexCount; i++) {
         ref = &recs[i];
@@ -1002,7 +993,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 heade
     if (hdr->extra) {
         StripExtra* extra = hdr->extra;
         for (s32 streamIndex = 0; streamIndex < part->link->extraCount; streamIndex++) {
-            ReserveVifUnpack(&pkt[2], VIF_UNPACK_V4_32, vertexCount, off, NULL, (u8**)&extra->streamData[streamIndex]);
+            ReserveVifUnpack(&pkt[2], VIF_UNPACK_V4_32, vertexCount, off, NULL, &extra->streamData[streamIndex]);
             if (part->link->firstStream != 0) {
                 WriteVifUnpack(&pkt[2], VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_ADDR, &extra->firstStreamTags[streamIndex]);
                 WriteVifMscal(&pkt[2], g_extraStreamFirstProgram);
@@ -1107,12 +1098,13 @@ void BindAttachmentTargets(PlacedObjectModel* self, PlacedObject* ctx)
     }
 }
 
-// Moves a pointer (held as a word) that points into the block at `from` (`size` bytes) to the same
-// place in the block at `to`.
-static inline void MovePointerInto(s32* p, u8* from, s32 size, u8* to)
+// Moves a pointer that points into the block at `from` (`size` bytes) to the same place in the
+// block at `to`.
+template <class T>
+static inline void MovePointerInto(T** p, u8* from, s32 size, u8* to)
 {
     if (p && (u8*)*p >= from && (u8*)*p < from + size) {
-        *p = (s32)((u8*)*p + (to - from));
+        *p = (T*)((u8*)*p + (to - from));
     }
 }
 
@@ -1142,7 +1134,7 @@ void CopyAttachmentBlock(PlacedObjectModel* self, PlacedObject* owner, void* src
     for (ModelLink* source = self->links; source; ) {
         ModelLink* copy = (ModelLink*)CopyToFrontMemory(sizeof(ModelLink), source);
         copy->object = owner;
-        MovePointerInto((s32*)&copy->part, (u8*)oldParts, self->count * sizeof(ModelPart), (u8*)self->parts);
+        MovePointerInto(&copy->part, (u8*)oldParts, self->count * sizeof(ModelPart), (u8*)self->parts);
         copy->part->link = copy;
         *tail = copy;
         tail = &copy->next;
@@ -1229,7 +1221,7 @@ void CopyAttachmentPart(PlacedObjectModel* owner, void* partArg, void* recordArg
                     RemapMeshQueueValues(queuedBefore, size, old, strip->addr[j]);
                     if (linked) {
                         strip->extra = (StripExtra*)CopyToFrontMemory(sizeof(StripExtra), strip->extra);
-                        MovePointerInto((s32*)&strip->extra->positions, old, strip->qwc[j] << 4, strip->addr[j]);
+                        MovePointerInto(&strip->extra->positions, old, strip->qwc[j] << 4, strip->addr[j]);
                         for (s32 k = 0; k < STRIP_EXTRA_STREAM_CAPACITY; k++) {
                             MovePointerInto(&strip->extra->secondStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);
                             MovePointerInto(&strip->extra->firstStreamTags[k], old, strip->qwc[j] << 4, strip->addr[j]);

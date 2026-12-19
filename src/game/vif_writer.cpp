@@ -182,7 +182,7 @@ void CopyWordsToWriter(VifWriter* writer, s32 format, s32 size, u32* src, s32 ad
 // Writes a VIF unpack header for count items, pads to quad slot 3, adds the data as a DMA reference tag
 // of its length in quadwords and optionally returns the offset of the header; nothing is written
 // for a count of zero.
-void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 address, s32* out)
+void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 address, DmaRefAddress** out)
 {
     if (count != 0) {
         PadPacketToQuadSlot(self, VIF_CODE_LAST_SLOT);
@@ -190,7 +190,7 @@ void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 addr
         // Round the size up to whole quadwords.
         AddDmaRefTag(self, (bytes + 15) / 16, data);
         if (out) {
-            *out = (s32)self->openHeader - REF_TAG_ADDRESS_BACK;
+            *out = (DmaRefAddress*)((u8*)self->openHeader - REF_TAG_ADDRESS_BACK);
         }
     }
 }

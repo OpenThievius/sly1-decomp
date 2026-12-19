@@ -110,10 +110,10 @@ void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* attachmen
         StripExtra* framePointers = strip->extra;
         for (s32 frame = 0; frame < self->nextId; frame++) {
             if (framePointers->secondStreamTags[frame]) {
-                *(void**)framePointers->secondStreamTags[frame] = &self->framesA[frame];
+                *framePointers->secondStreamTags[frame] = &self->framesA[frame];
             }
             if (framePointers->firstStreamTags[frame]) {
-                *(void**)framePointers->firstStreamTags[frame] = &self->framesB[frame];
+                *framePointers->firstStreamTags[frame] = &self->framesB[frame];
             }
         }
     }

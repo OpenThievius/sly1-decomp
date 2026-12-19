@@ -14,12 +14,17 @@
 #define CURSOR_ANIMATOR_H
 
 #include "common.h"
+#include "functions/memory_set.h"
 
 struct CursorAnimator;
 struct AnimRecord;
 struct TextureTable;
 struct PlacedObject;        // placed_object.h
 struct ModelPartRequest;    // model_part_request.h
+struct PlacedObjectModel;
+struct ModelPart;
+struct ModelStrip;
+struct StripOutputs;
 
 // The 0x1C bytes the load method reads from the stream (ReadBufferedStreamBytes(stream, 0x1C,
 // block)). The words from 0x04 to 0x13 mean what each animator type's Load function makes of them.
@@ -178,8 +183,8 @@ struct CursorAnimatorMethods {
                             // (FollowObjectAngle, UpdateTriangleAnimatorCursor): the object and its part's draw
                             // request, from QueuePlacedObjectModelParts and QueueModelPartDraws
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec); // the cursor of a record, or 0
-    void (*getOutputs)(CursorAnimator* self, void** out); // type 8: pointers to its outputs (GetTriangleOutputs);
-                            // the model reader calls it as AnimatorBindFn, with three more arguments
+    void (*getOutputs)(CursorAnimator* self, StripOutputs* out, PlacedObjectModel* model, ModelPart* part,
+                       ModelStrip* strip); // type 8: where the model reader puts each strip's outputs (GetTriangleOutputs)
     void* reserved;         // 0 in all eight animators' tables; no code calls it
 };
 
@@ -190,7 +195,7 @@ typedef void (*AnimStep)(CursorAnimator* self, f32 dt);
 typedef f32 (*AnimProgress)(CursorAnimator* self);
 typedef void (*AnimFollow)(CursorAnimator* self, PlacedObject* obj, ModelPartRequest* request);
 typedef AnimCursor* (*AnimFind)(CursorAnimator* self, const AnimRecord* rec);
-typedef void (*AnimOutputs)(CursorAnimator* self, void** out);
+typedef void (*AnimOutputs)(CursorAnimator* self, StripOutputs* out, PlacedObjectModel* model, ModelPart* part, ModelStrip* strip);
 
 // CursorAnimator::type: which table and size ReadAnimator gives it.
 enum CursorAnimatorType {
@@ -294,6 +299,16 @@ struct TriangleAnimator : CursorAnimator {
     s32 count;              // the strip's points; getOutputs returns the addresses of these three
     StripCoord* coords;
     StripPoint* points;
+};
+
+// Where a strip's mesh builder puts the strip's outputs (BuildStripMeshPacket): a triangle
+// animator's point count, points and coordinates (GetTriangleOutputs); a null entry, as each is
+// when constructed, is skipped.
+struct StripOutputs {
+    s32* count;
+    StripPoint** points;
+    StripCoord** coords;
+    StripOutputs() { FillMemory(this, 0, sizeof(*this)); }
 };
 
 // The modes of a crossfade animator (CrossfadeAnimator::mode).

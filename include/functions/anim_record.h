@@ -24,6 +24,7 @@ struct PaletteRecord;
 struct PlacedObject;
 struct RandomJumpAnimator;
 struct ScrollAnimator;
+struct StripOutputs;
 struct TextureTable;
 struct TriangleAnimator;
 
@@ -78,7 +79,7 @@ void LoadCircleAnimator(CircleAnimator* self, const AnimatorParams* params);
 void StepCircleAnimator(CircleAnimator* self, f32 dt);
 f32 GetCircleProgress(CircleAnimator* self);
 void LoadTriangleAnimator(TriangleAnimator* self, const AnimatorParams* params);
-void GetTriangleOutputs(TriangleAnimator* self, void** outputs);
+void GetTriangleOutputs(TriangleAnimator* self, StripOutputs* outputs);
 extern s32 g_animRecordCount;
 extern AnimRecord* g_animRecords;
 extern s32 g_imageRecordCountA;
