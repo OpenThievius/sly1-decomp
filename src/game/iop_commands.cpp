@@ -17,12 +17,15 @@ struct LoadBusyFlag { s32 busy; s32 pad; };
 struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
 // The callback of the queued commands' reply (g_iopReplyCallback); its argument is kept apart.
 struct ReplyCallback { IopCallbackFn fn; s32 pad; };
-// The buffer the IOP writes a command's reply into (g_iopCommandReply): a marker and the result.
-struct IopCommandReply { s32 head; s32 result; s32 pad[14]; };
+// The buffers below go to or from the IOP by SIF DMA, which moves whole 64-byte cache lines, so
+// each takes whole lines of its own.
+// The buffer the IOP writes a command's reply into (g_iopCommandReply): a marker, the result and
+// a closing marker.
+struct IopCommandReply { s32 head; s32 result; s32 tail; } __attribute__((aligned(64)));
 // The bank load service's reply: IOP_RESULT_PENDING until the IOP writes the bank's handle.
-struct IopRpcResult { u32 result; s32 pad[15]; };
+struct IopRpcResult { u32 result; } __attribute__((aligned(64)));
 // The packet the IOP shares with the EE: a busy word the IOP clears and a result.
-struct IopSharedPacket { s32 busy; u8 reserved1[0xC]; s32 result; u8 reserved2[0x2C]; };
+struct IopSharedPacket { s32 busy; u8 reserved[0xC]; s32 result; } __attribute__((aligned(64)));
 typedef void (*IopNotifyFn)(s32 status);
 
 // The argument words of the commands: two words, three words (a voice or channel and two
@@ -159,9 +162,8 @@ LoadBusyFlag g_soundBankLoadBusy = { 0, 0 };
 IopCallback g_soundBankLoadCallback = { NULL, 0, 0 };
 ReplyCallback g_iopReplyCallback = { NULL, 0 };
 u64 g_iopReplyCallbackArg[3] = { 0, 0, 0 };
-// The buffers the remote calls send to the IOP or receive from it go by SIF DMA, which moves whole
-// 64-byte cache lines, so each starts on a 64-byte boundary.
-IopCommandReply g_iopCommandReply __attribute__((aligned(64))) = { 0 };
+IopCommandReply g_iopCommandReply = { 0 };
+// The remote calls' other buffers to and from the IOP start on cache lines too.
 u8 g_iopCommandArgs[320] __attribute__((aligned(64))) = { 0 };
 s32 g_iopCommandBuffer0[1024] __attribute__((aligned(64))) = { 0 };
 s32 g_iopCommandBuffer1[1024] __attribute__((aligned(64))) = { 0 };
@@ -169,8 +171,8 @@ IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS] = { NULL };
 IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS] = { NULL };
 s32 g_iopReplyTable0[272] __attribute__((aligned(64))) = { 0 };
 s32 g_iopReplyTable1[272] __attribute__((aligned(64))) = { 0 };
-volatile IopSharedPacket g_iopSharedPacket __attribute__((aligned(64))) = { 0 };
-IopRpcResult g_soundBankLoadResult __attribute__((aligned(64))) = { 0 };
+volatile IopSharedPacket g_iopSharedPacket = { 0 };
+IopRpcResult g_soundBankLoadResult = { 0 };
 s32 g_soundBankLoadArgs[8] __attribute__((aligned(64))) = { 0 };
 
 // Halts with the message of a failed bind; line is the source line the message names.
