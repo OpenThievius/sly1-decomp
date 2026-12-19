@@ -153,7 +153,6 @@ struct Effect {
     Vec4 swirlAxis;
     s32 swirlMode;          // 1 takes swirlAxis in swirlFrame's axes
     BaseObject* swirlFrame;
-    u8 reserved1[8];
     Vec4 spin;             // a spin the effect turns by (MoveEffect)
     f32 spinDrag;           // its spin's drag, per second (MoveEffect)
     Oscillator* oscillator;     // the oscillator of the object it hit (ModelLink::owner), which moves it
@@ -195,7 +194,6 @@ struct Effect {
         f32 turnAngle;      // kind 26: the angle it turns by over its life, about turnAxis (TakeDelayedEffectSourcePose)
     };
     BaseObject* source;     // the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
-    u8 reserved3[8];
 };
 
 // A point of a convex hull seen from the camera (ComputeHullSeenFromCamera, ComputeProjectedHull,
@@ -206,7 +204,6 @@ struct HullPoint {
     Vec4 world;
     Vec4 screen;
     f32 angle;
-    u8 reserved[12];
 };
 
 typedef char check_CollectFlightParams[sizeof(CollectFlightParams) == 0x70 && __alignof__(CollectFlightParams) == 16 ? 1 : -1];

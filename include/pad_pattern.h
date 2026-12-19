@@ -11,7 +11,6 @@
 // A step of a pad pattern: the two bytes the actuators get, and how long they keep them.
 struct PadStep {
     u8 bytes[2];
-    u8 reserved[2];         // zero in every pattern
     f32 delay;
 };
 

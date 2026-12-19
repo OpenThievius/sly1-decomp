@@ -42,7 +42,6 @@ struct TargetMemo {
     BaseObject* key;
     f32 along;
     f32 time;               // the clock when recorded; copied with the entry, never read
-    u8 reserved[4];
     Vec4 pos;
 };
 
@@ -112,10 +111,8 @@ struct SwitchedColliderData {
     PlacedObject* trailSources[4]; // (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_murrayStartLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
     Effect* effects[9]; // (0x5AC): effectCount of them (startEffect makes the first; the notification handler forgets one)
     s32 effectCount; // (0x5D0): how many entries effects holds
-    u8 reserved1[12];
     Vec4 keyTrailPoint; // (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
     Animation* keyAnimation; // (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect startEffect makes in mode 0
-    u8 reserved2[12];
 };
 typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
 
@@ -156,18 +153,15 @@ struct FootProbe {
                             // again only when the clip driving the player is another
     s32 hit;                // the probe's segment hit the ground (FitPlayerFootToRail does nothing without it)
     f32 radius;             // the probe's radius: the leg's two extents plus 10
-    u8 reserved1[4];
     Vec4 footPoint;         // the foot's point at the marker time, lowered by the foot's lift; its x is
                             // the offset along the rail FitPlayerFootToRail reads
     Vec4 probeStart;        // where the probe starts
     Vec4 segmentStart;      // the span the segment through the foot point hit (ProbePlayerFootGround
     Vec4 segmentEnd;        // casts it again)
     s32 valid;              // set by BuildFootProbe; cleared by RecomputePlayerFrame when a foot is missing and by PlaceFootAtProbeHit; KeepNearestFootProbeHit needs it set
-    u8 reserved2[12];
     Vec4 footEnd;           // the probe's end below the foot (BuildFootProbe's drop under it)
     Vec4 hipEnd;            // its other end, back along the leg toward the leg chain's anchor; KeepNearestFootProbeHit casts from it to footEnd
     f32 distance;           // the length from footEnd to hipEnd (BuildFootProbe)
-    u8 reserved3[12];
     ColliderSpan span;      // the nearest ground hit found (KeepNearestFootProbeHit); time FOOT_PROBE_NO_HIT when none
 };
 
@@ -362,7 +356,6 @@ struct AgentDescriptor {
 struct SwitchedCollider : Collider {
     s32 enabled;            // on (SetSwitchedColliderEnabled calls AddToSwitchedColliderList, off RemoveFromSwitchedColliderList); set by the init and copy methods
     s32 holdFocus;          // the pose capture keeps focusPoint while it is set
-    u8 reserved1[8];
     Vec4 focusPoint;        // worldPos kept by the activation handler; the pose capture reads its z
     f32 surfaceEffectTime;  // the clock when SpawnSurfaceContactEffects last made an effect for it
     PlayingSound* playingSound; // the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderLiquidContact stops it); given to StopSoundRecord by the notification handler (kind 0xB)
@@ -389,12 +382,10 @@ struct TurningCollider : SwitchedCollider {
     f32 headingWeight;      // how much the heading steers its contacts, 0 to 1
     Vec4 headingVelocity;   // HoverBlaster sets it from g_zeroVector (SetHoverBlasterState)
     f32 cameraHeight;       // the camera's height for the player (CapturePlayerPose)
-    u8 reserved1[12];
     Mat3 headingMatrix;    // the identity at set-up (the start method); buildHeadingMatrix hands it on
 
     s32 groundContact;      // set while a ground contact is held
     f32 groundContactTime;  // the clock when the ground contact was found
-    u8 reserved2[8];
     Vec4 groundContactPoint;
     Vec4 groundContactNormal;
     Collider* groundContactPart;
@@ -406,7 +397,6 @@ struct TurningCollider : SwitchedCollider {
     Vec4* lowestVertex;     // the lowest vertex of the mesh copy (CopyTurningColliderMeshesInFrame); compared with BodyContact::featureEnd0 by the player (ResolvePlayerContact)
     Collider* targetShape;  // the collider whose mesh the body's collision mesh moves toward (SetTurningColliderTargetShape, TrackTargetShapeVertexVelocities); while it is 0 the probe vertex makes no contact, no contact counts as ground and the drive turns about the center
     RampProfileHead turnRamp; // the turn ramp, scaled by ScaleTurningColliderRamp (its time by 1/sqrt of the scale)
-    u8 reserved3[4];
     Vec4 headingWeightCurve;
     f32 gravityScale;       // 1 at set-up; SetTurningColliderGravityScale multiplies gravity by its change (InitAgent stores 1.5 without one, so a guard keeps the world's unless its level sets a gravity scale). It also scales the rest and sink ramps. The player scales his fixed jump speeds, fall-speed cap and air steering by its square root, so it changes how fast he moves in the air, not how high he jumps, and divides his contact friction by it
     RampProfileHead sinkRamp; // the ramp the ground push is raised to toward -probeDepth (ResolveTurningColliderGroundContact)
@@ -432,7 +422,6 @@ struct MemberObject;
 struct PlayerBlendItem {
     f32 weight;             // its weight in the blend (SetBlendItemWeights)
     Animation* anim;        // its animation (a link of g_playerCharacterLinks); none leaves the item out
-    u8 reserved1[8];
     Vec4 velocity;          // the animation's motion over its length, per second (negated)
     Vec4 keyMidpoint;       // the midpoint of the two feet's positions (footA, footB) at the two keys
     f32 timeAtFirstKey;     // the time of marker 286 (FillBlendItemKeyRanges)
@@ -440,7 +429,6 @@ struct PlayerBlendItem {
     f32 timeAtFirstKeyEnd;  // the time of marker 287
     f32 firstKeyReturnSpan; // the time from it round to marker 286, wrapped round the end
     f32 timeAtSecondKey;    // the time of marker 288
-    u8 reserved2[12];
 };
 
 // A slot of the player's eight-entry blends (0x20 bytes; CreateEightEntryBlend builds the blend,
@@ -448,7 +436,6 @@ struct PlayerBlendItem {
 struct BlendSlot {
     f32 weight;             // its weight in the blend
     Animation* anim;        // its animation
-    u8 reserved[8];
     Vec4 velocity;          // the animation's motion over its length, per second (negated); without a root mover, the foot's position at its start
 };
 
@@ -530,11 +517,9 @@ struct FootstepCues {
 struct Player : TurningCollider {
     PlayerBlendItem sixWayItems[6]; // the six items of state 1's blend (CreateSixEntryBlend)
     BlendAnimation* sixWayBlend; // the blend of state 1, six entries
-    u8 reserved1[12];
     BlendSlot eightWaySlots[8]; // the eight slots of state 5's blend, and of the invisible sneak
     BlendAnimation* eightWayBlend; // the blend of state 5, eight entries
     s32 eightWayHalf;       // EightWayHalf: which three of the blend slots take the weights (UpdateEightEntryBlendWeights)
-    u8 reserved2[8];
     BlendSlot sneakSlots[8]; // the eight slots of PLAYER_CONTEXT_MODE_SNEAK's blend
     BlendAnimation* sneakBlend;
     Animation* sneakIdleAnim; // link 0xA7; the animation of CONTEXT_IDLE and CONTEXT_ENTER in SNEAK (SetPlayerState)
@@ -629,7 +614,6 @@ struct Player : TurningCollider {
     f32 stickReleaseTime;   // the time the stick came off full during the jump (StartPlayerJump, UpdatePlayerAir); never read
     u8 reserved6[4];
     f32 jumpPressTime;      // when Cross was pressed without a jump; the press still jumps within 0.1 s
-    u8 reserved7[8];
     Vec4 steerDirection;    // the steer direction ControlPlayerInAir keeps
     f32 linkPushTime;       // the time the stick last pushed toward or away from the hook (ControlPlayerOnHook)
     s32 linkReturnState;    // the push sub-state (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY) held long enough to fall back to PLAYER_SUBSTATE_SWING, not taken again until the stick is let go; -1 for none (ControlPlayerOnHook)
@@ -686,7 +670,6 @@ struct Player : TurningCollider {
     s32 canDoubleJump;      // set by a jump, cleared by the double jump and the air moves
     f32 airEntryMark;       // set to F32_MAX on entering PLAYER_STATE_AIR (SetPlayerState); never read
     Collider* ledgeCollider; // the collider whose ledge the player holds
-    u8 reserved9[12];
     Vec4 ledgeLocalPoint;   // filled by TransformPointBetweenFrames (PrunePlayerContacts)
     Vec4 ledgeOffset;       // the offset ComputeLedgeOffsetForContact gives
     Vec4 ledgeSlack;        // the difference that is eased back to zero
@@ -704,7 +687,6 @@ struct Player : TurningCollider {
     OwnerSnapshotAttachment* rigPoseSource; // the pose source on rigObject
     OwnerSnapshotAttachment* snapshotPoseFirst; // a snapshot pose source on armPartB
     OwnerSnapshotAttachment* snapshotPoseSecond; // a snapshot pose source on cane
-    u8 reserved10[12];
     Vec4 poseOffset;        // an offset of the pose eased to zero (CapturePlayerPose)
     BlendItemSlot attackBlendA[2]; // the blend set up for PLAYER_CANE_MODE_ATTACK_A (AimPlayerCaneAttackAhead), with its animation
     Animation* attackAnimA; // the animation of PLAYER_CANE_MODE_ATTACK_A
@@ -770,7 +752,6 @@ struct Player : TurningCollider {
     Animation* mineDropAnim; // link 0x155; SetPlayerState plays it in MINE_DROP
     Animation* mineDetonateAnim; // link 0x156; SetPlayerState plays it in MINE_DETONATE
     s32 targetMemoCount;    // how many targetMemo entries are used (up to 0x20)
-    u8 reserved11[4];
     TargetMemo targetMemo[32]; // the places it has stood (RecordPlayerTargetMemo)
     union {
         Vec4 contactQuads[2]; // the two quads TossPlayerAtTarget copies from what ComputeTargetArc takes
@@ -789,7 +770,6 @@ struct Player : TurningCollider {
     KeyLock* keyLockActivation; // a locked key lock Sly is to try (QueuePlayerWalkerActivation), taken by RunPlayerQueuedActivations
     Pickup* firstActivation; // QueuePlayerFirstActivation
     Pickup* secondActivation; // QueuePlayerSecondActivation
-    u8 reserved14[4];
 };
 
 // Agent: a character the AI drives (state machine, path, targets, attacks). The base of the
@@ -817,7 +797,6 @@ struct Agent : TurningCollider {
     f32 lastClipPhase;      // how far through lastClip it was
     IdObjectSlot secondaryClips[17]; // ids -1 at set-up (init); each a mesh the agent's mesh follows in that state (EnterAgentState)
     Collider* defaultSecondaryClip; // the first secondary clip StartAgent finds, followed in states without one
-    u8 reserved1[4];
     Vec4 searchSpot;        // where its squad sends it to search (AssignGuardSquadSearchSpots)
     f32 searchHeading;      // its heading there
     f32 patrolResumeTime;   // the patrolClip time PATROL starts patrolPlayer at (the return's goal, or where a patrol stop was reached)
@@ -828,7 +807,6 @@ struct Agent : TurningCollider {
     PointGraphObject* pathGraph; // the point graph of pathGraphId (FindNearestObjectById), 0 for straight paths
     s32 pathCount;          // how many pathPoints are in use (2..16)
     s32 pathIndex;          // the path point it heads for; pathCount once every point is passed
-    u8 reserved2[12];
     Vec4 pathPoints[16];    // the path from where it stood to snappedGoal (FindOwnerGraphPath fills them; BuildAgentPath writes a two-point path itself)
     Vec4 goalPoint;         // the last point SetAgentGoalPoint was given
     Vec4 snappedGoal;       // goalPoint snapped onto pathGraph, the end of the path; kept while pathValid is set
@@ -869,7 +847,6 @@ struct Agent : TurningCollider {
     BaseObject* decoyTarget; // the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
     BaseObject* target;
     s32 coinDropCount;      // the coins it drops when defeated (CoinDropCount), COIN_DROP_ASSISTED at set-up, 0 none
-    u8 reserved5[4];
     Vec4 coinDropOffset;    // where they drop from, in its own frame
     s32 coinDropKeepsCountdowns; // set, its drop does not advance the assist controller's countdowns
     Agent* copySource;      // the object CopyAgent copied it from, where its clips are looked up
@@ -884,7 +861,6 @@ struct Agent : TurningCollider {
     f32 leapDuration;       // the time the leap lasts in the clip
     ValueRange leapFractionRange; // the share of the leap's own length a leap covers (1 to 2.5 at set-up)
     f32 arrivalTime;        // the clock when the leap lands (0 when none)
-    u8 reserved6[8];
     Vec4 hermiteEnd;        // the end point of the leap curve
     Vec4 hermiteEndVelocity; // the end velocity of the leap curve
     f32 pushTurnFraction;   // the share of the turn toward an object event's push it makes (1 at set-up, 0 for Murray)
@@ -997,7 +973,6 @@ struct RaleighBoss : ConeGuard {
 // Sly has turned the mirrors' light on him, which burns him].
 struct MuggshotBoss : Agent {
     s32 disabled;           // a script property, as ConeGuard::disabled: while set he does not go for Sly (CanMuggshotBossSeeTarget)
-    u8 reserved[12];
     PlayerBlendItem blendItems[6]; // the six entries of his chase clip's blend (CreateSixEntryBlend)
     BlendAnimation* blendView;
     s32 footAInFirstRange;  // footA's blend entry was in its cycle's first range last frame (UpdateMuggshotBossState)
@@ -1186,7 +1161,6 @@ struct Submarine : SwitchedCollider {
     f32 aimHeading;         // the heading of the second stick
     f32 aimLength;          // how far the second stick is pushed
     f32 speedScale;         // the scale of the stick length in the move offset
-    u8 reserved1[4];
     Vec4 moveOffset;        // the offset ControlSubmarine computes from the heading (ComputePolarOffset)
     StateGraph* stateGraph; // the graph of the state walker
     StateWalker* stateWalker; // the walker that follows the state
@@ -1205,7 +1179,6 @@ struct Submarine : SwitchedCollider {
     Animation* startAnimation; // link 0x29A; played on entering state 2, the state it starts in
     AnimationPlayer* stateAnimPlayer; // the animation player of the state
     s32 stateAnimDone;      // set when the state's animation finished
-    u8 reserved2[4];
 };
 
 typedef char check_Submarine[sizeof(Submarine) == 0x690 ? 1 : -1];
@@ -1300,7 +1273,6 @@ struct SwampSkiff : SwitchedCollider {
     f32 push;               // the stick's push times pushStrength (ControlSwampSkiff)
     f32 pushStrength;
     f32 topSpeed;
-    u8 reserved1[4];
     Vec4 groundNormal;
     PlacedObject* runOverZone; // link 0x3DD: the shape a piranha inside of, while it is attached,
                             //       is run over and gives a fuel shot (UpdatePiranha)
@@ -1329,7 +1301,6 @@ struct SwampSkiff : SwitchedCollider {
     ObjectList usedSpawnNodes; // the spawn points in use; linked through SpawnPoint::listNext (init)
     StateGraph* stageGraph;
     StateWalker* stageWalker; // its stage walker (SWAMP_SKIFF_STAGE_*)
-    u8 reserved4[4];
 };
 
 // A zone marker (PathMarker of kind 1) as a path follower inside it reads it (activeZone): the grip,
@@ -1375,7 +1346,6 @@ struct PathFollower : SwitchedCollider {
     f32 targetSpeed;        // divided by frontWheelRadius or rearWheelRadius into the wheels' turnRate (SteerPathFollower); 0 in UpdatePathFollower
     f32 steerAngle;         // eased by SteerPathFollower
     s32 contactStamp;       // the contact generation; a wheel stamped with it touched this step
-    u8 reserved5[12];
     FollowerObjectSlot wheels[4]; // the four wheels
     PathCurveObject* path;  // the path it follows (SetPathFollowerPath)
     f32 pathLength;         // the path's length
@@ -1453,7 +1423,6 @@ struct TurretVan : PathFollower {
     PlacedObject* playerFrameObject; // the object whose frame the player takes
     PlacedObject* followPart; // follows a share (g_turretVanAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateTurretVan)
     OwnerSnapshotAttachment* followAttachment; // the matrix attachment AddMatrixAttachment adds to followPart; ControlTurretVan sets its offset and turn
-    u8 reserved10[12];
     Vec4 followOffset;      // followPart's position in aimPart's frame at start (StartTurretVan), turned with aimPart (ControlTurretVan)
     s32 pulseActive;        // set while the marker pulses
     f32 pulseStartTime;     // the time the pulse began
@@ -1462,7 +1431,6 @@ struct TurretVan : PathFollower {
     s32 pressArmed;         // set by message 0x15E, cleared by 0x15F
     BodyContact* contactChainHead; // the head of its contact chain
     PlacedObject* pathFrameObject; // the object RecomputeTurretVan turns to follow the path's frame
-    u8 reserved11[4];
 };
 
 // 0x1B, the jetpack Sly flies in Clockwerk's fight (clockwerk_boss.cpp; the "Invert Jet Pack"
@@ -1565,7 +1533,6 @@ struct HackingAvatar : SwitchedCollider {
     f32 markStartTime;
     f32 heading;            // the heading the stick asks for
     f32 aimHeading;         // the heading of the second stick
-    u8 reserved1[4];
     Vec4 desiredVelocity;
     PlacedObject* aimObject; // an object it turns with itself (UpdateHackingAvatar sets its matrix)
     StateGraph* walkerGraph;

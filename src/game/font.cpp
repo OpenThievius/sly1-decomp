@@ -42,7 +42,6 @@ struct FontHeader {
     u8 id;               // the index in g_fonts
     f32 scale;
     u16 glyphCount;
-    u16 reserved;
 };
 
 // The number of fonts the registry holds, one per escape key of the text reader's "&" code.

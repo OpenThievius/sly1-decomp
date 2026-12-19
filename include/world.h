@@ -178,7 +178,6 @@ struct World : BaseObject {
     QueuedCall* queuedCallTail; // its last
     s32 regroupCount;       // objects queued for regrouping (QueueObjectForRegroup; RegroupQueuedObjects clears it)
     PlacedObject** regroupObjects; // 0x1000 bytes, the queue QueueObjectForRegroup appends to
-    u8 reservedAfterRegroup[8];
     Vec4 gravity;           // (0, 0, -1500), or -900 under BUTTON_CODE_FLAG_LOW_GRAVITY (InitWorldPools); each collider's at set-up (InitCollider), which the player replaces (InitPlayer), CLASS_STRAIGHT_SHOT zeroes and the level's gravity property can override; and some effects' acceleration
     s32 scriptEntryCount;   // the number of scriptEntries (LoadScriptEntryTable)
     WorldScriptEntry* scriptEntries; // 8-byte entries, an expression and the scope it was evaluated in (LoadScriptEntryTable, GetScriptEntryScope, EvalScriptEntry)

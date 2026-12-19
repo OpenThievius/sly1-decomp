@@ -149,7 +149,6 @@ struct DartShooter : PlayerFlaggedCollider {
     s32 collectedCount;
     Rat* collected[8];      // the rats in range (RecordCollectedItem)
     s32 playerTouched;      // set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdateDartShooter)
-    u8 reserved[12];
 };
 
 typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];

@@ -132,7 +132,6 @@ struct ChickenHuntManager : PlacedObject {
     ChickenHuntParams blend; // the two sets blended by assistCurve (StartChickenHuntManager)
     s32 editedSet;          // the set the script's parameter properties reach, 0 base or 1
                             // assisted (GetChickenHuntParams); a script property
-    u8 reserved1[12];
 };
 
 typedef char check_ChickenHuntManager[sizeof(ChickenHuntManager) == 0x6A0 ? 1 : -1];

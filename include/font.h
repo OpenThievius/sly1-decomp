@@ -125,7 +125,6 @@ struct Font : FontBase {
     s32 glyphCount;
     FontGlyph* glyphs;
     u32 mask;               // bit in g_buildFrame->flags marking the state as sent
-    u8 reserved[4];
 
     Font* Clone(f32 scaleX, f32 scaleY);
     s32 Has(s32 c);

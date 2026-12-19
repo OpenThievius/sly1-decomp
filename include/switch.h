@@ -125,7 +125,6 @@ struct Switch : Collider {
     Vec4 secondLimitNormal; // the same at the second point: a slider's: -firstLimitNormal; a lever's:
                             //        the next row (StartSwitch)
     HookSpot* hook;         // the last hook (HookSpot) among its children (StartSwitch); a hook switch is on while the player swings on it (Player::swingHook, UpdateSwitch), and its done time waits while he does
-    u8 reserved[12];
 };
 
 typedef char check_Zone28[sizeof(TriggerZoneRecord) == 0x1CC ? 1 : -1];

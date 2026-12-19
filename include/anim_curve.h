@@ -189,7 +189,6 @@ struct __attribute__((aligned(16))) VectorKey {
 struct AxisPositionCurve : PositionCurve {
     Vec4 base;
     ScalarCurve* axis[3];
-    u8 reserved[4];
 };
 
 // Kind 1 (g_vectorKeyPositionCurveMethods, 0x14 bytes).
@@ -242,7 +241,6 @@ struct RotationCurve {
 struct AxisRotationCurve : RotationCurve {
     Vec4 base;
     ScalarCurve* axis[3];
-    u8 reserved[4];
 };
 
 // Kind 1 (g_keyedRotationCurveMethods, 0x14 bytes): keys as the position curves' kind 1.
@@ -288,7 +286,6 @@ struct ScaleCurve {
 struct AxisScaleCurve : ScaleCurve {
     Vec4 base;
     ScalarCurve* axis[3];
-    u8 reserved[4];
 };
 
 // Kind 1 (g_keyedScaleCurveMethods, 0x10 bytes): keys as the position curves' kind 1.

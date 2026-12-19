@@ -66,7 +66,6 @@
 struct NotifyFrame {
     SlotMessage note;
     s32 code;
-    u8 reserved[12];
 };
 
 #include "functions/sound_system.h"

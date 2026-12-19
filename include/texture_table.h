@@ -17,7 +17,6 @@ struct TextureTable {
     u16 flags;              // SendTextureRegisters
     u8 entryCount;          // the entries at `entries` (ReadTextureTable)
     u8 cellCount;           // the cells at `cells` (ReadTextureTable)
-    u8 reserved2[2];
     AnimRecord* record;     // the record it belongs to; of kind 0, three cells per entry, else one (GetTextureRegisterBits)
     ImageRecord** entries;  // entryCount image records of g_imageRecordsA (ReadTextureTable); GetTextureRegisterBits,
                             //       DrawTitleElement reads the first entry's image, BuildTexturePackets it as a TextureHeader

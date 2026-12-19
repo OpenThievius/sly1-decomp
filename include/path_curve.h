@@ -74,11 +74,9 @@ struct PathCurve {
 struct SplinePathCurve : PathCurve {
     Vec4* inTan;            // count tangents of 16 bytes
     Vec4* outTan;
-    u8 reservedAfterTangents[12];
     Vec4 samples[SPLINE_SEGMENT_SAMPLE_COUNT];      // the samples of one segment
     f32 sampleLengths[SPLINE_SEGMENT_SAMPLE_COUNT]; // their arc lengths
     s32 sampledSegment;       // the segment sampled, or -1
-    u8 reservedTail[12];
 };
 
 typedef char check_PathCurve[sizeof(PathCurve) == 0x1C ? 1 : -1];

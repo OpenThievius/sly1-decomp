@@ -14,7 +14,7 @@
 // Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
 // A callback and its argument, as the callback tables and the bank load keep them.
-struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
+struct IopCallback { IopCallbackFn fn; u64 arg; };
 // The callback of the queued commands' reply (g_iopReplyCallback); its argument is kept apart.
 struct ReplyCallback { IopCallbackFn fn; s32 pad; };
 // The buffers below go to or from the IOP by SIF DMA, which moves whole 64-byte cache lines, so
@@ -159,7 +159,7 @@ s32* g_iopReplyTables[2] = { g_iopReplyTable0, g_iopReplyTable1 };
 s32 g_iopBufferIndex = 0;
 s32 g_iopFlushDeferred = 0;
 LoadBusyFlag g_soundBankLoadBusy = { 0, 0 };
-IopCallback g_soundBankLoadCallback = { NULL, 0, 0 };
+IopCallback g_soundBankLoadCallback = { NULL, 0 };
 ReplyCallback g_iopReplyCallback = { NULL, 0 };
 u64 g_iopReplyCallbackArg[3] = { 0, 0, 0 };
 IopCommandReply g_iopCommandReply = { 0 };

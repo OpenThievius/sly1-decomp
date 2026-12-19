@@ -77,7 +77,6 @@ struct Climbable : PathCurveObject {
     s32 skipsTargetMemo;    // nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 steerGuideId;       // the id of steerGuide, -1 for none
     PathCurveObject* steerGuide; // the curve whose direction on screen ControlPlayerClimbing reads the stick against in place of the climbable's own, when set (StartClimbable resolves it)
-    u8 reservedTail[4];
 };
 
 // 0x71, a rail: a curve the player leaps onto (PLAYER_SUBSTATE_LEAP_TO_RAIL) and rides in

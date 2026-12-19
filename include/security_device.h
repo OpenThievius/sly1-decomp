@@ -130,7 +130,6 @@ struct LaserBeam {
 struct Laser : SecurityDevice {
     s32 sensesPlayer;       // loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (TraceLaserBeams)
     s32 beamCount;
-    u8 reserved1[8];
     LaserBeam beams[16];
     s32 maxBeamPoints;      // the point count of its longest curve, the size of the point buffers
     PlacedObject* idleBeamObject; // the beam object drawn in idle mode (states 0 to 3)
@@ -143,7 +142,6 @@ struct Laser : SecurityDevice {
     s32 watchesPlayerOnly;  // only the player is accepted (IsSoleAcceptedObject): the beams are traced against him alone
     f32 fade;               // 1.0 at set-up; caps the beams' reach
     f32 fadeRate;           // added to the fade each second (SetLaserFadeInTime, SetLaserFadeOutTime)
-    u8 reserved3[4];
 };
 
 // 0x32, the searchlight: its light is the collider, a shape along its x axis scaled across (y and z) as it

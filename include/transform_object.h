@@ -57,7 +57,6 @@ struct TransformSet : TransformObject {
     s32 arrivalId;          // the id FindArrivalPoint matches (a fade's arrival key)
     s32 keyedCount;         // the entries in keyed
     WalkerTargetEntry keyed[4]; // the keyed walker targets
-    u8 reserved[8];
 };
 
 struct MemberGroup;

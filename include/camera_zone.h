@@ -82,7 +82,6 @@ struct CameraZone : PlacedObject {
     s32 meshLinkCount;      // and the links' count; the links are faceTree
     FaceTreeNode* faceTree; // the face tree the active collider is tested against
     PathCurve* curve;       // the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
-    u8 reservedAfterCurve[8];
     FollowCameraSettings cameraSettings;
     s32 usesCylindricalFrame; // nonzero: the camera frame is tracked as an angle
     s32 updatesInAir;       // nonzero: the state is updated while the player is in the air
@@ -95,11 +94,9 @@ struct CameraZone : PlacedObject {
     s32 forcedState;        // -1 at construction
     f32 stateChangeTime;    // the game time of the last state change
     f32 orbitAngle;         // the angle round the object the camera is at (UpdateCameraZoneRailPosition)
-    u8 reservedAfterOrbitAngle[12];
     Mat3 fixedFrame;        // the fixed camera frame a stream without a list gives
     Vec4 frameOrigin;       // and its origin
     f32 lastCurveValue;     // the rail curve's last length, or 0 without one (LoadCameraZone); never read
-    u8 reservedAfterLastCurveValue[12];
     Vec4 orbitCenter;       // the point the angle is measured from: the center of the circle
                             // of orbitRadius the rail is when orbitsPoint is set
     f32 orbitRadius;        // scales the angle
@@ -116,11 +113,9 @@ struct CameraZone : PlacedObject {
     f32 savedZoom;          // the zoom goal it replaced, given back when the controller stops
     s32 skipsGeometryPush;  // nonzero: the camera is not pushed out of geometry
     PlacedObject* lookAtObject; // an object the camera keeps its view toward
-    u8 reservedAfterLookAtObject[8];
     CameraZoneQuadratic leadCurve;      // the length of the lead toward lookAtObject, a quadratic of
                                         //       the flat distance to it (UpdateFollowCameraController)
     ValueRange leadRange;               // the clamp of that length
-    u8 reservedTail[8];
 };
 
 typedef char check_CameraZone[sizeof(CameraZone) == 0x470 ? 1 : -1];

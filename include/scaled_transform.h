@@ -15,7 +15,6 @@ struct __attribute__((aligned(16))) ScaledTransform {
     f32 outerFade;          // the alpha of the part's strips (DrawModelPart's header alphaScale); a part
                             // with less than 1 is drawn in a blended kind
     f32 innerFade;          // the alpha of its outlines, times outerFade once queued
-    u8 reserved[8];
 };
 
 #endif

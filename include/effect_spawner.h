@@ -292,7 +292,6 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         f32 messageRate;    // kind 27's messages per unit of time, the effect's own (ResolveEffectTarget); 10 by default
     };
     f32 friction;           // kind 24's friction, the effect's own (RandomizeEffectSpin); 0.8 by default
-    u8 reserved[4];
 };
 
 typedef char check_Rec50[sizeof(EffectSpawnerRecord) == 0x200 ? 1 : -1];
