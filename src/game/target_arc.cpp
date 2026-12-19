@@ -284,7 +284,7 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     s32 candidateCount = 0;
 
     // Candidates from the given objects, nearest first; the first clean one wins.
-    s32 nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, NULL, 0x20, (PlacedObject**)nearby);
+    s32 nearbyCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(nearby), (PlacedObject**)nearby);
     PushBackMemoryMark();
     TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     for (s32 i = 0; i < itemCount; i++) {

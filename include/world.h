@@ -151,7 +151,7 @@ struct World : BaseObject {
     ObjectList activeParticleSystems; // the particle systems in use (ParticleSystem), from their register method (RegisterParticleSystem)
     ObjectList freeParticleSystems; // the free particle systems, from their init method until their register method and again once released (ReleaseFrameNodes)
     ObjectList chickenHuntAgents; // the chicken hunt agents (chickens 0x11, bomb roosters 0x12), linked at ChickenHuntAgent::listLink
-    ObjectList runningScreenFlashes; // the screen flashes that are running (StartScreenFlash), linked at +0x34
+    ObjectList runningScreenFlashes; // the screen flashes that are running (StartScreenFlash), linked at ScreenFlash::link
     Vault* vault;           // the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
                                    //         [11] is Searchlight's default for its zapBeamObject (StartSearchlight),

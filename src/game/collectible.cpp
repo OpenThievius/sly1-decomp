@@ -654,7 +654,7 @@ void SpinClueBottleTransform(ClueBottle* self, Camera* camera, ScaledTransform* 
 void CollectAllClueBottles(s32 arg)
 {
     void* bottles[256];
-    s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, NULL, 0x100, bottles) - 1;
+    s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles) - 1;
     // Walked from the last bottle back to the first.
     if (i >= 0) {
         BaseObject** slot = (BaseObject**)(i * 4 + (s32)bottles);

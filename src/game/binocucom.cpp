@@ -1218,7 +1218,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
     BinocucomLabel* nearest = NULL;
     // The labels within 4000 and in view, farthest first; the one nearest the projected's focus
     // projected nearest the focus point the main one.
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, NULL, 0x20, points);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CLASS_BINOCUCOM_LABEL, NULL, ARRAY_COUNT(points), points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
@@ -1305,7 +1305,7 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, GifWriter* gs)
     // The labels, farthest first; those within 4000 and in front of the camera's three side
     // planes are kept (at the front of the array), the others reset. The one projected nearest
     // the screen's focus point is the main one.
-    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, NULL, 0x20, points);
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD, CLASS_BINOCUCOM_LABEL, NULL, ARRAY_COUNT(points), points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
     f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {

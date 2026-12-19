@@ -788,7 +788,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
         Vec4 pt;
         Vu0::Set(top, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(radius)));
         Vu0::Set(bottom, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(-radius)));
-        s32 spanCount = CollectTreeNodeSpans(cursor, &top, &bottom, NULL, 0x10, (ColliderSpan*)spans);
+        s32 spanCount = CollectTreeNodeSpans(cursor, &top, &bottom, NULL, ARRAY_COUNT(spans), (ColliderSpan*)spans);
         s32 index;
         for (index = 0; index < spanCount; index++) {
             MeshHit* span = &spans[index];

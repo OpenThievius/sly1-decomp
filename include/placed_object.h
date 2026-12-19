@@ -95,6 +95,7 @@ struct WorldObjectNode {
     PlacedObject* owner;
     f32 level;
     f32 rate;
+    ListLink link;          // in World::worldClockNodes or stepClockNodes
 };
 
 // The 0x40-byte color record at colorRecord (EnsureColorRecord makes it from preset

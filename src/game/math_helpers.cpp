@@ -219,7 +219,7 @@ s32 RandomIntInRange(s32 lo, s32 hi)
     }
     s32 value = (s32)NextRandom();
     s32 span = hi - lo + 1;
-    value %= 0x95675; // first reduced modulo 611957
+    value %= 611957;
     value %= span;
     return lo + value;
 }

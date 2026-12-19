@@ -1492,7 +1492,7 @@ void SelectVertexBatchLights(VertexBatch* batch, const Vec4* center, f32 radius)
         batch->lightingMode = LIGHTING_MODE_UNLIT;
         batch->flaggedLightCount = 0;
     } else {
-        batch->strongestLight = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC, 0x10,
+        batch->strongestLight = CollectLightsForSphere(g_currentWorld, center, radius, LIGHT_GROUP_STATIC, ARRAY_COUNT(batch->lights),
                                                        &batch->flaggedLightCount, &batch->lightCount, batch->lights);
         batch->lightingMode = LIGHTING_MODE_GROUPED;
     }

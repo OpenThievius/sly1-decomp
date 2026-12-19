@@ -693,8 +693,8 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     else if (spec->plus) strcpy(sign, "+");
     else if (spec->space) strcpy(sign, " ");
     s32 signLength = GetStringLength(sign);
-    // (The capacity, 0x1B5, is passed but FormatFloatDigits does not check it.)
-    s32 digitCount = FormatFloatDigits(digits, 0x1B5, spec, value);
+    // (The capacity, 437, is passed but FormatFloatDigits does not check it.)
+    s32 digitCount = FormatFloatDigits(digits, 437, spec, value);
     digits[digitCount] = 0;
 #ifdef VERSION_EU
     if (spec->upper) UppercaseByteString(digits);

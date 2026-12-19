@@ -560,13 +560,13 @@ s32 SetPictureDimensions(MpegPicture* picture, s32 width, s32 height)
 void ReadSequenceHeader(MpegDecoder* self)
 {
     self->firstStructure = 0;
-    u32 bits = ReadIpuBits(self, 0x20);
+    u32 bits = ReadIpuBits(self, 32);
     self->width = bits >> 20;
     self->height = (bits >> 8) & 0xFFF;
     if (self->height > MPEG_MAX_HEIGHT) {
         ReportMpegError(self, "vertical size > 2800");
     }
-    bits = ReadIpuBits(self, 0x1E);
+    bits = ReadIpuBits(self, 30);
     self->bitRate = bits >> 12;
     self->vbvBufferSize = (bits >> 1) & 0x3FF;
     self->loadIntraMatrix = ReadIpuBits(self, 1);
@@ -700,7 +700,7 @@ void ReadSequenceExtension(MpegDecoder *self)
 
     self->mpeg2 = 1;
     SetIpuMpeg1Mode(0);
-    u32 bits = ReadIpuBits(self, 0x1C);
+    u32 bits = ReadIpuBits(self, 28);
     u32 bitRateHigh = (bits >> 1) & 0xFFF;
     self->chromaFormat = (bits >> 17) & 3;
     u32 heightHigh = (bits >> 13) & 3;
@@ -710,7 +710,7 @@ void ReadSequenceExtension(MpegDecoder *self)
     }
     self->progressiveSequence = (bits >> 19) & 1;
     u32 profileLevel = bits >> 20;
-    bits = ReadIpuBits(self, 0x10) >> 8;
+    bits = ReadIpuBits(self, 16) >> 8;
     if (profileLevel != MPEG_PROFILE_LEVEL_MAIN_MAIN && profileLevel != MPEG_PROFILE_LEVEL_SIMPLE_MAIN && profileLevel != MPEG_PROFILE_LEVEL_MAIN_HIGH) {
         ReportMpegError(self, "Unsupported profile/level");
     }
@@ -730,9 +730,9 @@ void ReadSequenceDisplayExtension(MpegDecoder* self)
         ReadIpuBits(self, 8);
         self->matrixCoefficients = ReadIpuBits(self, 8);
     }
-    self->displayWidth = ReadIpuBits(self, 0xE);
+    self->displayWidth = ReadIpuBits(self, 14);
     ReadIpuBits(self, 1);
-    self->displayHeight = ReadIpuBits(self, 0xE);
+    self->displayHeight = ReadIpuBits(self, 14);
 }
 
 // Reports "_sequenceScalableExtension() is not implemented".

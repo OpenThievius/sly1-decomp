@@ -20,6 +20,7 @@
 #define SCREEN_FLASH_H
 
 #include "shapes.h"
+#include "base_object.h"    // ListLink
 
 struct ScreenFlash;
 typedef void (*DrawHook)(ScreenFlash* self, void* camera, s32 transform);
@@ -32,7 +33,8 @@ enum ScreenFlashMode {
 
 struct ScreenFlash {
     DrawHook* methods;      // its method table (RunWorldFrameLists calls slot DRAW_HOOK_SLOT to draw it)
-    u8 reserved[56];
+    u8 reserved[48];
+    ListLink link;          // in World::runningScreenFlashes (StartScreenFlash)
     Rgba startColor;       // UpdateScreenFlash
     Rgba holdColor;
     Rgba endColor;

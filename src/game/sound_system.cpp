@@ -425,7 +425,7 @@ void StopStreamVoice(void)
     if (g_streamVoice == 0) return;
     StopSoundVoice(g_streamVoice);
     while (IsVoiceBusy(g_streamVoice)) {
-        s32 delay = 0x4E20;
+        s32 delay = 20000;
         while (--delay >= 0) {
         }
     }

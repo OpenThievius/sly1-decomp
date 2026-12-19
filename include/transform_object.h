@@ -37,7 +37,8 @@ struct MeshObject : TransformObject {
 // both) and its mesh, which TestPointAgainstObjectShape tests the rat against. It registers itself
 // in World::ratHoles (its register and unregister methods, RegisterRatHole).
 struct RatHole : MeshObject {
-    u8 reserved[16];
+    ListLink holeLink;      // in World::ratHoles (RegisterRatHole)
+    u8 reserved[8];
 };
 
 // 0x74 (0x100 bytes): a set of objects of its own. Loading (LoadArrivalPoint) makes each
