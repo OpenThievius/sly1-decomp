@@ -152,8 +152,15 @@ matching/tools/short_loops.py keeps the assembler in charge but avoids the misco
    after it). The assembler cannot measure that distance, so it adds no nops of
    its own.
 
-tools/compile.py runs this on every compiled file. Both builds match with it,
-and it is what let func_001BC0E0 be linked.
+The matching build runs this on every compiled file whose assembler miscounts.
+Both builds match with it, and it is what let func_001BC0E0 be linked.
+
+A build of the assembler that counts across a fragment break, as retail's did,
+needs none of it. short_loops.miscounts assembles a probe once per assembler, a
+5-instruction loop 996 instructions into a section, where this one puts three
+nops before the branch; with none there, the text goes to the assembler as the
+compiler wrote it (2026-12-18: US and PAL MATCH with such builds of
+2.9-ee-991111b's and Sony's June-2000 assemblers, and neither rewrite).
 
 ### Sony's library assembler
 
