@@ -96,6 +96,9 @@ enum PlayerTargetKind {
 };
 
 #define MAX_GUARD_SQUADS 64
+// The player's own camera zone's controllerKindBase (ResetPlayerCameraZone): its follow
+// controller goes on the camera's stack at CAMERA_KEY_ZONE plus this.
+#define PLAYER_CAMERA_ZONE_KEY_BASE 3
 
 // The file's globals, in this order.
 float g_nearbyTargetRange = 150.0f;
@@ -1488,7 +1491,7 @@ void ResetPlayerCameraZone(Player* self)
     zone->curve = NULL;
     zone->cameraSettings = g_playerCameraZoneSettings;
     zone->holdEnabled = 1;
-    zone->controllerKindBase = 3;
+    zone->controllerKindBase = PLAYER_CAMERA_ZONE_KEY_BASE;
     zone->usesCylindricalFrame = 0;
     zone->updatesInAir = 0;
     zone->limitEnabled = 0;

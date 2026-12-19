@@ -30,6 +30,7 @@
 #include "functions/game_clock.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "sound_level.h"
 
 // What GatherAnimationEventObjects hands back for one agent: the objects and their count.
 struct GatheredPatrolStops {
@@ -49,7 +50,7 @@ f32 g_guardSquadSearchRadiusScale[] = { 0.8f, 1.2f, 0.0f, 0.0f };
 // whistle players hear when a flashlight guard spots Sly], and the sound level it holds while
 // alerted: the top level (sound_level.h), as a sounding alarm's [inference: the alert music].
 #define GUARD_SQUAD_SOUND_SPOTTED 0x3F
-#define GUARD_SQUAD_ALERT_SOUND_LEVEL 0x6B
+#define GUARD_SQUAD_ALERT_SOUND_LEVEL SOUND_LEVEL_MAX
 
 // Creates a guard squad record (GuardSquad) and queues GroupGuardSquadPatrolStops on it;
 // StartAgent calls it.

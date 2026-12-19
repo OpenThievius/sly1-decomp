@@ -51,6 +51,7 @@ enum ClockwerkBossMode {
     CLOCKWERK_BOSS_MODE_NONE = -1,
     CLOCKWERK_BOSS_MODE_FLY = 0,    // the flight blend by his velocity along x; the power meter refilled and shown [inference: the chase]
     CLOCKWERK_BOSS_MODE_HOVER = 1,  // the hover blend by his velocity along x and y; the meter refilled and shown [inference]
+    CLOCKWERK_BOSS_MODE_COUNT = 4,  // the modes run 0 to 3 (2 and 3 unnamed)
 };
 
 // ClockwerkHead::state (ClockwerkHead), the end of the fight: 16 hits (4 segments of 4 on the power

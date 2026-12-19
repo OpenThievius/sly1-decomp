@@ -97,6 +97,19 @@ enum SubmarineAimState {
 #define SOUND_SUBMARINE_AIM_LOOP 0x150
 #define SOUND_SUBMARINE_SPAWNER_START 0x152
 
+// The entries of a level a chest hunt manager belongs to (ChestHuntManager::entryVariant,
+// GetCurrentEntryVariant): it acts only in the entry that equals its own.
+enum ChestHuntEntryVariant {
+    CHEST_HUNT_ENTRY_NONE = -1,
+    CHEST_HUNT_ENTRY_BEFORE_KEY = 0,   // the level's treasure key not yet taken
+    CHEST_HUNT_ENTRY_KEY_TAKEN = 1,    // the key taken (LEVEL_FLAG_KEY)
+    CHEST_HUNT_ENTRY_VAULT_OPEN = 2,   // the vault opened (LEVEL_FLAG_VAULT)
+    CHEST_HUNT_ENTRY_COUNT = 3,
+};
+
+// The random spots SpawnTreasureChest tries for a new chest before giving up for this time.
+#define CHEST_SPAWN_TRIES 8
+
 // The chest hunt manager's states (ChestHuntManager::state; ChooseChestHuntState).
 enum ChestHuntState {
     CHEST_HUNT_STATE_WAIT_SUBMARINE = 0,  // waits for the watched submarine to finish starting
@@ -624,7 +637,7 @@ void InitChestHuntManager(ChestHuntManager* self)
     self->crabTemplateId = OBJECT_ID_NONE;
     self->submarineId = OBJECT_ID_NONE;
     self->targetId = OBJECT_ID_NONE;
-    self->entryVariant = -1;
+    self->entryVariant = CHEST_HUNT_ENTRY_NONE;
     self->state = -1;
     self->chestTotal = 40;
     poseTable = g_chestHuntPoseTable;
@@ -679,7 +692,7 @@ s32 GetCurrentEntryVariant(void)
         s32 keyTaken = flags & LEVEL_FLAG_KEY;
         return keyTaken != 0;
     }
-    return 2;
+    return CHEST_HUNT_ENTRY_VAULT_OPEN;
 }
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
@@ -888,7 +901,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_WAIT_SUBMARINE:
         break;
     case CHEST_HUNT_STATE_INTRO: {
-        if (self->entryVariant < 3) {
+        if (self->entryVariant < CHEST_HUNT_ENTRY_COUNT) {
             if (self->entryVariant >= 0) {
                 if (g_currentLevel->playedFlags[0]) {
                     self->link = NULL;
@@ -969,7 +982,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         return;
     }
     Crab* spawning = (Crab*)self->spareChests.head;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < CHEST_SPAWN_TRIES; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
         collider = (Crab*)GetActiveSwitchedCollider();
@@ -1006,7 +1019,7 @@ void SpawnTreasureChest(ChestHuntManager* self)
         }
     }
     // Bring the object in at the spot, at rest with a random heading, and pair it
-    if (i < 8) {
+    if (i < CHEST_SPAWN_TRIES) {
         self->chestsSpawned++;
         self->chestsOut++;
         spawning->desc->addToParent(spawning);

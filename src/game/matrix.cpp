@@ -462,7 +462,7 @@ s32 InvertSquareMatrix(s32 n, f32* a, f32* b)
 {
     s32 ok = 0;
     PushBackMemoryMark();
-    s32 size = n * n * 4;
+    s32 size = n * n * sizeof(f32);
     f32* m = (f32*)AllocateBackMemory(size);
     CopyMemory(m, a, size);
     s32 i, j, k;

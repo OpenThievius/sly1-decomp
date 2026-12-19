@@ -27,12 +27,15 @@
 #include "functions/class_descriptors.h"
 #include "functions/global_tables.h"
 #include "libm.h"
+#include "sound_level.h"
 
 // The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget):
 // the bottom level, the one the player's sneak moves push (sound_level.h) [inference: the sneaking
 // music players hear while Sly creeps up on a guard]. Nearness only drives this music: it does not
 // make the guard see.
-#define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL -20
+#define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL SOUND_LEVEL_MIN
+#define FLASHLIGHT_SIGHT_POINT_COUNT 4      // the points of each sight point table
+#define FLASHLIGHT_EXCLUDED_ID_LIMIT 4      // the ids AddFlashlightGuardExcludedId takes (of excludedObjects' five)
 
 // The file's data. The sight points, four (x, y, z, w) points in the target's own frame: below
 // and above its center and to either side of it. A calm or searching guard tests a tight cross
@@ -119,7 +122,7 @@ void SetFlashlightGuardLookId(FlashlightGuard* self, s32 state, s32 id)
 void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 id)
 {
     s32 count = self->excludedCount;
-    if (count >= 0 && count < 4) {
+    if (count >= 0 && count < FLASHLIGHT_EXCLUDED_ID_LIMIT) {
         self->excludedObjects[count].id = id;
         self->excludedCount = count + 1;
     }
@@ -227,12 +230,12 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         switch (squadState) {
         case AGENT_SQUAD_STATE_ALERTED:
             pointTable = g_flashlightSightPointsAlerted;
-            pointCount = 4;
+            pointCount = FLASHLIGHT_SIGHT_POINT_COUNT;
             break;
         case AGENT_SQUAD_STATE_CALM:
         case AGENT_SQUAD_STATE_SEARCHING:
             pointTable = g_flashlightSightPointsCalm;
-            pointCount = 4;
+            pointCount = FLASHLIGHT_SIGHT_POINT_COUNT;
             break;
         }
         Vec4* eye = self->sightOrigin ? &self->sightOrigin->worldPos : &self->worldPos;

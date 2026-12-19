@@ -45,7 +45,7 @@ void DropPlayerExplosiveHat(Player* self)
             }
             i++;
         }
-        if (i >= 4) {
+        if (i >= PLAYER_WORN_HAT_COUNT) {
             target = self->hatDropMount;
         }
         hat->desc->addToParent(hat);

@@ -318,7 +318,7 @@ void CollideEffects(EffectOwner* self)
             Effect* effect;
             for (effect = NextInList<Effect>(&effectWalk); effect; effect = NextInList<Effect>(&effectWalk)) {
                 if (effect->start >= g_gameClock.time) continue;
-                s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
+                s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, ARRAY_COUNT(hits), hits);
                 s32 i;
                 for (i = 0; i < hitCount; i++) {
                     ColliderSpan* hit = &hits[i];
@@ -1845,7 +1845,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
 // object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_LIQUID_VOLUME, and removes itself (gives 1).
 s32 HandleEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < ARRAY_COUNT(g_effectImpactIgnoredKinds); i++) {
         if (IsObjectOfKind(other->root, g_effectImpactIgnoredKinds[i])) {
             return 0;
         }

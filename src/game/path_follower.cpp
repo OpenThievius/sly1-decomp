@@ -15,6 +15,7 @@
 #include "fpu.h"
 #include "object_finder.h"
 #include "path_race.h"
+#include "sound_effect_id.h"
 #include "functions/collider.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -151,19 +152,19 @@ void StartPathFollower(PathFollower* self)
     // each at a slightly different pitch; the banks share the code that starts them.
     switch (g_currentWorld->soundBank) {
     case 3:
-        engineBSound = self->enabled ? 0x1D2 : 0x1AD;
-        engineASound = 0x1BB;
-        slideSound = 0x1AF;
+        engineBSound = self->enabled ? SOUND_EFFECT_BANK3_VEHICLE_ENGINE_B_ON : SOUND_EFFECT_BANK3_VEHICLE_ENGINE_B_OFF;
+        engineASound = SOUND_EFFECT_BANK3_VEHICLE_ENGINE_A;
+        slideSound = SOUND_EFFECT_BANK3_VEHICLE_SLIDE;
         goto startSounds;
     case 5:
-        engineBSound = self->enabled ? 0x2A6 : 0x280;
-        engineASound = 0x27F;
-        slideSound = 0x27D;
+        engineBSound = self->enabled ? SOUND_EFFECT_BANK5_VEHICLE_ENGINE_B_ON : SOUND_EFFECT_BANK5_VEHICLE_ENGINE_B_OFF;
+        engineASound = SOUND_EFFECT_BANK5_VEHICLE_ENGINE_A;
+        slideSound = SOUND_EFFECT_BANK5_VEHICLE_SLIDE;
         goto startSounds;
     case 6:
-        engineBSound = self->enabled ? 0x2DE : 0x2DC;
-        engineASound = 0x2DB;
-        slideSound = 0x2DD;
+        engineBSound = self->enabled ? SOUND_EFFECT_BANK6_VEHICLE_ENGINE_B_ON : SOUND_EFFECT_BANK6_VEHICLE_ENGINE_B_OFF;
+        engineASound = SOUND_EFFECT_BANK6_VEHICLE_ENGINE_A;
+        slideSound = SOUND_EFFECT_BANK6_VEHICLE_SLIDE;
     startSounds:
         StartSoundEffect(engineBSound, &self->engineSoundB, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
         StartSoundEffect(engineASound, &self->engineSoundA, self, NULL, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, NULL, NULL);
@@ -416,8 +417,8 @@ void UpdatePathFollowerPace(PathFollower* self)
         // follower's range, give or take a little.
         if (!(g_gameClock.time < self->paceChangeTime)) {
             // Progress: a tenth per marker passed, three markers a lap, 0 to 1
-            s32 markersPassed = 3 * (self->lap - 1) + self->currentMarker->index;
-            f32 progress = ClampBetween((f32)markersPassed * 0.1f, 0.0f, 1.0f);
+            s32 markersPassed = RACE_MARKERS_PER_LAP * (self->lap - 1) + self->currentMarker->index;
+            f32 progress = ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
             self->paceTarget = ClampBetween(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceRange.lo, self->paceRange.hi);
             self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
             self->paceChangeTime = g_gameClock.time + RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);

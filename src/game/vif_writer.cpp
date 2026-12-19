@@ -6,6 +6,15 @@
 #include "ee_registers.h"
 #include "functions/packet_writer.h"
 
+// MSCAL's address counts VU micro memory in 8-byte instructions.
+#define VU_MICRO_INSTRUCTION_BYTES 8
+// The last word of a quadword: a DIRECT or UNPACK code there has its data start on the next
+// quadword.
+#define VIF_CODE_LAST_SLOT 3
+// How far back from the count tag AddDmaRefTag reopens the reference tag's address word is: the
+// tag's 16 bytes, less its first word.
+#define REF_TAG_ADDRESS_BACK 0xC
+
 s32 g_unpackBytesPerElement[] = { 4, 2, 1, -1, 8, 4, 2, -1, 12, 6, 3, -1, 16, 8, 4, 2 };
 
 // A VIF writer: closing a DMA tag pads its data to a quadword; no mask set.
@@ -49,13 +58,13 @@ void WriteVifBaseOffset(VifWriter* writer, u32 base, u32 offset)
 // (stored in units of 8 bytes).
 void WriteVifMscal(VifWriter* writer, void* program)
 {
-    *TakePacketWord(writer) = (u32)(((s32)program / 8) | VIF_CODE_MSCAL);
+    *TakePacketWord(writer) = (u32)(((s32)program / VU_MICRO_INSTRUCTION_BYTES) | VIF_CODE_MSCAL);
 }
 
 // Appends a VIF MSCALF code, as WriteVifMscal.
 void WriteVifMscalf(VifWriter* writer, void* program)
 {
-    *TakePacketWord(writer) = (u32)(((s32)program / 8) | VIF_CODE_MSCALF);
+    *TakePacketWord(writer) = (u32)(((s32)program / VU_MICRO_INSTRUCTION_BYTES) | VIF_CODE_MSCALF);
 }
 
 // Appends a VIF FLUSH code.
@@ -176,12 +185,12 @@ void CopyWordsToWriter(VifWriter* writer, s32 format, s32 size, u32* src, s32 ad
 void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 address, s32* out)
 {
     if (count != 0) {
-        PadPacketToQuadSlot(self, 3);
+        PadPacketToQuadSlot(self, VIF_CODE_LAST_SLOT);
         s32 bytes = WriteVifUnpackHeader(self, format, count, address);
         // Round the size up to whole quadwords.
         AddDmaRefTag(self, (bytes + 15) / 16, data);
         if (out) {
-            *out = (s32)self->openHeader - 0xC;
+            *out = (s32)self->openHeader - REF_TAG_ADDRESS_BACK;
         }
     }
 }
@@ -190,7 +199,7 @@ void WriteVifUnpack(VifWriter* self, s32 format, s32 count, void* data, s32 addr
 // copies the quadwords from data behind it.
 void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt)
 {
-    PadPacketToQuadSlot(self, 3);
+    PadPacketToQuadSlot(self, VIF_CODE_LAST_SLOT);
     *TakePacketWord(self) = (u32)count | VIF_CODE_DIRECT | ((u32)interrupt << 31);
     AppendPacketQuadwords(self, count, data);
 }
@@ -198,7 +207,7 @@ void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt)
 // As WriteVifDirect, but the data is not copied: a DMA reference tag to it is added to the packet.
 void WriteVifDirectRef(VifWriter* self, s32 count, void* data, s32 interrupt)
 {
-    PadPacketToQuadSlot(self, 3);
+    PadPacketToQuadSlot(self, VIF_CODE_LAST_SLOT);
     *TakePacketWord(self) = (u32)count | VIF_CODE_DIRECT | ((u32)interrupt << 31);
     AddDmaRefTag(self, count, data);
 }

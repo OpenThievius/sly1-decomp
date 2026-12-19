@@ -343,13 +343,13 @@ double TruncateDouble(double x)
 {
     DoubleBits bits;
     bits.d = x;
-    s32 exponent = ((u16)(bits.u >> 52) & DOUBLE_EXPONENT_FIELD_MAX) - DOUBLE_EXPONENT_BIAS;
+    s32 exponent = ((u16)(bits.u >> DOUBLE_MANTISSA_BITS) & DOUBLE_EXPONENT_FIELD_MAX) - DOUBLE_EXPONENT_BIAS;
     if (exponent < 0) {
         return 0.0;
     }
-    if (exponent < 52) {
+    if (exponent < DOUBLE_MANTISSA_BITS) {
         // Bits of the 52-bit fraction below the binary point.
-        u64 fraction = ((u64)1 << (52 - exponent)) - 1;
+        u64 fraction = ((u64)1 << (DOUBLE_MANTISSA_BITS - exponent)) - 1;
         u64 mantissa = bits.u & ((u64)-1 >> 12);
         if ((mantissa & fraction) == fraction) {
             bits.u = (bits.u & ((u64)0xFFF0 << 48)) | (mantissa & ~fraction & ((u64)-1 >> 12));
@@ -372,21 +372,21 @@ f32 TruncateFloat(f32 x)
     u64* bitsPtr = (u64*)buf;
     buf[0] = x;
     u64 bits = *bitsPtr;
-    u32 biasedExponent = (u32)((s64)(bits << 9) >> 32) & 0xFF;
-    s32 exponent = (s32)biasedExponent - 0x7F;
+    u32 biasedExponent = (u32)((s64)(bits << 9) >> 32) & FLOAT_EXPONENT_FIELD_MAX;
+    s32 exponent = (s32)biasedExponent - FLOAT_EXPONENT_BIAS;
     if (exponent < 0)
         return 0.0f;
-    if (exponent < 23) {
+    if (exponent < FLOAT_MANTISSA_BITS) {
         // Bits of the 23-bit fraction below the binary point.
-        s32 mask = (s32)(((u64)1 << (23 - exponent)) - 1);
-        s32 fraction = *(s32*)buf & 0x7FFFFF;
+        s32 mask = (s32)(((u64)1 << (FLOAT_MANTISSA_BITS - exponent)) - 1);
+        s32 fraction = *(s32*)buf & FLOAT_MANTISSA_MASK;
         if ((fraction & mask) == mask) {
             u64 kept = (u64)(s64)(fraction & ~mask);
-            *bitsPtr = (bits & (s32)0xFF800000) | kept;
+            *bitsPtr = (bits & (s32)~FLOAT_MANTISSA_MASK) | kept;
             buf[0] += 1.0f;
         } else {
             u64 kept = (u64)(s64)(fraction & ~mask);
-            *bitsPtr = (bits & (s32)0xFF800000) | kept;
+            *bitsPtr = (bits & (s32)~FLOAT_MANTISSA_MASK) | kept;
         }
     }
     return buf[0];

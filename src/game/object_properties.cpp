@@ -24,9 +24,6 @@
 
 struct ScriptScope;
 
-// Takes the next argument word from a variadic list (each argument has an 8-byte slot).
-#define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
-
 // Property ids from this one up are not in the descriptor registry: they are the object's keyed
 // (extra) properties.
 #define PROPERTY_EXTRA_ID_FIRST 0x495

@@ -25,7 +25,12 @@
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
 // point table (mesh.verts) and the record table (pointRecords).
-struct GridCell { s32 corner[4]; };
+#define GRID_CELL_CORNER_COUNT 4
+struct GridCell { s32 corner[GRID_CELL_CORNER_COUNT]; };
+
+// The object under the grid's root whose blended rotation composes the slots' rotations instead of
+// averaging their angles (SetBlendRotationsComposed) [inference: a joint the aim turns].
+#define AIM_BLEND_COMPOSED_OBJECT_ID 0x36
 
 // The file's globals, read by StartAimBlendGrid.
 s32 g_aimBlendGridMarkers[] = { 0x130, 0x132 };
@@ -68,7 +73,7 @@ void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream)
     self->cells = (u8*)AllocateZeroedFrontMemory(self->cellCount * sizeof(GridCell));
     for (s32 cell = 0; cell < self->cellCount; cell++) {
         s32* corner = ((GridCell*)self->cells)[cell].corner;
-        for (s32 j = 0; j < 4; j++) {
+        for (s32 j = 0; j < GRID_CELL_CORNER_COUNT; j++) {
             corner[j] = ReadBufferedS16(stream);
         }
     }
@@ -125,7 +130,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
     BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
-    void* flaggedObject = FindDescendantById(self->world, 0x36, self->rootObject);
+    void* flaggedObject = FindDescendantById(self->world, AIM_BLEND_COMPOSED_OBJECT_ID, self->rootObject);
     if (flaggedObject) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];
@@ -157,19 +162,19 @@ void StartAimBlendGrid(AimBlendGrid* self)
 // to the grid's slots and on to the blend animation.
 void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
 {
-    s32 face[3];
+    s32 face[GRID_CELL_CORNER_COUNT - 1];
     Vec4 side1;
     Vec4 side2;
     Vec4 normal;
-    f32 weight[4];
+    f32 weight[GRID_CELL_CORNER_COUNT];
     s32 i;
     s32 j;
     s32 slot;
     // Each corner's weight: how far the point is from the face opposite it, as a share of the
     // corner's own distance.
-    for (i = 0; i < 4; i++) {
-        for (j = 0; j < 3; j++) {
-            face[j] = cell->corner[(i + j + 1) % 4];
+    for (i = 0; i < GRID_CELL_CORNER_COUNT; i++) {
+        for (j = 0; j < GRID_CELL_CORNER_COUNT - 1; j++) {
+            face[j] = cell->corner[(i + j + 1) % GRID_CELL_CORNER_COUNT];
         }
         Vec4* gridPoints = self->mesh.verts;
         Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[face[1]]), Vu0::Q(gridPoints[face[0]]));
@@ -185,7 +190,7 @@ void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
     for (slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
         self->slots[slot].weight = 0.0f;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < GRID_CELL_CORNER_COUNT; i++) {
         f32 w = weight[i];
         f32* record = self->pointRecords[cell->corner[i]].weights;
         for (slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {

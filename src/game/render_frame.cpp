@@ -183,7 +183,7 @@ void WriteGsFinishPacket(VifWriter* self, s32* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
     GifWriter gif;
-    UsePacketBufferMemory(&gif, 8, mem);
+    UsePacketBufferMemory(&gif, ARRAY_COUNT(mem), mem);
     BeginGifTag(&gif, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gif, GS_FINISH, 0);
     EndGifPacket(&gif);
@@ -247,7 +247,7 @@ void VerifyCodeChecksum(void)
     u32* cursor = (u32*)CODE_START_ADDRESS;
     while (remaining > 0) {
         u32 word = *cursor;
-        remaining -= 4;
+        remaining -= sizeof(*cursor);
         cursor++;
         crc = Crc32AddByte(table, crc, word);
         crc = Crc32AddByte(table, crc, word >> 8);
@@ -413,7 +413,7 @@ void BlendPreviousFrame(void)
 {
     GifWriter writer;
     Quad16 packet[100];
-    UsePacketBufferMemory(&writer, 100, packet);
+    UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
     BeginDmaTag(&writer);
     // Set up a textured copy between the two buffers: z writes masked, the displayed buffer's
     // FRAME as the texture, bilinear filtering, the depth test always passing, the top and bottom

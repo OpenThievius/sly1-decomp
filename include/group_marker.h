@@ -21,6 +21,8 @@ enum DrawGroup {
     DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and standing for the color clear
                                     // (PrepareBackgroundGroup): screen flashes' full-screen fills of mode SCREEN_FLASH_BACKGROUND
     DRAW_GROUP_PORTRAIT = 2,        // a portrait arc's packets and the parts it shows (ARC_DRAW_GROUP)
+    DRAW_GROUP_SORTED_PARTS = 4,    // model parts of kind 4, drawn farthest first (BucketDeferredRequests)
+    DRAW_GROUP_SORTED_PARTS_LATE = 8, // model parts of kind 8, drawn farthest first after groups 5 to 7
     DRAW_GROUP_TRANSLUCENT = 13,    // model parts fading out of kinds 3, 4, 7 and 8, the trail
                                     // ribbons, the burn and shock rings
     DRAW_GROUP_TRANSLUCENT_ALTERNATE = 14, // model parts fading out of kinds 5 and 9 (alternate program)

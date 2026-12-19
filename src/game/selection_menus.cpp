@@ -56,7 +56,16 @@
 // The souvenir displays 0x515..0x519 stand for episodes 1 to 5.
 #define SOUVENIR_DISPLAY_EPISODE_COUNT 5
 #define SOUVENIR_DISPLAY_BOSS_SOUVENIR 8
-#define HIDEOUT_TEXT_COLOR 0xDF7F7F7F         // RGBA bytes 7F 7F 7F DF
+// The voice line (a loaded key record) the hideout plays once for an episode already entered.
+#define HIDEOUT_CHOICE_LINE_RECORD 5
+// The hideout's step sequences, the first still to play whose condition holds plays: the first
+// always, the others once every level's goal of that kind is done (ComputeCompletedGoals).
+enum HideoutSequence {
+    HIDEOUT_SEQUENCE_ALWAYS = 0,
+    HIDEOUT_SEQUENCE_ALL_KEYS = 1,      // LEVEL_FLAG_KEY
+    HIDEOUT_SEQUENCE_ALL_VAULTS = 2,    // LEVEL_FLAG_VAULT
+    HIDEOUT_SEQUENCE_ALL_SPRINTS = 3,   // LEVEL_FLAG_SPRINT
+};
 #define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds after which a menu with no pad closes
 #define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
 #define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \
@@ -187,10 +196,10 @@ void SetupHideoutChoices(Hideout* self)
         if (sequence && *sequence->playedSlot == 0) {
             bool holds = false;
             switch (i) {
-            case 0: holds = true; break;
-            case 1: holds = (ComputeCompletedGoals() & LEVEL_FLAG_KEY) != 0; break;
-            case 2: holds = (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0; break;
-            case 3: holds = (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0; break;
+            case HIDEOUT_SEQUENCE_ALWAYS: holds = true; break;
+            case HIDEOUT_SEQUENCE_ALL_KEYS: holds = (ComputeCompletedGoals() & LEVEL_FLAG_KEY) != 0; break;
+            case HIDEOUT_SEQUENCE_ALL_VAULTS: holds = (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0; break;
+            case HIDEOUT_SEQUENCE_ALL_SPRINTS: holds = (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0; break;
             }
             if (holds) {
                 self->pendingSequence = sequence;
@@ -259,10 +268,10 @@ void SetupHideoutChoices(Hideout* self)
         if (sequence && *sequence->playedSlot == 0) {
             bool holds = false;
             switch (i) {
-            case 0: holds = true; break;
-            case 1: holds = (ComputeCompletedGoals() & LEVEL_FLAG_KEY) != 0; break;
-            case 2: holds = (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0; break;
-            case 3: holds = (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0; break;
+            case HIDEOUT_SEQUENCE_ALWAYS: holds = true; break;
+            case HIDEOUT_SEQUENCE_ALL_KEYS: holds = (ComputeCompletedGoals() & LEVEL_FLAG_KEY) != 0; break;
+            case HIDEOUT_SEQUENCE_ALL_VAULTS: holds = (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0; break;
+            case HIDEOUT_SEQUENCE_ALL_SPRINTS: holds = (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0; break;
             }
             if (holds) {
                 self->pendingSequence = sequence;
@@ -500,7 +509,7 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
         KeyRecord* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
             if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
-                line = GetLoadedKeyRecord(5);
+                line = GetLoadedKeyRecord(HIDEOUT_CHOICE_LINE_RECORD);
                 g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
@@ -584,7 +593,7 @@ void InitHideoutCaption(HideoutCaption* self)
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->hideout = NULL;
-    *&self->color.word = HIDEOUT_TEXT_COLOR;
+    *&self->color.word = TEXT_COLOR_TRANSLUCENT;
     self->voicePlaying = 0;
     self->lastLineTime = -g_hideoutChoiceSoundGap;
 }
@@ -820,7 +829,7 @@ void InitMovieSelector(MovieSelector* self)
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     Font* titleFont = self->font->Clone(1.0f, 1.0f);
     self->font = titleFont;
-    self->color.word = HIDEOUT_TEXT_COLOR;
+    self->color.word = TEXT_COLOR_TRANSLUCENT;
     height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(FONT_ID_FALLBACK_B);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);

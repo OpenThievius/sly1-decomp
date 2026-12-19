@@ -35,6 +35,8 @@
 #define MESH_FACE_FACE_TESTED 0x40  // CollectMeshHits: tested for a face hit
 #define MESH_FACE_FACE_HIT 0x80     // CollectMeshHits: the sphere hits it whole
 
+#define MESH_VERTEX_HIT_CAPACITY 64 // the vertex hits CollectMeshHits keeps aside for one call
+
 // The descriptor slots FindHandlerForSlot looks up, as byte offsets (ColliderDescriptor).
 #define SLOT_COMPUTE_CONTACT_VALUE offsetof(ColliderDescriptor, computeContactValue)
 #define SLOT_RESOLVE_CONTACT offsetof(ColliderDescriptor, resolveContact)
@@ -727,7 +729,7 @@ static inline f32 DistanceSquared(const Vec4& a, const Vec4& b)
 // cursor is given. The marks are cleared on the way out.
 s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, FaceTreeNode* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out)
 {
-    VertexHit vertexHits[64];
+    VertexHit vertexHits[MESH_VERTEX_HIT_CAPACITY];
     s32 i;
     s32 firstEdge;
     s32 lastEdge;
@@ -881,7 +883,7 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* list, Fac
                 Vu0::Set(p, Vu0::MulAddX(Vu0::Vec::Of(*center), Vu0::Vec::Of(nrm), Vu0::Vec::Scalar(-radius)).q);
                 depth -= radius;
                 if (vertexIndex >= 0) {
-                    if ((u32)vertexHitCount < 64) {
+                    if ((u32)vertexHitCount < MESH_VERTEX_HIT_CAPACITY) {
                         VertexHit* vertex = &vertexHits[vertexHitCount++];
                         vertex->index = vertexIndex;
                         vertex->point = p;

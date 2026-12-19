@@ -15,6 +15,9 @@
 // scale it is drawn at and its color.
 struct Font;
 
+// The frames' orange: blue 0x4B, green 0x7D, opaque.
+#define FRAME_STYLE_COLOR 0xFF7D4B00
+
 struct FrameStyle {
     Font* font;
 #ifdef VERSION_EU
@@ -48,7 +51,7 @@ struct BuiltFrameStyle : FrameStyle {
         glyph = line == FRAME_LINE_DOUBLE ? '=' : '-';
         paddingX = paddingX_;
         scaleY = scaleX = scale;
-        color.word = 0xFF7D4B00;
+        color.word = FRAME_STYLE_COLOR;
     }
     BuiltFrameStyle(FrameLine line, s32 paddingX_, s32 paddingY_, f32 scale)
     {
@@ -57,7 +60,7 @@ struct BuiltFrameStyle : FrameStyle {
         paddingX = paddingX_;
         paddingY = paddingY_;
         scaleY = scaleX = scale;
-        color.word = 0xFF7D4B00;
+        color.word = FRAME_STYLE_COLOR;
     }
 };
 

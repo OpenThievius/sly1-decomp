@@ -107,6 +107,8 @@ enum IopCommandId
 #define IOP_BUFFER_BYTES 0x1000
 #define IOP_BUFFER_FREE_BYTES (IOP_BUFFER_BYTES - 4)
 #define IOP_BUFFER_MAX_COMMANDS 0x100
+// The head of each command in a buffer: its halfword id and halfword data length.
+#define IOP_COMMAND_HEADER_BYTES 4
 // The error LoadSoundBankAtLocation records when the remote call fails.
 #define SOUND_BANK_ERROR_RPC_FAILED 0x106
 // The bytes of g_iopCommandReply a single command's call takes back: the marker, the result and
@@ -709,7 +711,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 
     // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
     // to a word.
-    s32 size = len + 4;
+    s32 size = len + IOP_COMMAND_HEADER_BYTES;
     s32 waitCount = 0;
     if (size % 4 != 0)
         size += 4 - size % 4;

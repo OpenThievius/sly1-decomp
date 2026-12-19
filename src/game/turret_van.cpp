@@ -105,7 +105,7 @@ void StartTurretVan(TurretVan* self)
     StartPathFollower(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_turretVanLinks), g_turretVanLinks);
     self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
-    AddMatrixAttachment(self->followPart, 5, &self->followAttachment);
+    AddMatrixAttachment(self->followPart, ATTACHMENT_KEY_PART_MATRIX, &self->followAttachment);
     self->followAttachment->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
     self->followAttachment->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
     self->followPart->descriptor()->chooseActiveAttachments(self->followPart);

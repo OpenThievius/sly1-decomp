@@ -915,7 +915,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
     s32 count = ReadBufferedS16(stream);
     self->count = count;
-    self->items = (BaseObject**)AllocateFrontMemory(count * 4);
+    self->items = (BaseObject**)AllocateFrontMemory(count * sizeof(BaseObject*));
     for (s32 i = 0; i < self->count; i++) {
         s32 classId = ReadBufferedS16(stream);
         s32 id = ReadBufferedS16(stream);

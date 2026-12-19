@@ -7,6 +7,12 @@
 #ifndef VARARGS_H
 #define VARARGS_H
 
+// The bytes each argument takes in the saved register area and on the stack (a 64-bit register).
+#define VA_SLOT_SIZE 8
+
+// Takes the next argument, of type T, from a variadic list at ap (VA_START), as va_arg does.
+#define VA_ARG_WORD(ap, T) (*(T*)((ap += VA_SLOT_SIZE) - VA_SLOT_SIZE))
+
 #define VA_START(last) \
     ((char*)__builtin_next_arg(last) - (__builtin_args_info(2) >= 8 ? 0 : (8 - __builtin_args_info(2)) * 8))
 

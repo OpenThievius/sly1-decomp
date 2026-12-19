@@ -194,6 +194,12 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 // The characters an element's text holds, its terminator included (ScreenElement::text).
 #define SCREEN_ELEMENT_TEXT_CAPACITY 512
 
+// A text's color with no tint (the top byte is the alpha).
+#define TEXT_COLOR_NO_TINT 0xFF808080
+// A text's color with no tint (0x7F, about the GS's 1.0) at alpha 0xDF: the captions' translucent
+// text (InitPointerTextCaption, InitWarpMenu).
+#define TEXT_COLOR_TRANSLUCENT 0xDF7F7F7F
+
 // The base element, 0x260 bytes (the four items of g_itemColumn are this big).
 struct ScreenElement {
     const ScreenElementMethods* vt;
@@ -206,7 +212,7 @@ struct ScreenElement {
 #else
     char text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; its first byte is the element's visible flag
 #endif
-    Rgba color;                 // 0xFF808080 is "no tint"
+    Rgba color;                 // TEXT_COLOR_NO_TINT is "no tint"
     f32 scale;                  // text size
     FrameStyle* frame;          // the style of the frame drawn behind the text (its font first), or 0
     s32 index;                  // position in g_screenElements

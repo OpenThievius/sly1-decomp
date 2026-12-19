@@ -54,4 +54,36 @@ extern u8 g_groupMicroprogramEnd[];
 extern u8 g_vu0ProgramChain[];
 extern u8 g_vu1ProgramChain[];
 
+// The constants at fixed places in VU1's data memory (quadword addresses, sent with BASE 0 and
+// OFFSET 0, docs/VU_MICROCODE.md): the projection's scale and offset and the world's lightingParamB
+// (UploadProjectionConstants), the camera's view-projection matrix and its inverse
+// (WriteCameraMatricesPacket), and the GIF tag of the clipped polygons (g_projectionExtraConstants).
+enum Vu1Address {
+    VU1_PROJECTION_SCALE = 0x00,
+    VU1_PROJECTION_OFFSET = 0x01,
+    VU1_LIGHTING_PARAMS = 0x03,
+    VU1_VIEW_PROJECTION = 0x04,
+    VU1_INVERSE_VIEW_PROJECTION = 0x08,
+    VU1_CLIP_GIF_TAG = 0x0C,
+};
+
+// The two VU1 batch buffers the draws alternate between (quadword addresses, the VIF BASE): their
+// bases sum to VU1_BUFFER_BASE_SUM, so the other buffer's base is that minus the current one
+// (g_vu1BufferBase).
+#define VU1_BUFFER_FIRST_BASE 0x28
+#define VU1_BUFFER_BASE_SUM 0x23C
+#define VU1_BUFFER_SECOND_BASE (VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE)
+
+// Where the vertex packets of the group program unpack in a batch buffer (quadword addresses
+// relative to TOP, docs/VU_MICROCODE.md): the unpack header (StripUnpack, UnlitUnpackHeader,
+// LitUnpackHeader), one pass's parameters (the node link's offset, a morph weight's index, an
+// extra stream's matrix), and the first vertex array.
+#define VERTEX_PACKET_HEADER_ADDR 0xB
+#define VERTEX_PACKET_PASS_ADDR 0x16
+#define VERTEX_PACKET_ARRAYS_ADDR 0x24
+// The quadwords of one vertex in the arrays, interleaved with STCYCL (the header's array stride):
+// unlit three (UV, color, position), lit four (normal or UV, color, second color, position).
+#define VERTEX_PACKET_UNLIT_STRIDE 3
+#define VERTEX_PACKET_LIT_STRIDE 4
+
 #endif

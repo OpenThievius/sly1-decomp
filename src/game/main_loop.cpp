@@ -64,6 +64,17 @@ struct LoadProgress;
 #define LIGHT_POINT_SLOTS 1         // VU0 quadwords of a point light
 #define LIGHT_VOLUME_SLOTS 6        // VU0 quadwords of a spot light (its planes)
 #define LIGHT_PACKET_QUADWORDS 258
+// The VU0 light test's interface (CollectLightsForSphere, Vu0::NextLightGroup): the sphere in
+// $vf31 (x, y, z center, w radius), the microprogram of each light kind, and the mask a test
+// leaves in $vi2, a bit per light of the group that reaches the sphere.
+enum {
+    LIGHT_TEST_SPHERE_VF = 31,
+    LIGHT_TEST_MASK_VI = 2,
+    LIGHT_TEST_POINT_PROGRAM = 0x60,
+    LIGHT_TEST_SPOT_PROGRAM = 0x168,
+};
+// The mask of a group of directional lights, which reach every sphere: every light's bit.
+#define LIGHT_TEST_ALL_PASS 0xFFFF
 
 #define IOP_MODULE_COUNT 6
 #define STARTUP_INITIALIZER_COUNT 29
@@ -229,12 +240,12 @@ void UploadLightVolumes(World* world)
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
             position.w = light->range.zeroAt;
-            CopyWords(out, &position, sizeof(position) / 4);
+            CopyWords(out, &position, sizeof(position) / sizeof(u32));
             out += sizeof(LightVector);
             break;
         case LIGHT_KIND_SPOT_SQUARE:
         case LIGHT_KIND_SPOT_ROUND:
-            CopyWords(out, light->planes, sizeof(light->planes) / 4);
+            CopyWords(out, light->planes, sizeof(light->planes) / sizeof(u32));
             out += sizeof(light->planes);
             break;
         }
@@ -263,12 +274,12 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
     s32 strongest = world->lightingParamA != 0.0f;
     Vec4 sphere = *center;
     sphere.w = radius;
-    Vu0::LoadVf<31>(&sphere);
+    Vu0::LoadVf<LIGHT_TEST_SPHERE_VF>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
         LightGroup* group;
         // Start the next group's test (the last pass only reads the final mask).
         if (i == g_lightGroupCount) {
-            mask = Vu0::ReadViWait<2>();
+            mask = Vu0::ReadViWait<LIGHT_TEST_MASK_VI>();
         } else {
             group = &g_lightGroups[i];
             if (group->flags & keepOut) {
@@ -277,13 +288,13 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
             mask = Vu0::NextLightGroup((u16)group->firstSlot, group->count);
             switch (group->kind) {
             case LIGHT_KIND_DIRECTIONAL:
-                Vu0::MoveToVi<2>(0xFFFF);
+                Vu0::MoveToVi<LIGHT_TEST_MASK_VI>(LIGHT_TEST_ALL_PASS);
                 break;
             case LIGHT_KIND_POINT:
-                Vu0::CallMs<0x60>();
+                Vu0::CallMs<LIGHT_TEST_POINT_PROGRAM>();
                 break;
             case LIGHT_KIND_SPOT_SQUARE:
-                Vu0::CallMs<0x168>();
+                Vu0::CallMs<LIGHT_TEST_SPOT_PROGRAM>();
                 break;
             }
         }

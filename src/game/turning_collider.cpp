@@ -347,7 +347,7 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
 
 // TurningCollider's contact-mode method: the angular anchor mode its contacts' impulse response
 // uses, 3 (ANCHOR_LOCKED: no spin from contacts).
-s32 GetTurningColliderContactMode(TurningCollider* self) { return 3; }
+s32 GetTurningColliderContactMode(TurningCollider* self) { return ANCHOR_LOCKED; }
 
 // Computes the collider's impulse response with its angular anchor's mode temporarily set to the
 // one the class's getContactMode method gives: ANCHOR_LOCKED (3) for TurningCollider, so that its

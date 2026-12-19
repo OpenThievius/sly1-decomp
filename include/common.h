@@ -36,4 +36,7 @@ typedef u32 uptr;
 // The number of entries of an array.
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
+// The priority of a file's static initializers when none is set (GCC's default, 65535).
+#define STATIC_INIT_DEFAULT_PRIORITY 0xFFFF
+
 #endif

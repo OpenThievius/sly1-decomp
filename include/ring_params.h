@@ -59,4 +59,9 @@ typedef char check_RingParams[sizeof(RingParams) == 0x80 ? 1 : -1];
 
 // Point2 (point2.h) is a point of the ring's outline around an anchor, before the anchor's scale.
 
+// The points of the two outlines (player_hurt.cpp's g_ringSevenPoints and g_ringSeventeenPoints,
+// unit circle points).
+#define RING_SEVEN_POINT_COUNT 7
+#define RING_SEVENTEEN_POINT_COUNT 17
+
 #endif

@@ -59,8 +59,8 @@ void AllocatePacketBuffer(PacketWriter* self, s32 count)
     self->begin = base;
 }
 
-// Takes count quadwords from front memory for the buffer.
-void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 kind)
+// Takes count quadwords from front memory for the buffer (memoryTag: PacketMemoryTag, unused).
+void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 memoryTag)
 {
     u32 bytes = count << 4;
     u8* memory = (u8*)AllocateFrontMemory(bytes);
@@ -103,8 +103,8 @@ void DetachPacketBuffer(PacketWriter* self, s32* outCount, u8** outBegin)
 }
 
 // Closes the buffer's tag and gives its quadword count and start; with copy non-null a copy of the
-// data in front memory. The buffer is then cleared.
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 flags)
+// data in front memory (memoryTag: PacketMemoryTag, unused). The buffer is then cleared.
+void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, u8** copy, s32 memoryTag)
 {
     CloseDmaTag(self);
     u32 n = ((u32)self->cur - (u32)self->begin) >> 4;

@@ -53,6 +53,17 @@
 #define LIGHT_ALL_AREAS_MASK 0x0FFFFFFF // every visibility area (a directional light reaches all)
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
+// Where a light's packet (RefreshLightShape) puts its parameters in a batch's pass area (quadword
+// addresses relative to TOP): its color, the two quadwords of its falloff lines, then its mode's
+// data (a directional light's direction, a point light's reciprocal falloff and its position, a
+// spot light's two ramp quadwords, its direction and its view matrix).
+#define LIGHT_VU_COLOR VERTEX_PACKET_PASS_ADDR
+#define LIGHT_VU_FALLOFF_LINES (VERTEX_PACKET_PASS_ADDR + 1)
+#define LIGHT_VU_MODE_DATA (VERTEX_PACKET_PASS_ADDR + 3)
+#define LIGHT_VU_POINT_POSITION (LIGHT_VU_MODE_DATA + 1)
+#define LIGHT_VU_SPOT_DIRECTION (LIGHT_VU_MODE_DATA + 2)
+#define LIGHT_VU_SPOT_VIEW (LIGHT_VU_MODE_DATA + 3)
+
 // BaseObject's init method (set-up): applies the class's property defaults (applyClassDefaults),
 // then puts the object in its parent's list (addToParent), which attaches it when the parent is in
 // the live tree.
@@ -729,18 +740,18 @@ void RefreshLightShape(Light* self)
     } else {
         Vu0::Q(color) = Vu0::Zero();
     }
-    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 1, (u32*)&color, 0x16);
+    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 1, (u32*)&color, LIGHT_VU_COLOR);
     f32 fit[2][4];
     FitLineThroughAngleSamples(self->firstAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
     FitLineThroughAngleSamples(self->secondAngle, 0.0f, 0.0f, self->secondLevel, &fit[1][1], &fit[0][1]);
     FitLineThroughAngleSamples(360.0f - self->thirdAngle, 0.0f, 360.0f, self->thirdLevel, &fit[1][0], &fit[0][0]);
-    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)fit, 0x17);
+    CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)fit, LIGHT_VU_FALLOFF_LINES);
     switch (self->mode) {
     // Mode 0 [inference: a directional light]: its direction.
     case LIGHT_KIND_DIRECTIONAL: {
         Vec4 dir;
         TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, 0x19);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, LIGHT_VU_MODE_DATA);
         WriteVifMscal(&writer, g_directionalLightProgram);
         break;
     }
@@ -748,8 +759,8 @@ void RefreshLightShape(Light* self)
     case LIGHT_KIND_POINT: {
         f32 reciprocal[4];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V2_32, 1, (u32*)reciprocal, 0x19);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&self->worldPos, 0x1A);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V2_32, 1, (u32*)reciprocal, LIGHT_VU_MODE_DATA);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&self->worldPos, LIGHT_VU_POINT_POSITION);
         WriteVifMscal(&writer, g_pointLightProgram);
         break;
     }
@@ -792,9 +803,9 @@ void RefreshLightShape(Light* self)
             FitUnitRampBetweenPair(&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
         }
         FitUnitRampBetweenPair(&self->range, &ramp[0][3], &ramp[1][3]);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)ramp, 0x19);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, 0x1B);
-        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 4, (u32*)&view, 0x1C);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 2, (u32*)ramp, LIGHT_VU_MODE_DATA);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V3_32, 1, (u32*)&dir, LIGHT_VU_SPOT_DIRECTION);
+        CopyWordsToWriter(&writer, VIF_UNPACK_V4_32, 4, (u32*)&view, LIGHT_VU_SPOT_VIEW);
         WriteVifMscal(&writer, g_spotLightProgram);
         break;
     }

@@ -374,11 +374,11 @@ void StartHoverBlaster(HoverBlaster* self)
     StartTurningCollider(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_hoverBlasterLinks), g_hoverBlasterLinks);
     ((CopyMeshesFn)self->descriptor()->copyMeshesInFrame)(self, self->targetShape, 1);
-    AddMatrixAttachment(self->primaryPart, 5, &self->primaryPartAttachment);
+    AddMatrixAttachment(self->primaryPart, ATTACHMENT_KEY_PART_MATRIX, &self->primaryPartAttachment);
     self->primaryPartAttachment->positionMode = POSE_SOURCE_MODE_SPRING;
     self->primaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->primaryPart->descriptor()->chooseActiveAttachments(self->primaryPart);
-    AddMatrixAttachment(self->secondaryPart, 5, &self->secondaryPartAttachment);
+    AddMatrixAttachment(self->secondaryPart, ATTACHMENT_KEY_PART_MATRIX, &self->secondaryPartAttachment);
     self->secondaryPartAttachment->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->secondaryPart->descriptor()->chooseActiveAttachments(self->secondaryPart);
     self->walker = CreateStateWalker(self->walkerGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);

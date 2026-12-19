@@ -36,6 +36,7 @@
 #include "quadratic_curve.h"
 #include "scalar_math.h"
 #include "state_walker.h"
+#include "path_race.h"
 
 // The follower's wheels: the first two are the front ones, which steer [inference: left and right
 // from the tilt's signs].
@@ -53,10 +54,8 @@ enum FollowerWheel {
 // The flags of every wheel emission: a spawn message with a frame and a count (SpawnMessageFlag).
 #define WHEEL_EMIT_FLAGS (SPAWN_MESSAGE_FRAME | SPAWN_MESSAGE_COUNT)
 
-// The race progress: three markers a lap, each worth a tenth of the assist's rise; the first
-// three places always raise it.
-#define RACE_MARKERS_PER_LAP 3
-#define RACE_PROGRESS_PER_MARKER 0.1f
+// The first three places of a race always raise the assist (RACE_MARKERS_PER_LAP and
+// RACE_PROGRESS_PER_MARKER, path_race.h, give its progress).
 #define RACE_ASSIST_PLACES 3
 
 f32 g_wheelParticleTurnRange[] = { 0.4f, 0.8f };

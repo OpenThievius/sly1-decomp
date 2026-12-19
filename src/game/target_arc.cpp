@@ -42,6 +42,11 @@
 #include "libm.h"
 #include "scalar_math.h"
 
+// The durations ChooseTargetArcTime tries (g_targetArcDurations' entries before its closing 0).
+#define TARGET_ARC_DURATION_COUNT 9
+// How far below the leap's start and end ChooseTargetArcTime samples the arc.
+#define TARGET_ARC_SAMPLE_DROP 75.0f
+
 Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
 f32 g_climbableArcBackOffset[] = { -75.0f, 0.0f };
@@ -157,15 +162,15 @@ void ChooseTargetArcTime(PlacedObject* self, TargetHit* target, s32 count, Colli
     f32 bestTime = F32_MAX;
     f32 bestScore = bestTime;
     start = self->worldPos;
-    start.z -= 75.0f;
-    for (u32 i = 0; i < 9; i++) {
+    start.z -= TARGET_ARC_SAMPLE_DROP;
+    for (u32 i = 0; i < TARGET_ARC_DURATION_COUNT; i++) {
         ComputeTargetArc((Player*)self, target, g_targetArcDurations[i], &launch, &endPos, &endMotion);
-        endPos.z -= 75.0f;
+        endPos.z -= TARGET_ARC_SAMPLE_DROP;
         prev = start;
         f32 total = 1.0f;
         for (f32 elapsed = 0.0f; elapsed < g_targetArcDurations[i]; elapsed += 0.25f) {
             EvaluateHermiteVectorSegment(g_targetArcDurations[i], MinF(g_targetArcDurations[i], elapsed + 0.25f), 1.0f, &start, &launch, &endPos, &endMotion, &cur, NULL, NULL);
-            s32 spanCount = CollectSpansFromList(&prev, &cur, count, list, 8, spans);
+            s32 spanCount = CollectSpansFromList(&prev, &cur, count, list, ARRAY_COUNT(spans), spans);
             for (s32 k = 0; k < spanCount; k++) {
                 total += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(spans[k].q[0]), Vu0::Q(spans[k].q[1]))));
             }
@@ -226,7 +231,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 objectCount, Turning
             f32 penalty = 2000.0f;
             score = MaxF(penalty, score);
         }
-        for (u32 i = 0; i < 8; i++) {
+        for (u32 i = 0; i < ARRAY_COUNT(g_hitRingOffsets); i++) {
             Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_hitRingOffsets[i])).q;
             top.z += 50.0f;
             bottom.z -= 30.0f;

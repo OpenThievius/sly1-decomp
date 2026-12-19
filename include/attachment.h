@@ -59,6 +59,11 @@ enum ReleaseFlag {
     RELEASE_KEEP_ALL = RELEASE_KEEP_VELOCITY | RELEASE_KEEP_SPIN | RELEASE_UNREAD,
 };
 
+// The sort key (Attachment::key) of the identity-matrix attachment a part of a hover blaster, a
+// turret van or the player is hung on (AddMatrixAttachment): a higher key comes first in the
+// owner's attachments, so its pose wins.
+#define ATTACHMENT_KEY_PART_MATRIX 5
+
 // The link in the owner's list: the next and the previous attachment.
 struct AttachmentListLink {
     Attachment* next;

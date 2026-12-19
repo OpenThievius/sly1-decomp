@@ -242,13 +242,13 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
     s32 level;
 #endif
     if (entry == WARP_ENTRY_HIDEOUT) {
-        episode = 0;
-        level = 4;   // the hideout's level in episode 0
+        episode = EPISODE_PROLOGUE;
+        level = LEVEL_INDEX_HIDEOUT;
         available = 1;
     } else {
         s32 slot = self->slot;
         s32 allowed = 1;
-        if (slot == 5 && (entry == 1 || entry == 7)) {
+        if (slot == EPISODE_LAST && (entry == WARP_ENTRY_HUB || entry == 7)) {
             allowed = 0;
         }
         if (entry == WARP_ENTRY_HUB_GATE) {
@@ -290,22 +290,22 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
     s32 reachable = IsWarpEntryAvailable(page, entry, NULL, NULL);
     if (reachable == 0) {
         switch (page->slot) {
-        case 1:
-            if (entry >= 2) {
+        case EPISODE_TIDE_OF_TERROR:
+            if (entry >= WARP_ENTRY_FIRST_KEY_LEVEL) {
                 if (entry < 6) {
                     reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, NULL, NULL);
-                } else if (entry < 8) {
+                } else if (entry < WARP_ENTRY_BOSS) {
                     reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, NULL, NULL);
                 }
             }
             break;
-        case 2:
-        case 3:
-        case 4:
-            if (entry >= 2) {
+        case EPISODE_SUNSET_SNAKE_EYES:
+        case EPISODE_VICIOUS_VOODOO:
+        case EPISODE_FIRE_IN_THE_SKY:
+            if (entry >= WARP_ENTRY_FIRST_KEY_LEVEL) {
                 if (entry < 5) {
                     reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, NULL, NULL);
-                } else if (entry < 8) {
+                } else if (entry < WARP_ENTRY_BOSS) {
                     reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, NULL, NULL);
                 }
             }
@@ -329,11 +329,11 @@ void StartWarpPage(WarpPage* self)
         ((PtrP*)&list->current)->v = self;
     }
     switch (self->id) {
-    case WARP_PAGE_EPISODE_1: self->slot = 1; break;
-    case WARP_PAGE_EPISODE_2: self->slot = 2; break;
-    case WARP_PAGE_EPISODE_3: self->slot = 3; break;
-    case WARP_PAGE_EPISODE_4: self->slot = 4; break;
-    case WARP_PAGE_EPISODE_5: self->slot = 5; break;
+    case WARP_PAGE_EPISODE_1: self->slot = EPISODE_TIDE_OF_TERROR; break;
+    case WARP_PAGE_EPISODE_2: self->slot = EPISODE_SUNSET_SNAKE_EYES; break;
+    case WARP_PAGE_EPISODE_3: self->slot = EPISODE_VICIOUS_VOODOO; break;
+    case WARP_PAGE_EPISODE_4: self->slot = EPISODE_FIRE_IN_THE_SKY; break;
+    case WARP_PAGE_EPISODE_5: self->slot = EPISODE_COLD_HEART_OF_HATE; break;
     default: self->slot = g_saveData->episodeIndex; break;
     }
     g_mapScreenList.nodes[self->slot] = self;
@@ -370,9 +370,9 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry)
 {
     if (entry == WARP_ENTRY_HIDEOUT) {
 #ifdef VERSION_EU
-        SetElementWideTextFromEntry(&g_copiedTextCaption, 0, 4);
+        SetElementWideTextFromEntry(&g_copiedTextCaption, EPISODE_PROLOGUE, LEVEL_INDEX_HIDEOUT);
 #else
-        SetElementTextFromEntry(&g_copiedTextCaption, 0, 4);
+        SetElementTextFromEntry(&g_copiedTextCaption, EPISODE_PROLOGUE, LEVEL_INDEX_HIDEOUT);
 #endif
     } else {
         CopiedTextCaption* caption = &g_copiedTextCaption;
@@ -680,7 +680,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                 s32 reachable = IsWarpEntryReachable(self, i);
                 entry->reachable = reachable;
                 s32 bright = 0;
-                if (reachable != 0 && ((i >= 2 && i < 8) || i == 0)) {
+                if (reachable != 0 && ((i >= WARP_ENTRY_FIRST_KEY_LEVEL && i < WARP_ENTRY_BOSS) || i == WARP_ENTRY_INTRO)) {
                     bright = 1;
                 }
                 entry->brightColors = bright;
@@ -829,10 +829,10 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out
         Vu0::Q(point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(point));
         ProjectPointToCamera(camera, &point, (Vec4*)out);
         // From -1..1 (y up) to pixels (y down).
-        out[0] = out[0] * 320.0f + 320.0f;
+        out[0] = out[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
         out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
     } else {
-        out[0] = 320.0f;
+        out[0] = SCREEN_CENTER_X;
         out[1] = SCREEN_CENTER_Y;
     }
 }
@@ -877,7 +877,7 @@ void InitWarpMenu(WarpPageList* self)
 #endif
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);
-    self->color.word = 0xDF7F7F7F;
+    self->color.word = TEXT_COLOR_TRANSLUCENT;
 #ifndef VERSION_EU
     self->vt->setText(self, g_warpMenuHint);
 #endif
@@ -1073,7 +1073,7 @@ void DrawWarpMenu(WarpPageList* self)
         Vu0::Q(v) = Vu0::Rotate(view->rotationMatrix, Vu0::Q(v));
         Vu0::Q(v) = Vu0::Add(Vu0::Q(view->position), Vu0::Q(v));
         ProjectPointToCamera(view, &v, (Vec4*)out);
-        out[0] = out[0] * 320.0f + 320.0f;
+        out[0] = out[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
         out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         inner.r = 0;
         inner.g = 0;

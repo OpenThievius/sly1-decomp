@@ -349,7 +349,7 @@ void StartSwampSkiff(SwampSkiff* self)
     self->piranhaCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_PIRANHA_AGENT, NULL,
                                            self->piranhaCount, piranhas);
     // Every spawn node (each spawn point of the world) starts free
-    s32 nodeCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SPAWN_POINT, NULL, 32, spawnNodes);
+    s32 nodeCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_SPAWN_POINT, NULL, ARRAY_COUNT(spawnNodes), spawnNodes);
     for (s32 i = 0; i < nodeCount; i++) {
         AppendToList(&self->freeSpawnNodes, (void*)spawnNodes[i]);
     }
@@ -505,7 +505,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
     f32 nearest = g_swampSkiffTorchSearchRange;
     // Each unlit torch: the segment from its aim point now (moved with the carrier) to where its
     // aim point will be
-    s32 torchCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_TIKI_TORCH, NULL, 64, torches);
+    s32 torchCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_TIKI_TORCH, NULL, ARRAY_COUNT(torches), torches);
     for (s32 i = 0; i < torchCount; i++) {
         Vec4 framePos;
         Mat3 frameRot;

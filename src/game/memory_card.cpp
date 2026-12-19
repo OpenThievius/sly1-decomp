@@ -132,6 +132,8 @@ enum CardFileFlag {
 #define MEMORY_CARD_PAGE_DELAY 0.3f
 // The copy chunk of WriteMemoryCardKeyedFile.
 #define KEYED_COPY_CHUNK 0x1000
+// The buffered stream's buffer the keyed file is read through, in back memory.
+#define KEYED_COPY_STREAM_BUFFER_SIZE 0x8040
 // The longest directory path ListMemoryCardDirectory takes, and the most entries it lists.
 #define CARD_DIRECTORY_PATH_MAX 64
 #define CARD_DIRECTORY_MAX_ENTRIES 18
@@ -1024,7 +1026,7 @@ s32 WriteMemoryCardKeyedFile(MemoryCard* self, const char* dir, const KeyRecord*
     // Open the new card file and the keyed file, then copy a chunk at a time
     PushBackMemoryMark();
     s32 fd = -1;
-    BufferedStream stream(0x8040, (u8*)AllocateBackMemory(0x8040), 0);
+    BufferedStream stream(KEYED_COPY_STREAM_BUFFER_SIZE, (u8*)AllocateBackMemory(KEYED_COPY_STREAM_BUFFER_SIZE), 0);
     KeyIdFromRecord keyId;
     u8 chunk[KEYED_COPY_CHUNK];
     FormatToString(path, g_pathJoinFormat, dir, name);

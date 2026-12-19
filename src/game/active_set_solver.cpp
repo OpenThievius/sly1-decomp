@@ -16,6 +16,7 @@
 #include "model_part.h"
 #include "vu0.h"
 #include "fpu.h"
+#include "vu_programs.h"
 #include "functions/collider.h"
 #include "functions/heap.h"
 #include "functions/placed_object_model.h"
@@ -71,7 +72,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     matrix = product;
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&matrix, 4);
+    CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)&matrix, VU1_VIEW_PROJECTION);
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 partIndex = 0; partIndex < object->model.count; partIndex++) {
         request.part = &object->model.parts[partIndex];
@@ -113,7 +114,7 @@ void ResetActiveSetSolver(ActiveSetSolver* self)
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* item = SolverItem(self, i);
         item->x = item->residual = 0.0f;
-        FillMemory(&item->next, 0, 8);
+        FillMemory(&item->next, 0, sizeof(ListLink));
         AppendToList(&self->pending, item);
     }
 }

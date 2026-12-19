@@ -55,7 +55,6 @@ struct BestTimeTextBuffer { char c[64]; };
 
 #define LEVEL_ENTRY_COUNT 33                    // the records of g_levelEntries
 #define CAPTION_FRAME_FONT FONT_ID_COUNTER      // the font the caption's frame is drawn with (as the binocucom's)
-#define CAPTION_COLOR 0xDF7F7F7F                // the caption's text color (A B G R: white at 0xDF alpha)
 #define SOUND_SPRINT_START 0x6D                 // the sound as the Master Thief Sprint begins
 // The caption moves up this far times g_letterboxElement.blend (the letterbox's height at full blend).
 #ifdef VERSION_EU
@@ -167,7 +166,7 @@ void InitSprintCaption(SprintCaption* self)
         self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
-    *&self->color.word = CAPTION_COLOR;
+    *&self->color.word = TEXT_COLOR_TRANSLUCENT;
     // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
     // commentary while some is left.
     if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {

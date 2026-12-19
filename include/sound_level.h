@@ -16,10 +16,20 @@
 #include "base_object.h"
 
 struct SoundLevelEntry {
-    s32 level;              // -20 to 0x6B (PushSoundLevel)
+    s32 level;              // SOUND_LEVEL_MIN to SOUND_LEVEL_MAX (PushSoundLevel)
     ListLink link;          // the link in World::soundLevelEntries
 };
 
+// The lowest and highest level an entry holds (PushSoundLevel clamps to them): the bottom pushed by
+// a near flashlight guard and the player's sneak moves, the top by an alerted guard squad, a
+// sounding alarm and Carmelita.
+#define SOUND_LEVEL_MIN (-20)
+#define SOUND_LEVEL_MAX 107
+
 typedef char check_SoundLevelEntry[sizeof(SoundLevelEntry) == 0xC ? 1 : -1];
+
+// g_previousSoundLevel when the IOP's level has caught up with the wanted one, so that
+// UpdateSoundEmitters stops stepping it; SetWorldSoundLevel stores it too, below any real level.
+#define SOUND_LEVEL_SETTLED (-100)
 
 #endif

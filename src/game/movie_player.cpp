@@ -109,7 +109,11 @@ enum MovieThreadStep {
 // and what PAL's FeedMovieDecoder reports.
 #define MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS 0x10
 #define MOVIE_AUDIO_CHANNEL_BLOCK 0x400
+#define MOVIE_AUDIO_CHANNEL_SLOTS 4     // each channel's blocks loop through four slots, 4 KiB
 #define MOVIE_STREAM_ID_UNKNOWN -1
+// A 16-byte ADPCM frame and the byte of it that holds its loop flags [inference: SPU2 ADPCM].
+#define ADPCM_FRAME_SIZE 16
+#define ADPCM_FRAME_FLAGS 1
 // The loop flags in the second byte of a 16-byte ADPCM frame [inference: SPU2 ADPCM].
 #define ADPCM_LOOP_END 0x1
 #define ADPCM_LOOP_REPEAT 0x2
@@ -137,18 +141,28 @@ enum MovieStreamState {
 #define MOVIE_MASTER_VOLUME 0x200   // IOP_VOLUME_CHANNEL_MASTER, turned down to half meanwhile
 #define IOP_ALL_VOICES 0xFFFFFFFF
 #define MOVIE_HEADER_SIZE 40
+// The sub-stream id before each packet of movie audio; its last byte is the audio track.
+#define MOVIE_AUDIO_SUBSTREAM_ID_SIZE 4
+// The IOP's ring position is an IOP address: its low 24 bits.
+#define IOP_ADDRESS_MASK 0xFFFFFF
+// PAL's 50 Hz display shows every third movie picture for one frame only (RunMovieDecodeThread).
+#define MOVIE_PAL_CADENCE 3
 #define UNCACHED_ADDRESS(address) ((s32)(address) | 0x20000000)
 #define MOVIE_MAX_MACROBLOCKS 0x4B0 // DecodeMpegPicture's limit: 40 x 30 macroblocks, the 640 x 480 of every movie
 // What FlushMovieToIpu gathers in the video ring before draining it to the IPU, the most one
 // IPU transfer takes, and the zeros that end the data.
 #define MOVIE_IPU_CHUNK 0x1000
 #define MOVIE_IPU_PADDING 0x40
+#define MOVIE_IPU_ALIGN 32          // the zeros first fill the data up to a boundary of this many bytes
 
 // GS primitive coordinates: 12.4 fixed point around the drawing offset (2048, 2048).
 #define MOVIE_GS_COORD(pixel) ((2048 + (pixel)) << 4)
 // The decoded picture's place in GS memory and the texture it is drawn from (640 pixels wide).
 #define MOVIE_PICTURE_GS_BLOCK 0x1E00
 #define MOVIE_PICTURE_GS_WIDTH 10   // in 64-pixel units
+#define MOVIE_TEXTURE_SIZE_LOG2 10  // the texture's width and height, 1024 (2^10), holding the picture
+// The decoded picture's macroblocks: 16 by 16 pixels.
+#define MOVIE_MACROBLOCK_SIZE 16
 // The size of the image transfer of one 16x16 macroblock: 16 * 16 32-bit pixels in quadwords.
 #define MOVIE_BLOCK_QWORDS 64
 #define MOVIE_BLOCK_BYTES 1024
@@ -569,7 +583,7 @@ void RunMovieDecodeThread(void)
         SendGsPacketAndWait(g_gifChannel, player->drawPacket);
         FlipDisplayFrame();
 #ifdef VERSION_EU
-        if (pictures % 3 != 0) {
+        if (pictures % MOVIE_PAL_CADENCE != 0) {
             SendGsPacketAndWait(g_gifChannel, player->drawPacket);
             FlipDisplayFrame();
         }
@@ -717,13 +731,13 @@ s32 IopRingSink::Put(s32 count, u8* data)
         }
         u8* block = data + total;
         if (format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-            s32 slot = totalWritten / 1024 / channels % 4;
+            s32 slot = totalWritten / MOVIE_AUDIO_CHANNEL_BLOCK / channels % MOVIE_AUDIO_CHANNEL_SLOTS;
             chunk = MOVIE_AUDIO_CHANNEL_BLOCK;
             if (slot == 0) {
-                block[1] = ADPCM_LOOP_START | ADPCM_LOOP_REPEAT;
-                block[17] = ADPCM_LOOP_REPEAT;
-            } else if (slot == 3) {
-                block[1009] = ADPCM_LOOP_END | ADPCM_LOOP_REPEAT;
+                block[ADPCM_FRAME_FLAGS] = ADPCM_LOOP_START | ADPCM_LOOP_REPEAT;
+                block[ADPCM_FRAME_SIZE + ADPCM_FRAME_FLAGS] = ADPCM_LOOP_REPEAT;
+            } else if (slot == MOVIE_AUDIO_CHANNEL_SLOTS - 1) {
+                block[MOVIE_AUDIO_CHANNEL_BLOCK - ADPCM_FRAME_SIZE + ADPCM_FRAME_FLAGS] = ADPCM_LOOP_END | ADPCM_LOOP_REPEAT;
             }
         }
         s32 written = WriteIopRingBlockByFormat(this, chunk, block);
@@ -798,10 +812,10 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
     while (GetIopDmaStatus(transfer) >= 0) {
     }
     if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-        s32 blocks = self->totalWritten / 1024;
+        s32 blocks = self->totalWritten / MOVIE_AUDIO_CHANNEL_BLOCK;
         s32 round = blocks / self->channels;
         s32 channel = blocks % self->channels;
-        s32 slot = round % 4;
+        s32 slot = round % MOVIE_AUDIO_CHANNEL_SLOTS;
         SendIopRingBlockSlot(size, (slot << 10) + (channel << 12));
     }
     return size;
@@ -826,7 +840,7 @@ void UpdateIopRingSinkByFormat(IopRingSink* self)
         }
         self->usedBytes = self->capacity - self->freeBytes;
     } else {
-        s32 iopPosition = GetIopRingPosition() & 0xFFFFFF;  // the IOP address's 24 bits
+        s32 iopPosition = GetIopRingPosition() & IOP_ADDRESS_MASK;
         s32 base = self->iopBase;
         s32 writePosition = self->writePosition;
         s32 capacity = self->capacity;
@@ -860,7 +874,7 @@ s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
 void UpdateIopRingSink(IopRingSink* self)
 {
     s32 iopPosition = GetIopRingPosition();
-    s32 freeBytes = (iopPosition & 0xFFFFFF) - self->iopBase;   // the IOP address's 24 bits
+    s32 freeBytes = (iopPosition & IOP_ADDRESS_MASK) - self->iopBase;
     freeBytes -= self->writePosition;
     freeBytes -= MOVIE_IOP_RING_SPARE;
     freeBytes += self->capacity;
@@ -984,7 +998,7 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
     // Keep only the packets of one audio track, the sub-stream id's last byte: the first packet
     // seen of track 0 (a movie's only audio) or of the language being played
     // (g_languageIndex + 1, the five language tracks) chooses it; the others are taken and dropped.
-    blockStream = data[3];
+    blockStream = data[MOVIE_AUDIO_SUBSTREAM_ID_SIZE - 1];
     if (self->streamId == MOVIE_STREAM_ID_UNKNOWN && (blockStream == 0 || blockStream == g_languageIndex + 1)) {
         self->streamId = blockStream;
     }
@@ -992,8 +1006,8 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
         return 1;
     }
     // The header first, then the sink is opened from it; the rest goes to the data ring.
-    size -= 4;
-    data += 4;
+    size -= MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
+    data += MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     if (self->state == MOVIE_STREAM_HEADER) {
         taken = FillRingBufferFromMemory(&self->headerRing, size, data);
         size -= taken;
@@ -1021,8 +1035,8 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
     if (self->state == MOVIE_STREAM_CLOSED) {
         return 0;
     }
-    size -= 4;
-    data += 4;
+    size -= MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
+    data += MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     if (self->state == MOVIE_STREAM_HEADER) {
         taken = FillRingBufferFromMemory(&self->headerRing, size, data);
         size -= taken;
@@ -1056,7 +1070,7 @@ void UpdateMovieStream(MovieStream* self)
 #ifdef VERSION_EU
         // PAL: channel blocks start the IOP stream with the audio's sample rate and channels.
         if (self->sink.format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-            StartIopMovieStream(self->sink.iopBase, 0x1000, 0, self->sink.sampleRate, self->sink.channels);
+            StartIopMovieStream(self->sink.iopBase, MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK, 0, self->sink.sampleRate, self->sink.channels);
         } else {
             StartIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
         }
@@ -1113,7 +1127,7 @@ s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, MoviePlayer* self
         if (result == PAL_MOVIE_FEED_END) {
             u8 zero[MOVIE_IPU_PADDING];
             FillMemory(zero, 0, MOVIE_IPU_PADDING);
-            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % MOVIE_IPU_ALIGN), zero);
             break;
         }
         if (result == PAL_MOVIE_FEED_RINGS_FULL) {
@@ -1125,7 +1139,7 @@ s32 FlushMovieToIpu(MpegHandle* decoder, MpegMessage* message, MoviePlayer* self
         if (FeedMovieDecoder(self, 1) == 0) {
             u8 zero[MOVIE_IPU_PADDING];
             FillMemory(zero, 0, MOVIE_IPU_PADDING);
-            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % MOVIE_IPU_ALIGN), zero);
             break;
         }
     }
@@ -1159,8 +1173,8 @@ s32 IgnoreMovieDecoderError(void)
 // movie's texture, a macroblock per image transfer, then waits for the uploads to finish.
 void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
 {
-    s32 columns = width / 16;
-    s32 rows = height / 16;
+    s32 columns = width / MOVIE_MACROBLOCK_SIZE;
+    s32 rows = height / MOVIE_MACROBLOCK_SIZE;
     s32 row;
     GifWriter packet;
 
@@ -1169,7 +1183,7 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
     BeginDmaTag(&packet);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_BITBLTBUF, GS_BITBLTBUF_DEST(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32));
-    AddGifRegisterWrite(&packet, GS_TRXREG, GS_TRXREG(16, 16));
+    AddGifRegisterWrite(&packet, GS_TRXREG, GS_TRXREG(MOVIE_MACROBLOCK_SIZE, MOVIE_MACROBLOCK_SIZE));
     // One image transfer per macroblock, its pixels referenced where the decoder put them.
     for (s32 column = 0; column < columns; column++) {
         for (row = 0; row < rows; row++) {
@@ -1202,7 +1216,7 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
     // The texture and how it is drawn: clamped, filtered, blended, with no depth test.
     BeginGifTag(&packet, GS_PRIM_SPRITE, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_TEX0_1,
-                        GS_TEX0(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32, 10, 10, 0, GS_TFX_DECAL));
+                        GS_TEX0(MOVIE_PICTURE_GS_BLOCK, MOVIE_PICTURE_GS_WIDTH, GS_PSMCT32, MOVIE_TEXTURE_SIZE_LOG2, MOVIE_TEXTURE_SIZE_LOG2, 0, GS_TFX_DECAL));
     AddGifRegisterWrite(&packet, GS_TEX1_1, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
     AddGifRegisterWrite(&packet, GS_CLAMP_1, GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP));
     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
@@ -1210,10 +1224,10 @@ void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
     // The sprite, then a FINISH.
     BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV, 5,
                 GIF_REGS5(GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_AD));
-    AddGifUvEntry(&packet, 8, 8);
-    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(-320), MOVIE_GS_COORD(-GS_FIELD_HEIGHT / 2), 0, 0);
-    AddGifUvEntry(&packet, (width << 4) | 8, (height << 4) | 8);
-    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(320), MOVIE_GS_COORD(GS_FIELD_HEIGHT / 2), 0, 0);
+    AddGifUvEntry(&packet, HALF_TEXEL_GS_UNITS, HALF_TEXEL_GS_UNITS);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(-GS_FIELD_WIDTH / 2), MOVIE_GS_COORD(-GS_FIELD_HEIGHT / 2), 0, 0);
+    AddGifUvEntry(&packet, (width << 4) | HALF_TEXEL_GS_UNITS, (height << 4) | HALF_TEXEL_GS_UNITS);
+    AddGifXyzfEntry(&packet, MOVIE_GS_COORD(GS_FIELD_WIDTH / 2), MOVIE_GS_COORD(GS_FIELD_HEIGHT / 2), 0, 0);
     AddGifRegisterWrite(&packet, GS_FINISH, 0);
     EndGifPacket(&packet);
     AddDmaEndTag(&packet);

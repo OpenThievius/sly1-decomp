@@ -75,14 +75,24 @@ enum VaultReward {
     VAULT_REWARD_ALL = (s32)0xF000FFFF,     // every vault's reward: the "all pages" code, IsLastVaultLocked
 };
 
-// GameProgress::episodeIndex values the code tells apart.
-#define EPISODE_PROLOGUE 0
-#define EPISODE_LAST 5
+// GameProgress::episodeIndex, the index of EpisodeRecord in GameProgress::episodes: Paris, then
+// the game's five episodes, each named as its movie is (movie.h).
+enum Episode {
+    EPISODE_PROLOGUE = 0,               // Paris, with the hideout: no boss, no blueprints
+    EPISODE_TIDE_OF_TERROR = 1,
+    EPISODE_SUNSET_SNAKE_EYES = 2,
+    EPISODE_VICIOUS_VOODOO = 3,
+    EPISODE_FIRE_IN_THE_SKY = 4,
+    EPISODE_COLD_HEART_OF_HATE = 5,     // the last: its boss ends the story
+    EPISODE_LAST = EPISODE_COLD_HEART_OF_HATE,
+};
 
 // GameProgress::levelIndex values: level 0 of an episode is its intro, level 1 its hub
 // [inference: as pause_menu.cpp's Exit Level choice reads them].
 #define LEVEL_INDEX_INTRO 0
 #define LEVEL_INDEX_HUB 1
+// Episode 0's level index of the hideout (LEVEL_KEY_HIDEOUT).
+#define LEVEL_INDEX_HIDEOUT 4
 
 // A level's key: its episode and its index in the episode, one byte each.
 #define LEVEL_KEY(episode, level) (((episode) << 8) | (level))
@@ -97,6 +107,7 @@ enum VaultReward {
 #define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
 #define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the pause menu
 #define LEVEL_KEY_HIDEOUT LEVEL_KEY(0, 4)       // "The Hideout": a shorter letterbox after a warp (AnnouncePendingWarpEntry)
+#define LEVEL_KEY_PARIS LEVEL_KEY(0, 3)         // "Paris, France": PAL's language page fades to it in the new language
 
 // EpisodeRecord::flags.
 enum EpisodeFlag {

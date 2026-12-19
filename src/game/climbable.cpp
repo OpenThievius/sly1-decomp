@@ -17,6 +17,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
+#include "sound_effect_id.h"
 
 ClimbableList g_climbables = { NULL };
 
@@ -38,8 +39,8 @@ void InitClimbable(Climbable* self)
 {
     InitObject(self);
     self->sideAxis = g_unitXVector;
-    self->releaseSound = 9;
-    self->grabSound = 8;
+    self->releaseSound = SOUND_EFFECT_RELEASE;
+    self->grabSound = SOUND_EFFECT_GRAB;
     self->climbFlip = -1;
     self->maxHeightAbove = F32_MAX;
     self->steerGuideId = OBJECT_ID_NONE;

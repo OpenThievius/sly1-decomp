@@ -118,7 +118,7 @@ void StartVault(Vault* self)
     BaseObject* trigger = self->triggerObject;
     if (trigger)
         trigger->desc->addListener(trigger, self);
-    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == 3) {
+    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_KEY_PARIS) {
         self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
         GetEpisodeBlueprintsReward((u32*)&self->reward);

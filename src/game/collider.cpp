@@ -2680,7 +2680,7 @@ void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA)
 {
     s32* b = (s32*)(base + rowB * stride);
     s32* a = (s32*)(base + rowA * stride);
-    for (s32 left = stride; left > 0; left -= 4) {
+    for (s32 left = stride; left > 0; left -= sizeof(s32)) {
         s32 wordA = *a;
         s32 wordB = *b;
         *b = wordA;

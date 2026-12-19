@@ -98,10 +98,9 @@ Point2 g_ringSeventeenPoints[] = {
     { 0.9324722f, -0.36124167f }
 };
 
-// The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points); their
-// textures are RING_TEXTURE_ELECTRIC and RING_TEXTURE_FIRE (level_ids.h).
-#define RING_SEVEN_POINT_COUNT 7
-#define RING_SEVENTEEN_POINT_COUNT 17
+// The rings' outlines are g_ringSevenPoints and g_ringSeventeenPoints (RING_SEVEN_POINT_COUNT,
+// RING_SEVENTEEN_POINT_COUNT, ring_params.h); their textures are RING_TEXTURE_ELECTRIC and
+// RING_TEXTURE_FIRE (level_ids.h).
 
 // Copies the player's ring anchors to the front heap and fills each anchor's object with the first
 // object of its id in the player's group.
