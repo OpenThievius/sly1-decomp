@@ -19,7 +19,7 @@ The byte-for-byte rebuild is the matching build's ([matching/README.md](../match
 | Python 3.9 or later, and `make` | |
 | GNU binutils for MIPS | `brew install mips-linux-gnu-binutils`, or `binutils-mips-linux-gnu` from your distribution; another prefix through `MIPS_PREFIX` |
 | The compiler, linked as `toolchain` | SN Systems' GCC 2.95.3, which built the game, and Sony's 2.9-ee-991111, which built its libraries, both from Sony's PlayStation 2 SDK 2.4 ([TOOLCHAIN.md](TOOLCHAIN.md)). They are proprietary: you must obtain them yourself |
-| [wibo](https://github.com/decompals/wibo) or Wine, linked as `wibo` | runs the compiler, which is a Windows program |
+| [wibo](https://github.com/decompals/wibo) or Wine, linked as `wibo` | runs the compiler where it is a Windows program (the SDK's); native Linux builds of the compilers need none ([TOOLCHAIN.md](TOOLCHAIN.md)) |
 
 ```sh
 ln -s /path/to/ee/gcc toolchain

@@ -3,26 +3,24 @@
 
     python3 tools/compile.py FILE.cpp OUT.o [-D NAME[=VALUE] ...] [--flags "-O2 ..."] [--asm OUT.s]
 
-The compiler driver's steps, run one by one: the toolchain's cpp.exe with the driver's predefined
-macros, the release's cc1plus.exe (cc1.exe for a `.c` file), then the driver's assembler,
-ee/bin/as.exe (GNU as 2.9-ee-991111b), with the options the driver gives it (-G and -O from the
-file's flags). The assembler matters: it expands `move` to `daddu`, puts no `nop` after `mtc1`
-and pads short loops for the R5900's short-loop erratum (docs/TOOLCHAIN.md).
+The compiler driver's steps, run one by one: the release's preprocessor (cpp) with the driver's
+predefined macros, the release's cc1plus (cc1 for a `.c` file), then the driver's assembler, the
+`ee/bin/as` of 2.9-ee-991111 (GNU as 2.9-ee-991111b), with the options the driver gives it (-G and
+-O from the file's flags). The assembler matters: it expands `move` to `daddu`, puts no `nop`
+after `mtc1` and pads short loops for the R5900's short-loop erratum (docs/TOOLCHAIN.md).
+tools/toolchain.py finds the programs, Windows or Linux ones, and what runs them.
 
 A file's compiler and flags come from config/cflags.tsv: its own row (`file<TAB>flags<TAB>compiler`,
 the compiler optional), or the `default` row and the `compiler` row. The game is built with SN
 Systems' GCC 2.95.3; Sony's libraries with Sony's 2.9-ee-991111, and the math library and the
-compiler's runtime with its Linux build, 2.9-ee-991111-01, which runs as its own 32-bit Linux
-program with its own loader, from a folder of the toolchain directory, inside an i386 Linux
-container where the machine is not x86 Linux. Its preprocessor and assembler are the Windows ones
-of the same release.
+compiler's runtime with its Linux build, 2.9-ee-991111-01, whose preprocessor is the one of
+2.9-ee-991111 (toolchain.COMPANION).
 
 Next to the object, OUT.d lists the files the unit included, for make.
 """
 
 import argparse
 import os
-import platform
 import re
 import shutil
 import signal
@@ -30,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toolchain  # noqa: E402
@@ -48,11 +47,6 @@ C_DEFINES = [d for d in CPP_DEFINES if d not in ("-lang-c++", "-D__GNUG__=2", "-
 # A compile takes a second or two; a run under the Windows runner can hang for good (seen with
 # wibo), so every step gives up after this many seconds and the file counts as not compiling.
 TIMEOUT = int(os.environ.get("SLY1_COMPILE_TIMEOUT", "120"))
-# Sony's Linux compiler builds: the folder of the toolchain directory each may be unpacked to,
-# and the Windows release whose preprocessor and assembler go with it.
-LINUX_TREES = ("ee-gcc-2.9-991111-01", "ee-gcc-2.9-dtls13010")
-LINUX_COMPANION = {"2.9-ee-991111-01": "2.9-ee-991111"}
-LINUX_IMAGE = "i386/busybox:1.36"
 # A line marker of the preprocessed unit: # LINE "FILE" FLAGS.
 LINE_MARKER = re.compile(r'^# \d+ "([^"]+)"', re.M)
 
@@ -105,55 +99,32 @@ def compiler_for(path):
     return os.environ.get("SLY1_COMPILER") or row_for(path)[1]
 
 
+class Tools(NamedTuple):
+    """The commands running a release's programs: cpp, cc1 and cc1plus (None where missing) and
+    the assembler."""
+    cpp: list
+    cc1: Optional[list]
+    cc1plus: Optional[list]
+    assembler: list
+
+
 def tools(release=None):
-    root = toolchain.toolchain_dir()
-    if root is None:
+    """The programs that build a release's files. A COMPANION release takes the other's
+    preprocessor, and its compilers too when its own are missing."""
+    if not toolchain.trees():
         raise CompileError("no toolchain: set SLY1_TOOLCHAIN or link ./toolchain (docs/TOOLCHAIN.md)")
     release = release or os.environ.get("SLY1_COMPILER") or compiler_release()
-    cc1plus = root / "lib" / "gcc-lib" / "ee" / release / "cc1plus.exe"
-    if not cc1plus.exists():
-        raise CompileError("no lib/gcc-lib/ee/%s/cc1plus.exe in %s" % (release, root))
-    run = toolchain.runner(cc1plus)
-    if run is None:
-        raise CompileError("no runner for the Windows tools: install wibo or wine, or set SLY1_RUNNER")
-    # ee/bin/as.exe, the assembler the compiler driver runs: GNU as 2.9-ee-991111b as SN ships it.
-    # Unlike bin/ee-as.exe of the same release, it puts no nop between mtc1 and the instruction
-    # that uses the register (the R5900 interlocks there).
-    ee_as = root / "ee" / "bin" / "as.exe"
-    if not ee_as.exists():
-        raise CompileError("no ee/bin/as.exe in %s" % root)
-    return run, cc1plus.parent / "cpp.exe", cc1plus, ee_as
-
-
-def linux_cc1plus(release, front="cc1plus"):
-    """(command, tree) running a Linux release's cc1plus (or `front`, cc1 for C) through its own
-    loader, or None.
-
-    SLY1_LINUX_TOOLCHAIN names the folder; else the toolchain directory's LINUX_TREES."""
-    env = os.environ.get("SLY1_LINUX_TOOLCHAIN")
-    root = toolchain.toolchain_dir()
-    trees = [Path(env).expanduser()] if env else [root / t for t in LINUX_TREES] if root else []
-    for tree in trees:
-        cc1plus = tree / "lib" / "gcc-lib" / "ee" / release / (front + ".bin")
-        if cc1plus.exists():
-            tree = tree.resolve()
-            lib = tree / "lib"
-            return [str(lib / "ld-2.3.6.so"), "--library-path", str(lib), str(cc1plus.resolve())], tree
-    return None
-
-
-def linux_runner(mounts):
-    """What runs a 32-bit Linux program here: nothing on x86 Linux, else a container that sees
-    each of `mounts` at its own path. SLY1_LINUX_RUNNER overrides it."""
-    env = os.environ.get("SLY1_LINUX_RUNNER")
-    if env is not None:
-        return env.split()
-    if sys.platform.startswith("linux") and platform.machine() in ("x86_64", "i386", "i686"):
-        return []
-    cmd = ["docker", "run", "--rm", "--platform", "linux/386"]
-    for path in mounts:
-        cmd += ["-v", "%s:%s" % (path, path)]
-    return cmd + ["-w", str(ROOT.resolve()), LINUX_IMAGE]
+    base = toolchain.COMPANION.get(release, release)
+    cpp = toolchain.program(base, "cpp")
+    if cpp is None:
+        raise CompileError("no cpp of %s, or nothing to run it (python3 tools/toolchain.py)" % base)
+    fronts = [toolchain.program(release, f) or (toolchain.program(base, f) if base != release else None)
+              for f in ("cc1", "cc1plus")]
+    ee_as = toolchain.assembler()
+    if ee_as is None:
+        raise CompileError("no ee/bin/as of %s, or nothing to run it (python3 tools/toolchain.py)"
+                           % toolchain.ASSEMBLER_RELEASE)
+    return Tools(cpp, fronts[0], fronts[1], ee_as)
 
 
 def exit_note(code):
@@ -244,28 +215,21 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
     src = Path(src).resolve()
     source = Path(source).resolve() if source else src
     release = release or compiler_for(source)
-    # Without the Linux build, its Windows companion builds the file: the build still works.
     is_c = src.suffix == ".c"
-    linux = linux_cc1plus(release, "cc1" if is_c else "cc1plus") if release in LINUX_COMPANION else None
-    run, cpp, cc1plus, ee_as = tools(LINUX_COMPANION.get(release, release))
-    if is_c:
-        cc1plus = cc1plus.parent / "cc1.exe"
-        if not cc1plus.exists():
-            raise CompileError("no %s" % cc1plus)
+    progs = tools(release)
+    front = progs.cc1 if is_c else progs.cc1plus
+    if front is None:
+        raise CompileError("no %s of %s, or nothing to run it (python3 tools/toolchain.py)"
+                           % ("cc1" if is_c else "cc1plus", release))
     flags = flags if flags is not None else flags_for(source)
     text = src.read_text()
     as_flags = [f for f in flags if f.startswith(("-G", "-O"))] + os.environ.get("SLY1_ASFLAGS", "").split()
     with tempfile.TemporaryDirectory(prefix="sly1-cc-") as tmp:
         ii, s = Path(tmp).resolve() / "unit.ii", Path(tmp).resolve() / "unit.s"
-        if linux:
-            command, tree = linux
-            compiler = linux_runner([ROOT.resolve(), tree, ii.parent]) + command
-        else:
-            compiler = run + [str(cc1plus)]
-        # The Windows tools get paths relative to the repository root, where they run.
-        for cmd, name in ((run + [str(cpp)] + (C_DEFINES if is_c else CPP_DEFINES) + list(defines)
+        # The tools get paths relative to the repository root, where they run.
+        for cmd, name in ((progs.cpp + (C_DEFINES if is_c else CPP_DEFINES) + list(defines)
                            + [os.path.relpath(src, ROOT), str(ii)], "cpp"),
-                          (compiler + ["-quiet"] + flags + [str(ii), "-o", str(s)], "cc1plus")):
+                          (front + ["-quiet"] + flags + [str(ii), "-o", str(s)], "cc1plus")):
             proc = run_step(cmd, cwd=ROOT)
             if proc.returncode or (proc.stderr.strip() and not s.exists() and cmd[-1] == str(s)):
                 raise CompileError(((proc.stderr or proc.stdout).strip() or "%s failed" % name)
@@ -279,7 +243,7 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
         def assemble(source_text):
             probe = Path(tmp) / "probe.s"
             probe.write_text(source_text)
-            proc = run_step(run + [str(ee_as)] + as_flags + [str(probe), "-o", str(probe.with_suffix(".o"))], cwd=ROOT)
+            proc = run_step(progs.assembler + as_flags + [str(probe), "-o", str(probe.with_suffix(".o"))], cwd=ROOT)
             if proc.returncode:
                 raise CompileError(proc.stderr.strip())
             return probe.with_suffix(".o").read_bytes()
@@ -294,7 +258,7 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
             for dump in Path(tmp).glob("unit.ii.*"):
                 shutil.copyfile(dump, Path(keep_dumps) / dump.name)
             Path(keep_dumps, "unit.s").write_text(asm)
-        proc = run_step(run + [str(ee_as)] + as_flags + [str(s), "-o", str(Path(tmp) / "unit.o")], cwd=ROOT)
+        proc = run_step(progs.assembler + as_flags + [str(s), "-o", str(Path(tmp) / "unit.o")], cwd=ROOT)
         if not proc.returncode:
             # ee-as (1999) leaves local symbols after the symbol table's sh_info, which modern ld
             # refuses; objcopy writes the same sections and code back with the table in order.

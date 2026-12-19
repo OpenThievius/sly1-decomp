@@ -41,9 +41,10 @@ A C file (`.c`) goes through the release's `cc1`, a C++ file through its `cc1plu
 
 ## The pipeline
 
-tools/compile.py runs the compiler driver's steps one by one: the toolchain's `cpp.exe` with the
-macros the driver would define, then `cc1plus` (or `cc1`), then the assembler, `ee/bin/as.exe`
-(GNU as 2.9-ee-991111b), with the driver's options (`-G0 -O2`). That assembler matters, because
+tools/compile.py runs the compiler driver's steps one by one: the release's preprocessor `cpp`
+with the macros the driver would define, then `cc1plus` (or `cc1`), then the assembler,
+`ee/bin/as` of 2.9-ee-991111 (GNU as 2.9-ee-991111b), with the driver's options (`-G0 -O2`).
+2.9-ee-991111-01 takes the preprocessor of 2.9-ee-991111. That assembler matters, because
 the compiler leaves macro expansion and hazards to it:
 
 - it expands `move` to `daddu`, as retail does (a current GNU as writes `or`);
@@ -60,33 +61,51 @@ touch the code.
 
 ## Getting the compilers
 
-The project does not distribute the compilers, link to them or say where to get them; you must
-obtain them yourself. Keep them outside the repository and link the SDK's `ee/gcc` directory,
-which holds `lib/gcc-lib/ee/2.95.3/` and `lib/gcc-lib/ee/2.9-ee-991111/`:
+The project does not distribute the compilers; you must obtain them yourself and keep them
+outside the repository. `SLY1_TOOLCHAIN`, or a `toolchain` link in the repository's root, names
+where they are: one folder, or several separated by `:` (`;` on Windows), each either
+
+- a **toolchain tree**, a folder that holds `lib/gcc-lib/ee/RELEASE/` (`cpp`, `cc1`, `cc1plus`)
+  and maybe `ee/bin/as`, such as the SDK's `ee/gcc` directory, which holds
+  `lib/gcc-lib/ee/2.95.3/`, `lib/gcc-lib/ee/2.9-ee-991111/` and the assembler; or
+- a **folder of toolchain trees**, one per release, such as a set of compilers built from
+  source: every subfolder that is a tree is used.
 
 ```sh
 ln -s /path/to/ee/gcc toolchain     # or: export SLY1_TOOLCHAIN=/path/to/ee/gcc
+export SLY1_TOOLCHAIN=/path/to/trees  # a folder of trees (one per release)
 ```
 
 The [OpenThievius](https://github.com/OpenThievius/OpenThievius) repository's
 `tools/openthievius.py setup` creates the `toolchain` link for you.
 
-On macOS and Linux the Windows tools run under [wibo](https://github.com/decompals/wibo) or Wine.
-The runner is `SLY1_RUNNER` if set, else a `wibo` link in the repository's root, else `wibo` or
-`wine` on `PATH`. The `toolchain` and `wibo` links are ignored by git, and
-`tests/check_repository.py` refuses them if they are ever staged.
+How each program is found and run (tools/toolchain.py):
 
-The Linux build 2.9-ee-991111-01 is found in a folder of the toolchain directory
-(`ee-gcc-2.9-991111-01` or `ee-gcc-2.9-dtls13010`), or wherever `SLY1_LINUX_TOOLCHAIN` points. It
-is a 32-bit x86 Linux program: on x86 Linux it runs directly, elsewhere in an i386 Docker container
-(`SLY1_LINUX_RUNNER` overrides this). Its preprocessor and assembler are the Windows ones of the
-same release. Without it, the Windows 2.9-ee-991111 compiles those files: the game still builds,
-but their code differs from retail's.
+- A program may be a Windows one (`cc1plus.exe`) or a native one (`cc1plus`, executable). A
+  native one is used first; the SDK's folders also hold old Linux builds of some programs, which
+  are not executable and are skipped.
+- The Windows programs run under [wibo](https://github.com/decompals/wibo) or Wine: the runner is
+  `SLY1_RUNNER` if set, else a `wibo` link in the repository's root, else `wibo` or `wine` on
+  `PATH`.
+- A native program is a 32-bit x86 Linux one: on x86 Linux it runs directly, elsewhere in an
+  i386 Docker container (`SLY1_LINUX_RUNNER` overrides this).
+- Where two trees hold one release, the one whose compiler prints the banner of the table above
+  is used (SN's GCC 2.95.3 exists in several builds; the game needs 1.14).
+- The assembler is `ee/bin/as` of the tree that holds 2.9-ee-991111, whatever other trees hold.
+
+The toolchain and runner links are ignored by git, and `tests/check_repository.py` refuses them
+if they are ever staged.
+
+Sony's own package of the Linux build 2.9-ee-991111-01 also works where it is unpacked into a
+folder of a tree (`ee-gcc-2.9-991111-01` or `ee-gcc-2.9-dtls13010`), or wherever
+`SLY1_LINUX_TOOLCHAIN` points: its `cc1.bin` and `cc1plus.bin` run through the package's loader
+`lib/ld-2.3.6.so`. Without any 2.9-ee-991111-01, the Windows 2.9-ee-991111 compiles those files:
+the game still builds, but their code differs from retail's.
 
 Check the setup with:
 
 ```sh
-python3 tools/toolchain.py      # finds the tools and compiles a test unit
+python3 tools/toolchain.py      # finds each release's programs and compiles a test unit with each
 ```
 
 ## GNU binutils

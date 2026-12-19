@@ -650,10 +650,10 @@ def readable_by_permuter(base_c, func):
 def base(path, dest, func):
     """FILE preprocessed, with a typedef for each struct, as dest/base.c."""
     import mcompile as cc
-    run, cpp, _cc1plus, _as = cc.tools()
+    cpp = cc.tools().cpp
     ii = dest / "base.ii"
-    proc = subprocess.run(run + [str(cpp)] + cc.CPP_DEFINES + [asm_func.MATCHING % "us", "-P", str(Path(path).resolve().relative_to(ROOT)),
-                                                             str(ii.relative_to(ROOT))],
+    proc = subprocess.run(cpp + cc.CPP_DEFINES + [asm_func.MATCHING % "us", "-P", str(Path(path).resolve().relative_to(ROOT)),
+                                                str(ii.relative_to(ROOT))],
                           cwd=ROOT, capture_output=True, text=True)
     if proc.returncode:
         raise SystemExit("cpp failed:\n" + proc.stderr)
