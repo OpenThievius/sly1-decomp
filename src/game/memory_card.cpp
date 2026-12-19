@@ -209,7 +209,7 @@ struct IconSysHeader {
     u8 copyIconNameRest[56];
     IconFileName deleteIconName;
     u8 deleteIconNameRest[56];
-    u8 reservedTail[0x200];
+    u8 reservedTail[512];
 };
 
 typedef char check_IconSysHeader[sizeof(IconSysHeader) == 0x3C4 ? 1 : -1];

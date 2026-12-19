@@ -28,7 +28,7 @@ typedef struct PadSlot {
  * button mask), the slot's state and its last request's. */
 typedef struct PadFrame {
     u8 report[32];          /* the controller's report (ReadPadFrame copies it out) */
-    u8 reservedAfterReport[0x10];
+    u8 reservedAfterReport[16];
     u8 actuators[8][4];       /* four bytes for each actuator (pad_input.cpp's PadActuatorInfo) */
     u16 modeIds[4];           /* the ids of the controller's modes */
     s32 count;                /* bumped each time the module rewrites the frame */

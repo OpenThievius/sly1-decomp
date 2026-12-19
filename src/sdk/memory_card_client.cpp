@@ -132,7 +132,7 @@ struct CardReply {
     s32 result;
     s32 serverVersion;
     s32 managerVersion;
-    u8 reserved[0x34];
+    u8 reserved[52];
 };
 
 #include "functions/remote_call.h"

@@ -116,7 +116,7 @@ typedef char check_PlayerFlaggedCollider[sizeof(PlayerFlaggedCollider) == 0x6C0 
 
 struct AlarmBox : PlayerFlaggedCollider {
     Alarm* alarm;             // the alarm it belongs to (SetAlarmBoxAlarm), told when the box breaks (CountBrokenAlarmBox)
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 typedef char check_AlarmBox[sizeof(AlarmBox) == 0x6D0 ? 1 : -1];
@@ -149,7 +149,7 @@ struct DartShooter : PlayerFlaggedCollider {
     s32 collectedCount;
     Rat* collected[8];      // the rats in range (RecordCollectedItem)
     s32 playerTouched;      // set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdateDartShooter)
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 typedef char check_DartShooter[sizeof(DartShooter) == 0x7C0 ? 1 : -1];

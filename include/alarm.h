@@ -56,7 +56,7 @@ struct Alarm : Collider {
     s32 walkerTargetCount;  // the entries of walkerTargets (UpsertKeyedEntry)
     WalkerTargetEntry walkerTargets[8]; // up to 8 objects' state walkers and the states they go to when it starts and stops sounding (AddAlarmWalkerTarget, SetGatheredWalkerTargets)
     s32 flagIndex;          // its bit of the table at g_flagTable, set once disabled (TakeFlagTableIndex)
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 typedef char check_Alarm[sizeof(Alarm) == 0x6C0 ? 1 : -1];

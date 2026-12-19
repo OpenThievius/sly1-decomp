@@ -253,7 +253,7 @@ struct BlendAnimation : Animation {
                             // (BuildCombinedBlendAnimation's items; SetBlendItemWeights copies new ones in)
     s32 sequenceCount;
     BlendSequence* sequences; // the key sequences the blend is timed by (BuildCombinedBlendAnimation's keys)
-    u8 reserved[0xC];
+    u8 reserved[12];
 };
 
 typedef char check_AnimEvent[sizeof(AnimEvent) == 0x10 ? 1 : -1];

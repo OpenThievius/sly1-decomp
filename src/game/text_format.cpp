@@ -465,7 +465,7 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
 {
     char digits[80];
     char prefix[16];
-    char padScratch[0x10];
+    char padScratch[16];
     s32 zeros;
     s32 prefixLength;
     s32 digitCount;

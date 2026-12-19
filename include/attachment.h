@@ -117,7 +117,7 @@ struct LinkRecord {
             BaseObject* second; // the second one (flag 0x40); with flag 0x10 a mark instead,
                                 // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
                                 // ApplyPlacedObjectTransform set it, SolveTwoBoneChain clears it)
-            u8 unusedLinks[0x18];
+            u8 unusedLinks[24];
             PlacedObject* linkParent; // the parent of chainEnd (flag 0x20)
             PlacedObject* chainEnd; // flag 0x20: the lower segment of the two-segment chain
                                   // SolveTwoBoneChain poses, under linkParent

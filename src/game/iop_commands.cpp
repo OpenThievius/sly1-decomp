@@ -25,7 +25,7 @@ struct IopCommandReply { s32 head; s32 result; s32 tail; } __attribute__((aligne
 // The bank load service's reply: IOP_RESULT_PENDING until the IOP writes the bank's handle.
 struct IopRpcResult { u32 result; } __attribute__((aligned(64)));
 // The packet the IOP shares with the EE: a busy word the IOP clears and a result.
-struct IopSharedPacket { s32 busy; u8 reserved[0xC]; s32 result; } __attribute__((aligned(64)));
+struct IopSharedPacket { s32 busy; u8 reserved[12]; s32 result; } __attribute__((aligned(64)));
 typedef void (*IopNotifyFn)(s32 status);
 
 // The argument words of the commands: two words, three words (a voice or channel and two
