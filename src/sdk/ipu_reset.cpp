@@ -7,6 +7,8 @@
 #include "common.h"
 #include "asm_functions.h"
 #include "ee_registers.h"
+#include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // One quadword of the IPU's input, written as two doublewords and read whole.
 union IpuQuadword {
@@ -14,11 +16,8 @@ union IpuQuadword {
     u128 whole;
 } __attribute__((aligned(16)));
 
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-
 // The library's identification string, 16 characters without a terminator.
-char g_ipuLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'i', 'p', 'u', ' ', ' ', '2', '4', '0', '0' };
+char g_ipuLibraryVersion[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'i', 'p', 'u', ' ', ' ', '2', '4', '0', '0' };
 
 // The default quantizer matrices: intra, then one row of the non-intra (all 16), sent four times.
 volatile IpuQuadword g_ipuQuantizerMatrices[5] = {
@@ -30,7 +29,7 @@ volatile IpuQuadword g_ipuQuantizerMatrices[5] = {
 };
 
 // The color table the reset loads.
-IpuQuadword g_ipuColorTable[2] = {
+IpuQuadword g_ipuColorTable[] = {
     { { 0x03E0084204210000ULL, 0x1CE718C614A51084ULL } },
     { { 0x7C00294A2529001FULL, 0x39CE7FFF35AD318CULL } },
 };

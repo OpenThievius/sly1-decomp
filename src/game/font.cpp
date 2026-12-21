@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The fonts and text: the font registry, measuring, wrapping and drawing strings, the font's
 // methods (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading
-// and image upload, and the text reader with its color, font and scale codes. The name is ours,
-// after its role.
+// and image upload, and the text reader with its color, font and scale codes.
 #include "common.h"
-#include "vu0.h"
 #include "shapes.h"
-#include "globals.h"
 #include "base_object.h"
 #include "packet_writer.h"
 #include "font.h"
@@ -18,42 +15,35 @@
 #include "functions/packet_writer.h"
 #include "functions/texture_upload.h"
 #include "functions/game_progress.h"
+#include "functions/anim_record.h"
+#include "functions/font.h"
+#include "functions/memory_set.h"
+#include "functions/render_frame.h"
 #include "font_frame.h"
 #include "gs_registers.h"
 #include "bump_allocator.h"
 #include "screen_to_gs.h"
+#include "scalar_math.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_text_lines.h"
 #include "functions/text_format.h"
 #include "functions/world.h"
 
-// PAL's rewind of its own reader, which the readers' constructors call before it.
-void RewindTextReader(PalTextReader* self);
 #endif
 
 // The 0x10 bytes at the start of a font in the stream LoadFont reads (the glyph table follows).
 struct FontHeader {
-    u16 imageIndex;      // 0x0: the entry of g_imageRecordsA
-    u16 paletteIndex;    // 0x2: the entry of g_imageRecordsB, 0xFFFF for none
-    u8 b4;               // 0x4: copied to the font's f00
-    u8 advance;          // 0x5
-    u8 height;           // 0x6
-    u8 id;               // 0x7: the index in g_fonts
-    f32 scale;           // 0x8
-    u16 glyphCount;      // 0xC
-    u16 padE;
+    u16 imageIndex;      // the entry of g_imageRecordsA
+    u16 paletteIndex;    // the entry of g_imageRecordsB, 0xFFFF for none
+    u8 headerTag;        // copied to the font's headerTag, which nothing reads
+    u8 advance;
+    u8 height;
+    u8 id;               // the index in g_fonts
+    f32 scale;
+    u16 glyphCount;
 };
 
-extern Font* g_fonts[];
-extern Font* g_defaultFont;
-extern s8 g_fontEscapeKeys[];
-extern s32 g_fontCount;
-extern s32 g_glyphUOffset;
-extern s32 g_glyphVOffset;
-
-// The number of fonts the registry holds, one per escape key of the text reader's "&" code.
-#define FONT_SLOT_COUNT 5
 // FontHeader's paletteIndex for a font without a palette.
 #define FONT_NO_PALETTE 0xFFFF
 
@@ -69,6 +59,10 @@ extern s32 g_glyphVOffset;
 
 // The color a text reader starts with: opaque, every channel at half intensity (the GS's 1.0).
 #define TEXT_READER_START_COLOR 0xFF808080
+// A "~RRGGBB" color code's length: the '~' and six hex digits.
+#define TEXT_COLOR_CODE_LENGTH 7
+// A "^dd" scale code's length: the '^' and two digits (units and tenths).
+#define TEXT_SCALE_CODE_LENGTH 3
 #define FONT_STRIP_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
 // A glyph sprite's register list: its color, then a UV and a position for each of two corners.
 #define FONT_SPRITE_REGS GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
@@ -85,24 +79,8 @@ static inline u32 FontColorToGs(u32 color)
 
 // Whether a rectangle from (left, top) to (right, bottom) touches the screen.
 #define FONT_IS_ON_SCREEN(left, top, right, bottom) \
-    (0.0f <= (right) && (left) <= SCREEN_WIDTH && 0.0f <= (bottom) && (top) <= SCREEN_HEIGHT)
+    ((right) >= 0.0f && (left) <= SCREEN_WIDTH && (bottom) >= 0.0f && (top) <= SCREEN_HEIGHT)
 
-void CopyFont(Font*, Font*);
-void RewindTextReader(TextReader* self);
-#ifdef VERSION_EU
-FontGlyph* FindFontGlyph(Font* self, u16 key);
-#else
-FontGlyph* FindFontGlyph(Font* self, u8 key);
-#endif
-s32 AddFontImagesToFrame(Font* self, PacketWriter* writer);
-s32 WrapFontString(Font* self, u8* text, f32 limit);
-void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
-s32 ReadTextChar(TextReader* self);
-Font* FindFontByKeyChar(s32 keyChar);
-void PopFontScale(Font* font);
-void PushFontScale(Font* font, f32 scaleX, f32 scaleY);
-void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
-                   f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer);
 
 // A character's glyph, the character passed as a signed char (FindFontGlyph itself takes it
 // unsigned). PAL's characters are 16-bit, and so are the keys its FindFontGlyph takes.
@@ -121,7 +99,7 @@ static inline FontGlyph* FindGlyphForChar(Font* self, s8 key)
 // The height in texels of the font's texture: TEX0's TH field (bits 30 to 33) is its log2.
 static inline s32 FontTextureHeight(Font* self)
 {
-    s32 log2Height = (s32)((self->texWordU >> 30) & 0xF);
+    s32 log2Height = (s32)((self->texWord >> 30) & 0xF);
     return 1 << log2Height;
 }
 
@@ -137,7 +115,7 @@ void ClearDefaultFont(void)
 // True when the id is not -1 and a font is registered under it.
 s32 IsFontLoaded(s32 id)
 {
-    if (id == -1 || g_fonts[id] == NULL) {
+    if (id == -1 || !g_fonts[id]) {
         return 0;
     }
     return 1;
@@ -150,7 +128,7 @@ Font* GetFontById(s32 id)
         return NULL;
     }
     Font* font = g_fonts[id];
-    if (font != NULL) {
+    if (font) {
         return font;
     }
     return g_defaultFont;
@@ -159,9 +137,6 @@ Font* GetFontById(s32 id)
 // Looks a character up in the table of the font escape keys and returns the font of the same
 // slot, or 0; the text reader uses it for its "&" font changes.
 #ifdef VERSION_EU
-// PAL takes the key as an unsigned 16-bit value and also matches it against the wide form of each
-// escape key (g_fontEscapeWideKeys).
-extern u16 g_fontEscapeWideKeys[];
 
 Font* FindFontByKeyChar(s32 keyChar)
 {
@@ -193,7 +168,7 @@ Font* FindFontByKeyChar(s32 keyChar)
 // Copies the font's sizes, scale and the scale stack to another font.
 void CopyFontMetrics(Font* src, Font* dst)
 {
-    dst->f00 = src->f00;
+    dst->headerTag = src->headerTag;
     dst->advance = src->advance;
     dst->height = src->height;
     dst->sx = src->sx;
@@ -207,9 +182,9 @@ void CopyFontMetrics(Font* src, Font* dst)
 
 // Limits drawing (the GS's scissor) to the clip rectangle rect (x, y, width, height, in screen
 // units, y converted to the field's lines); does nothing for a null rectangle.
-void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
+void FontBase::Begin(Vec4U* rect, GifWriter* writer)
 {
-    if (rect != NULL) {
+    if (rect) {
         s32 right = (s32)(rect->x + rect->z) - 1;
         s32 bottom = (s32)((rect->y + rect->w) * GS_LINES_PER_UNIT) - 1;
         s32 top = (s32)(rect->y * GS_LINES_PER_UNIT);
@@ -220,9 +195,9 @@ void FontBase::Begin(Vec4U* rect, PacketWriter* writer)
 }
 
 // Ends a text draw by restoring the full-screen scissor when a clip rectangle was set.
-void FontBase::End(Vec4U* clip, PacketWriter* writer)
+void FontBase::End(Vec4U* clip, GifWriter* writer)
 {
-    if (clip != NULL) {
+    if (clip) {
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(writer, GS_SCISSOR_1, FONT_FULL_SCISSOR);
     }
@@ -231,12 +206,12 @@ void FontBase::End(Vec4U* clip, PacketWriter* writer)
 // The width of a string in this font (the sum of its characters' advances); 0 for a null string.
 #ifdef VERSION_EU
 // PAL: the same sum of the characters' advances, reading the bytes unsigned.
-f32 MeasureFontString(Font* self, const u8* text)
+f32 MeasureFontString(Font* self, const char* text)
 {
-    if (text == NULL) {
+    if (!text) {
         return 0.0f;
     }
-    const u8* cursor = text;
+    const u8* cursor = (const u8*)text;
     f32 width = 0.0f;
     if (*cursor != 0) {
         do {
@@ -256,7 +231,7 @@ f32 MeasureFontString(Font* self, const char* text)
     const char* cursor = text;
     f32 width = 0.0f;
     while (*cursor != 0) {
-        width = width + self->Width(*cursor++);
+        width += self->Width(*cursor++);
     }
     return width;
 }
@@ -265,7 +240,7 @@ f32 MeasureFontString(Font* self, const char* text)
 #ifndef VERSION_EU
 // The height of a string wrapped to a width in this font: line height times scale times the number
 // of lines.
-f32 MeasureFontStringHeight(Font* self, u8* text, f32 width)
+f32 MeasureFontStringHeight(Font* self, char* text, f32 width)
 {
     f32 lineHeight = (f32)self->height * self->sy;
     s32 lines = WrapFontString(self, text, width);
@@ -276,10 +251,10 @@ f32 MeasureFontStringHeight(Font* self, u8* text, f32 width)
 // the line's width is summed from the font's advances, and where it passes the limit the line
 // breaks at its last space or tab, or at the character itself when it has none, by writing a
 // newline there.
-s32 WrapFontString(Font* self, u8* text, f32 limit)
+s32 WrapFontString(Font* self, char* text, f32 limit)
 {
     s32 lines = 1;
-    s8* cursor = (s8*)text;
+    char* cursor = text;
     f32 lineWidth = 0.0f;
     while (*cursor != 0) {
         s32 ch = *cursor;
@@ -291,9 +266,9 @@ s32 WrapFontString(Font* self, u8* text, f32 limit)
         }
         // Past the limit: break at the last space or tab of the line, or here when it has none
         if (limit != 0.0f && limit < lineWidth) {
-            s8* scan = cursor;
-            while (scan >= (s8*)text) {
-                s8 prev = *scan;
+            char* scan = cursor;
+            while (scan >= text) {
+                char prev = *scan;
                 if (prev == '\n') {
                     break;
                 }
@@ -325,7 +300,7 @@ s32 WrapFontString(Font* self, u8* text, f32 limit)
 #ifdef VERSION_EU
 // PAL: the same drawing, reading the bytes unsigned, with PAL's layout: its horizontal alignment in
 // the base's verticalAlign word, its vertical one in verticalPlacement.
-void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     f32 penX;
     f32 penY;
@@ -337,7 +312,7 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Pa
         penY = layout->y;
     } else {
         f32 textHeight = (f32)self->height * self->sy;
-        u8* scan = text;
+        const u8* scan = (const u8*)text;
         while (*scan) {
             if (*scan++ == '\n') {
                 textHeight += (f32)self->height * self->sy;
@@ -350,11 +325,10 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Pa
         }
     }
     // Draw each line, starting it at x from the horizontal alignment of its own width
-    u8* cursor = text;
+    const u8* cursor = (const u8*)text;
     s32 byte;
-    for (; (byte = *cursor) != 0; cursor = cursor + 1) {
+    for (; (byte = *cursor) != 0; cursor++) {
         s32 ch = byte & 0xff;
-        u8* next = cursor + 1;
         if (ch == '\n') {
             penY += (f32)self->height * self->sy;
             atLineStart = 1;
@@ -363,7 +337,7 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Pa
                 if (layout->verticalAlign == TEXT_ALIGN_START) {
                     penX = layout->x;
                 } else {
-                    u8* scan = cursor;
+                    const u8* scan = cursor;
                     f32 lineWidth = 0.0f;
                     if (ch != 0 && ch != '\n') {
                         do {
@@ -378,13 +352,13 @@ void DrawFontString(Font* self, u8* text, TextBoxLayout* layout, Vec4U* clip, Pa
                 }
                 atLineStart = 0;
             }
-            penX += self->Draw(penX, penY, *cursor, layout->color.value, writer);
+            penX += self->Draw(penX, penY, *cursor, layout->color.word, writer);
         }
     }
     self->End(clip, writer);
 }
 #else
-void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     const char* cursor;
     const char* next;
@@ -400,12 +374,10 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
         f32 scale = self->sy;
         f32 textHeight = (f32)self->height * scale;
         const char* scan = text;
-        if (*scan != 0) {
-            do {
-                if (*scan++ == '\n') {
-                    textHeight += (f32)self->height * scale;
-                }
-            } while (*scan != 0);
+        while (*scan != 0) {
+            if (*scan++ == '\n') {
+                textHeight += (f32)self->height * scale;
+            }
         }
         if (layout->verticalAlign == TEXT_ALIGN_END) {
             penY = (layout->y + layout->h) - textHeight;
@@ -438,7 +410,7 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
                 }
                 atLineStart = 0;
             }
-            penX += self->Draw(penX, penY, *cursor, layout->color.value, writer);
+            penX += self->Draw(penX, penY, *cursor, layout->color.word, writer);
         }
     }
     self->End(clip, writer);
@@ -503,19 +475,19 @@ s32 Font::Has(s32 key)
 f32 Font::Width(s32 key)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    return glyph == NULL ? sx * (f32)advance : (f32)(glyph->w + 1) * sx;
+    return !glyph ? sx * (f32)advance : (f32)(glyph->w + 1) * sx;
 }
 
 // Adds the font's image and palette transfers to the packet unless this frame already has them
 // (tracked by the font's mask bit); returns whether it added them.
-s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
+s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
 {
     s32 added = (g_buildFrame->uploadedFonts & self->mask) == 0;
     if (added != 0) {
         CloseDmaTag(writer);
         AddDmaRefTag(writer, self->imageTagCount, self->imageTagData);
         AddDmaRefTag(writer, self->imgA->blockCount, self->imgA->data);
-        if (self->imgB != NULL) {
+        if (self->imgB) {
             AddDmaRefTag(writer, self->paletteTagCount, self->paletteTagData);
             AddDmaRefTag(writer, self->imgB->blockCount, self->imgB->data);
         }
@@ -525,36 +497,43 @@ s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
     return added;
 }
 
-// Starts a text draw: sets the clip rectangle, adds the font's images if needed (waiting for
-// their upload), and writes the GS state (alpha test, blending, texture, filtering, clamping,
-// sprites) and the register list of the glyph sprites that follow.
-void Font::Begin(Vec4U* clip, PacketWriter* writer)
+// Uploads the font's images when they are not in this frame yet and sets the GS up to draw
+// its glyphs as prim: the test (testWord when useTestWord is set), alpha, texture and clamp.
+static inline void SetFontDrawState(Font* font, GifWriter* writer, u64 prim)
 {
-    FontBase::Begin(clip, writer);
-    s32 uploaded = AddFontImagesToFrame(this, writer);
-    BeginGifTag(writer, 6, 1, GIF_REG_AD);
+    s32 uploaded = AddFontImagesToFrame(font, writer);
+    BeginGifTag(writer, GS_PRIM_SPRITE, 1, GIF_REG_AD);
     if (uploaded != 0) {
         AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
     }
     s64 test = FONT_DEFAULT_TEST;
-    if (useTestWord != 0) {
-        test = testWord;
+    if (font->useTestWord != 0) {
+        test = font->testWord;
     }
     AddGifRegisterWrite(writer, GS_TEST_1, test);
     AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRegisterWrite(writer, GS_TEX0_1, texWord);
+    AddGifRegisterWrite(writer, GS_TEX0_1, font->texWord);
     AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
     AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
-    AddGifRegisterWrite(writer, GS_PRIM, FONT_SPRITE_PRIM);
+    AddGifRegisterWrite(writer, GS_PRIM, prim);
+}
+
+// Starts a text draw: sets the clip rectangle, adds the font's images if needed (waiting for
+// their upload), and writes the GS state (alpha test, blending, texture, filtering, clamping,
+// sprites) and the register list of the glyph sprites that follow.
+void Font::Begin(Vec4U* clip, GifWriter* writer)
+{
+    FontBase::Begin(clip, writer);
+    SetFontDrawState(this, writer, FONT_SPRITE_PRIM);
     BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
 }
 
 // When the text reader switches font in the middle of a draw, adds the new font's images if
 // needed and points the GS at its texture before the sprites go on.
-void Font::Flush(PacketWriter* writer)
+void Font::Flush(GifWriter* writer)
 {
     s32 uploaded = AddFontImagesToFrame(this, writer);
-    BeginGifTag(writer, 6, 1, GIF_REG_AD);
+    BeginGifTag(writer, GS_PRIM_SPRITE, 1, GIF_REG_AD);
     if (uploaded != 0) {
         AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
     }
@@ -567,10 +546,10 @@ void Font::Flush(PacketWriter* writer)
 // right corners) at x, y with the font's scale and the color, when it is on the screen.
 // Returns the advance (glyph width plus 1, or the font's default advance for a missing glyph,
 // times the scale).
-f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
+f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    if (glyph != NULL) {
+    if (glyph) {
         s32 texHeight = FontTextureHeight(this);
         f32 drawHeight = (f32)height * sy;
         f32 drawWidth = (f32)glyph->w * sx;
@@ -592,10 +571,10 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 // Draws one glyph turned a quarter turn (its width runs up the screen and its height across) at
 // x, y with the color, when it is on the screen, as a packet of its own: the font's images when
 // not yet in this frame, the GS state and a textured four-corner strip.
-void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
+void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, key);
-    if (glyph != NULL) {
+    if (glyph) {
         s32 texHeight = FontTextureHeight(this);
         f32 drawHeight = (f32)height * sy;
         f32 drawWidth = (f32)glyph->w * sx;
@@ -607,22 +586,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
             s32 v0 = GS_TEXEL(texHeight - glyph->v) + g_glyphVOffset;
             s32 u1 = GS_TEXEL(glyph->u + glyph->w) + g_glyphUOffset;
             s32 v1 = GS_TEXEL(texHeight - (glyph->v + height)) + g_glyphVOffset;
-            // The GS state of Begin, but a triangle strip
-            s32 uploaded = AddFontImagesToFrame(this, writer);
-            BeginGifTag(writer, 6, 1, GIF_REG_AD);
-            if (uploaded != 0) {
-                AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
-            }
-            u64 test = FONT_DEFAULT_TEST;
-            if (useTestWord != 0) {
-                test = testWord;
-            }
-            AddGifRegisterWrite(writer, GS_TEST_1, test);
-            AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
-            AddGifRegisterWrite(writer, GS_TEX0_1, texWordU);
-            AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
-            AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
-            AddGifRegisterWrite(writer, GS_PRIM, FONT_STRIP_PRIM);
+            SetFontDrawState(this, writer, FONT_STRIP_PRIM);
             // The four corners: the glyph's width runs up the screen from its bottom, its height
             // across
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);
@@ -647,7 +611,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 // Writes one sprite of a frame: the color, then the texture area u0, v0 to u1, v1 (in texels)
 // on the screen rectangle from x0, y0 to x1, y1.
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
-                   f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer)
+                   f32 u0, f32 v0, f32 u1, f32 v1, GifWriter* writer)
 {
     color = FontColorToGs(color);
     AddGifRegListFloat(writer, color, 0.0f);
@@ -660,10 +624,10 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
 // Draws a text frame (a border cut from one font glyph, FrameStyle) around the layout's
 // rectangle with the style's padding and scale: the glyph's texture rectangle is cut at its
 // middle into corners and edges, drawn as nine sprites around and over the rectangle.
-void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer)
+void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer)
 {
     FontGlyph* glyph = FindGlyphForChar(this, style->glyph);
-    if (glyph != NULL) {
+    if (glyph) {
         PushFontScale(style->font, style->scaleX, style->scaleY);
         // The frame's grid: x0 to x3 and y0 to y3 are the outer and inner edges of its corners,
         // the padding outside the layout's rectangle; u0 to u2 and v0 to v2 cut the glyph's
@@ -695,15 +659,15 @@ void Font::DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* wri
         f32 u2 = (f32)uRight;
         // The four corners, then the top, bottom, left and right edges and the middle, each
         // stretched from the glyph's middle texels
-        DrawFontQuad(this, style->color, x0, y0, x1, y1, u0, v0, u1, v1, writer);
-        DrawFontQuad(this, style->color, x2, y0, x3, y1, u1, v0, u2, v1, writer);
-        DrawFontQuad(this, style->color, x0, y2, x1, y3, u0, v1, u1, v2, writer);
-        DrawFontQuad(this, style->color, x2, y2, x3, y3, u1, v1, u2, v2, writer);
-        DrawFontQuad(this, style->color, x1, y0, x2, y1, u1, v0, u1, v1, writer);
-        DrawFontQuad(this, style->color, x1, y2, x2, y3, u1, v1, u1, v2, writer);
-        DrawFontQuad(this, style->color, x0, y1, x1, y2, u0, v1, u1, v1, writer);
-        DrawFontQuad(this, style->color, x2, y1, x3, y2, u1, v1, u2, v1, writer);
-        DrawFontQuad(this, style->color, x1, y1, x2, y2, u1, v1, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x0, y0, x1, y1, u0, v0, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x2, y0, x3, y1, u1, v0, u2, v1, writer);
+        DrawFontQuad(this, style->color.word, x0, y2, x1, y3, u0, v1, u1, v2, writer);
+        DrawFontQuad(this, style->color.word, x2, y2, x3, y3, u1, v1, u2, v2, writer);
+        DrawFontQuad(this, style->color.word, x1, y0, x2, y1, u1, v0, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x1, y2, x2, y3, u1, v1, u1, v2, writer);
+        DrawFontQuad(this, style->color.word, x0, y1, x1, y2, u0, v1, u1, v1, writer);
+        DrawFontQuad(this, style->color.word, x2, y1, x3, y2, u1, v1, u2, v1, writer);
+        DrawFontQuad(this, style->color.word, x1, y1, x2, y2, u1, v1, u1, v1, writer);
         PopFontScale(style->font);
         End(NULL, writer);
     }
@@ -721,11 +685,11 @@ void LoadFont(Font* font, BufferedStream* stream)
     font->imgA = &g_imageRecordsA[header.imageIndex];
     font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_imageRecordsB[header.paletteIndex] : NULL;
     s32 glyphCount = header.glyphCount;
-    s32 b4 = header.b4;
+    s32 headerTag = header.headerTag;
     s32 advance = header.advance;
     s32 height = header.height;
     f32 scale = header.scale;
-    font->f00 = b4;
+    font->headerTag = headerTag;
     font->sx = scale;
     font->glyphCount = glyphCount;
     font->height = height;
@@ -740,23 +704,22 @@ void LoadFont(Font* font, BufferedStream* stream)
 // data in the font for AddFontImagesToFrame.
 void UploadFontImages(Font* self, BumpAllocator* vram)
 {
-    FontUploadFrame packet;
-    s32 address;
+    GifWriter packet;
+    Quad16 memory[16];
 
-    InitGifPacket(&packet.a);
-    address = AllocateBump(vram, self->imgA->bumpSize);
+    s32 address = AllocateBump(vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);
-    self->texWordU = self->imgA->texWord;
-    UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
-    StartImageUpload(self->imgA, address, &packet.a);
-    DetachPacketBufferCopy(&packet.a, &self->imageTagCount, NULL, &self->imageTagData, 7);
-    if (self->imgB != NULL) {
+    self->texWord = self->imgA->texWord;
+    UsePacketBufferMemory(&packet, ARRAY_COUNT(memory), memory);
+    StartImageUpload(self->imgA, address, &packet);
+    DetachPacketBufferCopy(&packet, &self->imageTagCount, NULL, &self->imageTagData, PACKET_MEMORY_TEXTURE);
+    if (self->imgB) {
         address = AllocateBump(vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
-        self->texWordU |= self->imgB->texWordBits;
-        UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
-        StartPaletteUpload(self->imgB, address, &packet.a);
-        DetachPacketBufferCopy(&packet.a, &self->paletteTagCount, NULL, &self->paletteTagData, 7);
+        self->texWord |= self->imgB->texWord;
+        UsePacketBufferMemory(&packet, ARRAY_COUNT(memory), memory);
+        StartPaletteUpload(self->imgB, address, &packet);
+        DetachPacketBufferCopy(&packet, &self->paletteTagCount, NULL, &self->paletteTagData, PACKET_MEMORY_TEXTURE);
     }
 }
 
@@ -809,7 +772,7 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
             } else {
                 high = mid - 1;
             }
-        } while (!(high < low));
+        } while (high >= low);
     }
     return NULL;
 }
@@ -819,46 +782,46 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
 // PAL's reader (pal_text_reader.h) reads a text of bytes or of 16-bit characters, and is set up in
 // place of US's constructor on either, or on the text of an id.
 
-// Sets a text reader up on a byte string: kind 0, the text, the default font, every color
-// 0xFF808080 and the plain flag; then rewinds it.
-PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(0)
+// Sets a text reader up on a byte string: PAL_TEXT_KIND_BYTES, the text, the default font,
+// every color TEXT_READER_START_COLOR and the plain flag; then rewinds it.
+PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(PAL_TEXT_KIND_BYTES)
 {
     start = string;
     defaultFont = font;
-    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
-    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
-    *(u32*)&baseColor = TEXT_READER_START_COLOR;
-    *(u32*)&color = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     plain = plainText;
     RewindTextReader(this);
 }
 
-// Sets a text reader up on a 16-bit string: kind 1, the text, the default font, every color
-// 0xFF808080 and the plain flag; then rewinds it.
+// Sets a text reader up on a 16-bit string: PAL_TEXT_KIND_WIDE, the text, the default font,
+// every color TEXT_READER_START_COLOR and the plain flag; then rewinds it.
 PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
 {
-    kind = 1;
+    kind = PAL_TEXT_KIND_WIDE;
     start = (u8*)string;
     defaultFont = font;
-    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
-    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
-    *(u32*)&baseColor = TEXT_READER_START_COLOR;
-    *(u32*)&color = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     plain = plainText;
     RewindTextReader(this);
 }
 
-// Sets a text reader up on the text of an id (GetTextTableEntry): kind 1, the default font, the
-// plain flag and every color 0xFF808080; then rewinds it.
-PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(1)
+// Sets a text reader up on the text of an id (GetTextTableEntry): PAL_TEXT_KIND_WIDE, the
+// default font, the plain flag and every color TEXT_READER_START_COLOR; then rewinds it.
+PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(PAL_TEXT_KIND_WIDE)
 {
     start = (u8*)GetTextTableEntry(id);
     defaultFont = font;
     plain = plainText;
-    *(u32*)&inlineFontColor = TEXT_READER_START_COLOR;
-    *(u32*)&defaultColor = TEXT_READER_START_COLOR;
-    *(u32*)&baseColor = TEXT_READER_START_COLOR;
-    *(u32*)&color = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     RewindTextReader(this);
 }
 #else
@@ -866,25 +829,24 @@ PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(1)
 // color, and rewinds it.
 TextReader::TextReader(char* string, Font* font)
 {
-    start = string;
+    text = string;
     defaultFont = font;
-    inlineFontColorBits = TEXT_READER_START_COLOR;
-    defaultColorBits = TEXT_READER_START_COLOR;
-    baseColorBits = TEXT_READER_START_COLOR;
-    colorBits = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_READER_START_COLOR;
+    defaultColor.word = TEXT_READER_START_COLOR;
+    baseColor.word = TEXT_READER_START_COLOR;
+    color.word = TEXT_READER_START_COLOR;
     RewindTextReader(this);
 }
 #endif
 
 // Puts the reader back at the start of the text with the default font and default color.
 #ifdef VERSION_EU
-// PAL: the cursor goes back to the start for either kind of text, and the fields sit 4 to 8 bytes
-// later (pal_text_reader.h).
+// PAL: the cursor goes back to the start for either kind of text.
 void RewindTextReader(PalTextReader* self)
 {
-    if (self->kind == 0) {
+    if (self->kind == PAL_TEXT_KIND_BYTES) {
         self->cur = self->start;
-    } else if (self->kind == 1) {
+    } else if (self->kind == PAL_TEXT_KIND_WIDE) {
         self->cur = self->start;
     }
     self->font = self->defaultFont;
@@ -895,7 +857,7 @@ void RewindTextReader(PalTextReader* self)
 #else
 void RewindTextReader(TextReader* self)
 {
-    self->cur = (char*)self->text;
+    self->cur = self->text;
     self->font = self->defaultFont;
     self->baseColor = self->defaultColor;
     self->color = self->baseColor;
@@ -906,21 +868,16 @@ void RewindTextReader(TextReader* self)
 // Sets the reader's default color, which color codes in the text go back to, and the current
 // color.
 #ifdef VERSION_EU
-// PAL: the default and current colors sit at 0xAC and 0xA4 (US 0xA4, 0x9C); copied as whole
-// words, the layout's color may be unaligned.
-void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color)
+void SetTextDefaultColor(PalTextReader* self, const Rgba* color)
 {
-    *(U32P*)&self->defaultColor = *(U32P*)color;
-    *(U32P*)&self->color = *(U32P*)&self->defaultColor;
+    self->defaultColor = *color;
+    self->color = self->defaultColor;
 }
 #else
-void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
+void SetTextDefaultColor(TextReader* self, const Rgba* color)
 {
-    // Copied as whole words: the layout's color may be unaligned
-    s32 word = ((U32P*)color)->v;
-    ((U32P*)&self->defaultColor)->v = word;
-    word = ((U32P*)&self->defaultColor)->v;
-    ((U32P*)&self->color)->v = word;
+    self->defaultColor = *color;
+    self->color = self->defaultColor;
 }
 #endif
 
@@ -928,14 +885,14 @@ void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
 // PAL reads its reader's text through the functions below, in place of US's ReadTextChar, for
 // either kind of text.
 
-// The reader's position in characters: the bytes read for kind 0, half of them for kind 1, and 0
-// for other kinds.
+// The reader's position in characters: the bytes read for PAL_TEXT_KIND_BYTES, half of them for
+// PAL_TEXT_KIND_WIDE, and 0 for other kinds.
 s32 GetTextReaderOffset(PalTextReader* self)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         return self->cur - self->start;
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         return (self->cur - self->start) >> 1;
     }
     return 0;
@@ -945,22 +902,22 @@ s32 GetTextReaderOffset(PalTextReader* self)
 s32 GetTextReaderLength(PalTextReader* self)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         return GetStringLength((const char*)self->start);
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         return GetWideStringLength((const u16*)self->start);
     }
     return 0;
 }
 
-// The character i places from the reader's cursor: a byte for kind 0, a halfword for kind 1, 0
-// otherwise.
+// The character i places from the reader's cursor: a byte for PAL_TEXT_KIND_BYTES, a halfword for
+// PAL_TEXT_KIND_WIDE, 0 otherwise.
 s32 PeekTextReaderChar(PalTextReader* self, s32 i)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         return self->cur[i];
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         return ((u16*)self->cur)[i];
     }
     return 0;
@@ -970,25 +927,25 @@ s32 PeekTextReaderChar(PalTextReader* self, s32 i)
 void StoreTextReaderChar(PalTextReader* self, u16 ch)
 {
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         *self->cur = (u8)ch;
         break;
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         *(u16*)self->cur = ch;
         break;
     }
 }
 
-// Moves the reader's cursor n characters (n bytes for kind 0, 2n for kind 1) and returns it; any
-// other kind returns 1.
+// Moves the reader's cursor n characters (n bytes for PAL_TEXT_KIND_BYTES, 2n for
+// PAL_TEXT_KIND_WIDE) and returns it; any other kind returns 1.
 u8* AdvanceTextReader(PalTextReader* self, s32 n)
 {
     u8* cursor = (u8*)1;
     switch (self->kind) {
-    case 0:
+    case PAL_TEXT_KIND_BYTES:
         cursor = self->cur += n;
         break;
-    case 1:
+    case PAL_TEXT_KIND_WIDE:
         cursor = self->cur += n * 2;
         break;
     }
@@ -1026,9 +983,9 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 s32 i = 1;
                 u32 rgb = 0;
                 s32 digit = PeekTextReaderChar(self, 1);
-                while (digit != 0 && i < 7) {
+                while (digit != 0 && i < TEXT_COLOR_CODE_LENGTH) {
                     if ((u16)(digit - '0') < 10) {
-                        digit = digit - '0';
+                        digit -= '0';
                     } else if ((u16)(digit - 'A') < 6) {
                         digit = digit - 'A' + 10;
                     } else if ((u16)(digit - 'a') < 6) {
@@ -1040,12 +997,12 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                     i++;
                     digit = PeekTextReaderChar(self, i);
                 }
-                if (i >= 7) {
+                if (i >= TEXT_COLOR_CODE_LENGTH) {
                     self->baseColor.r = (((rgb >> 16) & 0xFF) + 1) >> 1;
                     self->baseColor.g = (((rgb & 0xFF00) >> 8) + 1) >> 1;
                     self->baseColor.b = ((rgb & 0xFF) + 1) >> 1;
                     self->color = self->baseColor;
-                    SkipTextChars(self, 7);
+                    SkipTextChars(self, TEXT_COLOR_CODE_LENGTH);
                 } else {
                     self->font = self->defaultFont;
                     self->color = self->defaultColor;
@@ -1075,7 +1032,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                     self->inlineFont.sx *= ratio;
                     self->inlineFont.sy *= ratio;
                     self->font = own;
-                    Rgba4 col = self->inlineFontColor;
+                    Rgba col = self->inlineFontColor;
                     col.a = self->color.a;
                     self->color = col;
                 } else {
@@ -1101,7 +1058,7 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 s32 tenths = PeekTextReaderChar(self, 2);
                 f32 scale = (f32)(units - '0') + (f32)(tenths - '0') * 0.1f;
                 PushFontScale(self->font, scale * self->font->sx, scale * self->font->sy);
-                SkipTextChars(self, 3);
+                SkipTextChars(self, TEXT_SCALE_CODE_LENGTH);
             } else {
                 done = 1;
             }
@@ -1117,9 +1074,6 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
     return ch;
 }
 #else
-// A "~RRGGBB" color code's length: the '~' and six hex digits.
-#define TEXT_COLOR_CODE_LENGTH 7
-
 // Returns the next character of the text reader's string (0 at the end), handling inline codes on
 // the way: "~RRGGBB" sets the color and "~." restores the default, "&k" (k a font escape key)
 // and "&." change the font, "^dd" and "^." the scale, and "~~", "&&" and "^^" give the character.
@@ -1197,7 +1151,7 @@ s32 ReadTextChar(TextReader* self)
                     u8 alpha = self->color.a;
                     self->inlineFont.sx *= ratio;
                     self->inlineFont.sy *= ratio;
-                    Rgba4 color = self->inlineFontColor;
+                    Rgba color = self->inlineFontColor;
                     color.a = alpha;
                     self->color = color;
                     self->fontChanged = changed;
@@ -1221,7 +1175,7 @@ s32 ReadTextChar(TextReader* self)
                 f32 scale = (f32)(code[1] - '0') + (f32)(code[2] - '0') * 0.1f;
                 Font* font = self->font;
                 PushFontScale(font, scale * font->sx, scale * font->sy);
-                self->cur += 3;
+                self->cur += TEXT_SCALE_CODE_LENGTH;
             }
             break;
         // Any other character is the result
@@ -1273,10 +1227,7 @@ void SeekTextReader(PalTextReader* self, s32 count)
 void SeekTextReader(TextReader* self, s32 count)
 {
     RewindTextReader(self);
-    for (;;) {
-        if (ReadTextChar(self) == 0) {
-            break;
-        }
+    while (ReadTextChar(self) != 0) {
         if (count == 0) {
             break;
         }
@@ -1328,14 +1279,14 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
     f32 trail = width;
     FillMemory(layout, 0, sizeof(PalTextLines));
     PalTextLine* line = layout->lines;
-    PalTextLine* end = layout->lines + 32;
+    PalTextLine* end = layout->lines + PAL_TEXT_LINE_CAPACITY;
     RewindTextReader(self);
     s32 c;
     // Measure each character; the spaces at the end of a line (trail) are kept out of its width
     while ((c = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
         f32 charWidth = self->font->Width(c);
-        if (IsWideCharSpace(c) != 0) {
+        if (IsWideCharSpace(c)) {
             if (c == '\n') {
             newline:
                 // End the line: its width, the widest so far, and the next line's start
@@ -1348,7 +1299,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
                 }
                 line->width = width;
                 line++;
-                layout->width = width >? layout->width;
+                layout->width = MaxF(width, layout->width);
                 width = 0.0f;
                 if (line < end) {
                     line->start = pos + 1;
@@ -1367,45 +1318,40 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         if (limit == 0.0f || !(limit < width)) {
             continue;
         }
-        if ((u32)layout->count >= 32) {
+        if ((u32)layout->count >= PAL_TEXT_LINE_CAPACITY) {
             break;
         }
-        {
-            charWidth = width - charWidth;
-            f32 before = charWidth;
-            s32 back = -1;
-            for (;;) {
-                if (pos + back < line->start) {
-                    break;
-                }
-                s32 ch = PeekTextReaderChar(self, back - 1);
-                if (ch == '\n') {
-                    break;
-                }
-                if (IsWideCharSpace(ch) != 0 || ch == '-') {
-                    width = charWidth;
-                    if (IsWideCharSpace(ch) != 0) {
-                        Font* spaceFont = self->font;
-                        trail = (f32)spaceFont->advance * spaceFont->sx;
-                    } else {
-                        trail = 0.0f;
-                    }
-                    AdvanceTextReader(self, back);
-                    pos = GetTextReaderOffset(self);
-                    goto newline;
-                }
-                back--;
-                charWidth -= self->font->Width(ch);
+        charWidth = width - charWidth;
+        f32 before = charWidth;
+        s32 back = -1;
+        while (pos + back >= line->start) {
+            s32 ch = PeekTextReaderChar(self, back - 1);
+            if (ch == '\n') {
+                break;
             }
-            // None: break before the character that does not fit, unless it is the line's first
-            if (!(0.0f < charWidth)) {
-                continue;
+            if (IsWideCharSpace(ch) || ch == '-') {
+                width = charWidth;
+                if (IsWideCharSpace(ch)) {
+                    Font* spaceFont = self->font;
+                    trail = (f32)spaceFont->advance * spaceFont->sx;
+                } else {
+                    trail = 0.0f;
+                }
+                AdvanceTextReader(self, back);
+                pos = GetTextReaderOffset(self);
+                goto newline;
             }
-            AdvanceTextReader(self, -1);
-            width = before;
-            pos = GetTextReaderOffset(self);
-            goto newline;
+            back--;
+            charWidth -= self->font->Width(ch);
         }
+        // None: break before the character that does not fit, unless it is the line's first
+        if (!(charWidth > 0.0f)) {
+            continue;
+        }
+        AdvanceTextReader(self, -1);
+        width = before;
+        pos = GetTextReaderOffset(self);
+        goto newline;
     }
     if (line < end) {
         if (width != 0.0f && trail != 0.0f) {
@@ -1413,7 +1359,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
         }
         line->width = width;
         line++;
-        layout->width = width >? layout->width;
+        layout->width = MaxF(width, layout->width);
     }
     layout->limit = limit;
     s32 count = line - layout->lines;
@@ -1425,7 +1371,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
 // Draws a reader's text word-wrapped and aligned inside PAL's layout, one character at a time
 // through the font's virtual calls: the lines are the layout's record (BreakTextIntoLines), or one
 // line of the whole text's width when it has none.
-void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, PacketWriter* writer)
+void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip, GifWriter* writer)
 {
     PalTextLine single;
     PalTextLine* line;
@@ -1436,10 +1382,9 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     s32 lineStart = 1;
     s32 pending = 1;
     s32 ch;
-    // The lines: the layout's record, or one line of the whole text (PAL's layout holds its line
-    // record in the base's horizontalAlign word)
-    PalTextLines* lineRecord = (PalTextLines*)box->horizontalAlign;
-    if (lineRecord != NULL) {
+    // The lines: the layout's record, or one line of the whole text
+    PalTextLines* lineRecord = box->lines;
+    if (lineRecord) {
         s32 count = lineRecord->count;
         line = lineRecord->lines;
         end = line + count;
@@ -1462,7 +1407,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             y = box->y + (box->h - textHeight) * 0.5f;
         }
     }
-    LayoutRgba color = box->color;
+    Rgba color = box->color;
     SetTextDefaultColor(self, &color);
     Font* started = NULL;
     s32 alignEnd = TEXT_ALIGN_END;
@@ -1471,12 +1416,10 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
     RewindTextReader(self);
     while ((ch = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
-        if (lineStart == 0) {
-            if (line < end && pos >= line->start) {
-                lineStart = 1;
-                pending = 1;
-                y += (f32)self->defaultFont->height * self->defaultFont->sy;
-            }
+        if (lineStart == 0 && line < end && pos >= line->start) {
+            lineStart = 1;
+            pending = 1;
+            y += (f32)self->defaultFont->height * self->defaultFont->sy;
         }
         if (lineStart != 0) {
             if (box->verticalAlign == TEXT_ALIGN_START) {
@@ -1489,20 +1432,18 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* box, Vec4U* clip
             line++;
             lineStart = 0;
         }
-        if (started == NULL) {
+        if (!started) {
             self->font->Begin(clip, writer);
             started = self->font;
         } else if (self->fontChanged != 0) {
             self->font->Flush(writer);
             self->fontChanged = 0;
         }
-        if (pending != 0) {
-            if (IsWideCharSpace(ch) != 0) {
-                continue;
-            }
+        if (pending != 0 && IsWideCharSpace(ch)) {
+            continue;
         }
         pending = 0;
-        u32 drawColor = *(u32*)&self->color;
+        u32 drawColor = self->color.word;
         x += self->font->Draw(x, y, ch, drawColor, writer);
     }
     self->font->End(clip, writer);
@@ -1526,7 +1467,7 @@ s32 WrapTextLines(TextReader* self, f32 limit)
         // Past the limit: break at the last space or tab of the line, or here when it has none
         if (limit != 0.0f && limit < width) {
             s8* scan = (s8*)self->cur - 1;
-            while (scan >= (s8*)self->start) {
+            while (scan >= (s8*)self->text) {
                 if (*scan == '\n') {
                     break;
                 }
@@ -1569,13 +1510,13 @@ f32 MeasureTextWidth(TextReader* self)
     s32 ch;
     while ((ch = ReadTextChar(self)) != 0) {
         if (ch == '\n') {
-            best = (width >? best);
+            best = Greater(best, width);
             width = 0.0f;
         } else {
             width += self->font->Width(ch);
         }
     }
-    best = (width >? best);
+    best = Greater(best, width);
     return best;
 }
 
@@ -1598,10 +1539,10 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
 // Draws the text of a reader in a layout: it first measures each line's width, then positions the
 // lines from the layout's alignment (start, center or end horizontally and vertically) and draws
 // each character with its font and color.
-void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
+void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
     f32 lineWidths[64];
-    LayoutRgba color;
+    Rgba color;
     s32 atLineStart = 1;
     s32 lastLine = 0;
     f32 top;
@@ -1662,7 +1603,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
             self->font->Flush(writer);
             self->fontChanged = 0;
         }
-        left += self->font->Draw(left, top, drawnCh, self->colorBits, writer);
+        left += self->font->Draw(left, top, drawnCh, self->color.word, writer);
     }
     self->font->End(clip, writer);
 }
@@ -1688,15 +1629,15 @@ void UploadAllFontImages(void)
 // (g_defaultFont), by '0'; font 1, the buttons' and sticks' glyphs ("&2X&." draws Cross), by '2';
 // font 2, the counters' and the frames' font ("&1%d" in a count), by '1'; fonts 3 and 4, which lend
 // a glyph another font lacks ("&3k&." a key), by '3' and '4'.
-s8 g_fontEscapeKeys[8] = "02134";
+s8 g_fontEscapeKeys[] = "02134";
 #ifdef VERSION_EU
 // PAL: the escape keys are followed by their full-width forms, data only PAL has (FindFontByKeyChar
 // matches a key against either form; PAL's UpdatePauseMenu reads key 1's).
-u16 g_fontEscapeWideKeys[6] = { 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14, 0 };
+u16 g_fontEscapeWideKeys[] = { 0xFF10, 0xFF12, 0xFF11, 0xFF13, 0xFF14, 0 };
 #endif
 s32 g_glyphUOffset = -8;
 s32 g_glyphVOffset = -8;
 s32 g_fontCount = 0;           // the fonts loaded (UploadAllFontImages)
 Font* g_fontRecords = NULL;       // the array of g_fontCount fonts
-Font* g_fonts[5] = {NULL};        // the fonts by id (FONT_SLOT_COUNT)
+Font* g_fonts[FONT_SLOT_COUNT] = {NULL};    // the fonts by id
 Font* g_defaultFont = NULL;

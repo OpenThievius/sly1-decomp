@@ -2,9 +2,8 @@
 // The sound system (the level music's bank and the stream voices, the sound levels, the sound
 // records and their listener, attenuation and Doppler, the volume channels, the world's sound
 // entries and the music's parameters, whose statics g_levelMusicPlayState to g_soundLevelBelowZero
-// only these functions read, apart from g_previousSoundLevel), then class 0x66 (a caption
-// speaker) and class 0x81 (a spire point). Its name is ours, after the sound system, which holds
-// most of its code.
+// only these functions read, apart from g_previousSoundLevel), then CaptionSpeaker (a caption
+// speaker) and SpirePoint (a spire point).
 //
 // How the game's sound works, from the EE's side (the IOP's sound server, reached through
 // iop_commands.cpp, does the mixing):
@@ -34,11 +33,9 @@
 #include "sound_record.h"
 #include "switched_collider.h"
 #include "list_iter.h"
-#include "collider.h"
 #include "world.h"
 #include "placed_object.h"
 #include "camera.h"
-#include "object_event.h"
 #include "key_record.h"
 #include "key_id.h"
 #include "base_object.h"
@@ -61,9 +58,23 @@
 #include "functions/switched_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/object_list.h"
+#include "functions/camera.h"
+#include "functions/cdvd.h"
+#include "functions/cosine.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/sine.h"
+#include "functions/sound_system.h"
+#include "functions/world.h"
 #include "sound_entry.h"
 #include "sound_volume_channel.h"
 #include "math_constants.h"
+#include "kernel_calls.h"
+#include "disc_sync.h"
+#include "scalar_math.h"
 
 // The states of the level music (LoadLevelMusic, StartLevelMusic).
 enum LevelMusicState {
@@ -73,13 +84,16 @@ enum LevelMusicState {
     LEVEL_MUSIC_PLAYING = 3,    // its voice started
 };
 
-// The sound level: entries hold -20..0x6B, the IOP is sent the level plus 20, and -100 in
-// g_previousSoundLevel means the IOP's level has caught up with the wanted one.
-#define SOUND_LEVEL_MIN (-20)
-#define SOUND_LEVEL_MAX 0x6B
+// The sound level: entries hold SOUND_LEVEL_MIN..SOUND_LEVEL_MAX (sound_level.h), the IOP is sent
+// the level plus 20, and SOUND_LEVEL_SETTLED in g_previousSoundLevel means the IOP's level has
+// caught up with the wanted one.
 #define SOUND_LEVEL_IOP_BIAS 0x14
-#define SOUND_LEVEL_SETTLED (-100)
 #define SOUND_LEVEL_STEP_FRAMES 3   // frames between two one-notch steps of the IOP's level
+// A playing sound asks the IOP whether its voice has finished once every this many frames,
+// each sound on its own frame of the cycle (PlayingSound::pollTick).
+#define SOUND_POLL_FRAMES 4
+// A Doppler scale (PlayingSound::dopplerScale) at or below this counts as none.
+#define DOPPLER_SCALE_EPSILON 0.0001f
 
 // Voice volumes go to the IOP in 1/1024ths, pitches in 1524 units per octave (PlayingSound::pitch).
 #define VOICE_VOLUME_SCALE 1024.0f
@@ -87,10 +101,8 @@ enum LevelMusicState {
 #define VOICE_PITCH_SCALE 1524.0f
 
 #define SOUND_BANK_COUNT 7
-#define SOUND_ENTRY_COUNT 0x303     // the entries the first load of a bank scans
+#define SOUND_ENTRY_COUNT 771       // the entries the first load of a bank scans
 #define MUSIC_PARAM_COUNT 8          // the parameters ClearMusicParams resets
-#define WORLD_SOUND_ENTRY_MAX 16
-#define IOP_CHANNEL2_STACK_MAX 4
 #define DISC_READY 2                // WaitDiscReady's answer once the drive is free [inference]
 
 // How far the listener is from a position (MeasureCameraWeightedDistance or MeasureListenerDistance, as ChooseSoundListenerFunction chooses).
@@ -98,43 +110,23 @@ typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
 // StepBiasedRandomWalk's random walk: six steps for each of seven rows, and the row for each position
 // from -12 to 12, copied to the stack.
 #define RANDOM_WALK_CENTER 12
-struct RandomWalkSteps { s32 v[7][6]; };
+#define RANDOM_WALK_CHOICES 6       // the steps of a row, one picked at random
+struct RandomWalkSteps { s32 v[7][RANDOM_WALK_CHOICES]; };
 struct RandomWalkRows { s32 v[2 * RANDOM_WALK_CENTER + 1]; };
 typedef char check_RandomWalkSteps[sizeof(RandomWalkSteps) == 42 * 4 ? 1 : -1];
 
 // The sound banks, the looping sound entries and the music.
-s32 g_soundBankHandles[SOUND_BANK_COUNT] __attribute__((aligned(16)));   // each bank's handle, 0 while not loaded
-s32 g_soundBankLoaded[SOUND_BANK_COUNT] __attribute__((aligned(16)));    // set by a bank's first load
-s32 g_soundEntryLoops[0xC10 / sizeof(s32)] __attribute__((aligned(16)));  // whether each entry loops (EnsureSoundBankLoaded)
-s32 g_musicParams[0x60 / sizeof(s32)] __attribute__((aligned(32)));
+s32 g_soundBankHandles[SOUND_BANK_COUNT];   // each bank's handle, 0 while not loaded
+s32 g_soundBankLoaded[SOUND_BANK_COUNT];    // set by a bank's first load
+s32 g_soundEntryLoops[0xC10 / sizeof(s32)];  // whether each entry loops (EnsureSoundBankLoaded)
+s32 g_musicParams[0x60 / sizeof(s32)];
 
 // The data of other files.
 extern SoundEntry g_soundEntries[];
-extern const KeyRecord g_soundBankKeys[SOUND_BANK_COUNT];
-extern const s32 g_soundEntryForcedLoops[772];
 
-// The math library, the kernel and the disc library.
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Sine(f32 x);
-extern "C" void SyncDataCache(s32 a);
-extern "C" s32 WaitDiscReady(s32 mode);
-
-// This file's functions, named before their definitions.
-void StopStreamVoice(void);
-void ResetVolumeChannelFactors(void);
-void SetVolumeChannelFactor(s32 row, s32 column, f32 value);
-f32 MeasureListenerDistance(void* listener, void* position);
-s32 HasStreamVoice(void);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
-void ClearSoundRecordHandle(PlayingSound** slot);
-void StopWorldSoundRecords(s32 item);
-void ClearMusicParams(void);
-void ApplyMusicOption(s32 musicOff);
-void ApplySpeakersOption(s32 mono);
 
 s32 g_levelMusicPlayState = 0;
-s32 g_levelMusicKey = 0;
+KeyRecord* g_levelMusicKey = NULL;
 s32 g_levelMusicVoice = 0;
 s32 g_streamVoice = 0;
 s32 g_streamVoicePending = 0;
@@ -153,9 +145,9 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
     { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f },
 };
-s32 g_iopChannel2Values[6] = { 0, 2, 3, 4, 9, 1 };
-U64P g_defaultSoundInterval = { 0x40C0000040800000ULL };    // the floats 4 and 6: 4 to 6 seconds between plays
-U64P g_defaultSoundDistance = { 0x45FA0000453B8000ULL };     // the floats 3000 and 8000: low and high distance from the listener
+s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
+ValueRange g_defaultSoundInterval = { 4.0f, 6.0f };      // 4 to 6 seconds between plays
+ValueRange g_defaultSoundDistance = { 3000.0f, 8000.0f }; // low and high distance from the listener
 s32 g_randomWalkPosition = 0;
 f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = { 0 };
 PlayingSound* g_worldSoundHandle = NULL;
@@ -182,9 +174,9 @@ void UnloadLevelMusic(void)
 // gives its second word, which is 0 when the record names nothing.
 static inline s32 DecodeKeyLocation(KeyId* location, const KeyRecord* key)
 {
-    s32 second = key->wordB ^ key->maskB;
+    s32 second = key->maskedSecond ^ key->maskB;
     location->second = second;
-    location->first = key->wordA ^ key->maskA;
+    location->first = key->maskedFirst ^ key->maskA;
     return second;
 }
 
@@ -221,7 +213,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
     ClearKeyId(&location);
     const KeyRecord* key = &g_soundBankKeys[bank];
     s32 hasLocation;
-    if (key == NULL) {
+    if (!key) {
         hasLocation = 0;
     } else {
         hasLocation = DecodeKeyLocation(&location, key) != 0;
@@ -229,7 +221,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
     if (hasLocation) {
         while (WaitDiscReady(0) != DISC_READY) {
         }
-        SyncDiscRead(0);
+        SyncDiscRead(DISC_SYNC_WAIT);
         s32 loaded = LoadSoundBankAtLocation(location.first, 0);
         g_soundBankHandles[bank] = loaded;
         // The first load of a bank records which of its sounds loop.
@@ -264,8 +256,8 @@ void InitSoundParams(SoundRecord** self)
     (*self)->innerRange = 300.0f;
     (*self)->baseVolume = 1.0f;
     (*self)->pitch = 0;
-    (*self)->soundWord = 0;
-    (*self)->intervalMin = -1.0f;
+    (*self)->sound = NULL;
+    (*self)->interval.lo = -1.0f;
     (*self)->startParam = 0;
 }
 
@@ -298,10 +290,10 @@ void StartLockedStreamVoice(KeyRecord* self)
     if (g_streamVoiceLocked != 0) {
         return;
     }
-    if (self == NULL) {
+    if (!self) {
         return;
     }
-    if (HasStreamVoice() != 0) {
+    if (HasStreamVoice()) {
         StopStreamVoice();
     }
     KeyId location; // the stream's disc location; none, no stream
@@ -337,19 +329,19 @@ void StopLockedStreamVoice(void)
 // Starts a spoken line: the streamed voice at a key record's disc location. Unless a locked one
 // plays, it stops the current stream voice and starts the record's stream, marking it pending until the stream reports its start
 // (ClearStreamVoicePending). Does nothing for an empty key.
-void StartStreamVoice(KeyRecord* self)
+void StartStreamVoice(const KeyRecord* self)
 {
     if (g_streamVoiceLocked != 0) {
         return;
     }
-    if (HasStreamVoice() != 0) {
+    if (HasStreamVoice()) {
         StopStreamVoice();
     }
     KeyId location; // the stream's disc location; none, no stream
     KeyId* key = &location;
     ClearKeyId(key);
     s32 hasLocation = 0;
-    if (self != NULL) {
+    if (self) {
         hasLocation = DecodeKeyLocation(key, self) != 0;
     }
     if (hasLocation == 0) {
@@ -389,7 +381,7 @@ void ApplySoundRecordVolumePan(PlayingSound* self)
 {
     s32 volume = (s32)(self->volume * VOICE_VOLUME_SCALE);
     s32 panAngle;
-    if (0.0f < self->pan) {
+    if (self->pan > 0.0f) {
         panAngle = (s32)((self->pan + 2.0f) * 179.5f) - 359;
     } else {
         panAngle = (s32)((self->pan + 2.0f) * 179.5f);
@@ -400,17 +392,17 @@ void ApplySoundRecordVolumePan(PlayingSound* self)
 // Gives the stream voice a playing-sound record placed at an object with the given ranges and
 // applies its volume and pan at once; the record is detached again (left to play out) when the
 // caller gave no slot for its handle. Carmelita places its random voice line so.
-void PlaceStreamVoiceAtObject(BaseObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
+void PlaceStreamVoiceAtObject(PlacedObject* object, PlayingSound** handle, f32 farRange, f32 nearRange)
 {
     s32 releaseHandle = 0;
     PlayingSound* ownHandle;
     PlayingSound** slot = handle;
-    if (slot == NULL) {
+    if (!slot) {
         releaseHandle = 1;
         slot = &ownHandle;
     }
     StartSoundEffect(SOUND_EFFECT_STREAM_VOICE, slot, object, NULL, farRange, nearRange, 1.0f, 0.0f, 0.0f, NULL, NULL);
-    if (*slot != NULL) {
+    if (*slot) {
         ApplySoundRecordVolumePan(*slot);
         if (releaseHandle != 0) {
             ClearSoundRecordHandle(slot);
@@ -431,8 +423,8 @@ void StopStreamVoice(void)
     if (g_streamVoiceLocked != 0) return;
     if (g_streamVoice == 0) return;
     StopSoundVoice(g_streamVoice);
-    while (IsVoiceBusy(g_streamVoice) != 0) {
-        s32 delay = 0x4E20;
+    while (IsVoiceBusy(g_streamVoice)) {
+        s32 delay = 20000;
         while (--delay >= 0) {
         }
     }
@@ -476,7 +468,7 @@ void StoreLevelMusicBank(s32 handle, s64 callbackArg)
         NotifyIopBanksChanged();
         g_levelMusicPlayState = LEVEL_MUSIC_LOADED;
     } else {
-        g_levelMusicKey = 0;
+        g_levelMusicKey = NULL;
         g_levelMusicPlayState = LEVEL_MUSIC_NONE;
     }
 }
@@ -498,18 +490,18 @@ void LoadLevelMusic(KeyRecord* self)
     s32 sameBank;
     s32 hasLocation;
 
-    if (self == NULL) {
+    if (!self) {
         StopLevelMusic();
         return;
     }
     // The same music (by the record's id words) already loaded or loading: nothing to do.
-    KeyRecord* staged = (KeyRecord*)g_levelMusicKey;
+    KeyRecord* staged = g_levelMusicKey;
     // (The general key comparison, null tests included.)
     if (self == staged) {
         sameBank = 1;
-    } else if (self == NULL) {
+    } else if (!self) {
         sameBank = 0;
-    } else if (staged == NULL) {
+    } else if (!staged) {
         sameBank = 0;
     } else {
         sameBank = ((self->idA ^ self->idB) ^ (staged->idA ^ staged->idB)) == 0;
@@ -520,30 +512,30 @@ void LoadLevelMusic(KeyRecord* self)
     // Let a load in flight finish, drop the old bank and start loading the new one.
     WaitForLevelMusicLoad();
     UnloadLevelMusic();
-    g_levelMusicKey = (s32)self;
+    g_levelMusicKey = self;
     KeyId location;
     ClearKeyId(&location);
-    if (self == NULL) {
+    if (!self) {
         hasLocation = 0;
     } else {
-        s32 second = self->wordB ^ self->maskB;
-        location.first = self->wordA ^ self->maskA;
+        s32 second = self->maskedSecond ^ self->maskB;
+        location.first = self->maskedFirst ^ self->maskA;
         location.second = second;
         hasLocation = second != 0;
     }
     if (hasLocation != 0) {
         g_levelMusicPlayState = LEVEL_MUSIC_LOADING;
-        SyncDiscRead(0);
+        SyncDiscRead(DISC_SYNC_WAIT);
         StartSoundBankLoad(location.first, 0, StoreLevelMusicBank, 0);
     }
 }
 
 // Requests the level music of a key record, waits for its bank to finish loading and starts its
 // voice (sound 0 of the bank) at full volume. LoadWorld calls it once every object has started.
-void StartLevelMusic(void* self)
+void StartLevelMusic(KeyRecord* self)
 {
-    LoadLevelMusic((KeyRecord*)self);
-    if (self == NULL) return;
+    LoadLevelMusic(self);
+    if (!self) return;
     WaitForLevelMusicLoad();
     if (g_levelMusicPlayState == LEVEL_MUSIC_LOADED) {
         s32 voice = StartSoundVoice(g_levelMusicBank, 0, VOICE_FULL_VOLUME, -1, 0, 0);
@@ -583,7 +575,7 @@ void ResumeLevelMusic(void)
 void* AllocateSoundLevelEntry(void)
 {
     void* entry = PopFreeSlot(&g_currentWorld->soundLevelEntryPool);
-    if (entry != NULL) {
+    if (entry) {
         FillMemory(entry, 0, sizeof(SoundLevelEntry));
         AppendToList(&g_currentWorld->soundLevelEntries, entry);
     }
@@ -602,14 +594,14 @@ void RemoveSoundLevelEntry(void* self)
 void ClearSoundLevels(void)
 {
     ListFrame it;
-    ListWalkSteps::Begin(&it, &g_currentWorld->soundLevelEntries);
+    BeginListWalk(&it, &g_currentWorld->soundLevelEntries);
     SoundLevelEntry* entry;
-    for (entry = (SoundLevelEntry*)ListWalkSteps::Next(&it); entry != NULL; entry = (SoundLevelEntry*)ListWalkSteps::Next(&it)) {
+    for (entry = NextInList<SoundLevelEntry>(&it); entry; entry = NextInList<SoundLevelEntry>(&it)) {
         RemoveSoundLevelEntry(entry);
     }
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     g_soundLevelBelowZero = 0;
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
     g_previousSoundLevel = 0;
     g_currentSoundLevel = 0;
 }
@@ -626,7 +618,7 @@ SoundLevelEntry* PushSoundLevel(s32 level)
     if (level >= SOUND_LEVEL_MIN) {
         if (maxLevel < level) clamped = maxLevel; else clamped = level;
     }
-    if (entry != NULL) {
+    if (entry) {
         entry->level = clamped;
         s32 current = g_currentSoundLevel;
         if (current < clamped || wasEmpty != 0) {
@@ -644,27 +636,27 @@ void RecomputeSoundLevel(SoundLevelEntry* removed)
 {
     ListFrame it;
     ObjectList* entries = &g_currentWorld->soundLevelEntries;
-    ListWalkSteps::Begin(&it, entries);
-    if (IsListEmpty(entries) != 0) {
+    BeginListWalk(&it, entries);
+    if (IsListEmpty(entries)) {
         g_currentSoundLevel = 0;
     } else {
         g_currentSoundLevel = SOUND_LEVEL_MIN;
         SoundLevelEntry* entry;
-        for (entry = (SoundLevelEntry*)ListWalkSteps::Next(&it); entry != NULL; entry = (SoundLevelEntry*)ListWalkSteps::Next(&it)) {
+        for (entry = NextInList<SoundLevelEntry>(&it); entry; entry = NextInList<SoundLevelEntry>(&it)) {
             s32 level = entry->level;
             if (g_currentSoundLevel < level) {
                 g_currentSoundLevel = level;
             }
         }
     }
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Removes a sound level entry; if it held the current level, recomputes the level and sends it to
 // the IOP at once, gives the music its full volume back and marks the level settled.
 void ReleaseSoundLevel(SoundLevelEntry* self)
 {
-    if (self != NULL) {
+    if (self) {
         s32 level = self->level;
         RemoveSoundLevelEntry(self);
         if (level == g_currentSoundLevel) {
@@ -685,7 +677,7 @@ void ReleaseSoundLevel(SoundLevelEntry* self)
 // UpdateSoundEmitters then steps the IOP toward.
 void RemoveSoundLevelAndRecompute(SoundLevelEntry* self)
 {
-    if (self == NULL) {
+    if (!self) {
         return;
     }
     s32 level = self->level;
@@ -702,7 +694,7 @@ void InitSoundSystem(void)
 {
     FillMemory(g_soundBankHandles, 0, sizeof(g_soundBankHandles));
 #ifdef VERSION_EU
-    InitIopCommandChannels(2);  // PAL's debug prints off (bit 1)
+    InitIopCommandChannels(IOP_CHANNELS_DEBUG_PRINTS_OFF);
 #else
     InitIopCommandChannels();
 #endif
@@ -727,7 +719,7 @@ s32 IsSoundEmitterUpdateDisabled(void) { return g_soundEmitterUpdateDisabled; }
 // volume with no pan.
 void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
 {
-    if (pos != NULL) {
+    if (pos) {
         if (farRange < distance) {
             *volume = *pan = 0.0f;
             return;
@@ -754,13 +746,13 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
 // The distance from the listener to a position as heard through the camera: the part along the camera's axis is
 // scaled down by 1 / ((1 - z) + z * 10), z being the camera controller's zoom fraction, so a
 // zoomed-in view hears things along the view axis as nearer.
-f32 MeasureCameraWeightedDistance(Vec4* listener, Vec4* position)
+f32 MeasureCameraWeightedDistance(void* listener, void* position)
 {
     Vec4 offset;
     Vec4 weighted;
     Vec4 alongScale;
     Camera* camera = g_camera;
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*position), Vu0::Q(*listener));
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*(Vec4*)position), Vu0::Q(*(Vec4*)listener));
     f32 zoom = camera->targetController.zoomFraction;
     u128 side = Vu0::Sub(Vu0::Q(offset), Vu0::MulX(Vu0::Q(camera->forward), Vu0::Dot(Vu0::Q(offset), Vu0::Q(camera->forward))));
     Vu0::Q(alongScale) = Vu0::FromFloat(1.0f / ((1.0f - zoom) + zoom * 10.0f));
@@ -777,11 +769,11 @@ f32 MeasureListenerDistance(void* listener, void* position)
 
 // Where sounds are heard from: the active switched collider's position (worldPos) when it has
 // one and its camera is free, otherwise the camera's position.
-void* GetSoundListenerPosition(void)
+Vec4* GetSoundListenerPosition(void)
 {
-    SwitchedCollider* collider = (SwitchedCollider*)GetActiveSwitchedCollider();
-    void* listener;
-    if (collider != NULL && collider->desc05()->isCameraFree(collider) != 0) {
+    SwitchedCollider* collider = GetActiveSwitchedCollider();
+    Vec4* listener;
+    if (collider && collider->descriptor()->isCameraFree(collider) != 0) {
         listener = &collider->worldPos;
     } else {
         listener = &g_camera->position;
@@ -794,13 +786,13 @@ void* GetSoundListenerPosition(void)
 // the sound's Doppler scale; 0 without a source object or listener, or with a scale near 0.
 void ComputeSoundRecordDoppler(PlayingSound* self)
 {
-    PlacedObject* source = (PlacedObject*)self->object;
-    if (source == NULL || self->dopplerScale <= 0.0001f) {
+    PlacedObject* source = self->object;
+    if (!source || self->dopplerScale <= DOPPLER_SCALE_EPSILON) {
         self->pitchOffset = 0;
         return;
     }
-    PlacedObject* listener = (PlacedObject*)GetActiveSwitchedCollider();
-    if (listener != NULL) {
+    PlacedObject* listener = GetActiveSwitchedCollider();
+    if (listener) {
         Vec4 relativeVel;
         Vec4 toListener;
         Vec4 sourceVel;
@@ -812,22 +804,22 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
         f32 scale = self->dopplerScale * 3600.0f;
         Vu0::Q(toListener) = Vu0::Sub(Vu0::Q(listener->worldPos), Vu0::Q(source->worldPos));
         u128 unit = Vu0::DivX(Vu0::Q(toListener), Vu0::Length(Vu0::Q(toListener)));
-        self->pitchOffset = ConvertSpeedToPitchOffset((s32)(Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(relativeVel))) * scale * 6.24999984e-06f));
+        self->pitchOffset = ConvertSpeedToPitchOffset((s32)(Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(relativeVel))) * scale * 6.25e-6f));
     } else {
         self->pitchOffset = 0;
     }
 }
 
 // The distance function used for sounds: the camera-weighted one while the target camera
-// controller is on top with 1 or 2 on its stack, otherwise the plain distance.
+// controller is on top in TARGET_CAMERA_MODE_KEEP_IN_VIEW or TARGET_CAMERA_MODE_AIM, otherwise the
+// plain distance.
 ListenerDistanceFn ChooseSoundListenerFunction(void)
 {
-    if (IsTopCameraController(&g_camera->targetController) == 0) return MeasureListenerDistance;
+    if (!IsTopCameraController(&g_camera->targetController)) return MeasureListenerDistance;
     s32 mode = PeekStackValue(&g_camera->targetController);
-    if (mode >= 3) return MeasureListenerDistance;
-    if (mode <= 0) return MeasureListenerDistance;
-    // the function takes Vec4 pointers; callers see it as taking the listener and position
-    return (ListenerDistanceFn)MeasureCameraWeightedDistance;
+    if (mode >= TARGET_CAMERA_MODE_LOOK_AT) return MeasureListenerDistance;
+    if (mode <= TARGET_CAMERA_MODE_FREE_LOOK) return MeasureListenerDistance;
+    return MeasureCameraWeightedDistance;
 }
 
 // The distance from the listener to position, by the function ChooseSoundListenerFunction picks.
@@ -841,7 +833,7 @@ f32 MeasureSoundListenerDistance(void* position)
 // and no pan when there is no position, otherwise ComputeSoundVolumeAndPan on the distance.
 void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
 {
-    if (position != NULL) {
+    if (position) {
         f32 distance = MeasureSoundListenerDistance(position);
         ComputeSoundVolumeAndPan(distance, position, volume, pan, baseVolume, farRange, nearRange);
     } else {
@@ -874,7 +866,7 @@ void ClearSoundRecordHandle(PlayingSound** slot)
 // matches it) and returns it to the pool.
 void FreeSoundRecord(PlayingSound* self)
 {
-    if (self->owner != NULL) {
+    if (self->owner) {
         *self->owner = NULL;
     }
     self->serial = -1;
@@ -886,7 +878,7 @@ void FreeSoundRecord(PlayingSound* self)
 // units, and frees the record.
 void StopSoundRecord(PlayingSound* self, s32 fadeTime)
 {
-    if (self != NULL) {
+    if (self) {
         if (fadeTime == 0) {
             StopSoundVoice(self->voice);
         } else {
@@ -902,14 +894,14 @@ void StopSoundRecord(PlayingSound* self, s32 fadeTime)
 // pitch is unchanged and no Doppler effect applies.
 void SetSoundRecordPitch(PlayingSound* self, f32 pitch)
 {
-    if (self == NULL) {
+    if (!self) {
         return;
     }
     if (pitch == self->pitch) {
-        if (self->object == NULL) {
+        if (!self->object) {
             return;
         }
-        if (!(0.0001f < self->dopplerScale)) {
+        if (!(self->dopplerScale > DOPPLER_SCALE_EPSILON)) {
             return;
         }
     }
@@ -926,8 +918,8 @@ void SetSoundRecordPitch(PlayingSound* self, f32 pitch)
 // ratio, and sends it.
 void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 {
-    if (self != NULL) {
-        self->volume = self->volume * (volume / self->baseVolume);
+    if (self) {
+        self->volume *= (volume / self->baseVolume);
         self->baseVolume = volume;
         ApplySoundRecordVolumePan(self);
     }
@@ -937,13 +929,13 @@ void SetSoundRecordVolume(PlayingSound* self, f32 volume)
 // far and near range, base volume, pitch and Doppler scale, a serial number, a random poll tick,
 // the optional repeat interval and range (-1 when none), and whether it is positional; then its
 // first volume, pan and Doppler offset.
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, U64P* interval, U64P* ambientDistance)
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, PlacedObject* object, Vec4* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 dopplerScale, ValueRange* interval, ValueRange* ambientDistance)
 {
     // Clear the record but keep its list link; an object's position overrides the one given.
-    U64P keep = self->link;
+    ListLink keep = self->link;
     FillMemory(self, 0, sizeof(PlayingSound));
     self->link = keep;
-    if (object) position = (Quad16*)&((PlacedObject*)object)->worldPos;
+    if (object) position = &object->worldPos;
     self->owner = owner;
     if (owner) *owner = self;
     self->pitch = pitch;
@@ -958,12 +950,12 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     self->finished = 0;
     g_nextSoundRecordId = serial;
     // A random poll tick spreads the records' voice polls over four frames.
-    self->pollTick = RandomIntInRange(0, 3);
-    if (interval) self->interval.bytes = *interval; else self->interval.value = -1.0f;
-    if (ambientDistance) self->ambientDistance.bytes = *ambientDistance; else self->ambientDistance.value = -1.0f;
+    self->pollTick = RandomIntInRange(0, SOUND_POLL_FRAMES - 1);
+    if (interval) self->interval = *interval; else self->interval.lo = -1.0f;
+    if (ambientDistance) self->ambientDistance = *ambientDistance; else self->ambientDistance.lo = -1.0f;
     if (position) self->position = *position;
     // Positional when it has a place or repeats; then its first volume, pan and Doppler offset.
-    self->positional = position || self->interval.value >= 0.0f;
+    self->positional = position || self->interval.lo >= 0.0f;
     ComputeSoundAttenuation(position, &self->volume, &self->pan, baseVolume, farRange, nearRange);
     ComputeSoundRecordDoppler(self);
 }
@@ -990,7 +982,7 @@ void StartSoundRecordVoice(PlayingSound* self, s32 entry)
     }
     // Only an audible, non-repeating sound starts now; the others wait silent for
     // UpdateSoundEmitters.
-    if (self->volume != 0.0f && self->interval.value < 0.0f) {
+    if (self->volume != 0.0f && self->interval.lo < 0.0f) {
         s32 voice = StartSoundVoice(bank, index, 0, 0, 0, 0);
         self->silent = 0;
         self->voice = voice;
@@ -1008,13 +1000,13 @@ void StartSoundRecordVoice(PlayingSound* self, s32 entry)
 // range, on the ground plane. Each range is a pair of floats, low then high.
 void ScheduleAmbientSoundRecord(PlayingSound* self)
 {
-    self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.range.low, self->interval.range.high);
-    if (self->object == NULL) {
+    self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.lo, self->interval.hi);
+    if (!self->object) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI); // a full turn, 2 pi
-        f32 distance = RandomFloatInRange(self->ambientDistance.range.low, self->ambientDistance.range.high);
+        f32 distance = RandomFloatInRange(self->ambientDistance.lo, self->ambientDistance.hi);
         u128 offset = Vu0::FromFloats(Cosine(angle) * distance, Sine(angle) * distance, 0.0f);
         Vu0::Q(self->position) = offset;
-        Vu0::Q(self->position) = Vu0::Add(offset, Vu0::Q(*(Vec4*)GetSoundListenerPosition()));
+        Vu0::Q(self->position) = Vu0::Add(offset, Vu0::Q(*GetSoundListenerPosition()));
     }
 }
 
@@ -1022,9 +1014,8 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
 // With an object, a position or an out slot it makes a playing-sound record (far and near range,
 // base volume, pitch, Doppler scale, and a repeat interval and distance range for an ambient
 // sound), with *out set to it; otherwise it is a one-shot voice at that volume and pitch.
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
-                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance) {
-    PlayingSound* record;
+void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, ValueRange* interval, ValueRange* ambientDistance) {
     s32 loops;
     if (id == SOUND_EFFECT_NONE) return;
     // A sound of a bank other than bank 0 plays only in the world that uses that bank.
@@ -1035,13 +1026,13 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
     } else {
         loops = 0;
     }
-    record = NULL;
+    PlayingSound* record = NULL;
     if (position || object || out) {
         // A one-off sound gets a record only while it is audible now (a probe record measures it);
         // a looping or repeating one always does.
-        if (loops == 0 && (interval == NULL || *interval < 0.0f)) {
+        if (loops == 0 && (!interval || interval->lo < 0.0f)) {
             PlayingSound probe;
-            InitSoundRecord(&probe, out, 0, object, (Quad16*)position, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
+            InitSoundRecord(&probe, out, 0, object, position, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
             if (probe.volume != 0.0f) {
                 record = (PlayingSound*)AllocateSoundRecord();
                 if (record) {
@@ -1055,13 +1046,13 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* posi
         } else {
             record = (PlayingSound*)AllocateSoundRecord();
             if (!record) return;
-            InitSoundRecord(record, out, loops, object, (Quad16*)position, farRange, nearRange, volume, pitch, dopplerScale, (U64P*)interval, ambientDistance);
+            InitSoundRecord(record, out, loops, object, position, farRange, nearRange, volume, pitch, dopplerScale, interval, ambientDistance);
         }
         // A repeating sound starts at a random time within its first interval.
         if (record) {
-            if (0.0f <= record->interval.value) {
+            if (record->interval.lo >= 0.0f) {
                 ScheduleAmbientSoundRecord(record);
-                record->nextTime = g_gameTime + RandomFloatInRange(0.0f, record->interval.value);
+                record->nextTime = g_gameTime + RandomFloatInRange(0.0f, record->interval.lo);
             }
             StartSoundRecordVoice(record, id);
         }
@@ -1098,20 +1089,6 @@ void SetWorldFadeVolume(s32 includeMusic, f32 factor)
     }
 }
 
-// v limited to lo..hi.
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    f32 r;
-    if (v < lo) {
-        r = lo;
-    } else if (hi < v) {
-        r = hi;
-    } else {
-        r = v;
-    }
-    return r;
-}
-
 // The sound system's per-frame update: lets go of a finished stream voice, steps the IOP sound
 // level one notch toward the wanted level, and walks the world's playing sounds: stops those whose
 // object is gone, schedules repeating ones, silences or stops those past their far range, and
@@ -1119,12 +1096,12 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
 void UpdateSoundEmitters(void)
 {
     ListFrame it;
-    if (IsSoundEmitterUpdateDisabled() != 0) return;
+    if (IsSoundEmitterUpdateDisabled()) return;
     void* listener = GetSoundListenerPosition();
     ListenerDistanceFn measureDistance = ChooseSoundListenerFunction();
-    ListWalkSteps::Begin(&it, &g_currentWorld->soundRecords);
+    BeginListWalk(&it, &g_currentWorld->soundRecords);
     // A stream voice that has ended: let it go, and undo a locked one's ducking.
-    if (g_streamVoice != 0 && IsVoiceBusy(g_streamVoice) == 0) {
+    if (g_streamVoice != 0 && !IsVoiceBusy(g_streamVoice)) {
         if (g_streamVoiceLocked != 0) {
             SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, 1.0f);
             SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_EFFECTS, 1.0f);
@@ -1145,35 +1122,35 @@ void UpdateSoundEmitters(void)
             SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
             g_soundLevelBelowZero = 0;
         } else {
-            g_soundLevelStepCountdown = g_soundLevelStepCountdown - 1;
+            g_soundLevelStepCountdown--;
             if (g_soundLevelStepCountdown < 0) {
                 s32 iopLevel = g_previousSoundLevel;
                 s32 stepped = (g_currentSoundLevel < iopLevel) ? iopLevel - 1 : iopLevel + 1;
-                g_soundLevelBelowZero = (u32)stepped >> 31;
+                g_soundLevelBelowZero = stepped < 0;
                 g_previousSoundLevel = stepped;
                 SendIopSoundLevel(stepped + SOUND_LEVEL_IOP_BIAS);
                 if (g_previousSoundLevel < 0) {
                     // depth: 0 at level 0 to 1 at level -20; the music keeps 1 - depth / 3.
-                    f32 depth = ClampFloat((f32)g_previousSoundLevel * -0.05f, 0.0f, 1.0f);
+                    f32 depth = ClampBetween((f32)g_previousSoundLevel * -0.05f, 0.0f, 1.0f);
                     f32 kept = depth * 0.6666667f;
                     SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, (1.0f - depth) + kept);
                 }
-                g_soundLevelStepCountdown = g_soundLevelStepCountdown + SOUND_LEVEL_STEP_FRAMES;
+                g_soundLevelStepCountdown += SOUND_LEVEL_STEP_FRAMES;
             }
         }
         // Reached (or passed) the wanted level: send it exactly and settle.
-        if (rising ? !(g_previousSoundLevel < g_currentSoundLevel) : !(g_previousSoundLevel > g_currentSoundLevel)) {
-            g_soundLevelBelowZero = (u32)g_previousSoundLevel >> 31;
+        if (rising ? g_previousSoundLevel >= g_currentSoundLevel : g_previousSoundLevel <= g_currentSoundLevel) {
+            g_soundLevelBelowZero = g_previousSoundLevel < 0;
             SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
             g_previousSoundLevel = SOUND_LEVEL_SETTLED;
         }
     }
     PlayingSound* sound;
-    while ((sound = NextInList<PlayingSound>::Of(&it)) != NULL) {
+    while ((sound = NextInList<PlayingSound>(&it))) {
         void* soundPos;
         f32 distance;
         // A sound whose object has left the world stops.
-        if (sound->object != NULL && IsObjectAttached(sound->object) == 0) {
+        if (sound->object && !IsObjectAttached(sound->object)) {
             StopSoundRecord(sound, 0);
             continue;
         }
@@ -1182,10 +1159,10 @@ void UpdateSoundEmitters(void)
         // polled.
         if (sound->silent == 0) {
             if (sound->finished != 0) {
-                if (0.0f <= sound->interval.value) {
+                if (sound->interval.lo >= 0.0f) {
                     sound->voice = 0;
                 } else {
-                    if (sound->object != NULL) sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
+                    if (sound->object) sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
                     if (sound->keepWhenFar == 0) goto stopRecord;
                     StopSoundVoice(sound->voice);
                     sound->voice = 0;
@@ -1194,13 +1171,13 @@ void UpdateSoundEmitters(void)
                 sound->silent = 1;
                 continue;
             }
-            sound->pollTick = (sound->pollTick + 1) % 4;
+            sound->pollTick = (sound->pollTick + 1) % SOUND_POLL_FRAMES;
             if (sound->pollTick == 0) {
                 RequestVoiceCallback(sound->voice, MarkSoundRecordFinished, ((s64)sound->serial << 32) | (s64)(s32)sound);
             }
         }
         // A repeating sound plays again at its next time (silent ones at most one a second).
-        if (0.0f <= sound->interval.value) {
+        if (sound->interval.lo >= 0.0f) {
             GameClock* clock = &g_gameClock;
             if (clock->time < sound->nextTime) {
                 if (sound->silent != 0) continue;
@@ -1216,12 +1193,12 @@ void UpdateSoundEmitters(void)
         // its volume and pan follow the distance.
         if (sound->positional == 0) continue;
         soundPos = &sound->position;
-        if (sound->object != NULL) soundPos = &((PlacedObject*)sound->object)->worldPos;
+        if (sound->object) soundPos = &sound->object->worldPos;
         distance = measureDistance(listener, soundPos);
         if (sound->farRange < distance) {
-            if (0.0f <= sound->interval.value) continue;
+            if (sound->interval.lo >= 0.0f) continue;
             if (sound->silent != 0) continue;
-            if (sound->keepWhenFar != 0 || 0.0f < sound->nextTime) {
+            if (sound->keepWhenFar != 0 || sound->nextTime > 0.0f) {
                 StopSoundVoice(sound->voice);
                 sound->voice = 0;
                 sound->silent = 1;
@@ -1243,7 +1220,7 @@ void UpdateSoundEmitters(void)
         ApplySoundRecordVolumePan(sound);
     }
     PollIopCommands();
-    ListWalkSteps::End(&it);
+    EndListWalk(&it);
 }
 
 // Sets IOP volume channel 8 (16 in PAL), the master channel, to volume, scaled by 1024;
@@ -1259,9 +1236,9 @@ void ApplyVolumeChannelFactors(s32 column)
 {
     f32 product = 1.0f;
     for (s32 row = 0; row < VOLUME_ROW_COUNT; row++) {
-        product = product * g_volumeChannelFactors[row][column];
+        product *= g_volumeChannelFactors[row][column];
     }
-    SetIopVolumeChannel(column, (s32)(ClampFloat(product, 0.0f, 1.0f) * VOICE_VOLUME_SCALE));
+    SetIopVolumeChannel(column, (s32)(ClampBetween(product, 0.0f, 1.0f) * VOICE_VOLUME_SCALE));
 }
 
 // Sets one factor and re-applies the channel it belongs to.
@@ -1308,7 +1285,7 @@ void StopAllSoundsAndWait(void)
     while (PollIopCommands() != 0) {
     }
     WaitForIopSoundStop(1);
-    SyncDiscRead(0);
+    SyncDiscRead(DISC_SYNC_WAIT);
 }
 
 // Stops every sound record of the current world (with a fade when fadeTime is not 0) and
@@ -1318,11 +1295,11 @@ void StopWorldSoundRecords(s32 fadeTime)
     if (g_currentWorld) {
         ListFrame it;
         PlayingSound* record;
-        ListWalkSteps::Begin(&it, &g_currentWorld->soundRecords);
-        for (record = (PlayingSound*)ListWalkSteps::Next(&it); record; record = (PlayingSound*)ListWalkSteps::Next(&it)) {
+        BeginListWalk(&it, &g_currentWorld->soundRecords);
+        for (record = NextInList<PlayingSound>(&it); record; record = NextInList<PlayingSound>(&it)) {
             StopSoundRecord(record, fadeTime);
         }
-        ListWalkSteps::End(&it);
+        EndListWalk(&it);
     }
     PollIopCommands();
 }
@@ -1386,13 +1363,13 @@ void SetLastWorldSoundEntryDistance(World* self, Point2* point)
     s32 count = self->soundCount;
     if (count != 0) {
         WorldSoundEntry* entry = &self->soundEntries[count - 1];
-        entry->distanceLow = 8000.0f - point->y * 50.0f;
-        entry->distanceHigh = 8000.0f - point->x * 50.0f;
+        entry->distance.lo = 8000.0f - point->y * 50.0f;
+        entry->distance.hi = 8000.0f - point->x * 50.0f;
     }
 }
 
 // Sets the interval (low and high seconds between plays) of the world's last sound entry.
-void SetLastWorldSoundEntryInterval(World* self, U64P* interval)
+void SetLastWorldSoundEntryInterval(World* self, ValueRange* interval)
 {
     if (!self->soundCount) return;
     WorldSoundEntry* entry = &self->soundEntries[self->soundCount - 1];
@@ -1406,7 +1383,7 @@ void StartWorldSoundEntries(World* self)
 {
     for (s32 i = 0; i < self->soundCount; i++) {
         WorldSoundEntry* entry = &self->soundEntries[i];
-        StartSoundEffect(entry->sound, &g_worldSoundHandle, NULL, NULL, 8000.0f, 3000.0f, 1.0f, 0.0f, 0.0f, (f32*)&entry->interval, &entry->distance);
+        StartSoundEffect(entry->sound, &g_worldSoundHandle, NULL, NULL, 8000.0f, 3000.0f, 1.0f, 0.0f, 0.0f, &entry->interval, &entry->distance);
     }
 }
 
@@ -1453,7 +1430,7 @@ s32 StepBiasedRandomWalk()
 {
     RandomWalkSteps steps = g_randomWalkSteps;
     RandomWalkRows rows = g_randomWalkRows;
-    s32 choice = RandomIntInRange(0, 5);
+    s32 choice = RandomIntInRange(0, RANDOM_WALK_CHOICES - 1);
     g_randomWalkPosition += steps.v[rows.v[g_randomWalkPosition + RANDOM_WALK_CENTER]][choice];
     return g_randomWalkPosition;
 }
@@ -1468,24 +1445,24 @@ void PlaySoundWithWanderingPitch(void)
     }
 }
 
-// Initializer of class 0x66, a caption speaker: sets the placed-object defaults, a gray caption
+// Initializer of CaptionSpeaker, a caption speaker: sets the placed-object defaults, a gray caption
 // color (0x80808080), its arc and close-up defaults, and no state graph yet (id -1).
 void InitCaptionSpeaker(CaptionSpeaker* self)
 {
     InitPlacedObject(self);
-    self->color = 0x80808080;
+    self->color.word = 0x80808080;
     self->arcZoom = 0.5f;
     self->closeUpDistance = 400.0f;
-    self->arcBoxU = 0.5f;
-    self->arcBoxV = 0.5f;
+    self->arcBox.x = 0.5f;
+    self->arcBox.y = 0.5f;
     self->closeUpScreenX = 0.3f;
     self->closeUpScreenY = 0.5f;
     Vu0::Q(self->arcOffset) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
     Vu0::Q(self->arcPoint) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
-    self->linkId = -1;
+    self->linkId = OBJECT_ID_NONE;
 }
 
-// Start of class 0x66: the placed object's start, then the state walker for linkId, then the
+// Start of CaptionSpeaker: the placed object's start, then the state walker for linkId, then the
 // descriptor's removeFromParent method.
 void StartCaptionSpeaker(CaptionSpeaker* self)
 {
@@ -1498,26 +1475,26 @@ void StartCaptionSpeaker(CaptionSpeaker* self)
 // descendants, attached or not, and creates a walker on the state graph found (none when none is).
 void SetObjectLinkId(CaptionSpeaker* self, s32 id)
 {
-    if (self->link != NULL) {
+    if (self->link) {
         DestroyStateWalker(self->link);
         self->link = NULL;
     }
     BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self);
     self->linkTarget = target;
-    if (target != NULL) {
+    if (target) {
         self->link = CreateStateWalker((StateGraph*)target, self, -1, 1);
     }
     self->linkId = id;
 }
 
-// Initializer of class 0x81: the object's defaults, with no height limit (the largest float).
+// Initializer of SpirePoint: the object's defaults, with no height limit (the largest float).
 void InitSpirePoint(SpirePoint* self)
 {
     InitObject(self);
     self->maxHeightAbove = F32_MAX;
 }
 
-// Registers a class 0x81 object and also adds it to the world's list of spire points.
+// Registers a SpirePoint object and also adds it to the world's list of spire points.
 void RegisterSpirePoint(SpirePoint* self)
 {
     RegisterObject(self);
@@ -1531,7 +1508,7 @@ void UnregisterSpirePoint(SpirePoint* self)
     RemoveFromList(&self->world->spirePoints, self);
 }
 
-// Copy for class 0x81: copies the object's data but keeps the object's own list link.
+// Copy for SpirePoint: copies the object's data but keeps the object's own list link.
 void CopySpirePoint(SpirePoint* self, SpirePoint* src)
 {
     PointObjectLink saved = self->link;

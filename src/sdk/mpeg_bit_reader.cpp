@@ -7,10 +7,11 @@
 // has no data.
 #include "common.h"
 #include "mpeg_bit_reader.h"
+#include "functions/mpeg_bit_reader.h"
 
 // Sets the bit reader up to read from data on, in a ring buffer of ringSize bytes from
 // ringStart, and fills its window (DemultiplexPacks calls it).
-void InitBitReader(BitReader* self, u32 data, u32 ringStart, u32 ringSize)
+void InitBitReader(BitReader* self, u8* data, u8* ringStart, u32 ringSize)
 {
     self->origin = data;
     self->next = data;
@@ -38,11 +39,11 @@ u64 AdvanceBits(BitReader* self, s32 bitCount)
     self->window <<= bitCount;
     u32 loaded = self->loaded -= bitCount;
     while (loaded <= 64 - 8) {
-        u8* cursor = (u8*)self->next;
+        u8* cursor = self->next;
         u8 byte = *cursor++;
         self->window |= (u64)byte << (64 - 8 - self->loaded);
-        self->next = (u32)cursor;
-        if ((u32)cursor >= self->bufEnd) {
+        self->next = cursor;
+        if (cursor >= self->bufEnd) {
             self->next = self->bufStart;
         }
         loaded = self->loaded += 8;
@@ -84,9 +85,9 @@ void SkipBytes(BitReader* self, s32 bytes)
 // Returns the buffer address of the byte at a bit count from where the reader started (its
 // origin), wrapping at the ring buffer's end (DemultiplexPacks: a packet's and its payload's
 // address).
-u32 GetPositionAhead(BitReader* self, s32 bitPosition)
+u8* GetPositionAhead(BitReader* self, s32 bitPosition)
 {
-    u32 position = self->origin + (bitPosition >> 3);
+    u8* position = self->origin + (bitPosition >> 3);
     if (position >= self->bufEnd) {
         position -= self->bufSize;
     }

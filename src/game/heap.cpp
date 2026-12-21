@@ -20,25 +20,24 @@
 #include "recursive_lock.h"
 #include "functions/heap.h"
 #include "functions/text_format.h"
+#include "functions/memory_set.h"
+#include "link_symbols.h"
 
-// A 16-byte value moved with one load and one store (lq/sq).
+// A 16-byte value, copied as one unit.
 typedef u64 Quadword __attribute__((mode(TI)));
 
-extern u8 g_heapBaseRoundUp[];
-s32 g_heapBottom __attribute__((aligned(16)));
+u8* g_heapBottom;
 u8* g_permanentCursor;
 u8* g_frontResetMark;
 u8* g_frontCursor;
 u8* g_backCursor;
-s32 g_heapTop;
-RecursiveLock g_heapLock __attribute__((aligned(8)));
+u8* g_heapTop;
+RecursiveLock g_heapLock;
 s32 g_backMarkIndex;
-u8* g_backMarks[50] __attribute__((aligned(8)));
+u8* g_backMarks[50];
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-s32 g_heapStart = 0;
-s32 g_heapEnd;
+u8* g_heapStart = NULL;
+u8* g_heapEnd;
 
 // The top of the heap: the end of the EE's 32 MB of main memory.
 #define HEAP_TOP 0x2000000
@@ -62,12 +61,12 @@ void ClearKeyId(KeyId* keyId)
 // is emptied and the heap lock is initialized.
 void InitHeap(void)
 {
-    g_heapStart = (s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT;
-    g_heapEnd = HEAP_TOP;
+    g_heapStart = (u8*)((s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT);
+    g_heapEnd = (u8*)HEAP_TOP;
     // Every front cursor starts at the bottom and the back cursor at the top; g_heapBottom and
     // g_heapTop keep the two ends and nothing reads them.
-    g_heapBottom = (s32)(g_permanentCursor = g_frontResetMark = g_frontCursor = (u8*)g_heapStart);
-    g_backCursor = (u8*)(g_heapTop = g_heapEnd);
+    g_heapBottom = g_permanentCursor = g_frontResetMark = g_frontCursor = g_heapStart;
+    g_backCursor = g_heapTop = g_heapEnd;
     g_backMarkIndex = -1;
     InitRecursiveLock(&g_heapLock);
 }
@@ -76,14 +75,12 @@ void InitHeap(void)
 // reset mark past them, so ResetFrontMemory no longer frees them.
 void* ReservePermanentMemory(s32 size)
 {
-    u8* result;
-    u8* next;
 
     if (size == 0) {
         return NULL;
     }
-    result = g_permanentCursor;
-    next = result + RoundToHeapAlignment(size);
+    u8* result = g_permanentCursor;
+    u8* next = result + RoundToHeapAlignment(size);
     g_permanentCursor = next;
     g_frontResetMark = g_frontCursor = next;
     return result;
@@ -99,13 +96,12 @@ void CheckAllocationSize(s32 size)
 // of 0. Never freed one by one: ResetFrontMemory drops all of them.
 void* AllocateFrontMemory(s32 size)
 {
-    u8* result;
 
     if (size == 0) {
         return NULL;
     }
     CheckAllocationSize(size);
-    result = g_frontCursor;
+    u8* result = g_frontCursor;
     g_frontCursor = result + RoundToHeapAlignment(size);
     return result;
 }
@@ -123,7 +119,7 @@ void* CopyToFrontMemory(s32 size, void* src)
 {
     void* result = AllocateFrontMemory(size);
 
-    if (result != NULL) {
+    if (result) {
         CopyMemory(result, src, size);
     }
     return result;
@@ -151,13 +147,12 @@ void PushBackMemoryMark(void)
 // size of 0. PopBackMemoryMark releases everything allocated since the matching mark.
 void* AllocateBackMemory(s32 size)
 {
-    u8* result;
 
     if (size == 0) {
         return NULL;
     }
     CheckAllocationSize(size);
-    result = g_backCursor - RoundToHeapAlignment(size);
+    u8* result = g_backCursor - RoundToHeapAlignment(size);
     g_backCursor = result;
     return result;
 }
@@ -209,10 +204,10 @@ void FreeObjectMemory(void* self)
 
 // Copies count quadwords (16 bytes each) from src to dst: the count % 4 leftovers first, one at
 // a time, then the rest four quadwords per pass (all four loaded before any is stored).
-void CopyQuadwords(void* dst, void* src, s32 count)
+void CopyQuadwords(void* dst, const void* src, s32 count)
 {
     Quadword* to = (Quadword*)dst;
-    Quadword* from = (Quadword*)src;
+    const Quadword* from = (const Quadword*)src;
     s32 leftover = count & 3;
     s32 blockTotal = count - leftover;
     s32 done;
@@ -243,14 +238,14 @@ void CopyQuadwords(void* dst, void* src, s32 count)
 // memcpy of the game: byte by byte when the addresses or the size are not word aligned; word by
 // word (the remainder first, then four words per step) when they are word aligned only; and
 // CopyQuadwords when all three are 16-byte aligned.
-void CopyMemory(void* dst, void* src, u32 size)
+void CopyMemory(void* dst, const void* src, u32 size)
 {
     u32 alignment = (u32)dst | (u32)src | size;
     if (alignment & 3) {
         u32 i = 0;
         if (size != 0) {
             u8* to = (u8*)dst;
-            u8* from = (u8*)src;
+            const u8* from = (const u8*)src;
             do {
                 *to++ = *from++;
                 i++;
@@ -260,7 +255,7 @@ void CopyMemory(void* dst, void* src, u32 size)
         s32 words = size >> 2;
         u32* to = (u32*)dst;
         s32 leftover = words & 3;
-        u32* from = (u32*)src;
+        const u32* from = (const u32*)src;
         s32 i;
         s32 blockWords = words - leftover;
         if (leftover != 0) {

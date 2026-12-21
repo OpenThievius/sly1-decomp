@@ -9,38 +9,14 @@
 #include "mpeg_decoder.h"
 #include "functions/mpeg_decoder.h"
 #include "functions/mpeg_ipu_decode.h"
+#include "functions/mpeg_macroblock.h"
+#include "functions/mpeg_motion_compensation.h"
 
-// The hand-written prediction routines (src/sdk/mpeg_motion_compensation.cpp), by kind of motion:
-// whole pixel and half pixel.
-extern "C" void FetchLumaBlock(MpegBlockPart*);
-extern "C" void FetchChromaBlock(MpegBlockPart*);
-extern "C" void FetchLumaBlockHalfVertical(MpegBlockPart*);
-extern "C" void FetchChromaBlockHalfVertical(MpegBlockPart*);
-extern "C" void FetchLumaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void FetchChromaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void FetchLumaBlockHalfBoth(MpegBlockPart*);
-extern "C" void FetchChromaBlockHalfBoth(MpegBlockPart*);
-extern "C" void BlendLumaBlock(MpegBlockPart*);
-extern "C" void BlendChromaBlock(MpegBlockPart*);
-extern "C" void BlendLumaBlockHalfVertical(MpegBlockPart*);
-extern "C" void BlendChromaBlockHalfVertical(MpegBlockPart*);
-extern "C" void BlendLumaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void BlendChromaBlockHalfHorizontal(MpegBlockPart*);
-extern "C" void BlendLumaBlockHalfBoth(MpegBlockPart*);
-extern "C" void BlendChromaBlockHalfBoth(MpegBlockPart*);
-// The hand-written residual routines of the same file.
-extern "C" void ClampMacroblock(s32 destination, u32 buffer);
-extern "C" void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
-
-// This file's functions, called before their definitions.
-void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);
-void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
-
-MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertical, FetchLumaBlockHalfHorizontal, FetchLumaBlockHalfBoth, BlendLumaBlock, BlendLumaBlockHalfVertical, BlendLumaBlockHalfHorizontal, BlendLumaBlockHalfBoth };
-MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
+MpegBlockFn g_lumaBlockFunctions[] = { FetchLumaBlock, FetchLumaBlockHalfVertical, FetchLumaBlockHalfHorizontal, FetchLumaBlockHalfBoth, BlendLumaBlock, BlendLumaBlockHalfVertical, BlendLumaBlockHalfHorizontal, BlendLumaBlockHalfBoth };
+MpegBlockFn g_chromaBlockFunctions[] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
 
 // A macroblock's size in the picture buffers: 16x16 luma and two 8x8 chroma bytes.
-#define MPEG_MACROBLOCK_BYTES 0x180
+#define MPEG_MACROBLOCK_BYTES 384
 // A prediction's room in the macroblock's work buffer: the reference macroblock and the one below
 // it (PREDICTION_COLUMN_BYTES), from its column and then the next.
 #define PREDICTION_COLUMN_BYTES (2 * MPEG_MACROBLOCK_BYTES)
@@ -53,8 +29,9 @@ MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalf
 // For macroblock index, checks its motion type (reporting "Invalid modion type -- ignored" outside
 // 1 to 3), computes its motion vectors and prediction and waits for the DMA channel to the
 // scratchpad before starting the next block chain there; then records the macroblock's kind and
-// where its decoded pixels go.
-s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flags, s32 motionType, MpegMotionVector* vec,
+// where its decoded pixels go. pending counts the macroblocks left of the address increment's run,
+// 1 for the decoded macroblock that ends it (DecodeSliceMacroblocks).
+s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 pending, s32 flags, s32 motionType, MpegMotionVector* vec,
                                 s32* sel, s32* base)
 {
     s32 intra = flags & MPEG_MB_INTRA;
@@ -70,7 +47,7 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
         }
         self->macroblock[self->currentMacroblock].predicted = 0;
     } else {
-        if ((u32)(motionType - MPEG_MOTION_FIELD) >= 3) {
+        if (motionType < MPEG_MOTION_FIELD || motionType > MPEG_MOTION_DUAL_PRIME) {
             ReportMpegErrorFormat(self, "Invalid modion type -- ignored(%d)", motionType);
             self->errored = 1;
             return 0;
@@ -81,8 +58,8 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
         StartBlockChainToScratchpad(self);
         self->macroblock[self->currentMacroblock].predicted = 1;
     }
-    if (mode == 1 && (flags & MPEG_MB_PATTERN)) {
-        self->macroblock[self->currentMacroblock].codedPattern = mode;
+    if (pending == 1 && (flags & MPEG_MB_PATTERN)) {
+        self->macroblock[self->currentMacroblock].codedPattern = pending;
     } else {
         self->macroblock[self->currentMacroblock].codedPattern = 0;
     }
@@ -91,12 +68,12 @@ s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flag
     // macroblocks stored column by column.
     if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
         MpegPicture* frame = self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_CURRENT];
-        self->macroblock[self->currentMacroblock].destination = frame->address + (column * frame->mbHeight + row) * MPEG_MACROBLOCK_BYTES;
+        self->macroblock[self->currentMacroblock].destination = (u8*)(frame->address + (column * frame->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
     } else {
         MpegPicture* field = self->pictureStructure == MPEG_STRUCTURE_BOTTOM_FIELD
                                  ? self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_CURRENT]
                                  : self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_CURRENT];
-        self->macroblock[self->currentMacroblock].destination = field->address + (column * field->mbHeight + row) * MPEG_MACROBLOCK_BYTES;
+        self->macroblock[self->currentMacroblock].destination = (u8*)(field->address + (column * field->mbHeight + row) * MPEG_MACROBLOCK_BYTES);
     }
     return 1;
 }
@@ -214,21 +191,16 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
                        s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average)
 {
     u8* dst;
-    s32 part;
-    MpegBlockPart* luma;
-    MpegBlockPart* chroma;
     s32 sourceX, sourceY, blockColumn, blockRow, offsetX, offsetY, firstRows;
     s32 lumaSel, lumaBlock, chromaSel;
     s32 chromaBlockColumn, chromaBlockRow, chromaOffsetX;
-    u8* work;
-    u8* chromaWork;
     s32 chromaDx, chromaDy, chromaHeight, chromaDstY;
     s32 halfX, halfY;
 
-    dst = (u8*)self->scratchDestination;
-    part = self->macroblock[self->currentMacroblock].count;
-    luma = &self->macroblock[self->currentMacroblock].lumaPart[part];
-    chroma = &self->macroblock[self->currentMacroblock].chromaPart[part];
+    dst = self->scratchDestination;
+    s32 part = self->macroblock[self->currentMacroblock].count;
+    MpegBlockPart* luma = &self->macroblock[self->currentMacroblock].lumaPart[part];
+    MpegBlockPart* chroma = &self->macroblock[self->currentMacroblock].chromaPart[part];
 
     // Luma: the source position in whole pixels, the reference macroblock it falls in, and how
     // many rows come from it before the rest come from the macroblock below.
@@ -255,19 +227,17 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
             luma->rows = height;
             luma->rest = 0;
         }
+    } else if (offsetY + (height << half) > 16) {
+        firstRows = (16 >> half) - (offsetY >> half);
+        luma->rows = firstRows;
+        luma->rest = height - firstRows;
     } else {
-        if (offsetY + (height << half) > 16) {
-            firstRows = (16 >> half) - (offsetY >> half);
-            luma->rows = firstRows;
-            luma->rest = height - firstRows;
-        } else {
-            luma->rows = height;
-            luma->rest = 0;
-        }
+        luma->rows = height;
+        luma->rest = 0;
     }
     // The rows are read from the macroblock's work area; the routine is chosen by blending
     // (average) and the vector's half-pixel bits.
-    work = (u8*)self->macroblock[self->currentMacroblock].work + part * PREDICTION_WORK_BYTES;
+    u8* work = self->macroblock[self->currentMacroblock].work + part * PREDICTION_WORK_BYTES;
     luma->src0 = work + (offsetY << 4);
     luma->src1 = work + ((offsetY << 4) + PREDICTION_COLUMN_BYTES);
     luma->stride = 16 << half;
@@ -300,17 +270,15 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
             chroma->rows = chromaHeight;
             chroma->rest = 0;
         }
+    } else if (offsetY + (chromaHeight << half) > 8) {
+        firstRows = (8 >> half) - (offsetY >> half);
+        chroma->rows = firstRows;
+        chroma->rest = chromaHeight - firstRows;
     } else {
-        if (offsetY + (chromaHeight << half) > 8) {
-            firstRows = (8 >> half) - (offsetY >> half);
-            chroma->rows = firstRows;
-            chroma->rest = chromaHeight - firstRows;
-        } else {
-            chroma->rows = chromaHeight;
-            chroma->rest = 0;
-        }
+        chroma->rows = chromaHeight;
+        chroma->rest = 0;
     }
-    chromaWork = work + ((chromaBlockColumn - blockColumn) * 2 + (chromaBlockRow - blockRow)) * MPEG_MACROBLOCK_BYTES;
+    u8* chromaWork = work + ((chromaBlockColumn - blockColumn) * 2 + (chromaBlockRow - blockRow)) * MPEG_MACROBLOCK_BYTES;
     chroma->src0 = chromaWork + ((offsetY << 3) + MACROBLOCK_CHROMA_OFFSET);
     chroma->src1 = chromaWork + ((offsetY << 3) + PREDICTION_COLUMN_BYTES + MACROBLOCK_CHROMA_OFFSET);
     chroma->stride = 8 << half;
@@ -330,10 +298,9 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
 // clamped alone, any other's prediction plus decoded residual, clamped.
 void AddMacroblockResiduals(MpegDecoder* self, s32 index)
 {
-    s32 i;
 
     if (self->macroblock[index].predicted != 0) {
-        for (i = 0; i < self->macroblock[index].count; i++) {
+        for (s32 i = 0; i < self->macroblock[index].count; i++) {
             self->macroblock[index].luma[i](&self->macroblock[index].lumaPart[i]);
             self->macroblock[index].chroma[i](&self->macroblock[index].chromaPart[i]);
         }
@@ -346,6 +313,7 @@ void AddMacroblockResiduals(MpegDecoder* self, s32 index)
     } else if (self->macroblock[index].skipped != 0) {
         ClampMacroblock(self->macroblock[index].destination, self->scratchDestination);
     } else {
-        AddAndClampMacroblock(self->macroblock[index].destination, self->scratchDestination, self->macroblock[index].output);
+        AddAndClampMacroblock(self->macroblock[index].destination, self->scratchDestination,
+                              self->macroblock[index].output);
     }
 }

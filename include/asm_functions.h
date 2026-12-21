@@ -6,24 +6,17 @@
 #define ASM_FUNCTIONS_H
 
 #include "common.h"
+#include "kernel_calls.h"
 
 typedef unsigned int u128 __attribute__((mode(TI)));
 
 struct Collider;
 struct ImpulseRow;
-struct LookSource;
 struct Mat3;
 struct Mat4A;
 struct RangeRecord;
 struct FaceTreeNode;
 struct Vec4;
 struct Jetpack;
-
-
-// The library's memory, string and thread functions.
-extern "C" s32 CompareMemory(const void* a, const void* b, s32 n);
-extern "C" void* MoveMemory(void* dst, void* src, s32 size);
-extern "C" void RunThread(s32 thread, void* arg);
-extern "C" char* CopyStringBounded(char* dst, const char* src, s32 max);
 
 #endif

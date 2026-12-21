@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 18 group markers at g_groupMarkers (group_marker.cpp defines them), one per draw group:
-// each is a DeferredRequest whose callback prepares its group (InitGroupMarkers).
-// BucketDeferredRequests puts a group's marker in front of the group's requests in the sorted list
-// when the marker has a callback, and SubmitDeferredRequests calls it as it calls a request.
-// Written for this project from what the game's code does.
+// The 18 group markers at g_groupMarkers (group_marker.cpp defines them), one per draw group: each
+// is a DeferredRequest whose callback prepares its group (InitGroupMarkers). BucketDeferredRequests
+// puts a group's marker in front of the group's requests in the sorted list when the marker has a
+// callback, and SubmitDeferredRequests calls it as it calls a request.
 #ifndef GROUP_MARKER_H
 #define GROUP_MARKER_H
 
@@ -12,37 +11,34 @@
 
 // The draw groups, in the order SubmitDeferredRequests draws them (DeferredRequest::group): a
 // model part goes to the group of its kind (ModelPart::kind), a fading one of kinds 3, 4, 7 and 8
-// to 13 and of kinds 5 and 9 to 14; a screen flash's full-screen fill goes to 1 (mode 0) or 16
-// (mode 1). Each group's row says what is sent before it (InitGroupMarkers); groups 1, 4, 8 and
+// to 13 and of kinds 5 and 9 to 14; a screen flash's full-screen fill goes to DRAW_GROUP_BACKGROUND
+// or DRAW_GROUP_OVERLAY by its mode (ScreenFlashMode). Each group's row says what is sent before it (InitGroupMarkers); groups 1, 4, 8 and
 // 13 are sorted farthest first (BucketDeferredRequests). The groups named here are those other
 // code names or whose row is their own.
 enum DrawGroup {
     DRAW_GROUP_TEXTURE_TARGETS = 0, // texture render objects (QueuePlacedObjectDraw), drawn before any
                                     // clear, with their own projection constants
     DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and standing for the color clear
-                                    // (PrepareBackgroundGroup): screen flashes' full-screen fills of mode 0
+                                    // (PrepareBackgroundGroup): screen flashes' full-screen fills of mode SCREEN_FLASH_BACKGROUND
     DRAW_GROUP_PORTRAIT = 2,        // a portrait arc's packets and the parts it shows (ARC_DRAW_GROUP)
+    DRAW_GROUP_SORTED_PARTS = 4,    // model parts of kind 4, drawn farthest first (BucketDeferredRequests)
+    DRAW_GROUP_SORTED_PARTS_LATE = 8, // model parts of kind 8, drawn farthest first after groups 5 to 7
     DRAW_GROUP_TRANSLUCENT = 13,    // model parts fading out of kinds 3, 4, 7 and 8, the trail
                                     // ribbons, the burn and shock rings
     DRAW_GROUP_TRANSLUCENT_ALTERNATE = 14, // model parts fading out of kinds 5 and 9 (alternate program)
     DRAW_GROUP_PARTICLES = 15,      // the particle systems' sprites (alternate program)
+    DRAW_GROUP_OVERLAY = 16,        // drawn over the scene, after the particles: screen flashes'
+                                    // full-screen fills of mode SCREEN_FLASH_OVERLAY
     DRAW_GROUP_UNZOOMED = 17,       // the camera at a fixed zoom (PrepareUnzoomedGroup)
 };
 
 // The deferred request queue's cursor, a quadword of its own: the next free entry of
-// g_deferredRequests, or null while the queue is closed.
+// g_sharedBuffers.render.deferredRequests, or null while the queue is closed.
 struct DeferredQueue {
-    DeferredRequest* next;  // 0x00
-    u8 pad04[0x10 - 0x04];
+    DeferredRequest* next;
+    u8 reserved[12];  // the rest of its quadword
 };
 
 typedef char check_DeferredQueue[sizeof(DeferredQueue) == 0x10 ? 1 : -1];
-
-// The globals of group_marker.cpp's .data that have no initializer, declared in their order
-// (GCC writes such globals in the order they are first declared): the deferred request queue,
-// a GIF tag, the markers.
-extern DeferredQueue g_deferredQueue;
-extern s32 g_projectionExtraConstants[4];
-extern DeferredRequest g_groupMarkers[18];
 
 #endif

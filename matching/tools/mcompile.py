@@ -11,9 +11,11 @@ before the assembler:
 - the linker remnants a file writes after its static initializer, moved before its _GLOBAL_$I$;
 - -fdata-sections for a file that is not yet a whole file (each global found and placed at its
   address), and each included assembly function in a section of its own;
-- matching/tools/volatile_slots.py for Sony's libraries and matching/tools/short_loops.py for
-  every file: the assemblers that built retail filled a call's delay slot with the volatile store
-  before it, and never padded a short loop that needs no padding, where this one does.
+- Sony's libraries other than the graphics library assembled by the June-2000 ee-as that built
+  them (matching/tools/volatile_slots.py; where it is missing, volatile_slots.fill makes its
+  moves), which filled a call's delay slot with the volatile store before it; and
+  matching/tools/short_loops.py for every file, where the assembler pads a short loop that needs
+  no padding, as the assemblers that built retail never did.
 
 Every name of tools/compile.py is available here too, so `import mcompile as cc` stands in for it.
 """
@@ -36,7 +38,7 @@ LAYOUT_FLAGS = ["-fdata-sections"]
 NAMES = ROOT / "matching" / "include" / "names.h"
 ASM_FUNC_H = ROOT / "matching" / "include" / "asm_func.h"
 objcopy, tools = _driver.objcopy, _driver.tools
-linux_cc1plus, LINUX_COMPANION, run_step = _driver.linux_cc1plus, _driver.LINUX_COMPANION, _driver.run_step
+run_step, toolchain = _driver.run_step, _driver.toolchain
 
 
 def generated_names(source):
@@ -298,6 +300,9 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         flags = flags + LAYOUT_FLAGS
     defines = ["-include", os.path.relpath(NAMES, ROOT), "-include", os.path.relpath(ASM_FUNC_H, ROOT)] + list(defines)
 
+    release = compiler_for(source)
+    own = volatile_slots.assembler(source, release)
+
     def rewrite(asm, unit):
         # -dp (regalloc.py) marks each instruction with its insn; the steps below read
         # instruction lines without comments, so the marks come off first and go back after them.
@@ -314,14 +319,14 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         asm = drop_commons(asm, common_names())
         if keep:
             asm = only_functions(asm, keep)
-        if unit.release == "2.9-ee-991111":
+        if volatile_slots.rewrites(source, unit.release, own):
             asm = volatile_slots.fill(asm)
-        loops = short_loops.oracle(asm)
-        pads = short_loops.padding(unit.assemble(loops)) if loops else {}
-        asm = short_loops.rewrite(asm, pads)
+        if short_loops.miscounts(unit):
+            loops = short_loops.oracle(asm)
+            asm = short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
         if marked != asm and INSN_MARK.search(marked):
             asm = restore_marks(asm, marked)
         return asm
 
     return _compile_file(versions.source_file(src), out, flags, source=source, defines=defines, rewrite=rewrite,
-                         keep_asm=keep_asm, keep_dumps=keep_dumps, release=compiler_for(source))
+                         keep_asm=keep_asm, keep_dumps=keep_dumps, release=release, assembler=own)

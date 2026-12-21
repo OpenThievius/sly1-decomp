@@ -179,7 +179,7 @@ hoists out of the GroupEdgesByKey loop, `&groupCounts` (sp+28688), `&keys` (sp+2
 from 201 to 255), and the near miss had 463 insns (T = 233), the path loop's operands named
 479 (T = 241). Three extra calls at the end (511 insns, T = 257) gave retail's slots before
 any source did. What landed is the uniform Vec form of every dot product: a file-local
-`DotFloat(Vu0::Vec a, Vu0::Vec b)` (and its ToFloatMoved twin for the last contact, whose
+`DotFloat(Vu0::Vec a, Vu0::Vec b)` (and its ToFloatFromGpr twin for the last contact, whose
 conversion retail schedules as the compiler's own) costs 4 insns a call over
 `ToFloat(Dot(Vec::Of(x), Vec::Of(y)))` (two movti parameter copies), and the edge test's
 differences named as Vec locals 2 each: 511 insns, T = 257, and the build matches. A float dot
@@ -424,7 +424,7 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
   `Limit` (a local result `r` set in each arm, then `return r`) gives the copy when the target
   is a variable that lives past the block: the blend weight reused for the speed scale (`t =
   g_unitRange.Limit(EvalCurve3(D_00263770, k))`), which makes cse keep t as the class's head.
-  The last five instructions then fell to `ToFloatMoved` for the ground speed (the other
+  The last five instructions then fell to `ToFloatFromGpr` for the ground speed (the other
   conversion first, as the brief's sched2 lever says).
 
 ### A named frame address is an expression; an argument register's is not (func_0016BEA0)

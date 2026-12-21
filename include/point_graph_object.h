@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8A (descriptor g_pointGraphObjectClass, 0x58 bytes), a direct child of 0x01: a graph of points,
-// links and faces read from the level stream (LoadPointGraph). Written for this project from
-// what the game's code does.
+// PointGraphObject (descriptor g_pointGraphObjectClass, 0x58 bytes), a direct child of BaseObject:
+// a graph of points, links and faces read from the level stream (LoadPointGraph).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
 // what the code does with them; step 6 of the roadmap may rename them.
@@ -12,9 +11,6 @@
 #include "placed_object.h"
 #include "plane_node.h"
 struct PointGraphObject;
-struct Stream8A;
-
-struct Stream8A;  // the level stream the graph is read from (ReadBufferedU16 and friends)
 
 struct GraphPoint;
 
@@ -24,7 +20,7 @@ struct GraphLink { GraphPoint* a; GraphPoint* b; f32 length; };
 
 // A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there. LoadPointGraph
 // leaves room for one link more than it reads: FindPointGraphPath links a search's goal there.
-struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
+struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; };
 
 // A triangle (12 bytes, PointGraph::tris): its three corners (PickRandomPointOnPointGraph).
 struct GraphTri { GraphPoint* corner[3]; };
@@ -33,27 +29,24 @@ struct GraphTri { GraphPoint* corner[3]; };
 // plane tree over its triangles (LoadPointGraph reads each one's plane, then its two sides, each
 // another face, a GraphTri tagged with bit 0, or 0).
 struct PointGraph {
-    s32 pointCount;         // 0x00
-    GraphPoint* points;     // 0x04
-    s32 linkCount;          // 0x08
-    s32 outerLinkCount;     // 0x0C: the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
-    u8* links;              // 0x10
-    s32 triCount;           // 0x14
-    u8* tris;               // 0x18
-    s32 faceCount;          // 0x1C
-    PlaneNode* faces;       // 0x20
+    s32 pointCount;
+    GraphPoint* points;
+    s32 linkCount;
+    s32 outerLinkCount;     // the links read first, the only ones SnapPointToPointGraph measures [inference: the graph's outer edges]
+    u8* links;
+    s32 triCount;
+    GraphTri* tris;
+    s32 faceCount;
+    PlaneNode* faces;
 };
 
 // 0x8A: the graph, right after the root's fields.
 struct PointGraphObject : BaseObject {
-    PointGraph graph;       // 0x34
+    PointGraph graph;
 };
 
 typedef char check_PointGraphObject[sizeof(PointGraphObject) == 0x58 ? 1 : -1];
 typedef char check_PointGraph[sizeof(PointGraph) == 0x24 ? 1 : -1];
 typedef char check_GraphLink[sizeof(GraphLink) == 12 ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void LoadPointGraph(PointGraphObject* o, Stream8A* in);     // class 0x8A's load method
 
 #endif

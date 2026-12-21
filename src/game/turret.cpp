@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// The turret (class 0x16), the fixed launcher aimed through the Binocucom's turret sight, with its
-// link table g_turretLinks. Its name is ours, after the class.
+// The turret, the fixed launcher aimed through the Binocucom's turret sight, with its
+// link table g_turretLinks.
 #include "common.h"
-#include "animation_marker.h"
 #include "class_id.h"
-#include "world.h"
 #include "switched_collider.h"
 #include "screen_element.h"
-#include "element_stack.h"
 #include "object_message.h"
 #include "camera.h"
+#include "camera_controller.h"
 #include "state_walker.h"
 #include "object_pool.h"
 #include "vu0.h"
 #include "pad_record.h"
 #include "object_finder.h"
 #include "object_link.h"
-#include "globals.h"
+#include "attachment.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -33,39 +31,30 @@
 #include "functions/element_stack.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "functions/turret.h"
 #include "agent_state.h"
 #include "screen_to_gs.h"
+#include "level_ids.h"
 
-// The turret's links: its agent's charm anchor and the three charm displays after it.
-#define TURRET_CHARM_ANCHOR_ID 0x160
-#define TURRET_FIRST_CHARM_DISPLAY_ID 0x161
-#define TURRET_CHARM_DISPLAY_COUNT 3
-#define TURRET_ID_LIMIT 0x11 // the linked ids it keeps (one more than its 0x40-byte tables hold)
-#define TURRET_TABLE_SIZE 0x40
+#define TURRET_ID_LIMIT 17   // the linked ids it keeps (one more than its 0x40-byte tables hold)
+#define TURRET_TABLE_SIZE 64
 
-// The keys of the turret's state walker and the message it reacts to.
-enum TurretKey {
-    TURRET_KEY_OFF = 0x358,          // switched off
-    TURRET_KEY_AIMING = 0x359,       // switched on, the sight up
-    TURRET_KEY_FIRE = 0x35A,         // the pool's chosen object is launched
-    TURRET_MESSAGE_LAUNCH = 0x35B,   // from the walker's animation: launch now
-};
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
-void AimTurret(Turret* self);
-void FireTurret(Turret* self);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // Class slot Init of the turret, the fixed launcher aimed through the Binocucom's turret sight and
-// fired with Cross or Square (ControlTurret): the switched collider's defaults, camera mode 1
-// (whose Up follows the pause menu's "Turrets" choice, GAME_OPTION_INVERT_TURRET), the tables of
-// linked objects and their ids, and how far the camera may turn from the collider's own heading in
-// mode 2 (yaw +-1.5, pitch +-0.7).
+// fired with Cross or Square (ControlTurret): the switched collider's defaults, the camera mode
+// TARGET_CAMERA_MODE_KEEP_IN_VIEW (whose Up follows the pause menu's "Turrets" choice,
+// GAME_OPTION_INVERT_TURRET), the tables of linked objects and their ids, and how far the camera
+// may turn from the collider's own heading in TARGET_CAMERA_MODE_AIM (yaw +-1.5, pitch +-0.7).
 void InitTurret(Turret* self)
 {
     InitSwitchedCollider(self);
-    self->cameraMode = 1;
+    self->cameraMode = TARGET_CAMERA_MODE_KEEP_IN_VIEW;
     self->linkedObjects = (BaseObject**)AllocateFrontMemory(TURRET_TABLE_SIZE);
     self->linkedIds = (s32*)AllocateFrontMemory(TURRET_TABLE_SIZE);
     self->yawMin = -1.5f;
@@ -92,25 +81,22 @@ void AddTurretLinkedId(Turret* self, void* id)
 void StartTurret(Turret* self)
 {
     BaseObject* linked;
-    s32 i;
-    s32 resolved;
-    Murray* agent;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_turretLinks);
-    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_turretLinks), g_turretLinks);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     // The object it stands for (OBJECT_ID_PARTNER in the nearest group level), taken as a seeking
     // agent though nothing checks its class, with its charm anchor and three charm displays; without
     // one it serves the player
-    agent = (Murray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
-    if (agent != NULL) {
+    Murray* agent = (Murray*)FindNearestObjectById(g_currentWorld, OBJECT_ID_PARTNER, self);
+    if (agent) {
         self->target = agent;
         self->agent = agent;
         agent->partner = self;
         self->data.pickupReachObject = agent;
-        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, TURRET_CHARM_ANCHOR_ID, agent);
-        for (i = 0; i < TURRET_CHARM_DISPLAY_COUNT; i++) {
-            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + TURRET_FIRST_CHARM_DISPLAY_ID, agent);
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, CHARM_ANCHOR_ID, agent);
+        for (s32 i = 0; i < SWITCHED_COLLIDER_CHARM_DISPLAY_COUNT; i++) {
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, i + FIRST_CHARM_DISPLAY_ID, agent);
         }
         self->data.pickupReachRadius = 300.0f;
         agent->desc->addListener(agent, self);
@@ -120,10 +106,10 @@ void StartTurret(Turret* self)
 
     // The linked ids, resolved to their objects (an id that finds nothing is tried again, without
     // end)
-    resolved = 0;
+    s32 resolved = 0;
     while (resolved < self->linkedCount) {
         linked = FindNearestObjectById(self->world, self->linkedIds[resolved], self);
-        if (linked != NULL) {
+        if (linked) {
             self->linkedObjects[resolved] = linked;
             resolved++;
         }
@@ -137,19 +123,18 @@ void StartTurret(Turret* self)
 // pickup reach is off; otherwise the reach is on.
 void UpdateTurret(Turret* self, f32 dt)
 {
-    void* guards[8];
+    Agent* guards[8];
     s32 found;
-    s32 i;
 
     UpdateSwitchedCollider(self, dt);
     SwitchedCollider* target = self->target;
-    if (target != NULL) {
-        if (target->desc05()->getHitPhase(target)) {
-            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, 8, guards);
-            for (i = 0; i < found; i++) {
-                void* guard = guards[i];
-                if (guard != self->target && ((Agent*)guard)->state != AGENT_STATE_DEFEATED) {
-                    ChangeAgentState((Agent*)guard, AGENT_STATE_TAUNT, NULL);
+    if (target) {
+        if (target->descriptor()->getHitPhase(target)) {
+            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), guards);
+            for (s32 i = 0; i < found; i++) {
+                Agent* guard = guards[i];
+                if (guard != self->target && guard->state != AGENT_STATE_DEFEATED) {
+                    ChangeAgentState(guard, AGENT_STATE_TAUNT, NULL);
                 }
             }
             self->data.pickupReachActive = 0;
@@ -164,20 +149,20 @@ void UpdateTurret(Turret* self, f32 dt)
 // points to, fires on Cross or Square, then lets an attached player with an entry queue run its
 // own control with an empty pad, so that Sly keeps following the scripted entries the queue
 // gives while the pad works the turret [inference: A Temporary Truce].
-void ControlTurret(Turret* self, void* pad, f32 dt)
+void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
 {
     PadRecord emptyPad;
 
     AimTurret(self);
-    if (((PadRecord*)pad)->pressed & TURRET_FIRE_BUTTONS) {
-        ClearPadPressedBits((PadRecord*)pad, TURRET_FIRE_BUTTONS);
+    if ((pad)->pressed & TURRET_FIRE_BUTTONS) {
+        ClearPadPressedBits(pad, TURRET_FIRE_BUTTONS);
         FireTurret(self);
     }
-    if (g_player != NULL && g_player->entryQueue != NULL && IsObjectAttached(g_player)) {
+    if (g_player && g_player->entryQueue && IsObjectAttached(g_player)) {
         FillMemory(&emptyPad, 0, sizeof(emptyPad));
         Player* player = g_player;
-        if (player->desc05()->control != NULL) {
-            player->desc05()->control(player, dt, &emptyPad);
+        if (player->descriptor()->control) {
+            player->descriptor()->control(player, dt, &emptyPad);
         }
     }
 }
@@ -186,14 +171,14 @@ void ControlTurret(Turret* self, void* pad, f32 dt)
 // its turret sight and the camera's target controller (anchored on cameraAnchor, taking the
 // collider's rotation when useOwnRotation is set) and walks to TURRET_KEY_AIMING. Off: the
 // reverse, walking to TURRET_KEY_OFF.
-void HandleTurretActivation(Turret* self, u8* on)
+void HandleTurretActivation(Turret* self, s32 active)
 {
-    HandleSwitchedColliderActivation(self, on);
-    if (on != NULL) {
+    HandleSwitchedColliderActivation(self, active);
+    if (active) {
         g_camera->targetController.maxMagnification = 100.0f;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
-        g_camera->targetController.anchorObject = (BaseObject*)self->cameraAnchor;
+        g_camera->targetController.anchorObject = self->cameraAnchor;
         if (self->useOwnRotation != 0) {
             g_camera->rotationMatrix = self->worldRot;
         }
@@ -214,8 +199,6 @@ void HandleTurretActivation(Turret* self, u8* on)
 // ignoresContact with the pool's chosen object is nonzero.
 s32 IsTurretSightCandidate(Turret* self, Collider* node)
 {
-    Collider* nodeRoot;
-    Collider* chosen;
 
     if (node->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
@@ -223,12 +206,12 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
     if ((void*)node->root == (void*)self) {
         return 0;
     }
-    if (IsObjectInPool(self->pool, node) != 0) {
+    if (IsObjectInPool(self->pool, node)) {
         return 0;
     }
-    nodeRoot = node->root03();
-    chosen = (Collider*)self->pool->chosenObject;
-    if (nodeRoot->desc03()->ignoresContact(nodeRoot, chosen) != 0 || chosen->desc03()->ignoresContact(chosen, nodeRoot) != 0) {
+    Collider* nodeRoot = node->body();
+    Collider* chosen = (Collider*)self->pool->chosenObject;
+    if (nodeRoot->descriptor()->ignoresContact(nodeRoot, chosen) != 0 || chosen->descriptor()->ignoresContact(chosen, nodeRoot) != 0) {
         return 0;
     }
     return 1;
@@ -239,7 +222,7 @@ s32 IsTurretSightCandidate(Turret* self, Collider* node)
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
 void AimTurret(Turret* self)
 {
-    if (HasObjectPoolChoice(self->pool) != 0) {
+    if (HasObjectPoolChoice(self->pool)) {
         ObjectPool* pool = self->pool;
         ObjectPoolLaunch* launch = &pool->launch;
         ObjectPoolTarget* target = &pool->target;
@@ -262,22 +245,22 @@ void AimTurret(Turret* self)
         Vec4 aimPoint;
         ColliderSpan hit;
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
-        // agent of class 0x0E, yellow on a guard or one of the linked objects (or their parts)
+        // agent of Murray, yellow on a guard or one of the linked objects (or their parts)
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (s32 (*)(void*, Collider*))IsTurretSightCandidate, self, &colliderCount, &colliders);
         Collider* found = FindNearestSpanObject(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
-        if (found != NULL && found->id != 1) {
+        if (found && found->id != 1) {
             target->frameObject = found;
             TransformPointBetweenFrames(NULL, found, &hit.q[0], &pool->target.point);
             aimPoint = hit.q[0];
-            if (IsObjectOfKind(found->root, CLASS_MURRAY) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
+            if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
-            } else if (IsObjectOfKind(found->root, CLASS_AGENT) != 0) {
+            } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
                 g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
                 // Climb from the hit part toward the root until one of the linked objects
                 BaseObject* part = found;
-                while (part != NULL) {
+                while (part) {
                     s32 i;
                     for (i = 0; i < self->linkedCount; i++) {
                         if (self->linkedObjects[i] == part) {
@@ -289,7 +272,7 @@ void AimTurret(Turret* self)
                     }
                     part = part->parent;
                 }
-                if (part != NULL) {
+                if (part) {
                     g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
                 } else {
                     g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
@@ -307,10 +290,10 @@ void AimTurret(Turret* self)
         Vec4 launchPos;
         Mat3 launchRot;
         Vec4 toAim;
-        GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
+        GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
         Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
         heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
-        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
+        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toAim), Vu0::Q(toAim)))));
     }
 }
 
@@ -322,10 +305,8 @@ void FireTurret(Turret* self)
     s32 targetKey;
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
-    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey) {
-        if (HasObjectPoolChoice(self->pool) != 0) {
-            SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
-        }
+    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey && HasObjectPoolChoice(self->pool)) {
+        SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
     }
 }
 
@@ -342,7 +323,7 @@ void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* message)
             if (message->code == TURRET_MESSAGE_LAUNCH) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
-        } else if (self->agent != NULL && source == self->agent->statePlayer) {
+        } else if (self->agent && source == self->agent->statePlayer) {
             switch (message->code) {
             case ANIMATION_MARKER_PRESS_ARM:
                 self->pressArmed = 1;
@@ -362,10 +343,8 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
     if (TestCollidersIgnoreContact(self, (Collider*)other)) {
         return 1;
     }
-    if (self->pool != NULL) {
-        if (IsObjectInPool(self->pool, (BaseObject*)other) != 0) {
-            return 1;
-        }
+    if (self->pool && IsObjectInPool(self->pool, (BaseObject*)other)) {
+        return 1;
     }
     return 0;
 }
@@ -374,8 +353,8 @@ s32 TestTurretIgnoresContact(Turret* self, void* other)
 // switched collider's.
 void StartTurretEffect(Turret* self, s32 mode, PlacedObject* other)
 {
-    if (self->agent != NULL) {
-        self->agent->desc05()->startEffect(self->agent, mode, other);
+    if (self->agent) {
+        self->agent->descriptor()->startEffect(self->agent, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
     }
@@ -391,4 +370,4 @@ void GetTurretInteractFlags(Turret* self, void* other, s32* out)
 // Class slot getTarget: the object it stands for, or the collider itself when it has none.
 void* GetTurretTarget(Turret* self) { return self->target ? self->target : self; }
 
-ObjectLink g_turretLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
+ObjectLink g_turretLinks[3] = { { 0, 0x356, offsetof(Turret, pool) }, { 0, 0x357, offsetof(Turret, stateGraph) }, { OBJECT_LINK_UNREAD, 0x35C, offsetof(Turret, cameraAnchor) } };

@@ -47,7 +47,7 @@ enum ClassId {
     CLASS_SWITCH = 0x28,                            // g_switchClass: a slider, lever, pressure plate, struck or hook switch (switch.h)
     CLASS_TRIGGER_VOLUME = 0x29,                    // g_triggerVolumeClass: the trigger volume (TriggerVolume, trigger_volume.h)
     CLASS_CARMELITA_PERCH_ZONE = 0x2A,              // g_carmelitaPerchZoneClass: gives Carmelita a perch and an attack pattern (trigger_volume.h)
-    CLASS_UNNAMED_2B = 0x2B,                        // under Cletus the bulldog, Chow Mei the chimpanzee and Raleigh, holding their bodies; a collider in all but its id, which nothing in the code, levels or scripts names
+    CLASS_BOSS_BODY = 0x2B,                        // under Cletus the bulldog, Chow Mei the chimpanzee and Raleigh, holding their bodies; a collider in all but its id, which nothing in the code, levels or scripts names
     CLASS_COLLECTIBLE = 0x2C,                       // g_collectibleClass: collected within the active collider's reach; base of 0x2D and 0x2E (collectible.h)
     CLASS_PERSISTENT_COLLECTIBLE = 0x2D,            // g_persistentCollectibleClass: a collectible collected only once, by a flag-table bit (collectible.h)
     CLASS_CLUE_BOTTLE = 0x2E,                       // g_clueBottleClass
@@ -61,7 +61,7 @@ enum ClassId {
     CLASS_CONTACT_HAZARD = 0x36,                    // g_contactHazardClass: hits Sly on contact, returns him to set points; catches rats (contact_hazard.h)
     CLASS_HAZARD_ZONE = 0x37,                       // g_hazardZoneClass: hits Sly while he overlaps it, returns him to set points; pits (contact_hazard.h)
     CLASS_SIGNAL_REPEATER = 0x38,                   // g_signalRepeaterClass
-    CLASS_CONVEYOR_BELT = 0x39,                     // g_conveyorBeltClass: carries what touches it and scrolls its texture to match (conveyor_belt.h)
+    CLASS_CONVEYOR_BELT = 0x39,                     // g_conveyorBeltClass: carries what touches it and scrolls its texture along with it (conveyor_belt.h)
     CLASS_BARREL = 0x3A,                            // g_barrelClass: the barrel Sly leaps into and walks in (PLAYER_CONTEXT_MODE_BARREL); darts (0x46) stick in it up to heldLimit (barrel.h)
     CLASS_EXPLOSIVE = 0x3B,                         // g_explosiveClass: blows once hit, touched or set off, knocking back or pushing what is near and scattering its debris (explosive.h)
     CLASS_EXPLOSIVE_SHOT = 0x3C,                    // g_explosiveShotClass: an explosive an object pool fires; ignores listed ids and kinds (explosive.h)
@@ -137,7 +137,7 @@ enum ClassId {
     CLASS_BINOCUCOM_LABEL = 0x82,                   // g_binocucomLabelClass: a text label the Binocucom shows at its point (point_object.h)
     CLASS_ANIMATION = 0x83,                         // g_animationClass: animation.h
     CLASS_BLEND_ANIMATION = 0x84,                   // g_blendAnimationClass: a BlendAnimation mixing several animations (BuildCombinedBlendAnimation)
-    CLASS_UNNAMED_85 = 0x85,                        // a child of the base object with nothing of its own; unused: no code makes or tests one, and no US or PAL level places one
+    CLASS_EMPTY_OBJECT = 0x85,                        // a child of the base object with nothing of its own; unused: no code makes or tests one, and no US or PAL level places one
     CLASS_VISIBILITY_AREA_TREE = 0x86,              // g_visibilityAreaTreeClass: the level's BSP tree of visibility areas (visibility_area_tree.h)
     CLASS_ACTIVATION_GROUP = 0x87,                  // g_activationGroupClass: objects started and frozen together (activation_group.h)
     CLASS_STATE_GRAPH = 0x88,                       // g_stateGraphClass

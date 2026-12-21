@@ -8,7 +8,6 @@
 // client record, the result pointers, and the 64-byte aligned request, name, transfer and reply
 // buffers.
 #include "common.h"
-#include "asm_functions.h"
 #include "system.h"
 #include "ee_registers.h"
 #include "remote_call_client.h"
@@ -27,13 +26,13 @@
 // block count in words 0 and 1).
 #define CARD_INFO_FORMATTED_WORD 0x24
 // The longest name a request carries (its buffer holds one more byte, the terminator).
-#define CARD_NAME_MAX 0x3FF
+#define CARD_NAME_MAX 1023
 // The open flag that makes a directory instead of a file.
 #define CARD_OPEN_DIRECTORY 0x40
 // The size of an entry a directory read writes, as a shift (64 bytes).
 #define CARD_DIRECTORY_ENTRY_SHIFT 6
 // The transfer buffer's part a completion handler reads (written back before each request).
-#define CARD_REPLY_COPY_SIZE 0xC0
+#define CARD_REPLY_COPY_SIZE 192
 // SyncCardRequest's poll interval, in alarm ticks.
 #define CARD_SYNC_POLL_TICKS 60
 
@@ -65,47 +64,48 @@ enum CardOperation {
 #define CARD_ERROR_BUSY (-200)           // another request holds the semaphore
 #define CARD_ERROR_NO_NAME (-210)        // a null or empty name
 
-// The request sent to the server: 0x30 bytes, of which each command fills the words it uses.
+// The request sent to the server: 0x30 bytes, of which each command fills the words it uses (the
+// unused ones it leaves as they are).
 // The read and close commands send the file's descriptor first; the read adds its length and the
 // buffer and reply table.
 struct CardReadRequest {
-    s32 fd;           // 0x00
-    u8 pad04[8];
-    s32 size;         // 0x0C: the length asked for
-    u8 pad10[8];
-    void* buf;        // 0x18: the buffer the IOP fills
-    void* tab;        // 0x1C: the reply table the completion handler reads
+    s32 fd;
+    u8 unused1[8];
+    s32 size;         // the length asked for
+    u8 unused2[8];
+    void* buf;        // the buffer the IOP fills
+    void* tab;        // the reply table the completion handler reads
 };
 // The write sends the first bytes (up to 16, to align the rest) inside the request, and the
 // address and length of the rest.
 struct CardWriteRequest {
-    s32 fd;           // 0x00
-    u8 pad04[8];
-    s32 restSize;     // 0x0C: the bytes after the head
-    u8 pad10[4];
-    u32 headSize;     // 0x14: the bytes carried in head
-    s32 restAddr;     // 0x18: the address the IOP reads the rest from
-    u8 pad1C[4];
-    u8 head[16];      // 0x20
+    s32 fd;
+    u8 unused1[8];
+    s32 restSize;     // the bytes after the head
+    u8 unused2[4];
+    u32 headSize;     // the bytes carried in head
+    s32 restAddr;     // the address the IOP reads the rest from
+    u8 unused3[4];
+    u8 head[16];
 };
 // The query of a card's information: which of its three results (the card's type, its free
 // blocks, whether it is formatted; PollMemoryCard's names) the caller wants, and where the server
 // writes them.
 struct CardInfoRequest {
-    s32 f00;          // 0x00: not set here; sent as an earlier request left it
-    s32 port;         // 0x04
-    s32 slot;         // 0x08
-    s32 wantFormatted;  // 0x0C: 1 when the caller gave a destination for the formatted flag
-    s32 wantFreeBlocks; // 0x10: the same for the free block count
-    s32 wantType;       // 0x14: the same for the card's type
-    s32 f18;          // 0x18: the same
-    s32 table;        // 0x1C: the address of the transfer buffer
+    u8 unused1[4];
+    s32 port;
+    s32 slot;
+    s32 wantFormatted;  // 1 when the caller gave a destination for the formatted flag
+    s32 wantFreeBlocks; // the same for the free block count
+    s32 wantType;       // the same for the card's type
+    u8 unused2[4];
+    s32 table;        // the address of the transfer buffer
 };
 // The format request: the port and the slot.
 struct CardFormatRequest {
-    s32 f0;           // 0x00: not set here; sent as an earlier request left it
-    s32 port;         // 0x04
-    s32 slot;         // 0x08
+    u8 unused[4];
+    s32 port;
+    s32 slot;
 };
 // The request buffer, as each command fills it.
 union CardRequest {
@@ -113,44 +113,37 @@ union CardRequest {
     CardWriteRequest write;
     CardInfoRequest info;
     CardFormatRequest format;
-    u8 bytes[0x30];
+    u8 bytes[48];
 };
 
 // A request that carries a name: five words, then the name.
 struct CardNameRequest {
-    s32 port;         // 0x00
-    s32 slot;         // 0x04
-    s32 openFlags;    // 0x08: the open flags; for a directory read, 1 to go on with the previous
+    s32 port;
+    s32 slot;
+    s32 openFlags;    // the open flags; for a directory read, 1 to go on with the previous
                       // listing (ListMemoryCardDirectory)
-    s32 entryCount;   // 0x0C: the entries a directory read asks for
-    s32 entries;      // 0x10: the address the IOP writes the entries to
-    char name[0x400]; // 0x14
+    s32 entryCount;   // the entries a directory read asks for
+    s32 entries;      // the address the IOP writes the entries to
+    char name[1024];
 };
 
 // The server's reply: the result of the call, then the versions in the binding's reply.
 struct CardReply {
-    s32 result;           // 0x00
-    s32 serverVersion;    // 0x04
-    s32 managerVersion;   // 0x08
-    u8 pad0C[0x34];
+    s32 result;
+    s32 serverVersion;
+    s32 managerVersion;
+    u8 reserved[52];
 };
 
-// The kernel and library calls the client makes, and its own wait, called before its definition.
-extern "C" s32 NewSemaphore(SemaphoreParams* r);
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" s32 TrySemaphore(s32 sema);
-extern "C" s32 PostSemaphore(s32 sema);
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
-extern "C" void WriteBackDataCacheRange(void* a, s32 b);
-extern "C" void SyncDataCache(s32 a);
-extern "C" s32 GetCurrentThreadId(void);
-extern "C" void ScheduleAlarm(s32 id, void (*cb)(s32 id, u16 time, s32 thread), s32 ctx);
-extern "C" void SleepCurrentThread(void);
-s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
+#include "functions/command_channel.h"
+#include "functions/memory_card_client.h"
+#include "functions/strncpy.h"
+#include "kernel_calls.h"
 
 // The library's identification string, 16 characters without a terminator.
-char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
+char g_cardLibraryIdentification[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
 
 // The request in flight (0 when none) and the semaphore that serializes the requests.
 s32 g_cardRequestInFlight = 0;
@@ -164,7 +157,7 @@ static u32* g_cardInfoTypeOut;
 static u32* g_cardInfoFreeBlocksOut;
 static u32* g_cardInfoFormattedOut;
 // A 64-byte aligned buffer no code reads.
-static u8 g_cardUnusedBuffer[0x40] __attribute__((aligned(64)));
+static u8 g_cardUnusedBuffer[64] __attribute__((aligned(64)));
 
 // The request sent to the server.
 static CardRequest g_cardRequestBuffer __attribute__((aligned(64)));
@@ -245,7 +238,7 @@ s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    if (path == NULL || *path == 0) {
+    if (!path || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }
@@ -301,7 +294,7 @@ s32 CloseCardFile(s32 fd)
 // A read's completion handler: copies the destination's unaligned head and tail bytes, which the
 // server leaves in the transfer buffer, into the caller's buffer, reading them through uncached
 // memory.
-void CopyCardReadReply(ReadHeadTail* reply)
+void CopyCardReadReply(void* reply)
 {
     ReadHeadTail* uncached = (ReadHeadTail*)((u32)reply | EE_UNCACHED);
     if (uncached->headSize) {
@@ -339,7 +332,7 @@ s32 ReadCardFile(s32 fd, void* buf, s32 size)
     // Write the destination and the reply table back to memory before the IOP writes to them.
     WriteBackDataCacheRange(buf, size);
     WriteBackDataCacheRange(replyCopy, CARD_REPLY_COPY_SIZE);
-    s32 result = CallRemoteService(client, CARD_OP_READ, CARD_CALL_NO_WAIT, request, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), (RemoteCallEndFn)CopyCardReadReply, replyCopy);
+    s32 result = CallRemoteService(client, CARD_OP_READ, CARD_CALL_NO_WAIT, request, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), CopyCardReadReply, replyCopy);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_READ;
     } else {
@@ -408,25 +401,24 @@ void WaitCardTicks(u16 ticks)
 // outRequest and, once done, the server's result in outResult and the semaphore back.
 s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
 {
-    s32 done;
     if (g_cardRequestInFlight == CARD_OP_NONE) {
         return -1;
     }
     // The variable holds "pending" until the comparison turns it into "done".
-    done = IsRemoteCallPending(&g_cardClient);
+    s32 done = IsRemoteCallPending(&g_cardClient);
     if (noWait == 0 && done != 0) {
-        while (IsRemoteCallPending(&g_cardClient) != 0) {
+        while (IsRemoteCallPending(&g_cardClient)) {
             WaitCardTicks(CARD_SYNC_POLL_TICKS);
         }
         done = 0;
     }
     done = (done == 0);
-    if (outRequest != NULL) {
+    if (outRequest) {
         *outRequest = g_cardRequestInFlight;
     }
     if (done != 0) {
         g_cardRequestInFlight = CARD_OP_NONE;
-        if (outResult != NULL) {
+        if (outResult) {
             *outResult = g_cardReplyBuffer.result;
         }
         PostSemaphore(g_cardSemaphore);
@@ -436,9 +428,9 @@ s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
 
 // The information request's completion handler: copies the card information's words out of
 // uncached memory to where GetCardInfo was asked to put them.
-void CopyCardInfoReply(u32 base)
+void CopyCardInfoReply(void* base)
 {
-    const u32* reply = (const u32*)(base | EE_UNCACHED);
+    const u32* reply = (const u32*)((u32)base | EE_UNCACHED);
     if (g_cardInfoTypeOut) *g_cardInfoTypeOut = reply[0];
     if (g_cardInfoFreeBlocksOut) *g_cardInfoFreeBlocksOut = reply[1];
     if (g_cardInfoFormattedOut) *g_cardInfoFormattedOut = reply[CARD_INFO_FORMATTED_WORD];
@@ -479,7 +471,7 @@ extern "C" s32 GetCardInfo(s32 port, s32 slot, s32* outType, s32* outFreeBlocks,
     g_cardInfoFreeBlocksOut = (u32*)outFreeBlocks;
     g_cardInfoFormattedOut = (u32*)outFormatted;
     WriteBackDataCacheRange(g_cardTransferBuffer, CARD_REPLY_COPY_SIZE);
-    s32 result = CallRemoteService(&g_cardClient, CARD_OP_GET_INFO, CARD_CALL_NO_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), (RemoteCallEndFn)CopyCardInfoReply, g_cardTransferBuffer);
+    s32 result = CallRemoteService(&g_cardClient, CARD_OP_GET_INFO, CARD_CALL_NO_WAIT, &g_cardRequestBuffer, sizeof(CardRequest), &g_cardReplyBuffer, sizeof(s32), CopyCardInfoReply, g_cardTransferBuffer);
     if (result == 0) {
         g_cardRequestInFlight = CARD_OP_GET_INFO;
     } else {
@@ -501,7 +493,7 @@ s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 continueListing,
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    if (name == NULL || *name == 0) {
+    if (!name || *name == 0) {
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }
@@ -559,7 +551,7 @@ s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_UNBOUND;
     }
-    if (path == NULL || *path == 0) {
+    if (!path || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }

@@ -6,8 +6,9 @@
 #   make check          the source checks and the unit tests; no compiler needed
 #   make clean          removes build/
 #
-# The build needs the compiler linked as `toolchain` (and `wibo`, or another runner) at the
-# root, GNU binutils for mips (MIPS_PREFIX, default mips-linux-gnu-) and Python 3.
+# The build needs the compilers (SLY1_TOOLCHAIN, or a `toolchain` link at the root, with `wibo`
+# or another runner for Windows ones: docs/TOOLCHAIN.md), GNU binutils for mips (MIPS_PREFIX,
+# default mips-linux-gnu-) and Python 3.
 
 PYTHON ?= python3
 COMPILE ?= $(PYTHON) tools/compile.py

@@ -10,6 +10,7 @@
 #include "system.h"
 #include "pad_library.h"
 #include "iop_dma_transfer.h"
+#include "functions/iop_reset.h"
 
 /* A port's slot: the buffer of its two frames, its DMA words and the IOP's address they are
  * sent to (iopBuffer, from the open request's reply), whether it is open. */
@@ -19,40 +20,44 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 f14; /* 0x14, 0x18: cleared by ResetPadModule; nothing reads them */
-    s32 f18;
+    s32 reservedAfterOpen[2]; /* cleared by ResetPadModule; nothing reads them */
 } PadSlot;
 
 /* One of the two frames of a slot's buffer, 0x80 bytes, which the IOP's pad module writes: the
  * controller's report, what it told of itself when identified (its actuators, its modes, its
  * button mask), the slot's state and its last request's. */
 typedef struct PadFrame {
-    u8 report[0x20];          /* the controller's report (ReadPadFrame copies it out) */
-    u8 head20[0x10];
+    u8 report[32];          /* the controller's report (ReadPadFrame copies it out) */
+    u8 reservedAfterReport[16];
     u8 actuators[8][4];       /* four bytes for each actuator (pad_input.cpp's PadActuatorInfo) */
     u16 modeIds[4];           /* the ids of the controller's modes */
     s32 count;                /* bumped each time the module rewrites the frame */
-    u8 pad5C[4];
+    u8 reservedAfterCount[4];
     s32 size;                 /* the report's size, in bytes */
-    u8 infoLevel;             /* how much of the controller is known: 2 and more, the actuators */
+    u8 infoLevel;             /* how much of the controller is known: a PadInfoLevel */
     u8 typeByte;              /* its type in the high nibble (0xF3: none known) */
-    u8 maskLevel;             /* 2 and more: the button mask is known */
-    u8 f67;                   /* cleared by OpenPadPort before the module writes the frame; never read */
+    u8 maskLevel;             /* PAD_INFO_LEVEL_FULL and more: the button mask is known */
+    u8 openCleared;           /* cleared by OpenPadPort before the module writes the frame; never read */
     u8 modeCount;             /* the entries of modeIds */
     u8 currentMode;           /* the index of the mode the controller is in */
     u8 actuatorCount;         /* the entries of actuators */
-    u8 pad6B[5];
+    u8 reservedAfterModes[5];
     u8 state;                 /* PadSlotState */
     u8 requestState;          /* PadRequestState */
     u8 valid;                 /* 1 once the controller has replied */
-    u8 pad73[6];
+    u8 reservedAfterState[6];
     u8 maskByte0;             /* the button mask, least significant byte first */
     u8 maskByte1;
     u8 maskByte2;
     u8 maskByte3;
-    u8 pad7D[3];
 } PadFrame;
 typedef char check_PadFrame[sizeof(PadFrame) == 0x80 ? 1 : -1];
+
+/* PadFrame::infoLevel and maskLevel: how much the pad module has learned of the controller. */
+enum PadInfoLevel {
+    PAD_INFO_LEVEL_TYPE = 1,  /* only its type: its modes are 0 */
+    PAD_INFO_LEVEL_FULL = 2,  /* and more: its modes and actuators too */
+};
 
 /* The commands of the IOP's pad module. */
 enum PadModuleCommand {
@@ -70,20 +75,17 @@ enum PadModuleCommand {
 #define PAD_MODULE_MAJOR_VERSION 4
 
 /* The size of the request buffer each call sends and receives back. */
-#define PAD_REQUEST_SIZE 0x80
+#define PAD_REQUEST_SIZE 128
 /* The remote call number every request goes through; the request's command word says what it is. */
 #define PAD_CALL_REQUEST 1
 /* The controller type byte for which the library reports no type (it returns 0). */
 #define PAD_TYPE_BYTE_UNKNOWN 0xF3
-/* The actuator bytes a slot's DMA words carry. */
-#define PAD_ACTUATOR_BYTES 6
 /* The full button mask: the sixteen buttons and the two analog sticks' clicks [inference], and
  * the mask SendFullPadMask sends. */
 #define PAD_MASK_FULL 0x3FFFF
 #define PAD_MASK_REQUESTED 0xFFF
-/* The EE data cache's lines, and COP0 Status's EIE bit (interrupts enabled). */
+/* The EE data cache's lines. */
 #define DATA_CACHE_LINE_MASK 0x3F
-#define COP0_STATUS_EIE 0x10000
 
 /* The requests sent to the pad module, each a view of the request buffer. */
 typedef struct PadRequest {
@@ -102,7 +104,6 @@ typedef struct PadActuatorMapRequest {
     s32 port;
     s32 slot;
     u8 bytes[6];
-    u8 pad12[2];
     s32 result;
 } PadActuatorMapRequest;
 
@@ -111,8 +112,8 @@ typedef struct PadModeRequest {
     s32 command;
     s32 port;
     s32 slot;
-    s32 firstWord;
-    s32 secondWord;
+    s32 mode;
+    s32 lock;
     s32 result;
 } PadModeRequest;
 
@@ -127,18 +128,11 @@ typedef struct PadMaskRequest {
 
 /* Other files' functions. */
 #include "functions/text_format.h"
-void* CopyBytes(void* dst, const void* src, s32 size);
-void* FillMemory(void* p, s32 value, s32 size);
-s32 GetIopDmaStatus(s32 id);
-s32 StartIopDma(IopDmaTransfer* transfers, s32 n);
-s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
-void WriteBackDataCacheRangeByTag(u32 start, u32 end);
-
-/* This file's functions, called before their definitions. */
-s32 ResetPadModule(s32 mode);
-s32 GetPadModuleVersion(void);
-void RefreshPadFrames(void* start, void* end);
+#include "functions/memory_copy.h"
+#include "functions/memory_set.h"
+#include "functions/pad.h"
+#include "functions/remote_call.h"
+#include "kernel_calls.h"
 
 char g_padLibraryVersion[16] = "PsIIlibpad  2410";
 s32 g_padLibraryInitialized = 0;
@@ -147,7 +141,7 @@ s32 g_padDiagnosticsEnabled = 1;
 static RemoteCallClient g_padClients[2] __attribute__((aligned(64)));
 static PadSlot g_padSlots[2][4];
 static u32 g_padDmaBuffers[2][4][8] __attribute__((aligned(64)));
-static u8 g_padRequest[0x80] __attribute__((aligned(64)));
+static u8 g_padRequest[128] __attribute__((aligned(64)));
 
 /* The words of a slot's DMA buffer (g_padDmaBuffers), sent to the IOP whole. */
 enum PadDmaWord {
@@ -167,7 +161,7 @@ s32 SendPadDma(s32 port, s32 slot)
 {
     IopDmaTransfer transfers[16];
     u32* dma = g_padSlots[port][slot].dma;
-    u8* dst;
+    u32* dst;
     s32 id;
     u32 count;
 
@@ -179,7 +173,7 @@ s32 SendPadDma(s32 port, s32 slot)
     }
     /* Bump the count and send to the half of the IOP buffer it selects. */
     count = dma[PAD_DMA_COUNT] + 1;
-    dst = (u8*)g_padSlots[port][slot].iopBuffer + ((count & 1) << 5);
+    dst = g_padSlots[port][slot].iopBuffer + (count & 1) * PAD_DMA_WORDS;
     dma[PAD_DMA_COUNT] = count;
     RefreshPadFrames(dma, dma + PAD_DMA_WORDS);
     transfers[0].dst = (s32)dst;
@@ -244,11 +238,11 @@ s32 ResetPadModule(s32 mode)
 
     for (i = 0; i < 4; i++) {
         g_padSlots[0][i].open = 0;
-        g_padSlots[0][i].f18 = 0;
-        g_padSlots[0][i].f14 = 0;
+        g_padSlots[0][i].reservedAfterOpen[1] = 0;
+        g_padSlots[0][i].reservedAfterOpen[0] = 0;
         g_padSlots[1][i].open = 0;
-        g_padSlots[1][i].f18 = 0;
-        g_padSlots[1][i].f14 = 0;
+        g_padSlots[1][i].reservedAfterOpen[1] = 0;
+        g_padSlots[1][i].reservedAfterOpen[0] = 0;
     }
     ((PadRequest*)g_padRequest)->command = PAD_COMMAND_RESET;
     ((PadRequest*)g_padRequest)->buffer = NULL;
@@ -282,7 +276,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
         frame->count = 0;
         frame->state = PAD_SLOT_STATE_EXECCMD;
         frame->requestState = PAD_REQUEST_BUSY;
-        frame->f67 = 0;
+        frame->openCleared = 0;
         FillMemory(frame, 0xFF, sizeof(frame->report));
         frame->size = 0;
         frame++;
@@ -357,7 +351,7 @@ s32 StorePadCommandResult(s32 port, s32 slot, s32 result)
 }
 
 /* Returns the result of an open slot's last command (UpdatePadConnection waits on it). */
-u32 ReadPadCommandResult(s32 port, s32 slot)
+s32 ReadPadCommandResult(s32 port, s32 slot)
 {
     if (g_padSlots[port][slot].open == 0)
         return 0;
@@ -377,7 +371,7 @@ s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind)
     frame = GetNewerPadFrame(port, slot);
     if (frame->valid != 1)
         return 0;
-    if (frame->infoLevel < 2)
+    if (frame->infoLevel < PAD_INFO_LEVEL_FULL)
         return 0;
     count = frame->actuatorCount;
     if (index >= count)
@@ -418,15 +412,15 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
             return 0;
         return frame->typeByte >> 4;
     case PAD_INFO_CURRENT_MODE_ID:
-        if (frame->infoLevel == 1)
+        if (frame->infoLevel == PAD_INFO_LEVEL_TYPE)
             return 0;
         return frame->modeIds[frame->currentMode];
     case PAD_INFO_MODE_INDEX:
-        if (frame->infoLevel == 1)
+        if (frame->infoLevel == PAD_INFO_LEVEL_TYPE)
             return 0;
         return frame->currentMode;
     case PAD_INFO_MODE_ID:
-        if (frame->infoLevel == 1)
+        if (frame->infoLevel == PAD_INFO_LEVEL_TYPE)
             return 0;
         if (index == -1)
             return frame->modeCount;
@@ -437,15 +431,15 @@ s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index)
     return 0;
 }
 
-/* Asks the module to put a slot's controller in a mode (the first word the mode: PadMainMode in
+/* Asks the module to put a slot's controller in a mode (mode: a PadMainMode of
  * pad_library.h) and marks the request running when sent (UpdatePadConnection calls it). */
-s32 SendPadSetModeCommand(s32 port, s32 slot, s32 firstWord, s32 secondWord)
+s32 SendPadSetModeCommand(s32 port, s32 slot, s32 mode, s32 lock)
 {
     PadModeRequest* request = (PadModeRequest*)g_padRequest;
     s32 result;
 
-    request->firstWord = firstWord;
-    request->secondWord = secondWord;
+    request->mode = mode;
+    request->lock = lock;
     request->command = PAD_COMMAND_SET_MODE;
     request->port = port;
     request->slot = slot;
@@ -512,9 +506,9 @@ s32 GetPadButtonMask(s32 port, s32 slot)
     frame = GetNewerPadFrame(port, slot);
     if (frame->valid != 1)
         return 0;
-    if (frame->infoLevel < 2)
+    if (frame->infoLevel < PAD_INFO_LEVEL_FULL)
         return 0;
-    if (frame->maskLevel < 2)
+    if (frame->maskLevel < PAD_INFO_LEVEL_FULL)
         return 0;
     return frame->maskByte0 + ((u64)frame->maskByte1 << 8) + ((u64)frame->maskByte2 << 16) + ((u64)frame->maskByte3 << 24);
 }
@@ -567,6 +561,33 @@ s32 GetPadModuleVersion(void)
     return request->result;
 }
 
+/* The physical address bits of a data cache line's tag (COP0 TagLo). */
+#define DATA_CACHE_TAG_ADDRESS 0xFFFFF000
+/* The size of one way of the data cache: 64 sets of 64-byte lines. */
+#define DATA_CACHE_WAY_SIZE 0x1000
+
+/* For every set of the data cache, reads the tag of each of its two ways and, when the line's
+ * address (the tag's address bits plus the set's offset) lies in [start, end], writes the line
+ * back and invalidates it. */
+void WriteBackDataCacheRangeByTag(u32 start, u32 end)
+{
+    s32 set;
+
+    for (set = 0; set < DATA_CACHE_WAY_SIZE; set += DATA_CACHE_LINE_MASK + 1) {
+        u32 line;
+
+        LoadDataCacheTag(set, 0);
+        line = (ReadCop0TagLo() & DATA_CACHE_TAG_ADDRESS) + set;
+        if (line >= start && line <= end)
+            WriteBackInvalidateDataCacheIndex(set, 0);
+        LoadDataCacheTag(set, 1);
+        line = (ReadCop0TagLo() & DATA_CACHE_TAG_ADDRESS) + set;
+        if (line >= start && line <= end)
+            WriteBackInvalidateDataCacheIndex(set, 1);
+        Sync();
+    }
+}
+
 /* Writes the data cache back and invalidates it over a range (WriteBackDataCacheRangeByTag), its
  * ends rounded down to whole lines, with interrupts disabled around it when they are enabled, so
  * that the frames the IOP's DMA wrote are read from memory. */
@@ -584,5 +605,5 @@ void RefreshPadFrames(void* start, void* end)
 
 /* The names of a slot's states and of a command's results, which no function of the game
  * reads. */
-const char* g_padSlotStateNames[8] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };
-const char* g_padResultNames[3] = { "COMPLETE", "FAILED", "BUSY" };
+const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };
+const char* g_padResultNames[] = { "COMPLETE", "FAILED", "BUSY" };

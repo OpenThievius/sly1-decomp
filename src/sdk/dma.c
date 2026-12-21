@@ -5,6 +5,7 @@
  * controller's priority codes and the last settings, and the one message of its three waits. */
 #include "common.h"
 #include "ee_registers.h"
+#include "dma_mode.h"
 
 #define DMA_CTRL_ENABLE 0x1           /* D_CTRL's DMAE: the controller runs */
 #define DMA_STAT_STATUS_BITS 0xFF1F   /* D_STAT's interrupt status bits (write 1 to clear) */
@@ -31,17 +32,17 @@
  * hardware clears STR. */
 typedef struct DmaChannel {
     volatile s32 chcr;
-    u8 pad04[0x0C];
+    u8 chcrRest[12];
     s32 madr;
-    u8 pad14[0x0C];
+    u8 madrRest[12];
     s32 qwc;
-    u8 pad24[0x0C];
+    u8 qwcRest[12];
     u32 tadr;
-    u8 pad34[0x0C];
+    u8 tadrRest[12];
     s32 asr0;
-    u8 pad44[0x0C];
+    u8 asr0Rest[12];
     s32 asr1;
-    u8 pad54[0x2C];
+    u8 asr1Rest[44];
     s32 sadr;
 } DmaChannel;
 
@@ -60,7 +61,7 @@ typedef struct DmaSettings {
 } DmaSettings;
 
 #include "functions/text_format.h"
-s32 SetDmaSettings(DmaSettings* settings);
+#include "functions/dma.h"
 
 DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
     (DmaChannel*)DMA_VIF0_CHCR, (DmaChannel*)DMA_VIF1_CHCR, (DmaChannel*)DMA_GIF_CHCR, (DmaChannel*)DMA_FROM_IPU_CHCR,
@@ -70,9 +71,9 @@ DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
 /* The library's identification string, on 16 bytes. */
 char g_dmaLibraryVersion[16] __attribute__((aligned(16))) = "PsIIlibdma  2400";
 s32 g_dmaChannelsToReset[DMA_CHANNEL_COUNT] = { 1, 1, 1, 1, 1, 0, 0, 0, 1, 1 };
-u8 g_dmaReleaseBits[16] = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0 };
-u8 g_dmaMfifoBits[16] = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-u8 g_dmaStallBits[16] = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+u8 g_dmaReleaseBits[] = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0 };
+u8 g_dmaMfifoBits[] = { 0, 1, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+u8 g_dmaStallBits[] = { 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 DmaSettings g_dmaSettings = { 0 };
 
 /* Sets count bytes at dst to 0 (a byte loop, not memset); ResetDmaController clears its settings
@@ -100,14 +101,13 @@ DmaChannel* GetDmaChannel(u32 index)
 
 /* Resets the DMA controller: zeroes the registers of each channel marked in g_dmaChannelsToReset
  * (channels 0 to 4, 8 and 9), clears the controller's pending interrupt bits in D_STAT, sets
- * its settings to zero with SetDmaSettings and, when mode is 1, enables it (D_CTRL's bit 0).
+ * its settings to zero with SetDmaSettings and, in mode DMA_RESET_ENABLE, enables it.
  * Returns whether it was enabled before. InitDmaChannels calls it. */
 s32 ResetDmaController(s32 mode)
 {
     DmaSettings settings;
     s32 wasEnabled = EE_REGISTER(DMA_CTRL) & DMA_CTRL_ENABLE;
     s32 i;
-    u32 pending;
 
     /* Clear the registers of the channels this library owns */
     for (i = 0; i < DMA_CHANNEL_COUNT; i++) {
@@ -126,7 +126,7 @@ s32 ResetDmaController(s32 mode)
     *(u32*)DMA_STAT = EE_REGISTER(DMA_STAT) & DMA_STAT_MASK_BITS;
     ClearBytes((u8*)&settings, sizeof(settings));
     SetDmaSettings(&settings);
-    if (mode == 1) {
+    if (mode == DMA_RESET_ENABLE) {
         EE_REGISTER(DMA_CTRL) |= DMA_CTRL_ENABLE;
     }
     return wasEnabled;
@@ -217,15 +217,15 @@ void StartDmaChainToMemory(DmaChannel* channel)
     channel->chcr = ((((channel->chcr & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_CHAIN) & ~DMA_CHCR_FROM_MEMORY) | DMA_CHCR_STR);
 }
 
-/* Waits for the channel's transfer to end (mode 0, with timeout polls, DMA_SYNC_TIMEOUT when 0;
- * returns 0), or in mode 1 just returns whether it is still running (1) or not (0).
+/* Waits for the channel's transfer to end (DMA_WAIT_BLOCK, with timeout polls, DMA_SYNC_TIMEOUT
+ * when 0; returns 0), or in DMA_WAIT_POLL just returns whether it is still running (1) or not (0).
  * RunRenderThread calls it. */
 s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)
 {
     s32 control;
     s32 stopped;
 
-    if (mode == 1) {
+    if (mode == DMA_WAIT_POLL) {
         return ((u32)channel->chcr >> DMA_CHCR_STR_SHIFT) & 1;
     }
     if (timeout == 0) {

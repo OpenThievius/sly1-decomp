@@ -10,9 +10,11 @@
 #include "semaphore_params.h"
 #include "read_head_tail.h"
 #include "disc_read_mode.h"
+#include "disc_sync.h"
 #include "command_channel.h"
 #include "system.h"
 #include "ee_registers.h"
+#include "functions/iop_reset.h"
 
 /* The IOP's disc services the clients bind to (the init, the second (S) and the first (N)
  * client's commands, and the ready wait), and the IOP command whose handler runs the game's
@@ -36,7 +38,6 @@ static inline void SpinBeforeRebind(void)
 
 /* The ticks between two polls of a pending command (one second). */
 #define DISC_POLL_TICKS 60
-
 /* The library's result word: a read is running, a stop is running, and the end status that only
  * clears the busy flag [inference: a callback-less end]. */
 #define DISC_RESULT_READ 1
@@ -67,10 +68,12 @@ static inline void SpinBeforeRebind(void)
 /* CallRemoteService's mode for the read: return once sent, the callback running on the reply. */
 #define DISC_CALL_NO_WAIT 1
 
-/* InitDiscLibrary's mode that closes the library; its reply's status words. */
+/* InitDiscLibrary's mode that closes the library; its reply's status words; and its answer for an
+ * IOP module older than version 2 [inference]. */
 #define DISC_INIT_MODE_EXIT 5
 #define DISC_INIT_STATUS_PLAIN 0xFF
 #define DISC_INIT_STATUS_MESSAGES 0xFE
+#define DISC_INIT_OLD_MODULE 2
 
 /* g_discReadFlags: skip the drive-state check, skip writing the buffer back from the cache. */
 #define DISC_READ_FLAG_NO_STATE_CHECK 1
@@ -93,40 +96,19 @@ typedef struct ReadRequest {
     u8 tries;
     u8 speed;
     u8 pattern;
-    u8 pad0F;
     u8* tail;
     u32* result;
 } ReadRequest;
 
-s32 ScheduleAlarm(u16 ticks, void (*handler)(s32, u16, s32), s32 arg);
-s32 GetCurrentThreadId(void);
-s32 QueryThreadStatus(s32 thread, void* status);
-s32 NewSemaphore(SemaphoreParams* param);
-s32 FreeSemaphore(s32 sema);
-s32 PostSemaphore(s32 sema);
-s32 PostSemaphoreFromInterrupt(s32 sema);
-s32 AwaitSemaphore(s32 sema);
-s32 TrySemaphore(s32 sema);
 #include "functions/formatted_output.h"
 #include "functions/remote_call.h"
-s32 DisableInterrupts(void);
-s32 EnableInterrupts(void);
 #include "functions/command_channel.h"
-void WriteBackDataCacheRange(void* start, s32 size);
-
-void WakeDiscWaiter(s32 id, u16 time, s32 sema);
-void EndDiscCommand(s32* code);
-void CopyDiscReadTail(ReadHeadTail* reply);
-void CreateDiscSemaphores(void);
-void RunDiscCallback(void);
-s32 BeginDiscNCommand(s32 command);
-s32 SyncDiscNCommand(s32 mode);
-s32 SyncDiscSCommand(s32 mode);
-s32 BeginDiscSCommand(s32 command);
+#include "functions/cdvd.h"
+#include "kernel_calls.h"
 
 /* The data starts on 64 bytes; the words the end callback writes in the interrupt (whether a
  * command is busy, its status) are volatile. */
-char g_discLibraryIdentification[16] __attribute__((aligned(64))) = "PsIIlibcdvd 2420";
+char g_discLibraryIdentification[16] = "PsIIlibcdvd 2420";
 s32 g_discMessagesEnabled = 0;
 s32 g_discCallbackPending = 0;
 u32 g_discSLastCommand = 0;
@@ -152,7 +134,7 @@ u8 g_discReadTail[192] __attribute__((aligned(64))) = { 0 };
 u32 g_discReadResult[4] __attribute__((aligned(64))) = { 0 };
 RemoteCallClient g_discNClient = { NULL };
 u8 g_discReceiveBuffer[1088] __attribute__((aligned(64))) = { 0 };
-u32 g_discSendBuffer[0x102] __attribute__((aligned(64))) = { 0 };
+u32 g_discSendBuffer[258] __attribute__((aligned(64))) = { 0 };
 RemoteCallClient g_discSClient = { NULL };
 
 static s32 g_discCallbackEnabled;
@@ -160,7 +142,7 @@ static void (*g_discCallback)(s32);
 /* The callback's argument: 8 bytes, of which only the first word is read. */
 static s32 g_discCallbackArguments[2];
 static s32 g_discThreadId;
-static u8 g_discThreadStatus[0x210];
+static u8 g_discThreadStatus[528];
 static RemoteCallClient g_discInitClient;
 static RemoteCallClient g_discModeClient;
 static s32 g_discInitModeBuffer[4] __attribute__((aligned(64)));
@@ -194,7 +176,7 @@ void WaitDiscTicks(u16 ticks)
 /* The end of a command: called from the remote call's end callback, in the interrupt, with the
  * status it received. It releases the command's semaphore, and the callback's when one is set;
  * the words it reads and writes are shared with the threads, read and written as volatile. */
-void EndDiscCommand(s32* code)
+void EndDiscCommand(volatile s32* code)
 {
     g_discCommandResult = *code;
     g_discLastCommandResult = g_discCommandResult;
@@ -233,7 +215,7 @@ void CopyDiscReadTail(ReadHeadTail* reply)
             dst[i] = uncached->tail[i];
         }
     }
-    EndDiscCommand((s32*)&g_discCommandResult);
+    EndDiscCommand(&g_discCommandResult);
 }
 
 /* Creates the semaphores of the two clients' commands and of the callback, once. */
@@ -272,7 +254,7 @@ void DeleteDiscSemaphores(void)
 
 /* The handler of the callback command, run in the interrupt: calls the game's disc callback with
  *  its stored argument, unless there is none or the library is installing it. */
-void RunDiscCallback(void)
+void RunDiscCallback(CommandPacket* packet, struct CommandChannel* channel)
 {
     if (g_discCallback && !g_discCallbackSuppressed) {
         g_discCallback(g_discCallbackArguments[0]);
@@ -285,7 +267,7 @@ s32 InstallDiscCallbackHandler(void)
 {
     g_discCallbackSuppressed = 1;
     DisableInterrupts();
-    SetCommandHandler(DISC_CALLBACK_COMMAND, (CommandHandler)RunDiscCallback, NULL);
+    SetCommandHandler(DISC_CALLBACK_COMMAND, RunDiscCallback, NULL);
     EnableInterrupts();
     g_discCallbackSuppressed = 0;
     g_discCallbackHandlerState = 1;
@@ -316,7 +298,7 @@ s32 BeginDiscNCommand(s32 command)
     g_discNLastCommand = command;
     /* Give the semaphore back while the previous command still runs */
     QueryThreadStatus(g_discThreadId, g_discThreadStatus);
-    if (SyncDiscNCommand(1)) {
+    if (SyncDiscNCommand(DISC_SYNC_POLL)) {
         PostSemaphore(*(volatile s32*)&g_discNSemaphore);
         return 0;
     }
@@ -360,16 +342,16 @@ s32 GetDiscDriveState(void)
     return recv;
 }
 
-/* Waits for the first client's command to end (mode 0: polls every 60 ticks) or, in mode 1,
- * returns 1 while one is still running and 0 when it is not. Prints "N cmd wait" when messages
- * are enabled. */
+/* Waits for the first client's command to end (DISC_SYNC_WAIT: polls every 60 ticks) or, with
+ * DISC_SYNC_POLL, returns 1 while one is still running and 0 when it is not. Prints "N cmd wait"
+ * when messages are enabled. */
 s32 SyncDiscNCommand(s32 mode)
 {
-    if (mode == 0) {
+    if (mode == DISC_SYNC_WAIT) {
         if (g_discMessagesEnabled > 0) {
             PrintBuffered("N cmd wait\n");
         }
-        while (g_discNCommandBusy != 0 || IsRemoteCallPending(&g_discNClient) != 0) {
+        while (g_discNCommandBusy != 0 || IsRemoteCallPending(&g_discNClient)) {
             WaitDiscTicks(DISC_POLL_TICKS);
         }
         return 0;
@@ -380,15 +362,15 @@ s32 SyncDiscNCommand(s32 mode)
     return 0;
 }
 
-/* The same for the second client's commands (mode 0 waits, polling every 60 ticks; mode 1 returns
- * whether one is pending). Prints "S cmd wait" when messages are enabled. */
+/* The same for the second client's commands (DISC_SYNC_WAIT waits, polling every 60 ticks;
+ * DISC_SYNC_POLL returns whether one is pending). Prints "S cmd wait" when messages are enabled. */
 s32 SyncDiscSCommand(s32 mode)
 {
-    if (mode == 0) {
+    if (mode == DISC_SYNC_WAIT) {
         if (g_discMessagesEnabled > 0) {
             PrintBuffered("S cmd wait\n");
         }
-        while (IsRemoteCallPending(&g_discSClient) != 0) {
+        while (IsRemoteCallPending(&g_discSClient)) {
             WaitDiscTicks(DISC_POLL_TICKS);
         }
         return 0;
@@ -411,7 +393,7 @@ s32 BeginDiscSCommand(s32 command)
     g_discSLastCommand = command;
     /* Give the semaphore back while the previous command still runs */
     QueryThreadStatus(g_discThreadId, g_discThreadStatus);
-    if (SyncDiscSCommand(1)) {
+    if (SyncDiscSCommand(DISC_SYNC_POLL)) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return 0;
     }
@@ -435,10 +417,10 @@ s32 BeginDiscSCommand(s32 command)
     return 1;
 }
 
-/* Binds the first client to the IOP's disc service and sends it the mode; mode 5 ends the library
- * (its semaphores and handler), the others set them up. The callback's busy flag, which the
- * interrupt's callback reads, and the semaphore ids, which the end callback posts in the
- * interrupt, are written as volatile, as CreateDiscSemaphores writes them. */
+/* Binds the first client to the IOP's disc service and sends it the mode; DISC_INIT_MODE_EXIT
+ * ends the library (its semaphores and handler), the others set them up. The callback's busy
+ * flag, which the interrupt's callback reads, and the semaphore ids, which the end callback posts
+ * in the interrupt, are written as volatile, as CreateDiscSemaphores writes them. */
 s32 InitDiscLibrary(s32 mode)
 {
     s32 bindResult;
@@ -448,7 +430,7 @@ s32 InitDiscLibrary(s32 mode)
     s32 secondReply;
     u32 recv;
 
-    if (SyncDiscSCommand(1) != 0) {
+    if (SyncDiscSCommand(DISC_SYNC_POLL) != 0) {
         return 0;
     }
     /* Mark every client unbound, so each binds again on its next command */
@@ -496,11 +478,11 @@ s32 InitDiscLibrary(s32 mode)
         if (status == DISC_INIT_STATUS_MESSAGES) {
             g_discMessagesEnabled = 1;
         } else if (firstReply / 256 < 2 || secondReply / 256 < 2) {
-            result = 2;
+            result = DISC_INIT_OLD_MODULE;
         }
     }
     *(volatile s32*)&g_discCallbackSuppressed = 0;
-    /* Mode 5 tears the library down; every other mode sets it up */
+    /* DISC_INIT_MODE_EXIT tears the library down; every other mode sets it up */
     switch (mode) {
     case DISC_INIT_MODE_EXIT:
         if (g_discMessagesEnabled > 0) {
@@ -537,7 +519,7 @@ s32 WaitDiscReady(s32 mode)
     if (*(volatile s32*)&g_discSSemaphore != TrySemaphore(*(volatile s32*)&g_discSSemaphore)) {
         return DISC_NOT_READY;
     }
-    if (SyncDiscSCommand(1)) {
+    if (SyncDiscSCommand(DISC_SYNC_POLL)) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return mode != DISC_READY_MODE_NONBLOCKING ? DISC_NOT_READY : -1;
     }
@@ -612,7 +594,7 @@ s32 GetDiscReadPosition(void)
 
 /* Starts a read of sectors into a buffer, the buffer and the request written back from the
  * data cache first; the end callback copies the tail. */
-s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode)
+s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, const DiscReadMode* mode)
 {
     ReadRequest* request = (ReadRequest*)g_discReadRequest;
     s32 size;
@@ -719,13 +701,13 @@ s32 StopDiscRead(void)
     if (BeginDiscSCommand(DISC_S_COMMAND_STOP) == 0) {
         return 0;
     }
-    *(volatile s32*)&g_discCommandResult = DISC_RESULT_STOP;
+    g_discCommandResult = DISC_RESULT_STOP;
     if (CallRemoteService(&g_discSClient, DISC_S_CALL_STOP, 0, NULL, 0, g_discReceiveBuffer, 4, NULL, NULL) < 0) {
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
-        *(volatile s32*)&g_discCommandResult = 0;
+        g_discCommandResult = 0;
         return 0;
     }
-    *(volatile s32*)&g_discCommandResult = 0;
+    g_discCommandResult = 0;
     reply = *(s32*)((u32)g_discReceiveBuffer | EE_UNCACHED);
     PostSemaphore(*(volatile s32*)&g_discSSemaphore);
     return reply;
@@ -752,7 +734,7 @@ s32 CheckDiscChanged(s32 value, s32* out)
         PostSemaphore(*(volatile s32*)&g_discSSemaphore);
         return -1;
     }
-    if (out != NULL) {
+    if (out) {
         *out = *(s32*)((u32)(base + 4) | EE_UNCACHED);
     }
     base = *(s32*)((u32)base | EE_UNCACHED);

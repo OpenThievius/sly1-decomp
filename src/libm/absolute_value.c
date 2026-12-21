@@ -3,6 +3,7 @@
  * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/absolute_value.h"
 
 /* The absolute value of a float: clears the sign bit. */
 f32 AbsoluteValue(f32 x)

@@ -1,30 +1,33 @@
 // SPDX-License-Identifier: CC0-1.0
-// The flag table at g_flagTable (.data, 0x430 bytes): flags objects
-// take an index of (TakeFlagTableIndex) and set, clear and test (SetFlagTableBit,
-// ClearFlagTableBit, TestFlagTableBit), with a snapshot SaveFlagTableSnapshot takes and
-// RestoreFlagTableSnapshot puts back. signal_repeater.cpp defines its functions; switch.cpp
-// calls them too. Written for this project from what the game's code does.
+// The flag table at g_flagTable (.data, 0x430 bytes): flags objects take an index of
+// (TakeFlagTableIndex) and set, clear and test (SetFlagTableBit, ClearFlagTableBit,
+// TestFlagTableBit), with a snapshot SaveFlagTableSnapshot takes and RestoreFlagTableSnapshot puts
+// back. signal_repeater.cpp defines its functions; switch.cpp calls them too.
 #ifndef FLAG_TABLE_H
 #define FLAG_TABLE_H
 
 #include "common.h"
+#include "placed_object.h"
+
+// The flags a table holds, one bit each.
+#define FLAG_TABLE_FLAG_CAPACITY 4096
 
 struct FlagBits {
-    s32 count;              // 0x000: the flags set (SetFlagTableBit, ClearFlagTableBit, ResetFlagTable); saved and
+    s32 count;              // the flags set (SetFlagTableBit, ClearFlagTableBit, ResetFlagTable); saved and
                             // restored with the table, never read
-    u8 bits[0x200];         // 0x004
+    u8 bits[FLAG_TABLE_FLAG_CAPACITY / 8];
 };
 
 struct FlagTable {
-    u8 pad000[0x004];       // 0x000: no code reads or writes it
-    s32 nextIndex;          // 0x004: the last index TakeFlagTableIndex gave out (RestoreFlagTableSnapshot clears it)
-    FlagBits live;          // 0x008: the flags (TestFlagTableBit reads bit n at 0xC + n / 8)
-    s32 changed;            // 0x20C: set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
-    f32 point[4] __attribute__((aligned(16))); // 0x210: where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
-    FlagBits saved;         // 0x220: the snapshot
-    s32 checkpointArrivalKeyA; // 0x424: the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
-    s32 checkpointArrivalKeyB; // 0x428
-    s32 hasCheckpointArrival; // 0x42C: 1 once SaveFlagTableSnapshot has stored them
+    u8 reserved[4];         // no code reads or writes it
+    s32 nextIndex;          // the last index TakeFlagTableIndex gave out (RestoreFlagTableSnapshot clears it)
+    FlagBits live;          // the flags (TestFlagTableBit reads bit n of the table's bytes)
+    s32 changed;            // set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
+    Vec4 point;             // where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
+    FlagBits saved;         // the snapshot
+    s32 checkpointArrivalKeyA; // the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
+    s32 checkpointArrivalKeyB;
+    s32 hasCheckpointArrival; // 1 once SaveFlagTableSnapshot has stored them
 };
 
 typedef char check_FlagBits[sizeof(FlagBits) == 0x204 ? 1 : -1];

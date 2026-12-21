@@ -2,17 +2,17 @@
 // An entry of the keyed walker target tables the trigger zones, the alarms, the patrol stops and
 // the transform sets keep (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
 // table of them, switch.cpp): an object's id, a key it answers to (-1 any), and the states
-// its state walker is set to. Written for this project from what the game's code does.
+// its state walker is set to.
 #ifndef WALKER_TARGET_ENTRY_H
 #define WALKER_TARGET_ENTRY_H
 
 #include "common.h"
 
 struct WalkerTargetEntry {
-    s32 id;                 // 0x00
-    s32 key;                // 0x04: -1 matches any
-    s32 onState;            // 0x08: when the flag is set
-    s32 offState;           // 0x0C: otherwise
+    s32 id;
+    s32 key;                // -1 matches any
+    s32 onState;            // when the flag is set
+    s32 offState;           // otherwise
 };
 
 #endif

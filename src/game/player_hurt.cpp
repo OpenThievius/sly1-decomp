@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's ring anchors (ResolvePlayerRingAnchors), PLAYER_STATE_HURT's step and
-// update, the hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a
-// recovery or a death, and the rings drawn around those anchors on a shocked, burned or
-// electric-rolling Sly (DrawAngleSortedRing, which the bosses' burn rings use too).
-// Its name is ours, after the hurt state.
+// The player's ring anchors (ResolvePlayerRingAnchors), PLAYER_STATE_HURT's step and update, the
+// hits the player takes (ApplyHitToPlayer) and the callbacks that end them in a recovery or a
+// death, and the rings drawn around those anchors on a shocked, burned or electric-rolling Sly
+// (DrawAngleSortedRing, which the bosses' burn rings use too).
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
@@ -15,7 +14,6 @@
 #include "shapes.h"
 #include "attachment.h"
 #include "hit_request.h"
-#include "globals.h"
 #include "game_clock.h"
 #include "placed_object.h"
 #include "barrel.h"
@@ -45,33 +43,64 @@
 
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/sound_system.h"
 #include "functions/sort.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pad_input.h"
+#include "functions/render_frame.h"
+#include "libm.h"
+#include "scalar_math.h"
+#include "level_ids.h"
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerRingAnchors copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
 #define PLAYER_RING_ANCHOR_COUNT 7
-RingAnchor g_playerRingAnchors[8] = {
+RingAnchor g_playerRingAnchors[] = {
     { 0x35, 30.0f, NULL }, { 0x36, 30.0f, NULL }, { 0x37, 30.0f, NULL }, { 0x3A, 30.0f, NULL },
     { 0x50, 60.0f, NULL }, { 0x58, 30.0f, NULL }, { 0x170, 30.0f, NULL }, { 0, 0.0f, NULL }
 };
-float g_hurtHoldVelocityGain[4] = {0.0f, 10.0f, 0.00999999978f, 0.0f};
-f32 g_knockbackTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
-f32 g_sinkVelocity[4] = { 0.0f, 0.0f, -1000.0f, 0.0f };
-f32 g_knockbackLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
-f32 g_knockbackLandingVolumeRange[2] = { 0.0f, 0.7f };
+float g_hurtHoldVelocityGain[] = {0.0f, 10.0f, 0.01f, 0.0f};
+RampProfile g_knockbackTurnAwayRamp = { 3.5f, 0.0f, 0.5f, 0.0f };
+Vec4 g_sinkVelocity = { 0.0f, 0.0f, -1000.0f, 0.0f };
+f32 g_knockbackLandingVolumeCurve[] = { -0.5f, -0.0025f, 0.0f, 0.0f };
+f32 g_knockbackLandingVolumeRange[] = { 0.0f, 0.7f };
 f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
-float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
-float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.932472229f, 0.361241668f, 0.739008904f, 0.673695624f, 0.445738345f, 0.895163298f, 0.0922683626f, 0.995734155f, -0.273662984f, 0.961825669f, -0.602634609f, 0.798017204f, -0.850217164f, 0.526432157f, -0.982973099f, 0.183749512f, -0.982973099f, -0.183749512f, -0.850217164f, -0.526432157f, -0.602634609f, -0.798017204f, -0.273662984f, -0.961825669f, 0.0922683626f, -0.995734155f, 0.445738345f, -0.895163298f, 0.739008904f, -0.673695624f, 0.932472229f, -0.361241668f};
+Point2 g_ringSevenPoints[] = {
+    { 0.0f, 1.0f },
+    { 0.7818315f, 0.6234898f },
+    { 0.9749279f, -0.22252093f },
+    { 0.43388373f, -0.90096885f },
+    { -0.43388373f, -0.90096885f },
+    { -0.9749279f, -0.22252093f },
+    { -0.7818315f, 0.6234898f }
+};
+Point2 g_ringSeventeenPoints[] = {
+    { 1.0f, 0.0f },
+    { 0.9324722f, 0.36124167f },
+    { 0.7390089f, 0.6736956f },
+    { 0.44573835f, 0.8951633f },
+    { 0.09226836f, 0.99573416f },
+    { -0.27366298f, 0.96182567f },
+    { -0.6026346f, 0.7980172f },
+    { -0.85021716f, 0.52643216f },
+    { -0.9829731f, 0.18374951f },
+    { -0.9829731f, -0.18374951f },
+    { -0.85021716f, -0.52643216f },
+    { -0.6026346f, -0.7980172f },
+    { -0.27366298f, -0.96182567f },
+    { 0.09226836f, -0.99573416f },
+    { 0.44573835f, -0.8951633f },
+    { 0.7390089f, -0.6736956f },
+    { 0.9324722f, -0.36124167f }
+};
 
-// The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points) and their
-// textures (animation records) [inference: the shock and burn effects].
-#define RING_SEVEN_POINT_COUNT 7
-#define RING_SEVENTEEN_POINT_COUNT 17
-#define RING_TEXTURE_ELECTRIC 0x15C
-#define RING_TEXTURE_FIRE 0x15D
+// The rings' outlines are g_ringSevenPoints and g_ringSeventeenPoints (RING_SEVEN_POINT_COUNT,
+// RING_SEVENTEEN_POINT_COUNT, ring_params.h); their textures are RING_TEXTURE_ELECTRIC and
+// RING_TEXTURE_FIRE (level_ids.h).
 
 // Copies the player's ring anchors to the front heap and fills each anchor's object with the first
 // object of its id in the player's group.
@@ -126,7 +155,7 @@ void StepPlayerHurt(Player* self)
     case PLAYER_SUBSTATE_KNOCKED_DOWN:
         break;
     }
-    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
 }
 
 // Per-frame update of the hurt sub-states: knocked back, the player turns away from his motion
@@ -139,8 +168,8 @@ void UpdatePlayerHurt(Player* self)
     // Turn away from the motion; once on the ground for a quarter second, continue
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_knockbackTurnAwayRamp, NULL);
-        if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
+        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, &g_knockbackTurnAwayRamp.ramp, NULL);
+        if (g_gameClock.time - self->subStateStartTime > 0.25f && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
         break;
@@ -150,11 +179,11 @@ void UpdatePlayerHurt(Player* self)
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
         if (self->selfPoseSource->time < g_gameClock.time) {
             RunPlayerCallback(self);
-        } else if (self->touchedObject != NULL && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
+        } else if (self->touchedObject && self->selfPoseSource->time < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) ||
                     IsObjectOfKind(self->touchedObject, CLASS_RAIL) || IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) ||
                     IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT))) {
-            if (self->pendingCallback != NULL) {
+            if (self->pendingCallback) {
                 RunPlayerCallback(self);
             } else {
                 void* touched = self->touchedObject;
@@ -163,7 +192,7 @@ void UpdatePlayerHurt(Player* self)
                 SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
+            ComputeTargetArc(self, (TargetHit*)&self->touchedObject, self->selfPoseSource->time - g_gameClock.time, NULL, &self->selfPoseSource->pos, NULL);
         }
         break;
     }
@@ -188,11 +217,11 @@ void RunPlayerCallback(Player* self)
     self->pendingCallback = NULL;
 
     self->pendingFlags = flags;
-    if (fn != NULL) {
+    if (fn) {
         fn(self);
         return;
     }
-    if ((u32)(self->subState - PLAYER_SUBSTATE_DEATH_KNOCKED) < 5) {  // one of the five deaths
+    if (self->subState >= PLAYER_SUBSTATE_DEATH_KNOCKED && self->subState <= PLAYER_SUBSTATE_DEATH_SINK) {  // one of the five deaths
         FinishPlayerDeath(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
@@ -207,7 +236,7 @@ void RunPlayerCallback(Player* self)
 // event 0x17, on which the guards taunt.
 s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 {
-    if (self->desc05()->isImmuneToHit(self, msg->kind) != 0) {
+    if (self->descriptor()->isImmuneToHit(self, msg->kind) != 0) {
         return 0;
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
@@ -224,7 +253,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     // RecoverPlayerFromHit has cleared it, they cost nothing
     self->lastHit = *msg;
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
-        IsPadSelectFlagHeld(self->world) == 0) {
+        !IsPadSelectFlagHeld(self->world)) {
         switch (self->lastHit.kind) {
         case HIT_KIND_WATER:
             if ((GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY) == 0) {
@@ -240,11 +269,9 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             self->hitCounted = 1;
             break;
         }
-        if (self->hitCounted != 0) {
-            if (HasLuckyCharm() != 0) {
-                self->pulseActive = 1;
-                self->pulseStartTime = g_gameClock.time;
-            }
+        if (self->hitCounted != 0 && HasLuckyCharm()) {
+            self->pulseActive = 1;
+            self->pulseStartTime = g_gameClock.time;
         }
     }
     SetPlayerCallback(self, NULL);
@@ -254,8 +281,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     case HIT_KIND_KNOCKBACK:
         StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
-            if (fn != NULL) {
+            PlayerRequestFn fn = self->lastHit.onPlayerHit;
+            if (fn) {
                 self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
             } else {
@@ -267,15 +294,15 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     // Knocked down: the same, with a sound when thrown up fast, then ContinueAfterPlayerKnockdown
     case HIT_KIND_KNOCKDOWN:
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
-            if (fn != NULL) {
+            PlayerRequestFn fn = self->lastHit.onPlayerHit;
+            if (fn) {
                 self->lastHit.onPlayerHit = NULL;
                 fn(self->lastHit.context, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
-        if (400.0f < self->velocity.z) {
+        if (self->velocity.z > 400.0f) {
             StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
@@ -290,8 +317,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
             self->savedVelocity = self->velocity;
             self->savedSpin = self->angularVelocity;
         }
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         switch (msg->kind) {
         case HIT_KIND_SHOCK:
             id = PLAYER_SUBSTATE_HURT_SHOCKED;
@@ -307,7 +334,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     // Water, sinking and pits: survived when the hit does not count or a Lucky Charm takes it,
     // else a death
     case HIT_KIND_WATER:
-        if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
+        if (self->hitCounted == 0 || HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_WATER_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
@@ -315,8 +342,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_SINK:
-        self->desc02()->setVelocity(self, (Vec4*)g_sinkVelocity);
-        if (HasLuckyCharm() != 0) {
+        self->descriptor()->setVelocity(self, &g_sinkVelocity);
+        if (HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
@@ -324,7 +351,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_PIT:
-        if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
+        if (self->hitCounted == 0 || HasLuckyCharm()) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_PIT_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
@@ -348,7 +375,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 void ContinueAfterPlayerKnockback(Player* self)
 {
     // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
-    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != NULL &&
+    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject &&
         (IsObjectOfKind(self->touchedObject, CLASS_CLIMBABLE) || IsObjectOfKind(self->touchedObject, CLASS_RAIL) ||
          IsObjectOfKind(self->touchedObject, CLASS_SPIRE_POINT) || IsObjectOfKind(self->touchedObject, CLASS_TARGET_CURVE) ||
          IsObjectOfKind(self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind(self->touchedObject, CLASS_HOOK_SPOT))) {
@@ -373,13 +400,7 @@ void ContinueAfterPlayerKnockback(Player* self)
     if (self->state == PLAYER_STATE_HURT) {
         f32 verticalSpeed = self->velocity.z;
         f32 volume = g_knockbackLandingVolumeCurve[0] + verticalSpeed * (g_knockbackLandingVolumeCurve[1] + verticalSpeed * g_knockbackLandingVolumeCurve[2]);
-        f32 quietest = g_knockbackLandingVolumeRange[0];
-        f32 loudest = g_knockbackLandingVolumeRange[1];
-        if (volume < quietest) {
-            volume = quietest;
-        } else if (loudest < volume) {
-            volume = loudest;
-        }
+        volume = ClampBetween(volume, g_knockbackLandingVolumeRange[0], g_knockbackLandingVolumeRange[1]);
         StartSoundEffect(SOUND_EFFECT_LAND, NULL, NULL, NULL, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, NULL, NULL);
     }
 }
@@ -398,7 +419,7 @@ void ContinueAfterPlayerKnockdown(Player* self)
 void RecoverPlayerOrDie(Player* self)
 {
     if (HasLuckyCharm()) {
-        self->desc05()->finishHit(self);
+        self->descriptor()->finishHit(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
@@ -409,10 +430,10 @@ void RecoverPlayerOrDie(Player* self)
 // Charm takes the hit, else dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
 void RestorePlayerMotionAfterHold(Player* self)
 {
-    self->desc02()->setVelocity(self, &self->savedVelocity);
-    self->desc02()->setSpin(self, &self->savedSpin);
+    self->descriptor()->setVelocity(self, &self->savedVelocity);
+    self->descriptor()->setSpin(self, &self->savedSpin);
     if (HasLuckyCharm()) {
-        self->desc05()->finishHit(self);
+        self->descriptor()->finishHit(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
@@ -424,7 +445,6 @@ void RestorePlayerMotionAfterHold(Player* self)
 // is held.
 s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 {
-    s32 state;
     s32 mode;
     // Water and pits, by the state: not again while surviving or dying of one, not in most
     // context moves or some air sub-states, nor on a swing, climb or ledge; else only when
@@ -457,11 +477,11 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
             // The automatic leaps (PLAYER_SUBSTATE_LEAP_TO_TARGET up to the context sub-states);
             // the other air sub-states as below
             if (self->subState < PLAYER_SUBSTATE_CONTEXT_IDLE) {
-                if (!(self->subState < PLAYER_SUBSTATE_LEAP_TO_TARGET)) return 1;
+                if (self->subState >= PLAYER_SUBSTATE_LEAP_TO_TARGET) return 1;
             }
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
-            return self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld((World*)self->world) != 0;
+            return self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld(self->world) != 0;
         }
         case PLAYER_STATE_SWING:
         case PLAYER_STATE_CLIMB:
@@ -471,9 +491,9 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
     }
     // Any other hit: not while hurt or scripted, during the charm's pulse, under the button flag
     // or while the pad select is held
-    state = self->state;
+    s32 state = self->state;
     if (state == PLAYER_STATE_HURT || state == PLAYER_STATE_SCRIPTED || self->pulseActive != 0 ||
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld((World*)self->world) != 0) {
+        (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0 || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
     return 0;
@@ -481,17 +501,16 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 
 // Ends a death sub-state: sets the object's crossfade ratio to 1 through its tree and loses a life
 // (LoseLife).
-void FinishPlayerDeath(void* self)
+void FinishPlayerDeath(Player* self)
 {
-    SetCrossfadeRatioDeep((PlacedObject*)self, 1.0f);
+    SetCrossfadeRatioDeep(self, 1.0f);
     LoseLife();
 }
 
 // A point of the ring in camera space and its angle about the center.
 struct __attribute__((aligned(16))) RingEntry {
-    Vec4 pos;               // 0x00
-    f32 angle;              // 0x10
-    u8 pad14[0x20 - 0x14];
+    Vec4 pos;
+    f32 angle;
 };
 
 // The comparison for SortElements on ring entries: -1 when a's angle is lower than b's, else 1 (so
@@ -515,7 +534,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     RingEntry* entry;
     Vu0::Vec base;
     // Project each anchor's offsets into camera space, at the center's depth, keeping the lowest
-    ProjectPointToCamera(g_camera, at, (f32*)&center);
+    ProjectPointToCamera(g_camera, at, &center);
     for (s32 j = 0; j < nAnchors; j++) {
         RingAnchor* anchor = &anchors[j];
         for (s32 k = 0; k < nOffsets; k++) {
@@ -527,9 +546,9 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Vu0::Vec cameraX = Vu0::Vec::Of(camera->rotationMatrix.r[1]);
             Vu0::Vec alongY = Vu0::Vec::Scalar(offset->y * reach);
             Vu0::Vec cameraY = Vu0::Vec::Of(camera->rotationMatrix.r[2]);
-            *(Vu0::Vec*)&point = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
+            Vu0::V(point) = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
             entry = &entries[count];
-            ProjectPointToCamera(g_camera, &point, (f32*)entry);
+            ProjectPointToCamera(g_camera, &point, &entry->pos);
             count++;
             entry->pos.z = center.z;
             if (entry->pos.y < lowest) {
@@ -547,7 +566,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     for (s32 j = 1; j < count; j++) {
         Vec4 fromCenter;
         entry = &entries[j];
-        *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(entries[0].pos));
+        Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(entries[0].pos));
         entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
     }
     SortElements(&entries[1], count - 1, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
@@ -575,10 +594,10 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     boundsMin = boundsMax = center;
     for (i = count - 1; i >= 0; i--) {
         entry = &entries[i];
-        *(Vu0::Vec*)&boundsMin = Vu0::Min(Vu0::Vec::Of(boundsMin), Vu0::Vec::Of(entry->pos));
-        *(Vu0::Vec*)&boundsMax = Vu0::Max(Vu0::Vec::Of(boundsMax), Vu0::Vec::Of(entry->pos));
+        Vu0::V(boundsMin) = Vu0::Min(Vu0::Vec::Of(boundsMin), Vu0::Vec::Of(entry->pos));
+        Vu0::V(boundsMax) = Vu0::Max(Vu0::Vec::Of(boundsMax), Vu0::Vec::Of(entry->pos));
     }
-    *(Vu0::Vec*)&center = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax), Vu0::Vec::Scalar(0.5f));
+    Vu0::V(center) = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax), Vu0::Vec::Scalar(0.5f));
     // Add the points where the hull crosses the center's x
     for (i = count - 1; i >= 0; i--) {
         entry = &entries[i];
@@ -590,65 +609,62 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Vu0::Vec p0 = Vu0::Vec::Of(entry[0].pos);
             Vu0::Vec s1 = Vu0::Vec::Scalar(fraction);
             Vu0::Vec p1 = Vu0::Vec::Of(entry[1].pos);
-            *(Vu0::Vec*)&entries[count++].pos = Vu0::MulXSum(p0, s0, p1, s1);
+            Vu0::V(entries[count++].pos) = Vu0::MulXSum(p0, s0, p1, s1);
         }
     }
     // Sort the points by their angle about the center
     for (i = count - 1; i >= 0; i--) {
         Vec4 fromCenter;
         entry = &entries[i];
-        *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+        Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
         entry->angle = WrapAngle(ArctangentOfRatio(fromCenter.y, fromCenter.x));
     }
     SortElements(entries, count, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
     entries[count] = entries[0];
     // Fill each gap wider than g_hullAngleStep with points along its edge, and sort again
-    {
-        Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);
-        f32 prevAngle = entry[count].angle;
-        for (i = count - 1; i >= 0;) {
-            s32 down = i - 1;
-            Vu0::Vec from;
-            Vu0::Vec to;
-            from = prev;
-            to = Vu0::Vec::Of(entries[i].pos);
-            prev = to;
-            f32 angle = prevAngle;
-            prevAngle = entries[i].angle;
-            s32 steps = (s32)(__builtin_fabsf(WrapAngle(angle - prevAngle)) / g_hullAngleStep);
-            if (steps > 0) {
-                for (i = 0; i < steps;) {
-                    i++;
-                    f32 fraction = (f32)i / (f32)(steps + 1);
-                    Vec4 fromCenter;
-                    entry = &entries[count++];
-                    *(Vu0::Vec*)&entry->pos = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
-                    *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
-                    entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
-                }
+    Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);
+    f32 prevAngle = entry[count].angle;
+    for (i = count - 1; i >= 0;) {
+        s32 down = i - 1;
+        Vu0::Vec from;
+        Vu0::Vec to;
+        from = prev;
+        to = Vu0::Vec::Of(entries[i].pos);
+        prev = to;
+        f32 angle = prevAngle;
+        prevAngle = entries[i].angle;
+        s32 steps = (s32)(fabsf(WrapAngle(angle - prevAngle)) / g_hullAngleStep);
+        if (steps > 0) {
+            for (i = 0; i < steps;) {
+                i++;
+                f32 fraction = (f32)i / (f32)(steps + 1);
+                Vec4 fromCenter;
+                entry = &entries[count++];
+                Vu0::V(entry->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
+                Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+                entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
             }
-            i = down;
         }
+        i = down;
     }
     SortElements(entries, count, sizeof(RingEntry), (s32 (*)(const void*, const void*))CompareSortedTargets);
     entries[count] = entries[0];
     // Draw: each row's shape scaled by the depth
     VertexBatch batch;
-    InitVertexBatch(&batch);
     BeginDmaTag(&g_vifPacketWriter);
-    SetVertexBatchTransform(&batch, (u8*)&g_zeroVector, (u8*)&g_identityMatrix);
-    Vec4 rows[3];
+    SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
+    Quadratic16 rows[RING_ROW_COUNT];
     s32 row;
-    for (row = 0; row < 3; row++) {
-        rows[row] = *(Vec4*)&params->rows[row].shape;
-        rows[row].x = rows[row].x / center.z;
-        rows[row].z = rows[row].z * center.z;
+    for (row = 0; row < RING_ROW_COUNT; row++) {
+        rows[row] = params->rows[row].shape;
+        rows[row].x /= center.z;
+        rows[row].z *= center.z;
     }
     // For each texture, a strip between two of the three rows: u runs round the ring (in mode 1
     // by the angle from straight up) and scrolls with time
-    for (s32 strip = 0; strip < 2; strip++) {
+    for (s32 strip = 0; strip < RING_STRIP_COUNT; strip++) {
         AnimRecord* texture = params->textures[strip];
-        if (texture == NULL) {
+        if (!texture) {
             continue;
         }
         f32 prev = -PI;
@@ -656,10 +672,10 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         f32 scroll = WrapModulo(g_gameClock.time * params->rate, 1.0f);
         for (i = 0; i <= count;) {
             Vec4 fromCenter;
-            f32 texCoord[2];
+            Point2 texCoord;
             next = i + 1;
             entry = &entries[i];
-            *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
+            Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
             f32 angle = entry->angle;
             while (angle < prev) {
                 angle += 2.0f * PI;
@@ -668,20 +684,20 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             switch (params->mode) {
             case 0:
             default:
-                texCoord[0] = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
+                texCoord.x = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
                 break;
             case 1:
-                texCoord[0] = scroll + params->uScale * __builtin_fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
+                texCoord.x = scroll + params->uScale * fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
                 break;
             }
             for (row = strip; row <= strip + 1; row++) {
-                texCoord[1] = params->rows[row].v;
-                f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(fromCenter)));
+                texCoord.y = params->rows[row].v;
+                f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Vec::Of(fromCenter)));
                 Vu0::Vec radiusScale = Vu0::Vec::Scalar(((rows + row)->x + distance * ((rows + row)->y + distance * (rows + row)->z)) / distance);
-                *(Vu0::Vec*)&point = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
+                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
-                SetVertexTexCoord(&batch, (U64P*)texCoord);
-                Rgba4 color = *(Rgba4*)&params->rows[row].color;
+                SetVertexTexCoord(&batch, &texCoord);
+                RingColor color = params->rows[row].color;
                 SetVertexColor(&batch, &color);
                 SetVertexPosition(&batch, (Vec3*)&point);
                 AddVertex(&batch, 0);
@@ -691,7 +707,6 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         FlushVertexBatch(&batch);
     }
     CloseDmaTag(&g_vifPacketWriter);
-    DestroyVertexBatch(&batch, 2);
 }
 
 // The three rings each keep their parameter block as a function-local static with a brace
@@ -711,7 +726,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = NULL;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
 // The burn ring: the fire texture in both strips, its u from the angle's distance to upright,
@@ -730,7 +745,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, (Point2*)g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount, player->ringAnchors, &params, request);
 }
 
 // The electric ring of a Roll: the electric texture around the player alone (one anchor reaching
@@ -750,6 +765,6 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     params.textures[0] = NULL;
     params.textures[1] = FindAnimRecord(RING_TEXTURE_ELECTRIC);
     anchor.scale = 60.0f;
-    anchor.obj = (PlacedObject*)player;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, (Point2*)g_ringSeventeenPoints, 1, &anchor, &params, request);
+    anchor.obj = player;
+    DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, g_ringSeventeenPoints, 1, &anchor, &params, request);
 }

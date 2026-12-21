@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The aim blend grid (class 0x8B, aim_blend_grid.h), a grid of poses the player's aim blends
+// The aim blend grid (aim_blend_grid.h), a grid of poses the player's aim blends
 // between, with the VU0 helpers only it and TrackAimTargetObject and TrackAimTargetPoint call.
-// Its name is ours, after the class.
 #include "common.h"
 #include "game_clock.h"
 #include "switched_collider.h"
@@ -20,68 +19,74 @@
 #include "functions/aim_blend_grid.h"
 #include "functions/placed_object.h"
 #include "functions/pose_source.h"
+#include "functions/game_clock.h"
 #include "vu0.h"
+#include "object_finder.h"
 
 // A cell of the grid FindNearestAcceptedPointOnSegment finds a point in: the indices of its four corners in the
-// point table at 0xA8 and the record table at 0xC4.
-struct GridCell { s32 corner[4]; };
+// point table (mesh.verts) and the record table (pointRecords).
+#define GRID_CELL_CORNER_COUNT 4
+struct GridCell { s32 corner[GRID_CELL_CORNER_COUNT]; };
+
+// The object under the grid's root whose blended rotation composes the slots' rotations instead of
+// averaging their angles (SetBlendRotationsComposed) [inference: a joint the aim turns].
+#define AIM_BLEND_COMPOSED_OBJECT_ID 0x36
 
 // The file's globals, read by StartAimBlendGrid.
-s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
-s32 g_aimBlendGridRangeCounts[2] = { 2, 0 };
-s32 g_aimBlendGridRangeOffsets[4] = { 0x10, 0, 0, 0 };
+s32 g_aimBlendGridMarkers[] = { 0x130, 0x132 };
+s32 g_aimBlendGridRangeCounts[] = { 2, 0 };
+s32 g_aimBlendGridRangeOffsets[] = { 0x10, 0, 0, 0 };
 
-// Initializes the object with both ids at 0x34 and 0x38 unset (-1).
+// Initializes the object with both ids, rootObjectId and sampledObjectId, unset (-1).
 void InitAimBlendGrid(AimBlendGrid* obj)
 {
     InitObject(obj);
-    obj->sampledObjectId = -1;
-    obj->rootObjectId = -1;
+    obj->sampledObjectId = OBJECT_ID_NONE;
+    obj->rootObjectId = OBJECT_ID_NONE;
 }
 
-// The aim blend grid's load method (class 0x8B).
+// The aim blend grid's load method (CLASS_AIM_BLEND_GRID).
 // Loads an aim blend grid from the stream: the 24 slot ids, the resolution, the mesh, the per-point
 // records (computing each one's 24 blend weights from its grid coordinates), the cells (four
 // corner indices each), and the plane tree of nodes with its child links (a positive number n is
 // node n-1, a negative one ~n the leaf cell n, 0 none), then a float and the property records.
-void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream)
+void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream)
 {
-    BufferedStream* in = (BufferedStream*)stream;
     for (s32 slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
-        self->slots[slot].id = ReadBufferedS16(in);
+        self->slots[slot].id = ReadBufferedS16(stream);
     }
     // The mesh, and each point's blend weights from its place in the grid.
-    self->resolution = ReadBufferedS16(in);
-    ReadMeshFromStream(in, &self->mesh);
+    self->resolution = ReadBufferedS16(stream);
+    ReadMeshFromStream(stream, &self->mesh);
     self->pointRecords = (GridRecord*)AllocateZeroedFrontMemory(self->mesh.vertCount * sizeof(GridRecord));
     for (s32 point = 0; point < self->mesh.vertCount; point++) {
         f32 x;
         f32 y;
         f32 z;
         GridRecord* record = &self->pointRecords[point];
-        self->pointRecords[point].id = ReadBufferedS8(in);
+        self->pointRecords[point].id = ReadBufferedS8(stream);
         DecodeAimBlendGridIndex(self, point, &x, &y, &z);
         ComputeGridBlendWeights(self, record->weights, x, y, z);
     }
     // The cells: four corner indices each.
-    self->cellCount = ReadBufferedS16(in);
+    self->cellCount = ReadBufferedS16(stream);
     self->cells = (u8*)AllocateZeroedFrontMemory(self->cellCount * sizeof(GridCell));
     for (s32 cell = 0; cell < self->cellCount; cell++) {
         s32* corner = ((GridCell*)self->cells)[cell].corner;
-        for (s32 j = 0; j < 4; j++) {
-            corner[j] = ReadBufferedS16(in);
+        for (s32 j = 0; j < GRID_CELL_CORNER_COUNT; j++) {
+            corner[j] = ReadBufferedS16(stream);
         }
     }
     // The plane tree: each node's plane face and its two children.
-    self->nodeCount = self->loadedNodeCount = ReadBufferedS16(in);
+    self->nodeCount = self->loadedNodeCount = ReadBufferedS16(stream);
     self->nodes = (AimPlaneNode*)AllocateZeroedFrontMemory(self->nodeCount * sizeof(AimPlaneNode));
     self->leaves = (AimPlaneEdge*)AllocateZeroedFrontMemory(self->nodeCount * sizeof(AimPlaneEdge));
     for (s32 n = 0; n < self->nodeCount; n++) {
         AimPlaneNode* node = &self->nodes[n];
         AimPlaneEdge* leaf = &self->leaves[n];
-        s32 face = ReadBufferedS16(in);
-        s32 behind = ReadBufferedS16(in);
-        s32 front = ReadBufferedS16(in);
+        s32 face = ReadBufferedS16(stream);
+        s32 behind = ReadBufferedS16(stream);
+        s32 front = ReadBufferedS16(stream);
         node->face = &self->mesh.faces[face];
         if (behind > 0) {
             behind--;
@@ -98,7 +103,7 @@ void LoadAimBlendGrid(AimBlendGrid* self, LoadStream* stream)
             leaf->frontCell = self->cells + (front << 4);
         }
     }
-    self->fE0 = ReadBufferedFloat(in);
+    self->trailingValue = ReadBufferedFloat(stream);
     ReadPropertyRecords(self, stream);
 }
 
@@ -112,21 +117,21 @@ void StartAimBlendGrid(AimBlendGrid* self)
     s32 i;
     StartObject(self);
     self->rootObject = (Collider*)FindNearestObjectById(self->world, self->rootObjectId, self);
-    if (self->rootObject == NULL) return;
+    if (!self->rootObject) return;
     self->sampledObject = (PlacedObject*)FindDescendantById(self->world, self->sampledObjectId, self->rootObject);
-    if (self->sampledObject == NULL) return;
+    if (!self->sampledObject) return;
     // Combine the 24 slot animations into one blend.
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++) {
         GridBlendSlot* blendSlot = &self->slots[i];
-        SlotObject* slotObject = (SlotObject*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
-        blendSlot->object = slotObject;
-        if (slotObject != NULL) slotObject->vtbl[7](slotObject);
+        Animation* clip = (Animation*)FindDescendantById(self->world, blendSlot->id, self->rootObject);
+        blendSlot->clip = clip;
+        if (clip) clip->desc->removeFromParent(clip);
     }
     FillBlendItemKeyRanges(sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, offsetof(GridBlendSlot, keyRanges), 2, g_aimBlendGridMarkers);
-    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, (BlendAnimation**)&self->blendAnimation);
+    BuildCombinedBlendAnimation(self->rootObject, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, (u8*)self->slots, 1, g_aimBlendGridRangeOffsets, g_aimBlendGridRangeCounts, &self->blendAnimation);
     if (self->blendAnimation->key == 0) self->blendAnimation->key = 1;
-    void* flaggedObject = FindDescendantById(self->world, 0x36, self->rootObject);
-    if (flaggedObject != NULL) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
+    void* flaggedObject = FindDescendantById(self->world, AIM_BLEND_COMPOSED_OBJECT_ID, self->rootObject);
+    if (flaggedObject) SetBlendRotationsComposed(self->blendAnimation, flaggedObject);
     // Sample the blend at the grid's own point, and at its second point when it has one.
     f32 weights[AIM_BLEND_SLOT_COUNT];
     ComputeGridBlendWeights(self, weights, self->blendX, self->blendY, self->blendZ);
@@ -135,7 +140,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
     for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
     SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
     SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
-                  (Vec4*)&self->blendPoint, NULL, NULL, NULL);
+                  &self->blendPoint, NULL, NULL, NULL);
     self->sampleTime = self->blendAnimation->sequences->ranges[1].start;
     if (self->hasSecondVector != 0) {
         ComputeGridBlendWeights(self, weights, self->secondBlendX, self->secondBlendY, self->secondBlendZ);
@@ -144,7 +149,7 @@ void StartAimBlendGrid(AimBlendGrid* self)
         for (i = 0; i < AIM_BLEND_SLOT_COUNT; i++, slot++) slot->weight = *weight++;
         SetBlendItemWeights(self->blendAnimation, sizeof(GridBlendSlot), AIM_BLEND_SLOT_COUNT, self->slots);
         SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f, self->sampledObject, self->rootObject, 1,
-                      (Vec4*)&self->originPoint, NULL, NULL, NULL);
+                      &self->originPoint, NULL, NULL, NULL);
     } else {
         self->originPoint = self->blendPoint;
     }
@@ -155,21 +160,21 @@ void StartAimBlendGrid(AimBlendGrid* self)
 // corner's weight is the point's barycentric coordinate, its distance from the face opposite the
 // corner as a share of the corner's own; the corners' 24 slot weights summed by those weights go
 // to the grid's slots and on to the blend animation.
-void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
+void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Vec4* point)
 {
-    s32 face[3];
+    s32 face[GRID_CELL_CORNER_COUNT - 1];
     Vec4 side1;
     Vec4 side2;
     Vec4 normal;
-    f32 weight[4];
+    f32 weight[GRID_CELL_CORNER_COUNT];
     s32 i;
     s32 j;
     s32 slot;
     // Each corner's weight: how far the point is from the face opposite it, as a share of the
     // corner's own distance.
-    for (i = 0; i < 4; i++) {
-        for (j = 0; j < 3; j++) {
-            face[j] = cell->corner[(i + j + 1) % 4];
+    for (i = 0; i < GRID_CELL_CORNER_COUNT; i++) {
+        for (j = 0; j < GRID_CELL_CORNER_COUNT - 1; j++) {
+            face[j] = cell->corner[(i + j + 1) % GRID_CELL_CORNER_COUNT];
         }
         Vec4* gridPoints = self->mesh.verts;
         Vu0::Q(side1) = Vu0::Sub(Vu0::Q(gridPoints[face[1]]), Vu0::Q(gridPoints[face[0]]));
@@ -185,7 +190,7 @@ void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
     for (slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
         self->slots[slot].weight = 0.0f;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < GRID_CELL_CORNER_COUNT; i++) {
         f32 w = weight[i];
         f32* record = self->pointRecords[cell->corner[i]].weights;
         for (slot = 0; slot < AIM_BLEND_SLOT_COUNT; slot++) {
@@ -293,7 +298,7 @@ void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* ou
 {
     Vec4 pos;
     Mat3 rot;
-    ComputeObjectFrameAtTime((PlacedObject*)target->parent, NULL, t, &pos, &rot, NULL, NULL);
+    ComputeObjectFrameAtTime(target->parent, NULL, t, &pos, &rot, NULL, NULL);
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->pos)), Vu0::Q(pos));
 }
 
@@ -319,34 +324,34 @@ void PlaceFramePointInOwnerFrame(AimBlendGrid* self, TransformObject* target, Ve
 // the grid).
 u8* FindPlaneTreeLeafAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4* point)
 {
-    if (node == NULL) {
+    if (!node) {
         node = self->nodes;
     }
     for (;;) {
         MeshFace* plane = node->face;
-        f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
+        f32 d = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(*point), Vu0::Q(plane->normal))) - plane->dist;
         if (d < -AIM_PLANE_EPSILON) {
-            if (node->behind == NULL) {
+            if (!node->behind) {
                 return self->leaves[node - self->nodes].behindCell;
             }
             node = node->behind;
         } else if (d > AIM_PLANE_EPSILON) {
-            if (node->front == NULL) {
+            if (!node->front) {
                 return self->leaves[node - self->nodes].frontCell;
             }
             node = node->front;
         } else {
             // On the plane: the front first, then the back.
             u8* cell;
-            if (node->front == NULL) {
+            if (!node->front) {
                 cell = self->leaves[node - self->nodes].frontCell;
             } else {
                 cell = FindPlaneTreeLeafAtPoint(self, node->front, point);
             }
-            if (cell != NULL) {
+            if (cell) {
                 return cell;
             }
-            if (node->behind == NULL) {
+            if (!node->behind) {
                 return self->leaves[node - self->nodes].behindCell;
             }
             node = node->behind;
@@ -364,28 +369,27 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
     Vec4 best;
     // A point already inside the grid is its own answer.
     GridCell* targetCell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, target);
-    GridCell* found;
-    if (targetCell != NULL) {
-        if (out != NULL) {
+    if (targetCell) {
+        if (out) {
             *out = *target;
         }
-        if (cellOut != NULL) {
+        if (cellOut) {
             *cellOut = targetCell;
         }
-        if (distOut != NULL) {
+        if (distOut) {
             *distOut = 0.0f;
         }
         return;
     }
     // Otherwise halve the segment ten times, keeping the inside part toward the origin.
-    found = NULL;
+    GridCell* found = NULL;
     f32 inside = 0.0f;
     f32 outside = 1.0f;
     for (s32 i = 0; i < 10; i++) {
         f32 t = (inside + outside) * 0.5f;
         Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(self->originPoint), Vu0::Scalar(1.0f - t), Vu0::Q(*target), Vu0::Scalar(t));
         GridCell* cell = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, &point);
-        if (cell != NULL) {
+        if (cell) {
             found = cell;
             inside = t;
             best = point;
@@ -393,17 +397,17 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
             outside = t;
         }
     }
-    if (found == NULL) {
+    if (!found) {
         Vu0::Q(best) = Vu0::Q(self->blendPoint);
         found = (GridCell*)FindPlaneTreeLeafAtPoint(self, NULL, &best);
     }
-    if (out != NULL) {
+    if (out) {
         *out = best;
     }
-    if (cellOut != NULL) {
+    if (cellOut) {
         *cellOut = found;
     }
-    if (distOut != NULL) {
+    if (distOut) {
         Vu0::StoreX(*distOut, Vu0::Length(Vu0::Sub(Vu0::Q(*target), Vu0::Q(best))));
     }
 }
@@ -412,17 +416,17 @@ void FindNearestAcceptedPointOnSegment(AimBlendGrid* self, Vec4* target, Vec4* o
 // frame), in the grid root's frame, limited to the grid, and the cell's corner poses blended there.
 void TrackAimTargetObject(Player* self, AimBlendGrid* grid, AimSpot* target)
 {
-    Quad16 targetPoint;
-    Quad16 aimPoint;
+    Vec4 targetPoint;
+    Vec4 aimPoint;
     GridCell* cell;
     f32 dist;
-    if (target != NULL) {
+    if (target) {
         f32 timeLeft = self->caneModeEndTime - g_gameClock.time;
         if (timeLeft < g_gameClock.dt) {
             timeLeft = g_gameClock.dt;
         }
-        PlaceFramePointInOwnerFrame(grid, target, (Vec4*)&targetPoint, timeLeft);
-        FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
+        PlaceFramePointInOwnerFrame(grid, target, &targetPoint, timeLeft);
+        FindNearestAcceptedPointOnSegment(grid, &targetPoint, &aimPoint, &cell, &dist);
         BlendCellCornerRecords(grid, cell, &aimPoint);
     }
 }
@@ -435,16 +439,16 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* grid, PathCurveObject* path
 {
     Vec4 local;
     Vec4 onCurve;
-    Quad16 targetPoint;
-    Quad16 aimPoint;
+    Vec4 targetPoint;
+    Vec4 aimPoint;
     GridCell* cell;
     f32 dist;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)path->parent, &self->worldPos, &local);
+    TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestNearLength != NULL) {
+    if (curve->vt->findNearestNearLength) {
         curve->vt->findNearestNearLength(curve, *curvePos, &local, NULL, &onCurve, NULL, NULL, curvePos);
     }
-    TransformPointBetweenFrames((PlacedObject*)path->parent, (PlacedObject*)self, &onCurve, (Vec4*)&targetPoint);
-    FindNearestAcceptedPointOnSegment(grid, (Vec4*)&targetPoint, (Vec4*)&aimPoint, &cell, &dist);
+    TransformPointBetweenFrames(path->parent, self, &onCurve, &targetPoint);
+    FindNearestAcceptedPointOnSegment(grid, &targetPoint, &aimPoint, &cell, &dist);
     BlendCellCornerRecords(grid, cell, &aimPoint);
 }

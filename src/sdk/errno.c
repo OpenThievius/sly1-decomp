@@ -4,6 +4,8 @@
  * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "library_state.h"
+#include "functions/errno.h"
+#include "functions/library_state.h"
 
 /* The address of the C library's error number: the first word of the state record that
  * g_libraryState points to. The math library stores 0x21 (domain) or 0x22 (range) through it. */

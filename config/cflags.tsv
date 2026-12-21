@@ -102,13 +102,11 @@ src/sdk/iop_module_loader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/iop_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/global_constructors.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/asm/graph.c	-O2 -G0	2.9-ee-991111
 src/asm/memory_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_copy.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_move.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_set.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/mpeg_motion_compensation.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/asm/pad.c	-O2 -G0	2.9-ee-991111
 src/asm/string_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/strncpy.c	-O2 -G0	2.9-ee-991111-01
 src/game/disc_access.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
@@ -118,11 +116,10 @@ src/game/group_marker.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -
 src/game/heap.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/iop_commands.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/memory_card.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/movie_player.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/mz_ruby_boss.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/object_list.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/placed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/render_frame.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/render_frame.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/sound_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/text_format.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/texture_upload.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space

@@ -9,6 +9,7 @@
 // Its data is the code and the table.
 #include "common.h"
 #include "syscall_patch_slot.h"
+#include "kernel_calls.h"
 
 // The system configuration as ReadSystemConfig and WriteSystemConfig read and write it here: its
 // first word. PAL's src/eu/only/sdk/system_configuration.c gives the record four words
@@ -16,11 +17,8 @@
 // record does not give.
 struct ConfigWord { u32 value; };
 
-extern "C" void ReadSystemConfig(ConfigWord* word);
-extern "C" void WriteSystemConfig(ConfigWord* word);
 extern "C" void SetSystemCallHandlerSecondPatch(s32 number, s32 handler);
 extern "C" void CopyKernelWordsSyscallSecondPatch(s32 dst, void* src, s32 bytes);
-extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 FindPatchedHandlerSecondPatch(s32 key);
 
 // Copies bytes / 4 words from src to dst and returns 0; the second patch installer installs it as
@@ -28,8 +26,7 @@ extern "C" s32 FindPatchedHandlerSecondPatch(s32 key);
 s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
 {
     u32 wordCount = bytes >> 2;
-    u32 i;
-    for (i = 0; i < wordCount; i++) {
+    for (u32 i = 0; i < wordCount; i++) {
         *dst++ = *src++;
     }
     return 0;
@@ -60,7 +57,7 @@ s32 IsSecondKernelPatchNeeded(void)
 // at, makes a call of its own, then looks a key up in the five (key, handler) pairs at
 // 0x80074780 and returns the handler, or 0; for the key 0xFFFFC402 it returns a jal instruction
 // to the handler (0x0C000000 with the handler's word address) instead.
-u32 g_secondKernelPatchCode[490] = {
+u32 g_secondKernelPatchCode[] = {
     0x27BDFFE0, 0x24050026, 0xFFB00000, 0x0080802D, 0xFFBF0010, 0x3C048007, 0x0C01D07A, 0x24844700,
     0x3C028007, 0x3C05FFFF, 0x3C0603FF, 0x3C070C00, 0x24434780, 0x0000202D, 0x34A5C402, 0x34C6FFFF,
     0x8C620000, 0x56020007, 0x24840001, 0x16050009, 0x8C620004, 0x00021082, 0x00461024, 0x10000005,
@@ -128,7 +125,7 @@ u32 g_secondKernelPatchCode[490] = {
 // The kernel address the installer's code is copied to (g_secondKernelPatchHandlers' second entry).
 #define SECOND_PATCH_CODE_ADDRESS 0x80074000
 
-SyscallPatchSlot g_secondKernelPatchHandlers[3] = {
+SyscallPatchSlot g_secondKernelPatchHandlers[] = {
     { SYSCALL_COPY_KERNEL_WORDS, (s32)CopyKernelWordsSecondPatch },
     { SYSCALL_FIND_PATCHED_HANDLER, SECOND_PATCH_CODE_ADDRESS },
     { (s32)0xFFFFC402, 0 },
@@ -141,8 +138,7 @@ SyscallPatchSlot g_secondKernelPatchHandlers[3] = {
 void InstallSecondKernelPatch(void)
 {
     SyscallPatchSlot* slot;
-    u32 i;
-    if (IsSecondKernelPatchNeeded() != 0) {
+    if (IsSecondKernelPatchNeeded()) {
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[0].key, g_secondKernelPatchHandlers[0].value);
         CopyKernelWordsSyscallSecondPatch(SECOND_PATCH_CODE_ADDRESS, g_secondKernelPatchCode, sizeof(g_secondKernelPatchCode));
         SyncDataCache(CACHE_WRITE_BACK_DATA);
@@ -150,7 +146,7 @@ void InstallSecondKernelPatch(void)
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[1].key, g_secondKernelPatchHandlers[1].value);
         // The remaining entries (one)
         slot = &g_secondKernelPatchHandlers[2];
-        for (i = 2; i < 3; i++, slot++) {
+        for (u32 i = 2; i < 3; i++, slot++) {
             SetSystemCallHandlerSecondPatch(slot->key, FindPatchedHandlerSecondPatch(slot->key));
         }
     }

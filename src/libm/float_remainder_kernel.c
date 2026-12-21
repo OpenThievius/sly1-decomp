@@ -4,6 +4,7 @@
  * docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/float_remainder_kernel.h"
 
 static const f32 g_one = 1.0f;
 static const f32 g_signedZeros[] = { 0.0f, -0.0f };
@@ -42,7 +43,7 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     } else {
         yExp = (yBits >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     }
-    /* The mantissas with their hidden bit (a denormal shifted up to match). */
+    /* The mantissas with their hidden bit (a denormal shifted up to the normal scale). */
     if (xExp >= FLOAT_MIN_EXPONENT) xBits = (xBits & FLOAT_MANTISSA_MASK) | FLOAT_MIN_NORMAL_BITS;
     else { shift = FLOAT_MIN_EXPONENT - xExp; xBits = xBits << shift; }
     if (yExp >= FLOAT_MIN_EXPONENT) yBits = (yBits & FLOAT_MANTISSA_MASK) | FLOAT_MIN_NORMAL_BITS;

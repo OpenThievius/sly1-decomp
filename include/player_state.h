@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The player's states (Player::state) and sub-states (Player::subState), which SetPlayerState
-// changes (player.cpp). Written for this project from what the game's code does. Sub-state numbers
-// are shared by all the states, each belonging to one (Player::subStateAnims is indexed by them);
-// the ones whose role is not shown keep their numbers.
+// changes (player.cpp). Sub-state numbers are shared by all the states, each belonging to one
+// (Player::subStateAnims is indexed by them); the ones whose role is not shown keep their numbers.
 #ifndef PLAYER_STATE_H
 #define PLAYER_STATE_H
+#include "level_ids.h"
 
 enum PlayerState {
+    PLAYER_STATE_NONE = -1,         // set up, before the first SetPlayerState (InitPlayer)
     PLAYER_STATE_STAND = 0,
     PLAYER_STATE_RUN = 1,
     PLAYER_STATE_AIR = 2,           // jumping, falling, the air moves and the leaps
@@ -24,6 +25,7 @@ enum PlayerState {
     PLAYER_STATE_DECOY = 14,        // the Decoy power-up
     PLAYER_STATE_STUN = 15,         // the Stun power-up
     PLAYER_STATE_MINE = 16,         // the Mine power-up
+    PLAYER_STATE_COUNT
 };
 
 enum PlayerSubState {
@@ -64,7 +66,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_KEY_UNLOCK = 30,
     // PLAYER_STATE_DIVE
     PLAYER_SUBSTATE_DIVE = 31,
-    PLAYER_SUBSTATE_DIVE_32 = 32,           // nothing sets it; its clip is Player::diveAnim32 [inference: unused]
+    PLAYER_SUBSTATE_UNUSED_DIVE = 32,       // nothing sets it; its clip is Player::unusedDiveAnim [inference: unused]
     // PLAYER_STATE_BINOCUCOM
     PLAYER_SUBSTATE_BINOCUCOM_RAISE = 33,
     PLAYER_SUBSTATE_BINOCUCOM_LOOK = 34,
@@ -105,7 +107,7 @@ enum PlayerJumpKind {
     PLAYER_JUMP_KIND_STANDING = 0,
     PLAYER_JUMP_KIND_FROM_HOLD = 1,     // off a hook or a climbing path
     PLAYER_JUMP_KIND_RUNNING = 2,
-    PLAYER_JUMP_KIND_3 = 3,             // nothing sets it [inference: unused]; jumps like FROM_HOLD, at its own speed
+    PLAYER_JUMP_KIND_HIGH = 3,          // nothing sets it [inference: unused]; jumps like FROM_HOLD, at the highest fixed speed
     PLAYER_JUMP_KIND_FROM_LEDGE = 4,
 };
 
@@ -120,20 +122,8 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_INVISIBLE = 3,      // nothing near, with the Invisibility page (or Invisible Move)
     PLAYER_CONTEXT_MODE_RAIL = 4,           // on a rail, wire or vine (Player::rail; slides where the track is a rail)
     PLAYER_CONTEXT_MODE_SPIRE = 5,          // on a spire point (PLAYER_SUBSTATE_LEAP_TO_SPIRE)
-    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (class 0x76) or a climbable (class 0x70) [inference: reaching for a hook or a pipe]
+    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (HookSpot) or a climbable [inference: reaching for a hook or a pipe]
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
-};
-
-// Entries of the player's state graph (Player::stateGraph) the code moves its walker to.
-enum PlayerWalkerEntry {
-    PLAYER_WALKER_ENTRY_STAND = 0x146,              // standing still; a standing attack or recoil returns here
-    PLAYER_WALKER_ENTRY_EDGE = 0x148,               // standing where the foot probes find no ground [inference: teetering at an edge]
-    PLAYER_WALKER_ENTRY_LAND = 0x149,               // landing from the air
-    PLAYER_WALKER_ENTRY_LAND_HARD = 0x14A,          // landing after a long fall
-    PLAYER_WALKER_ENTRY_SWING_HANG_STILL = 0x14B,   // PLAYER_SUBSTATE_SWING_HANG_STILL
-    PLAYER_WALKER_ENTRY_SPIRE_ENTER = 0x14C,        // turning onto a spire
-    PLAYER_WALKER_ENTRY_RAIL_ENTER = 0x14D,         // turning onto a rail without its lean blend
-    PLAYER_WALKER_ENTRY_STANDING_ATTACK = 0x14F,    // PLAYER_CANE_MODE_ATTACK_A/B_STANDING, when the graph has it
 };
 
 // What the player's cane is doing (Player::caneMode), changed by SetPlayerCaneMode. An attack's
@@ -156,7 +146,7 @@ enum PlayerCaneMode {
     PLAYER_CANE_MODE_CLIMB_RELEASE = 11,    // letting go of a climbable into the air
 };
 
-// The deferred changes queued in Player::pendingFlags (0x2254), carried out by
+// The deferred changes queued in Player::pendingFlags, carried out by
 // ApplyPendingPlayerStateRequest at the next step.
 enum PlayerPendingFlag {
     PLAYER_PENDING_STATE = 0x1,       // pendingState and pendingSubState

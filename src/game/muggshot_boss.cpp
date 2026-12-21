@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// Muggshot's fight: the methods of class 0x0C (0xE50 bytes, an agent): his links and clips, the
+// Muggshot's fight: the methods of MuggshotBoss (0xE50 bytes, an agent): his links and clips, the
 // burn ring drawn around him, the test of his line of fire, his states and the notifications his
 // clips send (his shots, his burning).
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
-#include "boss_stage.h"
 #include "object_pool.h"
 #include "switched_collider.h"
-#include "memory_card.h"
 #include "game_progress.h"
 #include "screen_element.h"
 #include "object_link.h"
@@ -20,7 +18,6 @@
 #include "aim_blend_grid.h"
 #include "camera.h"
 #include "attachment.h"
-#include "globals.h"
 #include "ring_params.h"
 #include "object_finder.h"
 #include "functions/anim_record.h"
@@ -44,38 +41,34 @@
 #include "functions/muggshot_boss.h"
 #include "functions/agent.h"
 #include "functions/sound_system.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/player_hurt.h"
+#include "functions/screen_element_set.h"
 #include "quadratic_curve.h"
+#include "scalar_math.h"
 #include "agent_state.h"
 #include "math_constants.h"
+#include "libm.h"
+#include "level_ids.h"
+#include "state_walker.h"
 
-extern f32 g_ringSevenPoints[14];
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-#define MUGGSHOT_NO_WALKER_TARGET -1            // pendingWalkerTarget when no stage waits for the hurt state to end
-#define MUGGSHOT_PHASES 3                       // the fights before he is beaten
-#define MUGGSHOT_BURN_TEXTURE 0x15D             // the burn ring's texture, the fire texture of DrawPlayerBurnRing (FindAnimRecord)
-#define MUGGSHOT_RING_REQUEST_GROUP 0xD         // the deferred request group the ring is drawn in
+#define MUGGSHOT_RING_REQUEST_GROUP DRAW_GROUP_TRANSLUCENT // the deferred request group the ring is drawn in
 #define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: skip a first hit at the segment's start
 #define MUGGSHOT_BLOCKER_KINDS 5                // the classes in g_muggshotBossBlockerKinds
-#define MUGGSHOT_SEE_THROUGH_ID_A 0x449         // two objects that never block his line
-#define MUGGSHOT_SEE_THROUGH_ID_B 0x44A
 #define MUGGSHOT_STEP_SOUND 0x1CC               // played as a foot steps (UpdateMuggshotBossState) [inference: his heavy footfall]
-#define MUGGSHOT_MARKER_FIRE_FIRST 0x442        // fire from the first pool
-#define MUGGSHOT_MARKER_FIRE_SECOND 0x443       // fire from the second pool
-#define MUGGSHOT_MARKER_BURN_ON 0x444           // start drawing the burn ring
-#define MUGGSHOT_MARKER_BURN_OFF 0x445
-#define MUGGSHOT_BOSS_LEVEL 2                   // the boss MarkBossBeaten records
+#define MUGGSHOT_BOSS_LEVEL EPISODE_SUNSET_SNAKE_EYES // the boss MarkBossBeaten records
 #define MUGGSHOT_RING_ANCHOR_COUNT 6            // the objects his burn ring passes around
 
-ObjectLink g_muggshotBossLoadLinks[2] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
-ObjectLink g_muggshotBossStartLinks[3] = {
-    { 1, 0x437, offsetof(MuggshotBoss, walkerGraph) },
+ObjectLink g_muggshotBossLoadLinks[] = { { 0, 0x82, offsetof(MuggshotBoss, blendItems[0].anim) }, { 0, 0x83, offsetof(MuggshotBoss, blendItems[1].anim) } };
+ObjectLink g_muggshotBossStartLinks[] = {
+    { OBJECT_LINK_SEARCH_WORLD, 0x437, offsetof(MuggshotBoss, walkerGraph) },
     { 0, 0x440, offsetof(MuggshotBoss, firstPool) },
     { 0, 0x441, offsetof(MuggshotBoss, secondPool) },
 };
-s32 g_muggshotBossClipIds[4] = { 0x446, 0x447, 0x448, 0 };
+s32 g_muggshotBossClipIds[] = { 0x446, 0x447, 0x448, 0 };
 // The objects the burn ring passes around, by id, each with its ring scale (copied into
 // ringAnchors, the object found for each id filled in at start): the parts of his links 0x35 and
 // 0x36 (the arms, as TurningCollider names them), 0x38 and 0x3B (the legs), 0x60 and 0x50.
@@ -84,18 +77,18 @@ RingAnchor g_muggshotBossRingAnchors[MUGGSHOT_RING_ANCHOR_COUNT] = {
     { 0x3B, 80.0f, NULL }, { 0x60, 70.0f, NULL }, { 0x50, 220.0f, NULL }
 };
 
-// Muggshot's init method (class 0x0C, an agent): no stage waiting for his hurt state to end.
+// Muggshot's init method (MuggshotBoss, an agent): no stage waiting for his hurt state to end.
 void InitMuggshotBoss(MuggshotBoss* self)
 {
     InitAgent(self);
-    self->pendingWalkerTarget = MUGGSHOT_NO_WALKER_TARGET;
+    self->pendingWalkerTarget = STATE_WALKER_KEY_NONE;
 }
 
 // Muggshot's load method: loads him as an agent and resolves his two load links.
-void LoadMuggshotBoss(MuggshotBoss* self, void* reader)
+void LoadMuggshotBoss(MuggshotBoss* self, BufferedStream* reader)
 {
     LoadAgent(self, reader);
-    ResolveObjectLinks(self, 2, g_muggshotBossLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossLoadLinks), g_muggshotBossLoadLinks);
 }
 
 // Muggshot's start method: becomes the world's active follower, resolves his links, creates his
@@ -104,20 +97,18 @@ void LoadMuggshotBoss(MuggshotBoss* self, void* reader)
 // one's object by its id.
 void StartMuggshotBoss(MuggshotBoss* self)
 {
-    s32 phase;
-    s32 i;
 
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
-    ResolveObjectLinks(self, 3, g_muggshotBossStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossStartLinks), g_muggshotBossStartLinks);
     CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[AGENT_STATE_CHASE].obj = self->blendView;
     self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_START, 0);
-    for (phase = 0; phase < MUGGSHOT_PHASES; phase++)
-        self->phaseEndClips[phase] = (Animation*)ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
+    for (s32 phase = 0; phase < MUGGSHOT_PHASE_COUNT; phase++)
+        self->phaseEndClips[phase] = ResolveAgentClip(self, g_muggshotBossClipIds[phase]);
     self->ringAnchorCount = MUGGSHOT_RING_ANCHOR_COUNT;
     self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);
-    for (i = 0; i < self->ringAnchorCount; i++) {
+    for (s32 i = 0; i < self->ringAnchorCount; i++) {
         RingAnchor* anchor = &self->ringAnchors[i];
         anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
     }
@@ -138,21 +129,23 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    AnimRecord* texture = FindAnimRecord(MUGGSHOT_BURN_TEXTURE);
+    AnimRecord* texture = FindAnimRecord(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
+    DrawAngleSortedRing(&agent->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, agent->ringAnchorCount, agent->ringAnchors, &params, request);
 }
 
-s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
+s32 g_muggshotBossBlockerKinds[] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_EXPLOSIVE_SHOT, CLASS_TRIGGER_VOLUME, CLASS_DECOY };
 f32 g_muggshotBossLineRadius = 1.5e+02f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
-f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };
-s32 g_muggshotBossPhaseEndStates[4] = { AGENT_STATE_HURT, AGENT_STATE_HURT, AGENT_STATE_DEFEATED, 0 };
-s32 g_muggshotBossRetreatStages[6] = { MUGGSHOT_STAGE_RETREAT_1, MUGGSHOT_STAGE_RETREAT_2, MUGGSHOT_STAGE_DEFEATED, 0, 0, 0 };
-f32 g_muggshotBossPaceCurve[4] = { 0.0f, 0.00125f, 0.0f, 0.0f };
-f32 g_muggshotBossAssistedPaceCurve[4] = { 0.0f, 0.0004f, 0.0f, 0.0f };
-f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
+f32 g_muggshotBossLeadTimeLimits[] = { 0.0f, 0.25f };
+s32 g_muggshotBossPhaseEndStates[] = { AGENT_STATE_HURT, AGENT_STATE_HURT, AGENT_STATE_DEFEATED, 0 };
+s32 g_muggshotBossRetreatStages[] = { MUGGSHOT_STAGE_RETREAT_1, MUGGSHOT_STAGE_RETREAT_2, MUGGSHOT_STAGE_DEFEATED, 0, 0, 0 };
+PaddedQuadratic g_muggshotBossPaceCurve = { { 0.0f, 0.00125f, 0.0f } };
+PaddedQuadratic g_muggshotBossAssistedPaceCurve = { { 0.0f, 0.0004f, 0.0f } };
+// The turn blend quadratic's three coefficients (EvaluateQuadratic), then a zero and a float
+// (0.1) that no code reads.
+f32 g_muggshotBossTurnBlendCurve[] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
 
@@ -165,7 +158,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, ScaledTransform* trans
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.group = MUGGSHOT_RING_REQUEST_GROUP;
-        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
+        request.depth = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
         request.muggshot = self;
         request.callback = DrawMuggshotBossBurnRing;
         QueueDeferredRequest(&request);
@@ -180,23 +173,20 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
     ColliderSpan hits[2];
     Collider* best = NULL;
     f32 bestEntry = F32_MAX;
-    s32 i;
 
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
         s32 hitCount = TestColliderSegmentHit(collider, start, end, range, 2, hits);
         s32 first = 0;
-        if (hitCount > 0) {
-            if (hits[0].time[0] == 0.0f && (flags & NEAREST_HIT_SKIP_TOUCHING)) {
-                first = 1;
-            }
+        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_HIT_SKIP_TOUCHING)) {
+            first = 1;
         }
         if (first < hitCount) {
             ColliderSpan* hit = &hits[first];
             if (hit->time[0] < bestEntry) {
                 bestEntry = hit->time[0];
                 best = collider;
-                if (hitOut != NULL) {
+                if (hitOut) {
                     *hitOut = *hit;
                 }
             }
@@ -214,22 +204,22 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* node)
     s32* kind = g_muggshotBossBlockerKinds;
     u32 i;
     for (i = 0; i < MUGGSHOT_BLOCKER_KINDS; kind++, i++) {
-        if (IsObjectOfKind(node->root03(), *kind) != 0) {
+        if (IsObjectOfKind(node->body(), *kind)) {
             break;
         }
     }
     if (i < MUGGSHOT_BLOCKER_KINDS) {
         return 0;
     }
-    if (node->root03()->desc->id == CLASS_COLLIDER) {
+    if (node->body()->desc->head.id == CLASS_COLLIDER) {
         return 0;
     }
-    if (IsObjectOfKind(node->root03(), CLASS_TELEPORT_VOLUME) != 0) {
-        if (node->root03()->desc03()->ignoresContact(node->root03(), (Collider*)boss) == 0) {
+    if (IsObjectOfKind(node->body(), CLASS_TELEPORT_VOLUME)) {
+        if (node->body()->descriptor()->ignoresContact(node->body(), (Collider*)boss) == 0) {
             return 0;
         }
     }
-    if (MatchesObjectId(node->root03(), MUGGSHOT_SEE_THROUGH_ID_A) != 0 || MatchesObjectId(node->root03(), MUGGSHOT_SEE_THROUGH_ID_B) != 0) {
+    if (MatchesObjectId(node->body(), MUGGSHOT_SEE_THROUGH_ID_A) != 0 || MatchesObjectId(node->body(), MUGGSHOT_SEE_THROUGH_ID_B) != 0) {
         return 0;
     }
     return 1;
@@ -256,19 +246,16 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 {
     Vec4 aheadPos;
     s32 stage;
-    SwitchedCollider* target;
 
     if (g_gameTime < self->nextAttackTime) {
         return 0;
     }
-    target = (SwitchedCollider*)self->desc08()->selectTarget(self);
-    if (target == NULL) {
+    SwitchedCollider* target = (SwitchedCollider*)self->descriptor()->selectTarget(self);
+    if (!target) {
         return 0;
     }
-    if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-        if (target->desc05()->getHitPhase(target)) {
-            return 0;
-        }
+    if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER && target->descriptor()->getHitPhase(target)) {
+        return 0;
     }
     // Only the first two fights check the line; the third fires without one
     GetStateWalkerCurrentKey(self->walker, &stage);
@@ -276,11 +263,11 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     case MUGGSHOT_STAGE_FIGHT_1:
     case MUGGSHOT_STAGE_FIGHT_2:
         // A clear line to the target now, or else to where it will be a moment ahead
-        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos) == 0) {
+        if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
             return 1;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
-        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos) != 0) {
+        ComputeObjectFrameAtTime(target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
+        if (IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos)) {
             break;
         }
         return 1;
@@ -295,8 +282,8 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
     s32 stage;
-    if (IsPadSelectFlagHeld(self->world) != 0 || self->disabled != 0 || self->state == AGENT_STATE_HURT
-        || self->state == AGENT_STATE_DEFEATED || self->desc08()->selectTarget(self) == NULL) {
+    if (IsPadSelectFlagHeld(self->world) || self->disabled != 0 || self->state == AGENT_STATE_HURT
+        || self->state == AGENT_STATE_DEFEATED || !self->descriptor()->selectTarget(self)) {
         return 0;
     }
     GetStateWalkerCurrentKey(self->walker, &stage);
@@ -351,7 +338,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
 // mirror of the fight on him; the end clips burn him (MUGGSHOT_MARKER_BURN_ON).]
 void AdvanceMuggshotBossPhase(MuggshotBoss* self)
 {
-    DecrementGaugeCount((GaugeBar*)&g_gaugeBarElement);
+    DecrementGaugeCount(&g_gaugeBarElement);
     s32 phase = self->phase;
     ChangeAgentState(self, g_muggshotBossPhaseEndStates[phase], self->phaseEndClips[phase]);
     self->pendingWalkerTarget = g_muggshotBossRetreatStages[self->phase];
@@ -393,7 +380,7 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
 {
     switch (self->state) {
     case AGENT_STATE_RETURN:
-        if (self->returnObject != NULL) {
+        if (self->returnObject) {
             Vec4 pos;
             GetObjectWorldPosition(self->returnObject, &pos);
             SetAgentGoalPoint(self, &pos);
@@ -438,21 +425,21 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
     UpdateAgentState(self);
     switch (self->state) {
     case AGENT_STATE_CHASE: {
-        if (self->statePlayer == NULL) {
+        if (!self->statePlayer) {
             break;
         }
-        if (g_player != NULL && g_player->stunActive != 0) {
+        if (g_player && g_player->stunActive != 0) {
             return;
         }
         // The walk-to-run amount: from the target's distance, mixed by the level factor and scaled
         // down while his heading still turns
-        Agent* target = (Agent*)self->desc08()->selectTarget(self);
+        Agent* target = (Agent*)self->descriptor()->selectTarget(self);
         f32 weight;
-        if (target != NULL) {
-            f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
+        if (target) {
+            f32 dist = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(target->worldPos)).q)));
-            f32 pace = g_unitRange.Limit(((QuadraticCurve*)g_muggshotBossPaceCurve)->Eval(dist));
-            f32 assistedPace = g_unitRange.Limit(((QuadraticCurve*)g_muggshotBossAssistedPaceCurve)->Eval(dist));
+            f32 pace = g_unitRange.Limit(g_muggshotBossPaceCurve.Eval(dist));
+            f32 assistedPace = g_unitRange.Limit(g_muggshotBossAssistedPaceCurve.Eval(dist));
             f32 level;
             GetMuggshotBossLevelFactor(self, &level);
             weight = level * assistedPace + (1.0f - level) * pace;
@@ -460,17 +447,15 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
             weight = 1.0f;
         }
         f32 facing = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
-        f32 turn = __builtin_fabsf(WrapAngle(facing - self->heading));
-        f32 turnScale = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
+        f32 turn = fabsf(WrapAngle(facing - self->heading));
+        f32 turnScale = g_unitRange.Clamp(EvaluateQuadratic(g_muggshotBossTurnBlendCurve, turn));
         SetPlayerBlendWeights(self->heading, weight * turnScale, self, self->blendItems, self->blendView);
         // A footfall each time either foot's blend entry enters its cycle's first range
-        PoseSource* mover;
-        CyclicRanges* ranges;
-        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->footA))->mover;
-        ranges = mover->ranges;
+        PositionCurve* curve = FindEntryByObjectId(self->blendView, self->footA)->pos;
+        BlendSequence* ranges = ((BlendedPositionCurve*)curve)->sequence;
         s32 footAInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, NULL) == 0;
-        mover = ((BlendSourceEntry*)FindEntryByObjectId(self->blendView, self->footB))->mover;
-        ranges = mover->ranges;
+        curve = FindEntryByObjectId(self->blendView, self->footB)->pos;
+        ranges = ((BlendedPositionCurve*)curve)->sequence;
         s32 footBInRange = FindCyclicRangeIndex(self->statePlayer->time, self->blendView->length, ranges->rangeCount, ranges->ranges, NULL) == 0;
         if (footAInRange && self->footAInFirstRange == 0) {
             PlayMuggshotFootfall();
@@ -494,12 +479,12 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         GetMuggshotBossLevelFactor(self, &level);
         f32 rest = 1.0f - level;
         f32 leadLimit = (1.0f - rest) * g_muggshotBossLeadTimeLimits[0] + rest * g_muggshotBossLeadTimeLimits[1];
-        Agent* target = (Agent*)self->desc08()->selectTarget(self);
-        if (target != NULL) {
+        Agent* target = (Agent*)self->descriptor()->selectTarget(self);
+        if (target) {
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q,
                                                         Vu0::Sub(Vec::Of(target->worldPos), Vec::Of(self->worldPos)).q)));
             f32 leadTime = g_unitRange.Clamp(((QuadraticCurve*)&leadCurve)->Eval(dist));
-            ComputeObjectFrameAtTime(target, NULL, leadTime <? leadLimit, &self->launchPoint, NULL, NULL, NULL);
+            ComputeObjectFrameAtTime(target, NULL, MinF(leadTime, leadLimit), &self->launchPoint, NULL, NULL, NULL);
             Vu0::Q(toAim) = Vu0::Sub(Vec::Of(self->launchPoint), Vec::Of(self->worldPos)).q;
             SetAgentFacingAngles(self, ArctangentOfRatio(toAim.y, toAim.x), 0.0f);
         }
@@ -515,9 +500,9 @@ void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
     LeaveAgentState(self, mode);
     if (self->state == AGENT_STATE_HURT) {
         s32 stage = self->pendingWalkerTarget;
-        if (stage == MUGGSHOT_NO_WALKER_TARGET) return;
+        if (stage == STATE_WALKER_KEY_NONE) return;
         SetStateWalkerTarget(self->walker, stage);
-        self->pendingWalkerTarget = MUGGSHOT_NO_WALKER_TARGET;
+        self->pendingWalkerTarget = STATE_WALKER_KEY_NONE;
     }
 }
 
@@ -547,7 +532,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectN
                 break;
             case MUGGSHOT_STAGE_FIGHT_3:
                 pool->target.point = self->launchPoint;
-                pool->target.point.z = pool->target.point.z + g_muggshotBossShotRaise;
+                pool->target.point.z += g_muggshotBossShotRaise;
                 break;
             }
             LaunchChosenPoolObject(pool, 1);
@@ -569,12 +554,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, ObjectN
 static inline f32 EarlyFightLevelFactor()
 {
     f32 factor = g_currentLevel->assistLevel * 1.3f - 0.3f;
-    f32 maxFactor = 1.0f;
-    if (factor < 0.0f) {
-        factor = 0.0f;
-    } else if (maxFactor < factor) {
-        factor = maxFactor;
-    }
+    factor = ClampBetween(factor, 0.0f, 1.0f);
     return factor;
 }
 

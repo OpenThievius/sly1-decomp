@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The 0x40-byte record at g_screenFade (.data) and the 0x14-byte request it holds twice.
-// Written for this project from what the game's code does.
 //
-// g_screenFade is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
-// (g_screenFade.mode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside those 0x40
-// bytes. screen_fade.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
-// UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
-// SetScreenFadeMode.
+// g_screenFade is not an object of WarpPage (0x570 bytes): its label is a word, the next one
+// (g_screenFade.mode, its mode) runs to g_warpMenuUnavailableScale, and every reader stays inside
+// those 0x40 bytes. screen_fade.cpp defines it whole, as zeros, with its functions:
+// ResetScreenFade, UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest,
+// StartFadeSkip and SetScreenFadeMode.
 //
 // The fade between levels: the screen fades out (opacity 0 to 1 over the time since
 // modeStartTime), the level of the request is loaded, and it fades back in. The skip request is
@@ -53,36 +52,27 @@ enum FadeRequestKind {
 };
 
 // A level load the fade carries out: StartScreenFade copies one into the record from its
-// callers' stacks; StartFadeSkip copies the skip request over the active one as 0x14 bytes
-// (FadeRequestBlock: two unaligned doublewords and a word).
+// callers' stacks; StartFadeSkip copies the skip request over the active one.
 struct FadeRequest {
-    s32 kind;               // 0x00: FadeRequestKind
-    union {
-        IdentityKey* key;   // 0x04: the level to load; StartScreenFade and StartFadeSkip compare it with g_worldLoadRequest.current
-        u8* text;           // 0x04: the same key, as some callers spell it
-    };
-    s32 arrivalKeyA;        // 0x08: where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
-    s32 arrivalKeyB;        // 0x0C: SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
-    s32 flags;              // 0x10: WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_worldLoadRequest.current
+    s32 kind;               // FadeRequestKind
+    const IdentityKey* key; // the level to load; StartScreenFade and StartFadeSkip compare it with g_worldLoadRequest.current
+    s32 arrivalKeyA;        // where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
+    s32 arrivalKeyB;        // SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
+    s32 flags;              // WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_worldLoadRequest.current
 };
 
 struct ScreenFade {
-    u8 pad00[0x04];         // 0x00: read or written by nothing
-    s32 mode;               // 0x04: ScreenFadeMode (g_screenFade.mode)
-    f32 modeStartTime;      // 0x08: the clock when mode was set
-    union {
-        f32 opacity;        // 0x0C: 0 clear to 1 black
-        s32 opacityWord;    // 0x0C: SetScreenFadeMode clears it as a word
-    };
-    FadeRequest active;     // 0x10: the load under way
-    s32 style;              // 0x24: ScreenFadeStyle
-    FadeRequest skipRequest; // 0x28: the load Start skips to (SetFadeSkipRequest, StartFadeSkip)
-    s32 skipStyle;          // 0x3C: its style
+    u8 reserved[4];         // read or written by nothing
+    s32 mode;               // ScreenFadeMode (g_screenFade.mode)
+    f32 modeStartTime;      // the clock when mode was set
+    f32 opacity;            // 0 clear to 1 black
+    FadeRequest active;     // the load under way
+    s32 style;              // ScreenFadeStyle
+    FadeRequest skipRequest; // the load Start skips to (SetFadeSkipRequest, StartFadeSkip)
+    s32 skipStyle;          // its style
 };
 
 typedef char check_FadeRequest[sizeof(FadeRequest) == 0x14 ? 1 : -1];
 typedef char check_ScreenFade[sizeof(ScreenFade) == 0x40 ? 1 : -1];
-
-extern ScreenFade g_screenFade;
 
 #endif

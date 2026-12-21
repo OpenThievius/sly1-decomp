@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// A file of data only: tables code all over the game reads, the sound table, the class
-// descriptors by class id, the checksum table of the disc check, keys, the level table, unit
-// vectors. Named after what it holds.
+// A file of data only: tables code all over the game reads, the sound table, the class descriptors
+// by class id, the checksum table of the disc check, keys, the level table, unit vectors.
 #include "common.h"
-#include "class_descriptor.h"
 #include "level_info.h"
+#include "disc_read_mode.h"
 #include "key_record.h"
 #include "screen_element.h"
 #include "level_entry.h"
 #include "sound_entry.h"
-#include "attachment.h"
 #include "math_constants.h"
 #include "game_progress.h"
+#include "functions/class_descriptors.h"
+#include "functions/commentary_best_time.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element_set.h"
 
 // The sector the disc check reads and the checksum it expects of it: each version's disc has its
 // own.
@@ -24,234 +27,9 @@
 #define DISC_CHECK_EXPECTED_CRC 0x2E774159
 #endif
 
-extern const ClassHead g_classRoot;
-extern const ClassDescriptor<28> g_objectClass;
-extern const ClassDescriptor<48> g_placedObjectClass;
-extern const ClassDescriptor<86> g_colliderClass;
-extern const ClassDescriptor<28> g_pathCurveObjectClass;
-extern const ClassDescriptor<28> g_pointObjectClass;
-extern const ClassDescriptor<28> g_binocucomLabelClass;
-extern const ClassDescriptor<28> g_transformObjectClass;
-extern const ClassDescriptor<28> g_arrivalPointClass;
-extern const ClassDescriptor<48> g_levelExitClass;
-extern const ClassDescriptor<48> g_cameraShotClass;
-extern const ClassDescriptor<48> g_lightClass;
-extern const ClassDescriptor<124> g_switchedColliderClass;
-extern const ClassDescriptor<28> g_coloredTriangleSetClass;
-extern const ClassDescriptor<72> g_liquidVolumeClass;
-extern const ClassDescriptor<48> g_cameraZoneClass;
-extern const ClassDescriptor<74> g_maskedColliderClass;
-extern const ClassDescriptor<72> g_debrisClass;
-extern const ClassDescriptor<74> g_playerFlaggedColliderClass;
-extern const ClassDescriptor<74> g_contactBreakableClass;
-extern const ClassDescriptor<74> g_landMineClass;
-extern const ClassDescriptor<72> g_triggerVolumeClass;
-extern const ClassDescriptor<72> g_switchClass;
-extern const ClassDescriptor<28> g_activationGroupClass;
-extern const ClassDescriptor<48> g_boneClass;
-extern const ClassDescriptor<72> g_unnamedClass2B;
-extern const ClassDescriptor<28> g_visibilityAreaTreeClass;
-extern const ClassDescriptor<28> g_unnamedClass85;
-extern const ClassDescriptor<28> g_animationClass;
-extern const ClassDescriptor<28> g_blendAnimationClass;
-extern const ClassDescriptor<28> g_stateGraphClass;
-extern const ClassHead g_stateWalkerMethods;
-extern const ClassDescriptor<72> g_drawForwardingColliderClass;
-extern const ClassDescriptor<48> g_drawForwardingObjectClass;
-extern const ClassDescriptor<72> g_effectOwnerClass;
-extern const ClassDescriptor<48> g_particleSystemClass;
-extern const ClassDescriptor<48> g_effectSpawnerClass;
-extern const ClassDescriptor<28> g_memberObjectClass;
-extern const ClassDescriptor<28> g_groupMembersClass;
-extern const ClassDescriptor<28> g_recordMemberClass;
-extern const ClassDescriptor<28> g_holdingMemberClass;
-extern const ClassDescriptor<48> g_objectGroupClass;
-extern const ClassDescriptor<48> g_stepSequenceClass;
-extern const ClassDescriptor<28> g_targetCurveClass;
-extern const ClassDescriptor<28> g_targetPointClass;
-extern const ClassDescriptor<72> g_barrelClass;
-extern const ClassDescriptor<28> g_aimBlendGridClass;
-extern const ClassDescriptor<88> g_turningColliderClass;
-extern const ClassDescriptor<74> g_alarmBoxClass;
-extern const ClassDescriptor<72> g_alarmClass;
-extern const ClassDescriptor<78> g_securityDeviceClass;
-extern const ClassDescriptor<78> g_laserClass;
-extern const ClassDescriptor<78> g_searchlightClass;
-extern const ClassDescriptor<78> g_floorSensorClass;
-extern const ClassDescriptor<28> g_aimSpotClass;
-extern const ClassDescriptor<28> g_hookSpotClass;
-extern const ClassDescriptor<28> g_climbableClass;
-extern const ClassDescriptor<72> g_teleportVolumeClass;
-extern const ClassDescriptor<48> g_chainLinkClass;
-extern const ClassDescriptor<72> g_explosiveClass;
-extern const ClassDescriptor<28> g_entryQueueClass;
-extern const ClassDescriptor<88> g_playerClass;
-extern const ClassDescriptor<28> g_leapTargetPointClass;
-extern const ClassDescriptor<72> g_explosiveHatClass;
-extern const ClassDescriptor<72> g_decoyClass;
-extern const ClassDescriptor<28> g_guardSquadClass;
-extern const ClassDescriptor<100> g_agentClass;
-extern const ClassDescriptor<100> g_coneAgentClass;
-extern const ClassDescriptor<100> g_flashlightAgentClass;
-extern const ClassDescriptor<72> g_contactHazardClass;
-extern const ClassDescriptor<72> g_hazardZoneClass;
-extern const ClassDescriptor<28> g_zoneShapeClass;
-extern const ClassDescriptor<72> g_signalRepeaterClass;
-extern const ClassDescriptor<28> g_pointGraphObjectClass;
-extern const ClassDescriptor<48> g_skyDomeClass;
-extern const ClassDescriptor<72> g_beeClass;
-extern const ClassDescriptor<48> g_pickupClass;
-extern const ClassDescriptor<48> g_coinPickupClass;
-extern const ClassDescriptor<48> g_luckyCharmPickupClass;
-extern const ClassDescriptor<48> g_treasureKeyClass;
-extern const ClassDescriptor<48> g_sprintHourglassClass;
-extern const ClassDescriptor<48> g_extraLifePickupClass;
-extern const ClassDescriptor<48> g_nitroPickupClass;
-extern const ClassDescriptor<76> g_collectibleClass;
-extern const ClassDescriptor<76> g_persistentCollectibleClass;
-extern const ClassDescriptor<76> g_clueBottleClass;
-extern const ClassDescriptor<48> g_padlockClass;
-extern const ClassDescriptor<48> g_keyLockClass;
-extern const ClassDescriptor<84> g_vaultClass;
-extern const ClassDescriptor<28> g_ratHoleClass;
-extern const ClassDescriptor<72> g_ratClass;
-extern const ClassDescriptor<48> g_chestHuntManagerClass;
-extern const ClassDescriptor<84> g_submarineClass;
-extern const ClassDescriptor<72> g_crabClass;
-extern const ClassDescriptor<72> g_treasureChestClass;
-extern const ClassDescriptor<72> g_spawnPointClass;
-extern const ClassDescriptor<72> g_chestHuntKeyHolderClass;
-extern const ClassDescriptor<72> g_dartClass;
-extern const ClassDescriptor<74> g_dartShooterClass;
-extern const ClassDescriptor<48> g_flashlightBeamClass;
-extern const ClassDescriptor<74> g_explosiveShotClass;
-extern const ClassDescriptor<74> g_straightShotClass;
-extern const ClassDescriptor<74> g_homingShotClass;
-extern const ClassDescriptor<36> g_objectPoolClass;
-extern const ClassDescriptor<72> g_conveyorBeltClass;
-extern const ClassDescriptor<48> g_textureRenderObjectClass;
-extern const ClassDescriptor<48> g_patrolStopClass;
-extern const ClassDescriptor<100> g_raleighBossClass;
-extern const ClassDescriptor<100> g_muggshotBossClass;
-extern const ClassDescriptor<100> g_pandaKingBossClass;
-extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass;
-extern const ClassDescriptor<100> g_mzRubyBossClass;
-extern const ClassDescriptor<28> g_mzRubyTimelineClass;
-extern const ClassDescriptor<48> g_carmelitaAttackPatternClass;
-extern const ClassDescriptor<72> g_carmelitaPerchZoneClass;
-extern const ClassDescriptor<72> g_carmelitaClass;
-extern const ClassDescriptor<28> g_spirePointClass;
-extern const ClassDescriptor<28> g_railClass;
-extern const ClassDescriptor<28> g_perchCurveClass;
-extern const ClassDescriptor<28> g_oscillatorClass;
-extern const ClassDescriptor<88> g_hoverBlasterClass;
-extern const ClassDescriptor<84> g_turretClass;
-extern const ClassDescriptor<100> g_murrayClass;
-extern const ClassDescriptor<84> g_swampSkiffClass;
-extern const ClassDescriptor<100> g_piranhaAgentClass;
-extern const ClassDescriptor<72> g_tikiTorchClass;
-extern const ClassDescriptor<72> g_contactlessColliderClass;
-extern const ClassDescriptor<100> g_chickenHuntAgentClass;
-extern const ClassDescriptor<100> g_chickenAgentClass;
-extern const ClassDescriptor<100> g_bombRoosterAgentClass;
-extern const ClassDescriptor<48> g_chickenHuntManagerClass;
-extern const ClassDescriptor<84> g_pathFollowerClass;
-extern const ClassDescriptor<84> g_jetpackClass;
-extern const ClassDescriptor<72> g_clockwerkBossClass;
-extern const ClassDescriptor<72> g_clockwerkHeadClass;
-extern const ClassDescriptor<74> g_roboFalconClass;
-extern const ClassDescriptor<84> g_turretVanClass;
-extern const ClassDescriptor<28> g_screenFlashClass;
-extern const ClassDescriptor<84> g_hackingAvatarClass;
-extern const ClassDescriptor<72> g_modelPartColliderClass;
-extern const ClassDescriptor<48> g_captionSpeakerClass;
-extern const ClassDescriptor<48> g_warpPageClass;
-extern const ClassDescriptor<48> g_souvenirDisplayClass;
-extern const ClassDescriptor<48> g_hideoutClass;
-extern const ClassDescriptor<48> g_codeChecksumClass;
-extern const ClassDescriptor<28> g_worldClass;
-extern const ClassDescriptor<28> g_cameraClass;
-extern const char g_levelNameSplash[8];
-extern const char g_levelNameParisFrance[16];
-extern const char g_levelNameTheHideout[16];
-extern const char g_levelNameAStealthyApproach[24];
-extern const char g_levelNameProwlingTheGrounds[24];
-extern const char g_levelNameHighClassHeist[24];
-extern const char g_levelNameIntoTheMachine[24];
-extern const char g_levelNameACunningDisguise[24];
-extern const char g_levelNameTheFireDownBelow[24];
-extern const char g_levelNameTreasureInTheDepths[24];
-extern const char g_levelNameTheGunboatGraveyard[24];
-extern const char g_levelNameTheEyeOfTheStorm[24];
-extern const char g_levelNameARockyStart[16];
-extern const char g_levelNameMuggshotsTurf[16];
-extern const char g_levelNameBoneyardCasino[16];
-extern const char g_levelNameMurraysBigGamble[24];
-extern const char g_levelNameAtTheDogTrack[24];
-extern const char g_levelNameTwoToTango[16];
-extern const char g_levelNameStraightToTheTop[24];
-extern const char g_levelNameBackAlleyHeist[24];
-extern const char g_levelNameLastCall[16];
-extern const char g_levelNameTheDreadSwampPath[24];
-extern const char g_levelNameTheSwampsDarkCenter[24];
-extern const char g_levelNameTheLairOfTheBeast[24];
-extern const char g_levelNameAGraveUndertaking[24];
-extern const char g_levelNamePiranhaLake[16];
-extern const char g_levelNameDescentIntoDanger[24];
-extern const char g_levelNameAGhastlyVoyage[24];
-extern const char g_levelNameDownHomeCooking[24];
-extern const char g_levelNameADeadlyDance[16];
-extern const char g_levelNameAPerilousAscent[24];
-extern const char g_levelNameInsideTheStronghold[24];
-extern const char g_levelNameFlamingTempleOfFlame[24];
-extern const char g_levelNameTheUnseenFoe[16];
-extern const char g_levelNameTheKingOfTheHill[24];
-extern const char g_levelNameRapidFireAssault[24];
-extern const char g_levelNameDuelByTheDragon[24];
-extern const char g_levelNameADesperateRace[24];
-extern const char g_levelNameFlameFu[16];
-extern const char g_levelNameAHazardousPath[24];
-extern const char g_levelNameBurningRubber[16];
-extern const char g_levelNameADaringRescue[16];
-extern const char g_levelNameBentleyComesThrough[24];
-extern const char g_levelNameATemporaryTruce[24];
-extern const char g_levelNameSinkingPeril[16];
-extern const char g_levelNameAStrangeReunion[24];
-extern const char g_levelCredits0100[];
-extern const char g_levelCredits0102[];
-extern const char g_levelCredits0103[];
-extern const char g_levelCredits0104[];
-extern const char g_levelCredits0105[];
-extern const char g_levelCredits0106[];
-extern const char g_levelCredits0107[];
-extern const char g_levelCredits0200[];
-extern const char g_levelCredits0202[];
-extern const char g_levelCredits0204[];
-extern const char g_levelCredits0205[];
-extern const char g_levelCredits0207[];
-extern const char g_levelCredits0300[];
-extern const char g_levelCredits0302[];
-extern const char g_levelCredits0303[];
-extern const char g_levelCredits0304[];
-extern const char g_levelCredits0305[];
-extern const char g_levelCredits0306[];
-extern const char g_levelCredits0307[];
-extern const char g_levelCredits0400[];
-extern const char g_levelCredits0402[];
-extern const char g_levelCredits0403[];
-extern const char g_levelCredits0404[];
-extern const char g_levelCredits0405[];
-extern const char g_levelCredits0406[];
-extern const char g_levelCredits0407[];
-extern const char g_levelCredits0502[];
-extern const char g_levelCredits0503[];
-extern const char g_levelCredits0504[];
-extern const char g_levelCredits0505[];
-extern const char g_levelCredits0506[];
-
 #ifdef VERSION_EU
 // PAL's sound bank keys: every key is another.
-extern const KeyRecord g_soundBankKeys[7] = {
+extern const KeyRecord g_soundBankKeys[] = {
     { 0x2204CFA7, 0xCB8C6B9F, 0xA1FEBB87, 0xAA6C9A8F, 0xCC11C919, 0x22026695, 0xA1FEBB82, 0xCB87D10F },
     { 0xF601F0C1, 0x00064E9E, 0x7129C5F1, 0x5518A2BD, 0x31C66A0E, 0xF60D1AB3, 0x7129C5EB, 0x000F6E7E },
     { 0x4680D010, 0xD0C9FF06, 0x1016B0EF, 0x14454F55, 0xB9CA5740, 0x46863549, 0x1016B0FB, 0xD0C2951A },
@@ -261,7 +39,7 @@ extern const KeyRecord g_soundBankKeys[7] = {
     { 0xD1C6D721, 0x23535B69, 0x55542894, 0xE5EF5027, 0x95760261, 0xD1C08ABC, 0x55542892, 0x2356930D },
 };
 #else
-extern const KeyRecord g_soundBankKeys[7] = {
+extern const KeyRecord g_soundBankKeys[] = {
     { 0x586CE175, 0xA5D810DD, 0x6CE4D53F, 0xECC6A60C, 0xF9C79CAC, 0x586738D6, 0x6CE4D502, 0xA5D3AA4D },
     { 0x76189614, 0x6EE970CD, 0x717ACA47, 0xF4A7BE8B, 0x0813F34A, 0x7615DDF6, 0x717ACA02, 0x6EE0502D },
     { 0xD57DEF5E, 0xDE51C895, 0x60C9BCCE, 0x68BEB12D, 0x3C9CC701, 0xD57600A0, 0x60C9BC90, 0xDE5AA289 },
@@ -274,7 +52,7 @@ extern const KeyRecord g_soundBankKeys[7] = {
 
 // The sounds' table: each sound's bank and its index in the bank, by id (EnsureSoundEntryBankLoaded reads it;
 // UpdateSoundEmitters reads it from its second word, g_soundEntryIndexes).
-extern const SoundEntry g_soundEntries[771] = {
+extern const SoundEntry g_soundEntries[] = {
     { 0, 0 }, { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 0, 6 }, { 0, 7 },
     { 0, 8 }, { 0, 9 }, { 0, 10 }, { 0, 11 }, { 0, 12 }, { 0, 13 }, { 0, 14 }, { 0, 15 },
     { 0, 16 }, { 0, 17 }, { 0, 18 }, { 0, 19 }, { 0, 20 }, { 0, 21 }, { 0, 22 }, { 0, 23 },
@@ -373,160 +151,159 @@ extern const SoundEntry g_soundEntries[771] = {
     { 6, 69 }, { 6, 70 }, { 6, 71 }, { 6, 72 }, { 6, 73 }, { 6, 74 }, { 6, 75 }, { 6, 76 },
     { 6, 77 }, { 6, 78 }, { 6, 79 },
 };
-extern const s32 g_soundEntryForcedLoops[772] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-extern ClassHead g_emptyClass;  // defined below
-extern const void* const g_classDescriptorTable[149] = {
+extern const s32 g_soundEntryForcedLoops[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+extern const ClassHead* const g_classDescriptorTable[] = {
     &g_classRoot,
-    &g_objectClass,
-    &g_placedObjectClass,
-    &g_colliderClass,
-    &g_modelPartColliderClass,
-    &g_switchedColliderClass,
-    &g_turningColliderClass,
-    &g_playerClass,
-    &g_agentClass,
-    &g_flashlightAgentClass,
-    &g_coneAgentClass,
-    &g_raleighBossClass,
-    &g_muggshotBossClass,
-    &g_pandaKingBossClass,
-    &g_murrayClass,
-    &g_piranhaAgentClass,
-    &g_chickenHuntAgentClass,
-    &g_chickenAgentClass,
-    &g_bombRoosterAgentClass,
-    &g_mzRubyBossClass,
-    &g_hoverBlasterClass,
-    &g_submarineClass,
-    &g_turretClass,
-    &g_vaultClass,
-    &g_swampSkiffClass,
-    &g_pathFollowerClass,
-    &g_turretVanClass,
-    &g_jetpackClass,
-    &g_mzRubyDodgeColliderClass,
-    &g_hackingAvatarClass,
-    &g_effectOwnerClass,
-    &g_liquidVolumeClass,
-    &g_maskedColliderClass,
-    &g_playerFlaggedColliderClass,
-    &g_alarmBoxClass,
-    &g_dartShooterClass,
-    &g_roboFalconClass,
-    &g_contactBreakableClass,
-    &g_landMineClass,
-    &g_debrisClass,
-    &g_switchClass,
-    &g_triggerVolumeClass,
-    &g_carmelitaPerchZoneClass,
-    &g_unnamedClass2B,
-    &g_collectibleClass,
-    &g_persistentCollectibleClass,
-    &g_clueBottleClass,
-    &g_alarmClass,
-    &g_securityDeviceClass,
-    &g_laserClass,
-    &g_searchlightClass,
-    &g_floorSensorClass,
-    &g_teleportVolumeClass,
-    &g_drawForwardingColliderClass,
-    &g_contactHazardClass,
-    &g_hazardZoneClass,
-    &g_signalRepeaterClass,
-    &g_conveyorBeltClass,
-    &g_barrelClass,
-    &g_explosiveClass,
-    &g_explosiveShotClass,
-    &g_straightShotClass,
-    &g_homingShotClass,
-    &g_explosiveHatClass,
-    &g_beeClass,
-    &g_ratClass,
-    &g_crabClass,
-    &g_treasureChestClass,
-    &g_spawnPointClass,
-    &g_chestHuntKeyHolderClass,
-    &g_dartClass,
-    &g_carmelitaClass,
-    &g_tikiTorchClass,
-    &g_contactlessColliderClass,
-    &g_clockwerkBossClass,
-    &g_clockwerkHeadClass,
-    &g_decoyClass,
-    &g_particleSystemClass,
-    &g_cameraShotClass,
-    &g_boneClass,
-    &g_effectSpawnerClass,
-    &g_lightClass,
-    &g_drawForwardingObjectClass,
-    &g_objectGroupClass,
-    &g_skyDomeClass,
-    &g_pickupClass,
-    &g_luckyCharmPickupClass,
-    &g_extraLifePickupClass,
-    &g_coinPickupClass,
-    &g_treasureKeyClass,
-    &g_sprintHourglassClass,
-    &g_nitroPickupClass,
-    &g_padlockClass,
-    &g_keyLockClass,
-    &g_chainLinkClass,
-    &g_chestHuntManagerClass,
-    &g_flashlightBeamClass,
-    &g_textureRenderObjectClass,
-    &g_patrolStopClass,
-    &g_cameraZoneClass,
-    &g_carmelitaAttackPatternClass,
-    &g_stepSequenceClass,
-    &g_captionSpeakerClass,
-    &g_warpPageClass,
-    &g_chickenHuntManagerClass,
-    &g_hideoutClass,
-    &g_souvenirDisplayClass,
-    &g_codeChecksumClass,
-    &g_worldClass,
-    &g_cameraClass,
-    &g_pathCurveObjectClass,
-    &g_targetCurveClass,
-    &g_climbableClass,
-    &g_railClass,
-    &g_perchCurveClass,
-    &g_transformObjectClass,
-    &g_arrivalPointClass,
-    &g_aimSpotClass,
-    &g_hookSpotClass,
-    &g_memberObjectClass,
-    &g_groupMembersClass,
-    &g_recordMemberClass,
-    &g_holdingMemberClass,
-    &g_zoneShapeClass,
-    &g_ratHoleClass,
-    &g_levelExitClass,
-    &g_pointObjectClass,
-    &g_targetPointClass,
-    &g_leapTargetPointClass,
-    &g_spirePointClass,
-    &g_binocucomLabelClass,
-    &g_animationClass,
-    &g_blendAnimationClass,
-    &g_unnamedClass85,
-    &g_visibilityAreaTreeClass,
-    &g_activationGroupClass,
-    &g_stateGraphClass,
-    &g_guardSquadClass,
-    &g_pointGraphObjectClass,
-    &g_aimBlendGridClass,
-    &g_objectPoolClass,
-    &g_oscillatorClass,
-    &g_coloredTriangleSetClass,
-    &g_entryQueueClass,
-    &g_mzRubyTimelineClass,
-    &g_screenFlashClass,
+    &g_objectClass.head,
+    &g_placedObjectClass.head,
+    &g_colliderClass.head,
+    &g_modelPartColliderClass.head,
+    &g_switchedColliderClass.head,
+    &g_turningColliderClass.head,
+    &g_playerClass.head,
+    &g_agentClass.head,
+    &g_flashlightAgentClass.head,
+    &g_coneAgentClass.head,
+    &g_raleighBossClass.head,
+    &g_muggshotBossClass.head,
+    &g_pandaKingBossClass.head,
+    &g_murrayClass.head,
+    &g_piranhaAgentClass.head,
+    &g_chickenHuntAgentClass.head,
+    &g_chickenAgentClass.head,
+    &g_bombRoosterAgentClass.head,
+    &g_mzRubyBossClass.head,
+    &g_hoverBlasterClass.head,
+    &g_submarineClass.head,
+    &g_turretClass.head,
+    &g_vaultClass.head,
+    &g_swampSkiffClass.head,
+    &g_pathFollowerClass.head,
+    &g_turretVanClass.head,
+    &g_jetpackClass.head,
+    &g_mzRubyDodgeColliderClass.head,
+    &g_hackingAvatarClass.head,
+    &g_effectOwnerClass.head,
+    &g_liquidVolumeClass.head,
+    &g_maskedColliderClass.head,
+    &g_playerFlaggedColliderClass.head,
+    &g_alarmBoxClass.head,
+    &g_dartShooterClass.head,
+    &g_roboFalconClass.head,
+    &g_contactBreakableClass.head,
+    &g_landMineClass.head,
+    &g_debrisClass.head,
+    &g_switchClass.head,
+    &g_triggerVolumeClass.head,
+    &g_carmelitaPerchZoneClass.head,
+    &g_bossBodyClass.head,
+    &g_collectibleClass.head,
+    &g_persistentCollectibleClass.head,
+    &g_clueBottleClass.head,
+    &g_alarmClass.head,
+    &g_securityDeviceClass.head,
+    &g_laserClass.head,
+    &g_searchlightClass.head,
+    &g_floorSensorClass.head,
+    &g_teleportVolumeClass.head,
+    &g_drawForwardingColliderClass.head,
+    &g_contactHazardClass.head,
+    &g_hazardZoneClass.head,
+    &g_signalRepeaterClass.head,
+    &g_conveyorBeltClass.head,
+    &g_barrelClass.head,
+    &g_explosiveClass.head,
+    &g_explosiveShotClass.head,
+    &g_straightShotClass.head,
+    &g_homingShotClass.head,
+    &g_explosiveHatClass.head,
+    &g_beeClass.head,
+    &g_ratClass.head,
+    &g_crabClass.head,
+    &g_treasureChestClass.head,
+    &g_spawnPointClass.head,
+    &g_chestHuntKeyHolderClass.head,
+    &g_dartClass.head,
+    &g_carmelitaClass.head,
+    &g_tikiTorchClass.head,
+    &g_contactlessColliderClass.head,
+    &g_clockwerkBossClass.head,
+    &g_clockwerkHeadClass.head,
+    &g_decoyClass.head,
+    &g_particleSystemClass.head,
+    &g_cameraShotClass.head,
+    &g_boneClass.head,
+    &g_effectSpawnerClass.head,
+    &g_lightClass.head,
+    &g_drawForwardingObjectClass.head,
+    &g_objectGroupClass.head,
+    &g_skyDomeClass.head,
+    &g_pickupClass.head,
+    &g_luckyCharmPickupClass.head,
+    &g_extraLifePickupClass.head,
+    &g_coinPickupClass.head,
+    &g_treasureKeyClass.head,
+    &g_sprintHourglassClass.head,
+    &g_nitroPickupClass.head,
+    &g_padlockClass.head,
+    &g_keyLockClass.head,
+    &g_chainLinkClass.head,
+    &g_chestHuntManagerClass.head,
+    &g_flashlightBeamClass.head,
+    &g_textureRenderObjectClass.head,
+    &g_patrolStopClass.head,
+    &g_cameraZoneClass.head,
+    &g_carmelitaAttackPatternClass.head,
+    &g_stepSequenceClass.head,
+    &g_captionSpeakerClass.head,
+    &g_warpPageClass.head,
+    &g_chickenHuntManagerClass.head,
+    &g_hideoutClass.head,
+    &g_souvenirDisplayClass.head,
+    &g_codeChecksumClass.head,
+    &g_worldClass.head,
+    &g_cameraClass.head,
+    &g_pathCurveObjectClass.head,
+    &g_targetCurveClass.head,
+    &g_climbableClass.head,
+    &g_railClass.head,
+    &g_perchCurveClass.head,
+    &g_transformObjectClass.head,
+    &g_arrivalPointClass.head,
+    &g_aimSpotClass.head,
+    &g_hookSpotClass.head,
+    &g_memberObjectClass.head,
+    &g_groupMembersClass.head,
+    &g_recordMemberClass.head,
+    &g_holdingMemberClass.head,
+    &g_zoneShapeClass.head,
+    &g_ratHoleClass.head,
+    &g_levelExitClass.head,
+    &g_pointObjectClass.head,
+    &g_targetPointClass.head,
+    &g_leapTargetPointClass.head,
+    &g_spirePointClass.head,
+    &g_binocucomLabelClass.head,
+    &g_animationClass.head,
+    &g_blendAnimationClass.head,
+    &g_emptyObjectClass.head,
+    &g_visibilityAreaTreeClass.head,
+    &g_activationGroupClass.head,
+    &g_stateGraphClass.head,
+    &g_guardSquadClass.head,
+    &g_pointGraphObjectClass.head,
+    &g_aimBlendGridClass.head,
+    &g_objectPoolClass.head,
+    &g_oscillatorClass.head,
+    &g_coloredTriangleSetClass.head,
+    &g_entryQueueClass.head,
+    &g_mzRubyTimelineClass.head,
+    &g_screenFlashClass.head,
     &g_animationPlayerMethods,
     &g_stateWalkerMethods,
     &g_emptyClass
 };
-extern const u32 g_crc32Table[256] = {
+extern const u32 g_crc32Table[] = {
     0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419, 0x706AF48F, 0xE963A535, 0x9E6495A3,
     0x0EDB8832, 0x79DCB8A4, 0xE0D5E91E, 0x97D2D988, 0x09B64C2B, 0x7EB17CBD, 0xE7B82D07, 0x90BF1D91,
     0x1DB71064, 0x6AB020F2, 0xF3B97148, 0x84BE41DE, 0x1ADAD47D, 0x6DDDE4EB, 0xF4D4B551, 0x83D385C7,
@@ -560,11 +337,11 @@ extern const u32 g_crc32Table[256] = {
     0xBDBDF21C, 0xCABAC28A, 0x53B39330, 0x24B4A3A6, 0xBAD03605, 0xCDD70693, 0x54DE5729, 0x23D967BF,
     0xB3667A2E, 0xC4614AB8, 0x5D681B02, 0x2A6F2B94, 0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D
 };
-// The read mode word every disc read passes (disc_access.cpp), then the sector the disc check
+// The read mode every disc read passes (disc_access.cpp), then the sector the disc check
 // reads and the CRC-32 it expects of it.
-extern const u32 g_discReadMode = 0x17F;
+extern const DiscReadMode g_discReadMode = { 0x7F, 1, 0, 0 };
 extern const u32 g_discCheckSector = DISC_CHECK_SECTOR;
-extern const u32 g_discCheckExpectedCrc[2] = { DISC_CHECK_EXPECTED_CRC, 0 };
+extern const u32 g_discCheckExpectedCrc[] = { DISC_CHECK_EXPECTED_CRC, 0 };
 #ifdef VERSION_EU
 // PAL: the key of the level the game starts in and returns to, in each of the five languages
 // (identity_key.h).
@@ -579,21 +356,20 @@ extern const IdentityKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT] = {
 extern const IdentityKey g_frontEndLevelKey = { { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 } } };
 #endif
 #ifdef VERSION_EU
-// PAL: the hideout's key in each of the five languages; PAL's readers add the language index
-// << 5.
-extern const u32 g_hideoutLevelKey[8 * PAL_LANGUAGE_COUNT] = {
-    0x3D739C34, 0x78BA0F58, 0x0AD3CAEA, 0xBADD6AC1, 0xEE4567BC, 0x3D7B87AC, 0x0AD3CACF, 0x78952F65,
-    0x0CD13663, 0xCB1AA138, 0x924B7722, 0x79F68171, 0x9FC94DD1, 0x0CD66A97, 0x924B7704, 0xCB35BEFA,
-    0x5EDBF131, 0x177A2B28, 0x70FF44B6, 0xAAD864A8, 0xF04A8294, 0x5ED71AA6, 0x70FF449E, 0x17550ACD,
-    0xA7DA1F62, 0x49748AF7, 0x6D4B869C, 0x19C1DD29, 0xE8B3BECD, 0xA7D380C0, 0x6D4B86B5, 0x495BAB6F,
-    0x010BA160, 0xC35206A7, 0xE9ED18AA, 0xDC3C0F4B, 0x96D51133, 0x010C4072, 0xE9ED188D, 0xC37D2700,
+// PAL: the hideout's key in each of the five languages, the language being played picking one.
+extern const IdentityKey g_hideoutLevelKey[PAL_LANGUAGE_COUNT] = {
+    { { { 0x3D739C34, 0x78BA0F58, 0x0AD3CAEA, 0xBADD6AC1, 0xEE4567BC, 0x3D7B87AC, 0x0AD3CACF, 0x78952F65 } } },
+    { { { 0x0CD13663, 0xCB1AA138, 0x924B7722, 0x79F68171, 0x9FC94DD1, 0x0CD66A97, 0x924B7704, 0xCB35BEFA } } },
+    { { { 0x5EDBF131, 0x177A2B28, 0x70FF44B6, 0xAAD864A8, 0xF04A8294, 0x5ED71AA6, 0x70FF449E, 0x17550ACD } } },
+    { { { 0xA7DA1F62, 0x49748AF7, 0x6D4B869C, 0x19C1DD29, 0xE8B3BECD, 0xA7D380C0, 0x6D4B86B5, 0x495BAB6F } } },
+    { { { 0x010BA160, 0xC35206A7, 0xE9ED18AA, 0xDC3C0F4B, 0x96D51133, 0x010C4072, 0xE9ED188D, 0xC37D2700 } } },
 };
 #else
-extern const u32 g_hideoutLevelKey[8] = { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 };
+extern const IdentityKey g_hideoutLevelKey = { { { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 } } };
 #endif
 #ifdef VERSION_EU
 // PAL: a key per language, and each name as a text id, PAL_TEXT_LEVEL_NAMES + the row (level_info.h).
-extern const LevelInfo g_levelInfos[46] = {
+extern const LevelInfo g_levelInfos[] = {
     { { {
         { { { 0x113A0F11, 0x014137E0, 0x35160811, 0xFECA7079, 0xE7066CE5, 0x11361CAB, 0x3516080A, 0x014356B9 } } },
         { { { 0x0CA7303B, 0xF406720F, 0xEDDE2F49, 0x836D1FD7, 0x73EACD53, 0x0CABA343, 0xEDDE2F55, 0xF40412FE } } },
@@ -918,7 +694,7 @@ extern const LevelInfo g_levelInfos[46] = {
       0x00000508, PAL_TEXT_LEVEL_NAMES + 45, 0x00000000 },
 };
 #else
-extern const LevelInfo g_levelInfos[46] = {
+extern const LevelInfo g_levelInfos[] = {
     { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 }, 0x00000002, g_levelNameSplash, 0x00000000 },
     { { 0x70692A0C, 0x7C1ADFDF, 0x8DDAB8A2, 0xFEC7AC06, 0xCF2C336D, 0x7065AED2, 0x8DDAB8A8, 0x7C53A53E }, 0x00000003, g_levelNameParisFrance, 0x00000000 },
     { { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 }, 0x00000004, g_levelNameTheHideout, 0x00000000 },
@@ -969,9 +745,9 @@ extern const LevelInfo g_levelInfos[46] = {
 #endif
 #ifdef VERSION_EU
 // PAL: the key record ids of the stream voices, where US has the key records themselves.
-extern const s32 g_streamVoiceKeys[7] = { 7, 8, 9, 10, 11, 12, 13 };
+extern const s32 g_streamVoiceKeys[] = { 7, 8, 9, 10, 11, 12, 13 };
 #else
-extern const KeyRecord g_streamVoiceKeys[7] = {
+extern const KeyRecord g_streamVoiceKeys[] = {
     {0x239C1F4B, 0x4F1B6BCE, 0x332880C9, 0xDC1FC810, 0xB3EF7189, 0x239FB500, 0x332882F6, 0x4F1B486E},
     {0x674A1AEF, 0xEAAAB4AD, 0xCE2EF724, 0xB0B61237, 0x30E7A079, 0x67448204, 0xCE2EF564, 0xEAAA8C7D},
     {0x9FFD39A4, 0x92C0B086, 0x1904453E, 0x13763226, 0x52A098D3, 0x9FFD0941, 0x1904477F, 0x92C08E66},
@@ -998,7 +774,7 @@ extern const IdentityKey g_logoMovieKey = { { { 0xEF312076, 0x53B6BFB5, 0x4846D1
 #endif
 #ifdef VERSION_EU
 // PAL's movie keys: every key is another.
-extern const IdentityKey g_movieKeys[16] = {
+extern const IdentityKey g_movieKeys[] = {
     { { { 0x39DE460B, 0xE26E408C, 0x1ECF3598, 0xFD1C7453, 0x84E29AFF, 0x39DD0963, 0x1ECF3589, 0xE7D9C088 } } },
     { { { 0x2D32B794, 0x6C6220C8, 0x4B331A65, 0xFCAF22E2, 0xB9EDB88A, 0x2D3D55B5, 0x4B331A73, 0x690660CC } } },
     { { { 0x2A66C27F, 0x802AF8B3, 0x3414D21B, 0xBD3090D9, 0x70C08245, 0x2A749D73, 0x3414D203, 0x94F238B7 } } },
@@ -1017,7 +793,7 @@ extern const IdentityKey g_movieKeys[16] = {
     { { { 0xC6149092, 0x8B884F6E, 0xB39A863A, 0x386F47E1, 0xEF7A1346, 0xC6156C7C, 0xB39A8633, 0x8D9B8F6A } } },
 };
 #else
-extern const IdentityKey g_movieKeys[16] = {
+extern const IdentityKey g_movieKeys[] = {
     { { { 0xF5248332, 0x853A4F27, 0x46B9CAE3, 0x13D7C04C, 0x74F101E3, 0xF524CCCD, 0x46B9C9A3, 0x80694F23 } } },
     { { { 0xCE3D9360, 0x2F5524C3, 0xAD69A291, 0xE6559C19, 0x9871938B, 0xCE3E40C9, 0xAD69A1D0, 0x2A3164C7 } } },
     { { { 0xFB4E86C1, 0x6C87A1D9, 0x52316802, 0x5104AFFE, 0xBE64E217, 0xFB5EE14F, 0x52316B3E, 0x7992A1DD } } },
@@ -1036,49 +812,49 @@ extern const IdentityKey g_movieKeys[16] = {
     { { { 0x1B7736BC, 0x08EA9779, 0x9ABAE153, 0x01F1543B, 0x48D846BE, 0x1B72254A, 0x9ABAE26B, 0x0D7F577D } } },
 };
 #endif
-extern void* const g_screenElements[38] = {
-    (void*)&g_letterboxElement,
-    (void*)&g_binocucomScreen,
-    (void*)&g_spinningSpriteElement,
-    (void*)&g_livesCaption,
-    (void*)&g_clueBottleCaption,
-    (void*)&g_keyCountCaption,
-    (void*)&g_coinCountCaption,
-    (void*)&g_chestCountCaption,
-    (void*)&g_minigameCountCaption,
-    (void*)&g_raceLapCaption,
-    (void*)&g_nitroCountCaption,
-    (void*)&g_racePlaceCaption,
-    (void*)&g_hackingCodeCaption,
-    (void*)&g_hackingHitsCaption,
-    (void*)&g_gaugeBarElement,
-    (void*)&g_swampSkiffFuelCaption,
-    (void*)&g_timerElement,
-    (void*)&g_sprintCaption,
-    (void*)&g_buttonHintElement,
-    (void*)&g_pointerTextCaption,
-    (void*)&g_copiedTextCaption,
-    (void*)&g_replayPromptElement,
-    (void*)&g_mapScreenList,
-    (void*)&g_hideoutCaptionText,
-    (void*)&g_movieSelector,
-    (void*)&g_pauseMenuElement,
-    (void*)&g_leftArcElement,
-    (void*)&g_rightArcElement,
-    (void*)&g_firstTallyCaption,
-    (void*)&g_secondTallyCaption,
-    (void*)&g_titleElement,
-    (void*)&g_promptElement,
-    (void*)&g_itemColumn,
-    (void*)&g_mzRubyCallGlyphElement,
-    (void*)&g_mzRubyResponseGlyphElement,
-    (void*)&g_savingIconElement,
-    (void*)&g_completionPercentCaption,
+extern ScreenElement* const g_screenElements[] = {
+    &g_letterboxElement,
+    &g_binocucomScreen,
+    &g_spinningSpriteElement,
+    &g_livesCaption,
+    &g_clueBottleCaption,
+    &g_keyCountCaption,
+    &g_coinCountCaption,
+    &g_chestCountCaption,
+    &g_minigameCountCaption,
+    &g_raceLapCaption,
+    &g_nitroCountCaption,
+    &g_racePlaceCaption,
+    &g_hackingCodeCaption,
+    &g_hackingHitsCaption,
+    &g_gaugeBarElement,
+    &g_swampSkiffFuelCaption,
+    &g_timerElement,
+    &g_sprintCaption,
+    &g_buttonHintElement,
+    &g_pointerTextCaption,
+    &g_copiedTextCaption,
+    &g_replayPromptElement,
+    &g_mapScreenList,
+    &g_hideoutCaptionText,
+    &g_movieSelector,
+    &g_pauseMenuElement,
+    &g_leftArcElement,
+    &g_rightArcElement,
+    &g_firstTallyCaption,
+    &g_secondTallyCaption,
+    &g_titleElement,
+    &g_promptElement,
+    &g_itemColumn,
+    &g_mzRubyCallGlyphElement,
+    &g_mzRubyResponseGlyphElement,
+    &g_savingIconElement,
+    &g_completionPercentCaption,
     NULL,
 };
 #ifdef VERSION_EU
 // PAL: no record in the entries (level_entry.h).
-extern const LevelEntry g_levelEntries[33] = {
+extern const LevelEntry g_levelEntries[] = {
     { 0x00000100, 77.0f, g_levelCredits0100 },
     { 0x00000102, 60.0f, g_levelCredits0102 },
     { 0x00000103, 139.0f, g_levelCredits0103 },
@@ -1114,7 +890,7 @@ extern const LevelEntry g_levelEntries[33] = {
     { 0x00000506, 0.0f, g_levelCredits0506 },
 };
 #else
-extern const LevelEntry g_levelEntries[33] = {
+extern const LevelEntry g_levelEntries[] = {
     { 0x00000100, 77.0f, { 0xB4D572D8, 0xF825BBFB, 0xD81D7156, 0x397F5178, 0x728793AF, 0xB4DDCF33, 0xD81D73EC, 0xF8032CCB }, g_levelCredits0100 },
     { 0x00000102, 60.0f, { 0x2D97B868, 0x3B2491E4, 0x149B5E84, 0xED6063AB, 0xEC614227, 0x2D9472EA, 0x149B5C3C, 0x3B063804 }, g_levelCredits0102 },
     { 0x00000103, 139.0f, { 0x7EA0F65C, 0xD2337F06, 0xBE2AFC49, 0x12C36311, 0x7C279683, 0x7EA42098, 0xBE2AFEF0, 0xD22162E6 }, g_levelCredits0103 },
@@ -1156,14 +932,14 @@ extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
 extern const f32 g_colliderBoundsStartMin[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
-extern const u32 g_colliderBoundsStartMax[4] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0 };
+extern const f32 g_colliderBoundsStartMax[4] = { -F32_MAX, -F32_MAX, -F32_MAX, 0.0f };
 // The words that bring the game's four code checks to zero, one each, in the order of the
 // checks' ends: VerifyCodeChecksum's, the movie player's, the CodeChecksum object's and
 // StepMemoryChecksum's (link/sly1.ld). The build writes them after the link (tools/checksums.py).
-extern const u32 g_codeChecksumWords[4] = { 0, 0, 0, 0 };
+extern const u32 g_codeChecksumWords[] = { 0, 0, 0, 0 };
 // The file's data.
 u8 g_unusedLeadingData[56] = { 0 };
-// The descriptor of class 0x94, the last of g_classDescriptorTable: two zero words.
+// The last descriptor of g_classDescriptorTable, after CLASS_STATE_WALKER_METHODS: two zero words.
 ClassHead g_emptyClass = { NULL, 0 };
 // The method table patrol_stop.cpp's groups take (patrol_stop.h), zero in the image.
 void* g_patrolStopGroupMethods[6] = { NULL };

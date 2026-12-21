@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The perch curve (class 0x72, include/path_curve_object.h), with no data:
-// its register, unregister and copy methods, which keep it in the world's perch curves that
-// FindBeeLandingPoint walks. The name is ours, after the class.
-#include "common.h"
+// The perch curve (include/path_curve_object.h), with no data: its register, unregister
+// and copy methods, which keep it in the world's perch curves that FindBeeLandingPoint walks.
 #include "path_curve_object.h"
 #include "world.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
+#include "functions/perch_curve.h"
 
-// Registers the perch curve and appends it to the world's perch curves (+0x1C9C).
+// Registers the perch curve and appends it to the world's perch curves (World::perchCurves).
 void RegisterPerchCurve(PerchCurve* self)
 {
     RegisterObject(self);

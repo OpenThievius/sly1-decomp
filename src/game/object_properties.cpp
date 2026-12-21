@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 // The script entries and object properties, and the scratchpad transfers with the static
 // initializer that builds them (ConstructScratchpadTransfers, run at startup through
-// ConstructScratchpadTransfersAtStartup). Its name is ours, after the script entries and object
-// properties, which hold most of its code.
+// ConstructScratchpadTransfersAtStartup).
 #include "common.h"
 #include "script_value.h"
 #include "script_builtin.h"
 #include "placed_object.h"
 #include "world.h"
-#include "object_event.h"
 #include "base_object.h"
 #include "shapes.h"
 #include "property_descriptor.h"
-#include "vu0.h"
 #include "spr_transfer.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
@@ -23,11 +20,9 @@
 #include "script_list.h"
 #include "ee_registers.h"
 #include "mark_stacks.h"
+#include "varargs.h"
 
 struct ScriptScope;
-
-// Takes the next argument word from a variadic list (each argument has an 8-byte slot).
-#define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
 // Property ids from this one up are not in the descriptor registry: they are the object's keyed
 // (extra) properties.
@@ -47,24 +42,22 @@ struct ScriptScope;
 // The scratchpad transfers' chains: at most this many blocks each.
 #define SPR_TRANSFER_MAX_BLOCKS 8
 
-// A property's getter (PropertyDescriptor::getter with flags 4, or the method at that offset of
-// the object's table): fills `out` with the value of `obj`.
+// A property's getter (PropertyDescriptor::getter with PROP_GET_FUNCTION, or the method at that
+// offset of the object's table): fills `out` with the value of `obj`.
 typedef void (*PropertyGetter)(void* obj, void* out);
-// A property's setter (PropertyDescriptor::putter with flags 0x20, or the method at that offset
-// of the object's table): stores `value` into `obj`.
+// A property's setter (PropertyDescriptor::putter with PROP_SET_FUNCTION, or the method at that
+// offset of the object's table): stores `value` into `obj`.
 typedef void (*PropertySetter)(void* obj, s32 value);
-typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix, object and 0x2000 kinds take the payload's pointer
-
-// The tags of the two transfers' chains (one per block, read uncached).
-extern DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS];
-extern DmaTag g_sprChainTagsB[SPR_TRANSFER_MAX_BLOCKS];
-extern u32 g_scriptStreamExtras;
+typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // the setters of the vector, matrix and object (ARG_OBJECT) kinds take the payload's pointer
 
 #include "functions/script_machine.h"
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" void StartDmaChainToMemory(DmaChannel* ch);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-ScriptValue EvalScriptEntry(s32 index, World* ctx);
+#include "functions/dma.h"
+#include "functions/memory_set.h"
+#include "functions/object_properties.h"
+#include "functions/packet_writer.h"
+#include "functions/property_registry.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 // Transfer index's record, cleared, with its tags read uncached and its first tag's scratchpad
 // address (each transfer has half the scratchpad): the static initializer
@@ -81,7 +74,7 @@ static inline SprTransfer MakeSprTransfer(s32 index)
 // The two scratchpad transfer buffers (g_sprTransferIndex picks the current one): StartToSprChain
 // sends up to 8 blocks into the scratchpad by a DMA chain, StartFromSprChain sends them back to
 // memory.
-SprTransfer g_sprTransfers[2] = { MakeSprTransfer(0), MakeSprTransfer(1) };
+SprTransfer g_sprTransfers[] = { MakeSprTransfer(0), MakeSprTransfer(1) };
 s32 g_sprTransferIndex = 0;
 // The transfers' chain tags (declared above).
 DmaTag g_sprChainTagsA[SPR_TRANSFER_MAX_BLOCKS] __attribute__((aligned(64)));
@@ -156,7 +149,7 @@ ScriptScope* GetScriptEntryScope(s32 index, World* self)
         return NULL;
     } else {
         ScriptScope* scope = WorldScriptEntryAt(self, index)->scope;
-        if (scope != NULL) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
+        if (scope) AddUniqueMarkRoot(&g_markStacks, (MarkEntry*)scope);
         return scope;
     }
 }
@@ -167,7 +160,7 @@ ScriptValue EvalScriptEntry(s32 index, World* ctx)
 {
     ScriptValue result;
     WorldScriptEntry* entry = WorldScriptEntryAt(ctx, index);
-    if (entry->expr != NULL && entry->scope == NULL) {
+    if (entry->expr && !entry->scope) {
         ScriptScope* scope = NewScriptScope();
         WorldScriptEntryAt(ctx, index)->scope = scope;
         entry = WorldScriptEntryAt(ctx, index);
@@ -180,7 +173,7 @@ ScriptValue EvalScriptEntry(s32 index, World* ctx)
 // Binary search of the property list of the object's class for key; null if absent.
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
 {
-    const PropertyList* entry = &g_classPropertyLists.lists[self->desc->id];
+    const PropertyList* entry = &g_classPropertyLists.lists[self->desc->head.id];
     s32 lo = 0;
     s32 hi = entry->count - 1;
     const PropertyEntry* items = entry->entries;
@@ -210,7 +203,7 @@ ScriptValue BuildScriptListFromCallback(void* ctx, s32 type, PropertyGetter fill
     builder.head = NULL;
     builder.tail = NULL;
     fill(ctx, &builder);
-    if (builder.head != NULL) {
+    if (builder.head) {
         SetScriptValueChain(&result, builder.head);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_EMPTY_LIST);
@@ -255,20 +248,20 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueBool(&result, *(s32*)source);
             break;
         case ARG_VECTOR: {
-            Quad16* payload = (Quad16*)AcquireVectorPayload();
-            *payload = *(Quad16*)source;
+            Vec4* payload = (Vec4*)AcquireVectorPayload();
+            *payload = *(Vec4*)source;
             SetScriptValueVector(&result, (f32*)payload);
             break;
         }
         case ARG_MATRIX: {
-            void* payload = AcquireMatrixPayload();
-            CopyRotationMatrix((Quad16*)payload, (const Quad16*)source);
-            SetScriptValueMatrix(&result, (f32*)payload);
+            f32* payload = AcquireMatrixPayload();
+            CopyRotationMatrix((Mat4A*)payload, (const Mat4A*)source);
+            SetScriptValueMatrix(&result, payload);
             break;
         }
         case ARG_QUADRATIC: {
-            Quad16* payload = (Quad16*)AcquireQuadraticPayload();
-            *payload = *(Quad16*)source;
+            PaddedQuadratic* payload = (PaddedQuadratic*)AcquireQuadraticPayload();
+            *payload = *(PaddedQuadratic*)source;
             SetScriptValueQuadratic(&result, (f32*)payload);
             break;
         }
@@ -322,34 +315,34 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             SetScriptValueBool(&result, boolResult);
             break;
         case ARG_VECTOR: {
-            void* payload = AcquireVectorPayload();
+            f32* payload = AcquireVectorPayload();
             getter(source, payload);
-            SetScriptValueVector(&result, (f32*)payload);
+            SetScriptValueVector(&result, payload);
             break;
         }
         case ARG_MATRIX: {
-            void* payload = AcquireMatrixPayload();
+            f32* payload = AcquireMatrixPayload();
             getter(source, payload);
             ResetMatrixHomogeneous((Mat4A*)payload);
-            SetScriptValueMatrix(&result, (f32*)payload);
+            SetScriptValueMatrix(&result, payload);
             break;
         }
         case ARG_QUADRATIC: {
-            void* payload = AcquireQuadraticPayload();
+            f32* payload = AcquireQuadraticPayload();
             getter(source, payload);
-            SetScriptValueQuadratic(&result, (f32*)payload);
+            SetScriptValueQuadratic(&result, payload);
             break;
         }
         case ARG_PAIR: {
-            void* payload = AcquirePairPayload();
+            f32* payload = AcquirePairPayload();
             getter(source, payload);
-            SetScriptValuePair(&result, (f32*)payload);
+            SetScriptValuePair(&result, payload);
             break;
         }
         case ARG_TRIPLE: {
-            void* payload = AcquireTriplePayload();
+            f32* payload = AcquireTriplePayload();
             getter(source, payload);
-            SetScriptValueTriple(&result, (f32*)payload);
+            SetScriptValueTriple(&result, payload);
             break;
         }
         case ARG_NONE:
@@ -382,7 +375,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     desc.getter = 0;    // the value itself is the field
     ScriptValueNode* node = NewScriptValueNode();
     node->value = ReadPropertyValue(value, &desc);
-    if (self->head != NULL) {
+    if (self->head) {
         self->tail->next = node;
     } else {
         self->head = node;
@@ -467,17 +460,17 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const u32* kinds,
             break;
         // The payload types copy their payload
         case ARG_MATRIX:
-            *(Mat3*)dst = *(Mat3*)arg.p;
+            *(Mat3*)dst = *arg.rotation;
             break;
         case ARG_VECTOR:
         case ARG_QUADRATIC:
-            *(Quad16*)dst = *(Quad16*)arg.p;
+            *(Vec4*)dst = *arg.vector;
             break;
         case ARG_PAIR:
-            *(ScriptValuePair*)dst = *(ScriptValuePair*)arg.p;
+            *(ScriptValuePair*)dst = *arg.pair;
             break;
         case ARG_TRIPLE:
-            *(ScriptValueTriple*)dst = *(ScriptValueTriple*)arg.p;
+            *(ScriptValueTriple*)dst = *arg.triple;
             break;
         // Words and object pointers store the value's word, as bool does
         default:
@@ -650,8 +643,7 @@ ScriptValue SetExtraObjectProperty(BaseObject* object, s32 key, ScriptValue* val
 ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const void* kinds, ...)
 {
     void* values[32];
-    // the variadic slots start 32 bytes (four 8-byte register slots) before the one after kinds
-    char* ap = (char*)__builtin_next_arg(kinds) - 32;
+    char* ap = VA_START(kinds);
     for (s32 i = 0; i < count; i++) {
         values[i] = VA_ARG_WORD(ap, void*);
     }
@@ -664,35 +656,32 @@ ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const void* kin
 // scratchpad to finish and starts the channel. The other buffer than the current one is filled.
 void StartToSprChain(s32 size, ...)
 {
-    char* ap;
     SprTransfer* transfer = &g_sprTransfers[1 - g_sprTransferIndex];
     s32 block = 0;
-    ap = (char*)__builtin_next_arg(size) - (8 - __builtin_args_info(0)) * 8;
+    char* ap = VA_START(size);
     u32 sprAddress = transfer->base;
     // Wait until this buffer's last copy out of the scratchpad is done
     if (transfer->state == SPR_TRANSFER_SENDING_BACK) {
-        WaitDmaChannel(g_fromSprChannel, 0, 0);
+        WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
     }
     transfer->state = SPR_TRANSFER_SENT_IN;
     s32 source = VA_ARG_WORD(ap, s32);
     // Each block, 16-byte aligned after a quadword for its tag: a REF tag to its source, REFE
     // for the last
-    if (size != 0) {
-        do {
-            s32 nextSize = VA_ARG_WORD(ap, s32);
-            size = (size + 15) & ~15;
-            sprAddress += sizeof(DmaTag);
-            transfer->sizes[block] = size;
-            transfer->addrs[block] = sprAddress;
-            sprAddress += size;
-            s32 nextSource = VA_ARG_WORD(ap, s32);
-            if (source != 0) {
-                transfer->tags[block].lo = (u64)(size >> 4) | (u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) | ((u64)source << 32);
-            }
-            source = nextSource;
-            size = nextSize;
-            block++;
-        } while (size != 0);
+    while (size != 0) {
+        s32 nextSize = VA_ARG_WORD(ap, s32);
+        size = (size + 15) & ~15;
+        sprAddress += sizeof(DmaTag);
+        transfer->sizes[block] = size;
+        transfer->addrs[block] = sprAddress;
+        sprAddress += size;
+        s32 nextSource = VA_ARG_WORD(ap, s32);
+        if (source != 0) {
+            transfer->tags[block].lo = (u64)(size >> 4) | (u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) | ((u64)source << 32);
+        }
+        source = nextSource;
+        size = nextSize;
+        block++;
     }
     transfer->count = block;
     // Send the chain, tags included, into the scratchpad at the buffer's base
@@ -708,18 +697,17 @@ void StartToSprChain(s32 size, ...)
 // the channel; the other transfer buffer is then marked free if it was being copied.
 void StartFromSprChain(void* first, ...)
 {
-    s32 dsts[SPR_TRANSFER_MAX_BLOCKS];
+    void* dsts[SPR_TRANSFER_MAX_BLOCKS];
     SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
     s32 block = 0;
-    s32 dst = (s32)first;
+    void* dst = first;
     transfer->state = SPR_TRANSFER_SENDING_BACK;
-    WaitDmaChannel(g_fromSprChannel, 0, 0);
-    // The destination addresses, up to the 0 that ends them (the variadic slots start 56 bytes,
-    // seven 8-byte register slots, before the one after first)
-    char* ap = (char*)__builtin_next_arg(first) - 56;
+    WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
+    // The destination addresses, up to the 0 that ends them.
+    char* ap = VA_START(first);
     while (dst) {
         dsts[block] = dst;
-        dst = VA_ARG_WORD(ap, s32);
+        dst = VA_ARG_WORD(ap, void*);
         block++;
     }
     // The last blocks laid out go back to them: a CNT tag before each in the scratchpad, END
@@ -727,12 +715,12 @@ void StartFromSprChain(void* first, ...)
     s32 i = 0;
     block = transfer->count - block;
     while (block < transfer->count - 1) {
-        *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)dsts[i] << 32);
+        *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)(sptr)dsts[i] << 32);
         block++;
         i++;
     }
     DmaChannel* channel = g_fromSprChannel;
-    *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)dsts[i] << 32);
+    *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) = ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)(sptr)dsts[i] << 32);
     // Start the copy out of the scratchpad (the tags stay behind); the other buffer, if it was
     // being copied out, is free
     channel->chcr &= ~DMA_CHCR_TTE;

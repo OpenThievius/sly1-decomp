@@ -3,8 +3,8 @@
  * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 CopySign(f32 x, f32 y);
+#include "functions/copy_sign.h"
+#include "functions/scale_by_power_of_two.h"
 
 /* 2^25 (g_scaleUp) and 2^-25 (g_scaleDown) shift a denormal's exponent by this much. */
 #define SCALE_DENORMAL_EXPONENT 25

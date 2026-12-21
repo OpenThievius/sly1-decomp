@@ -4,13 +4,11 @@
 // g_constructorSavedRegisters and the special registers after it, and holds a second entry,
 // RunConstructorList, which calls the functions of the constructor list g_constructorList from
 // the last to the first; and RunConstructorsOnce, which calls RunConstructorList once. Its data is
-// the saved registers and the flag of RunConstructorsOnce. Its name is ours, after its role: its C
-// and its assembly's second entry run the constructor list.
+// the saved registers and the flag of RunConstructorsOnce.
 #include "common.h"
+#include "functions/global_constructors.h"
 
-extern "C" void RunConstructorList(void);
-
-static u8 g_constructorSavedRegisters[0x200];
+static u8 g_constructorSavedRegisters[512];
 static u64 g_constructorSavedHi;
 static u64 g_constructorSavedHi1;
 static u64 g_constructorSavedLo;

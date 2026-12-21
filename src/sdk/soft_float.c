@@ -6,11 +6,14 @@
  * FLUSH_TINY is the runtime's build switch that reads denormals as zero. */
 #include "common.h"
 #include "float_class.h"
+#include "functions/multiply.h"
+#include "functions/soft_float.h"
+#include "functions/soft_float_single.h"
 
 #define DOUBLE_EXP_BIAS 0x3FF       /* the exponent field's bias */
 #define DOUBLE_EXP_ALL_ONES 0x7FF   /* the exponent field of infinity and NaN */
 #define DOUBLE_EXP_MIN (-0x3FE)     /* the smallest normal unbiased exponent */
-#define DOUBLE_EXP_LIMIT 0x400      /* unbiased exponents from here on overflow to infinity */
+#define DOUBLE_EXP_LIMIT 1024      /* unbiased exponents from here on overflow to infinity */
 #define DOUBLE_FRAC_BITS 52         /* the stored fraction bits */
 #define DOUBLE_FRAC_MASK 0x000FFFFFFFFFFFFFull
 #define DOUBLE_QUIET_NAN_BIT 0x0008000000000000ull /* the top stored fraction bit: set in a quiet NaN */
@@ -31,7 +34,6 @@ typedef struct UnpackedDouble {
     u32 kind;
     s32 sign;
     s32 exponent;
-    s32 pad;
     union {
         u64 ll;
         u32 l[2];
@@ -41,9 +43,6 @@ typedef struct UnpackedDouble {
 #define IS_NAN(p) ((p)->kind < FLOAT_CLASS_ZERO)
 #define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
 #define IS_INF(p) (((p)->kind ^ FLOAT_CLASS_INFINITY) == 0)
-
-u64 MultiplySigned64(s64 u, s64 v);
-f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction);
 
 /* The NaN that an invalid operation returns. */
 static UnpackedDouble g_invalidOperationNan;
@@ -69,7 +68,7 @@ u64 PackDouble(UnpackedDouble* parts)
 
     if (IS_NAN(parts)) {
         expo = DOUBLE_EXP_ALL_ONES;
-        mant = mant | DOUBLE_QUIET_NAN_BIT;
+        mant |= DOUBLE_QUIET_NAN_BIT;
     } else if (IS_INF(parts)) {
         expo = DOUBLE_EXP_ALL_ONES;
         mant = 0;
@@ -84,9 +83,9 @@ u64 PackDouble(UnpackedDouble* parts)
             if (shift > DOUBLE_DENORMAL_SHIFT_LIMIT) {
                 mant = 0;
             } else {
-                mant = mant >> shift;
+                mant >>= shift;
             }
-            mant = mant >> DOUBLE_GUARD_BITS;
+            mant >>= DOUBLE_GUARD_BITS;
         } else if (exponent >= DOUBLE_EXP_LIMIT) {
             expo = DOUBLE_EXP_ALL_ONES;
             mant = 0;
@@ -95,16 +94,16 @@ u64 PackDouble(UnpackedDouble* parts)
             /* A tie rounds up only from an odd last bit; anything else adds just under half. */
             if ((mant & DOUBLE_GUARD_MASK) == DOUBLE_GUARD_HALF) {
                 if ((mant & (DOUBLE_GUARD_MASK + 1)) != 0) {
-                    mant = mant + DOUBLE_GUARD_HALF;
+                    mant += DOUBLE_GUARD_HALF;
                 }
             } else {
-                mant = mant + (DOUBLE_GUARD_HALF - 1);
+                mant += (DOUBLE_GUARD_HALF - 1);
             }
             if (mant >= DOUBLE_CARRY_BIT) {
-                mant = mant >> 1;
-                expo = expo + 1;
+                mant >>= 1;
+                expo++;
             }
-            mant = mant >> DOUBLE_GUARD_BITS;
+            mant >>= DOUBLE_GUARD_BITS;
         }
     }
 
@@ -240,8 +239,7 @@ UnpackedDouble* AddUnpackedDoubles(UnpackedDouble* a, UnpackedDouble* b, Unpacke
     return result;
 }
 
-/* Unpacks two doubles, adds them with AddUnpackedDoubles and packs the sum; the compiler calls it
- * for a double add. */
+/* The double add: unpacks two doubles, adds them with AddUnpackedDoubles and packs the sum. */
 u64 AddDoubles(u64 aBits, u64 bBits)
 {
     UnpackedDouble a;
@@ -253,8 +251,8 @@ u64 AddDoubles(u64 aBits, u64 bBits)
     return PackDouble(AddUnpackedDoubles(&a, &b, &sum));
 }
 
-/* Flips the sign of the second unpacked double, adds with AddUnpackedDoubles and packs the
- * result; the compiler calls it for a double subtract. */
+/* The double subtract: flips the sign of the second unpacked double, adds with
+ * AddUnpackedDoubles and packs the result. */
 u64 SubtractDoubles(u64 aBits, u64 bBits)
 {
     UnpackedDouble a;
@@ -417,7 +415,7 @@ static inline UnpackedDouble* Divide(UnpackedDouble* a, UnpackedDouble* b)
         return a;
     }
     /* Restoring division, one quotient bit a step, then rounding as for the product. */
-    a->exponent = a->exponent - b->exponent;
+    a->exponent -= b->exponent;
     remainder = a->fraction.ll;
     divisor = b->fraction.ll;
     if (remainder < divisor) {
@@ -504,8 +502,8 @@ s32 CompareUnpackedDoubles(UnpackedDouble* a, UnpackedDouble* b)
     return 0;
 }
 
-/* Unpacks two doubles and returns the order CompareUnpackedDoubles finds; the compiler calls it
- * for a double comparison. */
+/* The double comparison: unpacks two doubles and returns the order CompareUnpackedDoubles
+ * finds. */
 s32 CompareDoubles(u64 aBits, u64 bBits)
 {
     UnpackedDouble a;
@@ -536,7 +534,7 @@ u64 ConvertS32ToDouble(s32 value)
             if (value == (s32)0x80000000) {
                 return DOUBLE_BITS_INT_MIN;
             }
-            parts.fraction.ll = (s32)-value;
+            parts.fraction.ll = -value;
         } else {
             parts.fraction.ll = value;
         }

@@ -6,14 +6,12 @@
 file	shared
 src/asm/command_channel.cpp	src/sdk/command_channel.cpp
 src/asm/global_constructors.cpp	src/sdk/global_constructors.cpp
-src/asm/graph.c	src/sdk/graph.c
 src/asm/iop_reset.s	src/sdk/iop_reset.cpp
 src/asm/memory_compare.c	src/sdk/memory_compare.cpp
 src/asm/memory_copy.c	src/sdk/memory_copy.cpp
 src/asm/memory_move.c	src/sdk/memory_move.cpp
 src/asm/memory_set.c	src/sdk/memory_set.cpp
 src/asm/mpeg_motion_compensation.c	src/sdk/mpeg_motion_compensation.cpp
-src/asm/pad.c	src/sdk/pad.c
 src/asm/patch_installer_1.s	src/sdk/patch_installer_1.cpp
 src/asm/patch_installer_2.s	src/sdk/patch_installer_2.cpp
 src/asm/patch_installer_3.s	src/sdk/patch_installer_3.cpp

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which FillObjectPropertyTable fills at
-// startup (src/game/object_host_functions.cpp). ApplyPropertyRecord reads a
-// value of the record's type from a stream and stores it in the object at the record's offset,
-// or hands it to the record's setter; ApplyObjectClassDefaults applies the
-// records flagged 0x800 from the four bytes at +8. Written for this project from what the game's
-// code does.
+// A property descriptor: one 0x20-byte record of g_objectPropertyDescriptors, which
+// FillObjectPropertyTable fills at startup (src/game/object_host_functions.cpp).
+// ApplyPropertyRecord reads a value of the record's type from a stream and stores it in the object
+// at the record's offset, or hands it to the record's setter; ApplyObjectClassDefaults applies the
+// records flagged 0x800 from the four bytes at +8.
 #ifndef PROPERTY_DESCRIPTOR_H
 #define PROPERTY_DESCRIPTOR_H
 
@@ -49,7 +48,7 @@ enum PropertyFlag {
     PROP_GET_FUNCTION = 0x4,    // reading calls getter as a function (otherwise a method slot at getter)
     PROP_SET_FIELD = 0x10,      // writing stores at putter's offset
     PROP_SET_FUNCTION = 0x20,   // writing calls putter as a function (otherwise a method slot at putter)
-    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter: the four entries with it name slots 29, 30, 33 and 47 (putter 0x84, 0x88, 0x94, 0xCC); WritePropertyValue does not test it, taking any putter without 0x10 or 0x20 as a slot
+    PROP_SET_METHOD = 0x40,     // writing goes through the method slot at putter: the four entries with it name setPosition, setRotation, setSpin and a pickup's setState; WritePropertyValue does not test it, taking any putter without 0x10 or 0x20 as a slot
     PROP_LOAD_FIELD = 0x80,     // loading stores at offset
     PROP_LOAD_FUNCTION = 0x100, // loading calls offset as a function (otherwise a method slot at offset)
     PROP_LOAD_CALL = 0x400,     // loading reads argCount values and calls setter as a script function
@@ -58,64 +57,59 @@ enum PropertyFlag {
 };
 
 struct PropertyDescriptor {
-    s32 type;               // 0x00: the kind of value (ApplyPropertyRecord switches on it)
-    u32 flags;              // 0x04: 0x800 a class default, read from value (ApplyObjectClassDefaults)
+    s32 type;               // the kind of value (ApplyPropertyRecord switches on it)
+    u32 flags;              // 0x800 a class default, read from value (ApplyObjectClassDefaults)
     union {
-        u8 value[4];        // 0x08: the default value, read by its bytes
-        s32 intValue;       // 0x08: as FillObjectPropertyTable stores an integer default
-        f32 floatValue;     // 0x08: and a float default
+        u8 value[4];        // the default value, read by its bytes
+        s32 intValue;       // as FillObjectPropertyTable stores an integer default
+        f32 floatValue;     // and a float default
     };
     union {
-        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args); // 0x0C: given the values read
-        sptr getter;        // 0x0C: when read (ReadPropertyValue): the field's offset (flags 2), the
+        ScriptValue (*setter)(void* obj, s32 n, ScriptValue* args); // given the values read
+        sptr getter;        // when read (ReadPropertyValue): the field's offset (flags 2), the
                             // getter's offset in the object's table, or (flags 4) the getter
     };
-    sptr method;            // 0x10: the function a callable reference calls (flags 1): ReadPropertyValue
+    sptr method;            // the function a callable reference calls (flags 1): ReadPropertyValue
                             // (ReadPropertyValue) keeps it with argCount and the object; the flag-1
                             // records FillObjectPropertyTable fills hold script functions here
     union {
-        s32 argCount;       // 0x14: how many values the setter takes
-        sptr putter;        // 0x14: when written (WritePropertyValue): the field's offset (flags 0x10),
+        s32 argCount;       // how many arguments the method takes (flags 1) or the load reads (PROP_LOAD_CALL)
+        sptr putter;        // when written (WritePropertyValue): the field's offset (flags 0x10),
                             // the setter's offset in the object's table, or (flags 0x20) the setter
     };
-    sptr offset;            // 0x18: of the field (or of the method slot) in the target
-    PropertyTarget target;  // 0x1C: the object holding the field, when set
+    sptr offset;            // of the field (or of the method slot) in the target
+    PropertyTarget target;  // the object holding the field, when set
 };
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];
-
-// The 1,179 descriptors FillObjectPropertyTable fills at startup (object_host_functions.cpp
-// defines them); the registry's lists point into them.
-extern PropertyDescriptor g_objectPropertyDescriptors[1179];
 
 // One property of a class in the registry (g_classPropertyLists): its id and its descriptor. The id
 // is the key a script passes (DispatchScriptObjectProperty's second argument, read as an int;
 // [inference] a name's key) to GetObjectProperty and UpdateObjectProperty: below
 // PROPERTY_EXTRA_ID_FIRST (0x495); a key at or above it is one of the object's own keyed values. A
 // class's list holds every entry of its parent's and its own, sorted by id (FindPropertyDescriptor
-// binary-searches it); the one exception is class 0x7D, whose list has class 0x01's entries and its
-// own but not class 0x02's. A descriptor serves one id; one id names different descriptors only in
-// classes neither of which descends from the other. A level's records name a descriptor by its
+// binary-searches it); the one exception is LevelExit, whose list has BaseObject's entries and its
+// own but not PlacedObject's. A descriptor serves one id; one id names different descriptors only
+// in classes neither of which descends from the other. A level's records name a descriptor by its
 // index in g_objectPropertyDescriptors instead (ReadPropertyRecords), not by id.
 struct PropertyEntry {
-    s32 id;                         // 0x00
-    PropertyDescriptor* prop;       // 0x04: in g_objectPropertyDescriptors
+    s32 id;
+    PropertyDescriptor* prop;       // in g_objectPropertyDescriptors
 };
 
 // A class's properties in the registry: how many, and the list.
 struct PropertyList {
-    s32 count;                      // 0x00
-    const PropertyEntry* entries;   // 0x04
+    s32 count;
+    const PropertyEntry* entries;
 };
 
 // The record after the lists: its middle word points at them; nothing reads the record.
 struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
+// The property lists: one per class id (CLASS_* 0 to CLASS_STATE_WALKER_METHODS, class_id.h).
+#define PROPERTY_LIST_COUNT 148
 // The lists by class id, the record that names them, then each script event's argument kinds (a
 // ScriptArgKind per argument; one unread word follows each list) that TriggerScriptEvent hands to BuildScriptListFromValues: g_classPropertyLists.scriptEventArgKinds by g_scriptEventArgKindOffsets, a word-aligned array
 // right after the record, so a part of the same object (an array of its own would be 8-aligned).
-struct PropertyRegistry { PropertyList lists[148]; PropertyListTable table; s32 scriptEventArgKinds[49]; };
-
-// The registry (property_registry.cpp defines it, in .rodata).
-extern const PropertyRegistry g_classPropertyLists;
+struct PropertyRegistry { PropertyList lists[PROPERTY_LIST_COUNT]; PropertyListTable table; s32 scriptEventArgKinds[49]; };
 
 #endif

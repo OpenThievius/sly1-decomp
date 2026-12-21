@@ -82,12 +82,19 @@ matching/tools/c_layout.py):
 The matching compile (matching/tools/mcompile.py) corrects for two differences between the
 toolchain's assembler and the ones that built retail:
 
-- **matching/tools/short_loops.py**, on every compiled file. This assembler miscounts a loop's
-  length where its internal list of code fragments breaks (roughly every 4 KB of code) and then
-  pads loops that need no padding. The tool assembles each loop by itself, writes the nops it
-  gets there into the text, and points the branch at a forward alias of its label so that the
-  assembler adds none of its own.
-- **matching/tools/volatile_slots.py**, on every file compiled with 2.9-ee-991111. Sony's
-  libraries went through an assembler that moved a volatile store or load (or the end of a
-  64-to-32-bit truncation) into the delay slot of the next call or return; this assembler leaves
-  a `nop` there. The tool makes the same moves.
+- **matching/tools/short_loops.py**, on every compiled file whose assembler miscounts. The
+  toolchain's assembler miscounts a loop's length where its internal list of code fragments
+  breaks (roughly every 4 KB of code) and then pads loops that need no padding. The tool
+  assembles each loop by itself, writes the nops it gets there into the text, and points the
+  branch at a forward alias of its label so that the assembler adds none of its own. An
+  assembler that counts across the break needs none of this: the tool assembles a probe once
+  per assembler (`miscounts`) and leaves the text alone when the probe's loop gets no padding.
+- **Sony's library assembler**, on every file compiled with 2.9-ee-991111 but src/sdk/graph.c.
+  Sony's libraries went through an assembler, Sony's own June-2000 build of 2.9-ee-991111-01's,
+  that moved a volatile store or load (or the end of a 64-to-32-bit truncation) into the delay
+  slot of the next call or return; 2.9-ee-991111b's leaves a `nop` there. Where
+  tools/toolchain.py finds that assembler (slot_filling_assembler), those files are assembled by
+  it; elsewhere matching/tools/volatile_slots.py makes the same moves in the text. The graphics
+  library went through one that, as 2.9-ee-991111b's, moves nothing: ResetGsPaths
+  (func_002018E8) keeps its last volatile store before its return and the slot empty, and the
+  rest of that file's code is the same either way.

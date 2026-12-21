@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The turning collider (TurningCollider, a switched collider): a body that turns toward its
+// The turning collider (a switched collider): a body that turns toward its
 // heading with a ramp, takes its collision mesh from a target shape (another collider's mesh) with
 // a probe vertex below its lowest vertex, takes ground contacts at that probe, places its feet on
 // the ground and plays the step sounds of a walking player.
@@ -7,7 +7,6 @@
 #include "switched_collider.h"
 #include "fpu.h"
 #include "vu0.h"
-#include "globals.h"
 #include "camera.h"
 #include "object_link.h"
 #include "attachment.h"
@@ -26,11 +25,15 @@
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/world_contacts.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
+#include "normalize.h"
+#include "libm.h"
+#include "scalar_math.h"
 
-s32 g_lastFootstepSoundId __attribute__((aligned(8)));
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+s32 g_lastFootstepSoundId;
 
 // The time a foot probe's hit keeps while it has found nothing: later than any hit.
 #define FOOT_PROBE_NO_HIT F32_MAX
@@ -52,19 +55,19 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define STEP_SOUND_COUNT (STEP_SOUND_LAST - STEP_SOUND_FIRST + 1)
 
 // The file's globals.
-f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
-ObjectLink g_turningColliderLinks[6] = { {6, 0x36, 0x61C}, {6, 0x35, 0x618}, {6, 0x37, 0x628}, {6, 0x3A, 0x62C}, {6, 0x38, 0x620}, {6, 0x3B, 0x624} };
+f32 g_contactSideSigns[] = { 1.0f, -1.0f };
+ObjectLink g_turningColliderLinks[] = { {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x36, offsetof(TurningCollider, armPartB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x35, offsetof(TurningCollider, armPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x37, offsetof(TurningCollider, footTipA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3A, offsetof(TurningCollider, footTipB)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x38, offsetof(TurningCollider, legPartA)}, {OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x3B, offsetof(TurningCollider, legPartB)} };
 f32 g_turningColliderPushFactor = 0.5f;
 Vec4 g_turningColliderHeadingWeightCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 RampProfileHead g_turningColliderRestRamp = { 3000.0f, 0.0f, 2.0f };
 RampProfileHead g_turningColliderSinkRamp = { 3000.0f, 0.0f, 0.25f };
 f32 g_previousStickLevel = 0;
-f32 g_footstepSoundMinInterval[1] = { 0.1f };
+f32 g_footstepSoundMinInterval[] = { 0.1f };
 f32 g_phaseTimeOffset = -0.033f;
-f32 g_turningColliderHookRamp[3] = { 300.0f, 0.0f, 0.25f };
+RampProfileHead g_turningColliderHookRamp = { 300.0f, 0.0f, 0.25f };
 f32 g_turningColliderContactFriction = 1.5f;
 f32 g_turningColliderUnusedFloat1 = 2.0f;
-f32 g_turningColliderUnusedFloat2 = 0.0333333351f;
+f32 g_turningColliderUnusedFloat2 = 0.033333335f;
 RampProfileHead g_turningColliderTurnRampDefaults = { 25.0f, 0.0f, 0.25f };
 
 // Initializes the switched collider with a gravity scale of 1.0, its push factor, the ramp
@@ -86,14 +89,14 @@ void InitTurningCollider(TurningCollider* self)
 void StartTurningCollider(TurningCollider* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 6, g_turningColliderLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_turningColliderLinks), g_turningColliderLinks);
     SetTurningColliderArmReachLimit(self, 1);
-    if (self->footTipA != NULL) {
+    if (self->footTipA) {
         self->footA = self->footTipA;
     } else {
         self->footA = self->legPartA;
     }
-    if (self->footTipB != NULL) {
+    if (self->footTipB) {
         self->footB = self->footTipB;
     } else {
         self->footB = self->legPartB;
@@ -110,17 +113,17 @@ void StartTurningCollider(TurningCollider* self)
 void SetTurningColliderArmReachLimit(TurningCollider* self, s32 set)
 {
     PlacedObject* armB = self->armPartB;
-    if (armB != NULL) {
+    if (armB) {
         LinkRecord* record = armB->linkRecord;
-        if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
             if (set != 0) record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
             else record->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
         }
     }
     PlacedObject* armA = self->armPartA;
-    if (armA != NULL) {
+    if (armA) {
         LinkRecord* record = armA->linkRecord;
-        if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
             if (set != 0) record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
             else self->armPartB->linkRecord->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
         }
@@ -138,10 +141,10 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
     Vec4 dir;
     out->valid = 0;
     LinkRecord* record = leg->linkRecord;
-    if (record != NULL && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+    if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
         // The direction from the hip to the leg's target
-        TransformPointBetweenFrames(leg, NULL, (Vec4*)&record->quads[0], &target);
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(((PlacedObject*)leg->linkRecord->linkParent)->worldPos));
+        TransformPointBetweenFrames(leg, NULL, &record->chainTarget, &target);
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(leg->linkRecord->linkParent->worldPos));
         u128 len = Vu0::Length(Vu0::Q(dir));
         const Vec4* fallback = &g_unitXVector;
         if (Vu0::ToFloat(len) < 0.0001f) {
@@ -149,7 +152,7 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
         } else {
             Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
         }
-        f32 dist = Vu0::ToFloatMoved(len) - FOOT_PROBE_HIP_GAP;
+        f32 dist = Vu0::ToFloatFromGpr(len) - FOOT_PROBE_HIP_GAP;
         out->distance = dist;
         if (dist < 0.0001f) {
             return;
@@ -170,12 +173,10 @@ void BuildFootProbe(void* unused0, PlacedObject* foot, void* unused2, PlacedObje
 void KeepNearestFootProbeHit(void* unused, Collider* collider, FaceTreeNode* node, FootProbe* probe)
 {
     ColliderSpan spans[2];
-    s32 count;
-    s32 first;
     if (probe->valid == 0) return;
-    count = CollectColliderSpansInTree(collider, node, &probe->hipEnd, &probe->footEnd, 2, spans);
+    s32 count = CollectColliderSpansInTree(collider, node, &probe->hipEnd, &probe->footEnd, 2, spans);
     // A span starting at time 0 is the probe already touching at its start: skip it
-    first = 0;
+    s32 first = 0;
     if (count > 0) {
         if (spans[0].time[0] == 0.0f) first = 1;
     }
@@ -203,14 +204,14 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
             Vu0::Set(vel, distance);
             Vu0::Q(dir) = Vu0::DivX(Vu0::Sub(Vu0::Q(probe->footEnd), Vu0::Q(probe->hipEnd)), distance);
             Vu0::Q(pos) = Vu0::Add(Vu0::Add(Vu0::Q(foot->worldPos), Vu0::Sub(Vu0::Q(probe->span.q[0]), Vu0::Q(probe->footEnd))), Vu0::Q(dir));
-            TransformPointBetweenFrames(NULL, (PlacedObject*)foot->parent, &pos, &pos);
-            foot->desc02()->setPosition(foot, &pos);
+            TransformPointBetweenFrames(NULL, foot->parent, &pos, &pos);
+            foot->descriptor()->setPosition(foot, &pos);
             // Cancel the motion into the surface (span.q[2] is its normal)
             ComputeObjectMotionInFrame(foot, NULL, &frameObject->worldPos, &vel, NULL, NULL, NULL);
             f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.q[2])));
             if (depth < 0.0f) {
-                TransformDirectionBetweenFrames(NULL, (PlacedObject*)foot->parent, &probe->span.q[2], &dir);
-                const PlacedObjectDescriptor* desc = foot->desc02();
+                TransformDirectionBetweenFrames(NULL, foot->parent, &probe->span.q[2], &dir);
+                const PlacedObjectDescriptor* desc = foot->descriptor();
                 Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(foot->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
                 desc->setVelocity(foot, &vel);
             }
@@ -218,8 +219,8 @@ void PlaceFootAtProbeHit(void* unused0, PlacedObject* frameObject, PlacedObject*
     }
 }
 
-// Class 0x06's draw method: draws it as a plain collider.
-void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* transform)
+// TurningCollider's draw method: draws it as a plain collider.
+void DrawTurningCollider(TurningCollider* self, Camera* camera, ScaledTransform* transform)
 {
     DrawCollider(self, camera, transform);
 }
@@ -229,9 +230,9 @@ void DrawTurningCollider(TurningCollider* self, void* camera, ScaledTransform* t
 // current heading; remembers the stick level.
 void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 {
-    g_previousStickLevel = (g_previousStickLevel - 0.25f >? 0.0f);
+    g_previousStickLevel = MaxF(g_previousStickLevel - 0.25f, 0.0f);
     if (g_previousStickLevel < pad->stickMagnitude) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, 0, &self->stickHeading);
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->stickHeading);
     } else {
         self->stickHeading = self->heading;
     }
@@ -245,16 +246,16 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 // plays a step sound at the player, never the same one twice in a row, with the volume
 // cues[2] or cues[3], then varies the pitch. A point at offset is crossed when the phase
 // now lies in the first half-cycle after it and lay in the second half before.
-void PlayFootstepSound(Player* self, f32* cues, f32 phase)
+void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
 {
     f32 oldPhase = self->stepPhase;
     f32 volume;
     self->stepPhase = phase;
     if (g_gameClock.time - self->stepSoundHoldTime < g_footstepSoundMinInterval[0]) return;
-    if (WrapModulo(phase - cues[0], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues[0], 1.0f)) {
-        volume = cues[2];
-    } else if (WrapModulo(self->stepPhase - cues[1], 1.0f) < 0.5f && 0.5f < WrapModulo(oldPhase - cues[1], 1.0f)) {
-        volume = cues[3];
+    if (WrapModulo(phase - cues->firstStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->firstStep, 1.0f) > 0.5f) {
+        volume = cues->firstVolume;
+    } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->secondStep, 1.0f) > 0.5f) {
+        volume = cues->secondVolume;
     } else {
         return;
     }
@@ -264,7 +265,7 @@ void PlayFootstepSound(Player* self, f32* cues, f32 phase)
         sound = (sound - STEP_SOUND_FIRST + 1) % STEP_SOUND_COUNT + STEP_SOUND_FIRST;
     }
     g_lastFootstepSoundId = sound;
-    StartSoundEffect(sound, NULL, NULL, (Vec4*)&self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, NULL, NULL, &self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);
     PlaySoundWithWanderingPitch();
 }
 
@@ -273,7 +274,7 @@ void PlayFootstepSound(Player* self, f32* cues, f32 phase)
 void TrackTargetShapeVertexVelocities(TurningCollider* self)
 {
     Collider* other = self->targetShape;
-    if (other != NULL) {
+    if (other) {
         Vec4* src = other->mesh.verts;
         Vec4* cur = self->mesh.verts;
         Vec4* dst = self->hook->velocity;
@@ -281,7 +282,7 @@ void TrackTargetShapeVertexVelocities(TurningCollider* self)
             Vec4 world;
             Vu0::Q(world) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*src)));
             for (s32 axis = 0; axis < 3; axis++) {
-                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt, (RampProfile*)g_turningColliderHookRamp, NULL);
+                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt, &g_turningColliderHookRamp, NULL);
                 (&dst->x)[axis] = (approached - (&cur->x)[axis]) / g_gameClock.dt;
             }
             src++;
@@ -302,7 +303,7 @@ void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 a
         return;
     }
     s32 changed;
-    if (other == NULL) {
+    if (!other) {
         changed = 1;
     } else {
         // Copy each vertex's world position (within 1 of every face plane unless all), zeroing its
@@ -330,7 +331,7 @@ void SetTurningColliderTargetShape(TurningCollider* self, Collider* other, s32 a
     // A change wakes the root and steps the mesh motion
     if (changed) {
         ClearRootObjectStateBits(self->world, self, CONTACT_STATE_SETTLED);
-        if (self->hook != NULL) {
+        if (self->hook) {
             AdvanceColliderMeshMotion(self, 0.0f);
         }
     }
@@ -344,29 +345,29 @@ void UpdateTurningCollider(TurningCollider* self, f32 dt)
     TrackTargetShapeVertexVelocities(self);
 }
 
-// Class 0x06's contact-mode method: the angular anchor mode its contacts' impulse response uses, 3
-// (ANCHOR_LOCKED: no spin from contacts).
-s32 GetTurningColliderContactMode(void) { return 3; }
+// TurningCollider's contact-mode method: the angular anchor mode its contacts' impulse response
+// uses, 3 (ANCHOR_LOCKED: no spin from contacts).
+s32 GetTurningColliderContactMode(TurningCollider* self) { return ANCHOR_LOCKED; }
 
 // Computes the collider's impulse response with its angular anchor's mode temporarily set to the
-// one the class's getContactMode method gives: ANCHOR_LOCKED (3) for class 0x06, so that its
+// one the class's getContactMode method gives: ANCHOR_LOCKED (3) for TurningCollider, so that its
 // contacts push it but never spin it; the player overrides it (GetPlayerContactMode).
 void ComputeTurningColliderImpulseResponse(TurningCollider* self, s32 flags, BodyContact* contact, s32 end, ActiveSetItem* item, ImpulseRow* rows)
 {
-    s32 old = self->angularAnchorMode;
-    self->angularAnchorMode = self->desc06()->getContactMode(self);
+    s32 old = self->angularAnchor.kind;
+    self->angularAnchor.kind = self->descriptor()->getContactMode(self);
     ComputeColliderImpulseResponse(self, flags, contact, end, item, rows);
-    self->angularAnchorMode = old;
+    self->angularAnchor.kind = old;
 }
 
 // Sets the collider's rotation and takes the heading and stick heading from it.
-void SetTurningColliderRotation(TurningCollider* self, Mat3* rot)
+void SetTurningColliderRotation(TurningCollider* self, const Mat3* rot)
 {
     SetColliderRotation(self, rot);
     f32 heading = ArctangentOfRatio(rot->r[0].y, rot->r[0].x);
     self->heading = heading;
     self->stickHeading = heading;
-    self->desc06()->buildHeadingMatrix(self);
+    self->descriptor()->buildHeadingMatrix(self);
 }
 
 // Copies the meshes as the base class does, then picks the vertex with the lowest z (stored as
@@ -375,12 +376,12 @@ void SetTurningColliderRotation(TurningCollider* self, Mat3* rot)
 // probeIndex and probeVertex.
 void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s32 mode)
 {
-    Mat4 world;
+    Mat4A world;
     Vec4 depth;
     s32 lowest = -1;
     s32 i = 0;
     CopyColliderMeshesInFrame(self, other, mode);
-    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)&world);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &world);
     f32 lowZ = F32_MAX;
     for (; i < self->mesh.vertCount; i++) {
         Vec4* vert = self->mesh.verts + i;
@@ -391,7 +392,7 @@ void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s3
             self->probeIndex = i;
             Vec4* worldVert = self->meshCopy.verts + i;
             self->probeVertex = worldVert;
-            TransformByMatrixWithW((const Quad16*)&world, vert, 1.0f, worldVert);
+            TransformByMatrixWithW(&world, vert, 1.0f, worldVert);
         } else if (vert->z < lowZ) {
             lowZ = vert->z;
             lowest = i;
@@ -407,15 +408,15 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
     ApplyTurningColliderDrive(self);
 }
 
-// Turns the collider toward its heading matrix at the current frame's step (turnGain), then, when
+// Turns the collider toward its heading matrix at the current frame's step (turnRamp), then, when
 // it has a target shape, adds the acceleration its center has when it turns about the pivot (the
 // ground contact point, or the probe vertex) instead of about itself: with r the arm from the
 // pivot to the center, the tangential part alpha x r and the centripetal part w x (w x r), each
 // limited by the linear anchor. So a turning body swings about its foot.
 void ApplyTurningColliderDrive(TurningCollider* self)
 {
-    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
-    if (self->targetShape == NULL) {
+    TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp.maxSpeed);
+    if (!self->targetShape) {
         return;
     }
     Vec4* pivot;
@@ -429,11 +430,11 @@ void ApplyTurningColliderDrive(TurningCollider* self)
     Vec4 spinArm;
     Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
     Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
-    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
+    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
     Vu0::Q(spinArm) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
     Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(spinArm));
-    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
+    ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
 }
 
@@ -443,7 +444,7 @@ void ApplyTurningColliderDrive(TurningCollider* self)
 // a sphere-vertex contact.
 s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side)
 {
-    if (self->targetShape == NULL) {
+    if (!self->targetShape) {
         return 0;
     }
     if (contact->normal.z * g_contactSideSigns[side] < TURNING_GROUND_MIN_UP) {
@@ -481,7 +482,7 @@ s32 IsTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, 
 // isGroundContact accepts it, otherwise neither.
 void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out, s32 end)
 {
-    if (self->desc06()->isGroundContact(self, out, end)) {
+    if (self->descriptor()->isGroundContact(self, out, end)) {
         f32 friction = g_turningColliderContactFriction;
         out->bounce = 0;
         out->friction = friction;
@@ -491,8 +492,8 @@ void ComputeTurningColliderContactValue(TurningCollider* self, BodyContact* out,
     }
 }
 
-// Class 0x06's clampContactLimit method: the base collider's limit, which is none; the player and
-// the agents override it.
+// TurningCollider's clampContactLimit method: the base collider's limit, which is none; the player
+// and the agents override it.
 void ClampTurningColliderContactLimit(TurningCollider* self, s32 flags, ActiveSetItem* item)
 {
     ClampColliderContactLimit(self, flags, item);
@@ -512,7 +513,7 @@ void BuildTurningColliderHeadingMatrix(TurningCollider* self)
 // Resolves the contact as ground when the class's isGroundContact accepts it.
 void ResolveTurningColliderContact(TurningCollider* self, BodyContact* contact, s32 end)
 {
-    if (self->desc06()->isGroundContact(self, contact, end)) {
+    if (self->descriptor()->isGroundContact(self, contact, end)) {
         ResolveTurningColliderGroundContact(self, contact, end);
     }
 }
@@ -523,17 +524,11 @@ void RecomputeTurningColliderFrame(TurningCollider* self)
 {
     RecomputeColliderFrame(self);
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    f32 offset = __builtin_fabsf(WrapAngle(self->heading - facing));
+    f32 offset = fabsf(WrapAngle(self->heading - facing));
     ValueRange* range = &g_unitRange;
     Vec4* curve = &self->headingWeightCurve;
     f32 weight = self->headingWeightCurve.x + offset * (curve->y + offset * curve->z);
-    f32 lo = range->lo;
-    f32 hi = range->hi;
-    if (weight < lo) {
-        weight = lo;
-    } else if (hi < weight) {
-        weight = hi;
-    }
+    weight = range->Limit(weight);
     self->headingWeight = weight;
 }
 
@@ -556,7 +551,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     f32 push;
     f32 weight;
     f32 cur;
-    if (self->targetShape == NULL || self->probeDepth == 0.0f) {
+    if (!self->targetShape || self->probeDepth == 0.0f) {
         push = 0.0f;
         goto apply;
     }
@@ -568,7 +563,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
         u128 endPoint = Vu0::Q(contact->end[side].point);
         f32 reach = (depth + 1.0f) / weight;
         f32 ground = self->mesh.verts[self->probeIndex].z + 10.0f;
-        f32 lift = ground >? reach;
+        f32 lift = MaxF(ground, reach);
         Vu0::Q(contact->end[side].point) = Vu0::MulAddX(endPoint, Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-lift));
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(contact->end[0].point), Vu0::Q(contact->end[1].point));
         Vu0::StoreX(contact->depth, Vu0::Dot(Vu0::Q(offset), Vu0::Q(contact->normal)));
@@ -581,36 +576,23 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* con
     // -probeDepth and eased toward the rest ramp's speed toward 0
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(contact->end[side].point));
     Vu0::Q(closing) = Vu0::Sub(Vu0::Q(contact->end[0].velocity), Vu0::Q(contact->end[1].velocity));
-    cur = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2]))); // the probe's height above the end
-    push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
+    cur = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2]))); // the probe's height above the end
+    push = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / weight;
     restCopy = self->restRamp;
     sinkCopy = self->sinkRamp;
-    restCopy.maxSpeed = restCopy.maxSpeed * self->gravityScale;
-    sinkCopy.maxSpeed = sinkCopy.maxSpeed * self->gravityScale;
-    ApproachValueWithRamp(cur, 0.0f, g_gameClock.dt, (RampProfile*)&restCopy, &out1);
-    ApproachValueWithRamp(cur, -self->probeDepth, g_gameClock.dt, (RampProfile*)&sinkCopy, &out2);
+    restCopy.maxSpeed *= self->gravityScale;
+    sinkCopy.maxSpeed *= self->gravityScale;
+    ApproachValueWithRamp(cur, 0.0f, g_gameClock.dt, &restCopy, &out1);
+    ApproachValueWithRamp(cur, -self->probeDepth, g_gameClock.dt, &sinkCopy, &out2);
     if (push < out2) {
         push = out2;
     }
-    push = push + ClampToMagnitude(out1 - push, g_gameClock.dt * (sinkCopy.maxSpeed - sinkCopy.endSpeed) / sinkCopy.rampTime);
+    push += ClampToMagnitude(out1 - push, g_gameClock.dt * (sinkCopy.maxSpeed - sinkCopy.endSpeed) / sinkCopy.rampTime);
 apply:
     // The end's velocity gains the push along the up axis and the heading's velocity across the
     // normal
     ContactEnd* end = &contact->end[side];
-    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
-}
-
-// v made unit length, or fallback when v is shorter than 0.0001.
-static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
-{
-    u128 len = Vu0::Length(v.q);
-    Vu0::Vec r;
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
-        r = fallback;
-    } else {
-        r.q = Vu0::DivX(v.q, len);
-    }
-    return r;
+    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateVecRows(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(contact->normal).q));
 }
 
 // Looks through the collider's contacts for ground (the class's isGroundContact says which count)
@@ -627,10 +609,10 @@ void CollectTurningColliderContacts(TurningCollider* self)
     // Pass 1: the ground contact is the one the collider stands the lowest above
     ContactRow* row = self->contacts->head;
     for (;;) {
-        BodyContact* contact = row != NULL ? row->head : self->extraContacts;
-        for (; contact != NULL; contact = contact->next) {
+        BodyContact* contact = row ? row->head : self->extraContacts;
+        for (; contact; contact = contact->next) {
             s32 j = (self != contact->end[0].body);
-            if (self->desc06()->isGroundContact(self, contact, j) != 0) {
+            if (self->descriptor()->isGroundContact(self, contact, j) != 0) {
                 Vec4 arm;
                 Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - j].point));
                 f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
@@ -645,12 +627,12 @@ void CollectTurningColliderContacts(TurningCollider* self)
                 }
             }
         }
-        if (row == NULL) {
+        if (!row) {
             break;
         }
         row = row->next;
     }
-    if (self->targetShape == NULL) {
+    if (!self->targetShape) {
         return;
     }
     // Pass 2, on the contacts of the collider's own part: drop those at the lowest vertex while
@@ -658,9 +640,9 @@ void CollectTurningColliderContacts(TurningCollider* self)
     // adds a side contact (TURNING_CONTACT_KIND_SIDE) along its horizontal part
     row = self->contacts->head;
     for (;;) {
-        BodyContact** link = row != NULL ? &row->head : &self->extraContacts;
+        BodyContact** link = row ? &row->head : &self->extraContacts;
         BodyContact* contact;
-        while ((contact = *link) != NULL) {
+        while ((contact = *link)) {
             s32 j = (self != contact->end[0].body);
             if (contact->end[j].part != self) {
                 link = &contact->next;
@@ -680,7 +662,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
                 }
                 if (kind == CONTACT_KIND_EDGE_EDGE || (j == 1 && (kind == CONTACT_KIND_VERTEX_FACE || kind == CONTACT_KIND_SPHERE_VERTEX || kind == CONTACT_KIND_SPHERE_EDGE || kind == CONTACT_KIND_SPHERE_FACE))) {
                     f32 sign = g_contactSideSigns[j];
-                    if (0.0f < sign * contact->normal.z) {
+                    if (sign * contact->normal.z > 0.0f) {
                         // The side contact: the normal flattened to horizontal and the ends'
                         // separation along it
                         Vec4 sideNormal;
@@ -693,7 +675,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
                         Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[j].point), Vu0::Vec::Of(contact->end[1 - j].point)).q;
                         Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));
                         f32 depth = Vu0::ToFloat(dot);
-                        *(Vu0::Vec*)&sidePoint = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - j].point), Vu0::Vec::Of(sideNormal),
+                        Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - j].point), Vu0::Vec::Of(sideNormal),
                                                  Vu0::Vec::Scalar(depth));
                         CreatePooledContact(self, contact->end[1 - j].part, &sidePoint, &sideNormal, depth, TURNING_CONTACT_KIND_SIDE, NULL, NULL, &contact->next);
                     }
@@ -707,7 +689,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
             contact->next = freed;
             freed = contact;
         }
-        if (row == NULL) {
+        if (!row) {
             break;
         }
         *row->link = row->head;
@@ -730,7 +712,7 @@ void CollideTurningColliderWithObject(TurningCollider* self, Collider* obj, s32 
 // target shape.
 void AddTurningColliderProbeContact(TurningCollider* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts)
 {
-    if (self->targetShape != NULL) {
+    if (self->targetShape) {
         ColliderSpan span;
         if (CollectColliderSpansInTree(obj, tree, &self->worldPos, self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
             Vec4 diff;
@@ -763,31 +745,31 @@ void TurnColliderTowardHeading(TurningCollider* self)
 {
     Vec4 spin = self->angularVelocity;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnGain, &spin.z);
-    self->desc02()->setSpin(self, &spin);
+    ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnRamp, &spin.z);
+    self->descriptor()->setSpin(self, &spin);
 }
 
 // Gives the rotation matrix of the collider turned toward its heading by at most limit
 // (matrix), and the turn rate as a vector along Z (out).
-void GetTurningColliderPose(TurningCollider* self, void* matrix, Vec4* out, f32 limit)
+void GetTurningColliderPose(TurningCollider* self, Mat3* matrix, Vec4* out, f32 limit)
 {
     f32 turn;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    f32 angle = ApproachAngleWithRamp(facing, self->heading, limit, &self->turnGain, &turn);
-    BuildAxisAngleMatrix(&g_unitZVector, angle, (Mat3*)matrix);
+    f32 angle = ApproachAngleWithRamp(facing, self->heading, limit, &self->turnRamp, &turn);
+    BuildAxisAngleMatrix(&g_unitZVector, angle, matrix);
     Vec4 turnRate;
     Vu0::Q(turnRate) = Vu0::FromFloatAt(turn);
     Vu0::Q(*out) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Q(turnRate));
 }
 
-// Resets the turn ramp (turnGain, turnEndSpeed, turnRampTime) from its defaults and scales it by
+// Resets the turn ramp (turnRamp) from its defaults and scales it by
 // scale (the ramp time by 1/sqrt(scale)).
 void ScaleTurningColliderRamp(TurningCollider* self, f32 scale)
 {
-    *(RampProfileHead*)&self->turnGain = g_turningColliderTurnRampDefaults;
-    self->turnGain *= scale;
-    self->turnEndSpeed *= scale;
-    self->turnRampTime *= 1.0f / Fpu::Sqrt(scale);
+    self->turnRamp = g_turningColliderTurnRampDefaults;
+    self->turnRamp.maxSpeed *= scale;
+    self->turnRamp.endSpeed *= scale;
+    self->turnRamp.rampTime *= 1.0f / Fpu::Sqrt(scale);
 }
 
 // Sets the gravity scale (at least 0.1), multiplying the collider's gravity vector by the change
@@ -795,7 +777,7 @@ void ScaleTurningColliderRamp(TurningCollider* self, f32 scale)
 void SetTurningColliderGravityScale(TurningCollider* self, f32 scale)
 {
     f32 clamped = TURNING_MIN_GRAVITY_SCALE;
-    clamped >?= scale;
+    clamped = MaxF(clamped, scale);
     SetColliderMass(self, self->mass * self->gravityScale / clamped);
     f32 ratio = clamped / self->gravityScale;
     Vec4 ratioVec;

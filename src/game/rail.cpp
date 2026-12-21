@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rail (class 0x71, path_curve_object.h), a path curve the world
-// keeps in its list of rails, with an optional steering guide and height limit.
-// Its name is ours, after the class.
-#include "common.h"
+// The rail (path_curve_object.h), a path curve the world keeps in
+// its list of rails, with an optional steering guide and height limit.
 #include "path_curve_object.h"
 #include "base_object.h"
-#include "placed_object.h"
-#include "shapes.h"
 #include "world.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
 #include "functions/object_list.h"
+#include "functions/effect_spawner.h"
+#include "functions/rail.h"
 #include "math_constants.h"
 
 // Rail::maxHeightAbove when the rail has no height limit (FLT_MAX).
@@ -20,7 +18,7 @@
 void InitRail(Rail* self)
 {
     InitObject(self);
-    self->steerGuideId = -1;
+    self->steerGuideId = OBJECT_ID_NONE;
     self->maxHeightAbove = RAIL_NO_HEIGHT_LIMIT;
 }
 
@@ -42,7 +40,7 @@ void UnregisterRail(Rail* self)
 void StartRail(Rail* self)
 {
     StartObject(self);
-    if (self->steerGuideId != -1)
+    if (self->steerGuideId != OBJECT_ID_NONE)
         self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->steerGuideId, self);
 }
 

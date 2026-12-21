@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The toolchain runtime's 64-bit division in 32-bit halves: one helper, divide(), and its
- * statement macros, which each of the runtime's division files compiles in (src/sdk/divide.c,
- * remainder.c, divide_unsigned.c, remainder_unsigned.c), with its table of significant bits:
- * each file that includes this gets its own copy of the table. C, for cc1 (docs/TOOLCHAIN.md).
- * Written for this project from the game's code. */
+/* The toolchain runtime's 64-bit division in 32-bit halves: one helper, divide(), and its statement
+ * macros, which each of the runtime's division files compiles in (src/sdk/divide.c, remainder.c,
+ * divide_unsigned.c, remainder_unsigned.c), with its table of significant bits: each file that
+ * includes this gets its own copy of the table. C, for cc1 (docs/TOOLCHAIN.md). */
 #ifndef DIVIDE_H
 #define DIVIDE_H
 
@@ -98,7 +97,7 @@ static inline s64 negate(s64 x)
 
     in.all = x;
     out.h.lo = -in.h.lo;
-    out.h.hi = -in.h.hi - ((u32)out.h.lo > 0);
+    out.h.hi = -in.h.hi - (out.h.lo > 0);
     return out.all;
 }
 
@@ -120,9 +119,9 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
         if (d0 > n1) {
             LEAD_ZEROS(bm, d0);
             if (bm != 0) {
-                d0 = d0 << bm;
+                d0 <<= bm;
                 n1 = (n1 << bm) | (n0 >> (32 - bm));
-                n0 = n0 << bm;
+                n0 <<= bm;
             }
             DIV_STEP(q0, n0, n1, n0, d0);
             q1 = 0;
@@ -135,10 +134,10 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
                 q1 = 1;
             } else {
                 b = 32 - bm;
-                d0 = d0 << bm;
+                d0 <<= bm;
                 n2 = n1 >> b;
                 n1 = (n1 << bm) | (n0 >> b);
-                n0 = n0 << bm;
+                n0 <<= bm;
                 DIV_STEP(q1, n1, n2, n1, d0);
             }
             DIV_STEP(q0, n0, n1, n0, d0);
@@ -177,10 +176,10 @@ static inline u64 divide(u64 num, u64 den, u64 *remp)
 
                 b = 32 - bm;
                 d1 = (d1 << bm) | (d0 >> b);
-                d0 = d0 << bm;
+                d0 <<= bm;
                 n2 = n1 >> b;
                 n1 = (n1 << bm) | (n0 >> b);
-                n0 = n0 << bm;
+                n0 <<= bm;
                 DIV_STEP(q0, n1, n2, n1, d1);
                 MUL_WIDE(m1, m0, q0, d0);
                 if (m1 > n1 || (m1 == n1 && m0 > n0)) {

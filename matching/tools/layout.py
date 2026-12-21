@@ -163,11 +163,14 @@ SOURCE_SUFFIXES = (".c", ".cpp", ".h", ".s", ".vsm")
 
 
 def source_names():
-    """Every address name the source (src/, include/) and the US layout's tables name."""
+    """Every address name the source (src/, include/) and the US layout's tables name. The source
+    spells most of them with readable names, which matching/include/names.h turns back into the
+    address names of matching/config/names/ in every unit the matching build compiles."""
     import subprocess
+    import names as name_tables
     tracked = subprocess.run(["git", "ls-files", "src", "include"], cwd=ROOT, capture_output=True,
                              text=True, check=True).stdout.split()
-    names = set()
+    names = {r["symbol"] for r in name_tables.read_tables() if ADDRESS_NAME.fullmatch(r["symbol"])}
     for f in tracked:
         if f.endswith(SOURCE_SUFFIXES):
             names |= set(ADDRESS_NAME.findall(markers.text(ROOT / f)))

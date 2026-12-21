@@ -3,9 +3,13 @@
  * error hook. One of the math library's files, built as C by the Linux cc1 of 2.9-ee-991111-01
  * (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "libm.h"
-
-f32 ArcsineKernel(f32 x);
-f32 AbsoluteValue(f32 x);
+#include "functions/absolute_value.h"
+#include "functions/arcsine.h"
+#include "functions/arcsine_kernel.h"
+#include "functions/errno.h"
+#include "functions/error_hook.h"
+#include "functions/error_mode.h"
+#include "functions/is_not_a_number.h"
 
 /* Checked arcsine in radians: runs ArcsineKernel, and for |x| > 1 (not NaN) reports a domain
  * error "asinf" through the error hook and sets the error number (0x21) unless the error mode is

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The visibility area tree (class 0x86): the level's plane tree of visibility areas and its table
-// of area masks, read from the stream, and the queries that give the mask of the areas a point or
-// a sphere is in. Its name is ours, after the class.
+// The visibility area tree: the level's plane tree of visibility areas and its table
+// of area masks, read from the stream, and the queries that give the mask of the areas a point or a
+// sphere is in.
 #include "common.h"
 #include "base_object.h"
 #include "placed_object.h"
-#include "shapes.h"
 #include "world.h"
 #include "visibility_area_tree.h"
 #include "plane_node.h"
@@ -13,7 +12,16 @@
 #include "functions/heap.h"
 #include "functions/pose_source.h"
 #include "functions/buffered_stream.h"
+#include "functions/visibility_area_tree.h"
 #include "vu0.h"
+
+// A plane tree child (PlaneNode::below, above) is a leaf when its top bit is set; the rest of it
+// is the leaf's mask of area bits.
+enum VisibilityLeafBits {
+    VISIBILITY_LEAF = 0x80000000,
+    VISIBILITY_LEAF_AREAS = 0x7FFFFFFF,
+    VISIBILITY_ALL_AREAS = 0x0FFFFFFF,  // the mask of a query with no tree: every area
+};
 
 // The visibility area tree's init method: base init and registers itself as its world's tree.
 void InitVisibilityAreaTree(VisibilityAreaTree* self)
@@ -40,10 +48,9 @@ void LoadVisibilityAreaTree(VisibilityAreaTree* self, BufferedStream* stream)
 // ORs the result with the mask (0 for an empty mask).
 s32 ExpandMaskThroughTable(VisibilityAreaTree* self, s32 bits)
 {
-    s32 acc;
-    bits &= 0x7FFFFFFF;
+    bits &= VISIBILITY_LEAF_AREAS;
     if (bits == 0) return 0;
-    acc = -1;
+    s32 acc = -1;
     for (s32 i = 0; i < self->valueCount; i++) {
         if ((bits >> i) & 1) acc &= self->values[i];
     }
@@ -72,7 +79,7 @@ void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f3
                 next = n->above;
             } else {
                 next = n->above;
-                if ((u32)next & 0x80000000) {
+                if ((u32)next & VISIBILITY_LEAF) {
                     *out |= ExpandMaskThroughTable(self, next);
                 } else {
                     QueryVisibilityTreeMask(self, next, point, radius, out);
@@ -80,49 +87,49 @@ void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f3
                 next = n->below;
             }
             node = next;
-        } while (!((u32)next & 0x80000000));
+        } while (!((u32)next & VISIBILITY_LEAF));
         *out |= ExpandMaskThroughTable(self, next);
     }
 }
 
 // Writes the mask of the areas a sphere (point and radius) reaches into *out, from the world's
-// tree; 0x0FFFFFFF (every area) when there is no tree object or no plane tree.
-void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, u128* vec, s32* out)
+// tree; VISIBILITY_ALL_AREAS when there is no tree object or no plane tree.
+void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, Vec4* point, s32* out)
 {
-    if (self != NULL && self->root != NULL) {
-        u128 point = *vec;
+    if (self && self->root) {
+        u128 quad = Vu0::Q(*point);
         *out = 0;
-        QueryVisibilityTreeMask(self, (sptr)self->root, point, radius, out);
+        QueryVisibilityTreeMask(self, (sptr)self->root, quad, radius, out);
     } else {
-        *out = 0x0FFFFFFF;
+        *out = VISIBILITY_ALL_AREAS;
     }
 }
 
 // Finds the tree's leaf that holds a point and stores its mask in *out, without widening it
-// through the table; 0x0FFFFFFF (every area) when there is no tree object or no plane tree.
+// through the table; VISIBILITY_ALL_AREAS when there is no tree object or no plane tree.
 void LookupVisibilityTreeLeaf(VisibilityAreaTree* self, Vec4* point, s32* out)
 {
     s32 mask;
     sptr node;
     PlaneNode* n;
-    if (self == NULL || (n = (PlaneNode*)(node = (sptr)self->root)) == NULL) {
-        mask = 0x0FFFFFFF;
-    } else if ((u32)node & 0x80000000) {
-        mask = node & 0x7FFFFFFF;
+    if (!self || !(n = (PlaneNode*)(node = (sptr)self->root))) {
+        mask = VISIBILITY_ALL_AREAS;
+    } else if ((u32)node & VISIBILITY_LEAF) {
+        mask = node & VISIBILITY_LEAF_AREAS;
     } else {
         u128 p = Vu0::Q(*point);
         for (;;) {
-            if (Vu0::ToFloatMoved(Vu0::Dot(p, Vu0::Q(n->normal))) - n->offset < 0.0f) {
+            if (Vu0::ToFloat(Vu0::Dot(p, Vu0::Q(n->normal))) - n->offset < 0.0f) {
                 node = n->below;
-                if ((u32)node & 0x80000000) {
-                    mask = node & 0x7FFFFFFF;
+                if ((u32)node & VISIBILITY_LEAF) {
+                    mask = node & VISIBILITY_LEAF_AREAS;
                     break;
                 }
                 n = (PlaneNode*)node;
             } else {
                 sptr child = n->above;
-                if ((u32)child & 0x80000000) {
-                    mask = child & 0x7FFFFFFF;
+                if ((u32)child & VISIBILITY_LEAF) {
+                    mask = child & VISIBILITY_LEAF_AREAS;
                     break;
                 }
                 n = (PlaneNode*)child;

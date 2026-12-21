@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's built-in functions (src/game/script_builtins.cpp): their shared signature, the
-// record of their table, the host function a tag 0x21 value points to, and the scope every
-// evaluation runs in. Written for this project from what the game's code does; the value itself is
-// ScriptValue (script_value.h).
+// The script machine's built-in functions (src/game/script_builtins.cpp): their shared signature,
+// the record of their table, the host function a tag 0x21 value points to, and the scope every
+// evaluation runs in. The value itself is ScriptValue (script_value.h).
 #ifndef SCRIPT_BUILTIN_H
 #define SCRIPT_BUILTIN_H
 
@@ -20,9 +19,9 @@ typedef ScriptValue (*ScriptBuiltinFn)(s32 count, ScriptValue* args, ScriptScope
 // evaluates `count` arguments, and when `rest` is set gathers the remaining ones into one tag
 // 0x1E chain (tag 0 when there are none) after them.
 struct ScriptBuiltin {
-    ScriptBuiltinFn fn;     // 0x00: EvalScriptCall calls it
-    s32 count;              // 0x04: EvalScriptCall; the arguments evaluated one by one
-    s32 rest;               // 0x08: EvalScriptCall; nonzero: the rest as a chain in args[count]
+    ScriptBuiltinFn fn;     // EvalScriptCall calls it
+    s32 count;              // EvalScriptCall; the arguments evaluated one by one
+    s32 rest;               // EvalScriptCall; nonzero: the rest as a chain in args[count]
 };
 
 typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
@@ -40,10 +39,13 @@ typedef char check_ScriptBuiltin[sizeof(ScriptBuiltin) == 0xC ? 1 : -1];
 // StateWalker), cast to `sptr`. So the object and fn's first parameter stay untyped.
 typedef ScriptValue (*ScriptHostFn)(void* self, s32 count, ScriptValue* args);
 struct ScriptHostCall {
-    void* self;             // 0x00: the object the property was read from, of one of the three kinds above (EvalScriptCall passes it to fn, CompareScriptValues compares it)
-    ScriptHostFn fn;        // 0x04: PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
-    s32 count;              // 0x08: PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
+    void* self;             // the object the property was read from, of one of the three kinds above (EvalScriptCall passes it to fn, CompareScriptValues compares it)
+    ScriptHostFn fn;        // PropertyDescriptor::method (EvalScriptCall, CompareScriptValues)
+    s32 count;              // PropertyDescriptor::argCount, the arguments EvalScriptCall evaluates
 };
+
+// The enclosing scopes a scope holds (ScriptScope::parents).
+#define SCRIPT_SCOPE_PARENT_CAPACITY 4
 
 // A scope: up to four enclosing scopes searched after its own names, and its names as a list of
 // KeyedScriptValue (key: the name, value: what it holds). 0x1C bytes from the pool g_scopePool, cleared
@@ -51,10 +53,10 @@ struct ScriptHostCall {
 // FindScriptVariable looks one up (`busy` stops the search coming back through a cycle),
 // CopyScriptScope copies one.
 struct ScriptScope {
-    s32 count;              // 0x00: SetScriptScopeParent, FindScriptVariable, CopyScriptScope
-    ScriptScope* parents[4]; // 0x04: SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
-    KeyedScriptValue* head; // 0x14: DefineScriptVariable, FindScriptVariable, CopyScriptScope
-    s32 busy;               // 0x18: FindScriptVariable
+    s32 count;              // SetScriptScopeParent, FindScriptVariable, CopyScriptScope
+    ScriptScope* parents[SCRIPT_SCOPE_PARENT_CAPACITY]; // SetScriptScopeParent, FindScriptVariable, CopyScriptScope (count * 4 bytes)
+    KeyedScriptValue* head; // DefineScriptVariable, FindScriptVariable, CopyScriptScope
+    s32 busy;               // FindScriptVariable
 };
 
 typedef char check_ScriptScope[sizeof(ScriptScope) == 0x1C ? 1 : -1];

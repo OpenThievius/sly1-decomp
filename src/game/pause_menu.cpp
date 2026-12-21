@@ -33,7 +33,6 @@
 #include "frame_style_box.h"
 #include "class_id.h"
 #include "state_graph.h"
-#include "world.h"
 #include "game_clock.h"
 #include "pause_menu_page.h"
 #include "screen_element.h"
@@ -51,9 +50,7 @@
 #include "background_job.h"
 #include "screen_fade.h"
 #include "object_finder.h"
-#include "clamp_helper.h"
-#include "identity_key.h"
-#include "globals.h"
+#include "scalar_math.h"
 #include "functions/display.h"
 #include "functions/iop_commands.h"
 #include "functions/memory_card.h"
@@ -77,35 +74,15 @@
 #include "functions/world.h"
 #include "path_race.h"
 #include "screen_to_gs.h"
+#include "gs_double_buffer.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
 #include "pal_language.h"
 #include "pal_text.h"
 
-// PAL's own data: the 16-bit escape keys of the font (font.cpp's g_fontEscapeKeys in 16 bits) and
-// a flag PAL's page 34, the boot-swap warning, sets (what it gates is not known).
-extern s8 g_fontEscapeKeys[];
-extern u16 g_fontEscapeWideKeys[];
-extern s32 g_bootSwapWarningClosed;
-
 // The loaded key record of the autosave notice's voice line (ChangePauseMenuPage).
 #define PAL_AUTOSAVE_VOICE_RECORD 6
 #endif
-
-// The two DISPLAY registers at g_displayRegisters (the screen's position: DX, 12 bits, and DY,
-// 11 bits), one described with 32-bit bit-fields, the other with 64-bit ones: the display fields
-// of display.cpp's two DisplayRegs (gs_display.h, GsDisplay at +0x18 and +0x40).
-struct DisplayReg64 { u64 x : 12; u64 y : 11; u64 rest : 41; };
-struct DisplayReg32 { u32 x : 12; u32 y : 11; u32 rest : 9; u32 hi; } __attribute__((aligned(8)));
-struct DisplayPositionRegs {
-    u8 pad0[0x18];
-    DisplayReg32 displayRegA;
-    u8 pad20[0x20];
-    DisplayReg64 displayRegB;
-};
-
-// The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
-struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
 
 // The speeds the screen-position page moves the screen at (x is g_screenAdjustRateX); the
 // second word is never read.
@@ -159,17 +136,6 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_COUNT = 27,
 };
 
-// Levels the pause menu tells apart (LEVEL_KEY, game_progress.h), named by their titles in
-// g_levelInfos.
-#define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // "At the Dog Track": the two race levels (FindRaceStateWalker)
-#define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)        // "A Desperate Race"
-#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // "A Deadly Dance": its level music pauses with the menu
-#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // "Treasure in the Depths": leaving it goes through its chest hunt manager
-#define LEVEL_KEY_PIRANHA_LAKE LEVEL_KEY(3, 4)  // "Piranha Lake", "Down Home Cooking" and "Burning Rubber": they offer
-#define LEVEL_KEY_DOWN_HOME_COOKING LEVEL_KEY(3, 7) // Restart Level and show no counters with the menu
-#define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
-#define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the menu
-
 // The pause menu's font and the chest hunt manager that LEVEL_KEY_CHEST_HUNT
 // is left through (its id and the state it is put in).
 #define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
@@ -189,85 +155,37 @@ enum PauseMenuChoice {
 #define SCREEN_ADJUST_MAX_Y 90.0f
 #endif
 
-// The number of entries of an array.
-#define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
-
-// Other files' data.
-extern DisplayPositionRegs g_displayRegisters;
-extern u8 g_hideoutLevelKey[];
-extern u8 g_fadeRampProfile[];
-
-// This file's buffers, defined after the tables that point to them.
-extern s32 g_pauseMenuItems[];
-extern s32 g_optionsMenuItems[];
-#ifdef VERSION_EU
-extern s32 g_languageMenuItems[];
-#endif
-extern char g_saveSlotLabel0[];
-extern char g_saveSlotLabel1[];
-extern char g_saveSlotLabel2[];
-extern char g_quitChoiceLabel[];
-extern char g_vibrationChoiceLabel[];
-extern char g_musicChoiceLabel[];
-extern char g_speakerChoiceLabel[];
-extern char g_lookControlChoiceLabel[];
-extern char g_turretControlChoiceLabel[];
-extern char g_jetPackControlChoiceLabel[];
-
-extern "C" s32 ConvertFloatToU32(f32 value);
-extern "C" f32 Sine(f32 x);
 #include "functions/substring.h"
-
-// This file's functions, in the order they are defined.
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
-void BeginLoadProgress(LoadProgress* progress);
-void UpdateLoadProgress(LoadProgress* self, s32 remaining);
-void EndLoadProgress(LoadProgress* progress);
-void DrawLoadProgressBar(LoadProgress* progress);
-#ifdef VERSION_EU
-void FormatGameSummary(GameProgress* self, u16* dst);
-void* GetMenuChoiceLabel(s32 page, s32 choice);
-#else
-char* GetMenuChoiceLabel(s32 index);
-void FormatGameSummary(GameProgress* self, char* dst);
-#endif
-StateWalker* FindRaceStateWalker(void);
-void BuildPauseMenuPage(PauseMenu* self);
-void InitPauseMenu(PauseMenu* self);
-void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
-void SetPauseMenuOpen(PauseMenu* self, s32 open);
-void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
-void StartPauseMenuExitFade(void);
-void UpdatePauseMenu(PauseMenu* self);
-void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page);
-void SetPauseMenuMode(PauseMenu* self, s32 mode);
-void ShowPauseMenu(PauseMenu* self);
-void HidePauseMenu(PauseMenu* self);
-void DrawPauseMenu(PauseMenu* self);
-void SetPauseMenuPage(PauseMenu* self, s32 page);
-void ActivatePauseMenuSelection(PauseMenu* self);
-void CancelPauseMenuPage(PauseMenu* self);
+#include "runtime_float.h"
+#include "functions/camera_zone.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pause_menu.h"
+#include "functions/render_frame.h"
+#include "functions/screen_element_set.h"
+#include "functions/sine.h"
 
 // Places a text box: position, size, color, the given horizontal alignment and top alignment.
 static inline void SetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
 {
     out->Pos(x, y);
     out->Size(w, h);
-    Quad4 colorWords;
-    colorWords.w[0] = color;
-    out->Color(colorWords.w);
+    Rgba layoutColor;
+    layoutColor.word = color;
+    out->Color(&layoutColor);
     out->SetHorizontalAlign(horizontalAlign);
     out->SetVerticalAlign(TEXT_ALIGN_START);
 }
 
 // Blends two colors channel by channel (RoundedLerp), the colors taken by value.
-static inline void LerpColor(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
+static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
 {
-    Rgba4 r;
-    r.r = RoundedLerp::Of(a.r, b.r, t);
-    r.g = RoundedLerp::Of(a.g, b.g, t);
-    r.b = RoundedLerp::Of(a.b, b.b, t);
-    r.a = RoundedLerp::Of(a.a, b.a, t);
+    Rgba r;
+    r.r = RoundedLerp(a.r, b.r, t);
+    r.g = RoundedLerp(a.g, b.g, t);
+    r.b = RoundedLerp(a.b, b.b, t);
+    r.a = RoundedLerp(a.a, b.a, t);
     *out = r;
 }
 
@@ -277,11 +195,11 @@ static inline void LerpColor(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 #define LOAD_BAR_LEFT 10.0f
 #define LOAD_BAR_FULL_WIDTH 620.0f
 #ifdef VERSION_EU
-#define LOAD_BAR_ROW 471.037048f            // the bar's row before the row scale
-#define LOAD_BAR_ROW_SCALE 0.915254235f     // PAL's row scale (54/59)
-#define LOAD_BAR_HEIGHT 5.49152565f         // 6 rows at that scale
+#define LOAD_BAR_ROW 471.03705f            // the bar's row before the row scale
+#define LOAD_BAR_ROW_SCALE 0.91525424f     // PAL's row scale (54/59)
+#define LOAD_BAR_HEIGHT 5.4915257f         // 6 rows at that scale
 #else
-#define LOAD_BAR_ROW 412.909088f            // the bar's row before the row scale
+#define LOAD_BAR_ROW 412.9091f            // the bar's row before the row scale
 #define LOAD_BAR_ROW_SCALE 1.1f             // NTSC's row scale
 #define LOAD_BAR_HEIGHT 6.6000004f          // 6 rows at that scale
 #endif
@@ -294,25 +212,25 @@ static inline void LerpColor(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 // labels are written into at run time are zeros until then.
 // The main page's choices, of which BuildPauseMenuPage keeps those the game allows (Exit Level
 // may become Exit to Hideout).
-s32 g_pauseMenuCandidates[8] = {
+s32 g_pauseMenuCandidates[] = {
     PAUSE_MENU_CHOICE_RETURN_TO_GAME, PAUSE_MENU_CHOICE_RESTART_RACE, PAUSE_MENU_CHOICE_RESTART_SPRINT,
     PAUSE_MENU_CHOICE_RESTART_LEVEL, PAUSE_MENU_CHOICE_VIEW_MAP, PAUSE_MENU_CHOICE_OPTIONS,
     PAUSE_MENU_CHOICE_EXIT_LEVEL, PAUSE_MENU_CHOICE_QUIT
 };
-s32 g_yesNoItems[2] = { PAUSE_MENU_CHOICE_YES, PAUSE_MENU_CHOICE_NO };
+s32 g_yesNoItems[] = { PAUSE_MENU_CHOICE_YES, PAUSE_MENU_CHOICE_NO };
 // A notice's one choice ("Continue"); the second word is never shown (the pages count 1).
-s32 g_messagePageItems[2] = { PAUSE_MENU_CHOICE_CONTINUE, 0 };
-s32 g_cardSlotItems[4] = {
+s32 g_messagePageItems[] = { PAUSE_MENU_CHOICE_CONTINUE, 0 };
+s32 g_cardSlotItems[] = {
     PAUSE_MENU_CHOICE_SAVE_SLOT_0, PAUSE_MENU_CHOICE_SAVE_SLOT_1, PAUSE_MENU_CHOICE_SAVE_SLOT_2, PAUSE_MENU_CHOICE_BACK
 };
 // The options page's choices, of which BuildPauseMenuPage keeps those the game allows (New Game on
 // the title screen only, Save Game elsewhere); it never reads the last word.
-s32 g_optionsMenuCandidates[10] = {
+s32 g_optionsMenuCandidates[] = {
     PAUSE_MENU_CHOICE_NEW_GAME, PAUSE_MENU_CHOICE_LOAD_GAME, PAUSE_MENU_CHOICE_SAVE_GAME, PAUSE_MENU_CHOICE_MUSIC,
     PAUSE_MENU_CHOICE_SPEAKERS, PAUSE_MENU_CHOICE_VIBRATION, PAUSE_MENU_CHOICE_CENTER_SCREEN, PAUSE_MENU_CHOICE_CONTROLS,
     PAUSE_MENU_CHOICE_BACK, 0
 };
-s32 g_controlsMenuItems[4] = {
+s32 g_controlsMenuItems[] = {
     PAUSE_MENU_CHOICE_LOOK_CONTROL, PAUSE_MENU_CHOICE_TURRET_CONTROL, PAUSE_MENU_CHOICE_JET_PACK_CONTROL, PAUSE_MENU_CHOICE_BACK
 };
 #ifdef VERSION_EU
@@ -321,7 +239,7 @@ s32 g_controlsMenuItems[4] = {
 // the game's PAL name, and "console" for "system"), up to page 0x21, which lists the languages
 // (g_languageMenuItems, filled by PAL's BuildPauseMenuPage) under "Language...", and page 0x22
 // is PAL's boot-swap warning.
-MenuPage g_pauseMenuPages[35] = {
+MenuPage g_pauseMenuPages[] = {
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_PAUSED, 1.0f, 1.0f, 1, 8, g_pauseMenuItems },  // US: "Paused"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_GAME_OVER, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Game Over. Try again?"
     { PAL_TEXT_PAGE_TITLES + PAUSE_MENU_PAGE_CONFIRM_QUIT, 1.0f, 1.0f, 0, 2, g_yesNoItems },  // US: "Really Quit?"
@@ -403,7 +321,7 @@ MenuChoiceTexts g_choiceTextIds[34] = {
     { 1, { PAL_TEXT_LANGUAGE_NAMES + PAL_LANGUAGE_ID_KOREAN, 0x0 } },  // Korean, named in English; not offered
 };
 #else
-MenuPage g_pauseMenuPages[33] = {
+MenuPage g_pauseMenuPages[] = {
     { "Paused", 1.0f, 1.0f, 1, 8, g_pauseMenuItems },
     { "Game Over. Try again?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
     { "Really Quit?", 1.0f, 1.0f, 0, 2, g_yesNoItems },
@@ -442,7 +360,7 @@ MenuPage g_pauseMenuPages[33] = {
 #ifndef VERSION_EU
 // PAL has none of these: its choices' labels are text ids (g_choiceTextIds, PAL's own after the
 // pages) and PAL's BuildPauseMenuPage starts no voice from a key of the file's.
-char* g_menuChoiceLabels[28] = {
+char* g_menuChoiceLabels[] = {
     "Yes",
     "No",
     "Continue",
@@ -474,15 +392,15 @@ char* g_menuChoiceLabels[28] = {
 };
 char* g_newGameSlotText = "New Game";
 char* g_emptySlotText = "Empty";
-char* g_quitChoiceTexts[2] = { "Quit Game", "Save and Quit" };
-char* g_vibrationChoiceTexts[2] = { "Vibrations: On", "Vibrations: Off" };
-char* g_musicChoiceTexts[2] = { "Music: On", "Music: Off" };
-char* g_speakerChoiceTexts[2] = { "Speakers: Stereo", "Speakers: Mono" };
-char* g_lookControlChoiceTexts[2] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc-u-com: &2(&. Up = Look Up" };
-char* g_turretControlChoiceTexts[2] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
-char* g_jetPackControlChoiceTexts[2] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
-u32 g_pauseStreamKey[8] = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
-ChoiceLabels g_choiceTextSets[27] = {
+char* g_quitChoiceTexts[] = { "Quit Game", "Save and Quit" };
+char* g_vibrationChoiceTexts[] = { "Vibrations: On", "Vibrations: Off" };
+char* g_musicChoiceTexts[] = { "Music: On", "Music: Off" };
+char* g_speakerChoiceTexts[] = { "Speakers: Stereo", "Speakers: Mono" };
+char* g_lookControlChoiceTexts[] = { "Binoc-u-com: &2(&. Up = Look Down", "Binoc-u-com: &2(&. Up = Look Up" };
+char* g_turretControlChoiceTexts[] = { "Turrets: &2(&. Up = Aim Down", "Turrets: &2(&. Up = Aim Up" };
+char* g_jetPackControlChoiceTexts[] = { "Jet Pack: &2(&. Up = Fly Down", "Jet Pack: &2(&. Up = Fly Up" };
+KeyRecord g_pauseStreamKey = { 0x2815A489, 0x4A3840F1, 0xDB146408, 0x9260417F, 0x4CCB23D6, 0x281349F9, 0xDB146685, 0x4A39BF71 };
+ChoiceLabels g_choiceTextSets[] = {
     { 0, NULL },
     { 0, NULL },
     { 0, NULL },
@@ -525,7 +443,7 @@ s32 g_optionsMenuItems[10] = { 0 };
 s32 g_languageMenuItems[8] = { 0 };
 // PAL only, where US has its label buffers: a 16-bit summary per save slot, 0x200 bytes apart,
 // that PAL's GetMenuChoiceLabel fills (FormatGameSummary) and returns.
-u16 g_wideSaveSlotLabels[3][0x100] = { 0 };
+u16 g_wideSaveSlotLabels[MEMORY_CARD_SLOT_COUNT][256] = { 0 };
 #else
 s32 g_optionsMenuItems[138] = { 0 };
 #endif
@@ -549,12 +467,12 @@ f32 g_screenAdjustSavedY = 0;
 
 // Sets up the loading bar: its color and the three colors of the part still to load (by how
 // long the count has stalled), and an idle state.
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2)
+LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* color0, const Rgba* color1, const Rgba* color2)
 {
-    self->barColorWord = *barColor;
-    self->color0Word = *color0;
-    self->color1Word = *color1;
-    self->color2Word = *color2;
+    self->barColor = *barColor;
+    self->color0 = *color0;
+    self->color1 = *color1;
+    self->color2 = *color2;
     self->active = 0;
     self->stalls = 0;
     self->current = 0;
@@ -607,21 +525,19 @@ void EndLoadProgress(LoadProgress* progress)
 // loaded in the bar color, the rest in the color of the current stall count (0, 1, 2 or more).
 void DrawLoadProgressBar(LoadProgress* progress)
 {
-    BarPacket packet;
-    s32 barWidth;
-    s32 loadedWidth;
-    BarColor restColor;
+    Quad16 packet[64];
 
     // The whole bar's width (310 pixels for the first count) and the loaded part's.
-    barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
-    loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
-    InitGifPacket(&packet.f);
-    UsePacketBufferMemory(&packet.f, 0x40, &packet);
-    BeginDmaTag(&packet.f);
+    s32 barWidth = (s32)((f32)progress->total * LOAD_BAR_FULL_WIDTH / (f32)progress->scale);
+    s32 loadedWidth = (s32)((f32)barWidth * (f32)(progress->total - progress->current) / (f32)progress->total);
+    GifWriter writer;
+    UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
+    BeginDmaTag(&writer);
     // The loaded part, from the left edge.
     WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
-                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &packet.f);
+                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
     // The part still to load turns from color0 to color1 to color2 while the count stalls.
+    Rgba restColor;
     if (progress->stalls <= 0) {
         restColor = progress->color0;
     } else if (progress->stalls == 1) {
@@ -630,12 +546,12 @@ void DrawLoadProgressBar(LoadProgress* progress)
         restColor = progress->color2;
     }
     WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
-                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &packet.f);
-    EndGifPacket(&packet.f);
-    AddDmaEndTag(&packet.f);
-    CloseDmaTag(&packet.f);
-    DetachPacketBuffer(&packet.f, NULL, NULL);
-    SendPacketToBothBuffers(&packet);
+                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
+    EndGifPacket(&writer);
+    AddDmaEndTag(&writer);
+    CloseDmaTag(&writer);
+    DetachPacketBuffer(&writer, NULL, NULL);
+    SendPacketToBothBuffers(packet);
 }
 
 #ifdef VERSION_EU
@@ -649,8 +565,8 @@ void FormatGameSummary(GameProgress* self, u16* dst)
     char pct[16];
     s32 percent = ComputeCompletionPercent(self);
     FormatToString(pct, "%d%% - ", percent);
-    CopyStringToWide(dst, (u8*)pct);
-    AppendWideString(dst, (u16*)GetLevelName((self->episodeIndex << 8) | self->levelIndex));
+    CopyStringToWide(dst, pct);
+    AppendWideString(dst, GetLevelName((self->episodeIndex << 8) | self->levelIndex));
 }
 
 // The label of a menu choice in PAL: its text id, or one of two by the setting it shows, from
@@ -658,11 +574,11 @@ void FormatGameSummary(GameProgress* self, u16* dst)
 // PAL: the text lookup grew a switch: each row of g_choiceTextIds holds a count and two text
 // ids, and a count of 2 picks one by the setting the choice shows before the id is turned into
 // text.
-void* GetMenuChoiceLabel(s32 page, s32 choice)
+u16* GetMenuChoiceLabel(s32 page, s32 choice)
 {
     s32 textId = -1;
     MenuChoiceTexts* texts;
-    void* label = NULL;
+    u16* label = NULL;
     texts = &g_choiceTextIds[choice];
 
     switch (texts->count) {
@@ -672,25 +588,25 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     case 2:
         switch (choice) {
         case PAUSE_MENU_CHOICE_QUIT:
-            textId = g_memoryCard.saveSlot != NULL ? texts->textIds[1] : texts->textIds[0];
+            textId = g_memoryCard.saveSlot ? texts->textIds[1] : texts->textIds[0];
             break;
         case PAUSE_MENU_CHOICE_VIBRATION:
             textId = texts->textIds[IsPadPatternEnabled(g_saveData) == 0];
             break;
         case PAUSE_MENU_CHOICE_MUSIC:
-            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF) != 0];
+            textId = texts->textIds[(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF) != 0];
             break;
         case PAUSE_MENU_CHOICE_SPEAKERS:
-            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO) != 0];
+            textId = texts->textIds[(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO) != 0];
             break;
         case PAUSE_MENU_CHOICE_LOOK_CONTROL:
-            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_INVERT_LOOK) != 0];
+            textId = texts->textIds[(g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) != 0];
             break;
         case PAUSE_MENU_CHOICE_TURRET_CONTROL:
-            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_INVERT_TURRET) != 0];
+            textId = texts->textIds[(g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) != 0];
             break;
         case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
-            textId = texts->textIds[(g_saveData->optionBits & GAME_OPTION_INVERT_JET_PACK) != 0];
+            textId = texts->textIds[(g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) != 0];
             break;
         }
         break;
@@ -701,7 +617,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
         CardSlot* slot = &g_memoryCard.slots[slotIndex];
         if (slot->data.totalTime != 0.0f) {
             label = g_wideSaveSlotLabels[slotIndex];
-            FormatGameSummary(&slot->data, (u16*)label);
+            FormatGameSummary(&slot->data, label);
         } else {
             textId = PAL_TEXT_EMPTY_SLOT;
             if (page <= PAUSE_MENU_PAGE_LOAD_GAME) {
@@ -714,7 +630,7 @@ void* GetMenuChoiceLabel(s32 page, s32 choice)
     }
     }
     if (textId != -1) {
-        label = (void*)GetTextTableEntry(textId);
+        label = GetTextTableEntry(textId);
     }
     return label;
 }
@@ -741,7 +657,7 @@ void FormatGameSummary(GameProgress* self, char* dst)
 StateWalker* FindRaceStateWalker(void)
 {
     StateGraph* graph = (StateGraph*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
-    return graph != NULL ? (StateWalker*)graph->walkers.head : NULL;
+    return graph ? (StateWalker*)graph->walkers.head : NULL;
 }
 
 // The label of a two-state choice: its second text when the setting is on, else its first.
@@ -768,7 +684,7 @@ void BuildPauseMenuPage(PauseMenu* self)
             s32 show = 1;
             switch (choice) {
             case PAUSE_MENU_CHOICE_VIEW_MAP:
-                if (g_mapScreenList.current == NULL) {
+                if (!g_mapScreenList.current) {
                     show = 0;
                 }
                 break;
@@ -783,7 +699,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 }
                 show = 0;
                 StateWalker* walker = FindRaceStateWalker();
-                if (walker != NULL) {
+                if (walker) {
                     s32 raceState;
                     GetStateWalkerCurrentKey(walker, &raceState);
                     if (raceState < RACE_KEY_LOST) {
@@ -804,10 +720,10 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             }
             case PAUSE_MENU_CHOICE_EXIT_LEVEL:
-                if (g_saveData->episodeIndex == 0) {
+                if (g_saveData->episodeIndex == EPISODE_PROLOGUE) {
                     show = 0;
-                } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
-                           (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
+                } else if (g_saveData->episodeIndex == EPISODE_LAST || g_saveData->levelIndex == LEVEL_INDEX_HUB ||
+                           (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
                     choice = PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT;
                 }
                 break;
@@ -857,7 +773,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         break;
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
-        if (g_memoryCard.saveSlot != NULL) {
+        if (g_memoryCard.saveSlot) {
             self->cursor = g_memoryCard.saveSlot - g_memoryCard.slots;
         }
         break;
@@ -883,7 +799,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         BreakTextIntoLines(&reader, &self->lines, 500.0f);
         PopFontScale(self->font);
         height = self->lines.height;
-        width = self->lines.width >? width;
+        width = MaxF(self->lines.width, width);
     }
     PushFontScale(self->font, row->itemScale, row->itemScale);
     if (row->vertical != 0) {
@@ -897,14 +813,14 @@ void BuildPauseMenuPage(PauseMenu* self)
         if (texts->count != 0) {
             for (s32 j = 0; j < texts->count; j++) {
                 PalTextReader reader(texts->textIds[j], self->font, 0);
-                labelWidth = SumTextWidth(&reader) >? labelWidth;
+                labelWidth = MaxF(SumTextWidth(&reader), labelWidth);
             }
         } else {
-            PalTextReader reader((u16*)GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
+            PalTextReader reader(GetMenuChoiceLabel(page, row->items[i]), self->font, 0);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {
-            itemsWidth = itemsWidth >? labelWidth;
+            itemsWidth = MaxF(itemsWidth, labelWidth);
         } else {
             if (i != 0) {
                 itemsWidth += (f32)self->font->advance * self->font->sx * 2.0f;
@@ -913,7 +829,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         }
     }
     PopFontScale(self->font);
-    width = itemsWidth >? width;
+    width = MaxF(itemsWidth, width);
     SetScreenElementSize(self, width + 10.0f, height);
 }
 #else
@@ -972,10 +888,10 @@ void BuildPauseMenuPage(PauseMenu* self)
             // Exit Level: never in the hideout; "Exit to Hideout" where leaving goes there (the
             // last episode, a level 1, or a level 0 while its episode's level 1 is unvisited).
             case PAUSE_MENU_CHOICE_EXIT_LEVEL:
-                if (g_saveData->episodeIndex == 0) {
+                if (g_saveData->episodeIndex == EPISODE_PROLOGUE) {
                     show = 0;
-                } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
-                           (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
+                } else if (g_saveData->episodeIndex == EPISODE_LAST || g_saveData->levelIndex == LEVEL_INDEX_HUB ||
+                           (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
                     choice = PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT;
                 }
                 break;
@@ -1091,8 +1007,8 @@ void BuildPauseMenuPage(PauseMenu* self)
         self->cursor = 0;
         break;
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
-        if (HasStreamVoice() == 0) {
-            StartStreamVoice((KeyRecord*)g_pauseStreamKey);
+        if (!HasStreamVoice()) {
+            StartStreamVoice(&g_pauseStreamKey);
             self->sound = HasStreamVoice();
         }
         break;
@@ -1119,7 +1035,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         MeasureText(&reader, 500.0f, &titleWidth, &titleHeight);
         PopFontScale(self->font);
         height = titleHeight;
-        width = titleWidth >? width;
+        width = MaxF(titleWidth, width);
     }
     PushFontScale(self->font, row->itemScale, row->itemScale);
     if (row->vertical != 0) {
@@ -1134,14 +1050,14 @@ void BuildPauseMenuPage(PauseMenu* self)
             // A two-state choice is as wide as its wider text.
             for (s32 j = 0; j < texts->count; j++) {
                 TextReader reader(texts->labels[j], self->font);
-                labelWidth = SumTextWidth(&reader) >? labelWidth;
+                labelWidth = MaxF(SumTextWidth(&reader), labelWidth);
             }
         } else {
             TextReader reader(GetMenuChoiceLabel(row->items[i]), self->font);
             labelWidth = SumTextWidth(&reader);
         }
         if (row->vertical != 0) {
-            itemsWidth = itemsWidth >? labelWidth;
+            itemsWidth = MaxF(itemsWidth, labelWidth);
         } else {
             // Side by side, two character widths apart.
             if (i != 0) {
@@ -1151,7 +1067,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         }
     }
     PopFontScale(self->font);
-    width = itemsWidth >? width;
+    width = MaxF(itemsWidth, width);
     SetScreenElementSize(self, width + 10.0f, height);
 }
 #endif
@@ -1204,17 +1120,17 @@ void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 #ifdef VERSION_EU
     // PAL starts the autosave notice's voice line here, from loaded key record 6.
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
-        if (HasStreamVoice() != 0) {
+        if (HasStreamVoice()) {
             return;
         }
-        StartStreamVoice((KeyRecord*)(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD)));
+        StartStreamVoice(GetLoadedKeyRecord(PAL_AUTOSAVE_VOICE_RECORD));
         self->sound = HasStreamVoice();
         break;
 #endif
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         // The picture's position now (DISPLAY's DX and DY), to move from and to go back to.
-        g_screenAdjustX = g_screenAdjustSavedX = (f32)g_displayRegisters.displayRegA.x;
-        g_screenAdjustY = g_screenAdjustSavedY = (f32)g_displayRegisters.displayRegA.y;
+        g_screenAdjustX = g_screenAdjustSavedX = (f32)g_displayDoubleBuffer.display[0].position.display.x;
+        g_screenAdjustY = g_screenAdjustSavedY = (f32)g_displayDoubleBuffer.display[0].position.display.y;
         break;
     }
     case PAUSE_MENU_PAGE_NONE:
@@ -1239,14 +1155,12 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
-        } else if (g_binocucomScreen.sequence != NULL) {
+        } else if (g_binocucomScreen.sequence) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
+        } else if (g_elementStack.state == ELEMENT_STACK_PLAY) {
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
         } else {
-            if (g_elementStack.state == ELEMENT_STACK_PLAY) {
-                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
-            } else {
-                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
-            }
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         }
         ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
         self->vt->show(self);
@@ -1257,7 +1171,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         if (levelKey == LEVEL_KEY_DEADLY_DANCE) {
             ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
-        } else if (g_binocucomScreen.sequence != NULL) {
+        } else if (g_binocucomScreen.sequence) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (self->page != PAUSE_MENU_PAGE_PAUSED) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
@@ -1283,8 +1197,8 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             FadeRequest request;
             request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             request.key = &g_worldLoadRequest.current;
-            request.arrivalKeyA = -1;
-            request.arrivalKeyB = -1;
+            request.arrivalKeyA = OBJECT_ID_NONE;
+            request.arrivalKeyB = OBJECT_ID_NONE;
             request.flags = 0;
             StartScreenFade(&g_screenFade, &request, fadeStyle);
         } else {
@@ -1297,8 +1211,8 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
         FadeRequest request;
         request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         request.key = &g_worldLoadRequest.current;
-        request.arrivalKeyA = -1;
-        request.arrivalKeyB = -1;
+        request.arrivalKeyA = OBJECT_ID_NONE;
+        request.arrivalKeyB = OBJECT_ID_NONE;
         request.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &request, fadeStyle);
     } else {
@@ -1314,18 +1228,18 @@ void StartPauseMenuExitFade(void)
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
 #ifdef VERSION_EU
-    request.key = (IdentityKey*)&g_frontEndLevelKey + g_languageIndex;
+    request.key = &g_frontEndLevelKey[g_languageIndex];
 #else
-    request.key = (IdentityKey*)&g_frontEndLevelKey;
+    request.key = &g_frontEndLevelKey;
 #endif
-    request.arrivalKeyA = -1;
-    request.arrivalKeyB = -1;
+    request.arrivalKeyA = OBJECT_ID_NONE;
+    request.arrivalKeyB = OBJECT_ID_NONE;
     request.flags = WORLD_LOAD_FLAG_NEW_SESSION;
     StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_QUICK);
 }
 
 // Its pad handler: the menu's input each frame while it is on top of the element stack.
-void UpdatePauseMenu(PauseMenu* self)
+void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
 {
     MenuPage* row = &g_pauseMenuPages[self->page];
 
@@ -1371,14 +1285,14 @@ void UpdatePauseMenu(PauseMenu* self)
     }
     // Keep the page's voice line streaming.
     if (self->sound != 0) {
-        if (CheckStreamVoicePending() != 0) {
+        if (CheckStreamVoicePending()) {
             PollIopCommands();
         }
         self->sound = HasStreamVoice();
     }
     // Moving the cursor works at once; the buttons wait until the box has been shown 0.1 seconds.
     s32 buttonsReady = 1;
-    if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(0.1f < g_gameClock.elapsed - self->since)) {
+    if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(g_gameClock.elapsed - self->since > 0.1f)) {
         buttonsReady = 0;
     }
     PadRecord* pad = &g_padRecord;
@@ -1438,24 +1352,22 @@ void UpdatePauseMenu(PauseMenu* self)
         if (moveX == 0.0f && moveY == 0.0f) {
             return;
         }
-        g_screenAdjustX = ClampHelper::Of(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X, SCREEN_ADJUST_MAX_X);
-        f32 newY = ClampHelper::Of(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
+        g_screenAdjustX = ClampBetween(g_screenAdjustX + moveX * g_screenAdjustRateX, SCREEN_ADJUST_MIN_X, SCREEN_ADJUST_MAX_X);
+        f32 newY = ClampBetween(g_screenAdjustY + moveY * g_screenAdjustRateY.verticalRate, SCREEN_ADJUST_MIN_Y, SCREEN_ADJUST_MAX_Y);
         g_screenAdjustY = newY;
-        {
-            DisplayPositionRegs* regs = &g_displayRegisters;
-            s32 x = ConvertFloatToU32(g_screenAdjustX);
-            DisplayReg64 displayB = regs->displayRegB;
-            DisplayReg32 displayA = regs->displayRegA;
-            displayB.x = x;
-            displayA.x = x;
-            regs->displayRegB = displayB;
-            regs->displayRegA = displayA;
-            s32 y = ConvertFloatToU32(newY);
-            displayB.y = y & ~1;
-            displayA.y = y & 0x7FE;
-            regs->displayRegB = displayB;
-            regs->displayRegA = displayA;
-        }
+        DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
+        s32 x = ConvertFloatToU32(g_screenAdjustX);
+        GsDisplayPosition64 displayB = sets[1].position64.display;
+        GsDisplayPosition displayA = sets[0].position.display;
+        displayB.x = x;
+        displayA.x = x;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
+        s32 y = ConvertFloatToU32(newY);
+        displayB.y = y & ~1;
+        displayA.y = y & 0x7FE;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
         break;
     }
     // Save, new and load game: close when the card goes; the hint names what Cross and Square do.
@@ -1467,7 +1379,7 @@ void UpdatePauseMenu(PauseMenu* self)
             return;
         } else {
             s32 choice = row->items[self->cursor];
-            if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < ARRAY_COUNT(g_memoryCard.slots)) {
+            if (choice >= PAUSE_MENU_CHOICE_SAVE_SLOT_0 && choice < PAUSE_MENU_CHOICE_SAVE_SLOT_0 + ARRAY_COUNT(g_memoryCard.slots)) {
                 CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
 #ifdef VERSION_EU
                 // PAL: the hint's texts from the text table.
@@ -1483,12 +1395,10 @@ void UpdatePauseMenu(PauseMenu* self)
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_NEW));
                     }
+                } else if (slot->data.totalTime != 0.0f) {
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_OVERWRITE));
                 } else {
-                    if (slot->data.totalTime != 0.0f) {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_OVERWRITE));
-                    } else {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_SAVE));
-                    }
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(PAL_TEXT_HINT_SAVE));
                 }
 #else
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
@@ -1503,12 +1413,10 @@ void UpdatePauseMenu(PauseMenu* self)
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
+                } else if (slot->data.totalTime != 0.0f) {
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
                 } else {
-                    if (slot->data.totalTime != 0.0f) {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
-                    } else {
-                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
-                    }
+                    g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
                 }
 #endif
                 g_buttonHintElement.vt->show(&g_buttonHintElement);
@@ -1532,7 +1440,7 @@ void UpdatePauseMenu(PauseMenu* self)
             CancelPauseMenuPage(self);
         }
         found = 0;
-        scan = (u16*)GetTextTableEntry(row->title);
+        scan = GetTextTableEntry(row->title);
         for (;;) {
             u16 c = scan[0];
             u16 next;
@@ -1553,11 +1461,10 @@ void UpdatePauseMenu(PauseMenu* self)
             scan[2] = GetSavingIconGlyph();
         }
 #else
-        char* icon;
         if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
         }
-        icon = FindSubstring(row->title, "&2");
+        char* icon = FindSubstring(row->title, "&2");
         if (icon != NULL) {
             icon[2] = GetSavingIconGlyph();  // the glyph is the mark's third byte
         }
@@ -1577,7 +1484,7 @@ void UpdatePauseMenu(PauseMenu* self)
     // Formatting, creating the save file, saving and erasing wait for the background job, then
     // show the next step or the error.
     case PAUSE_MENU_PAGE_FORMATTING:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
                 StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
@@ -1587,7 +1494,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         break;
     case PAUSE_MENU_PAGE_CREATING_SAVE_FILE:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
@@ -1596,7 +1503,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         break;
     case PAUSE_MENU_PAGE_SAVING:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
                 // Save and Quit: leave once saved.
@@ -1610,7 +1517,7 @@ void UpdatePauseMenu(PauseMenu* self)
         }
         break;
     case PAUSE_MENU_PAGE_ERASING:
-        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+        if (!IsBackgroundJobRunning(&g_backgroundJob)) {
             g_memoryCard.pickedSlot = NULL;
             if (g_backgroundJob.result == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
@@ -1667,10 +1574,8 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
         if (self->open != 0) {
             PopStackElement(&g_elementStack);
         }
-    } else {
-        if (self->open == 0) {
-            PushStackElement(&g_elementStack, self);
-        }
+    } else if (self->open == 0) {
+        PushStackElement(&g_elementStack, self);
     }
 }
 
@@ -1690,10 +1595,8 @@ void SetPauseMenuMode(PauseMenu* self, s32 mode)
             nextMode = SCREEN_ELEMENT_MODE_SLIDING_IN;
             self->queued = 0;
             self->queuedPage = PAUSE_MENU_PAGE_NONE;
-        } else {
-            if (self->page == PAUSE_MENU_PAGE_PAUSED) {
-                BuildPauseMenuPage(self);
-            }
+        } else if (self->page == PAUSE_MENU_PAGE_PAUSED) {
+            BuildPauseMenuPage(self);
         }
     }
     SetScreenElementMode(self, nextMode);
@@ -1724,6 +1627,8 @@ void HidePauseMenu(PauseMenu* self)
 #define PAUSE_MENU_WAIT_GRAY 0x6F           // the gray a page without choices pulses the box toward
 #define PAUSE_MENU_PULSE_RATE 10.0f         // the pulse's angular speed, in radians a second
 #define PAUSE_MENU_CURSOR_GROWTH 0.1f       // how much larger the cursor's item is at the pulse's low
+#define PAUSE_MENU_CURSOR_BLUE 0x2F         // the cursor's blue at the pulse's low
+#define PAUSE_MENU_CURSOR_BLUE_PULSE 64.0f  // what the pulse adds to the cursor's blue at its high
 
 // The gap between two items of a row: two spaces at the font's scale.
 template <class F> static inline f32 PauseMenuItemGap(F* font)
@@ -1744,16 +1649,16 @@ template <class F> static inline f32 PauseMenuLineHeight(F* font)
 // PAL's layout, a word longer (TextBoxLayout): the base's horizontal alignment is PAL's line
 // record, its vertical alignment PAL's horizontal one, and the word added PAL's vertical one.
 
-// SetupLayout on PAL's layout, its line record handed on. PAL hands the layout's word at 0x14 the
-// lines it wraps where US passes flags: left as the free function it was on that word (a 64-bit
+// SetupLayout on PAL's layout, its line record handed on. PAL passes the line record of the text it
+// wraps where US passes flags: left as the free function it was on that word (a 64-bit
 // hazard for a port), not a cast to the method's s32.
 static inline void PalSetupLayout(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
 {
     out->Pos(x, y);
     out->Size(w, h);
-    LayoutRgba tmp;
-    tmp.value = color;
-    out->Color((s32*)&tmp);
+    Rgba layoutColor;
+    layoutColor.word = color;
+    out->Color(&layoutColor);
     out->SetHorizontalAlign((s32)(uptr)lines);
     out->SetVerticalAlign(flag);
     SetTextLayoutVerticalPlacement(out, 0);
@@ -1779,17 +1684,15 @@ void DrawPauseMenu(PauseMenu* self)
         return;
     }
     // The box at the slide's blend: from a point at its center to its full size.
-    {
-        f32 fullWidth = self->w;
-        f32 fullHeight = self->h;
-        f32 slide = self->blend;
-        f32 centerX = self->shownX + fullWidth * 0.5f;
-        f32 centerY = self->shownY + fullHeight * 0.5f;
-        boxWidth = fullWidth * slide;
-        boxX = self->shownX * slide + centerX * (1.0f - slide);
-        boxY = self->shownY * slide + centerY * (1.0f - slide);
-        boxHeight = fullHeight * slide;
-    }
+    f32 fullWidth = self->w;
+    f32 fullHeight = self->h;
+    f32 slide = self->blend;
+    f32 centerX = self->shownX + fullWidth * 0.5f;
+    f32 centerY = self->shownY + fullHeight * 0.5f;
+    boxWidth = fullWidth * slide;
+    boxX = self->shownX * slide + centerX * (1.0f - slide);
+    boxY = self->shownY * slide + centerY * (1.0f - slide);
+    boxHeight = fullHeight * slide;
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
     // second stick is pushed (g_padRecord.secondStickMagnitude).
     pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
@@ -1799,47 +1702,47 @@ void DrawPauseMenu(PauseMenu* self)
     if (page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
-    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
     alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
-    if (self->frame != NULL) {
+    if (self->frame) {
         TextBoxLayout layout;
-        s32 backColor = 0xFF808080;
+        s32 backColor = TEXT_COLOR_NO_TINT;
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
         {
-            LayoutRgba colorWords;
-            colorWords.value = backColor;
-            layout.Color((s32*)&colorWords);
+            Rgba colorWords;
+            colorWords.word = backColor;
+            layout.Color(&colorWords);
         }
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         SetTextLayoutVerticalPlacement(&layout, 0);
-        Rgba4 savedColor = *(Rgba4*)&self->frame->color;
+        Rgba savedColor = self->frame->color;
         {
-            Rgba4 faded = savedColor;
+            Rgba faded = savedColor;
             faded.a = alpha;
-            *(Rgba4*)&self->frame->color = faded;
+            self->frame->color = faded;
         }
         if (menu->count == 0) {
             FrameStyle* frame = self->frame;
-            Rgba4 waitGray;
+            Rgba waitGray;
             waitGray.r = PAUSE_MENU_WAIT_GRAY;
             waitGray.g = PAUSE_MENU_WAIT_GRAY;
             waitGray.b = PAUSE_MENU_WAIT_GRAY;
             waitGray.a = alpha;
-            Rgba4 pulsed;
-            LerpColor(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
-            *(Rgba4*)&frame->color = pulsed;
+            Rgba pulsed;
+            LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
+            frame->color = pulsed;
         }
-        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-        *(Rgba4*)&self->frame->color = savedColor;
+        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
+        self->frame->color = savedColor;
     }
     // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
     // top; the items start under it.
     if (menu->title != -1) {
         TextBoxLayout layout;
-        Rgba4 titleColor;
+        Rgba titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
         PalTextReader reader(menu->title, self->font, 0);
@@ -1848,7 +1751,7 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.g = PAUSE_MENU_TITLE_GRAY;
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
-        PalSetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
+        PalSetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, titleColor.word, &self->lines, 1);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += self->lines.height;
         PopFontScale(self->font);
@@ -1856,10 +1759,8 @@ void DrawPauseMenu(PauseMenu* self)
     // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
     ruleY = boxY + -1.0f;
-    {
-        f32 scale = menu->itemScale * self->blend;
-        PushFontScale(self->font, scale, scale);
-    }
+    f32 scale = menu->itemScale * self->blend;
+    PushFontScale(self->font, scale, scale);
     lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
@@ -1867,28 +1768,28 @@ void DrawPauseMenu(PauseMenu* self)
             if (item != 0) {
                 rowWidth += PauseMenuItemGap(self->font);
             }
-            void* label = GetMenuChoiceLabel(page, menu->items[item]);
-            PalTextReader reader((u16*)label, self->font, 0);
+            u16* label = GetMenuChoiceLabel(page, menu->items[item]);
+            PalTextReader reader(label, self->font, 0);
             rowWidth += SumTextWidth(&reader);
         }
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
     }
     for (i = 0; i < menu->count; i++) {
-        Rgba4 itemColor;
+        Rgba itemColor;
         f32 grow;
         f32 width;
-        void* label;
+        u16* label;
         f32 grownHeight;
         if (i == self->cursor) {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
             c.g = PAUSE_MENU_CURSOR_GRAY;
-            c.b = (s32)(pulse * 64.0f) + 0x2F;
+            c.b = (s32)(pulse * PAUSE_MENU_CURSOR_BLUE_PULSE) + PAUSE_MENU_CURSOR_BLUE;
             c.a = alpha;
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
         } else {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_ITEM_GRAY;
             c.g = PAUSE_MENU_ITEM_GRAY;
             c.b = PAUSE_MENU_ITEM_GRAY;
@@ -1899,21 +1800,19 @@ void DrawPauseMenu(PauseMenu* self)
         // The label's width at the items' scale places it; grown, it stays centered on that place.
         label = GetMenuChoiceLabel(page, menu->items[i]);
         {
-            PalTextReader reader((u16*)label, self->font, 0);
+            PalTextReader reader(label, self->font, 0);
             width = SumTextWidth(&reader);
         }
         if (menu->vertical != 0) {
             itemX = boxX + (boxWidth - width) * 0.5f;
         }
-        {
-            f32 scale = menu->itemScale * self->blend * grow;
-            PushFontScale(self->font, scale, scale);
-        }
-        PalTextReader reader((u16*)label, self->font, 0);
+        f32 scale = menu->itemScale * self->blend * grow;
+        PushFontScale(self->font, scale, scale);
+        PalTextReader reader(label, self->font, 0);
         f32 grownWidth = SumTextWidth(&reader);
         grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
-        PalSetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, NULL, 0);
+        PalSetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, itemColor.word, NULL, 0);
         DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
@@ -1925,7 +1824,7 @@ void DrawPauseMenu(PauseMenu* self)
     PopFontScale(self->font);
     // The rule between the title and the choices, across the box, in the menu style's color.
     if (menu->title != -1 && menu->count != 0) {
-        Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
+        Rgba ruleColor = g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
         s32 gsY = ScreenToGs::Y(ruleY);
         DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
@@ -1934,81 +1833,68 @@ void DrawPauseMenu(PauseMenu* self)
 #else
 void DrawPauseMenu(PauseMenu* self)
 {
-    f32 boxX;
-    f32 boxY;
-    f32 boxHeight;
-    f32 boxWidth;
-    f32 pulse;
-    f32 targetFade;
-    s32 alpha;
-    MenuPage* menu;
-    f32 lineHeight;
-    f32 ruleY;
     f32 itemX;
-    s32 i;
 
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
     // The box at the slide's blend: from a point at its center to its full size.
-    {
-        f32 fullWidth = self->w;
-        f32 fullHeight = self->h;
-        f32 slide = self->blend;
-        f32 centerX = self->shownX + fullWidth * 0.5f;
-        f32 centerY = self->shownY + fullHeight * 0.5f;
-        boxWidth = fullWidth * slide;
-        boxX = self->shownX * slide + centerX * (1.0f - slide);
-        boxY = self->shownY * slide + centerY * (1.0f - slide);
-        boxHeight = fullHeight * slide;
-    }
+    f32 fullWidth = self->w;
+    f32 fullHeight = self->h;
+    f32 slide = self->blend;
+    f32 centerX = self->shownX + fullWidth * 0.5f;
+    f32 centerY = self->shownY + fullHeight * 0.5f;
+    f32 boxWidth = fullWidth * slide;
+    f32 boxX = self->shownX * slide + centerX * (1.0f - slide);
+    f32 boxY = self->shownY * slide + centerY * (1.0f - slide);
+    f32 boxHeight = fullHeight * slide;
     // A pulse from 0 to 1; on the paused page with nothing above the menu the menu fades as the
     // second stick is pushed (g_padRecord.secondStickMagnitude).
-    pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
-    menu = &g_pauseMenuPages[self->page];
-    targetFade = 1.0f;
+    f32 pulse = Sine(g_gameClock.elapsed * PAUSE_MENU_PULSE_RATE) * 0.5f + 0.5f;
+    MenuPage* menu = &g_pauseMenuPages[self->page];
+    f32 targetFade = 1.0f;
     if (self->page == PAUSE_MENU_PAGE_PAUSED && g_elementStack.count == 2) {
         targetFade = 1.0f - g_padRecord.secondStickMagnitude;
     }
-    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, NULL);
-    alpha = (u8)(s32)(self->fade * 255.0f);
+    self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
+    s32 alpha = (u8)(s32)(self->fade * 255.0f);
     // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != NULL) {
         TextBoxLayout layout;
-        s32 backColor = 0xFF808080;
+        s32 backColor = TEXT_COLOR_NO_TINT;
         layout.Pos(boxX, boxY);
         layout.Size(boxWidth, boxHeight);
         {
-            Quad4 colorWords;
-            colorWords.w[0] = backColor;
-            layout.Color(colorWords.w);
+            Rgba colorWords;
+            colorWords.word = backColor;
+            layout.Color(&colorWords);
         }
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
-        Rgba4 savedColor = *(Rgba4*)&self->frame->color;
+        Rgba savedColor = self->frame->color;
         {
-            Rgba4 faded = savedColor;
+            Rgba faded = savedColor;
             faded.a = alpha;
-            *(Rgba4*)&self->frame->color = faded;
+            self->frame->color = faded;
         }
         if (menu->count == 0) {
             FrameStyle* frame = self->frame;
-            Rgba4 waitGray;
+            Rgba waitGray;
             waitGray.r = PAUSE_MENU_WAIT_GRAY;
             waitGray.g = PAUSE_MENU_WAIT_GRAY;
             waitGray.b = PAUSE_MENU_WAIT_GRAY;
             waitGray.a = alpha;
-            Rgba4 pulsed;
-            LerpColor(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
-            *(Rgba4*)&frame->color = pulsed;
+            Rgba pulsed;
+            LerpColor(&pulsed, frame->color, waitGray, pulse * pulse);
+            frame->color = pulsed;
         }
-        FrameStyleBox::Draw(self->frame, &layout, &g_gsPacketWriter);
-        *(Rgba4*)&self->frame->color = savedColor;
+        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
+        self->frame->color = savedColor;
     }
     // The title, centered at the top; the items start under it.
     if (menu->title != NULL) {
         TextBoxLayout layout;
-        Rgba4 titleColor;
+        Rgba titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
         TextReader reader(menu->title, self->font);
@@ -2016,19 +1902,17 @@ void DrawPauseMenu(PauseMenu* self)
         titleColor.g = PAUSE_MENU_TITLE_GRAY;
         titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
-        SetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, TEXT_ALIGN_CENTER);
+        SetupLayout(&layout, boxX, boxY, boxWidth, boxHeight, titleColor.word, TEXT_ALIGN_CENTER);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         boxY += MeasureTextHeight(&reader, 500.0f);
         PopFontScale(self->font);
     }
     // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
-    ruleY = boxY + -1.0f;
-    {
-        f32 scale = menu->itemScale * self->blend;
-        PushFontScale(self->font, scale, scale);
-    }
-    lineHeight = PauseMenuLineHeight(self->font);
+    f32 ruleY = boxY + -1.0f;
+    f32 scale = menu->itemScale * self->blend;
+    PushFontScale(self->font, scale, scale);
+    f32 lineHeight = PauseMenuLineHeight(self->font);
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
         for (s32 item = 0; item < menu->count; item++) {
@@ -2040,22 +1924,20 @@ void DrawPauseMenu(PauseMenu* self)
         }
         itemX = boxX + (boxWidth - rowWidth) * 0.5f;
     }
-    for (i = 0; i < menu->count; i++) {
-        Rgba4 itemColor;
+    for (s32 i = 0; i < menu->count; i++) {
+        Rgba itemColor;
         f32 grow;
         f32 width;
-        char* label;
-        f32 grownHeight;
         if (i == self->cursor) {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_CURSOR_GRAY;
             c.g = PAUSE_MENU_CURSOR_GRAY;
-            c.b = (s32)(pulse * 64.0f) + 0x2F;
+            c.b = (s32)(pulse * PAUSE_MENU_CURSOR_BLUE_PULSE) + PAUSE_MENU_CURSOR_BLUE;
             c.a = alpha;
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
         } else {
-            Rgba4 c;
+            Rgba c;
             c.r = PAUSE_MENU_ITEM_GRAY;
             c.g = PAUSE_MENU_ITEM_GRAY;
             c.b = PAUSE_MENU_ITEM_GRAY;
@@ -2064,7 +1946,7 @@ void DrawPauseMenu(PauseMenu* self)
             grow = 1.0f;
         }
         // The label's width at the items' scale places it; grown, it stays centered on that place.
-        label = GetMenuChoiceLabel(menu->items[i]);
+        char* label = GetMenuChoiceLabel(menu->items[i]);
         {
             TextReader reader(label, self->font);
             width = SumTextWidth(&reader);
@@ -2072,15 +1954,13 @@ void DrawPauseMenu(PauseMenu* self)
         if (menu->vertical != 0) {
             itemX = boxX + (boxWidth - width) * 0.5f;
         }
-        {
-            f32 scale = menu->itemScale * self->blend * grow;
-            PushFontScale(self->font, scale, scale);
-        }
+        f32 scale = menu->itemScale * self->blend * grow;
+        PushFontScale(self->font, scale, scale);
         TextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
-        grownHeight = PauseMenuLineHeight(self->font);
+        f32 grownHeight = PauseMenuLineHeight(self->font);
         TextBoxLayout layout;
-        SetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, *(s32*)&itemColor, TEXT_ALIGN_START);
+        SetupLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f, boxWidth, grownHeight, itemColor.word, TEXT_ALIGN_START);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
@@ -2092,10 +1972,10 @@ void DrawPauseMenu(PauseMenu* self)
     PopFontScale(self->font);
     // The rule between the title and the choices, across the box, in the menu style's color.
     if (menu->title != NULL && menu->count != 0) {
-        Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
+        Rgba ruleColor = g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
         s32 gsY = ScreenToGs::Y(ruleY);
-        DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, (u8*)&ruleColor, 0);
+        DrawLineSegment(ScreenToGs::X(boxX), gsY, 0, ScreenToGs::X(boxX + boxWidth), gsY, 0, &ruleColor, 0);
     }
 }
 #endif
@@ -2135,7 +2015,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         // The map opens over the game once a map page exists.
         case PAUSE_MENU_CHOICE_VIEW_MAP: {
-            if (g_mapScreenList.current != NULL) {
+            if (g_mapScreenList.current) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
                 PushStackElement(&g_elementStack, &g_mapScreenList);
                 return;
@@ -2149,7 +2029,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             s32 raceKey;
             StateWalker* race = FindRaceStateWalker();
             void* vehicle = GetActiveSwitchedCollider();
-            if (race != NULL && vehicle != NULL && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER) != 0) {
+            if (race && vehicle && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER)) {
                 GetStateWalkerCurrentKey(race, &raceKey);
                 // Only while racing or after the rival has finished.
                 if (raceKey < RACE_KEY_LOST) {
@@ -2173,9 +2053,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
 #ifdef VERSION_EU
-            StartLevelFade((IdentityKey*)g_hideoutLevelKey + g_languageIndex, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, SCREEN_FADE_STYLE_MAP);
 #else
-            StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
+            StartLevelFade(&g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
 #endif
             return;
         case PAUSE_MENU_CHOICE_QUIT:
@@ -2209,13 +2089,13 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_MUSIC:
-            g_saveData->optionBits ^= GAME_OPTION_MUSIC_OFF;
-            ApplyMusicOption(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF);
+            g_saveData->optionFlags ^= GAME_OPTION_MUSIC_OFF;
+            ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_SPEAKERS:
-            g_saveData->optionBits ^= GAME_OPTION_SPEAKERS_MONO;
-            ApplySpeakersOption(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO);
+            g_saveData->optionFlags ^= GAME_OPTION_SPEAKERS_MONO;
+            ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_CENTER_SCREEN:
@@ -2254,9 +2134,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // the save's end (UpdatePauseMenu) then fades out to the title.
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            if (g_memoryCard.saveSlot != NULL) {
+            if (g_memoryCard.saveSlot) {
                 self->savePage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
-                if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+                if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
@@ -2274,15 +2154,15 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_CONTROLS:
         switch (choice) {
         case PAUSE_MENU_CHOICE_LOOK_CONTROL:
-            g_saveData->optionBits ^= GAME_OPTION_INVERT_LOOK;
+            g_saveData->optionFlags ^= GAME_OPTION_INVERT_LOOK;
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_TURRET_CONTROL:
-            g_saveData->optionBits ^= GAME_OPTION_INVERT_TURRET;
+            g_saveData->optionFlags ^= GAME_OPTION_INVERT_TURRET;
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
-            g_saveData->optionBits ^= GAME_OPTION_INVERT_JET_PACK;
+            g_saveData->optionFlags ^= GAME_OPTION_INVERT_JET_PACK;
             RebuildPauseMenuPageInPlace(self);
             return;
         }
@@ -2300,7 +2180,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         SelectLanguage(choice - PAUSE_MENU_CHOICE_COUNT);
-        StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
+        StartLevelFade(LookupLevelInfo(LEVEL_KEY_PARIS), LANGUAGE_CHOSEN_ARRIVAL, SCREEN_FADE_STYLE_SLOW);
         return;
     // PAL's boot-swap warning: closes and sets g_bootSwapWarningClosed (what that flag gates is not known).
     case PAUSE_MENU_PAGE_BOOT_SWAP_WARNING:
@@ -2343,10 +2223,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_CARD_REMOVED:
     case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
     closeCardDialog: {
-        s32 menuPage;
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_DISMISSED);
-        menuPage = self->want[PAUSE_MENU_LAYER_MENU];
+        s32 menuPage = self->want[PAUSE_MENU_LAYER_MENU];
         switch (menuPage) {
         case PAUSE_MENU_PAGE_SAVE_GAME:
         case PAUSE_MENU_PAGE_NEW_GAME:
@@ -2390,7 +2269,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             card = &g_memoryCard;
             card->saveSlot = card->pickedSlot;
             self->savePage = PAUSE_MENU_PAGE_SAVE_GAME;
-            if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+            if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
@@ -2417,7 +2296,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // The autosave notice is seen: save now, for whichever page asked (`savePage`; none for the
     // memory card's own autosave, which shows the saving icon instead of the page).
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE: {
-        g_saveData->optionBits |= GAME_OPTION_AUTOSAVE_NOTICE_SEEN;
+        g_saveData->optionFlags |= GAME_OPTION_AUTOSAVE_NOTICE_SEEN;
         switch (self->savePage) {
         case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         case PAUSE_MENU_PAGE_SAVE_GAME:
@@ -2453,19 +2332,19 @@ void CancelPauseMenuPage(PauseMenu* self)
     // Screen position: put the picture back where it was when the page opened (both DISPLAY
     // registers get the saved x, then the saved y).
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
-        DisplayPositionRegs* regs = &g_displayRegisters;
+        DisplayRegisterSet* sets = g_displayDoubleBuffer.display;
         s32 savedX = ConvertFloatToU32(g_screenAdjustSavedX);
-        DisplayReg64 displayB = regs->displayRegB;
-        DisplayReg32 displayA = regs->displayRegA;
+        GsDisplayPosition64 displayB = sets[1].position64.display;
+        GsDisplayPosition displayA = sets[0].position.display;
         displayB.x = savedX;
         displayA.x = savedX;
-        regs->displayRegB = displayB;
-        regs->displayRegA = displayA;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
         s32 savedY = ConvertFloatToU32(g_screenAdjustSavedY);
         displayB.y = savedY;
         displayA.y = savedY;
-        regs->displayRegB = displayB;
-        regs->displayRegA = displayA;
+        sets[1].position64.display = displayB;
+        sets[0].position.display = displayA;
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
         break;
     }

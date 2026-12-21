@@ -3,6 +3,7 @@
  * as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/logarithm_kernel.h"
 
 /* Added to the mantissa bits, carries into the exponent when the mantissa is sqrt(2) or more. */
 #define LOG_SQRT2_CARRY 0x4AFB20

@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The Panda King (class 0x0D, an agent; the boss of episode 4): his start,
-// sight test, goal and state updates, his health gauge (g_gaugeBarElement, as muggshot_boss.cpp
-// and clockwerk_boss.cpp show their bosses'), his hits and his defeat.
-// Its name is ours, after the boss.
+// The Panda King (PandaKingBoss, an agent; the boss of episode 4): his start, sight test, goal and
+// state updates, his health gauge (g_gaugeBarElement, as muggshot_boss.cpp and clockwerk_boss.cpp
+// show their bosses'), his hits and his defeat.
 #include "common.h"
 #include "player_state.h"
 #include "agent_state.h"
 #include "attachment.h"
 
-#include "globals.h"
 #include "switched_collider.h"
-#include "memory_card.h"
 #include "functions/agent.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
@@ -19,6 +16,9 @@
 #include "vu0.h"
 #include "functions/element_stack.h"
 #include "functions/world.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
 #include "object_event.h"
 #include "attack_kind.h"
 #include "object_message.h"
@@ -33,11 +33,11 @@ void StartPandaKingBoss(PandaKingBoss* self)
     SetWorldActiveFollower(self->world, self);
 }
 
-// The Panda King's sight test (AgentDescriptor slot at 0x16C): never while the pad-select hold is
+// The Panda King's sight test (AgentDescriptor::canSeeTarget): never while the pad-select hold is
 // set, else whatever his script last set (seesTarget).
 s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0)
+    if (IsPadSelectFlagHeld(self->world))
         return 0;
     return self->seesTarget;
 }
@@ -49,8 +49,8 @@ void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 onEntry)
 {
     UpdateAgentGoal(self, onEntry);
     if (self->state == AGENT_STATE_HURT) {
-        void* target = self->desc08()->selectTarget(self);
-        if (target != NULL)
+        void* target = self->descriptor()->selectTarget(self);
+        if (target)
             SetAgentGoalPoint(self, &((PlacedObject*)target)->worldPos);
     }
 }
@@ -70,7 +70,7 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
 {
     EnterAgentState(self, evt, anim);
     if (self->state == AGENT_STATE_DEFEATED) {
-        MarkBossBeaten(4);
+        MarkBossBeaten(EPISODE_FIRE_IN_THE_SKY);
         StartMemoryCardSave(&g_memoryCard);
     }
 }
@@ -80,7 +80,7 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
-    if (self->hitPlayer != NULL && self->hitPlayer->speed == 0.0f) {
+    if (self->hitPlayer && self->hitPlayer->speed == 0.0f) {
         StopAnimationPlayer(self->hitPlayer);
         self->hitPlayer = NULL;
     }
@@ -106,20 +106,20 @@ void ShowPandaKingBossBar(void)
 // animations makes him hurt (AGENT_STATE_HURT) or, with no hits left, defeated.
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 {
-    if (self->hitAnimation != NULL && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
+    if (self->hitAnimation && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
         self->hitCount++;
         DecrementGaugeCount(&g_gaugeBarElement);
-        if (self->memberGroup != NULL) {
+        if (self->memberGroup) {
             SlotMessage msg;
             msg.kind = PANDA_KING_MESSAGE_HIT;
             msg.vb = ev->pos;
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
             self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         }
         // The reaction: by the cane's attack mode, the jump attack's, or the default
         Animation* hitAnimation;
         if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {
-            if (g_player == NULL || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
+            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
                 hitAnimation = self->hitAnimation;
             else
                 hitAnimation = self->altHitAnimation;

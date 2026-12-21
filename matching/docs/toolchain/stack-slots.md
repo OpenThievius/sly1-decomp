@@ -336,7 +336,7 @@ retail's layout once its rules are applied:
   f32 hi = 1.0f;`): retail loads 1.0 before the first test and branches on both. And the
   position named before the weighted sum that reads it (`u128 pos = Q(act->worldPos);`), so its
   `lqc2` comes before the Scalar's slot store (the two-pass argument rule, func_00191570). A
-  method called through desc02() rather than a cast table, and an `if (any != 0)` written in
+  method called through descriptor() rather than a cast table, and an `if (any != 0)` written in
   retail's block order, finished it.
 
 ### A block's local slot taken by a Scalar's copy; a frame address named before a call (func_00158480)
@@ -402,9 +402,9 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
 - **sched2's tie between profile loads and dot loads.** With the dots written before the
   profile copies (after them, the copies' BLKmode move kills CSE's knowledge of the
   differences and they are reloaded: 8 bytes), each dot's load ranks by its chain to the first
-  call: an asm mtc1 (ToFloatMoved) costs 1, the compiler's (ToFloat's reload) 2, and the
+  call: an asm mtc1 (ToFloatFromGpr) costs 1, the compiler's (ToFloat's reload) 2, and the
   push's division waits for the call (anti dependence on $f0). Both conversions as
-  ToFloatMoved give the dot loads priority 18 against the profile loads' 19, and the profile
+  ToFloatFromGpr give the dot loads priority 18 against the profile loads' 19, and the profile
   loads go first as retail's do; with either ToFloat one dot load ties at 19 and wins on its
   dependents count (six against five).
 - **Still open: the tail's sched1 order.** Ours loads v640 first (its Vec::Of argument is
@@ -414,7 +414,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   filler. The lalloc2 emulator gives retail's VU0 registers for row 0 first, then row 2, then
   row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the f63C one after
   the dot. Row 0 has to beat v at the first cycle (rows 1 and 2 wait for the addiu of the
-  matrix's address); Vec or u128 forms, RotateMembers, RotateRowsTied over the rows, v named
+  matrix's address); Vec or u128 forms, RotateVecRows, RotateRowsKeepW over the rows, v named
   first, and ScalarAtValue or ScalarAtCall for the f63C weight do not give it.
 - **The rows read before v: rows as Vec values through a pointer (2026-11-10, w15).** Rotate's
   `u128 v` is a register parameter, and integrate.c's process_reg_param copies any memory
@@ -422,7 +422,7 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   than the rows the asm reads (it was the LUID that let it beat row 0 in the first cycle; row 2
   wins the second on INSN_REG_WEIGHT, being the last use of the matrix's address). Written as
   `const Vu0::Vec* m = (const Vu0::Vec*)&self->m660;` and
-  `RotateRowsTied(m[0], m[1], m[2], Vec::Of(self->v640))`, the rows are loaded first, keep
+  `RotateRowsKeepW(m[0], m[1], m[2], Vec::Of(self->v640))`, the rows are loaded first, keep
   retail's `addiu v0, s1, 0x660` (a reference local or `Vec::Of(m.r[k])` lets CSE fold every row
   into `s1` offsets), and as Vec values they no longer wait for the weight-slot stores (two
   dependents each, not four): sched1 takes row 0, row 2, row 1, v and local-alloc gives

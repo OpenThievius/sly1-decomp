@@ -420,11 +420,9 @@ def compile_with_dumps(path, func, key, keep):
                and (s["name"] == func or layout_tables.base_name(s["name"]) == func))
     section = obj.sections[sym["shndx"]]["name"]
     out.symbol, out.section, out.start = sym["name"], section, sym["value"]
-    release = cc.compiler_for(source)
-    run, _, _, ee_as = cc.tools(cc.LINUX_COMPANION.get(release, release))
     as_flags = [f for f in flags if f.startswith(("-G", "-O"))]
     listing = folder / "unit.lst"
-    proc = cc.run_step(run + [str(ee_as)] + as_flags + [
+    proc = cc.run_step(cc.tools(cc.compiler_for(source)).assembler + as_flags + [
         "-alm=%s" % os.path.relpath(listing, ROOT), os.path.relpath(folder / "unit.s", ROOT),
         "-o", os.path.relpath(folder / "listing.o", ROOT)], cwd=ROOT)
     if proc.returncode or not listing.exists():

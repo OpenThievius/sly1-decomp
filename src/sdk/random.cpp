@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// The C library's pseudo-random numbers: the seed setter and the generator. The seed lives at
-// +0x58 of the record g_libraryState points to.
+// The C library's pseudo-random numbers: the seed setter and the generator. The seed lives in
+// randomSeed of the record g_libraryState points to.
 #include "common.h"
 #include "library_state.h"
+#include "functions/library_state.h"
 
 // The linear congruential generator's multiplier and increment, and the largest number it gives.
 #define RANDOM_MULTIPLIER 0x41C64E6Du
 #define RANDOM_INCREMENT 0x3039u
 #define RANDOM_MAX 0x7FFFFFFFu
 
-// Sets the pseudo-random generator's seed, the word at +0x58 of the library state record.
+// Sets the pseudo-random generator's seed, the library state record's randomSeed.
 void SeedRandom(u32 value)
 {
     g_libraryState->randomSeed = value;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The climbables (class 0x70), the curves the player climbs after taking hold with the cane, and
-// their global list; then the point objects (class 0x7E) and the Binocucom labels (class
-// 0x82). Its name is ours, after its first class.
+// The climbables (Climbable), the curves the player climbs after taking hold with the cane, and
+// their global list; then the point objects (PointObject) and the Binocucom labels
+// (BinocucomLabel).
 #include "common.h"
 #include "transform_object.h"
 #include "path_curve_object.h"
@@ -13,11 +13,15 @@
 #include "functions/placed_object.h"
 #include "functions/object_list.h"
 #include "functions/pose_source.h"
+#include "functions/climbable.h"
+#include "functions/effect_spawner.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
+#include "sound_effect_id.h"
 
 ClimbableList g_climbables = { NULL };
 
-// Sets the list's link offset to 0x38: the list's nodes are linked through that field.
+// Sets the list's link offset: the list's nodes are linked through Climbable::link.
 void SetClimbableListLinkOffset()
 {
     SetListLinkOffset(&g_climbables.list, offsetof(Climbable, link));
@@ -29,17 +33,17 @@ void ClearClimbableList(void)
     ClearList(&g_climbables.list);
 }
 
-// Initializes a climbable: the unit x vector at 0x40, its grab and release sounds, the
+// Initializes a climbable: the unit x vector in sideAxis, its grab and release sounds, the
 // climb's way chosen by the slope (-1), no height limit and no steering guide.
 void InitClimbable(Climbable* self)
 {
     InitObject(self);
     self->sideAxis = g_unitXVector;
-    self->releaseSound = 9;
-    self->grabSound = 8;
+    self->releaseSound = SOUND_EFFECT_RELEASE;
+    self->grabSound = SOUND_EFFECT_GRAB;
     self->climbFlip = -1;
     self->maxHeightAbove = F32_MAX;
-    self->steerGuideId = -1;
+    self->steerGuideId = OBJECT_ID_NONE;
 }
 
 // Registers the object and appends it to the global list of climbables.
@@ -61,7 +65,7 @@ void UnregisterClimbable(Climbable* self)
 void StartClimbable(Climbable* self)
 {
     StartObject(self);
-    if (self->steerGuideId != -1) {
+    if (self->steerGuideId != OBJECT_ID_NONE) {
         self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->steerGuideId, self);
     }
 }
@@ -76,45 +80,45 @@ void CopyClimbable(Climbable* self, Climbable* src)
 }
 
 // Reads the point's position (3 floats) from the stream and then its property records.
-void LoadPointObject(PointObject* self, void* other)
+void LoadPointObject(PointObject* self, BufferedStream* stream)
 {
-    ReadBufferedVector3((BufferedStream*)other, &self->pos);
-    ReadPropertyRecords(self, other);
+    ReadBufferedVector3(stream, &self->pos);
+    ReadPropertyRecords(self, stream);
 }
 
-// Gives back the object's position (at 0x40) converted from its parent's frame to world space.
+// Gives back the object's position (pos) converted from its parent's frame to world space.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames(self->parent, NULL, &((TransformObject*)self)->pos, out);
 }
 
 // Converts the point's position from its old parent's frame into value's and then reparents it.
 void ReparentPointObject(PointObject* self, BaseObject* value)
 {
     Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)value, pos, pos);
+    TransformPointBetweenFrames(self->parent, (PlacedObject*)value, pos, pos);
     ReparentObject(self, value);
 }
 
 // Converts the point's position, in place, from the frame of other to world space.
-void ConvertPointObjectPosition(PointObject* self, void* other)
+void ConvertPointObjectPosition(PointObject* self, PlacedObject* other)
 {
     Vec4* pos = &self->pos;
-    TransformPointBetweenFrames((PlacedObject*)other, NULL, pos, pos);
+    TransformPointBetweenFrames(other, NULL, pos, pos);
 }
 
 // Loads the point and then reads its text string from the stream (a 16-bit string in PAL).
-void LoadBinocucomLabel(BinocucomLabel* self, void* other)
+void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
 {
-    LoadPointObject(self, other);
+    LoadPointObject(self, stream);
 #ifdef VERSION_EU
-    ReadBufferedWideString((BufferedStream*)other, (void**)&self->text);
+    ReadBufferedWideString(stream, (void**)&self->text);
 #else
-    ReadBufferedString((BufferedStream*)other, &self->text);
+    ReadBufferedString(stream, &self->text);
 #endif
 }
 
-// Sets the Binocucom label's alpha and label scale (0x54, 0x58) to 0.5.
+// Sets the Binocucom label's alpha and label scale (labelAlpha, labelScale) to 0.5.
 void ResetBinocucomLabelToHalf(BinocucomLabel* self)
 {
     self->labelAlpha = 0.5f;

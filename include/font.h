@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The font (Font), a C++ class with virtual functions, and its abstract base (FontBase). Written
-// for this project from what the game's code does.
+// The font (Font), a C++ class with virtual functions, and its abstract base (FontBase).
 //
 // FontBase holds what every font has, its metrics and a small stack of scales, and declares the
 // methods text is measured and drawn with; of those it defines only the clip rectangle's (Begin
 // sets it, End puts the full screen back). Font adds the font's images and glyph table and
-// defines the rest. GCC 2.95 puts a class's vtable pointer after its own fields, so FontBase's is
-// at 0x4C and Font's fields follow it. src/game/font.cpp defines the methods, so the compiler
-// writes both vtables there: Font's, then FontBase's (g_fontMethods), FontBase's abstract slots
-// holding the runtime's pure-virtual handler (HandleAbstractCall).
+// defines the rest. FontBase's vtable pointer follows its own fields and Font's fields follow it.
+// src/game/font.cpp defines the methods and holds both vtables: Font's, then FontBase's
+// (g_fontMethods), whose abstract slots hold the runtime's pure-virtual handler
+// (HandleAbstractCall).
 #ifndef FONT_H
 #define FONT_H
 
@@ -27,72 +26,74 @@ enum FontId {
     FONT_ID_FALLBACK_B = 4      // the same ("&4"); the gauge's and the movie selector's glyphs
 };
 
-// An image record (g_imageRecordsA holds them; a font points to one at +0x54): UploadFontImages reads
-// AddFontImagesToFrame sends the two words at +0x10 to the packet.
-// AddFontImagesToFrame sends the two words at +0x10 to the packet).
+// The number of fonts the registry holds (g_fonts), one per escape key of the text reader's "&"
+// code.
+#define FONT_SLOT_COUNT 5
+
+// An image record (g_imageRecordsA holds them; a font points to one at Font::imgA):
+// UploadFontImages reads it and AddFontImagesToFrame sends data and blockCount to the packet.
 struct ImageRecord {
-    u16 width;              // 0x0
-    u16 height;             // 0x2
-    u32 flags;                       // 0x4
-    u8 pixelFormat;                  // 0x8
-    u8 bufferWidth;                  // 0x9
-    u16 bumpSize;                    // 0x0A
-    u32 bytes;                       // 0x0C: its size (ReadImageRecordA)
+    u16 width;
+    u16 height;
+    u32 flags;
+    u8 pixelFormat;
+    u8 bufferWidth;
+    u16 bumpSize;
+    u32 bytes;                       // its size (ReadImageRecordA)
     union {
-        s32 dataOffset; // 0x10: as read from the file, an offset
+        s32 dataOffset; // as read from the file, an offset
         u8* data;       // the pixels, made absolute in the level's image data by ReadImageRecordA
     };
-    s32 blockCount;     // 0x14: the size in 16-byte blocks (ReadImageRecordA)
-    u64 texWord;        // 0x18
+    s32 blockCount;     // the size in 16-byte blocks (ReadImageRecordA)
+    u64 texWord;
 };
 typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-byte records (g_imageRecordsA, LoadFont)
 
-// A palette record (g_imageRecordsB holds them; a font points to one at +0x58; same readers).
+// A palette record (g_imageRecordsB holds them; a font points to one at Font::imgB; same readers).
 struct PaletteRecord {
-    u32 flags;                 // 0x0
-    u16 colorCount;            // 0x4
-    u16 bumpSize;              // 0x06
+    u32 flags;
+    u16 colorCount;
+    u16 bumpSize;
     union {
-        s32 dataOffset; // 0x08: as read from the file, an offset
+        s32 dataOffset; // as read from the file, an offset
         u8* data;       // the colors, made absolute in the level's image data by ReadImageRecordB
     };
-    s32 blockCount;     // 0x0C
-    u64 texWordBits;    // 0x10
+    s32 blockCount;
+    u64 texWord;        // the CLUT bits of the GS TEX0 word
 };
 typedef char check_PaletteRecord[sizeof(PaletteRecord) == 0x18 ? 1 : -1];   // 24-byte records (g_imageRecordsB, LoadFont)
 
-// A glyph of the table at +0x7C, 8 bytes, sorted by key (FindFontGlyph searches it).
+// A glyph of the table at Font::glyphs, 8 bytes, sorted by key (FindFontGlyph searches it).
 struct FontGlyph {
-    u16 key;            // 0x00
-    u16 u;              // 0x02
-    u16 v;              // 0x04
-    u16 w;              // 0x06
+    u16 key;
+    u16 u;
+    u16 v;
+    u16 w;
 };
 typedef char check_FontGlyph[sizeof(FontGlyph) == 8 ? 1 : -1];   // `n << 3` bytes loaded (LoadFont)
 
 struct FontScale { f32 x, y; };
 
+// The scales a font's stack holds (FontBase::stack).
+#define FONT_SCALE_STACK_CAPACITY 4
+
 struct Vec4U;
-struct PacketWriter;
+class GifWriter;
 struct FrameStyle;
 struct TextBoxLayout;
 
 // The metrics every font has and the methods a font draws text with.
 struct FontBase {
-    s32 f00;                // 0x00: byte 4 of the font's header (LoadFont); never read
-    s32 advance;            // 0x04: width of a character the table lacks (Width, Draw)
-    s32 height;             // 0x08: line height in texels
-    s32 depth;              // 0x0C: how many scales the stack holds
-    FontScale stack[4];     // 0x10: the pushed (x, y) scales
-    s32 useTestWord;        // 0x30
-    u8 pad34[4];            // 0x34
-    union {
-        s64 testWord;       // 0x38: a register word used when useTestWord is set (Font::Begin)
-        u64 testWordU;
-    };
-    s32 drawZ;              // 0x40: the texture word passed to AddGifXyzfRegListEntry
-    f32 sx;                 // 0x44: horizontal scale
-    f32 sy;                 // 0x48: vertical scale
+    s32 headerTag;          // FontHeader::headerTag (LoadFont); never read
+    s32 advance;            // width of a character the table lacks (Width, Draw)
+    s32 height;             // line height in texels
+    s32 depth;              // how many scales the stack holds
+    FontScale stack[FONT_SCALE_STACK_CAPACITY]; // the pushed (x, y) scales
+    s32 useTestWord;
+    u64 testWord;           // the GS TEST word drawn with when useTestWord is set (Font::Begin)
+    s32 drawZ;              // the texture word passed to AddGifXyzfRegListEntry
+    f32 sx;                 // horizontal scale
+    f32 sy;                 // vertical scale
                             // 0x4C: the vtable pointer
 
     // A new copy of the font, its scales multiplied by scaleX and scaleY.
@@ -103,52 +104,43 @@ struct FontBase {
     virtual f32 Width(s32 c) = 0;
     // Starts a run of characters: the clip rectangle (none for null), then what the font draws
     // with.
-    virtual void Begin(Vec4U* clip, PacketWriter* writer);
+    virtual void Begin(Vec4U* clip, GifWriter* writer);
     // Continues a run in this font after the text changed font.
-    virtual void Flush(PacketWriter* writer) = 0;
+    virtual void Flush(GifWriter* writer) = 0;
     // Draws the character c at x, y in the color; returns its advance.
-    virtual f32 Draw(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer) = 0;
+    virtual f32 Draw(f32 x, f32 y, s32 c, u32 color, GifWriter* writer) = 0;
     // Ends a run: the full screen again when it had a clip rectangle.
-    virtual void End(Vec4U* clip, PacketWriter* writer);
+    virtual void End(Vec4U* clip, GifWriter* writer);
     // Draws the character c turned a quarter turn at x, y, as a packet of its own.
-    virtual void DrawTurned(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer) = 0;
+    virtual void DrawTurned(f32 x, f32 y, s32 c, u32 color, GifWriter* writer) = 0;
     // Draws a frame in the style around the layout's rectangle.
-    virtual void DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer) = 0;
+    virtual void DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer) = 0;
 };
 
 // A loaded font: its images, its texture word and its glyph table. Clone allocates 0x88 bytes;
 // a text reader holds one for the font codes of its text (TextReader::inlineFont).
 struct Font : FontBase {
-    s32 id;                 // 0x50: index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
-    ImageRecord* imgA;      // 0x54
-    PaletteRecord* imgB;    // 0x58
-    u8 pad5C[4];            // 0x5C
-    union {
-        s64 texWord;        // 0x60: the 64-bit register word (bits 30..33 give the texture size)
-        u64 texWordU;
-    };
-    s32 imageTagCount;      // 0x68
-    u8* imageTagData;       // 0x6C: a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
+    s32 id;                 // index in g_fonts, the header's id byte (LoadFont; CopyFont copies it); never read
+    ImageRecord* imgA;
+    PaletteRecord* imgB;
+    u64 texWord;            // the GS TEX0 word (bits 30..33 give the texture size)
+    s32 imageTagCount;
+    u8* imageTagData;       // a copy of the images' DMA packet in front memory (DetachPacketBufferCopy,
                             //       UploadFontImages); AddFontImagesToFrame sends it
-    s32 paletteTagCount;    // 0x70
-    u8* paletteTagData;     // 0x74: the same for the palettes' packet
-    s32 glyphCount;         // 0x78
-    FontGlyph* glyphs;      // 0x7C
-    u32 mask;               // 0x80: bit in g_buildFrame->flags marking the state as sent
-    u8 pad84[4];            // 0x84
+    s32 paletteTagCount;
+    u8* paletteTagData;     // the same for the palettes' packet
+    s32 glyphCount;
+    FontGlyph* glyphs;
+    u32 mask;               // bit in g_buildFrame->flags marking the state as sent
 
     Font* Clone(f32 scaleX, f32 scaleY);
     s32 Has(s32 c);
     f32 Width(s32 c);
-    void Begin(Vec4U* clip, PacketWriter* writer);
-    void Flush(PacketWriter* writer);
-    f32 Draw(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer);
-    void DrawTurned(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer);
-    void DrawFrame(FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
+    void Begin(Vec4U* clip, GifWriter* writer);
+    void Flush(GifWriter* writer);
+    f32 Draw(f32 x, f32 y, s32 c, u32 color, GifWriter* writer);
+    void DrawTurned(f32 x, f32 y, s32 c, u32 color, GifWriter* writer);
+    void DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
 };
-
-// The level's fonts, an array of g_fontCount fonts LoadFonts allocates (font.cpp defines the
-// pointer).
-extern Font* g_fontRecords;
 
 #endif

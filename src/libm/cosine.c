@@ -3,10 +3,10 @@
  * the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-s32 ReduceByHalfPi(f32 x, f32* parts);
-f32 CosineKernel(f32 x, f32 y);
-f32 SineKernel(s32 hasTail, f32 x, f32 y);
+#include "functions/cosine.h"
+#include "functions/cosine_kernel.h"
+#include "functions/reduce_by_half_pi.h"
+#include "functions/sine_kernel.h"
 
 /* Just under pi/4: below it the kernels take the angle as it is. */
 #define TRIG_UNREDUCED_LIMIT_BITS 0x3F490FD8

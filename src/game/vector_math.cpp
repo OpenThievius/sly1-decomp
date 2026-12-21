@@ -1,26 +1,27 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vector helpers (polar offsets and directions, perpendiculars, the angle between two
-// vectors, the closest points of two segments, ballistic launch velocities, a length clamp). Its
-// name is ours, after its role.
+// The vector helpers (polar offsets and directions, perpendiculars, the angle between two vectors,
+// the closest points of two segments, ballistic launch velocities, a length clamp).
 #include "common.h"
 #include "fpu.h"
-#include "globals.h"
 #include "collider.h"
 #include "world.h"
 #include "functions/math_helpers.h"
+#include "functions/arccosine.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/cosine.h"
+#include "functions/global_tables.h"
+#include "functions/sine.h"
+#include "functions/tangent.h"
+#include "functions/world.h"
 #include "math_constants.h"
+#include "scalar_math.h"
+#include "libm.h"
 
 // What ComputeSinCos writes for ComputePolarOffset.
 struct SinCos { f32 sine; f32 cosine; };
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Arccosine(f32 x);
-extern "C" f32 Sine(f32 x);
-extern "C" f32 Cosine(f32 x);
-extern "C" f32 Tangent(f32 x);
-
 // Writes the vector (cos angle * scale, sin angle * scale, z).
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z)
+void ComputePolarOffset(Vec4* out, f32 angle, f32 scale, f32 z)
 {
     SinCos p;
     ComputeSinCos(angle, &p.sine, &p.cosine);
@@ -50,13 +51,13 @@ f32 SplitVectorAlongAxis(const Vec4* v, const Vec4* axis, Vec4* along, Vec4* acr
     u128 d = Vu0::Dot(vec, dir);
     Vu0::Vec a;
     a = Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Vec::Of(d));
-    if (along != NULL) {
+    if (along) {
         Vu0::Q(*along) = a.q;
     }
-    if (across != NULL) {
+    if (across) {
         Vu0::Q(*across) = Vu0::Sub(vec, a.q);
     }
-    return Vu0::ToFloatMoved(d);
+    return Vu0::ToFloatFromGpr(d);
 }
 
 // Builds two unit vectors perpendicular to dir and to each other: the first is hint cross dir (or
@@ -66,7 +67,7 @@ void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* 
 {
     u128 d = Vu0::Q(*dir);
     u128 side = Vu0::Cross(Vu0::Q(*hint), d);
-    if (Vu0::ToFloatMoved(Vu0::SelfDot(side)) < 0.0001f) {
+    if (Vu0::ToFloat(Vu0::SelfDot(side)) < 0.0001f) {
         side = Vu0::Cross(Vu0::Q(*fallback), d);
     }
     u128 up = Vu0::Cross(d, side);
@@ -77,15 +78,15 @@ void BuildPerpendicularPair(Vec4* dir, Vec4* out, const Vec4* hint, const Vec4* 
 // Writes a unit vector perpendicular to v: w, made from v by zeroing its smallest-magnitude
 // component and swapping the other two with one negated, is already perpendicular to v and never
 // zero for a nonzero v; out is v cross w, normalized (perpendicular to both).
-void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
+void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
 {
     Vec4 w;
     f32 x = v->x;
     f32 y = v->y;
-    f32 ax = __builtin_fabsf(x);
+    f32 ax = fabsf(x);
     f32 z = v->z;
-    f32 ay = __builtin_fabsf(y);
-    f32 az = __builtin_fabsf(z);
+    f32 ay = fabsf(y);
+    f32 az = fabsf(z);
     // w from the two larger components, the smallest one zeroed, so the cross product is never
     // near zero.
     if (ax <= ay) {
@@ -116,21 +117,21 @@ void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
 // when they are parallel), about which a positive turn by the angle takes a to b. axis may be null,
 // except that when a or b is shorter than 0.0001 the x axis is written to it unchecked and 0
 // returned.
-f32 ComputeAngleBetweenVectors(Vec4* a, Vec4* b, Vec4* axis)
+f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)
 {
     u128 va = Vu0::Length(Vu0::Q(*a));
     u128 vb = Vu0::Length(Vu0::Q(*b));
-    f32 la = Vu0::ToFloatMoved(va);
+    f32 la = Vu0::ToFloatFromGpr(va);
     f32 lb = Vu0::ToFloat(vb);
     if (la < 0.0001f || lb < 0.0001f) {
         *axis = g_unitXVector;
         return 0.0f;
     }
-    if (axis != NULL) {
+    if (axis) {
         u128 c = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
         Vu0::Q(*axis) = c;
         f32 len = Vu0::ToFloat(Vu0::Length(c));
-        if (1e-8f < len) {
+        if (len > 1e-8f) {
             Vu0::Q(*axis) = Vu0::MulX(c, Vu0::Scalar(1.0f / len));
         } else {
             ComputeUnitPerpendicular(a, axis);
@@ -162,8 +163,8 @@ void FindClosestLineParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* d
         // Otherwise solve for both parameters and turn the normal toward the second line.
         u128 c1 = Vu0::Cross(u, w);
         u128 c2 = Vu0::Cross(u, v);
-        f32 d1 = Vu0::ToFloatMoved(Vu0::Dot(c1, n.q));
-        f32 d2 = Vu0::ToFloatMoved(Vu0::Dot(c2, n.q));
+        f32 d1 = Vu0::ToFloatFromGpr(Vu0::Dot(c1, n.q));
+        f32 d2 = Vu0::ToFloatFromGpr(Vu0::Dot(c2, n.q));
         out2[0] = d1 / len2;
         out2[1] = d2 / len2;
         if (Vu0::ToFloat(Vu0::Dot(u, n.q)) < 0.0f) {
@@ -175,20 +176,6 @@ void FindClosestLineParams(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out2, f32* d
     Vu0::Q(*normal) = n.q;
 }
 
-// v clamped to [lo, hi].
-static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
-{
-    f32 c;
-    if (v < lo) {
-        c = lo;
-    } else if (hi < v) {
-        c = hi;
-    } else {
-        c = v;
-    }
-    return c;
-}
-
 // The closest points of the segments p0-p1 and q0-q1: FindClosestLineParams's line parameters,
 // each clamped to 0..1 on its own (exact when neither needed clamping), give the points; the unit
 // direction from the first point to the second goes into dir (the x axis when they meet) and their
@@ -196,8 +183,8 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* st, f32* dist, Vec4* dir)
 {
     FindClosestLineParams((Vec4*)p0, (Vec4*)p1, (Vec4*)q0, (Vec4*)q1, st, dist, dir);
-    st[0] = ClampFloat(st[0], 0.0f, 1.0f);
-    st[1] = ClampFloat(st[1], 0.0f, 1.0f);
+    st[0] = ClampBetween(st[0], 0.0f, 1.0f);
+    st[1] = ClampBetween(st[1], 0.0f, 1.0f);
     Vu0::Vec w0 = Vu0::Vec::Scalar(st[0] - 1.0f);
     Vu0::Vec pointP0 = Vu0::Vec::Of(*p0);
     Vu0::Vec w1 = Vu0::Vec::Scalar(-st[0]);
@@ -210,7 +197,7 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
     Vu0::Q(*dir) = d;
     const Vec4* fallback = &g_unitXVector;
     u128 len = Vu0::Length(d);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloatFromGpr(len) < 0.0001f) {
         *dir = *fallback;
     } else {
         Vu0::Q(*dir) = Vu0::DivX(d, len);
@@ -219,8 +206,8 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
 }
 
 // The heading of a vector (atan2(y, x)) and its elevation above the xy plane, both wrapped to
-// -pi..pi, written to heading and elevation (each only when not null): VectorToAngles for a Vec3.
-void GetVectorAngles(Vec3* v, f32* heading, f32* elevation)
+// -pi..pi, written to heading and elevation (each only when not null).
+void GetVectorAngles(Vec4* v, f32* heading, f32* elevation)
 {
     if (heading)
         *heading = WrapAngle(ArctangentOfRatio(v->y, v->x));
@@ -252,10 +239,9 @@ void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out)
 s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     Vec4 d;
-    f32 h;
     f32 steepness = Sine(angle);
     Vec4* gravity;
-    if (body != NULL) {
+    if (body) {
         gravity = &body->gravity;
     } else {
         gravity = &g_currentWorld->gravity;
@@ -263,7 +249,7 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, C
     // Aim above the straight line to the target (never below level) by the given share of the way
     // to vertical, then find the speed at which gravity brings that arc down on the target.
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
-    h = d.z;
+    f32 h = d.z;
     d.z = 0.0f;
     f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Q(d)));
     f32 a = ArctangentOfRatio(h, dist);
@@ -272,7 +258,7 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, C
     }
     f32 theta = a + (HALF_PI - a) * steepness;
     f32 e = h - dist * Tangent(theta);
-    f32 q = gravity->z / (e + e);
+    f32 q = gravity->z / (2.0f * e);
     if (q <= 0.0f) {
         return 0;
     }
@@ -294,14 +280,14 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
 {
     Vec4 d;
     Vec4* gravity;
-    if (body != NULL) {
+    if (body) {
         gravity = &body->gravity;
     } else {
         gravity = &g_currentWorld->gravity;
     }
     f32 grav = gravity->z;
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
-    if (__builtin_fabsf(grav) < 1.0f) {
+    if (fabsf(grav) < 1.0f) {
         u128 k = Vu0::Scalar(speed);
         u128 n = Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_zeroVector));
         Vu0::Q(*out) = Vu0::MulX(n, k);
@@ -312,17 +298,17 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
     f32 h = d.z;
     f32 speedSq = speed * speed;
     d.z = 0.0f;
-    f32 up = h >? minRise;
+    f32 up = MaxF(h, minRise);
     f32 gu = grav * up;
     u128 lv = Vu0::Length(Vu0::Q(d));
     f32 up2 = up * up;
     f32 quarterGrav = grav * 0.25f;
-    f32 dist = Vu0::ToFloatMoved(lv);
+    f32 dist = Vu0::ToFloatFromGpr(lv);
     f32 b = gu + speedSq;
     f32 dd = dist * dist;
     {
         Vec4 flat;
-        Vu0::Q(flat) = Vu0::Q(d);
+        flat = d;
         Vu0::Q(d) = Vu0::DivX(Vu0::Q(flat), lv);
     }
     f32 c = grav * quarterGrav;
@@ -331,16 +317,16 @@ s32 ComputeLaunchVelocityToPoint(f32 speed, Vec4* from, Vec4* to, Vec4* out, Col
         return 0;
     }
     disc = Fpu::Sqrt(disc);
-    f32 den = c + c;
+    f32 den = 2.0f * c;
     f32 longer = b + disc;
     f32 shorter = b - disc;
     f32 firstRoot = shorter / den;
     f32 secondRoot = longer / den;
     f32 t;
-    if (0.0f < firstRoot) {
+    if (firstRoot > 0.0f) {
         t = firstRoot;
     } else {
-        if (!(0.0f < secondRoot)) {
+        if (!(secondRoot > 0.0f)) {
             return 0;
         }
         t = secondRoot;

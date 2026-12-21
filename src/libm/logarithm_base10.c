@@ -3,8 +3,13 @@
  * domain error below it reported through the error hook. One of the math library's files, built as
  * C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "libm.h"
-
-f32 LogarithmBase10Kernel(f32 x);
+#include "functions/errno.h"
+#include "functions/error_hook.h"
+#include "functions/error_mode.h"
+#include "functions/infinity.h"
+#include "functions/is_not_a_number.h"
+#include "functions/logarithm_base10.h"
+#include "functions/logarithm_base10_kernel.h"
 
 /* The largest finite float, as a double. */
 #define MATH_LARGEST_FLOAT 3.40282346638528859812e+38

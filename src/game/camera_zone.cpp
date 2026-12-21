@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera zone and its camera controller, the mesh tables and face tree test, and the world
-// load request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup). It holds
-// several families; its name is ours, after the largest, the camera zone and its camera
-// controller.
+// load request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup).
 #include "common.h"
 #include "mesh_hit_entry.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
-#include "assist_controller.h"
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "player_state.h"
@@ -16,7 +13,6 @@
 #include "world.h"
 #include "camera_controller.h"
 #include "camera.h"
-#include "globals.h"
 #include "switched_collider.h"
 #include "buffered_stream.h"
 #include "key_id.h"
@@ -29,7 +25,7 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "value_range.h"
-#include "render_frame.h"
+#include "shared_buffers.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/signal_repeater.h"
@@ -56,9 +52,14 @@
 #include "functions/buffered_stream.h"
 #include "math_constants.h"
 #include "world_load_request.h"
+#include "queued_call.h"
 
 // The forced state's value when the state follows the switched collider.
 #define CAMERA_ZONE_NOT_FORCED (-1)
+
+// The sound the follow camera plays when the second stick starts turning it [inference: the
+// camera turn sound].
+#define FOLLOW_CAMERA_SOUND_TURN 3
 
 // The seconds after the stick last turned the camera before the limit drift ramps in; a fresh
 // start or a snap sets the last turn this long ago.
@@ -67,57 +68,54 @@
 // The seconds after the controller starts, a snap or the target's pose stamp before the limit
 // drift ramps in.
 #define FOLLOW_CAMERA_HOLD_DELAY 0.75f
+// The points around the target the follow camera checks its view of (g_followCameraProbeOffsets).
+#define FOLLOW_CAMERA_PROBE_COUNT 5
 
 // The screen owner (SetScreenOwner) while a world loads.
 #define WORLD_LOAD_SCREEN_OWNER 2
 
-// A FaceTreeNode as ReadMeshTables fills it: its plane (a FaceTreePlane, where FaceTreeNode's
-// face is a MeshFace) and its two children, set by index (SetLink).
-struct MeshLink {
-    FaceTreePlane* point;
-    MeshLink* next[2];
-};
-
-// The level stream RunPendingWorldLoad reads, given its load progress through a setter.
-struct ProgressStream : BufferedStream {
-    void SetProgress(LoadProgress* p) { progress = p; }
-};
-
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
-extern u8 g_sprintSpeedUpCounter[];
-extern f32 g_cameraAimSpringStiffness;
-extern f32 g_cameraAimSpringDamping;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 FloatRemainder(f32 x, f32 y);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #include "functions/pause_menu.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/float_remainder.h"
+#include "functions/global_tables.h"
+#include "functions/group_marker.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
+#include "functions/screen_element_set.h"
+#include "libm.h"
+#include "scalar_math.h"
+#include "object_finder.h"
 
 f32 g_followCameraMoveCooldown = 0.5f;
 f32 g_followCameraRetryDelay = 2.0f;
 s32 g_followCameraPushDisabled = 0;
-// The follow camera's default settings: the first 0x40 bytes of the 0x90 InitCameraZone and
-// GetCameraZoneSettings read; the rest are g_followCameraOrbitLimits' words (orbitRange at the float
-// maximum, screen offset (0, -0.1), lookAheadBlend 1, turnRate 1, followSpeed 1, unit look scales
-// and spring factors).
-f32 g_cameraZoneSettingsDefaults[16] = { -450.0f, 0, 0, 0, 0, 1.0f, 0, 0, 0, 1.0f, 0, 0, 125.0f, 1.0f, 0, 0 };
-f32 g_followCameraOrbitLimits[20] = { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, 0, -0.1f,
-                        1.0f, 1.0f, 1.0f, 0, 1.0f, 1.0f, 1.0f, 0, 1.0f, 1.0f, 0, 0 };
-f32 g_cameraZoneLeadCurveDefault[4] = { 0, 0.5f, 0, 0 };
-f32 g_cameraZoneLeadRangeDefault[2] = { 0, F32_MAX };
+// The follow camera's default settings (InitCameraZone, GetCameraZoneSettings): the camera 450
+// back and 125 up from the look point, an unbounded orbit, the screen offset (0, -0.1), and unit
+// blends, rates, look scales and spring factors.
+FollowCameraSettings g_cameraZoneSettingsDefaults = {
+    -450.0f, { 0 },
+    { 0, 1.0f, 0, 0, 0, 1.0f, 0, 0, 125.0f, 1.0f, 0, 0 },
+    { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX },
+    0, -0.1f,
+    1.0f, 1.0f, 1.0f, { 0 },
+    1.0f, 1.0f, 1.0f, { 0 },
+    1.0f, 1.0f, { 0 }
+};
+CameraZoneQuadratic g_cameraZoneLeadCurveDefault = { { 0.0f, 0.5f, 0.0f, 0.0f } };
+ValueRange g_cameraZoneLeadRangeDefault = { 0, F32_MAX };
 f32 g_followCameraTurnLimit = 2.5f;
 f32 g_followCameraAimGain = 2.5f;
-f32 g_followCameraStepRate[4] = { 15.0f, 0.0f, 0.0f, 0.0f };
-f32 g_followCameraTurnTiltCoefficients[4] = { 1.0f, -2.0f, -2.0f, 0.0f };
-f32 g_followCameraTurnTiltLimits[2] = { 1.0f, 2.0f };
-f32 g_followCameraAngleProfileScales[6] = { 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
-f32 g_followCameraTurnBlendCoefficients[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_followCameraStepRate[] = { 15.0f, 0.0f, 0.0f, 0.0f };
+f32 g_followCameraTurnTiltCoefficients[] = { 1.0f, -2.0f, -2.0f, 0.0f };
+ValueRange g_followCameraTurnTiltLimits = { 1.0f, 2.0f };
+f32 g_followCameraAngleProfileScales[] = { 0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
+f32 g_followCameraTurnBlendCoefficients[] = { 0.0f, 1.0f, 0.0f, 0.0f };
 RampProfile g_followCameraFadeRamp = { 4.0f, 0.0f, 0.25f, 0.0f };
 RampProfile g_followCameraAngleRamp = { 2.5f, 0.0f, 0.35f, 15.0f };
-Vec4 g_followCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
+Vec4 g_followCameraProbeOffsets[] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 50.0f, 0, 0 }, { 0, 0, 75.0f, 0 }, { 0, 0, -50.0f, 0 } };
 
-// Gives the block at 0x2F0 of the object, or the default block when there is no object.
-void* GetCameraZoneSettings(CameraZone* self) { return self ? (void*)&self->cameraSettings : (void*)g_cameraZoneSettingsDefaults; }
+// Gives the object's cameraSettings, or the default block when there is no object.
+FollowCameraSettings* GetCameraZoneSettings(CameraZone* self) { return self ? &self->cameraSettings : &g_cameraZoneSettingsDefaults; }
 
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.
 struct OrbitPoly {
@@ -128,12 +126,11 @@ struct OrbitPoly {
 // Gives the point the camera looks at: the placement's pose position and look-ahead position blended
 // by the block's lookAheadBlend and, when a camera zone is given, moved along the rail's frame by
 // the block's look scales times the point's own rail coordinates.
-void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* out, CameraZone* object)
+void BlendFollowCameraLookPoint(FollowCameraSettings* cameraSettings, CameraPlacement* placement, Vec4* out, CameraZone* object)
 {
-    FollowCameraSettings* cameraSettings = (FollowCameraSettings*)block;
     f32 lookAheadBlend = cameraSettings->lookAheadBlend;
     Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(placement->pose.position), Vu0::Scalar(1.0f - lookAheadBlend), Vu0::Q(placement->lookAheadPosition), Vu0::Scalar(lookAheadBlend));
-    if (object != NULL) {
+    if (object) {
         Vec4 railPos;
         OrbitPoly poly;
         Vec4 dir;
@@ -146,7 +143,7 @@ void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* o
         s32 savedCylindrical = object->usesCylindricalFrame;
         object->usesCylindricalFrame = 0;
         ComputeCameraZoneRailCoordinates(object, out, &railPos, &dir);
-        PlaceFollowCameraOnRail(object->orbitAngle, 0.0f, object, (f32*)&railPos, poly.f, g_followCameraOrbitLimits, FOLLOW_CAMERA_MODE_SIDE_1, out);
+        PlaceFollowCameraOnRail(object->orbitAngle, 0.0f, object, (f32*)&railPos, poly.f, g_cameraZoneSettingsDefaults.orbitRange, FOLLOW_CAMERA_MODE_SIDE_1, out);
         object->usesCylindricalFrame = savedCylindrical;
     }
 }
@@ -157,15 +154,15 @@ void BlendFollowCameraLookPoint(void* block, CameraPlacement* placement, Vec4* o
 void InitCameraZone(CameraZone* self)
 {
     InitPlacedObject(self);
-    self->cameraSettings = *(FollowCameraSettings*)g_cameraZoneSettingsDefaults;
+    self->cameraSettings = g_cameraZoneSettingsDefaults;
     self->limitRampTime = 2.0f;
     self->limitSpeed = 1.0f;
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->holdRampTime = 2.0f;
     self->holdSpeed = 1.0f;
-    self->axisMode = -1;
-    self->leadCurve = *(CameraZoneQuadratic*)g_cameraZoneLeadCurveDefault;
-    self->leadRange = *(CameraZonePackedRange*)g_cameraZoneLeadRangeDefault;
+    self->axisMode = CAMERA_TURN_AXIS_FROM_POSE;
+    self->leadCurve = g_cameraZoneLeadCurveDefault;
+    self->leadRange = g_cameraZoneLeadRangeDefault;
     self->forcedState = CAMERA_ZONE_NOT_FORCED;
 }
 
@@ -175,7 +172,7 @@ void UnregisterCameraZone(CameraZone* self)
 {
     UnregisterPlacedObject(self);
     SetCameraZoneState(self, CAMERA_ZONE_STATE_OFF);
-    RemoveQueuedCalls(self->world, 2, NULL, self, -1, 0);
+    RemoveQueuedCalls(self->world, QUEUED_CALL_MATCH_ARG, NULL, self, -1, 0);
 }
 
 // Reads a camera zone: rotation, position, its mesh tables, then either a rail curve (created
@@ -186,7 +183,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
     ReadBufferedRotation3(stream, &self->rot);
     ReadBufferedVector3(stream, &self->pos);
     const BaseObjectDescriptor* desc = self->desc;
-    if (desc->recomputeFrame != NULL) {
+    if (desc->recomputeFrame) {
         desc->recomputeFrame(self);
     }
     ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
@@ -195,7 +192,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->curve = curve;
         void (*read)(PathCurve*, BufferedStream*) = curve->vt->read;
-        if (read != NULL) {
+        if (read) {
             read(curve, stream);
         }
         self->lastCurveValue = self->curve->lengths[self->curve->count - 1];
@@ -205,7 +202,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
         self->lastCurveValue = 0.0f;
     }
     // A curve rail has both sides; the object's own frame only side 1 (both allow free turning).
-    self->orbitFlags = (self->curve != NULL) ? (FOLLOW_CAMERA_MODE_SIDES | FOLLOW_CAMERA_MODE_FREE)
+    self->orbitFlags = (self->curve) ? (FOLLOW_CAMERA_MODE_SIDES | FOLLOW_CAMERA_MODE_FREE)
                                           : (FOLLOW_CAMERA_MODE_SIDE_1 | FOLLOW_CAMERA_MODE_FREE);
     ReadPropertyRecords(self, stream);
 }
@@ -219,9 +216,8 @@ void StartCameraZone(CameraZone* self)
 // Changes the state. On pushes a camera controller and triggers the switched-on script event;
 // off removes the camera controllers this object pushed and triggers the switched-off event.
 // Stamps the change time.
-void SetCameraZoneState(void* selfv, s32 state)
+void SetCameraZoneState(CameraZone* self, s32 state)
 {
-    CameraZone* self = (CameraZone*)selfv;
     if (self->onOffState == state) return;
     if (state != CAMERA_ZONE_STATE_OFF) {
         if (state != CAMERA_ZONE_STATE_ON) {
@@ -242,9 +238,8 @@ stamp:
 }
 
 // Sets the forced state (CAMERA_ZONE_NOT_FORCED for none) and, if it changed, updates the state at once.
-void SetCameraZoneForcedState(void* selfv, s32 value)
+void SetCameraZoneForcedState(CameraZone* self, s32 value)
 {
-    CameraZone* self = (CameraZone*)selfv;
     if (value == self->forcedState) return;
     self->forcedState = value;
     UpdateCameraZoneState(self, 0, 0);
@@ -258,7 +253,7 @@ void UpdateCameraZoneState(CameraZone* self, s32 ignoredA, s32 ignoredB)
 {
     Vec4 localPos;
     void* collider = GetActiveSwitchedCollider();
-    if (collider == NULL) {
+    if (!collider) {
         return;
     }
     if (collider != self->switchedCollider) {
@@ -289,7 +284,7 @@ void UpdateCameraZone(CameraZone* self, f32 dt)
 }
 
 // The object's draw method: the placed object's.
-void DrawCameraZone(CameraZone* self, void* camera, ScaledTransform* matrix)
+void DrawCameraZone(CameraZone* self, Camera* camera, ScaledTransform* matrix)
 {
     DrawPlacedObject(self, camera, matrix);
 }
@@ -314,10 +309,10 @@ void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* eye, Vec4* out, Ve
     Vec4 railPoint;
     Mat3 railFrame;
     TransformPointBetweenFrames(NULL, self, eye, &localEye);
-    if (self->curve != NULL) {
+    if (self->curve) {
         // A curve: its point and tangent at the angle (a length along it).
         void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = self->curve->vt->sampleAtLength;
-        if (sample != NULL) {
+        if (sample) {
             sample(self->curve, self->orbitAngle, &railPoint, dir);
         }
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &railFrame);
@@ -325,7 +320,7 @@ void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* eye, Vec4* out, Ve
     } else if (self->orbitsPoint != 0) {
         // A circle round orbitCenter: the angle is an arc length, the tangent is across the radius.
         Vec4 radial;
-        ComputePolarOffset((Vec3*)&radial, self->orbitAngle / self->orbitRadius, self->orbitRadius, 0.0f);
+        ComputePolarOffset(&radial, self->orbitAngle / self->orbitRadius, self->orbitRadius, 0.0f);
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(self->orbitCenter), Vu0::Q(radial));
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(radial));
         Vu0::Q(*dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
@@ -368,13 +363,7 @@ void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f3
     f32* coordinate = &railOffset.x;
     do {
         f32 value = poly[0] + x[0] * (poly[1] + x[0] * poly[2]);
-        f32 lo = range[0];
-        f32 hi = range[1];
-        if (value < lo) {
-            value = lo;
-        } else if (hi < value) {
-            value = hi;
-        }
+        value = ClampBetween(value, range[0], range[1]);
         *coordinate++ = value;
         x++;
         range += 2;
@@ -384,14 +373,14 @@ void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f3
         railOffset.x = -railOffset.x;
     }
     if (self->usesCylindricalFrame != 0) {
-        ComputePolarOffset((Vec3*)&railOffset, railOffset.x, railOffset.y, railOffset.z);
+        ComputePolarOffset(&railOffset, railOffset.x, railOffset.y, railOffset.z);
     }
     // Placed on the rail at the angle moved by offset: in a curve's frame, round a circle, or in
     // the object's own frame.
-    if (self->curve != NULL) {
+    if (self->curve) {
         f32 sideAngle = SideRailAngle(angle, offset, mode);
         void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = self->curve->vt->sampleAtLength;
-        if (sample != NULL) {
+        if (sample) {
             sample(self->curve, sideAngle, &railPoint, &dir);
         }
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &railFrame);
@@ -400,7 +389,7 @@ void PlaceFollowCameraOnRail(f32 angle, f32 offset, CameraZone* self, f32* x, f3
         f32 circumference = self->orbitRadius * TWO_PI;
         f32 sideAngle = SideRailAngle(angle, offset, mode);
         f32 wrapped = FloatRemainder(sideAngle, circumference);
-        ComputePolarOffset((Vec3*)&railPoint, wrapped / self->orbitRadius, self->orbitRadius, 0.0f);
+        ComputePolarOffset(&railPoint, wrapped / self->orbitRadius, self->orbitRadius, 0.0f);
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(railPoint));
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(railPoint), Vu0::Q(self->orbitCenter));
         Vu0::Q(dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
@@ -428,17 +417,17 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
     Vec4 offset;
     Camera* cam = self->owner;
     self->active = 1;
-    self->ptr = object;
+    self->zone = object;
     void* target = cam->stack[0].target;
-    void* block = GetCameraZoneSettings(object);
+    FollowCameraSettings* block = GetCameraZoneSettings(object);
     GetCameraTargetPlacement(cam, target, &placement, 0.0f);
     BlendFollowCameraLookPoint(block, &placement, &blended, NULL);
     // Find the rail angle for the target's point, then blend the point again for that angle.
-    if (object != NULL) {
-        if (object->curve != NULL) {
+    if (object) {
+        if (object->curve) {
             TransformPointBetweenFrames(NULL, object, &blended, &localPoint);
             void (*findNearest)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = object->curve->vt->findNearestPoint;
-            if (findNearest != NULL) {
+            if (findNearest) {
                 findNearest(object->curve, &localPoint, NULL, NULL, NULL, NULL, &object->orbitAngle);
             }
         } else if (object->orbitsPoint != 0) {
@@ -456,47 +445,45 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* ob
     f32 height = self->height * scale;
     self->height = height;
     self->distance = distance;
-    ComputePolarOffset((Vec3*)&offset, self->angle, distance, height);
+    ComputePolarOffset(&offset, self->angle, distance, height);
     Vu0::Q(self->placedPosition) = Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset));
     // Reset the timers (as if the stick last turned the camera long ago) and take the object's
     // zoom over.
     self->mode = FOLLOW_CAMERA_MODE_START;
-    if (object != NULL && object->snapsCamera != 0) {
+    if (object && object->snapsCamera != 0) {
         RequestCameraSnap(cam, NULL);
     }
     self->lastMoveTime = g_gameClock.time;
     self->holdStartTime = g_gameClock.time;
     self->lastTurnTime = g_gameClock.time - FOLLOW_CAMERA_TURN_DELAY;
     self->userTurned = 0;
-    if (object != NULL) {
+    if (object) {
         f32 zoom = object->zoomOverride;
         if (zoom != 0.0f) {
             object->savedZoom = g_camera->fieldOfViewGoal;
             g_camera->fieldOfViewGoal = zoom;
         }
     }
-    SetCameraAimOffsetFromScreenPoint(cam, &lookPoint, ((FollowCameraSettings*)block)->screenOffsetX, ((FollowCameraSettings*)block)->screenOffsetY);
+    SetCameraAimOffsetFromScreenPoint(cam, &lookPoint, block->screenOffsetX, block->screenOffsetY);
 }
 
 // Restores the camera's zoom goal from the object it overrode (if it did) and forgets the object.
-void DeactivateFollowCameraController(FollowCameraController* self)
+void DeactivateFollowCameraController(FollowCameraController* self, void* arg)
 {
-    CameraZone* object = (CameraZone*)self->ptr;
-    if (object != NULL) {
-        if (object->zoomOverride != 0.0f) {
-            g_camera->fieldOfViewGoal = object->savedZoom;
-        }
+    CameraZone* object = self->zone;
+    if (object && object->zoomOverride != 0.0f) {
+        g_camera->fieldOfViewGoal = object->savedZoom;
     }
-    self->ptr = NULL;
+    self->zone = NULL;
 }
 
 // Does nothing.
-void NoteFollowCameraControllerPushed(FollowCameraController* self, s32 ignored)
+void NoteFollowCameraControllerPushed(FollowCameraController* self, void* arg)
 {
 }
 
 // Does nothing.
-void NoteFollowCameraControllerRemoved(FollowCameraController* self, s32 ignored) {}
+void NoteFollowCameraControllerRemoved(FollowCameraController* self, void* arg) {}
 
 // Updates the object's rail angle for the target's point: for a curve it asks the curve for the
 // nearest length to the point near the current one [inference], for a circle it takes the angle of
@@ -506,7 +493,7 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraPlacement*
     Vec4 blended;
     Vec4 localPoint;
     Vec4 delta;
-    CameraZone* object = (CameraZone*)self->ptr;
+    CameraZone* object = self->zone;
     if (!object)
         return;
     if (!object->curve && !object->orbitsPoint)
@@ -531,8 +518,8 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraPlacement*
 // the last update (or sits on it) and is within a quarter turn of it.
 #define FOLLOW_CAMERA_HAS_REACHED_SIDE(lastAngle, lastSideAngle, angle, sideAngle)              \
     ((WrapAngle((lastAngle) - (lastSideAngle)) * WrapAngle((angle) - (sideAngle)) <= 0.0f || \
-      __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < 0.0001f) &&                    \
-     __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < HALF_PI)
+      fabsf(WrapAngle((angle) - (sideAngle))) < 0.0001f) &&                    \
+     fabsf(WrapAngle((angle) - (sideAngle))) < HALF_PI)
 
 // The follow camera controller's per-frame update (camera controller slot, run by UpdateCamera
 // while it is on top: pushed by a camera zone, or with no zone at CAMERA_KEY_FOLLOW by the active
@@ -552,14 +539,14 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         step = g_gameClock.step;
     }
     Camera* cam = self->owner;
-    CameraZone* object = (CameraZone*)self->ptr;
+    CameraZone* object = self->zone;
     Player* target = (Player*)cam->stack[0].target;
     s32 allowedModes;
     s32 holdEnabled;
     s32 limitEnabled;
     // What the object allows: the rail's two sides and free turning (orbitFlags), the hold and
     // the limit drifts; without an object, free turning only.
-    if (object != NULL) {
+    if (object) {
         allowedModes = object->orbitFlags;
         holdEnabled = object->holdEnabled;
         limitEnabled = object->limitEnabled;
@@ -571,7 +558,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     // The rail angle and the point the camera looks at, its look offset sprung toward the
     // player's look point while only the player's look-ahead offset moves.
     UpdateCameraZoneRailPosition(self, placement);
-    FollowCameraSettings* block = (FollowCameraSettings*)GetCameraZoneSettings(object);
+    FollowCameraSettings* block = GetCameraZoneSettings(object);
     Vec4 blended;
     Vec4 lookPoint;
     BlendFollowCameraLookPoint(block, placement, &blended, object);
@@ -581,9 +568,9 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         SpringCameraVector(g_camera, &g_camera->lookOffset, &g_camera->lookVelocity, &goal, 8.0f, -6.0f, dt);
     }
     Vu0::Q(lookPoint) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
-    // The free turn fades out while the placement's flag 1 is set.
-    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & 1) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp, NULL);
-    self->holdStartTime = placement->pose.stampTime >? self->holdStartTime;
+    // The free turn fades out while the placement's pose asks it to.
+    self->turnScale = ApproachValueWithRamp(self->turnScale, (placement->pose.flags & COLLIDER_POSE_FLAG_NO_CAMERA_TURN) ? 0.0f : block->turnRate, dt, &g_followCameraFadeRamp.ramp, NULL);
+    self->holdStartTime = MaxF(placement->pose.stampTime, self->holdStartTime);
     Vec4 frame;
     Vec4 dir;
     Vec4 sidePos1;
@@ -592,7 +579,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     f32 angle2, dist2, height2;
     // The camera places of the rail's two sides, as angle, distance and height around the look
     // point; with a cylindrical frame the frame's angle moves by at most its step limit.
-    if (object != NULL && (allowedModes & FOLLOW_CAMERA_MODE_SIDES)) {
+    if (object && (allowedModes & FOLLOW_CAMERA_MODE_SIDES)) {
         ComputeCameraZoneRailCoordinates(object, &blended, &frame, &dir);
         if (object->usesCylindricalFrame != 0) {
             ConvertOffsetToCylindrical(&frame, &g_zeroVector, &frame.x, &frame.y, &frame.z);
@@ -629,7 +616,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         } else if (allowedModes & FOLLOW_CAMERA_MODE_SIDE_1) {
             f32 headingToSide1 = WrapAngle(angle1 - placement->pose.heading);
             f32 headingToSide2 = WrapAngle(angle2 - placement->pose.heading);
-            if (__builtin_fabsf(headingToSide1) < __builtin_fabsf(headingToSide2)) {
+            if (fabsf(headingToSide1) < fabsf(headingToSide2)) {
                 self->mode = FOLLOW_CAMERA_MODE_SIDE_1;
             } else {
                 self->mode = FOLLOW_CAMERA_MODE_SIDE_2;
@@ -641,13 +628,13 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         self->lastTurnTime = g_gameClock.time - FOLLOW_CAMERA_TURN_DELAY;
     }
     // A side the object does not allow falls back to free turning.
-    if ((self->mode & allowedModes) == 0 && FOLLOW_CAMERA_MODE_START < self->mode && self->mode < FOLLOW_CAMERA_MODE_SIDES) {
+    if ((self->mode & allowedModes) == 0 && self->mode > FOLLOW_CAMERA_MODE_START && self->mode < FOLLOW_CAMERA_MODE_SIDES) {
         self->mode = FOLLOW_CAMERA_MODE_FREE;
     }
     Vec4 lead;
     // The lead that turns the camera: toward the look-at object (flat), its length a clamped
     // quadratic of the distance, or the placement's direction.
-    if (object != NULL && object->lookAtObject != NULL) {
+    if (object && object->lookAtObject) {
         Vec4 toObject;
         Vu0::Q(toObject) = Vu0::Sub(Vu0::Q((object->lookAtObject)->worldPos), Vu0::Q(placement->pose.position));
         toObject.z = 0.0f;
@@ -659,31 +646,31 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         } else {
             Vu0::Set(toObject, Vu0::DivX(flat, length).q);
         }
-        f32 distance = Vu0::ToFloatMoved(length);
+        f32 distance = Vu0::ToFloatFromGpr(length);
         f32* poly = object->leadCurve.coef;
         f32 value = poly[0] + distance * (poly[1] + distance * poly[2]);
-        f32 leadLength = ((ValueRange*)&object->leadRange)->Clamp(value);
+        f32 leadLength = object->leadRange.Clamp(value);
         Vu0::Set(lead, Vu0::MulX(Vu0::Vec::Of(toObject).q, Vu0::Scalar(leadLength)));
     } else {
         lead = placement->pose.dir;
     }
     f32 angle = self->angle;
     // The second stick: its button (R3) turns the camera to the target's heading; moving it
-    // turns the camera by hand (or carries on a turn to that heading). Both play sound 3 [inference:
-    // the camera turn sound] and skip the drift.
+    // turns the camera by hand (or carries on a turn to that heading). Both play
+    // FOLLOW_CAMERA_SOUND_TURN and skip the drift.
     if ((pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE)) {
         ClearPadPressedBits(pad, PAD_BUTTON_R3);
-        StartSoundEffect(3, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(FOLLOW_CAMERA_SOUND_TURN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         self->turningToGoal = 1;
         self->goalAngle = WrapAngle(placement->pose.heading);
         self->lastTurnTime = g_gameClock.time;
         self->userTurned = 1;
     } else if (!(pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE) &&
-               (0.0f < pad->secondStickMagnitude || self->angleVelocity != 0.0f || self->turningToGoal != 0)) {
+               (pad->secondStickMagnitude > 0.0f || self->angleVelocity != 0.0f || self->turningToGoal != 0)) {
         if (self->mode != FOLLOW_CAMERA_MODE_FREE) {
-            StartSoundEffect(3, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(FOLLOW_CAMERA_SOUND_TURN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
-        if (0.0f < pad->secondStickMagnitude) {
+        if (pad->secondStickMagnitude > 0.0f) {
             self->turningToGoal = 0;
         }
         if (self->turningToGoal != 0) {
@@ -699,7 +686,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             f32 velocity = self->angleVelocity;
             f32 lo = velocity - maxChange;
             f32 hi = velocity + maxChange;
-            f32 wanted = stickX * __builtin_fabsf(stickX) * g_followCameraAimGain;
+            f32 wanted = stickX * fabsf(stickX) * g_followCameraAimGain;
             f32 newVelocity = (wanted < lo) ? lo : ((hi < wanted) ? hi : wanted);
             self->angleVelocity = newVelocity;
             angle = WrapAngle(self->angle + newVelocity * step);
@@ -715,7 +702,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         Vec4 stick;
         Vu0::Vec stickVector;
         stickVector.q = Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f);
-        *(Vu0::Vec*)&stick = stickVector;
+        Vu0::V(stick) = stickVector;
         *(Vu0::Vec*)&stick = Vu0::NormalizeOr(Vu0::Vec::Of(stick), Vu0::Vec::Of(g_unitXVector));
         Vec4 toCam;
         Vu0::Q(toCam) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(cam->position));
@@ -730,22 +717,21 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         }
         f32 camDistance = Vu0::ToFloat(length);
         s32 turnAxis;
-        if (object == NULL || (turnAxis = object->axisMode) == -1) {
+        if (!object || (turnAxis = object->axisMode) == CAMERA_TURN_AXIS_FROM_POSE) {
             turnAxis = placement->pose.turnAxis;
         }
-        // Axis 0: across the view; axis 1: along it.
         Vec4 axis;
         switch (turnAxis) {
-        case 0:
+        case CAMERA_TURN_AXIS_ACROSS:
             Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(toCam));
             break;
-        case 1:
+        case CAMERA_TURN_AXIS_ALONG:
             axis = toCam;
             break;
         }
         f32 turn = ClampToMagnitude(Vu0::ToFloat(Vu0::Dot(Vu0::Q(lead), Vu0::Q(axis))) / camDistance, g_followCameraTurnLimit) * self->turnScale;
         f32 stickY = stick.y;
-        turn *= ((ValueRange*)g_followCameraTurnTiltLimits)->Clamp(g_followCameraTurnTiltCoefficients[0] + stickY * (g_followCameraTurnTiltCoefficients[1] + stickY * g_followCameraTurnTiltCoefficients[2]));
+        turn *= g_followCameraTurnTiltLimits.Clamp(g_followCameraTurnTiltCoefficients[0] + stickY * (g_followCameraTurnTiltCoefficients[1] + stickY * g_followCameraTurnTiltCoefficients[2]));
         f32 sinceTurn = g_gameClock.time - self->lastTurnTime;
         turn *= g_unitRange.Limit(g_followCameraTurnBlendCoefficients[0] + sinceTurn * (g_followCameraTurnBlendCoefficients[1] + sinceTurn * g_followCameraTurnBlendCoefficients[2]));
         f32 freeAngle = WrapAngle(angle + turn * dt);
@@ -756,7 +742,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             // own object (weight 3), the current side, or by how the target faces along the rail.
             f32 weight;
             f32 goal;
-            if (object->curve == NULL && object->orbitsPoint == 0) {
+            if (!object->curve && object->orbitsPoint == 0) {
                 weight = 1.0f;
                 goal = angle1;
             } else if (target == g_player && object == target->ownCameraZone) {
@@ -781,10 +767,10 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                 Vu0::Set(forward, Vu0::NormalizeOr(Vu0::Vec::Of(forward).q, Vu0::Q(g_unitXVector)));
                 TransformDirectionBetweenFrames(object, NULL, &dir, &dir);
                 f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(forward).q, Vu0::Vec::Of(dir).q));
-                weight = facing * facing * (3.0f - __builtin_fabsf(facing));
+                weight = facing * facing * (3.0f - fabsf(facing));
                 if (!(allowedModes & FOLLOW_CAMERA_MODE_SIDE_2)) {
                     goal = angle1;
-                } else if (0.0f < facing) {
+                } else if (facing > 0.0f) {
                     goal = angle1;
                 } else {
                     goal = angle2;
@@ -794,13 +780,13 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             // else 600), times the block's follow speed; the limit and hold drifts give a least speed
             // once their delays ramp in.
             f32 speed;
-            if (g_player != NULL) {
+            if (g_player) {
                 if (g_player->state == PLAYER_STATE_CONTEXT && g_player->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                     f32 fullSpeed = 1.0f;
-                    speed = fullSpeed <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.005f;
+                    speed = MinF(fullSpeed, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.005f);
                 } else {
                     f32 fullSpeed = 1.0f;
-                    speed = fullSpeed <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.0016666667f;
+                    speed = MinF(fullSpeed, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.0016666667f);
                 }
             } else {
                 speed = 0.0f;
@@ -811,10 +797,10 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                 f32 sinceTurnDelay = g_gameClock.time - (self->lastTurnTime + FOLLOW_CAMERA_TURN_DELAY);
                 f32 ramp = object->limitRampTime;
                 f32 limitSpeed = 0.0f;
-                if (0.0f < ramp) {
+                if (ramp > 0.0f) {
                     limitSpeed = ClampToRange(&g_unitRange, sinceHold / ramp);
                     limitSpeed *= ClampToRange(&g_unitRange, sinceTurnDelay / object->limitRampTime);
-                } else if (0.0f < sinceHold && 0.0f < sinceTurnDelay) {
+                } else if (sinceHold > 0.0f && sinceTurnDelay > 0.0f) {
                     limitSpeed = 1.0f;
                 }
                 limitSpeed *= object->limitSpeed;
@@ -825,7 +811,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             }
             if (holdEnabled != 0 && self->userTurned == 0) {
                 f32 holdRamp;
-                if (0.0f < object->holdRampTime) {
+                if (object->holdRampTime > 0.0f) {
                     holdRamp = ClampToRange(&g_unitRange, (g_gameClock.time - object->stateChangeTime) / object->holdRampTime);
                 } else {
                     holdRamp = 1.0f;
@@ -839,12 +825,12 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
             // Drift toward the goal angle within a ramped speed (unless the free turn gets nearer),
             // blended with the free turn by weight; reaching a side's angle settles on that side.
             RampProfile driftProfile;
-            driftProfile.maxSpeed = g_followCameraAngleProfileScales[0] * speed;
-            driftProfile.endSpeed = g_followCameraAngleProfileScales[1] * speed;
-            driftProfile.rampTime = g_followCameraAngleProfileScales[2];
-            f32 driftAngle = ApproachAngleWithRamp(angle, WrapAngle(angle + WrapAngle(goal - angle)), dt, &driftProfile, NULL);
-            f32 driftMiss = __builtin_fabsf(WrapAngle(goal - driftAngle));
-            if (__builtin_fabsf(WrapAngle(goal - freeAngle)) < driftMiss) {
+            driftProfile.ramp.maxSpeed = g_followCameraAngleProfileScales[0] * speed;
+            driftProfile.ramp.endSpeed = g_followCameraAngleProfileScales[1] * speed;
+            driftProfile.ramp.rampTime = g_followCameraAngleProfileScales[2];
+            f32 driftAngle = ApproachAngleWithRamp(angle, WrapAngle(angle + WrapAngle(goal - angle)), dt, &driftProfile.ramp, NULL);
+            f32 driftMiss = fabsf(WrapAngle(goal - driftAngle));
+            if (fabsf(WrapAngle(goal - freeAngle)) < driftMiss) {
                 driftAngle = freeAngle;
             }
             f32 freeStep = WrapAngle(freeAngle - angle);
@@ -885,7 +871,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
     case FOLLOW_CAMERA_MODE_FREE:
         placeAngle = angle;
         if (!(allowedModes & FOLLOW_CAMERA_MODE_SIDES)) {
-            placeDist = __builtin_fabsf(block->distance);
+            placeDist = fabsf(block->distance);
             placeHeight = block->orbitPoly[8];
             aimX = block->screenOffsetX;
             aimY = block->screenOffsetY;
@@ -912,7 +898,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
                     }
                 }
                 blend = (self->angle - angle2) / (angle1 - angle2);
-                blend = blend * blend * (3.0f - (blend + blend));
+                blend = blend * blend * (3.0f - (2.0f * blend));
             }
             f32 otherBlend = 1.0f - blend;
             f32 screenOffsetX = block->screenOffsetX;
@@ -933,25 +919,25 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraPlacement*
         self->distanceVelocity = self->heightVelocity = 0.0f;
     }
     Vec4 offset;
-    ComputePolarOffset((Vec3*)&offset, placeAngle, placeDist, placeHeight);
+    ComputePolarOffset(&offset, placeAngle, placeDist, placeHeight);
     Vec4 pos;
     Vu0::Set(pos, Vu0::Add(Vu0::Q(lookPoint), Vu0::Q(offset)));
     // Keep the camera out of the geometry: on a snap find a free angle, otherwise push it out.
-    if (object == NULL || object->skipsGeometryPush == 0) {
+    if (!object || object->skipsGeometryPush == 0) {
         if (cam->snapping != 0) {
             if (cam->hasSnapValue == 0) {
                 FindFreeFollowCameraPlace(self, &lookPoint, &pos, &pos);
             }
         } else if (g_followCameraPushDisabled == 0) {
-            PushCameraOutOfGeometry(cam, (Quad16*)&self->placedPosition, (Quad16*)&pos, &pos);
+            PushCameraOutOfGeometry(cam, &self->placedPosition, &pos, &pos);
         }
     }
     // Keep the place, aim the camera from beyond the near distance, fade the parts in the way and
     // check the target stays in sight.
     ConvertOffsetToCylindrical(&pos, &lookPoint, &placeAngle, &placeDist, &placeHeight);
     self->placedPosition = pos;
-    ComputePolarOffset((Vec3*)&offset, placeAngle, placeDist, placeHeight);
-    f32 length = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
+    ComputePolarOffset(&offset, placeAngle, placeDist, placeHeight);
+    f32 length = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(offset)));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(lookPoint), Vu0::MulX(Vu0::Q(offset), Vu0::Scalar((length + cam->nearDistance) / length)));
     AimCameraAtPointWithSpring(cam, &lookPoint, &pos, aimX, aimY);
     self->angle = placeAngle;
@@ -973,20 +959,20 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     Vec4 lo;
     Vec4 hi;
     Vec4 nearPoint;
-    Vec4 probes[5];
+    Vec4 probes[FOLLOW_CAMERA_PROBE_COUNT];
     Mat3 basis;
     s32 count;
     Collider** list;
     f32 spanEnd;
     u32 i;
     FollowCameraController* controller = (FollowCameraController*)self;
-    Camera* cam = (Camera*)self->owner;
+    Camera* cam = self->owner;
     Collider* target = cam->stack[0].target;
     if (g_padSelectFlags & PAD_SELECT_SCENE) {
         controller->lastMoveTime = g_gameTime;
         return;
     }
-    if (self->ptr != NULL && ((CameraZone*)self->ptr)->skipsGeometryPush != 0) {
+    if (self->zone && (self->zone)->skipsGeometryPush != 0) {
         return;
     }
     if (g_followCameraPushDisabled != 0) {
@@ -998,25 +984,25 @@ void CheckFollowCameraTargetInSight(CameraController* self, Vec4* center)
     // Five probe points around the target in a frame facing the camera, and the box around them and
     // the camera (the box's top grows from its bottom, not from the top so far).
     lo = hi = cam->position;
-    *(Vu0::Vec*)&basis.r[2] = Vu0::Vec::Of(g_unitZVector);
+    Vu0::V(basis.r[2]) = Vu0::Vec::Of(g_unitZVector);
     Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(basis.r[1]) = side.q;
-    *(Vu0::Vec*)&basis.r[0] = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
-    for (i = 0; i < 5; i++) {
+    Vu0::V(basis.r[0]) = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
+    for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
         Vu0::Vec probe = Vu0::Add(Vu0::Vec::Of(target->worldPos), Vu0::Rotate(basis, Vu0::Vec::Of(g_followCameraProbeOffsets[i])));
-        *(Vu0::Vec*)&lo = Vu0::Min(Vu0::Vec::Of(lo), probe);
-        *(Vu0::Vec*)&hi = Vu0::Max(Vu0::Vec::Of(lo), probe);
+        Vu0::V(lo) = Vu0::Min(Vu0::Vec::Of(lo), probe);
+        Vu0::V(hi) = Vu0::Max(Vu0::Vec::Of(lo), probe);
         Vu0::Q(probes[i]) = probe.q;
     }
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (s32 (*)(void*, Collider*))HasColliderSecondTree, NULL, &count, &list);
     // In sight while any probe has a free line to the camera's near plane; out of sight too long,
     // the camera snaps.
-    for (i = 0; i < 5; i++) {
-        ProjectPointToCamera(cam, &probes[i], (f32*)&nearPoint);
+    for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
+        ProjectPointToCamera(cam, &probes[i], &nearPoint);
         nearPoint.z = cam->nearDistance;
         UnprojectCameraPoint(cam, (f32*)&nearPoint, &nearPoint);
-        if (FindFirstFreeSpan(count, list, &probes[i], &nearPoint, 0.0f, NULL, &spanEnd) != 0 && 1.0f <= spanEnd) {
+        if (FindFirstFreeSpan(count, list, &probes[i], &nearPoint, 0.0f, NULL, &spanEnd) != 0 && spanEnd >= 1.0f) {
             controller->lastMoveTime = g_gameClock.time;
             break;
         }
@@ -1051,7 +1037,7 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
     f32 wantedAngle;
     f32 wantedDistance;
     f32 wantedHeight;
-    Camera* cam = (Camera*)self->owner;
+    Camera* cam = self->owner;
     Collider* target = cam->stack[0].target;
     PushBackMemoryMark();
     Vu0::Q(lo) = Vu0::Min(Vu0::Q(*from), Vu0::Min(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
@@ -1070,24 +1056,24 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
         f32 bestScore = F32_MAX;
         f32 angle = 0.0f;
         f32 next;
-        // Blocked: try angles alternately either side, widening by pi/11 (about 16 degrees), each
-        // scored by its blocked part times its angle plus 0.15 pi (27 degrees); keep the free part
-        // of the best line, and stop once no wider angle can score better.
+        // Blocked: try angles alternately either side, widening by pi/11, each scored by its
+        // blocked part times its angle plus 27 degrees; keep the free part of the best line, and
+        // stop once no wider angle can score better.
         do {
-            ComputePolarOffset((Vec3*)&offset, wantedAngle + angle, wantedDistance, wantedHeight);
+            ComputePolarOffset(&offset, wantedAngle + angle, wantedDistance, wantedHeight);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
             FindFirstFreeSpan(count, list, &freePoint, &candidate, 0.0f, &spanLo, &spanHi);
-            f32 score = (1.25f - spanHi) * (__builtin_fabsf(angle) + 0.47123894f);
+            f32 score = (1.25f - spanHi) * (fabsf(angle) + 27.0f * RADIANS_PER_DEGREE);
             if (score < bestScore) {
                 bestScore = score;
                 Vu0::Q(bestFree) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(candidate), Vu0::Scalar(spanHi));
             }
             next = -angle;
             if (angle <= 0.0f) {
-                next = next + 0.28559935f;
+                next += PI / 11.0f;
             }
             angle = next;
-            if (bestScore < (__builtin_fabsf(next) + 0.47123894f) * 0.25f) {
+            if (bestScore < (fabsf(next) + 27.0f * RADIANS_PER_DEGREE) * 0.25f) {
                 break;
             }
         } while (next < PI);
@@ -1106,19 +1092,18 @@ void FindFreeFollowCameraPlace(CameraController* self, Vec4* from, Vec4* wanted,
 }
 
 // Sets one of a node's two children from its index in the table, -1 for none.
-static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 index)
+static inline void SetChild(FaceTreeNode* node, s32 side, FaceTreeNode* nodes, s32 index)
 {
     if (index == -1) {
-        link->next[which] = NULL;
+        node->children[side] = NULL;
     } else {
-        link->next[which] = &links[index];
+        node->children[side] = &nodes[index];
     }
 }
 
 // Reads a face tree from a stream (an object's load method calls it): a table of points (a float
-// and a vector each) and a table of links between them (a point and two child link ids, laid out
-// as FaceTreeNode), allocated from front memory; gives the counts and tables through the four out
-// pointers.
+// and a vector each) and a table of links between them (a point and two child link ids),
+// allocated from front memory; gives the counts and tables through the four out pointers.
 void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** pointsOut, s32* linkCountOut, FaceTreeNode** linksOut)
 {
     s32 pointCount = ReadBufferedU16(stream);
@@ -1128,33 +1113,33 @@ void ReadMeshTables(BufferedStream* stream, s32* pointCountOut, FaceTreePlane** 
         ReadBufferedVector3(stream, &points[i].normal);
     }
     s32 linkCount = ReadBufferedU16(stream);
-    MeshLink* links = (MeshLink*)AllocateFrontMemory(linkCount * sizeof(MeshLink));
+    FaceTreeNode* links = (FaceTreeNode*)AllocateFrontMemory(linkCount * sizeof(FaceTreeNode));
     for (s32 i = 0; i < linkCount; i++) {
-        MeshLink* link = &links[i];
-        link->point = &points[ReadBufferedU16(stream)];
-        SetLink(link, 0, links, ReadBufferedS16(stream));
-        SetLink(link, 1, links, ReadBufferedS16(stream));
+        FaceTreeNode* link = &links[i];
+        link->plane = &points[ReadBufferedU16(stream)];
+        SetChild(link, 0, links, ReadBufferedS16(stream));
+        SetChild(link, 1, links, ReadBufferedS16(stream));
     }
     *pointCountOut = pointCount;
     *pointsOut = points;
     *linkCountOut = linkCount;
-    *linksOut = (FaceTreeNode*)links;
+    *linksOut = links;
 }
 
 // Whether a point lies inside a face tree: it walks to the back of each plane the point is
 // behind and to the front otherwise, and the point is inside when the last step went back.
 s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* value)
 {
-    while (self != NULL) {
-        FaceTreePlane* plane = (FaceTreePlane*)self->face;
-        if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*value))) - plane->dist < 0.0f) {
+    while (self) {
+        FaceTreePlane* plane = self->plane;
+        if (Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(plane->normal), Vu0::Q(*value))) - plane->dist < 0.0f) {
             self = self->back;
-            if (self == NULL) {
+            if (!self) {
                 return 1;
             }
         } else {
             self = self->front;
-            if (self == NULL) {
+            if (!self) {
                 return 0;
             }
         }
@@ -1167,14 +1152,14 @@ WorldLoadRequest::WorldLoadRequest()
 {
     key = NULL;
     flags = 0;
-    arrivalKeyB = arrivalKeyA = -1;
+    arrivalKeyB = arrivalKeyA = OBJECT_ID_NONE;
     FillMemory(&current, 0, sizeof(current));
 }
 
 WorldLoadRequest g_worldLoadRequest;
 
 // Records a world load request (key, two arguments and flags) unless one is already pending.
-void QueueWorldLoad(WorldLoadRequest* self, IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags)
+void QueueWorldLoad(WorldLoadRequest* self, const IdentityKey* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags)
 {
     if (self->state == 0) {
         self->state = 1;
@@ -1197,10 +1182,9 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     KeyId key;
     IdentityKey requested;
     LoadProgress progress;
-    U32P progressColor1, progressColor2, progressColor3, progressColor4;
-    ProgressStream stream;
+    Rgba progressColor1, progressColor2, progressColor3, progressColor4;
     SetScreenOwner(WORLD_LOAD_SCREEN_OWNER);
-    if (self->key != NULL) {
+    if (self->key) {
         ClearKeyId(&key);
         requested = *self->key;
         self->key = NULL;
@@ -1209,43 +1193,37 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         key.second = requested.words[1] ^ requested.words[7];
         key.first = requested.words[0] ^ requested.words[5];
         if (key.second == 0) goto end;
-        {
-            IdentityKey* currentKey = &self->current;
-            // Read the new world under a load progress display (its four colors [inference]):
-            // reset the old one, enter the level and load the world record.
-            s32 isNewLevel = !SameIdentityKey::Of(&requested, currentKey);
-            progressColor1.v = 0x3F00;
-            progressColor2.v = 0x3F3F3F;
-            progressColor3.v = 0x3F3F;
-            progressColor4.v = 0x3F;
-            InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
-            InitBufferedStream(&stream, 0x340C00, g_packetBufferMemory,
-                               BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
-            stream.SetProgress(&progress);
-            if (stream.progress != NULL) BeginLoadProgress(stream.progress);
-            if (OpenBufferedSectorStreamRange(&stream, &key) == 0) {
-                DestroyBufferedStream(&stream, 2);
-                goto end;
-            }
-            ResetWorldSubsystems(g_currentWorld);
-            g_currentWorld = NULL;
-            ReadLevelFileHeader(isNewLevel, &stream);
-            SetGameClockTime(&g_gameClock, 0.0f);
-            SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
-            self->current = requested;
-            EnterLevel((LevelInfo*)currentKey, self->flags);
-            g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, NULL, NULL, 3, -1);
-            SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
-            g_currentWorld->desc->load(g_currentWorld, &stream);
-            CloseBufferedStream(&stream);
-            if (stream.progress != NULL) EndLoadProgress(stream.progress);
-            // After a change of level, save automatically once the autosave notice has been seen.
-            if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
-                CardSlot* saved = g_memoryCard.saveSlot;
-                if (saved != NULL && (saved->data.episodeIndex != g_saveData->episodeIndex || saved->data.levelIndex != g_saveData->levelIndex))
-                    StartMemoryCardSave(&g_memoryCard);
-            }
-            DestroyBufferedStream(&stream, 2);
+        IdentityKey* currentKey = &self->current;
+        // Read the new world under a load progress display (its four colors [inference]):
+        // reset the old one, enter the level and load the world record.
+        s32 isNewLevel = !SameIdentityKey(&requested, currentKey);
+        progressColor1.word = 0x3F00;     // green
+        progressColor2.word = 0x3F3F3F;   // gray
+        progressColor3.word = 0x3F3F;     // yellow
+        progressColor4.word = 0x3F;       // red
+        InitLoadProgress(&progress, &progressColor1, &progressColor2, &progressColor3, &progressColor4);
+        BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
+                              BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
+        stream.SetProgress(&progress);
+        if (stream.progress) BeginLoadProgress(stream.progress);
+        if (OpenBufferedSectorStreamRange(&stream, &key) == 0) goto end;
+        ResetWorldSubsystems(g_currentWorld);
+        g_currentWorld = NULL;
+        ReadLevelFileHeader(isNewLevel, &stream);
+        SetGameClockTime(&g_gameClock, 0.0f);
+        SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
+        self->current = requested;
+        EnterLevel(currentKey, self->flags);
+        g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, NULL, NULL, WORLD_RECORD_ID, -1);
+        SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
+        g_currentWorld->desc->load(g_currentWorld, &stream);
+        CloseBufferedStream(&stream);
+        if (stream.progress) EndLoadProgress(stream.progress);
+        // After a change of level, save automatically once the autosave notice has been seen.
+        if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
+            CardSlot* saved = g_memoryCard.saveSlot;
+            if (saved && (saved->data.episodeIndex != g_saveData->episodeIndex || saved->data.levelIndex != g_saveData->levelIndex))
+                StartMemoryCardSave(&g_memoryCard);
         }
     }
     // Settle the world: camera, sound, the arrival point, the assist controller, the captions and
@@ -1255,7 +1233,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
-    ResetCounter((Counter*)g_sprintSpeedUpCounter);
+    ResetCounter(&g_sprintSpeedUpCounter);
     RestoreHideoutCamera(&g_hideoutCaptionText);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_gameClock.step);
@@ -1269,29 +1247,26 @@ end:
 }
 
 // Reloads the level loaded last, at its default arrival point, after muting the master volume.
-// The mode picks what EnterLevel does on arrival: 0 keeps lives and charms, 2 resets
-// them, 3 resets the whole session. Mode 1 restarts from the last checkpoint instead
-// (StartScreenFadeFromFlagTable).
+// The mode (a ReloadLevelMode) picks what EnterLevel does on arrival, or restarts from the last
+// checkpoint instead (StartScreenFadeFromFlagTable).
 void ReloadLevel(s32 mode)
 {
     s32 loadFlags;
     SetMasterVolume(0.0f);
     switch (mode) {
-    case 0:
+    case RELOAD_LEVEL_KEEP_LIVES:
         loadFlags = 0;
         break;
-    case 1:
+    case RELOAD_LEVEL_FROM_CHECKPOINT:
         StartScreenFadeFromFlagTable(&g_flagTable);
         return;
-    case 2:
+    case RELOAD_LEVEL_RESET_LIVES:
         loadFlags = WORLD_LOAD_FLAG_RESET_LIVES;
         break;
-    case 3:
+    case RELOAD_LEVEL_NEW_SESSION:
         loadFlags = WORLD_LOAD_FLAG_NEW_SESSION;
         break;
     }
     QueueWorldLoad(&g_worldLoadRequest, &g_worldLoadRequest.current, -1, -1, loadFlags);
 }
 
-#ifdef VERSION_EU
-#endif

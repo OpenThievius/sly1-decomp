@@ -8,11 +8,12 @@
 // thread is the one running, queues the wake on the ring and signals the semaphore. Its data: the
 // message, the thread id g_requestThreadId, the stack, the semaphore id and the ring.
 #include "common.h"
-#include "asm_functions.h"
 #include "system.h"
 #include "semaphore_params.h"
 #include "thread_params.h"
 #include "functions/formatted_output.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 // What a request asks for.
 enum ThreadRequestKind {
@@ -23,35 +24,21 @@ enum ThreadRequestKind {
 // One request of the ring: its kind and the thread (or priority) it is for.
 struct RequestEntry { u8 kind; u8 operand; };
 // The ring's size, a power of two: an index wraps by masking.
-#define REQUEST_RING_SIZE 0x200
+#define REQUEST_RING_SIZE 512
 // The most requests the semaphore counts, and the first thread id an entry's byte cannot hold.
-#define REQUEST_SEMAPHORE_MAX_COUNT 0xFF
-#define REQUEST_OPERAND_LIMIT 0x100
+#define REQUEST_SEMAPHORE_MAX_COUNT 255
+#define REQUEST_OPERAND_LIMIT 256
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
 struct RequestRing { u32 head; u32 tail; RequestEntry entries[REQUEST_RING_SIZE]; };
 // StartRequestThread's stack: the thread's parameters (include/thread_params.h) and the
 // semaphore's after them.
 struct StartFrame { ThreadParams ctx; SemaphoreParams init; };
 
-extern u8 g_globalPointer[];
-
-extern "C" s32 AwaitSemaphore(s32 sema);
-extern "C" void RotateReadyThreads(s32 operand);
-extern "C" void WakeThread(s32 thread);
-extern "C" void PauseThread(s32 thread);
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" s32 MakeThread(ThreadParams* params);
-extern "C" s32 FreeSemaphore(s32 sema);
-extern "C" s32 GetCurrentThreadId(void);
-extern "C" void SetThreadPriority(s32 thread, s32 priority);
-extern "C" s32 WakeThreadFromInterrupt(s32 tid);
-extern "C" s32 PostSemaphoreFromInterrupt(s32 sema);
-
-static u8 g_requestThreadStack[0x400];
+static u8 g_requestThreadStack[1024];
 static s32 g_requestSemaphore;
 static RequestRing g_requestRing;
 
-extern const char g_requestThreadErrorText[40] = "## internel error in libkernl.a!\n";
+extern const char g_requestThreadErrorText[] = "## internel error in libkernl.a!\n";
 
 // The request thread's loop: waits on g_requestSemaphore, takes the next entry of the ring and runs
 // WakeThread, RotateReadyThreads or PauseThread on its argument, or prints the internal-error

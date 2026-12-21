@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// The player's hits and contacts
-// (class 0x07): the hurt rings and the charm pulse queued for drawing, the hurt phase, the
-// recovery from a hit, the ground object under him and the probe of it, and his reaction to a
-// liquid volume. Its name is ours, after what its functions handle.
+// The player's hits and contacts (Player): the hurt rings and the charm pulse queued for
+// drawing, the hurt phase, the recovery from a hit, the ground object under him and the probe of
+// it, and his reaction to a liquid volume.
 #include "common.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "deferred_request.h"
-#include "globals.h"
+#include "group_marker.h"
+#include "effect.h"
 #include "switched_collider.h"
 #include "game_progress.h"
 #include "class_id.h"
@@ -28,34 +28,24 @@
 #include "functions/math_helpers.h"
 #include "functions/liquid_volume.h"
 #include "functions/switch.h"
+#include "functions/cosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 #include "liquid_volume.h"
 #include "effect_spawner.h"
 #include "camera.h"
 #include "object_message.h"
+#include "scalar_math.h"
 
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" f32 Cosine(f32 x);
-
-float g_charmPulseFadeCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
-float g_charmPulseWaveCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
+float g_charmPulseFadeCurve[] = {1.0f, 0.0f, -0.75f, 0.0f};
+float g_charmPulseWaveCurve[] = {0.7f, 0.3f, 0.0f, 0.0f};
 float g_hitRecoverHopSpeed = 650.0f;
 float g_waterProbeTop = 100.0f;
 float g_waterProbeBottom = -100.0f;
 float g_waterFeetLift = 50.0f;
-float g_swimDrag[2] = {-10.0f, 0.0f};
-float g_swimSurfaceRamp[4] = {250.0f, 0.0f, 1.0f, 4500.0f};
-
-// x limited to lo..hi.
-static inline f32 ClampFloat(f32 x, f32 lo, f32 hi)
-{
-    if (x < lo) {
-        return lo;
-    }
-    if (hi < x) {
-        return hi;
-    }
-    return x;
-}
+float g_swimDrag[] = {-10.0f, 0.0f};
+RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
 // While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred
 // draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
@@ -69,7 +59,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
         draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->position)), Vu0::Q(view->rotation)));
-        draw.group = 0xD;
+        draw.group = DRAW_GROUP_TRANSLUCENT;
         draw.player = self;
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL:
@@ -86,33 +76,31 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* view, void* unused)
     }
     // The tint: pulse toward red while invulnerable after a charm, fading out over the pulse's
     // duration.
-    {
-        Rgba4 tint;
-        u8 pulseColor[4];
-        *(u32*)pulseColor = 0x800000A0; // red A0, alpha 80
-        if (self->pulseActive != 0) {
-            f32 fade;
-            if (self->state != PLAYER_STATE_HURT) {
-                fade = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
-            } else {
-                fade = 0.0f;
-            }
-            f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-            f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
-            f32 fadeWeight = ClampFloat(fadeCurve, g_unitRange.lo, g_unitRange.hi);
-            f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
-            f32 waveWeight = ClampFloat(waveCurve, g_unitRange.lo, g_unitRange.hi);
-            f32 pulseWeight = fadeWeight * waveWeight;
-            f32 baseWeight = 1.0f - pulseWeight;
-            tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);
-            tint.g = (u8)(baseWeight * g_defaultOutlineColor.g + pulseWeight * pulseColor[1]);
-            tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
-            tint.a = g_defaultOutlineColor.a;
+    Rgba tint;
+    u8 pulseColor[4];
+    *(u32*)pulseColor = 0x800000A0; // red A0, alpha 80
+    if (self->pulseActive != 0) {
+        f32 fade;
+        if (self->state != PLAYER_STATE_HURT) {
+            fade = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
         } else {
-            tint = g_defaultOutlineColor.color;
+            fade = 0.0f;
         }
-        SetObjectTreeRecordValue(self, *(u32*)&tint);
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
+        f32 fadeCurve = g_charmPulseFadeCurve[0] + fade * (g_charmPulseFadeCurve[1] + fade * g_charmPulseFadeCurve[2]);
+        f32 fadeWeight = ClampBetween(fadeCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 waveCurve = g_charmPulseWaveCurve[0] + wave * (g_charmPulseWaveCurve[1] + wave * g_charmPulseWaveCurve[2]);
+        f32 waveWeight = ClampBetween(waveCurve, g_unitRange.lo, g_unitRange.hi);
+        f32 pulseWeight = fadeWeight * waveWeight;
+        f32 baseWeight = 1.0f - pulseWeight;
+        tint.r = (u8)(baseWeight * g_defaultOutlineColor.r + pulseWeight * pulseColor[0]);
+        tint.g = (u8)(baseWeight * g_defaultOutlineColor.g + pulseWeight * pulseColor[1]);
+        tint.b = (u8)(baseWeight * g_defaultOutlineColor.b + pulseWeight * pulseColor[2]);
+        tint.a = g_defaultOutlineColor.a;
+    } else {
+        tint = g_defaultOutlineColor;
     }
+    SetObjectTreeOutlineColor(self, tint.word);
 }
 
 // Whether the player is hurt: in PLAYER_STATE_HURT 1, or 2 once dying (PLAYER_SUBSTATE_DEATH_KNOCKED
@@ -137,21 +125,20 @@ void RecoverPlayerFromHit(Player* self)
         FinishSwitchedCollider(self);
         self->hitCounted = 0;
     }
-    if (self->lastHit.onPlayerHit != NULL) {
+    if (self->lastHit.onPlayerHit) {
         void (*fn)(void*, Player*) = self->lastHit.onPlayerHit;
         self->lastHit.onPlayerHit = NULL;
         fn(self->lastHit.context, self);
     } else {
         Vec4 v = self->velocity;
-        v.z = g_hitRecoverHopSpeed >? v.z;
-        const PlacedObjectDescriptor* d = self->desc02();
+        v.z = MaxF(g_hitRecoverHopSpeed, v.z);
+        const TurningColliderDescriptor* d = self->descriptor();
         d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }
     self->airSteerSpeed = 0.0f;
     self->canDoubleJump = 0;
 }
-
 
 // For the player in a liquid volume that drowns him (containingCollider, drownsPlayer): when his
 // feet are inside its plane tree (the waves' offset taken out) while he falls or is not airborne,
@@ -162,17 +149,17 @@ void UpdatePlayerWaterContact(Player* self)
 {
     u32 inWater;
     // the liquid volume the player is in (message 10 names it; HandleLiquidVolumeNotification's 11 releases it)
-    if (self->containingCollider != NULL && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
+    if (self->containingCollider && ((LiquidVolume*)self->containingCollider)->drownsPlayer != 0) {
         Vec4 feet;
         Vec4 moved;
         feet = self->worldPos;
-        feet.z = feet.z + g_waterFeetLift;
+        feet.z += g_waterFeetLift;
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
-            feet.z = feet.z - 10.0f;
+            feet.z -= 10.0f;
         }
         // Take the volume's wave motion back out of the point: feet - (moved - feet)
-        if (self->containingCollider->oscillatorPart != NULL) {
-            ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
+        if (self->containingCollider->model.links) {
+            ComputeOscillatorDisplacement(self->containingCollider->model.links->owner, 50.0f, &feet, NULL, &moved, NULL, NULL);
             Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
         inWater = FindPlaneTreeNodeForPoint(&feet, self->containingCollider->tree.nodes) != 0;
@@ -183,8 +170,8 @@ void UpdatePlayerWaterContact(Player* self)
     if (inWater != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->containingCollider);
-        if (self->containingCollider->desc03()->prepareHit(self->containingCollider, NULL, &hit) != 0) {
-            self->desc05()->applyHit(self, &hit);
+        if (self->containingCollider->descriptor()->prepareHit(self->containingCollider, NULL, &hit) != 0) {
+            self->descriptor()->applyHit(self, &hit);
         }
     }
     Vec4 surface;
@@ -194,19 +181,19 @@ void UpdatePlayerWaterContact(Player* self)
     // On the surface: each recently struck member whose height span holds the point is told,
     // at most every 0.05 seconds.
     f32 minInterval = 0.05f;
-    for (u32 i = 0; i < 8; i++) {
+    for (u32 i = 0; i < PLAYER_HIT_STAMP_COUNT; i++) {
         HitStamp* stamp = &self->hitStamps[i];
         MemberObject* struck = stamp->obj;
-        if (struck == NULL) {
+        if (!struck) {
             continue;
         }
         if (g_gameClock.time - stamp->time < minInterval) {
             continue;
         }
         // A member group stands for its members, a lone member for itself
-        MemberObject* members[8];
+        MemberObject* members[MEMBER_GROUP_CAPACITY];
         s32 count;
-        if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS) != 0) {
+        if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS)) {
             CopyMemory(members, ((MemberGroup*)struck)->members, sizeof(members));
             count = ((MemberGroup*)struck)->count;
         } else {
@@ -221,7 +208,7 @@ void UpdatePlayerWaterContact(Player* self)
             // The member's span: from where it is to where it will be this frame
             GetObjectWorldPosition(member, &lo);
             hi = member->pos;
-            TransformPointAtTime((PlacedObject*)struck->parent, NULL, g_gameClock.dt, &hi, NULL, NULL, NULL);
+            TransformPointAtTime(struck->parent, NULL, g_gameClock.dt, &hi, NULL, NULL, NULL);
             if (surface.z <= lo.z) {
                 if (hi.z <= surface.z) {
                     inSpan = 1;
@@ -232,13 +219,13 @@ void UpdatePlayerWaterContact(Player* self)
             if (inSpan != 0) {
                 // A spawn message (a SlotMessage, HandleSpawnMessage) with SPAWN_MESSAGE_POINT (the
                 // point, vb: the member's position at the surface's height), and SPAWN_MESSAGE_FOUND
-                // too (the volume, linkedObject) for a member that spawns effect kind 2.
+                // too (the volume, linkedObject) for a member that spawns EFFECT_KIND_FALLING.
                 SlotMessage message;
                 message.vb = lo;
                 message.vb.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
                 EffectSpawnerRecord* spawner = member->rec;
-                if (spawner->effectMode == 1 && spawner->effectKind == 2) {
+                if (spawner->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS && spawner->output.effects.kind == EFFECT_KIND_FALLING) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_FOUND;
                     message.linkedObject = self->containingCollider;
                 }
@@ -259,8 +246,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
     Vec4 top;
     ColliderSpan span;
     // How far the collider's wave motion moves the player's position
-    if (collider->oscillatorPart != NULL) {
-        ComputeOscillatorDisplacement(collider->oscillatorPart->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
+    if (collider->model.links) {
+        ComputeOscillatorDisplacement(collider->model.links->owner, 50.0f, &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
         shift = g_zeroVector;
@@ -282,13 +269,13 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* hitPoin
 // The player's reaction to touching a liquid volume: launched or knocked back, the collider's own
 // reaction while falling; swimming or drowning, a damped force toward the liquid's flow at the
 // point below the player and a rise to its surface; otherwise the collider's reaction.
-void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
+void ApplyPlayerLiquidContact(Player* self, LiquidVolume* other, f32 dt)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_LAUNCHED:
     case PLAYER_SUBSTATE_KNOCKED_BACK:
         if (self->velocity.z < 0.0f) {
-            ApplyColliderLiquidContact(self, (LiquidVolume*)other, dt);
+            ApplyColliderLiquidContact(self, other, dt);
         }
         return;
     case PLAYER_SUBSTATE_WATER_SURVIVE:
@@ -306,15 +293,15 @@ void ApplyPlayerLiquidContact(Player* self, Collider* other, f32 dt)
         }
         // Drag toward the flow: -10 times his velocity (with his own motion) less the flow's
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
-        GetLiquidFlowAtPoint((LiquidVolume*)other, &point, &flowVelocity, &flowSpin);
+        GetLiquidFlowAtPoint(other, &point, &flowVelocity, &flowSpin);
         Vu0::Q(damping) = Vu0::FromFloatAt(g_swimDrag[0]);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)), Vu0::Q(flowVelocity)), Vu0::Q(damping)));
         // Upward, at least the force that brings his height to the surface's
-        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, g_swimSurfaceRamp, &nextSpeedZ);
-        force.z = (nextSpeedZ - self->velocity.z) / dt - self->gravity.z >? force.z;
+        ApproachValueClampingVelocity(self->worldPos.z + g_waterFeetLift, self->velocity.z - flowVelocity.z, point.z, dt, &g_swimSurfaceRamp, &nextSpeedZ);
+        force.z = MaxF((nextSpeedZ - self->velocity.z) / dt - self->gravity.z, force.z);
         AddColliderForce(self, &force);
         return;
     }
     }
-    ApplyColliderLiquidContact(self, (LiquidVolume*)other, dt);
+    ApplyColliderLiquidContact(self, other, dt);
 }

@@ -10,6 +10,8 @@
 #include "system.h"
 #include "functions/command_channel.h"
 #include "functions/formatted_output.h"
+#include "functions/tlb.h"
+#include "kernel_calls.h"
 
 // One TLB entry as the kernel's call takes it: the page mask, the virtual page (EntryHi) and
 // the two physical pages (EntryLo0, EntryLo1).
@@ -31,16 +33,12 @@ struct TlbSetup {
     TlbEntry* kernel;
     TlbEntry* defaults;
     TlbEntry* extended;
-    void* destructorFunctions; // 0x1C: the address of the destructor list's first function (g_destructorFunctions); nothing reads it
+    void* destructorFunctions; // the address of the destructor list's first function (g_destructorFunctions); nothing reads it
 };
 
 extern TlbSetup g_tlbSetup;
-extern const char g_tlbReportFormat[], g_tlbOverflowMessage1[], g_tlbOverflowMessage2[], g_tlbOverflowMessage3[];
 extern u8 g_destructorFunctions[];
 
-extern "C" s32 QueryMemorySize(void);
-extern "C" s32 SetUpTlbSyscall(void);
-s32 SetUpTlbEntries(void);
 extern "C" void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
 
 // The EE's TLB has 48 entries; each maps an even/odd pair of pages.
@@ -68,8 +66,6 @@ s32 SetUpTlbEntries(void)
 {
     register s32 index __asm__("$25");
     TlbEntry* entry;
-    s32 end;
-    s32 unused;
     PrintToOutputHook(g_tlbReportFormat, g_tlbSetup.kernelCount - 1, g_tlbSetup.kernelCount,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount - 1,
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount,
@@ -78,7 +74,7 @@ s32 SetUpTlbEntries(void)
     // The kernel's entries, then the defaults, which are wired; a group that would pass the 48
     // entries stops the program
     index = 0;
-    end = g_tlbSetup.kernelCount;
+    s32 end = g_tlbSetup.kernelCount;
     if (end > TLB_ENTRY_COUNT) {
         PrintToOutputHook(g_tlbOverflowMessage1);
         TerminateProgram(1);
@@ -108,16 +104,16 @@ s32 SetUpTlbEntries(void)
         }
     }
     // Every remaining entry maps an empty page pair
-    for (unused = index; unused < TLB_ENTRY_COUNT; unused++) {
+    for (s32 unused = index; unused < TLB_ENTRY_COUNT; unused++) {
         WriteTlbEntryForSetUp(unused, 0, TLB_UNUSED_BASE + (unused << TLB_PAGE_PAIR_SHIFT), 0, 0);
     }
     return index;
 }
 
-extern const char g_tlbReportFormat[56] = "# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d\n";
-extern const char g_tlbOverflowMessage1[24] = "# TLB over flow (1)";
-extern const char g_tlbOverflowMessage2[24] = "# TLB over flow (2)";
-extern const char g_tlbOverflowMessage3[24] = "# TLB over flow (3)";
+extern const char g_tlbReportFormat[] = "# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d\n";
+extern const char g_tlbOverflowMessage1[] = "# TLB over flow (1)";
+extern const char g_tlbOverflowMessage2[] = "# TLB over flow (2)";
+extern const char g_tlbOverflowMessage3[] = "# TLB over flow (3)";
 
 // The three tables' fields, as public MIPS and EE documentation reads them. A page mask by its page
 // size (each entry maps an even and an odd page of that size):
@@ -145,7 +141,7 @@ extern const char g_tlbOverflowMessage3[24] = "# TLB over flow (3)";
 // 4 KB pages (those at 0x10001000 and 0x1000C000 without the writable bit); 64 KB at
 // 0x11000000 and at 0x12000000, uncached, their odd halves invalid; and 0x1E000000 to
 // 0x1FFFFFFF, uncached.
-TlbEntry g_tlbKernelEntries[13] = {
+TlbEntry g_tlbKernelEntries[] = {
     { TLB_PAGE_4KB, 0x70000000, TLB_SCRATCHPAD | TLB_MAPPED, TLB_MAPPED },
     { TLB_PAGE_16KB, 0xFFFF8000, TLB_LO(0x78000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x7C000, TLB_CACHED, TLB_MAPPED) },
     { TLB_PAGE_4KB, 0x10000000, TLB_LO(0x10000000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x10001000, TLB_UNCACHED, TLB_VALID | TLB_GLOBAL) },
@@ -162,7 +158,7 @@ TlbEntry g_tlbKernelEntries[13] = {
 };
 // The defaults: main memory from 0x80000 to 0x1FFFFFF at its own addresses, cached, and the
 // same memory again from 0x20080000, uncached.
-TlbEntry g_tlbDefaultEntries[18] = {
+TlbEntry g_tlbDefaultEntries[] = {
     { TLB_PAGE_256KB, 0x80000, TLB_LO(0x80000, TLB_CACHED, TLB_MAPPED), TLB_LO(0xC0000, TLB_CACHED, TLB_MAPPED) },
     { TLB_PAGE_256KB, 0x100000, TLB_LO(0x100000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x140000, TLB_CACHED, TLB_MAPPED) },
     { TLB_PAGE_256KB, 0x180000, TLB_LO(0x180000, TLB_CACHED, TLB_MAPPED), TLB_LO(0x1C0000, TLB_CACHED, TLB_MAPPED) },
@@ -183,7 +179,7 @@ TlbEntry g_tlbDefaultEntries[18] = {
     { TLB_PAGE_4MB, 0x21800000, TLB_LO(0x1800000, TLB_UNCACHED, TLB_MAPPED), TLB_LO(0x1C00000, TLB_UNCACHED, TLB_MAPPED) }
 };
 // The extended entries: main memory from 0x100000 again from 0x30100000, uncached accelerated.
-TlbEntry g_tlbExtendedEntries[8] = {
+TlbEntry g_tlbExtendedEntries[] = {
     { TLB_PAGE_256KB, 0x30100000, TLB_LO(0x100000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x140000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
     { TLB_PAGE_256KB, 0x30180000, TLB_LO(0x180000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x1C0000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
     { TLB_PAGE_1MB, 0x30200000, TLB_LO(0x200000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x300000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) },
@@ -194,6 +190,6 @@ TlbEntry g_tlbExtendedEntries[8] = {
     { TLB_PAGE_4MB, 0x31800000, TLB_LO(0x1800000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED), TLB_LO(0x1C00000, TLB_UNCACHED_ACCELERATED, TLB_MAPPED) }
 };
 
-TlbSetup g_tlbSetup = { sizeof(g_tlbKernelEntries) / sizeof(TlbEntry), sizeof(g_tlbDefaultEntries) / sizeof(TlbEntry),
-                        sizeof(g_tlbExtendedEntries) / sizeof(TlbEntry), 0, g_tlbKernelEntries, g_tlbDefaultEntries,
+TlbSetup g_tlbSetup = { ARRAY_COUNT(g_tlbKernelEntries), ARRAY_COUNT(g_tlbDefaultEntries),
+                        ARRAY_COUNT(g_tlbExtendedEntries), 0, g_tlbKernelEntries, g_tlbDefaultEntries,
                         g_tlbExtendedEntries, g_destructorFunctions };

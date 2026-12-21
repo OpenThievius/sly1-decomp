@@ -2,9 +2,9 @@
 #include "common.h"
 #include "vu0.h"
 #include "collider.h"
+#include "switched_collider.h"
 #include "trigger_volume.h"
 #include "fpu.h"
-#include "globals.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
 #include "functions/heap.h"
@@ -12,12 +12,12 @@
 #include "functions/switch.h"
 #include "math_constants.h"
 #include "mesh_collision.h"
+#include "scalar_math.h"
 
 // A span's endpoint as MergeOverlappingSpans sorts them.
 struct SpanEvent {
     f32 time;
     s32 end;
-    u8 pad0[8];
     Vec4 point;
     Vec4 normal;
 };
@@ -33,11 +33,9 @@ enum SpanKind {
 #define SPAN_OBJECT_REACHED 0x100      // the face is among those the query reached
 #define SPAN_OBJECT_EDGES_TESTED 0x200 // its edges' capsules have been tested
 
-// FindNearestSpanObject's flags.
-#define NEAREST_SPAN_LEAVING 1 // a segment that starts inside a collider counts where it leaves
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/sort.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
 
 // Finds which of the colliders in list the segment between from and to meets first and gives it,
 // with the span in *out when out is given; null when none. With NEAREST_SPAN_LEAVING a segment
@@ -58,7 +56,7 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Coll
         if (chosen < spanCount && spans[chosen].time[0] < nearestTime) {
             nearestTime = spans[chosen].time[0];
             nearest = candidate;
-            if (out != NULL) {
+            if (out) {
                 *out = spans[chosen];
             }
         }
@@ -69,14 +67,14 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Coll
 // Collects the spans of the segment between from and to against every collider of the list that
 // takes part in queries (neither COLLIDER_FLAG_BODY_UNTOUCHABLE nor COLLIDER_FLAG_PART_UNTOUCHABLE),
 // merging the overlapping ones, at most max in all, into out. Gives how many there are.
-s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 max, ColliderSpan* out)
+s32 CollectSpansFromList(Vec4* from, Vec4* to, s32 count, Collider** list, s32 max, ColliderSpan* out)
 {
     s32 total = 0;
     const u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE | COLLIDER_FLAG_PART_UNTOUCHABLE;
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
         if ((collider->colliderFlags & untouchable) == 0) {
-            s32 added = CollectColliderSpans(collider, (Vec4*)from, (Vec4*)to, max - total, out + total);
+            s32 added = CollectColliderSpans(collider, from, to, max - total, out + total);
             if (added != 0) {
                 if (total != 0) {
                     added = MergeOverlappingSpans(total + added, out);
@@ -93,7 +91,7 @@ s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 m
 // (COLLIDER_FLAG_SPHERE); gives back the count, 0 if neither.
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    if (self->tree.nodes != NULL) {
+    if (self->tree.nodes) {
         return CollectTreeNodeSpans(self->tree.nodes, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -107,7 +105,7 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
 // bounding sphere when node is null; 0 if the collider is no sphere either.
 s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
-    if (node != NULL) {
+    if (node) {
         return CollectTreeNodeSpans(node, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
@@ -119,10 +117,10 @@ s32 CollectColliderSpansInTree(Collider* self, FaceTreeNode* node, Vec4* from, V
 // Tests the segment between from and to (swept with radius) against the collider's tree if it has
 // one, or else its bounding sphere when it is a sphere (COLLIDER_FLAG_SPHERE), and gives back how
 // many hits it wrote to out (up to max); 0 when it has neither.
-s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32 max, ColliderSpan* out)
+s32 TestColliderSegmentHit(Collider* self, Vec4* from, Vec4* to, f32 radius, s32 max, ColliderSpan* out)
 {
-    if (self->tree.nodes != NULL) {
-        return TestTreeSegmentHit(&self->tree, &self->meshCopy, (Vec4*)from, (Vec4*)to, max, out, radius);
+    if (self->tree.nodes) {
+        return TestTreeSegmentHit(&self->tree, &self->meshCopy, from, to, max, out, radius);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return TestBoundsSegmentHit(&self->worldPos, from, to, max, out, self->sphereRadius, radius);
@@ -160,16 +158,16 @@ s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 
     // B = 2 ab.pa, C = pa.pa - radius^2; a tangent or a miss gives no span.
     Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(pa) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(*center));
-    f32 quadC = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
-    f32 halfB = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
-    f32 quadA = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
-    f32 quadB = halfB + halfB;
+    f32 quadC = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
+    f32 halfB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
+    f32 quadA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
+    f32 quadB = 2.0f * halfB;
     f32 disc = quadB * quadB - quadA * (quadC * 4.0f);
     if (disc < 0.0001f) {
         return 0;
     }
     disc = Fpu::Sqrt(disc);
-    f32 twoA = quadA + quadA;
+    f32 twoA = 2.0f * quadA;
     roots[0] = (-quadB - disc) / twoA;
     roots[1] = (-quadB + disc) / twoA;
     // Each root: its point on the line and its direction out from p.
@@ -177,9 +175,6 @@ s32 FindSegmentSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32 
     return 1;
 }
 
-// Clamps of a root to the segment, the constant first.
-static inline f32 MaxF(f32 a, f32 b) { return a >? b; }
-static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 // Intersects the segment a to b with the sphere of the given radius at center: solves the quadratic for
 // the two times the line meets the sphere, clips them to the segment (0 to 1) and gives one span
 // (SPAN_KIND_SPHERE) with the entry and exit points and the outward normals, or 0 for a miss.
@@ -195,16 +190,16 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
     // B = 2 ab.pa, C = pa.pa - radius^2; a tangent or a miss gives no span.
     Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(pa) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(*center));
-    f32 quadC = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
-    f32 halfB = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
-    f32 quadA = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
-    f32 quadB = halfB + halfB;
+    f32 quadC = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(pa), Vu0::Q(pa))) - radius * radius;
+    f32 halfB = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(pa)));
+    f32 quadA = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
+    f32 quadB = 2.0f * halfB;
     f32 disc = quadB * quadB - quadA * (quadC * 4.0f);
     if (disc < 0.0001f) {
         return 0;
     }
     disc = Fpu::Sqrt(disc);
-    f32 twoA = quadA + quadA;
+    f32 twoA = 2.0f * quadA;
     f32 firstRoot = (-quadB - disc) / twoA;
     f32 secondRoot = (-quadB + disc) / twoA;
     roots[0] = firstRoot;
@@ -214,11 +209,11 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
     if (firstRoot < 0.0f && secondRoot < 0.0f) {
         return 0;
     }
-    if (1.0f < firstRoot && 1.0f < secondRoot) {
+    if (firstRoot > 1.0f && secondRoot > 1.0f) {
         return 0;
     }
     roots[0] = MaxF(0.0f, roots[0]);
-    roots[1] = MinF(roots[1], 1.0f);
+    roots[1] = Lesser(roots[1], 1.0f);
     WriteSphereSpan(center, a, b, roots, out);
     return 1;
 }
@@ -226,7 +221,7 @@ s32 CollectBoundsSpans(Vec4* center, Vec4* a, Vec4* b, f32 radius, s32 count, Co
 // Whether the segment from-to, moved toward the sphere around center by the offset from its
 // nearest point to center (at most reach long), hits it (CollectBoundsSpans): a segment swept
 // with radius reach against the sphere.
-s32 TestBoundsSegmentHit(void* center, void* from, void* to, s32 max, ColliderSpan* out, f32 radius, f32 reach)
+s32 TestBoundsSegmentHit(Vec4* center, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius, f32 reach)
 {
     Vec4 nearest;
     Vec4 offset;
@@ -234,20 +229,20 @@ s32 TestBoundsSegmentHit(void* center, void* from, void* to, s32 max, ColliderSp
     Vec4 movedTo;
     f32 nearestTime;
     f32 distance;
-    MeasurePointToSegment((Vec4*)center, (Vec4*)from, (Vec4*)to, &nearestTime, &distance);
-    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*(Vec4*)from), Vu0::Scalar(1.0f - nearestTime), Vu0::Q(*(Vec4*)to), Vu0::Scalar(nearestTime));
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*(Vec4*)center), Vu0::Q(nearest));
+    MeasurePointToSegment(center, from, to, &nearestTime, &distance);
+    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(1.0f - nearestTime), Vu0::Q(*to), Vu0::Scalar(nearestTime));
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*center), Vu0::Q(nearest));
     ClampVectorLength(&offset, &offset, reach);
-    Vu0::Q(movedFrom) = Vu0::Add(Vu0::Q(*(Vec4*)from), Vu0::Q(offset));
-    Vu0::Q(movedTo) = Vu0::Add(Vu0::Q(*(Vec4*)to), Vu0::Q(offset));
-    return CollectBoundsSpans((Vec4*)center, &movedFrom, &movedTo, radius, max, out);
+    Vu0::Q(movedFrom) = Vu0::Add(Vu0::Q(*from), Vu0::Q(offset));
+    Vu0::Q(movedTo) = Vu0::Add(Vu0::Q(*to), Vu0::Q(offset));
+    return CollectBoundsSpans(center, &movedFrom, &movedTo, radius, max, out);
 }
 
 // v divided by the length of its copy vc, or the fallback when that is near zero.
 static inline u128 NormalizeOfCopy(u128 v, u128 vc, u128 fallback)
 {
     u128 len = Vu0::Length(vc);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloat(len) < 0.0001f) {
         return fallback;
     }
     return Vu0::DivX(v, len);
@@ -277,37 +272,35 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
     Vu0::Q(ca) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(*c));
     Vu0::Q(normal) = Vu0::Cross(Vu0::Q(cd), Vu0::Q(ab));
-    f32 normalSq = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(normal), Vu0::Q(normal)));
+    f32 normalSq = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(normal), Vu0::Q(normal)));
     if (!(normalSq < 0.0001f)) {
         Vu0::Q(cross) = Vu0::Cross(Vu0::Q(ca), Vu0::Q(ab));
-        closestTime = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
+        closestTime = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
         Vu0::Q(cross) = Vu0::Cross(Vu0::Q(ca), Vu0::Q(cd));
-        f32 side = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
-        closestParam = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
+        f32 side = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
+        closestParam = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
         if (side < 0.0f)
             Vu0::Q(normal) = Vu0::MulX(Vu0::Q(normal), Vu0::Scalar(-1.0f));
     }
     Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Q(normal), Vu0::Q(g_unitZVector)));
     // Lines further apart than the radius miss.
-    f32 gap = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
+    f32 gap = Vu0::ToFloat(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
     if (radius < gap)
         return 0;
     // The unit direction square to both the normal and a-b.
-    {
-        u128 side = Vu0::Cross(Vu0::Q(normal), Vu0::Q(ab));
-        u128 sideCopy = Vu0::Copy(side);
-        Vu0::Q(across) = sideCopy;
-        Vu0::Set(across, NormalizeOfCopy(side, sideCopy, Vu0::Q(g_unitYVector)));
-    }
+    u128 side = Vu0::Cross(Vu0::Q(normal), Vu0::Q(ab));
+    u128 sideCopy = Vu0::Copy(side);
+    Vu0::Q(across) = sideCopy;
+    Vu0::Set(across, NormalizeOfCopy(side, sideCopy, Vu0::Q(g_unitYVector)));
     // How far either side of the closest approach c-d stays inside the cylinder, as times along c-d
     // and params along a-b.
-    f32 halfSpan = Fpu::Sqrt(radius * radius - gap * gap) / Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(across)));
-    f32 cdDotAb = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(ab)));
-    f32 abDotAb = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
+    f32 halfSpan = Fpu::Sqrt(radius * radius - gap * gap) / Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(cd), Vu0::Q(across)));
+    f32 cdDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(cd), Vu0::Q(ab)));
+    f32 abDotAb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
     out->time[0] = closestTime - halfSpan;
     out->time[1] = closestTime + halfSpan;
-    halfSpan = halfSpan * cdDotAb;
-    halfSpan = halfSpan / abDotAb;
+    halfSpan *= cdDotAb;
+    halfSpan /= abDotAb;
     out->param[0] = closestParam - halfSpan;
     out->param[1] = closestParam + halfSpan;
     // Cut the span to the capsule's own segment a-b (param 0 to 1).
@@ -321,16 +314,16 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     }
     if (out->param[1] < 0.0f)
         return 0;
-    if (1.0f < out->param[0])
+    if (out->param[0] > 1.0f)
         return 0;
-    if (0.0001f < out->param[1] - out->param[0]) {
+    if (out->param[1] - out->param[0] > 0.0001f) {
         f32 f = out->param[0] / (out->param[0] - out->param[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->param[0] = (1.0f - f) * out->param[0] + f * out->param[1];
             out->time[0] = (1.0f - f) * out->time[0] + f * out->time[1];
         }
         f = (out->param[0] - 1.0f) / (out->param[0] - out->param[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->param[1] = (1.0f - f) * out->param[0] + f * out->param[1];
             out->time[1] = (1.0f - f) * out->time[0] + f * out->time[1];
         }
@@ -346,22 +339,22 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     }
     if (out->time[1] < 0.0f)
         return 0;
-    if (1.0f < out->time[0])
+    if (out->time[0] > 1.0f)
         return 0;
-    if (0.0001f < out->time[1] - out->time[0]) {
+    if (out->time[1] - out->time[0] > 0.0001f) {
         f32 f = out->time[0] / (out->time[0] - out->time[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->time[0] = (1.0f - f) * out->time[0] + f * out->time[1];
             out->param[0] = (1.0f - f) * out->param[0] + f * out->param[1];
         }
         f = (out->time[0] - 1.0f) / (out->time[0] - out->time[1]);
-        if (0.0f < f && f < 1.0f) {
+        if (f > 0.0f && f < 1.0f) {
             out->time[1] = (1.0f - f) * out->time[0] + f * out->time[1];
             out->param[1] = (1.0f - f) * out->param[0] + f * out->param[1];
         }
     }
     // The points and their normals: along the axis at the capsule's ends, else square to it.
-    Vu0::Q(axis) = Vu0::Q(ab);
+    axis = ab;
     Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Q(axis), Vu0::Q(g_unitXVector)));
     for (s32 i = 0; i < 2; i++) {
         f32 endTime = out->time[i];
@@ -369,7 +362,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         if (out->param[0] == 0.0f) {
             Vu0::Q(out->q[i + 2]) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
         } else if (out->param[0] == 1.0f) {
-            Vu0::Q(out->q[i + 2]) = Vu0::Q(axis);
+            out->q[i + 2] = axis;
         } else {
             Vu0::Q(ca) = Vu0::Sub(Vu0::Vec::Of(out->q[i]), Vu0::Vec::Of(*a)).q;
             SplitVectorAlongAxis(&ca, &axis, NULL, &out->q[i + 2]);
@@ -387,7 +380,7 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
     f32 d = a->time - b->time;
     if (d < -0.0001f)
         return -1;
-    if (0.0001f < d)
+    if (d > 0.0001f)
         return 1;
     return a->end - b->end;
 }
@@ -397,19 +390,13 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
 // end's time, point and normal, SPAN_KIND_MERGED). Gives the number left.
 s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 {
-    SpanEvent* events;
-    SpanEvent* event;
-    SpanEvent* eventsEnd;
-    ColliderSpan* merged;
-    s32 i;
     s32 j;
-    s32 openCount;
 
     // Every span's start and end as an event.
     PushBackMemoryMark();
-    events = (SpanEvent*)AllocateBackMemory(count * 2 * sizeof(SpanEvent));
-    event = events;
-    for (i = 0; i < count; i++) {
+    SpanEvent* events = (SpanEvent*)AllocateBackMemory(count * 2 * sizeof(SpanEvent));
+    SpanEvent* event = events;
+    for (s32 i = 0; i < count; i++) {
         for (j = 0; j < 2; j++) {
             event->end = j;
             event->time = spans[i].time[j];
@@ -423,10 +410,10 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 
     // Sweep the events in time order: a merged span opens with the first span to open and closes
     // with the last to close.
-    merged = spans;
-    eventsEnd = event;
+    ColliderSpan* merged = spans;
+    SpanEvent* eventsEnd = event;
     event = events;
-    openCount = 0;
+    s32 openCount = 0;
     while (event < eventsEnd) {
         if (event->end == 0) {
             openCount++;
@@ -460,8 +447,6 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
 s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius)
 {
     Vec4 mid;
-    FaceTreeNode* reachedEnd;
-    FaceTreeNode* reached;
     s32 total;
     s32 reachedCount;
     s32 i;
@@ -473,8 +458,8 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     // the radius; the faces it reaches are appended to reached.
     Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), Vu0::Scalar(0.5f), Vu0::Q(*to), Vu0::Scalar(0.5f));
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
-    reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
-    reached = reachedEnd;
+    FaceTreeNode* reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
+    FaceTreeNode* reached = reachedEnd;
     s32 answer = QueryPlaneTreePoint(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);
     switch (answer) {
     // Wholly outside: no span.
@@ -485,8 +470,8 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
     case PLANE_TREE_BELOW:
         FillMemory(out, 0, sizeof(ColliderSpan));
         total = 1;
-        Vu0::Q(out->q[0]) = Vu0::Q(*from);
-        Vu0::Q(out->q[1]) = Vu0::Q(*to);
+        out->q[0] = *from;
+        out->q[1] = *to;
         out->time[1] = 1.0f;
         break;
     // Crossing: the spans of the tree's faces it reached, then those of the
@@ -503,11 +488,11 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
             MeshFace* face = reached[i].face;
             if ((face->flags & SPAN_OBJECT_EDGES_TESTED) == 0) {
                 face->flags |= SPAN_OBJECT_EDGES_TESTED;
-                for (MeshEdge* edge = face->edges; edge != NULL; edge = edge->next) {
+                for (MeshEdge* edge = face->edges; edge; edge = edge->next) {
                     MeshFace* neighbor = &mesh->faces[edge->face[1]];
                     if ((neighbor->flags & SPAN_OBJECT_REACHED) != 0) {
                         ColliderSpan* edgeSpans = out + total;
-                        s32 got = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->x], &((Vec4*)mesh->verts)[edge->y], radius, max - total, edgeSpans);
+                        s32 got = IntersectSegmentWithCapsule(from, to, &mesh->verts[edge->x], &mesh->verts[edge->y], radius, max - total, edgeSpans);
                         if (got > 0) {
                             // Give the edge spans their times along from-to (their param), in order.
                             ColliderSpan* span = edgeSpans;

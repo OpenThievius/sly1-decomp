@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
 // The item column: a screen element (its method table g_itemColumnMethods) that stacks four items,
-// their set-up, update, slide, draw, resize and clear, and PostItemColumnEntry. The name is ours,
-// after its role.
+// their set-up, update, slide, draw, resize and clear, and PostItemColumnEntry.
 #include "common.h"
 #include "screen_element.h"
 #include "element_stack.h"
 #include "font.h"
-#include "vu0.h"
 #include "functions/world.h"
+#include "functions/class_descriptors.h"
+#include "functions/element_stack.h"
+#include "functions/game_clock.h"
+#include "functions/screen_element.h"
+#include "functions/screen_element_set.h"
+#include "scalar_math.h"
 
-extern f32 g_timeScale;
-
-// The number of items a column owns (ItemColumn::items).
-#define ITEM_COLUMN_ITEM_COUNT 4
 // The shortest hold an item is shown for: one frame (PAL's display runs at 50 Hz).
 #ifdef VERSION_EU
 #define ITEM_COLUMN_MIN_HOLD (1.0f / 50.0f)
@@ -22,13 +22,12 @@ extern f32 g_timeScale;
 
 // Initializer of the item column (its init method): the screen element SCREEN_ELEMENT_ITEM_COLUMN,
 // owning four items with the base table g_buttonHintElementMethods, each initialized in turn.
-void InitItemColumn(ItemColumn* self)
+void InitItemColumn(ItemColumn* self, s32 index)
 {
-    u32 i;
 
     InitScreenElement(self, SCREEN_ELEMENT_ITEM_COLUMN);
     ButtonHintElement* item = self->items;
-    for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
+    for (u32 i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt = &g_buttonHintElementMethods;
         item->vt->init(item, SCREEN_ELEMENT_BUTTON_HINT);
         item++;
@@ -39,12 +38,10 @@ void InitItemColumn(ItemColumn* self)
 // 0.5, one second to slide in and out, no hold time).
 void SetupItemColumn(ItemColumn* self)
 {
-    ButtonHintElement* item;
-    u32 i;
 
     SetupScreenElementText(self);
-    item = self->items;
-    for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
+    ButtonHintElement* item = self->items;
+    for (u32 i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt->setUp(item);
         item->frame = NULL;
 #ifdef VERSION_EU
@@ -89,8 +86,7 @@ void DrawItemColumn(ItemColumn* self)
 {
     if (g_elementStack.count == 1) {
         f32 itemTop = self->y;
-        s32 i;
-        for (i = 0; i < self->count; i++) {
+        for (s32 i = 0; i < self->count; i++) {
             ButtonHintElement* item = &self->items[i];
             f32 savedBlend = item->blend;
             f32 columnX = self->x;
@@ -146,7 +142,7 @@ void PostItemColumnEntry(ItemColumn* self, s32 index, char* text, f32 hold)
 #endif
     f32 width = 0.0f;
     for (s32 i = 0; i < self->count; i++) {
-        width = self->items[i].w >? width;
+        width = MaxF(self->items[i].w, width);
     }
 #ifdef VERSION_EU
     Font* font = self->items[0].font;

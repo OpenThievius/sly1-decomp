@@ -6,16 +6,16 @@
 #include "common.h"
 #include "vu0.h"
 #include "mul_rotation.h"
-#include "globals.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/math_helpers.h"
+#include "runtime_float.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
+#include "varargs.h"
 
 // The points MeasureCurveSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
-
-extern "C" f32 ConvertDoubleToFloat(double x);
 
 // Evaluates one cubic Bezier key segment of a value curve at a time into a segment of the given
 // length (the handles' times are offsets from the segment's start). First it inverts the time
@@ -33,25 +33,24 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
     } else if (segmentLength - time < 0.0001f) {
         param = 1.0f;
     } else {
-        f32 endHandle3 = (segmentLength - endHandleTime) * 3.0f;
-        f32 startHandle3 = startHandleTime * 3.0f;
+        f32 endTimeTangent = (segmentLength - endHandleTime) * 3.0f;
+        f32 startTimeTangent = startHandleTime * 3.0f;
         f32 lo = 0.0f;
         f32 hi = 1.0f;
-        s32 step;
-        coeff[2] = startHandle3;
+        coeff[2] = startTimeTangent;
         coeff[3] = -time;
-        f32 leading = startHandle3 - endHandle3;
-        f32 quadratic = endHandle3 - startHandle3;
-        quadratic = quadratic - startHandle3;
-        leading = leading + segmentLength;
+        f32 leading = startTimeTangent - endTimeTangent;
+        f32 quadratic = endTimeTangent - startTimeTangent;
+        quadratic -= startTimeTangent;
+        leading += segmentLength;
         coeff[1] = quadratic;
         coeff[0] = leading;
-        for (step = 0; step < 16; step++) {
+        for (s32 step = 0; step < 16; step++) {
             f32 mid = lo + 1.0f / (f32)(1 << (step + 1));
             f32 residual = mid * (mid * (mid * coeff[0] + coeff[1]) + coeff[2]) + coeff[3];
             if (residual < 0.0f) {
                 lo = mid;
-            } else if (0.0f < residual) {
+            } else if (residual > 0.0f) {
                 hi = mid;
             } else {
                 break;
@@ -60,26 +59,26 @@ void SolveBezierSegment(f32 segmentLength, f32 time, f32 scale, f32 startValue, 
         param = (lo + hi) * 0.5f;
     }
     // The value: the cubic of the value handles at the parameter.
-    if (outValue != NULL) {
-        f32 startValueHandle3 = startHandleValue * 3.0f;
-        f32 endValueHandle3 = endHandleValue * 3.0f;
+    if (outValue) {
+        f32 startHandleTerm = startHandleValue * 3.0f;
+        f32 endHandleTerm = endHandleValue * 3.0f;
         coeff[3] = startValue;
-        coeff[0] = startValueHandle3 - startValue - endValueHandle3 + endValue;
-        coeff[1] = startValue * 3.0f - startHandleValue * 6.0f + endValueHandle3;
-        coeff[2] = startValue * -3.0f + startValueHandle3;
+        coeff[0] = startHandleTerm - startValue - endHandleTerm + endValue;
+        coeff[1] = startValue * 3.0f - startHandleValue * 6.0f + endHandleTerm;
+        coeff[2] = startValue * -3.0f + startHandleTerm;
         *outValue = param * (param * (param * coeff[0] + coeff[1]) + coeff[2]) + startValue;
     }
     // The slope: the value's derivative over the param's, scaled.
-    if (outSlope != NULL) {
+    if (outSlope) {
         coeff[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
         coeff[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
         coeff[2] = startValue * -3.0f + startHandleValue * 3.0f;
         f32 valueRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
-        f32 endHandle3 = (segmentLength - endHandleTime) * 3.0f;
-        f32 startHandle3 = startHandleTime * 3.0f;
-        coeff[2] = startHandle3;
-        coeff[0] = startHandle3 * 3.0f - endHandle3 * 3.0f + segmentLength * 3.0f;
-        coeff[1] = startHandle3 * -4.0f + (endHandle3 + endHandle3);
+        f32 endTimeTangent = (segmentLength - endHandleTime) * 3.0f;
+        f32 startTimeTangent = startHandleTime * 3.0f;
+        coeff[2] = startTimeTangent;
+        coeff[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + segmentLength * 3.0f;
+        coeff[1] = startTimeTangent * -4.0f + (2.0f * endTimeTangent);
         f32 timeRate = param * (param * coeff[0] + coeff[1]) + coeff[2];
         *outSlope = valueRate * scale / timeRate;
     }
@@ -96,7 +95,7 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
     f32 v = 1.0f - u;
     f32 span = endValue - startValue;
     // The value: the Hermite basis weights of the two values and the two slopes.
-    if (outValue != NULL) {
+    if (outValue) {
         f32 uv = u * v;
         f32 vv = v * v;
         f32 uu = u * u;
@@ -109,14 +108,14 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
         *outValue = startWeight * startValue + uvv * duration * startSlope - uuv * duration * endSlope + endWeight * endValue;
     }
     // The rate of change, and below the second derivative, from the basis' derivatives.
-    if (outVel != NULL) {
+    if (outVel) {
         f32 spanTerm = (u * (6.0f * v)) / duration * span;
         f32 startTerm = (1.0f - (u * (4.0f - 3.0f * u))) * startSlope;
         f32 endSlopeFactor = 3.0f * u + -2.0f;
         f32 endTerm = (u * endSlopeFactor) * endSlope;
         *outVel = ((spanTerm + startTerm) + endTerm) * rateScale;
     }
-    if (outAccel != NULL) {
+    if (outAccel) {
         f32 durationSquared = duration * duration;
         f32 rateScaleSquared = rateScale * rateScale;
         f32 spanTerm = (6.0f - 12.0f * u) / durationSquared * span;
@@ -135,7 +134,7 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
     Vec4 chord;
     f32 u = time / duration;
     f32 w = 1.0f - u;
-    if (pos != NULL) {
+    if (pos) {
         f32 uw = u * w;
         f32 uu = u * u;
         f32 ww = w * w;
@@ -145,13 +144,13 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
         Vu0::Q(*pos) = Vu0::MulXSum4(Vu0::Q(*p0), Vu0::Scalar(www + uww * 3.0f), Vu0::Q(*m0), Vu0::Scalar(uww * duration),
                                      Vu0::Q(*m1), Vu0::Scalar(-uuw * duration), Vu0::Q(*p1), Vu0::Scalar(uu * u + uuw * 3.0f));
     }
-    if (vel != NULL) {
+    if (vel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
         Vu0::Q(*vel) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar(u * (6.0f - u * 6.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(1.0f - u * (4.0f - u * 3.0f)),
                                Vu0::Q(*m1), Vu0::Scalar(u * (u * 3.0f + -2.0f)));
         Vu0::Q(*vel) = Vu0::MulX(Vu0::Q(*vel), Vu0::Scalar(rateScale));
     }
-    if (acc != NULL) {
+    if (acc) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));
         Vu0::Q(*acc) = Vu0::MulXSum3(Vu0::Q(chord), Vu0::Scalar((6.0f - u * 12.0f) / duration), Vu0::Q(*m0), Vu0::Scalar(u * 6.0f - 4.0f),
                                Vu0::Q(*m1), Vu0::Scalar(u * 6.0f - 2.0f));
@@ -163,12 +162,12 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
 static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 {
     u128 length = Vu0::Length(Vu0::Q(axis));
-    if (Vu0::ToFloatMoved(length) < 0.0001f) {
+    if (Vu0::ToFloatFromGpr(length) < 0.0001f) {
         axis = fallback;
     } else {
         Vu0::Q(axis) = Vu0::DivX(Vu0::Q(axis), length);
     }
-    return Vu0::ToFloatMoved(length);
+    return Vu0::ToFloatFromGpr(length);
 }
 
 // Blends from rotation `from` to rotation `to` over duration seconds, at time, with angular
@@ -189,7 +188,7 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
     // (3 - duration) u^2 v + u^3, the duration in seconds where the 3 stands. It is still 0 at
     // u = 0 and 1 at u = 1, so the blend begins at `from` and ends at `to`; in between it is the
     // Hermite curve only for a duration of 0, and for a duration over 3 s it first turns back.
-    if (outRotation != NULL) {
+    if (outRotation) {
         Vec4 axis;
         Mat3 fromTurned;
         Mat3 toTurned;
@@ -199,23 +198,22 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         f32 uuu = uu * u;
         f32 uuv = uu * v;
         f32 uvv = uv * v;
-        f32 spinRate;
-        Vu0::Q(axis) = Vu0::Q(*fromSpin);
-        spinRate = NormalizeAxis(axis, g_unitZVector);
+        axis = *fromSpin;
+        f32 spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, uvv * duration * spinRate, &turn);
-        MulRotationRowsX(&fromTurned, turn, *from);
-        Vu0::Q(axis) = Vu0::Q(*toSpin);
+        MulRotation(&fromTurned, turn, *from);
+        axis = *toSpin;
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
-        MulRotationRowsX(&toTurned, turn, *to);
+        MulRotation(&toTurned, turn, *to);
         MultiplyTransposedByMatrix3x3(&fromTurned, &toTurned, &turn);
         f32 angle;
         MatrixToAxisAngle(&turn, &angle, &axis);
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - duration) + uuu), &turn);
-        MulRotationRowsX(outRotation, turn, fromTurned);
+        MulRotation(outRotation, turn, fromTurned);
     }
     // The spin: the basis' derivatives over the turn from a to b and the two end spins.
-    if (outSpin != NULL) {
+    if (outSpin) {
         Mat3 between;
         Vec4 axis;
         f32 angle;
@@ -238,8 +236,7 @@ void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4*
 {
     f32 step = (end - start) / (f32)(count - 1);
     f32 time = start;
-    s32 i;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         EvaluateHermiteVectorSegment(duration, time, 1.0f, p0, m0, p1, m1, &out[i], NULL, NULL);
         time += step;
     }
@@ -266,8 +263,7 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
 {
     f32 windows[40];
     f32* windowEnd = windows;
-    char* args = (char*)__builtin_next_arg(curveCount) - 56;
-    s32 i;
+    char* args = VA_START(curveCount);
     s32 j;
     s32 count;
     s32 cursor;
@@ -275,9 +271,9 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
     // Each curve's four limit quadratics (two slopes, each against +scale and -scale); each pair
     // of roots is a window outside the limits, kept in order. The arguments are read as va_arg
     // does, 8 bytes each.
-    for (i = 0; i < curveCount; i++) {
-        f32* coeff = *(f32**)((args += 8) - 8);
-        f32 scale = ConvertDoubleToFloat(*(double*)((args += 8) - 8));
+    for (s32 i = 0; i < curveCount; i++) {
+        f32* coeff = VA_ARG_WORD(args, f32*);
+        f32 scale = ConvertDoubleToFloat(VA_ARG_WORD(args, double));
         for (j = 0; j < 4; j++) {
             switch (j) {
             case 0:
@@ -311,15 +307,14 @@ next:
     if (cursor < count) {
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];
         cursor += 2;
-        if (earliest < candidate)
-            goto next;
-        s32 window;
-        for (window = 0; window < count; window += 2) {
-            if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
-                goto next;
+        if (!(earliest < candidate)) {
+            for (s32 window = 0; window < count; window += 2) {
+                if (windows[window] + 1e-4f < candidate && candidate < windows[window + 1] - 1e-4f)
+                    goto next;
+            }
+            earliest = candidate;
         }
-        earliest = candidate;
         goto next;
     }
-    **(f32**)((args += 8) - 8) = earliest;
+    *VA_ARG_WORD(args, f32*) = earliest;
 }

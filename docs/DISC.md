@@ -214,6 +214,30 @@ The tree in the file is not the tree the game runs:
 - The game also makes objects the file does not hold: the camera, 10 effect owners and 40
   particle systems, kept out of the tree, the default lights, and the copies above.
 
+### Reading the levels
+
+`matching/tools/levels.py` reads the levels of your US or PAL disc the way retail does. Its package,
+`matching/tools/levelread/`, mirrors LoadWorld and every class's load method, read for read, each
+Python function naming the retail function it follows: the unpacking (UnpackBufferedStream,
+with its 8 KiB window), the header, the script entries, the property records (whose 1,179
+descriptors it takes from FillObjectPropertyTable in the source), the texture tables, and the
+object tree with each object's class, id, placement and properties. `levels.py check` reads all
+46 levels and passes only when each one's objects end exactly where its texture data must
+start; `levels.py census --class 0x40 --positions` lists where a class is placed. With
+`--version eu` it reads PAL's, one language's copies at a time (`--lang 0` to `4`, by
+PalLanguageId): PAL's loaders differ only where its text is wide or a text id (LoadTextTable, 14
+more key records after the music, the caption event, step lines and Binocucom labels), and all
+230 of its level copies read to their end. It keeps the unpacked levels in
+`matching/build/levels/<version>/` and writes nothing into the repository.
+
+The reader gives the tree of the file, not the tree the game runs. It keeps every object where
+the file puts it, an object group's copies included, and does not take out what the loader
+detaches or make the objects the game adds (see above): a census counts placements and their
+copies, not what is drawn. Where it follows a class's links it searches the object's
+descendants depth first, which can find an object retail's lookup would not (one already out of
+the tree, or a group member behind its alias). Script entries are kept as the nodes the file
+holds (see Scripts); a name node (0x1C) is a variable whose value is known only at run time.
+
 ### Geometry
 
 The geometry block (ReadPlacedObjectModel) is 52% of all level bytes. It holds a model as a list of

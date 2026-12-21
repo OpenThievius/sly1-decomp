@@ -7,11 +7,9 @@
 // g_programFrameTable.
 #include "common.h"
 #include "frame_table.h"
+#include "functions/unwind.h"
 
 extern u8 g_frameInfoList[];
-
-extern "C" void RegisterFrameInfo(void* begin, FrameTable* ob);
-extern "C" void* DeregisterFrameInfo(void* value);
 
 // The runtime's record of the registered frame information (include/frame_table.h).
 static FrameTable g_programFrameTable;

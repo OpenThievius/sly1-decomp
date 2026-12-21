@@ -26,16 +26,15 @@ enum ElementStackState {
 // The stack of screen elements the menus push and pop (g_elementStack): its state
 // (SetElementStackState), and the elements, whose top gets the pad each frame
 // (UpdateElementStack, element_stack.cpp).
-struct ElementStack {
-    u8 pad00[4];
-    s32 state;              // 0x04: 0 .. 8 (SetElementStackState)
-    f32 stateTime;          // 0x08: the clock when the state was set
-    ScreenElement* items[8]; // 0x0C: items[count - 1] is the top
-    s32 count;              // 0x2C: 1 for the base element alone
-    s32 resumeState;        // 0x30: the state that state 3 stands for, -1 for 3 itself
-};
+#define ELEMENT_STACK_CAPACITY 8            // ElementStack::items
 
-// The one stack, g_elementStack (0x34 bytes), defined whole in element_stack.cpp.
-extern ElementStack g_elementStack;
+struct ElementStack {
+    u8 reserved[4];
+    s32 state;              // 0 .. 8 (SetElementStackState)
+    f32 stateTime;          // the clock when the state was set
+    ScreenElement* items[ELEMENT_STACK_CAPACITY]; // items[count - 1] is the top
+    s32 count;              // 1 for the base element alone
+    s32 resumeState;        // the state that state 3 stands for, -1 for 3 itself
+};
 
 #endif

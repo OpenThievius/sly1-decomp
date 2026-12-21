@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guards' states (agent.cpp) and their squads' (guard_squad.cpp). Written for this project
-// from what the game's code does: each guard (Agent::state) changes state by ChooseAgentState, from
-// its own state, its squad's state (GuardSquad::state) and the clock; the squad changes by
-// ChooseGuardSquadState, from whether any of its guards sees the target.
+// The guards' states (agent.cpp) and their squads' (guard_squad.cpp). Each guard (Agent::state)
+// changes state by ChooseAgentState, from its own state, its squad's state (GuardSquad::state) and
+// the clock; the squad changes by ChooseGuardSquadState, from whether any of its guards sees the
+// target.
 #ifndef AGENT_STATE_H
 #define AGENT_STATE_H
 
@@ -25,7 +25,11 @@ enum AgentState {
     AGENT_STATE_CHASE = 12,         // runs at the target along its path
     AGENT_STATE_FACE_TARGET = 13,   // at the path's end, faces the target
     AGENT_STATE_ATTACK = 14,        // CanAgentAttackTarget passed; a cooldown follows
+    AGENT_STATE_SCRIPTED = 15,      // no code of the agent's enters it; only a script's forced state
+                                    // (ForceAgentState) does: it plays the state's clip, and a flying
+                                    // agent aims higher in it as in the alert states (FaceAgentAlongPath)
     AGENT_STATE_HURT = 16,          // hit with hits left
+    AGENT_STATE_COUNT               // the states the per-state clips and look entries cover
 };
 
 // Agent::patrolReturnMode: where AGENT_STATE_RETURN rejoins the patrol route (UpdateAgentGoal).

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns, and the 0x20-byte
-// player InitPadRecord (pad_input.cpp) reserves for each pad record (PadRecord::patternPlayer),
-// which UpdatePadConnection and StartPadRecordPattern drive and the element stack releases
-// (ResetElementStack). Written for this project from what the game's code does.
+// The pad's vibration patterns (chest_hunt.cpp): the table g_padPatterns, and the 0x20-byte player
+// InitPadRecord (pad_input.cpp) reserves for each pad record (PadRecord::patternPlayer), which
+// UpdatePadConnection and StartPadRecordPattern drive and the element stack releases
+// (ResetElementStack).
 #ifndef PAD_PATTERN_H
 #define PAD_PATTERN_H
 
@@ -10,15 +10,17 @@
 
 // A step of a pad pattern: the two bytes the actuators get, and how long they keep them.
 struct PadStep {
-    u8 bytes[2];            // 0x00
-    u8 pad02[0x04 - 0x02];
-    f32 delay;              // 0x04
+    u8 bytes[2];
+    f32 delay;
 };
+
+// The steps a pad pattern holds.
+#define PAD_PATTERN_STEP_CAPACITY 32
 
 // A pad pattern (g_padPatterns, 0x104 bytes): count steps, played in a loop.
 struct PadPattern {
-    s32 count;              // 0x00
-    PadStep steps[32];      // 0x04
+    s32 count;
+    PadStep steps[PAD_PATTERN_STEP_CAPACITY];
 };
 
 // The pad pattern player's states (PadPatternPlayer::state, SetPadPatternState).
@@ -33,14 +35,14 @@ enum PadPatternState {
 // The pad pattern player (0x20 bytes, PadRecord::patternPlayer): the pad it drives, its state, the
 // pattern and its step, the time left to play and the time left in the step (or before stopping).
 struct PadPatternPlayer {
-    u8 pad00[0x04];
-    s32 port;               // 0x04: PadRecord::port (RequestPadPattern)
-    s32 slot;               // 0x08: PadRecord::slot
-    s32 state;              // 0x0C: PadPatternState
-    PadPattern* pattern;    // 0x10
-    s32 step;               // 0x14
-    f32 timeLeft;           // 0x18
-    f32 stepTime;           // 0x1C
+    u8 reserved[4];
+    s32 port;               // PadRecord::port (RequestPadPattern)
+    s32 slot;               // PadRecord::slot
+    s32 state;              // PadPatternState
+    PadPattern* pattern;
+    s32 step;
+    f32 timeLeft;
+    f32 stepTime;
 };
 
 typedef char check_PadPattern[sizeof(PadPattern) == 0x104 ? 1 : -1];

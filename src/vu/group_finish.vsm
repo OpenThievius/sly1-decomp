@@ -13,7 +13,7 @@
 ;
 ; The clipper's scratch is the fixed part of data memory: the projection's GIF tag at 0xC,
 ; the polygon from 0xD (three quadwords a vertex, kicked behind that tag), and an empty packet
-; at 0x2. Unlit strips of kind 4 also gather an outline at TOP+0xF.. (its end at TOP+0x22.x)
+; at 0x2. Four-pass unlit strips (ANIM_RECORD_FOUR_PASS) also gather an outline at TOP+0xF.. (its end at TOP+0x22.x)
 ; and kick it as one fan with its tag at TOP+0xE.
 ;
 ; Registers kept across routines: vi4 TOP, vi15 the link of the routines the programs call,
@@ -24,7 +24,7 @@
 ; where nothing else fits between them, a nop pair does.
 ;
 ; Left for later programs: vf2 holds what later programs expect there, since they
-; read vf2.w: the color factors (B_ScaleBaseColors), the frame's vertex tag (kind 4), the
+; read vf2.w: the color factors (B_ScaleBaseColors), the frame's vertex tag (four-pass), the
 ; projection offset and fog (B_ClipSetup's vf16) once a triangle was clipped, the outline's
 ; count or tag (B_FillOutline), or the slab's first row (g_rangeRecordProgram).
 ; g_litBatchThirdProgram reads vf14.xy before writing it, so vf14 is
@@ -117,14 +117,14 @@ B_unEnd:
         nop                             | nop
 
 ; ---------------------------------------------------------------------------------------------
-; g_unlitKind4BatchFinishProgram: a kind-4 strip's three frames. TOP+0xC.w points at three GIF
+; g_unlitFourPassBatchFinishProgram: a four-pass strip's three frames. TOP+0xC.w points at three GIF
 ; tags: the first replaces the projection's tag at 0xC while frame 0 is clipped and the second
 ; after it; frames 0 and 2 gather the clipped outline and fan it under the third (frame 0) or
 ; the fourth quadword (frame 2). Between frames the strip's restart marks flip, and frame 2's
 ; state packet has its word at +6.w scaled by the batch's alpha scale (TOP+9.x). The tag's y, z, w at
 ; 0xC are put back at the end.
 ; ---------------------------------------------------------------------------------------------
-g_unlitKind4BatchFinishProgram:
+g_unlitFourPassBatchFinishProgram:
         nop                             | xtop vi4
         nop                             | bal vi15, B_ScaleBaseColors
         nop                             | nop
@@ -133,7 +133,7 @@ g_unlitKind4BatchFinishProgram:
         nop                             | iadd vi2, vi2, vi4
         nop                             | ilw.z vi1, 13(vi4)
         nop                             | ilw.w vi3, 12(vi4)
-        nop                             | ibeq vi1, vi0, B_k4Frame1
+        nop                             | ibeq vi1, vi0, B_fourPassFrame1
         nop                             | iadd vi3, vi3, vi4
         nop                             | lq.xyzw vf28, 12(vi0)       ; the projection's tag
         nop                             | lq.xyzw vf2, 0(vi3)
@@ -143,7 +143,7 @@ g_unlitKind4BatchFinishProgram:
         nop                             | iaddiu vi3, vi3, 2
         nop                             | lq.xyzw vf2, -1(vi3)
         nop                             | sq.xyzw vf2, 12(vi0)
-B_k4Frame1:
+B_fourPassFrame1:
         nop                             | ilw.y vi2, 12(vi4)
         nop                             | bal vi15, B_KickState      ; first: it waits for frame 0's
         nop                             | iadd vi2, vi2, vi4          ; vertices to leave the array
@@ -169,13 +169,13 @@ B_k4Frame1:
         nop                             | nop
         nop                             | ilw.z vi1, 13(vi4)
         nop                             | ilw.w vi3, 12(vi4)
-        nop                             | ibeq vi1, vi0, B_k4End
+        nop                             | ibeq vi1, vi0, B_fourPassEnd
         nop                             | iadd vi3, vi3, vi4
         nop                             | iaddiu vi5, vi0, 2
         nop                             | bal vi15, B_ClipUnlitStrip
         nop                             | iaddiu vi3, vi3, 3
         nop                             | sq.yzw vf28, 12(vi0)
-B_k4End:
+B_fourPassEnd:
         nop[e]                          | nop
         nop                             | nop
 
@@ -396,7 +396,7 @@ B_laFour:
         nop                             | ibgtz vi11, B_laFour
         nop                             | sq.w vf12, -6(vi1)
 B_laRest:
-        nop                             | ibeq vi1, vi2, B_Return15
+        nop                             | ibeq vi1, vi2, B_ReturnToProgram
         nop                             | nop
 B_laOne:
         nop                             | lq.w vf22, 1(vi1)
@@ -451,7 +451,7 @@ B_ltFour:
         nop                             | ibgtz vi13, B_ltFour
         nop                             | sq.xyz vf11, -7(vi1)
 B_ltRest:
-        nop                             | ibeq vi1, vi2, B_Return15
+        nop                             | ibeq vi1, vi2, B_ReturnToProgram
         nop                             | nop
 B_ltOne:
         nop                             | lqi.xyz vf21, (vi11++)
@@ -463,7 +463,7 @@ B_ltOne:
         nop                             | nop
 
 ; ---------------------------------------------------------------------------------------------
-; B_ToggleRestarts: between a kind-4 strip's frames, each vertex's position w (an integer in a
+; B_ToggleRestarts: between a four-pass strip's frames, each vertex's position w (an integer in a
 ; float's low bits) moves by 16384, down when bit 14 of w + 4096 is set, else up.
 ; Uses vi10..vi13, vf4, vf5. Link vi15.
 ; ---------------------------------------------------------------------------------------------
@@ -498,7 +498,7 @@ B_trStore:
 ; B_KickVertices: only the vertices, under the tag in vf3.
 ; The GIF reads a kicked packet while the program goes on, and the instruction after a second
 ; XGKICK waits until the first transfer is done: so the arrays of a kicked vertex packet are
-; changed only after the next kick (kind 4's B_ToggleRestarts after B_KickState). A store
+; changed only after the next kick (the four-pass program's B_ToggleRestarts after B_KickState). A store
 ; reaches memory through the pipeline, so a kick comes at least 4 cycles after the last store
 ; into its packet.
 ; ---------------------------------------------------------------------------------------------
@@ -538,19 +538,19 @@ B_ClipLitFrame:
         nop                             | mfir.x vf31, vi2
         nop                             | mfir.y vf31, vi3
         nop                             | iaddiu vi2, vi0, 1
-        nop                             | ibeq vi1, vi0, B_Return15
+        nop                             | ibeq vi1, vi0, B_ReturnToProgram
         nop                             | mfir.z vf31, vi2
         nop                             | iaddiu vi5, vi0, 2
         nop                             | b B_ClipStrip
         nop                             | iaddiu vi3, vi0, 0
-B_Return15:
+B_ReturnToProgram:
         nop                             | jr vi15
         nop                             | nop
 
 B_ClipUnlitFrame:
         nop                             | ilw.z vi1, 13(vi4)
         nop                             | nop
-        nop                             | ibeq vi1, vi0, B_Return15
+        nop                             | ibeq vi1, vi0, B_ReturnToProgram
         nop                             | nop
 B_ClipUnlitStrip:
         nop                             | iaddiu vi2, vi0, 3
@@ -665,7 +665,7 @@ B_csNext:
         nop                             | ibne vi8, vi9, B_csScanStart
         nop                             | move.xyzw vf2, vf16         ; the clipper leaves vf2 = vf16
 B_csDone:
-        nop                             | ibeq vi3, vi0, B_Return15
+        nop                             | ibeq vi3, vi0, B_ReturnToProgram
         nop                             | nop
         nop                             | bal vi14, B_FillOutline
         nop                             | nop
@@ -775,7 +775,7 @@ B_FillOutline:
         nop                             | mfir.w vf2, vi1
         itof0.w vf2, vf2                | isubiu vi2, vi1, 3
         nop                             | nop
-        nop                             | ibltz vi2, B_Return14
+        nop                             | ibltz vi2, B_ReturnToRoutine
         nop                             | div q, vf0.w, vf2.w         ; vf2 and Q left for later programs
 B_foSum:
         nop                             | lqi.xy vf3, (vi11++)
@@ -845,7 +845,7 @@ B_foClear:
         nop                             | xgkick vi2                  ; 4 cycles after the last store
         nop                             | b B_KickEmptyPacket
         nop                             | nop
-B_Return14:
+B_ReturnToRoutine:
         nop                             | jr vi14
         nop                             | nop
 

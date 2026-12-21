@@ -2,7 +2,7 @@
 // The kernel library's reset of the IOP and its set-ups. SendIopReset sends the IOP a reset
 // command (0x80000003) with its argument in the packet g_iopResetPacket and waits for the IOP to come
 // back; IsIopResetDone tells whether it has; ResetIop resets it with "rom0:UDNL " followed by
-// an argument of up to 69 characters. DisableInterrupts and EnableInterrupts, written in assembly,
+// an argument of up to 69 characters. DisableInterrupts and EnableInterrupts
 // disable and enable the interrupts. CreateLibrarySemaphores creates two semaphores (g_librarySemaphore0,
 // g_librarySemaphore1); FindSystemCallTable installs FindKernelWord, which finds a word in the kernel's memory,
 // as the system call g_kernelWordSearchCall names (0x83), through the file-local system call stubs
@@ -10,6 +10,7 @@
 // table of system call handlers; InitKernelLibrary runs the library's set-ups. Its data includes
 // four "TTY:" messages no code reads.
 #include "common.h"
+#include "system.h"
 #include "semaphore_params.h"
 #include "iop_dma_transfer.h"
 #include "functions/command_channel.h"
@@ -19,6 +20,8 @@
 #include "functions/patch_installer_3.h"
 #include "functions/remote_call.h"
 #include "functions/request_thread.h"
+#include "functions/iop_reset.h"
+#include "kernel_calls.h"
 
 // The registers this file shares with the IOP, their status bits, the reset command and the
 // transfer's flags, named for what this file does with them.
@@ -34,7 +37,7 @@ enum {
 };
 #define IOP_COMMAND_RESET ((s32)0x80000003)
 #define IOP_TRANSFER_MODE_RESET 0x44 // the flags the reset packet's transfer is sent with
-#define IOP_RESET_PACKET_SIZE 0x68 // the header, the length, the option and 80 bytes of text
+#define IOP_RESET_PACKET_SIZE 104  // the header, the length, the option and 80 bytes of text
 #define IOP_RESET_LOADER "rom0:UDNL " // the IOP's loader, the start of a reset's command line
 #define KERNEL_MEMORY_START 0x80000000 // where FindKernelWord starts looking
 #define KERNEL_WORD_SEARCH_SYSCALL 0x83 // the system call FindKernelWord is installed as
@@ -48,20 +51,20 @@ struct IopResetCommand {
     union {
         u64 hdr;
         s32 words[2];
-        u8 packetSize; // 0x00: the header's first byte
+        u8 packetSize; // the header's first byte
     };
-    s32 cmd;      // 0x08
-    s32 padC;
-    s32 len;      // 0x10: the argument's length
-    void* option; // 0x14: the second argument
-    u8 text[0x50];
-    u8 rest[0x418];
+    s32 cmd;
+    s32 reserved;
+    s32 len;      // the argument's length
+    void* option; // the second argument
+    u8 text[80];
+    u8 rest[1048];
 };
 
 // Two semaphore parameter records declared together, eight words apart.
 struct SemaphoreParamsPair {
     SemaphoreParams first;
-    u8 pad18[8];
+    u8 reserved[8];
     SemaphoreParams second;
 };
 
@@ -69,19 +72,8 @@ struct SemaphoreParamsPair {
 struct SyscallEntry {
     s32 num;
     s32* (*handler)(s32 value);
-    u8 pad08[4];
+    u8 reserved[4];
 };
-
-s32* FindKernelWord(s32 value);
-
-extern "C" void StopIopDma(char* text, void* option);
-extern "C" s32 ReadIopRegister(u32 reg);
-extern "C" u32 WriteIopRegister(u32 reg, u32 value);
-extern "C" s32 StartIopDma(IopDmaTransfer* span, s32 n);
-extern "C" s32 NewSemaphore(SemaphoreParams* params);
-extern "C" void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
-extern "C" s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
-extern "C" void WriteBackDataCacheRange(IopResetCommand* start, s32 size);
 
 SyscallEntry g_kernelWordSearchCall = { KERNEL_WORD_SEARCH_SYSCALL, FindKernelWord };
 s32 g_librarySemaphore0;
@@ -95,11 +87,10 @@ s32 SendIopReset(char* text, void* option)
 {
     IopDmaTransfer transfer;
     s32 textLength;
-    s32 iopBuffer;
 
     // Stop the transfers to the IOP and find the IOP's receive buffer
     StopIopDma(text, option);
-    iopBuffer = ReadIopRegister(IOP_REG_RECEIVE_BUFFER);
+    s32 iopBuffer = ReadIopRegister(IOP_REG_RECEIVE_BUFFER);
     // Build the packet: the option, the text and its length, the reset command, a size of 0x68
     g_iopResetPacket.option = option;
     for (textLength = 0; text[textLength] != 0; textLength++) {
@@ -109,7 +100,7 @@ s32 SendIopReset(char* text, void* option)
     g_iopResetPacket.len = textLength;
     g_iopResetPacket.cmd = IOP_COMMAND_RESET;
     // The header's packet size (byte 0) and no extra data (bytes 1 to 3)
-    g_iopResetPacket.hdr = g_iopResetPacket.hdr & COMMAND_HEADER_WITHOUT_DATA_SIZE;
+    g_iopResetPacket.hdr &= COMMAND_HEADER_WITHOUT_DATA_SIZE;
     g_iopResetPacket.packetSize = IOP_RESET_PACKET_SIZE;
     // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
     // transfer; once it is queued, clear the ready flags so the links are set up again
@@ -147,14 +138,12 @@ s32 ResetIop(char* argument)
     char commandLine[80];
     char* end = argument;
     const char* prefix = IOP_RESET_LOADER;
-    char* write;
-    char* base;
 
     // The command line is the prefix and the argument: refuse one too long for the buffer
     while (*end != 0) {
         end++;
     }
-    base = argument - sizeof(IOP_RESET_LOADER);
+    char* base = argument - sizeof(IOP_RESET_LOADER);
     if ((u32)(end - base) > sizeof(commandLine)) {
         PrintBuffered("too long parameter '%s'\n", argument);
         return 0;
@@ -162,7 +151,7 @@ s32 ResetIop(char* argument)
     // Shut the remote calls down before the IOP they talk to goes away
     InitRemoteCalls(0);
     ShutDownRemoteCalls();
-    write = commandLine;
+    char* write = commandLine;
     while (*prefix != 0) {
         *write++ = *prefix++;
     }
@@ -178,6 +167,30 @@ extern const char g_ttyPacketSizeText[] = "TTY: packet size larger than expect\n
 extern const char g_ttyReceiveErrorText[] = "TTY: receive error";
 extern const char g_ttySendErrorText[] = "TTY: send err %d\n";
 extern const char g_ttyWordLengthErrorText[] = "TTY: err ti->wlen=%08x\n";
+
+// Disables interrupts and returns 1 if they were enabled, 0 if they already were not. It repeats
+// di, waits for it with sync.p and reads Status again until EIE reads clear [inference: a di can
+// be lost when an interrupt is taken at the same moment].
+extern "C" s32 DisableInterrupts(void)
+{
+    u32 enabled = ReadCop0Status();
+    enabled &= COP0_STATUS_EIE;
+    if (enabled) {
+        do {
+            ClearStatusEie();
+            SyncPipeline();
+        } while (ReadCop0Status() & COP0_STATUS_EIE);
+    }
+    return enabled != 0;
+}
+
+// Enables interrupts and returns 1 if they already were enabled, 0 if they were not.
+extern "C" s32 EnableInterrupts(void)
+{
+    u32 enabled = ReadCop0Status() & COP0_STATUS_EIE;
+    SetStatusEie();
+    return enabled != 0;
+}
 
 // Creates the two semaphores g_librarySemaphore0 and g_librarySemaphore1 (InitKernelLibrary calls
 // it first).

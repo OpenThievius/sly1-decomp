@@ -6,6 +6,7 @@
 #include "common.h"
 #include "chest_hunt_manager.h"
 #include "value_range.h"
+#include "functions/math_helpers.h"
 
 // The coefficients of a quadratic in t (a + bt + ct^2), as the pose holds them.
 typedef BlendQuad QuadraticCoeffs;

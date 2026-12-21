@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// The two pose sources that sum their children's offsets and rotations,
-// the player's cane modes (the cane attacks and their combo on Square), and the turn toward the
-// nearest aim spot ahead. Its name is ours, after the player's aim, which holds most of its code.
+// The two pose sources that sum their children's offsets and rotations, the player's cane modes
+// (the cane attacks and their combo on Square), and the turn toward the nearest aim spot ahead.
 #include "common.h"
 #include "animation.h"
 #include "placed_object.h"
 #include "attack_kind.h"
 #include "player_state.h"
 #include "switched_collider.h"
-#include "shapes.h"
-#include "globals.h"
 #include "pad_record.h"
 #include "attachment.h"
 #include "list_iter.h"
@@ -32,13 +29,16 @@
 #include "functions/turning_collider.h"
 #include "functions/math_helpers.h"
 #include "functions/sound_system.h"
+#include "functions/aim_spot.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "libm.h"
 
 // Each cane mode's counterpart in the other stance (an attack moving or standing), and a float
 // nothing reads.
 struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
-
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // True when an attachment's pose mode gives a pose: neither unset nor the end of the chain.
 #define POSE_MODE_GIVES_POSE(mode) ((u8)((mode) - POSE_SOURCE_MODE_UNSET) >= 2)
@@ -51,11 +51,11 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define AIM_SPOT_MAX_DISTANCE 300.0f
 // A cane attack's aim: the turn limit (half a turn standing, about a quarter moving), how far ahead
 // it looks, and the height band (from -50 over 110 units) that blends a low swing into a high one.
-#define CANE_AIM_TURN_LIMIT_MOVING 1.60000002f
-#define CANE_AIM_TURN_LIMIT_STANDING 3.1500001f
-#define CANE_AIM_LEAD_TIME 0.150000006f
+#define CANE_AIM_TURN_LIMIT_MOVING 1.6f
+#define CANE_AIM_TURN_LIMIT_STANDING 3.15f
+#define CANE_AIM_LEAD_TIME 0.15f
 #define CANE_AIM_LOW_HEIGHT -50.0f
-#define CANE_AIM_HEIGHT_SCALE 0.0090909088f // 1 / 110
+#define CANE_AIM_HEIGHT_SCALE 0.009090909f // 1 / 110
 
 // The file's globals.
 f32 g_attackItemDelay = 0.06666667f;
@@ -66,9 +66,9 @@ CaneModeCounterparts g_caneModeStanceCounterpart = { { PLAYER_CANE_MODE_NONE, PL
     PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE }, 0.15f };
 float g_aimHitDistanceBias = -250.0f;
 f32 g_aimBlendOverride = -1.0f;
-f32 g_caneAttackAimOffset[4] = { 175.0f, 0.0f, 0.0f, 0.0f };
-f32 g_diveAimOffset[4] = { 250.0f, 0.0f, 125.0f, 0.0f };
-f32 g_jumpAttackAimOffset[4] = { 125.0f, 0.0f, 0.0f, 0.0f };
+f32 g_caneAttackAimOffset[] = { 175.0f, 0.0f, 0.0f, 0.0f };
+f32 g_diveAimOffset[] = { 250.0f, 0.0f, 125.0f, 0.0f };
+f32 g_jumpAttackAimOffset[] = { 125.0f, 0.0f, 0.0f, 0.0f };
 s32 g_forceAttackA = 0;
 s32 g_forceAttackB = 0;
 
@@ -88,7 +88,7 @@ void SumChildPoseOffsets(ChildSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
     s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
-        while (source != NULL) {
+        while (source) {
             // Each source that gives a position counts; the owner's own pose adds nothing.
             if (POSE_MODE_GIVES_POSE(source->positionMode)) {
                 if (source->vt != &g_ownerPoseSourceMethods) {
@@ -115,18 +115,18 @@ static inline Mat3 RotateRowsBy(const Mat3& rotation, const Mat3& rows) return o
     Vu0::Vec row0 = Vu0::Vec::Of(rotation.r[0]);
     Vu0::Vec row1 = Vu0::Vec::Of(rotation.r[1]);
     Vu0::Vec row2 = Vu0::Vec::Of(rotation.r[2]);
-    Vu0::Q(turned.r[0]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(rows.r[0])).q;
+    Vu0::Q(turned.r[0]) = Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::Vec::Of(rows.r[0])).q;
     out.r[0] = turned.r[0];
-    Vu0::Q(turned.r[1]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(rows.r[1])).q;
+    Vu0::Q(turned.r[1]) = Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::Vec::Of(rows.r[1])).q;
     out.r[1] = turned.r[1];
-    Vu0::Q(turned.r[2]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(rows.r[2])).q;
+    Vu0::Q(turned.r[2]) = Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::Vec::Of(rows.r[2])).q;
     out.r[2] = turned.r[2];
 }
 
 // Gives the owner's rotation combined with the rotations of the count pose sources attached after
 // this one that give a rotation (each applied in turn, relative to the owner's own) in *outRot,
 // and the matching angular velocity in *outSpin, at time t.
-void CombineChildPoseRotations(ChildSumPoseSource* self, Mat3* outRot, Vec4* outSpin, f32 t)
+void CombineChildPoseRotations(ChildSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outSpin)
 {
     ListFrame frame;
     Mat3 ownerRot;
@@ -136,13 +136,13 @@ void CombineChildPoseRotations(ChildSumPoseSource* self, Mat3* outRot, Vec4* out
     PlacedObject* owner = self->owner;
     *outRot = owner->initialRot;
     *outSpin = g_zeroVector;
-    owner->desc02()->applyFrameOffsetToPose(owner, outRot, NULL);
+    owner->descriptor()->applyFrameOffsetToPose(owner, outRot, NULL);
     ownerRot = *outRot;
     Attachment* source = self;
     s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
-        while (source != NULL) {
+        while (source) {
             if (POSE_MODE_GIVES_POSE(source->rotationMode)) {
                 if (source->vt != &g_ownerPoseSourceMethods) {
                     // The source's rotation, taken relative to the owner's, turns the result.
@@ -182,7 +182,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         chained = mode == g_caneModeStanceCounterpart.mode[old];
     }
     Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
-    if (hitbox != NULL && chained == 0) {
+    if (hitbox && chained == 0) {
         hitbox->desc->removeFromParent(hitbox);
     }
     s32 releaseSound;
@@ -252,47 +252,31 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         break;
     }
     case PLAYER_CANE_MODE_ATTACK: {
-        // Each choice jumps into its attack's case below.
+        // Side A when forced, or when B is not forced and the midpoint of the cane's tip and arm B
+        // has a negative y. The standing attacks jump into their cases below; the others jump to
+        // ATTACK_B or fall through into ATTACK_A.
         Vec4 tip;
         self->foundNodeCount = 0;
         self->squarePressTime = -1.0f;
-        TransformPointBetweenFrames(NULL, self, &((PlacedObject*)self->caneTip)->worldPos, &tip);
+        TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &tip);
         Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
-        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(((PlacedObject*)self->armPartB)->pos), half).q;
+        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Vec::Of(tip), half, Vu0::Vec::Of(self->armPartB->pos), half).q;
         if (self->state == PLAYER_STATE_STAND) {
-            if (g_forceAttackA != 0) {
-                mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
-                goto attackAStanding;
-            }
-            if (g_forceAttackB != 0) {
+            if (g_forceAttackA == 0 && (g_forceAttackB != 0 || !(tip.y < 0.0f))) {
                 mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
                 goto attackBStanding;
             }
-            if (tip.y < 0.0f) {
-                mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
-                goto attackAStanding;
-            }
-            mode = PLAYER_CANE_MODE_ATTACK_B_STANDING;
-            goto attackBStanding;
-        } else {
-            if (g_forceAttackA != 0) {
-                mode = PLAYER_CANE_MODE_ATTACK_A;
-                goto attackA;
-            }
-            if (g_forceAttackB != 0) {
-                mode = PLAYER_CANE_MODE_ATTACK_B;
-                goto attackB;
-            }
-            if (tip.y < 0.0f) {
-                mode = PLAYER_CANE_MODE_ATTACK_A;
-                goto attackA;
-            }
+            mode = PLAYER_CANE_MODE_ATTACK_A_STANDING;
+            goto attackAStanding;
+        }
+        if (g_forceAttackA == 0 && (g_forceAttackB != 0 || !(tip.y < 0.0f))) {
             mode = PLAYER_CANE_MODE_ATTACK_B;
             goto attackB;
         }
+        mode = PLAYER_CANE_MODE_ATTACK_A;
     }
+    // fall through
     case PLAYER_CANE_MODE_ATTACK_A:
-    attackA:
         self->foundNodeCount = 0;
         AimPlayerCaneAttackAhead(self, self->attackBlendA, self->attackAnimA);
         sound = SOUND_CANE_SWING;
@@ -366,14 +350,14 @@ void SetPlayerCaneMode(Player* self, s32 mode)
             PlacedObject* cane = self->climbCane;
             cane->desc->addToParent(cane);
             cane = self->climbCane;
-            cane->desc02()->copyFrameFrom(cane, self->cane);
+            cane->descriptor()->copyFrameFrom(cane, self->cane);
             cane = self->cane;
             cane->desc->removeFromParent(cane);
         } else {
             PlacedObject* cane = self->cane;
             cane->desc->addToParent(cane);
             cane = self->cane;
-            cane->desc02()->copyFrameFrom(cane, self->climbCane);
+            cane->descriptor()->copyFrameFrom(cane, self->climbCane);
             cane = self->climbCane;
             cane->desc->removeFromParent(cane);
         }
@@ -386,18 +370,16 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         // Delays the end of each attachment the animation drives: a ramped pose must now arrive by
         // the end of the delay.
         TrackFollowAttachment* follower = (TrackFollowAttachment*)self->caneAnimPlayer->followers.head;
-        if (follower != NULL) {
-            do {
-                if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
-                    follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
-                    follower->endTime = g_gameClock.time + delay;
-                }
-                if (follower->rotationMode == POSE_SOURCE_MODE_RAMP) {
-                    follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
-                    follower->endTime = g_gameClock.time + delay;
-                }
-                follower = (TrackFollowAttachment*)follower->playerLink.lo;
-            } while (follower != NULL);
+        while (follower) {
+            if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
+                follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
+                follower->endTime = g_gameClock.time + delay;
+            }
+            if (follower->rotationMode == POSE_SOURCE_MODE_RAMP) {
+                follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
+                follower->endTime = g_gameClock.time + delay;
+            }
+            follower = follower->playerLink.next;
         }
     }
     if (sound != -1) {
@@ -410,7 +392,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
 // curve's point, through the aim grid.
 void UpdatePlayerAimTarget(Player* self)
 {
-    if (self->aimTarget != NULL && IsObjectAttached(self->aimTarget) == 0) {
+    if (self->aimTarget && !IsObjectAttached(self->aimTarget)) {
         s32 caneMode = self->caneMode;
         self->aimTarget = NULL;
         self->swingHook = NULL;
@@ -423,11 +405,11 @@ void UpdatePlayerAimTarget(Player* self)
         return;
     }
     AimSpot* target = self->aimTarget;
-    if (target != NULL) {
+    if (target) {
         TrackAimTargetObject(self, self->aimGrid, target);
         return;
     }
-    if (self->climbable != NULL) {
+    if (self->climbable) {
         TrackAimTargetPoint(self, self->aimGrid, self->climbable, &self->climbablePos);
     }
 }
@@ -490,10 +472,8 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
         }
     } else if (caneMode >= PLAYER_CANE_MODE_NONE) {
         if (caneMode < PLAYER_CANE_MODE_RECOIL_A) {
-            if (caneMode >= PLAYER_CANE_MODE_ATTACK_A) {
-                if (mayAttack != 0 && self->nextAttackAllowed != 0) {
-                    if (g_gameClock.time - self->squarePressTime < SQUARE_PRESS_WINDOW) caneMode = PLAYER_CANE_MODE_ATTACK;
-                }
+            if (caneMode >= PLAYER_CANE_MODE_ATTACK_A && mayAttack != 0 && self->nextAttackAllowed != 0) {
+                if (g_gameClock.time - self->squarePressTime < SQUARE_PRESS_WINDOW) caneMode = PLAYER_CANE_MODE_ATTACK;
             }
         }
     }
@@ -534,27 +514,25 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     Vu0::Q(shift) = Vu0::Sub(Vu0::Q(offsetLater), Vu0::Q(offsetNow));
     // Each spot of the attack kind: its distance from the eye's line (biased for spots on
     // switched colliders), within the turn limit.
-    for (AimSpot* spot = (AimSpot*)list->head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+    for (AimSpot* spot = (AimSpot*)list->head; spot; spot = (AimSpot*)spot->link.next) {
         Vec4 toSpot;
         f32 measure[2]; // the segment parameter and the distance
         if ((spot->attackMask & attackMask) == 0) {
             continue;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)spot->parent, NULL, leadTime, &spotOrigin, &spotRot, NULL, NULL);
+        ComputeObjectFrameAtTime(spot->parent, NULL, leadTime, &spotOrigin, &spotRot, NULL, NULL);
         GetObjectWorldPosition(spot, &spotNow);
         Vu0::Q(spotNow) = Vu0::Add(Vu0::Q(spotNow), Vu0::Q(shift));
         Vu0::Q(spotLater) = Vu0::Add(Vu0::Rotate(spotRot, Vu0::Q(spot->pos)), Vu0::Q(spotOrigin));
         MeasurePointToSegment(&offsetLater, &spotNow, &spotLater, &measure[0], &measure[1]);
-        if (spot->parent != NULL) {
-            if (((PlacedObject*)spot->parent)->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
-                measure[1] = measure[1] + g_aimHitDistanceBias;
-            }
+        if (spot->parent && spot->parent->root->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
+            measure[1] += g_aimHitDistanceBias;
         }
         if (measure[1] < bestDist) {
             Vu0::Q(toSpot) = Vu0::Sub(Vu0::Q(spotNow), Vu0::Q(self->worldPos));
             f32 bearing = ArctangentOfRatio(toSpot.y, toSpot.x);
             f32 turn = WrapAngle(bearing - self->heading);
-            if (__builtin_fabsf(turn) > maxAngle) {
+            if (fabsf(turn) > maxAngle) {
                 continue;
             }
             best = spot;
@@ -587,7 +565,7 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend)
     FindNearestAimSpotAhead(self, ATTACK_KIND_CANE, g_caneAttackAimOffset, &nearest.found, nearest.dir, CANE_AIM_LEAD_TIME, turnLimit);
     // The share of the high swing: the spot's height over the band, clamped to 0..1.
     f32 high;
-    if (nearest.found != NULL) {
+    if (nearest.found) {
         f32 height = (nearest.dir[2] - CANE_AIM_LOW_HEIGHT) * CANE_AIM_HEIGHT_SCALE;
         f32 lowest = 0.0f;
         f32 highest = 1.0f;
@@ -610,7 +588,7 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* out, void* blend)
     self->swingHook = NULL;
     self->aimTarget = nearest.found;
     self->climbable = NULL;
-    if (nearest.found != NULL && self->state == PLAYER_STATE_STAND) {
+    if (nearest.found && self->state == PLAYER_STATE_STAND) {
         self->heading = ArctangentOfRatio(nearest.dir[1], nearest.dir[0]);
         TurnColliderTowardHeading(self);
     }
@@ -623,7 +601,7 @@ static inline void TurnTowardAimSpot(Player* self, NearestAhead& nearest)
     self->swingHook = NULL;
     self->aimTarget = nearest.found;
     self->climbable = NULL;
-    if (nearest.found != NULL) {
+    if (nearest.found) {
         self->heading = ArctangentOfRatio(nearest.dir[1], nearest.dir[0]);
         TurnColliderTowardHeading(self);
     }

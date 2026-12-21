@@ -2,8 +2,7 @@
 // The aim reticle: the spinning sprite element g_spinningSpriteElement (AimReticle,
 // include/screen_element.h) that the turret van (turret_van.cpp) and the jetpack
 // (clockwerk_boss.cpp) aim with. SteerTurretVanReticle moves it by the stick toward the aim spots,
-// and DrawSpinningSpriteElement, its element table's draw method, draws it. The name is ours,
-// after its role.
+// and DrawSpinningSpriteElement, its element table's draw method, draws it.
 #include "common.h"
 #include "pad_record.h"
 #include "cursor_animator.h"
@@ -12,11 +11,10 @@
 #include "screen_element.h"
 #include "game_progress.h"
 #include "gs_registers.h"
-#include "globals.h"
 #include "camera.h"
 #include "ramp_profile.h"
 #include "transform_object.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 #include "functions/matrix.h"
@@ -24,6 +22,10 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/oscillator.h"
+#include "functions/aim_spot.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/render_frame.h"
 #include "math_constants.h"
 #include "screen_to_gs.h"
 
@@ -31,15 +33,14 @@
 #define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 
-
 // The reticle's tuning values, its texture coordinates and its corners.
-f32 g_turretVanAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };
+RampProfileHead g_turretVanAimRateRamp = { 20.0f, 0.0f, 0.1f };
 f32 g_turretVanAimRateScale = 1.5f;
-f32 g_turretVanAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.150000006f, 0.0f };
-f32 g_turretVanReticleAlphaRamp[3] = { 5.0f, 0.0f, 0.100000001f };
+RampProfile g_turretVanAimDistanceRamp = { 5000.0f, 500.0f, 0.15f, 0.0f };
+RampProfileHead g_turretVanReticleAlphaRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_turretVanReticleSpinRate = 3.0f;
-f32 g_turretVanReticleTexCoords[10] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
-f32 g_turretVanReticleCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
+f32 g_turretVanReticleTexCoords[] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_turretVanReticleCorners[] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0.0f, -24.0f, -24.0f, 0.0f, 0.0f, -24.0f, 24.0f, 0.0f, 0.0f };
 
 // Steers the reticle (each frame the walker is aimed, ControlTurretVan): of the aim spots at least
 // 100 in front of the camera it picks the one nearest the reticle on screen, less its apparent
@@ -53,38 +54,38 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = NULL;
     // The aim spot in front of the camera nearest the reticle (the current one counts half)
-    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != NULL; spot = *(AimSpot**)&spot->link) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot; spot = (AimSpot*)spot->link.next) {
         GetObjectWorldPosition(spot, &screen);
-        ProjectPointToCamera(g_camera, &screen, (f32*)&screen);
+        ProjectPointToCamera(g_camera, &screen, &screen);
         if (screen.z < 100.0f) {
             continue;
         }
         f32 screenRadius = spot->radius / (screen.z * g_camera->projectionScaleX);
         u128 offset = Vu0::Sub(Vu0::Q(screen), Vu0::Q(self->aim));
         f32 minScore = 0.0001f;
-        f32 score = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
-        score = minScore >? score;
+        f32 score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset))) - screenRadius;
+        score = MaxF(minScore, score);
         if (spot == self->target) {
             score *= 0.5f;
         }
         if (score < bestScore || (score == bestScore && screen.z < best.z)) {
-            Vu0::Q(best) = Vu0::Q(screen);
+            best = screen;
             bestScore = score;
             chosen = spot;
         }
     }
     // The stick moves the reticle at eased rates (Y inverted by the option); its depth eases
     // to the chosen spot's, at least 1000
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->stickX, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
+    self->rate[0] = ApproachValueWithRamp(self->rate[0], pad->stickX, g_gameClock.dt, &g_turretVanAimRateRamp, NULL);
     f32 stickY = pad->stickY;
     if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
         stickY = -stickY;
     }
-    self->rateY = ApproachValueWithRamp(self->rateY, stickY, g_gameClock.dt, (RampProfile*)g_turretVanAimRateRamp, NULL);
-    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_turretVanAimRateScale, -1.0f, 1.0f);
-    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_turretVanAimRateScale, -1.0f, 1.0f);
+    self->rate[1] = ApproachValueWithRamp(self->rate[1], stickY, g_gameClock.dt, &g_turretVanAimRateRamp, NULL);
+    self->aim[0] = ClampBetween(self->aim[0] + g_gameClock.dt * self->rate[0] * g_turretVanAimRateScale, -1.0f, 1.0f);
+    self->aim[1] = ClampBetween(self->aim[1] - g_gameClock.dt * self->rate[1] * g_turretVanAimRateScale, -1.0f, 1.0f);
     f32 minDepth = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], minDepth >? best.z, g_gameClock.dt, (RampProfile*)g_turretVanAimDistanceRamp, NULL);
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], MaxF(minDepth, best.z), g_gameClock.dt, &g_turretVanAimDistanceRamp.ramp, NULL);
     self->target = chosen;
 }
 
@@ -93,10 +94,10 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
 // set-up and then a 48-pixel quad spun by the clock at the reticle's point on screen.
 void DrawSpinningSpriteElement(AimReticle* self)
 {
-    Rgba4 color;
+    Rgba color;
     Mat3 spin;
     Vec4 corner;
-    if (self->icon == NULL) {
+    if (!self->icon) {
         return;
     }
     // Fade in and out with the menus
@@ -104,17 +105,17 @@ void DrawSpinningSpriteElement(AimReticle* self)
     if (g_camera->snapping != 0) {
         self->alphaScale = targetAlpha;
     } else {
-        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_gameClock.step, (RampProfile*)g_turretVanReticleAlphaRamp, NULL);
+        self->alphaScale = ApproachValueWithRamp(self->alphaScale, targetAlpha, g_gameClock.step, &g_turretVanReticleAlphaRamp, NULL);
     }
     if (self->alphaScale == 0.0f) {
         return;
     }
     // The icon's packet after its GIF tag quadword
-    AppendPacketQuadwords(&g_gsPacketWriter, self->icon->ents->type - 1, self->icon->ents->data + 1);
+    AppendPacketQuadwords(&g_gsPacketWriter, self->icon->sources->stride - 1, self->icon->sources->frames + 1);
     // The icon's quad, spun by the clock, at the reticle's point on screen
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);
-    *(u32*)&color = RETICLE_OPAQUE_WHITE;
+    color.word = RETICLE_OPAQUE_WHITE;
     BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_turretVanReticleSpinRate, &spin);
     BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
     color.a = (u8)(s32)(self->alphaScale * (f32)color.a);
@@ -122,10 +123,10 @@ void DrawSpinningSpriteElement(AimReticle* self)
         f32 centerX = self->aim[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
         f32 centerY = self->aim[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_turretVanReticleCorners[i * 4]));
-        corner.x = corner.x + centerX;
-        corner.y = corner.y + centerY;
+        corner.x += centerX;
+        corner.y += centerY;
         AddGifStEntry(&g_gsPacketWriter, g_turretVanReticleTexCoords[i * 2], g_turretVanReticleTexCoords[i * 2 + 1], 1.0f);
-        AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
+        AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         f32 left = GS_FIELD_LEFT;
         s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
         s32 gsY = (s32)((corner.y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);

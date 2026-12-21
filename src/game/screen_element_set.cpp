@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 37 screen elements as a set (g_screenElements): their installation
-// (InstallScreenElements, once at start-up), their set-up, update, hiding, reset and drawing in
-// turn, and the set-up of one from its placement record (InitScreenElement), with the objects
-// themselves: the placement table g_elementPlaces, then the 37 screen objects.
-// Its name is ours, after the set (g_screenElements).
+// The 37 screen elements as a set (g_screenElements): their installation (InstallScreenElements,
+// once at start-up), their set-up, update, hiding, reset and drawing in turn, and the set-up of one
+// from its placement record (InitScreenElement), with the objects themselves: the placement table
+// g_elementPlaces, then the 37 screen objects.
 #include "common.h"
 #include "screen_element.h"
 #include "game_clock.h"
@@ -11,45 +10,11 @@
 #include "screen_fade.h"
 #include "functions/screen_element.h"
 #include "functions/screen_fade.h"
-
-extern ElementPlaceTable g_elementPlaces;
-extern ScreenElement* const g_screenElements[];   // the 37 elements by ScreenElementIndex
-extern const ScreenElementMethods g_livesCaptionMethods;
-extern const ScreenElementMethods g_clueBottleCaptionMethods;
-extern const ScreenElementMethods g_keyCountCaptionMethods;
-extern const ScreenElementMethods g_coinCountCaptionMethods;
-extern const ScreenElementMethods g_chestCountCaptionMethods;
-extern const ScreenElementMethods g_minigameCountCaptionMethods;
-extern const ScreenElementMethods g_nitroCountCaptionMethods;
-extern const ScreenElementMethods g_racePlaceCaptionMethods;
-extern const ScreenElementMethods g_raceLapCaptionMethods;
-extern const ScreenElementMethods g_hackingCodeCaptionMethods;
-extern const ScreenElementMethods g_hackingHitsCaptionMethods;
-extern const ScreenElementMethods g_swampSkiffFuelCaptionMethods;
-extern const ScreenElementMethods g_completionPercentCaptionMethods;
-extern const ScreenElementMethods g_firstTallyCaptionMethods;
-extern const ScreenElementMethods g_secondTallyCaptionMethods;
-extern const ScreenElementMethods g_gaugeBarElementMethods;
-extern const ScreenElementMethods g_pointerTextCaptionMethods;
-extern const ScreenElementMethods g_copiedTextCaptionMethods;
-extern const ScreenElementMethods g_replayPromptElementMethods;
-extern const ScreenElementMethods g_titleElementMethods;
-extern const ScreenElementMethods g_promptElementMethods;
-extern const ScreenElementMethods g_timerElementMethods;
-extern const ScreenElementMethods g_letterboxElementMethods;
-extern const ScreenElementMethods g_letterGlyphElementMethods;
-extern const ScreenElementMethods g_savingIconElementMethods;
-extern const ScreenElementMethods g_pauseMenuElementMethods;
-extern const ScreenElementMethods g_itemColumnMethods;
-extern const ScreenElementMethods g_arcElementMethods;
-extern const ScreenElementMethods g_binocucomScreenMethods;
-extern const ScreenElementMethods g_spinningSpriteElementMethods;
-extern const ScreenElementMethods g_mapScreenListMethods;
-extern const ScreenElementMethods g_hideoutCaptionMethods;
-extern const ScreenElementMethods g_movieSelectorMethods;
-extern const ScreenElementMethods g_sprintCaptionMethods;
-
-void InitScreenElement();
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/pad_input.h"
+#include "functions/screen_element_set.h"
 
 // Data defined by this file.
 // The elements' vertical margin (ElementPlace::dy): how far an element sits from the screen's top
@@ -252,7 +217,7 @@ void QueueEachScreenElementDraw(void)
         ScreenElement* element = g_screenElements[i];
         if (element->mode != 0) {
             void (*queueDraw)(ScreenElement*) = element->vt->queueDraw;
-            if (queueDraw != NULL) {
+            if (queueDraw) {
                 queueDraw(element);
             }
         }

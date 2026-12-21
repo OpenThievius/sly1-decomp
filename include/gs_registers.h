@@ -14,33 +14,33 @@ enum GsRegister {
     GS_RGBAQ = 0x01,        // the vertex color and q
     GS_XYZ2 = 0x05,         // a vertex position without fog (that kicks a primitive)
     GS_TEX0_1 = 0x06,       // the texture: its buffer, size and format
+    GS_TEX0_2 = 0x07,       // each _2 register: the _1 one's for drawing context 2 (a GS_PRIM_CONTEXT2 primitive)
     GS_CLAMP_1 = 0x08,      // how texture coordinates wrap
-    GS_TEX1_1 = 0x14,       // the texture's filtering
-    GS_SCISSOR_1 = 0x40,    // the drawing rectangle, in pixels
-    GS_ALPHA_1 = 0x42,      // the blend equation
-    GS_TEST_1 = 0x47,       // the alpha, destination alpha and depth tests
-    GS_TEX0_2 = 0x07,       // the same registers of drawing context 2 (a GS_PRIM_CONTEXT2 primitive)
-    GS_TEX1_2 = 0x15,
     GS_CLAMP_2 = 0x09,
-    GS_ALPHA_2 = 0x43,
-    GS_SCISSOR_2 = 0x41,
-    GS_TEST_2 = 0x48,
+    GS_TEX1_1 = 0x14,       // the texture's filtering
+    GS_TEX1_2 = 0x15,
+    GS_XYOFFSET_1 = 0x18,   // the offset from primitive coordinates to the frame (drawing environment)
+    GS_XYOFFSET_2 = 0x19,
+    GS_PRMODECONT = 0x1A,   // whether PRIM or PRMODE gives the primitive's attributes
     GS_FOGCOL = 0x3D,       // the color fogged primitives fade to
     GS_TEXFLUSH = 0x3F,     // any write waits for texture uploads to finish
+    GS_SCISSOR_1 = 0x40,    // the drawing rectangle, in pixels
+    GS_SCISSOR_2 = 0x41,
+    GS_ALPHA_1 = 0x42,      // the blend equation
+    GS_ALPHA_2 = 0x43,
+    GS_DTHE = 0x45,         // dithering on or off
+    GS_COLCLAMP = 0x46,     // colors clamp (else wrap) to 0..255
+    GS_TEST_1 = 0x47,       // the alpha, destination alpha and depth tests
+    GS_TEST_2 = 0x48,
+    GS_FRAME_1 = 0x4C,      // the frame buffer: base page, width (in 64 pixels), format
+    GS_FRAME_2 = 0x4D,
+    GS_ZBUF_1 = 0x4E,       // the z buffer: base page, format, write mask
+    GS_ZBUF_2 = 0x4F,
     GS_BITBLTBUF = 0x50,    // an image transfer's source and destination buffers
     GS_TRXPOS = 0x51,       // an image transfer's source and destination corners
     GS_TRXREG = 0x52,       // an image transfer's width and height, in pixels
     GS_TRXDIR = 0x53,       // an image transfer's direction; a write starts it
     GS_FINISH = 0x61,       // a write raises FINISH once everything before it is drawn
-    GS_XYOFFSET_1 = 0x18,   // the offset from primitive coordinates to the frame (drawing environment)
-    GS_PRMODECONT = 0x1A,   // whether PRIM or PRMODE gives the primitive's attributes
-    GS_DTHE = 0x45,         // dithering on or off
-    GS_COLCLAMP = 0x46,     // colors clamp (else wrap) to 0..255
-    GS_FRAME_1 = 0x4C,      // the frame buffer: base page, width (in 64 pixels), format
-    GS_ZBUF_1 = 0x4E,       // the z buffer: base page, format, write mask
-    GS_XYOFFSET_2 = 0x19,   // context 2's FRAME, ZBUF and XYOFFSET
-    GS_FRAME_2 = 0x4D,
-    GS_ZBUF_2 = 0x4F,
 };
 
 // A GIF tag's register descriptors: what each word of a packed element writes.
@@ -89,9 +89,9 @@ enum GsPrimFlag {
     GS_PRIM_GOURAUD = 0x08,     // colors interpolated across the primitive
     GS_PRIM_TEXTURED = 0x10,    // textured by TEX0_1
     GS_PRIM_FOG = 0x20,         // fogged by the vertex's F and FOGCOL
-    GS_PRIM_UV = 0x100,         // texel coordinates given as UV rather than STQ
     GS_PRIM_BLEND = 0x40,       // blended by ALPHA_1
     GS_PRIM_ANTIALIAS = 0x80,   // edges antialiased
+    GS_PRIM_UV = 0x100,         // texel coordinates given as UV rather than STQ
     GS_PRIM_CONTEXT2 = 0x200,   // drawn with the context 2 registers (TEX0_2, SCISSOR_2...)
 };
 
@@ -133,6 +133,7 @@ enum GsPixelFormat { GS_PSMCT32 = 0, GS_PSMT8 = 0x13, GS_PSMT4 = 0x14, GS_PSMZ32
 // ZBUF_n: the z buffer's base page, format and whether z writes are masked off.
 #define GS_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | (u64)(psm) << 24 | (u64)(zmsk) << 32)
 enum GsTextureFunction { GS_TFX_MODULATE = 0, GS_TFX_DECAL = 1 };
+#define GS_TFX_FIELD_MASK 3     // TEX0's TFX field, all bits (as GS_TEX0's tfx)
 #define GS_TEX0(tbp, tbw, psm, tw, th, tcc, tfx) \
     ((u64)(tbp) | (u64)(tbw) << 14 | (u64)(psm) << 20 | (u64)(tw) << 26 | (u64)(th) << 30 | (u64)(tcc) << 34 | (u64)(tfx) << 35)
 
@@ -165,5 +166,9 @@ enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 #define GS_CSR_FLUSH 0x100          // a write flushes the GS's FIFO
 #define GS_CSR_RESET 0x200          // a write resets the GS
 #define GS_CSR_ID_SHIFT 16          // bits 16-23: the GS's revision and id
+
+// A texel, and half of one (a texel's center), in the GS's texture coordinates (12.4 fixed point).
+#define TEXEL_GS_UNITS 0x10
+#define HALF_TEXEL_GS_UNITS 8
 
 #endif

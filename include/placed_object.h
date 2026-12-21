@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x02 (descriptor g_placedObjectClass, 0x2D0 bytes), the parent of every placed object: what its
-// load method LoadPlacedObject reads is the common block of docs/DISC.md ("Objects"). Written for this
-// project from what the game's code does.
+// PlacedObject (descriptor g_placedObjectClass, 0x2D0 bytes), the parent of every placed object:
+// what its load method LoadPlacedObject reads is the common block of docs/DISC.md ("Objects").
 //
 // The fields are the ones the class's own methods (src/game/pose_source.cpp,
 // placed_object.cpp, game_progress.cpp) and the families under it read. Records only the class points
@@ -10,6 +9,7 @@
 #define PLACED_OBJECT_H
 
 #include "base_object.h"
+#include "attack_kind.h"     // ATTACK_EVENT_SLOT_COUNT
 
 struct ModelPartState;  // model_part.h
 struct ModelPart;       // model_part.h
@@ -17,31 +17,34 @@ struct ModelPart;       // model_part.h
 struct PlacedObject;
 struct Attachment;          // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
 struct CursorAnimator;      // a model part's texture animator (cursor_animator.h)
-struct LinkRecord;          // the 0xC0-byte record at +0x224 (attachment.h)
-struct AimAttachment;       // the aim attachment at +0x200 (attachment.h)
-struct TiltValueAttachment; // the own-value attachment at +0x204 (attachment.h)
-struct OwnerPointerAttachment; // the value-pointer attachment at +0x2C0 (attachment.h)
-struct RangeRecord;         // the 0x2E0-byte record at +0x284 (range_record.h)
-struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
-struct Animation;           // class 0x83 (animation.h)
+struct LinkRecord;          // the 0xC0-byte record at linkRecord (attachment.h)
+struct AimAttachment;       // the aim attachment at aimAttachment (attachment.h)
+struct TiltValueAttachment; // the own-value attachment at ownValueAttachment (attachment.h)
+struct OwnerPointerAttachment; // the value-pointer attachment at keyedValueAttachment (attachment.h)
+struct RangeRecord;         // the 0x2E0-byte record at rangeRecord (range_record.h)
+struct SoundRecord;         // the 0x24-byte record at soundRecord (sound_record.h)
+struct Animation;           // CLASS_ANIMATION (animation.h)
 struct ObjectEvent;         // what the event handler takes (object_event.h)
-struct OscPart;             // the oscillator part at +0x278 (oscillator.h)
-struct RampProfile;         // the ramps at +0x21C and +0x220 (ramp_profile.h)
-struct FaceTreeNode;        // the face tree at +0x8C (collider.h)
+struct ModelLink;           // a model part's link record (model_part.h)
+struct AttachmentTarget;    // an entry of a model's links (placed_model_parts.h)
+struct RampProfile;         // the ramps at positionRamp and rotationRamp (ramp_profile.h)
+struct FaceTreeNode;        // the face tree at faceTree (collider.h)
 struct ScaledTransform;     // what the queue-model-parts method queues the model parts with (scaled_transform.h)
+struct Camera;              // what the draw methods draw for (camera.h)
+struct ParentFrame;         // the frame the attachments are updated in (model_build.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
     f32 x, y, z, w;
 };
 
-// Three rows: the placement matrix of the common block (+0xD0) and the two like it. Row i is the
+// Three rows: the placement matrix of the common block (rot) and the two like it. Row i is the
 // object's axis i in its parent's frame; a vector turns as a row vector, v M (matrix.cpp).
 struct Mat3 {
     Vec4 r[3];
 };
 
-// A spring's gains (+0x20C to +0x218), copied as one quadword. For a distance d the pull is
+// A spring's gains (positionSpring, spinSpring), copied as one quadword. For a distance d the pull is
 // gains[2] * d + gains[1] + gains[0] / d (SteerColliderTowardPosition, ComputePositionSpringAcceleration);
 // for a rotation by an angle a, gains[2] * a * a + gains[1] * a + gains[0]
 // (SteerColliderTowardRotation, ComputeRotationSpringAcceleration).
@@ -49,223 +52,273 @@ struct __attribute__((aligned(16))) SpringGains {
     f32 gains[4];
 };
 
-// The identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0), in .rodata: read as a matrix (three lq) and
-// row by row. global_tables.cpp defines it.
-extern const Mat3 g_identityMatrix;
-
-// A link (next, previous) kept as one unaligned doubleword by the copy method (CopyPlacedObject).
-struct __attribute__((packed)) ObjectListLink {
-    u32 next;
-    u32 prev;
+// A link (next, previous) that the copy method keeps (CopyPlacedObject).
+struct ObjectListLink {
+    void* next;
+    void* prev;
 };
 
 // A row of PlacedObject::keyedValues, read by LoadPlacedObject: a key and one value for each of the
 // object's values (valueCount floats), which SelectValueEntryByKey hands to keyedValueAttachment.
 struct KeyedValues {
-    s32 key;                // 0x00
-    f32* values;            // 0x04
+    s32 key;
+    f32* values;
 };
 
-// An entry of the list at +0x2C4 (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
+// An entry of the list at removedAtStart (QueueObjectRemovalAtStart pushes one, from front memory): the id of an
 // object the start method (StartPlacedObject) starts and takes out of its parent's list.
 struct StartRemovalNode {
-    s32 id;         // 0x00: the object's id, found in the owner's descendants (or the owner itself)
-    StartRemovalNode* next; // 0x04
+    s32 id;         // the object's id, found in the owner's descendants (or the owner itself)
+    StartRemovalNode* next;
 };
 
-// The 0x14-byte record at +0x2A0 (EnsureTimerRecord makes it): the animation the object starts when
+// The 0x14-byte record at animationStart (EnsureTimerRecord makes it): the animation the object starts when
 // it starts (StartPlacedObject queues StartAnimationFromContext while anim or key is set), and from where.
 struct AnimationStart {
-    Animation* anim;        // 0x00: the animation, or 0 to find it by key
-    s32 key;                // 0x04: -1 at set-up; the animation's id
-    s32 mode;               // 0x08: 0: value is a time, 1: a fraction of the length, 2: the time at the position
-    f32 value;              // 0x0C
-    f32 speedScale;         // 0x10: 1.0 at set-up; the player's scale of its speed (CreateAnimationPlayer)
+    Animation* anim;        // the animation, or 0 to find it by key
+    s32 key;                // -1 at set-up; the animation's id
+    s32 mode;               // an AnimationStartMode: what value is
+    f32 value;
+    f32 speedScale;         // 1.0 at set-up; the player's scale of its speed (CreateAnimationPlayer)
 };
 
-// A node of the world's pool at +0x1C18, in its list at +0x1C30 or +0x1C24 by the owner's
-// +0x294 (AddObjectNodeToWorld): the object and a level its rate moves (StepObjectLevelRamp).
+// AnimationStart::mode: where in the animation it starts (StartAnimationFromContext).
+enum AnimationStartMode {
+    ANIMATION_START_AT_TIME = 0,        // value is the time
+    ANIMATION_START_AT_FRACTION = 1,    // value is a fraction of the length
+    ANIMATION_START_AT_POSITION = 2,    // at the time the animation's path is nearest the object
+};
+
+// A node of World::clockNodePool, in World::stepClockNodes or World::worldClockNodes by the
+// owner's frameStepClock (AddObjectNodeToWorld): the object and a level its rate moves
+// (StepObjectLevelRamp).
 struct WorldObjectNode {
-    PlacedObject* owner;    // 0x00
-    f32 level;              // 0x04
-    f32 rate;               // 0x08
+    PlacedObject* owner;
+    f32 level;
+    f32 rate;
+    ListLink link;          // in World::worldClockNodes or stepClockNodes
 };
 
-// The 0x40-byte color record at +0x288 (EnsureColorRecord makes it from g_defaultColorRecord[0]); the presets
-// g_colorPresets are records of this shape, given as words.
+// The 0x40-byte color record at colorRecord (EnsureColorRecord makes it from preset
+// COLOR_PRESET_NEW_RECORD); the presets g_colorPresets are records of this shape.
 struct __attribute__((aligned(16))) ColorRecord {
+    s32 preset;             // the preset's index, -1 when none (SetColorPreset)
+    Vec4 firstColor;        // a color (SetColorRecordFirstColor)
+    Vec4 secondColor;       // a second one (SetColorRecordSecondColor)
+    f32 factor;             // 2.0 in the presets (SetColorRecordFactor)
+};
+
+// The color presets (g_colorPresets, placed_object.cpp), and the one a new record starts from.
+#define COLOR_PRESET_COUNT 6
+#define COLOR_PRESET_NEW_RECORD 4
+
+// The types of the placed object's slots, each taking the object as PlacedObject.
+typedef void (*PlacedObjectFn)(PlacedObject* self);
+typedef void (*PlacedObjectMoveFn)(PlacedObject* self, f32 dt, s32 flag);
+typedef void (*PlacedObjectStepFn)(PlacedObject* self, f32 dt);
+typedef void (*PlacedObjectVectorFn)(PlacedObject* self, const Vec4* v);
+typedef void (*PlacedObjectRotationFn)(PlacedObject* self, const Mat3* rot);
+typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
+typedef void (*PlacedObjectPositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
+typedef void (*PlacedObjectRotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
+typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, ScaledTransform* m);
+typedef void (*PlacedObjectAttachmentFramesFn)(PlacedObject* self, ParentFrame* frame);
+typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
+typedef void (*PlacedObjectOffsetPoseFn)(PlacedObject* self, Mat3* rot, Vec4* v);
+typedef void (*PlacedObjectMatrixFn)(PlacedObject* self, Mat3* rot);
+typedef s32 (*PlacedObjectEventFn)(PlacedObject* self, ObjectEvent* ev);
+typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
+
+// The slots PlacedObject adds, named for what their methods do (config/names/); the first, move,
+// takes the place of the message receiver that classes that are not placed have. Every placed
+// descriptor lists them after the object slots.
+#define PLACED_OBJECT_DESCRIPTOR_SLOTS \
+    PlacedObjectMoveFn move;        /* move the object over a frame (MovePlacedObject and its overrides) */ \
+    PlacedObjectStepFn stepBeforeMove; /* run by move with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...) */ \
+    PlacedObjectVectorFn setPosition; /* (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition) */ \
+    PlacedObjectRotationFn setRotation; /* set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation) */ \
+    PlacedObjectPairFn copyFrameFrom; /* take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame) */ \
+    PlacedObjectVectorFn setVelocity; /* sets velocity (SetPlacedObjectVelocity, SetColliderVelocity) */ \
+    PlacedObjectVectorFn setSpin;   /* sets angularVelocity (SetPlacedObjectSpin, SetColliderSpin) */ \
+    PlacedObjectPositionAtFn getPositionAt; /* the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it) */ \
+    PlacedObjectRotationAtFn getRotationAt; /* the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it) */ \
+    PlacedObjectDrawFn applyTransform; /* the slot before the draw slot, with the transform m (or 0) (ApplyPlacedObjectTransform and 11 overrides) */ \
+    PlacedObjectDrawFn draw;        /* called by applyTransform with its transform m (or 0) (DrawPlacedObject, DrawCollider and 17 overrides) */ \
+    PlacedObjectDrawFn queueModelParts; /* queue the model parts' draws with the transform m, or 0 for the object's own frame; draw calls it (QueuePlacedObjectModelParts, QueueModelPartDraws, which ignores m) */ \
+    PlacedObjectAttachmentFramesFn updateAttachmentFrames; /* the attachments' frames in the frame the object is drawn in, or its own for 0: the draw methods hand it their transform's matrix (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames) */ \
+    /* 0 in every class: the attachments that give a position (GetSnapshotPosition */ \
+    /* and the other pose sources of pose_source.cpp) hand it what they give when it is set, as */ \
+    /* they hand applyFrameOffsetToPose the orientation, for the owner to adjust [inference]. */ \
+    PlacedObjectPoseFn adjustAttachedPosition; \
+    PlacedObjectOffsetPoseFn applyFrameOffsetToPose; /* the orientation an attachment gives, offset by linkRecord's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it) */ \
+    PlacedObjectMatrixFn removeFrameOffsetFromPose; /* undo applyFrameOffsetToPose (RemoveObjectFrameOffsetFromPose) */ \
+    PlacedObjectFn chooseActiveAttachments; /* pick the attachments that give the position, orientation and values (ChooseActiveAttachments) */ \
+    PlacedObjectFn updateLinkConstraint; /* (UpdateLinkConstraint, SimulateChain); draw calls it */ \
+    PlacedObjectEventFn handleEvent; /* take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent) */ \
+    PlacedObjectFn showScreenElements; /* 0 in PlacedObject: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower */
+
+// The descriptor of PlacedObject and of the placed classes with no slots of their own: the object
+// slots, the placed object's, then one more, 0 in all of them. Colliders (collider.h) and pickups
+// (pickup.h) fill that one differently; a reader holding either as a placed object calls it by the
+// name of what it holds.
+struct PlacedObjectDescriptor {
+    ClassHead head;
+    u32 flags;
+    s32 size;
+    OBJECT_DESCRIPTOR_SLOTS
+    PLACED_OBJECT_DESCRIPTOR_SLOTS
     union {
-        s32 w[16];          // 0x00: the record as its presets give it
-        struct {
-            s32 preset;     // 0x00: the preset's index, -1 when none (SetColorPreset)
-            u8 pad04[0x10 - 0x04];
-            Vec4 firstColor; // 0x10: a color (SetColorRecordFirstColor)
-            Vec4 secondColor; // 0x20: a second one (SetColorRecordSecondColor)
-            f32 factor;     // 0x30: 2.0 in the presets (SetColorRecordFactor)
-        };
+        PlacedObjectStateFn applyPendingMove; // a collider's: add the pending move and turn, then tell the parts (ApplyColliderPendingMove)
+        PlacedObjectStateFn setState;         // a pickup's: leave the old state, enter a PickupState (SetPickupState and its overrides)
     };
 };
 
-// Class 0x02's descriptor: the root's slots, then twenty more (slot n at 0x10 + 4n), named for
-// what their methods do (config/names/).
-struct PlacedObjectDescriptor : BaseObjectDescriptor {
-    void (*stepBeforeMove)(PlacedObject* self);              // 0x80: slot 28, run by slot 27 with the frame time before it moves the object (BeginPlacedObjectMove is empty; StepCollider applies gravity, StepPlayer, StepAgent, ...)
-    void (*setPosition)(PlacedObject* self, const Vec4* pos); // 0x84: slot 29 (SetPlacedObjectPosition, SetColliderPosition, SetPlayerPosition)
-    void (*setRotation)(PlacedObject* self, Mat3* rot);      // 0x88: slot 30, set the matrix (SetPlacedObjectRotation, SetColliderRotation, SetTurningColliderRotation)
-    void (*copyFrameFrom)(PlacedObject* self, PlacedObject* other); // 0x8C: slot 31, take other's position, matrix and rates in its parent's frame (CopyPlacedObjectFrame)
-    void (*setVelocity)(PlacedObject* self, const Vec4* v);  // 0x90: slot 32, the vector at +0x150 (SetPlacedObjectVelocity, SetColliderVelocity)
-    void (*setSpin)(PlacedObject* self, const Vec4* v);      // 0x94: slot 33, the vector at +0x160 (SetPlacedObjectSpin, SetColliderSpin)
-    void (*getPositionAt)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel); // 0x98: slot 34, the position and rate at a time (GetPlacedObjectPositionAt, GetMzRubyDodgeColliderPositionAt; ComputeObjectFrameAtTime calls it)
-    void (*getRotationAt)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin); // 0x9C: slot 35, the matrix and rate at a time (GetPlacedObjectRotationAt and 3 overrides; GetTurningColliderPose declares the time last, which passes it in the same register; ComputeObjectFrameAtTime calls it)
-    void (*applyTransform)(PlacedObject* self, void* a, void* b); // 0xA0: slot 36, the slot before the draw slot (ApplyPlacedObjectTransform and 11 overrides)
-    void (*draw)(PlacedObject* self, void* a, ScaledTransform* m); // 0xA4: slot 37, called by slot 36 with its transform m (or 0) (DrawPlacedObject, DrawCollider and 17 overrides)
-    void (*queueModelParts)(PlacedObject* self, void* a, ScaledTransform* m); // 0xA8: slot 38, queue the model parts' draws with the transform m, or 0 for the object's own frame; slot 37 calls it (QueuePlacedObjectModelParts, QueueModelPartDraws, which ignores m)
-    void (*updateAttachmentFrames)(PlacedObject* self, void* frame); // 0xAC: slot 39 (UpdateAttachmentFrames, UpdatePathFollowerAttachmentFrames)
-    // 0xB0: slot 40, 0 in every class: the attachments that give a position (GetSnapshotPosition
-    // and the other pose sources of pose_source.cpp) hand it what they give when it is set, as
-    // they hand slot 41 the orientation, for the owner to adjust [inference].
-    void (*adjustAttachedPosition)(PlacedObject* self, Vec4* pos, Vec4* vec);
-    void (*applyFrameOffsetToPose)(PlacedObject* self, Mat3* rot, Vec4* v); // 0xB4: slot 41, the orientation an attachment gives, offset by the +0x224 record's rotations (ApplyObjectFrameOffsetToPose; GetLinkedRotation, SetRotationDegrees call it)
-    void (*removeFrameOffsetFromPose)(PlacedObject* self, void* out); // 0xB8: slot 42, undo slot 41 (RemoveObjectFrameOffsetFromPose)
-    void (*chooseActiveAttachments)(PlacedObject* self);     // 0xBC: slot 43, pick the attachments that give the position, orientation and values (ChooseActiveAttachments)
-    void (*updateLinkConstraint)(PlacedObject* self);        // 0xC0: slot 44 (UpdateLinkConstraint, SimulateChain); slot 37 calls it
-    s32 (*handleEvent)(PlacedObject* self, ObjectEvent* ev); // 0xC4: slot 45, take an event or refuse it (HasObjectEventFlags and 19 overrides; DeliverObjectEvent)
-    void (*showScreenElements)(PlacedObject* self);          // 0xC8: slot 46, 0 in class 0x02: show or hide the object's screen elements (ShowRaleighBossBar, ShowSwampSkiffDisplays, UpdatePathFollowerScreenElements, ...); NotifyWorldActiveFollower calls it on World::activeFollower
-    // 0xCC: slot 47, 0 in class 0x02; colliders and pickups fill it differently.
-    union {
-        void (*applyPendingMove)(PlacedObject* self, s32 flag);  // class 0x03: add the pending move and turn, then tell the parts (ApplyColliderPendingMove)
-        void (*setState)(PlacedObject* self, s32 state);         // the pickups (classes 0x55 to 0x5A): leave the old state, enter a PickupState (SetPickupState and its overrides)
-    };
+// PlacedObjectModel::outlineFlags: how DrawModelPart draws the parts' outlines.
+enum ModelOutlineFlag {
+    MODEL_OUTLINE_HIDDEN = 0x1,         // no outlines
+    MODEL_OUTLINE_OWN_COLOR = 0x2,      // in outlineColor, not the default color (SetObjectOutlineColor
+                                        // and SetObjectTreeOutlineColor set it)
 };
+
+// A placed object's model (PlacedObject::model): ReadPlacedObjectModel reads it from the level
+// stream, CopyAttachmentBlock copies it when the object is cloned; StartAttachments,
+// BindAttachmentTargets and UpdateAttachments work on it, and each model part's draw request
+// carries it.
+struct PlacedObjectModel {
+    s32 targetCount;
+    AttachmentTarget* targets; // targetCount 0x90-byte records
+    s32* targetIds;         // targetCount ids, read as halfwords after the count
+    s32 count;              // the parts, which DrawPlacedObjectParts draws
+    ModelPart* parts;       // count parts of 0x70 bytes
+    ModelPartState* partStates; // count entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
+    u8 reserved[32];
+    u32 outlineFlags;       // ModelOutlineFlag bits (DrawModelPart)
+    union {
+        u8 outlineColor[4]; // r, g, b, a: the outline color with MODEL_OUTLINE_OWN_COLOR
+        u32 outlineColorWord; // the same, as the outline color setters store it (the tinting
+                            // colliders set it every frame: ApplyPulsingColorToObjectTree,
+                            // clockwerk_boss.cpp, hover_blaster.cpp ...)
+    };
+    s32 valueCount;         // the number of the object's values, and of indexedAttachments entries
+    f32* currentValues;     // the object's value array, valueCount floats
+    f32* defaultValues;     // the values currentValues returns to, as read
+    ModelLink* links;       // the parts' link records; the first is the part an oscillator moves
+                            // the object by: its owner's displacement is added to the object's
+                            // points, and StartLiquidVolume calls the update-bounds method while
+                            // it is set
+    s32 animatorCount;      // the parts with an animator (ReadPlacedObjectModel and CopyAttachmentPart
+                            // count them)
+    CursorAnimator** animators; // the parts' animators, animatorCount of them (CollectNonNullRefs);
+                            // SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyConveyorBeltScroll
+                            // and StartFloorSensor pick them by type
+};
+
+typedef char check_PlacedObjectModel[sizeof(PlacedObjectModel) == 0x58 ? 1 : -1];
 
 struct FoundList;
 
+// The link groups an object is in at most (PlacedObject::linkGroups, RegisterObjectGroup).
+#define PLACED_OBJECT_LINK_GROUP_CAPACITY 4
+
 struct PlacedObject : BaseObject {
-    ObjectList children;    // 0x34: the child objects, linked at BaseObject::next (offset 0x1C)
-    ObjectListLink activeRootLink; // 0x40: the link in World::activeRoots (offset 0x40, InitWorldPools;
+    ObjectList children;    // the child objects, linked at BaseObject::next
+    ObjectListLink activeRootLink; // the link in World::activeRoots (InitWorldPools;
                             // RegisterPlacedObject appends a root to it)
-    ObjectListLink rootListLink; // 0x48: the link in World::rootPlacedObjects or steppedRootObjects (offset
-                            // 0x48, InitWorldPools; UpdateGroupsNearCamera walks the roots by it)
-    PlacedObject* root;     // 0x50: the topmost object above it (itself at the top)
-    PlacedObject* linkListOwner; // 0x54: the owner of its link list (MergeObjectLinkLists); given back with DissolveObjectLinkList by the unregister method
-    ObjectListLink linkListEntry; // 0x58: the link in its owner's linkList
-    ObjectList linkList;    // 0x60: the objects of its link list, linked at linkListEntry (offset 0x58); a
+    ObjectListLink rootListLink; // the link in World::rootPlacedObjects or steppedRootObjects
+                            // (InitWorldPools; UpdateGroupsNearCamera walks the roots by it)
+    PlacedObject* root;     // the topmost object above it (itself at the top)
+    PlacedObject* linkListOwner; // the owner of its link list (MergeObjectLinkLists); given back with DissolveObjectLinkList by the unregister method
+    ObjectListLink linkListEntry; // the link in its owner's linkList
+    ObjectList linkList;    // the objects of its link list, linked at linkListEntry; a
                             // root heads its own, MergeObjectLinkLists splices another's onto it
-    s32 linkGroupCount;     // 0x6C: the number of linkGroups (at most 4)
-    FoundList* linkGroups[4]; // 0x70: the groups it is in (RegisterObjectGroup); each group merges its
+    s32 linkGroupCount;     // the number of linkGroups (at most PLACED_OBJECT_LINK_GROUP_CAPACITY)
+    FoundList* linkGroups[PLACED_OBJECT_LINK_GROUP_CAPACITY]; // the groups it is in (RegisterObjectGroup); each group merges its
                             // members' link lists (MergeObjectGroupMembers)
-    f32 fadeDistanceFar;    // 0x80: the object's draw distance at fadeCullMode 2: it is culled beyond it
+    f32 fadeDistanceFar;    // the object's draw distance at fadeCullMode 2: it is culled beyond it
                             // (scaled by rangeScale, plus boundRadius) and its outerFade falls to 0 over the
                             // last 400 scaled units (ApplyPlacedObjectTransform, ComputeCameraDistanceFade);
                             // also a member within fadeDistanceFar + boundRadius (unscaled) and in the
                             // camera's areas keeps its group running (UpdateGroupsNearCamera). FLT_MAX at
                             // set-up, 1e10 when the data leaves it unset
-    f32 fadeDistanceNear;   // 0x84: the same for its innerFade (its parts' outlines), which is 0
+    f32 fadeDistanceNear;   // the same for its innerFade (its parts' outlines), which is 0
                             // beyond it; FLT_MAX at set-up, 2000 (at most fadeDistanceFar) when unset
-    s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
-    FaceTreeNode* faceTree; // 0x8C: the face tree a point is tested against for being inside the object
+    s32 visibilityMask;     // 0x0FFFFFFF at set-up
+    FaceTreeNode* faceTree; // the face tree a point is tested against for being inside the object
                             // (TestPointAgainstObjectShape)
-    s32 savedLinearAnchorMode; // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
-    s32 savedAngularAnchorMode; // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
-    u8 pad98[0xA0 - 0x98];
-    Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, the freeze method), given
+    s32 savedLinearAnchorMode; // the kind of Collider::linearAnchor kept by SetColliderForcedState
+    s32 savedAngularAnchorMode; // the kind of Collider::angularAnchor kept by SetColliderForcedState
+    Vec4 frozenVelocity;   // velocity kept while frozen (SetPlacedObjectFrozen, the freeze method), given
                             // back to the set-velocity method when unfrozen
-    Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to the set-spin method
-    u64 savedAnchorFlags;  // 0xC0: bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
-    u8 padC8[0xD0 - 0xC8];
-    Mat3 rot;              // 0xD0: the placement matrix (the common block), in the parent's frame
-    Vec4 pos;              // 0x100: the position (the common block; the set-position method), in the parent's frame
-    Mat3 worldRot;         // 0x110: rot composed with the parent's worldRot (ComputePlacedObjectWorldFrame;
+    Vec4 frozenAngularVelocity; // angularVelocity kept while frozen, given back to the set-spin method
+    u64 savedAnchorFlags;  // bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
+    Mat3 rot;              // the placement matrix (the common block), in the parent's frame
+    Vec4 pos;              // the position (the common block; the set-position method), in the parent's frame
+    Mat3 worldRot;         // rot composed with the parent's worldRot (ComputePlacedObjectWorldFrame;
                             // rot itself for a root)
-    Vec4 worldPos;         // 0x140: pos turned by the parent's worldRot plus the parent's worldPos
+    Vec4 worldPos;         // pos turned by the parent's worldRot plus the parent's worldPos
                             // (ComputePlacedObjectWorldFrame; pos itself for a root)
-    Vec4 velocity;         // 0x150: set by the set-velocity method (SetPlacedObjectVelocity); MovePlacedObject adds it times dt
+    Vec4 velocity;         // set by the set-velocity method (SetPlacedObjectVelocity); MovePlacedObject adds it times dt
                             // to pos
-    Vec4 angularVelocity;  // 0x160: the spin, set by the set-spin method (SetPlacedObjectSpin); MovePlacedObject turns rot
+    Vec4 angularVelocity;  // the spin, set by the set-spin method (SetPlacedObjectSpin); MovePlacedObject turns rot
                             // by it times dt
-    Vec4 acceleration;     // 0x170: MovePlacedObject adds it times dt to velocity, and dt^2 / 2 to pos
-    Vec4 angularAcceleration; // 0x180: MovePlacedObject adds it times dt to angularVelocity; crossed with the
+    Vec4 acceleration;     // MovePlacedObject adds it times dt to velocity, and dt^2 / 2 to pos
+    Vec4 angularAcceleration; // MovePlacedObject adds it times dt to angularVelocity; crossed with the
                             // arm to the pivot (ApplyTurningColliderDrive)
-    Vec4 initialPos;       // 0x190: pos when the initial frame is saved (SavePlacedObjectInitialFrame, after
+    Vec4 initialPos;       // pos when the initial frame is saved (SavePlacedObjectInitialFrame, after
                             // loading and reparenting); the owner's pose sources start from it
                             // (InitSnapshotPoseSource, InitLinkedPoseSource)
-    Mat3 initialRot;       // 0x1A0: rot then, passed to the remove-frame-offset method
-    Vec4 initialAngles;    // 0x1D0: the Euler angles of initialRot (MatrixToEulerAngles)
-    ObjectList attachments; // 0x1E0: the attachments (Attachment records), linked at Attachment::link (offset 8)
-    Attachment* positionAttachment; // 0x1EC: the attachment that gives the position (its getPos)
-    Attachment* orientationAttachment; // 0x1F0: the one that gives the orientation (its getRot)
-    Attachment* matrixAttachment; // 0x1F4
-    Attachment** indexedAttachments; // 0x1F8: valueCount entries: the attachment that gives each value, or 0 (ChooseActiveAttachments fills it, QueuePlacedObjectModelParts applies it)
-    Attachment* baseAttachment; // 0x1FC: the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
-    AimAttachment* aimAttachment; // 0x200: the aim attachment (EnsureAimAttachment)
-    TiltValueAttachment* ownValueAttachment; // 0x204: the own-value attachment (SetValueAttachment)
-    u8 pad208[0x20C - 0x208];
-    SpringGains* positionSpring; // 0x20C: &g_defaultPositionSpring until set; the gains
+    Mat3 initialRot;       // rot then, passed to the remove-frame-offset method
+    Vec4 initialAngles;    // the Euler angles of initialRot (MatrixToEulerAngles)
+    ObjectList attachments; // the attachments (Attachment records), linked at Attachment::link
+    Attachment* positionAttachment; // the attachment that gives the position (its getPos)
+    Attachment* orientationAttachment; // the one that gives the orientation (its getRot)
+    Attachment* matrixAttachment;
+    Attachment** indexedAttachments; // valueCount entries: the attachment that gives each value, or 0 (ChooseActiveAttachments fills it, QueuePlacedObjectModelParts applies it)
+    Attachment* baseAttachment; // the base attachment (EnsureBaseAttachment, table g_ownerPoseSourceMethods)
+    AimAttachment* aimAttachment; // the aim attachment (EnsureAimAttachment)
+    TiltValueAttachment* ownValueAttachment; // the own-value attachment (SetValueAttachment)
+    u8 reserved[4];
+    SpringGains* positionSpring; // &g_defaultPositionSpring until set; the gains
                             // SteerColliderTowardPosition takes for the position
-    SpringGains* velocitySpring; // 0x210: &g_defaultVelocitySpring until set; the gains for the velocity
-    SpringGains* rotationSpring; // 0x214: &g_defaultRotationSpring until set; SteerColliderTowardRotation's for
+    SpringGains* velocitySpring; // &g_defaultVelocitySpring until set; the gains for the velocity
+    SpringGains* rotationSpring; // &g_defaultRotationSpring until set; SteerColliderTowardRotation's for
                             // the rotation
-    SpringGains* spinSpring; // 0x218: &g_defaultSpinSpring until set; its gains for the spin
-    RampProfile* positionRamp; // 0x21C: &g_defaultPositionRamp until set; the ramp a pose source approaches
+    SpringGains* spinSpring; // &g_defaultSpinSpring until set; its gains for the spin
+    RampProfile* positionRamp; // &g_defaultPositionRamp until set; the ramp a pose source approaches
                             // a position by
-    RampProfile* rotationRamp; // 0x220: &g_defaultRotationRamp until set; the ramp of the link record's angle
-    LinkRecord* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
-    s32 restFrames;         // 0x228: as UpdatedObject::restFrames, the frames at rest of a root; UpdateDebris tests it, ResetRootRestFrames clears the root's
-    union {
-        u8 model[0x26C - 0x22C];   // 0x22C: the object's model block: ReadPlacedObjectModel reads it,
-                                    // StartAttachments, BindAttachmentTargets, CopyAttachmentBlock and
-                                    // UpdateAttachments work on it, each model part's draw request carries it
-        struct {
-            u8 pad22C[0x238 - 0x22C];
-            s32 drawPartCount;      // 0x238: the parts DrawPlacedObjectParts draws
-            ModelPart* drawParts;   // 0x23C: drawPartCount parts of 0x70 bytes
-            ModelPartState* partStates; // 0x240: drawPartCount entries of 0x28 bytes (ClearObjectRecordValues clears their +8 to -1)
-            u8 pad244[0x264 - 0x244];
-            u32 recordFlags;        // 0x264: bit 2 set when a value was stored (SetObjectTreeRecordValue)
-            u32 recordValue;        // 0x268: a value stored in the record and in its children's
-        };
-    };
-    s32 valueCount;         // 0x26C: the number of indexedAttachments entries
-    f32* currentValues;     // 0x270: the object's value array, valueCount floats
-    f32* defaultValues;     // 0x274: the values currentValues returns to
-    OscPart* oscillatorPart; // 0x278: the part an oscillator moves the object by (oscillator.h); its owner's
-                            // displacement is added to the object's points, and StartLiquidVolume calls the update-bounds method
-                            // while it is set
-    s32 elemCount;          // 0x27C
-    CursorAnimator** elems; // 0x280: elemCount of them: the animators of the model's parts (CollectNonNullRefs); SetElementsScrollScale, SetCrossfadeRatioDeep, ApplyConveyorBeltScroll and StartFloorSensor pick them by type
-    RangeRecord* rangeRecord; // 0x284: a 0x2E0-byte record in the world's list at 0x1C00
-    ColorRecord* colorRecord; // 0x288: a 0x40-byte record
-    f32 xyScale;            // 0x28C
-    f32 zScale;             // 0x290
-    s32 frameStepClock;     // 0x294: in the world's list at 0x78 instead of 0x54
-    WorldObjectNode* rampNode; // 0x298: its node in the world's list (EnsureObjectWorldNode)
-    union {
-        s32 eventTimerWord; // 0x29C: eventTimer's word, cleared as an integer when the object is frozen
-                            // (SetPlacedObjectFrozen, the freeze method)
-        f32 eventTimer;     // 0x29C: a timer SuppressScriptEvent drops events by;
-                            // the script builtin SetScriptObjectEventTimer sets it
-    };
-    AnimationStart* animationStart; // 0x2A0
-    f32 extentRadius;       // 0x2A4: the distance from the object's center to its bounds' corner (MoveEffectsAndBounds,
+    RampProfile* rotationRamp; // &g_defaultRotationRamp until set; the ramp of the link record's angle
+    LinkRecord* linkRecord; // a 0xC0-byte record (attachment.h)
+    s32 restFrames;         // a root's frames at rest in a row, counted to 2 by UpdateWorld while IsObjectTreeAtRest holds; 0 again when it moves (ResetRootRestFrames); UpdateDebris tests it
+    PlacedObjectModel model;
+    RangeRecord* rangeRecord; // a 0x2E0-byte record in World::rangeRecords
+    ColorRecord* colorRecord; // a 0x40-byte record
+    f32 xyScale;
+    f32 zScale;
+    s32 frameStepClock;     // its node goes in World::stepClockNodes instead of worldClockNodes
+    WorldObjectNode* rampNode; // its node in the world's list (EnsureObjectWorldNode)
+    f32 eventTimer;         // a timer SuppressScriptEvent drops events by; the script builtin
+                            // SetScriptObjectEventTimer sets it, freezing the object clears it
+    AnimationStart* animationStart;
+    f32 extentRadius;       // the distance from the object's center to its bounds' corner (MoveEffectsAndBounds,
                             // MoveParticleSystem); a breaking masked collider's blast reaches the larger of it
                             // and sphereRadius
-    f32 boundRadius;        // 0x2A8: the radius for culling and ranges
-    SoundRecord* soundRecord; // 0x2AC: a 0x24-byte record
-    u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
-    u8 pad2B5[0x2B8 - 0x2B5];
-    s32 keyedValueCount;    // 0x2B8
-    KeyedValues* keyedValues; // 0x2BC: keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
-    OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
-    StartRemovalNode* removedAtStart; // 0x2C4: the objects to take out of the tree at its start; the start method empties it
+    f32 boundRadius;        // the radius for culling and ranges
+    SoundRecord* soundRecord; // a 0x24-byte record
+    u8 eventFlagsByAttack[ATTACK_EVENT_SLOT_COUNT]; // the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
+    s32 keyedValueCount;
+    KeyedValues* keyedValues; // keyedValueCount rows (LoadPlacedObject); SelectValueEntryByKey looks a key up
+    OwnerPointerAttachment* keyedValueAttachment; // the attachment SelectValueEntryByKey points at the values of a key of keyedValues
+    StartRemovalNode* removedAtStart; // the objects to take out of the tree at its start; the start method empties it
     union {
-        u64 flags;          // 0x2C8
+        u64 flags;
         struct {
-            u8 surfaceKind; // 0x2C8: the kind of surface a contact with it reports (SetColliderSurfaceKind;
+            u8 surfaceKind; // the kind of surface a contact with it reports (SetColliderSurfaceKind;
                             // collider_contact.cpp reads it signed)
-            s8 defaultPositionMode; // 0x2C9: -1 at set-up; SetDefaultPositionMode; given to a new position
-                            // attachment's positionMode when not -1
-            s8 defaultOrientationMode; // 0x2CA: -1 at set-up; SetDefaultOrientationMode; given to a new
-                            // orientation attachment's rotationMode when not -1
+            s8 defaultPositionMode; // a PoseSourceMode, POSE_SOURCE_MODE_UNSET at set-up; SetDefaultPositionMode;
+                            // given to a new position attachment's positionMode when set
+            s8 defaultOrientationMode; // a PoseSourceMode, POSE_SOURCE_MODE_UNSET at set-up;
+                            // SetDefaultOrientationMode; given to a new orientation attachment's
+                            // rotationMode when set
             u32 visibilityMaskMode : 2; // the first of the common block's three culling modes; set-up: 1 with a
                             // parent, 2 without; at 2 ComputePlacedObjectWorldFrame asks the world's value
                             // list for visibilityMask (an int field: it reads it as ld, then dsll 8, dsra32
@@ -297,17 +350,17 @@ struct PlacedObject : BaseObject {
             u64 inLiquid : 1;  // bit 35: Collider::colliderFlags bit 60, copied when it changes (UpdateLiquidVolume)
         };
         struct {
-            u32 flagsLo;    // 0x2C8
-            u32 flagsHi;    // 0x2CC: bits 32 up, read as a word (CanColliderCutLaser, CanColliderBlockSearchlight)
+            u32 flagsLo;
+            u32 flagsHi;    // bits 32 up, read as a word (CanColliderCutLaser, CanColliderBlockSearchlight)
         };
     };
 
-    const PlacedObjectDescriptor* desc02() const { return (const PlacedObjectDescriptor*)desc; }
+    const PlacedObjectDescriptor* descriptor() const { return (const PlacedObjectDescriptor*)desc; }
 };
 
 typedef char check_PlacedObject[sizeof(PlacedObject) == 0x2D0 ? 1 : -1];
 typedef char check_ColorRecord[sizeof(ColorRecord) == 0x40 ? 1 : -1];
-typedef char check_Desc02[sizeof(PlacedObjectDescriptor) == 0xD0 ? 1 : -1];
+typedef char check_PlacedObjectDescriptor[sizeof(PlacedObjectDescriptor) == 0xD0 ? 1 : -1];
 
 // PlacedObject::followState: the follow state ComputeObjectSteeringHeading keeps.
 enum PlacedFollowState {
@@ -340,6 +393,30 @@ enum PlacedGroupMode {
     PLACED_GROUP_MODE_FORCE_OFF = 2,      // keeps its group inactive
 };
 
+// The visibility mask (PlacedObject::visibilityMask: one bit per visibility area) a bee gives its
+// maskedObject and a rat its companionObject on every change of state: areas 1 to 3.
+#define COMPANION_VISIBILITY_MASK 0xE
+
+// PlacedObject::visibilityMaskMode: whether visibilityMask is asked for every frame.
+enum PlacedVisibilityMaskMode {
+    PLACED_VISIBILITY_MASK_KEPT = 1,      // a child's: the mask is left as it is
+    PLACED_VISIBILITY_MASK_QUERIED = 2,   // recomputed each frame from the world's area tree (ComputePlacedObjectWorldFrame)
+};
+
+// PlacedObject::areaCullMode: how the camera's areas cull the object.
+enum PlacedAreaCullMode {
+    PLACED_AREA_CULL_NONE = 0,
+    PLACED_AREA_CULL_PER_PART = 1,        // a model part whose mask lacks a camera area bit is not drawn
+    PLACED_AREA_CULL_WHOLE = 2,           // the object's visibilityMask is tested against the camera's areas
+};
+
+// PlacedObject::fadeCullMode: how distance and the camera planes cull and fade the object.
+enum PlacedFadeCullMode {
+    PLACED_FADE_CULL_NONE = 0,
+    PLACED_FADE_CULL_PER_PART = 1,        // each model part, by its own draw distances
+    PLACED_FADE_CULL_WHOLE = 2,           // the object as a whole, by fadeDistanceFar and fadeDistanceNear
+};
+
 #define PLACED_FLAG_HIDDEN (1ULL << PLACED_FLAG_HIDDEN_BIT)
 #define PLACED_FLAG_MESH_SHARED (1ULL << PLACED_FLAG_MESH_SHARED_BIT)
 #define PLACED_FLAG_IN_LIQUID (1ULL << PLACED_FLAG_IN_LIQUID_BIT)
@@ -362,9 +439,8 @@ enum PlacedGroupMode {
 // What an object tells its listeners when its position is set (OBJECT_NOTIFY_MOVED): the object
 // and its position before (a collider sends a longer record with the same two fields).
 struct MoveNotice {
-    PlacedObject* object;   // 0x00: never read (the only handler, OnTrailAnchorEnded, reads only before)
-    u8 pad04[0x10 - 0x04];
-    Vec4 before;            // 0x10
+    PlacedObject* object;   // never read (the only handler, OnTrailAnchorEnded, reads only before)
+    Vec4 before;
 };
 
 #endif

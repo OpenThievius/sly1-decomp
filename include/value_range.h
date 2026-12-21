@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
 // A value range, two floats: IsInsideRange says whether a value is inside it, IsInsideAnyRange asks
-// it of each range of an array, ClampToRange clamps a value to it (Clamp is the same clamp
-// inlined, as trail_ribbon.cpp has it). Written for this project from what the game's code does.
+// it of each range of an array, ClampToRange and the methods below clamp a value to it.
 //
-// Ranges sit at Agent+0x738, in g_lateralOffsetRange, g_unitRange (the clamp of the g_currentLevel record's
-// word 0x10, assist_controller.cpp) and eight times in PadRecord (pad_record.h). placed_object.cpp copies
-// g_unitRange as one unaligned doubleword (a U64P, GetAimYawLimits and GetAimPitchLimits): that view stays the file's.
+// Ranges sit at Agent::attackRange, in g_lateralOffsetRange, g_unitRange (the clamp of the
+// g_currentLevel record's word 0x10, assist_controller.cpp) and eight times in PadRecord
+// (pad_record.h).
 #ifndef VALUE_RANGE_H
 #define VALUE_RANGE_H
 
 #include "common.h"
 
-f32 RandomFloatInRange(f32 lo, f32 hi);
-
 struct ValueRange {
-    f32 lo;                 // 0x00
-    f32 hi;                 // 0x04
-
+    f32 lo;
+    f32 hi;
+    // v held within the range.
     f32 Clamp(f32 v)
     {
         f32 l = lo;
@@ -28,8 +25,7 @@ struct ValueRange {
         return v;
     }
 
-    // The same clamp with its result in a variable of its own and both ends loaded before the
-    // compare (StepSwampSkiff, MoveTumblingEffect): a different code from Clamp's, which changes v.
+    // v held within the range, as a result of its own.
     f32 Limit(f32 v) const
     {
         f32 l = lo;
@@ -44,7 +40,7 @@ struct ValueRange {
         return r;
     }
 
-    // The same clamp again, returning an end as soon as the value passes it (ResetPathFollower).
+    // v held within the range: an end as soon as v passes it.
     f32 Bound(f32 v)
     {
         if (v < lo)
@@ -62,12 +58,13 @@ struct ValueRange {
     }
 
     // A random value in the range (RandomFloatInRange).
-    f32 Random() const { return RandomFloatInRange(lo, hi); }
+    f32 Random() const;
 };
 
-typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
+#include "functions/math_helpers.h"
 
-extern ValueRange g_lateralOffsetRange;      // path_follower.cpp defines and reads it
-extern ValueRange g_unitRange;               // math_helpers.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, assist_controller.cpp, trail_ribbon.cpp
+inline f32 ValueRange::Random() const { return RandomFloatInRange(lo, hi); }
+
+typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
 
 #endif

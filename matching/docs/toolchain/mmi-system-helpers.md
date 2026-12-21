@@ -8,7 +8,7 @@ shared helpers.
 - **The game's MMI needs no header of its own.** Its 19 functions use pextlw, pcpyld, pextuw
   and prot3w only in the GPR forms include/vu0.h already has: FromFloats (mfc1 x3, pextlw,
   pcpyld) for a vector built of three floats, Splat (pextlw twice) for one float in all four
-  fields, and ToFloatMoved, ToFloatY (prot3w), ToFloatZ (pextuw with $zero) for a vector's lanes
+  fields, and ToFloatFromGpr, ToFloatY (prot3w), ToFloatZ (pextuw with $zero) for a vector's lanes
   in a GPR. No include/mmi.h: none of pmaxw, pminw, por, qfsrv, mfsa, plzcw or a multu read
   through hi is in game code's C. Matched with them: SetWorldGravityZ, BuildUniformScaleAboutPoint,
   ResetFlagTable, HandleJetpackActivation, ResetHoverBlasterOrientation,
@@ -21,10 +21,16 @@ shared helpers.
 
   | Helper | Sequence | Form | Users |
   | --- | --- | --- | --- |
-  | `Sync()` | `sync` | no operands | DisableInterruptCause, EnableInterruptCause, DisableDmaInterrupt, EnableDmaInterrupt (after the system call), FillDrawRegisterWrites (at the end), func_00210C38 (before starting the DMA) |
+  | `Sync()` | `sync` | no operands | DisableInterruptCause, EnableInterruptCause, DisableDmaInterrupt, EnableDmaInterrupt (after the system call), FillDrawRegisterWrites and FillClearSpritePacket (at the end), func_00210C38 (before starting the DMA) |
   | `SyncAndEnableInterrupts()` | `sync; ei` | no operands | the ends of the interrupt handlers WakeDiscWaiter, WakeCardWaiter, func_001F89F8, HandleGsFinish, HandleVblankStart, func_0015E6A8 (and the near misses HandleCommandInterrupt, func_00210F18) |
-  | `ReadCop0Status()` | `mfc0 r, $12` | `"=r"` u32 | the four interrupt wrappers of system_calls.cpp, RefreshPadFrames |
+  | `ReadCop0Status()` | `mfc0 r, $12` | `"=r"` u32 | the four interrupt wrappers of system_calls.cpp, RefreshPadFrames, DisableInterrupts, EnableInterrupts |
   | `ReadCop0Count()` | `mfc0 r, $9` | `"=r"` u64 | ResetGameClockTick |
+  | `SetStatusEie()` | `ei` | no operands | EnableInterrupts |
+  | `ClearStatusEie()` | `di` | no operands | DisableInterrupts |
+  | `SyncPipeline()` | `sync.p` | no operands | DisableInterrupts |
+  | `ReadCop0TagLo()` | `mfc0 r, $28` | `"=r"` u32 | WriteBackDataCacheRangeByTag |
+  | `LoadDataCacheTag(index, way)` | `sync; cache 0x10, way(index); sync` | `"r"` index, `"i"` way | WriteBackDataCacheRangeByTag |
+  | `WriteBackInvalidateDataCacheIndex(index, way)` | `sync; cache 0x14, way(index); sync` | `"r"` index, `"i"` way | WriteBackDataCacheRangeByTag |
 
 - **The status bit in its own register.** Retail's `mfc0 s0, $12; and s0, s0, v0` is a variable
   given the register and then masked in place: `u32 enabled = ReadCop0Status(); enabled &=

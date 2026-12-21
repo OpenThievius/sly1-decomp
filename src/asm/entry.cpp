@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The parts of the program's start-up (src/game/entry.cpp) that need assembly: the entry
 // EnterProgram, the exit ExitProgram, and EndMainThread, the main thread's return address.
-// Written for this project from what the game's entry does (the C library's start-up of a PS2
-// program: clear .bss, make the main thread and the heap, start the kernel library, run the
-// game), in our own structure.
 //
 // EnterProgram is the ELF's entry point. It is a short assembly prologue, because nothing of C
 // can run before $gp and $sp hold something, and because C cannot change $sp under itself:
@@ -29,25 +26,26 @@
 //   _stack_size  the stack's size, an absolute symbol
 //   _end         _stack + _stack_size: the end of .bss and the start of the heap
 //
-// The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $2 is
+// Registers are written by number: $2 is
 // $v0, $3 $v1, $28 $gp, $29 $sp and $31 $ra.
 #include "common.h"
 #include "functions/command_channel.h"
 #include "functions/iop_reset.h"
 #include "functions/main_loop.h"
+#include "functions/entry.h"
+#include "kernel_calls.h"
+#include "link_symbols.h"
 
 #define STRINGIFY_(x) #x
 #define STRINGIFY(x) STRINGIFY_(x)
 
 // The boot stack's size: SetUpMainThread's frame and the stub it calls need far less.
-#define BOOT_STACK_SIZE 0x400
+#define BOOT_STACK_SIZE 1024
 
 extern "C" u8 _bss_start[];
 extern "C" u8 _stack[];
 extern "C" u8 _stack_size[];
 extern "C" u8 _end[];
-
-extern u8 g_globalPointer[];
 
 // The block the kernel writes the program's arguments into when it makes the main thread: their
 // count, then the words RunMainLoop takes (an address of them, as RunMainLoop declares it), with
@@ -57,12 +55,8 @@ struct ProgramArguments {
     s32 words[81];
 };
 extern "C" {
-ProgramArguments g_programArguments __attribute__((aligned(128)));
+ProgramArguments g_programArguments;
 }
-
-extern "C" s32 EnableInterrupts(void);
-extern "C" void SyncDataCache(s32 mode);
-extern "C" void EndMainThread(void);
 
 // System call 0x3C: makes the calling program's main thread with the global pointer, the stack
 // (base and size) and the argument block given, returning to `end` when its code returns, and

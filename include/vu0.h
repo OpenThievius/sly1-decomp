@@ -1,42 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// The VU0 macro-mode sequences the game's C used through inline-assembly helpers. Written for
-// this project from the game's code.
+// The VU0 macro-mode sequences the game's C used through inline-assembly helpers.
 //
-// The compiler keeps a 128-bit value in a VU0 register itself: the constraint `j` names
-// the class $vf1..$vfN (-mvu0-use-vf0-vfN, config/cflags.tsv), and the compiler loads and stores
-// such a value with lqc2 and sqc2, which it schedules with the rest of the function, and picks
-// the registers. So a helper holds only what the compiler cannot emit: each is one __asm__
-// statement for one sequence that recurs across the game's functions, on u128 values.
+// Each helper is one __asm__ statement for one sequence that recurs across the game's
+// functions, on u128 values; the constraint `j` names a VU0 register ($vf1..$vfN).
 //
-// - A helper takes and returns u128 by value (an aggregate as a `j` operand does not compile).
-//   A vector in memory (any 16-aligned 16-byte object) is read and written through Vu0::Q: one
-//   lqc2, one sqc2. A helper's result that is never named stays in its register. A local also
-//   passed by address is written with Vu0::Set.
-// - A vector local (Vec4, Quad16) lives on the stack, so a result assigned to it is stored
-//   there even when nothing reads it back. A float made a vector (FromFloat) is always
-//   stored so: it goes into a local.
-// - A float weight stored in a slot of its own that later weights reuse goes through
-//   Scalar, whose slot is the copy g++ makes of a cast to s128 bound by reference (not a local
-//   of the caller's): a scalar's memory, which loads of structure members do not wait for.
-// - None is volatile: the compiler schedules loads, stores and other code across them.
-// - A result may take an input's register ("=j"). The order of the inputs matters: the
-//   allocator gives the result the register of the first input that dies there, so each
-//   helper lists its inputs in a fixed order (MulX the scale first), and
-//   Rotate's result is tied to the vector it rotates ("0"). A register a sequence only
-//   writes (Dot's 1.0) is a second output.
-// - A float read from memory goes in with FromFloatAt: it is loaded with lw straight into
-//   the GPR qmtc2 takes, which an f32 operand does not give (the compiler loads it into an FPR
-//   and moves it with mfc1); a float computed in an FPR goes in with FromFloat. The word is the
-//   operand itself, which reload loads for the qmtc2: into the register of an address that dies
-//   there (lw s0,0(s0)), or a reload register.
-// - A value handled in GPRs (a vector moved there with qmfc2 or lq, floats with mfc1, the
-//   MMI pextlw, pextuw, pcpyld, pcpyud, prot3w, then sq or qmtc2) goes in and out as "r": the
-//   compiler makes the moves and the stores, and the helper holds only the MMI instructions
-//   (ToFloatY, ToFloatZ, Splat, FromFloats, Transpose). A float out of a GPR is "=r", so its
-//   mtc1 is a reload in whatever GPR is free there.
-// - Length and NormalizeOr are C over the helpers, not sequences of their own: NormalizeOr's
-//   test is compiled code, and its fallback is an argument because it is loaded before the
-//   test (lq, then qmtc2 on the fallback's path).
+// - A helper takes and returns u128 by value. A vector in memory (any 16-aligned 16-byte
+//   object) is read and written through Vu0::Q (lqc2, sqc2) or Vu0::Set.
+// - A float weight goes in through Scalar, FromFloat (a float in an FPR) or FromFloatAt (a
+//   float in memory, loaded with lw).
+// - Rotate's result is tied to the vector it rotates ("0"), so that vector's w is kept. A
+//   register a sequence only writes (Dot's 1.0) is a second output.
+// - A value handled in GPRs (MMI pextlw, pextuw, pcpyld, pcpyud, prot3w) goes in and out as
+//   "r" (ToFloatY, ToFloatZ, Splat, FromFloats, Transpose).
+// - Length and NormalizeOr are C over the helpers.
 #ifndef VU0_H
 #define VU0_H
 
@@ -44,7 +20,7 @@
 
 // A 128-bit value: what a VU0 register holds.
 typedef unsigned int u128 __attribute__((mode(TI)));
-// The signed 128-bit value: Scalar's slot is a copy of a u128 cast to it.
+// The signed 128-bit value: the Scalar helpers store their result through a cast to it.
 typedef int s128 __attribute__((mode(TI)));
 
 // What a port needs (the "Computes:" lines below state each helper's meaning; a port replaces
@@ -57,16 +33,20 @@ typedef int s128 __attribute__((mode(TI)));
 //   zero, and there is no infinity or NaN: an overflow, or an exponent-255 operand, gives the
 //   largest finite float (0x7F7FFFFF) with the result's sign (all from public descriptions of
 //   the hardware, untested here): a port needing identical numbers must test and reproduce them.
-// - ACC is the accumulator the v...a and v...a-then-madd sequences chain through; each helper
-//   that uses it leaves ACC dead (no helper reads ACC after its sequence).
+// - ACC is the accumulator the v...a and v...a-then-madd sequences chain through; no helper reads
+//   ACC after its own sequence.
 // - A float goes in through qmtc2 from a GPR and comes out through qmfc2: the moves carry the
 //   32-bit pattern unchanged, no arithmetic. A u128 is the 128-bit register: four 32-bit lanes.
 //   Where a float is made a vector (FromFloat, Scalar...), x holds it; y is its sign extension
 //   (the GPR's upper half of the low doubleword) and z, w are the GPR's upper doubleword: only
 //   the x lane is defined, and every consumer reads it through a broadcast (MulX...) or ToFloat.
+
+// Vu0::PlaneSigns' result when all four plane distances less the radius are negative (the VU0
+// MAC flags' sign bits for x, y, z and w): the sphere is inside every plane of the camera's view.
+#define CAMERA_ALL_PLANES_INSIDE 0xF0
+
 struct Vu0 {
-    // A 16-aligned, 16-byte local of a helper's own: it lives on the stack, and a store to it
-    // through Q has no alias flag (Scalar's slot is a cast's copy instead).
+    // A 16-aligned, 16-byte stack local, written and read whole through Q.
     struct __attribute__((aligned(16))) Slot {
         f32 v[4];
     };
@@ -77,17 +57,12 @@ struct Vu0 {
     template <class T> static u128& Q(T& v) { return *(u128*)&v; }
     template <class T> static const u128& Q(const T& v) { return *(const u128*)&v; }
 
-
-
-
-
-    // v = x, stored where v is. Q(v) = x stores through the address Q returns, held in a
-    // register that may stay live up to a later call taking &v. Set writes `*(u128*)&v = x`
-    // at the use, which addresses the frame directly.
+    // v = x as a quadword store to v's own address (Q(v) = x stores through the reference Q
+    // returns).
     // Computes: v = x, storing all four lanes (a quadword store).
     template <class T> static void Set(T& v, u128 x) { *(u128*)&v = x; }
 
-    // (0, 0, 0, 0): vsub.xyzw r, vf0, vf0.
+    // vsub.xyzw r, vf0, vf0.
     // Computes: (0, 0, 0, 0).
     static u128 Zero()
     {
@@ -96,7 +71,7 @@ struct Vu0 {
         return r;
     }
 
-    // (1, 1, 1, 1): vmaxw.xyzw r, vf0, vf0w (vf0's w is 1.0, the larger in every field).
+    // vmaxw.xyzw r, vf0, vf0w (vf0's w is 1.0, the larger in every field).
     // Computes: (1, 1, 1, 1).
     static u128 Ones()
     {
@@ -105,9 +80,8 @@ struct Vu0 {
         return r;
     }
 
-    // A copy of a in another VU0 register: vmove.xyzw. A plain `u128 b = a;` is a copy only
-    // across basic blocks; within one CSE folds it away. This one keeps a value whole while a
-    // copy of it is used up.
+    // A copy of a in another VU0 register: vmove.xyzw (an explicit move, where a plain
+    // assignment may emit none).
     // Computes: a, all four lanes.
     static u128 Copy(u128 a)
     {
@@ -116,7 +90,7 @@ struct Vu0 {
         return r;
     }
 
-    // a + b: vadd.xyzw.
+    // vadd.xyzw.
     // Computes: (a.x+b.x, a.y+b.y, a.z+b.z, a.w+b.w).
     static u128 Add(u128 a, u128 b)
     {
@@ -125,7 +99,7 @@ struct Vu0 {
         return r;
     }
 
-    // a - b: vsub.xyzw.
+    // vsub.xyzw.
     // Computes: (a.x-b.x, a.y-b.y, a.z-b.z, a.w-b.w).
     static u128 Sub(u128 a, u128 b)
     {
@@ -134,7 +108,7 @@ struct Vu0 {
         return r;
     }
 
-    // A float into the x of a VU0 register: qmtc2 (the compiler moves it to a GPR first).
+    // A float into the x of a VU0 register: qmtc2 from the GPR holding it.
     // Computes: a vector whose x is f (a bit move, no conversion). y, z, w are not defined: callers
     // read x only.
     static u128 FromFloat(f32 f)
@@ -144,12 +118,8 @@ struct Vu0 {
         return r;
     }
 
-
-
-    // A float in memory into the x of a VU0 register: qmtc2 of its bits, which the compiler
-    // loads with lw (FromFloat's operand would be loaded into an FPR and moved with mfc1).
-    // "rV": the memory reference stays the asm's operand until reload ('V' admits memory
-    // before it), and reload, finding it offsettable, loads it into a GPR for "r".
+    // A float in memory into the x of a VU0 register: its word loaded with lw (the memory
+    // reference is the asm's "rV" operand), then qmtc2.
     // Computes: FromFloat(f) with f read from memory (the word loaded as bits). x = f; y, z, w not
     // defined.
     static u128 FromFloatAt(const f32& f)
@@ -159,25 +129,7 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-
-
-    // A float as a vector of its own, stored to the stack though nothing reads it back. The
-    // weights of one MulXSum (or three, with a MulAddX after it) share one stack slot, as
-    // temporaries of calls that have ended do, the first stored first, each store after the
-    // arithmetic that uses it. The same float twice (Scalar(dt) in two expressions) is one
-    // qmtc2 and two stores. The slot is the copy g++ 2.95 makes of a cast bound by reference: a
-    // cast of a variable is an lvalue to it (an extension), so Q((s128)r) takes the address of
-    // the cast without making r addressable, and expand_expr copies r's register into a fresh
-    // temporary of the cast's type (assign_temp of a scalar type). That temporary is a scalar's
-    // memory (MEM_SCALAR_P) at a fixed address, which a structure member's load through a
-    // pointer never waits for (alias.c, fixed_scalar_and_varying_struct_p); a 16-byte local of
-    // the helper's (an aggregate) or a store through a u128 pointer (no flag) would hold such
-    // loads behind it. The address is taken here, not through Q: Q returns a reference, which
-    // leaves the slot's address in a pseudo that CSE may keep for a later local given the
-    // freed slot.
+    // FromFloat, then the vector stored to and reloaded from a 16-byte stack slot (sqc2, lqc2).
     // Computes: FromFloat(f): x = f, the other lanes not defined. It is used as the scale operand of
     // the broadcast forms (MulX, MulAddX, MulXSum...), which read only its x. A port has no use
     // for the 16-byte slot it is stored to.
@@ -187,10 +139,7 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-
-    // Scalar of a float in memory: FromFloatAt, so the float is loaded with lw straight into
-    // qmtc2's GPR, and stored to its slot as Scalar's is, the slot's address taken without a
-    // reference return.
+    // Scalar of a float in memory: FromFloatAt (lw, qmtc2), then the slot store and load.
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarAt(const f32& f)
     {
@@ -198,15 +147,8 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-
-
-
-    // ScalarAt with the float passed by value: the operand is the float itself ("rV"), and an
-    // inline call passes a const by-value argument as the caller's own memory reference, its
-    // flags included (integrate.c copies only a writable parameter to a register), so a
-    // structure member's load stays MEM_IN_STRUCT_P and need not wait for the stores before it
-    // (ScalarAt reads the word through a cast pointer: no flag). The slot's address is taken
-    // here, not through Q, as Scalar's and ScalarAt's are.
+    // ScalarAt with the float passed by value: the float itself is the "rV" operand, loaded
+    // with lw from the caller's memory reference, then qmtc2 and the slot store and load.
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarAtValue(const f32 f)
     {
@@ -215,14 +157,8 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-
-
-
-
-    // FromFloatAt of a float passed by value: the caller loads it where it makes the call, and
-    // the load becomes the asm's memory operand, which reload loads with lw into the register
-    // of the address that dies there (lui v1; lw v1). FromFloatAt's reference would copy the
-    // address into a pseudo that lives longer, which in a loop may be hoisted and spilled.
+    // FromFloatAt of a float passed by value: the float is the "rV" operand, loaded with lw
+    // where the call is made, then qmtc2.
     // Computes: FromFloat(f) with f read from memory: x = f, the other lanes not defined.
     static u128 FromFloatAtCall(f32 f)
     {
@@ -231,8 +167,7 @@ struct Vu0 {
         return r;
     }
 
-    // Scalar of FromFloatAtCall: a float passed by value, loaded with lw, held in the
-    // helper's 16-byte local as Scalar's is.
+    // FromFloatAtCall (lw, qmtc2), then the vector stored to and reloaded from a Slot local.
     // Computes: Scalar(f): x = f, the other lanes not defined.
     static u128 ScalarAtCall(f32 f)
     {
@@ -241,7 +176,7 @@ struct Vu0 {
         return Q(t);
     }
 
-    // The x of a VU0 register as a float: qmfc2 (the compiler moves it on to an FPR).
+    // The x of a VU0 register as a float: qmfc2 to a GPR, then a move to an FPR.
     // Computes: a.x as a float (a bit move from the vector register to a GPR, then to an FPR; no
     // arithmetic).
     static f32 ToFloat(u128 a)
@@ -251,33 +186,19 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-
-
-    // The x of a VU0 register as a float, the move to a GPR the compiler's: the value goes in
-    // as "r" and the sequence is only the mtc1, so the qmfc2 is the compiler's own copy, which
-    // it schedules and may put in a branch's delay slot (an asm statement never goes there), and
-    // which it makes in each arm of an if whose arms meet at the conversion.
-    // The operand is "*r": a GPR for reload, but '*' hides the letter from regclass, so the
-    // read leaves the vector's register class to the code that makes it. A dot product read
-    // only here is then a VU0 pseudo, and reload's qmfc2 brings it to a GPR. With a plain
-    // "r" regclass picks the union TI_REGS and puts the product in a GPR.
+    // ToFloat with the vector passed through a GPR ("*r"): the asm is only the mtc1; the
+    // qmfc2 that brings the vector to the GPR is emitted outside it.
     // Computes: a.x as a float (a bit move, no arithmetic), as ToFloat.
-    static f32 ToFloatMoved(u128 a)
+    static f32 ToFloatFromGpr(u128 a)
     {
         f32 r;
         __asm__("mtc1 %1, %0" : "=f"(r) : "*r"(a));
         return r;
     }
 
-
-
-    // The x of a VU0 register as a float, qmfc2 and mtc1 in one sequence through a GPR of the
-    // compiler's choosing, so nothing is scheduled between the two moves.
+    // ToFloat as one asm: qmfc2 to a scratch GPR, then mtc1, with nothing between them.
     // Computes: a.x as a float (a bit move, no arithmetic), as ToFloat.
-    static f32 ToFloatNow(u128 a)
+    static f32 ToFloatFused(u128 a)
     {
         f32 r;
         u32 t;
@@ -285,8 +206,8 @@ struct Vu0 {
         return r;
     }
 
-    // The x of a VU0 register as the bits of a float: qmfc2 into a GPR, for a store with sw
-    // straight to memory (ToFloat's f32 goes on to an FPR: mtc1, then swc1).
+    // The x of a VU0 register as the bits of a float: qmfc2 into a GPR (stored with sw, where
+    // ToFloat's f32 goes on to an FPR: mtc1, then swc1).
     // Computes: the 32 bits of a.x as an integer (a bit move, no conversion).
     static u32 ToBits(u128 a)
     {
@@ -295,13 +216,7 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-    // The x of a VU0 register as a float through its bits: ToBits' qmfc2 into a GPR, then an
-    // mtc1 of its own. The value stays in its VU0 register up to the qmfc2, as with ToFloat,
-    // and the mtc1 is an asm, issued a cycle after the qmfc2, where the compiler's own has a
-    // latency of 2.
+    // ToFloat as two asms: ToBits' qmfc2 into a GPR, then a separate mtc1.
     // Computes: a.x as a float (a bit move through a GPR, no arithmetic), as ToFloat.
     static f32 ToFloatViaBits(u128 a)
     {
@@ -311,36 +226,22 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-    // The x of a VU0 register stored to a word in memory (a float, or its bits): sw of the low
-    // word of the vector in a GPR. The vector goes in as "r", so the qmfc2 that brings it there
-    // is the compiler's: a reload. The store is the helper's: the low word of a 128-bit GPR as a
-    // u32 is a truncation, which the compiler sign-extends first. The operand is "*r" as in
-    // ToFloatMoved: a dot product stored only here stays a VU0 pseudo.
+    // The x of a vector stored to a word in memory (a float, or its bits): sw of the low word
+    // of the vector, passed through a GPR.
     // Computes: dst = the 32 bits of a.x (a word store; dst is a float or a 32-bit integer).
     template <class T> static void StoreX(T& dst, u128 a)
     {
         __asm__("sw %1, %0" : "=m"(dst) : "*r"(a));
     }
 
-
-
-    // The same sw for a word already in a GPR (the bits of a VU0 value from ToBits): the qmfc2
-    // is then ToBits' own, and the vector keeps only VU0 operands.
+    // The same sw for a word already in a GPR (from ToBits).
     // Computes: dst = bits (a word store).
     template <class T> static void StoreX(T& dst, u32 bits)
     {
         __asm__("sw %1, %0" : "=m"(dst) : "r"(bits));
     }
 
-
-
     // The y of a vector in a GPR as a float: prot3w r, a (the words turned to y, z, x, w).
-    // The vector goes in as "r", so the qmfc2 (or lq) that brings it to a GPR is the
-    // compiler's, made once and shared with the reads of the other lanes (ToFloatMoved reads
-    // x). The float comes out of the GPR ("=r"): the mtc1 to an FPR is the compiler's.
     // Computes: a.y as a float (a bit move out of a vector held in a GPR, no arithmetic).
     static f32 ToFloatY(u128 a)
     {
@@ -349,7 +250,7 @@ struct Vu0 {
         return r;
     }
 
-    // The z of a vector in a GPR as a float: pextuw r, $zero, a (z, 0, w, 0), as ToFloatY.
+    // The z of a vector in a GPR as a float: pextuw r, $zero, a (z, 0, w, 0).
     // Computes: a.z as a float (a bit move out of a vector held in a GPR, no arithmetic).
     static f32 ToFloatZ(u128 a)
     {
@@ -364,30 +265,18 @@ struct Vu0 {
         u128 r[3];
     };
 
-
-
     // The transpose of a 3x3 matrix, its rows' w zero, built in GPRs as the 4x4 transpose with
-    // a zero fourth row: the rows loaded with lq (the compiler's), then pextlw/pextuw of rows 0
-    // and 1 and of row 2 with $zero, then pcpyld/pcpyud of those into the three columns, in two
-    // sequences. The rows are made in a local of its own and the matrix is returned by value,
-    // each row going to the result as soon as it is made (g++'s named return value).
+    // a zero fourth row: pextlw/pextuw of rows 0 and 1 and of row 2 with $zero, then
+    // pcpyld/pcpyud of those into the three columns. The matrix is returned by value.
     // Computes: for the rows m.r[0..2] (their w lanes are ignored), the rows of the transpose with w
     // zero: out.r[0] = (m0.x, m1.x, m2.x, 0), out.r[1] = (m0.y, m1.y, m2.y, 0), out.r[2] = (m0.z, m1.z,
     // m2.z, 0). Integer shuffles of the 32-bit words (MMI), no float arithmetic.
     static Rows Transpose(const Rows& m);
 
-
-
     // A float in all four fields, built in a GPR: pextlw t, t, t (the float twice in the low
-    // doubleword), pextlw r, t, t (four times), where t is the GPR the float came in: the mfc1
-    // that brings it there is the compiler's ("r"), and the first pextlw turns that copy in place.
-    // r may be t or another GPR. The result is "=r": stored with sq where it goes straight to a
-    // vector local, moved to VU0 with qmtc2 where it is used there.
-    // Known imperfection: the first pextlw overwrites the input's register without declaring
-    // it. Declaring it (a second output tied to the input) forbids the result from taking that
-    // register. It is safe because the GPR copy is one the compiler
-    // makes for this asm alone (an f32 lives in an FPR), and dies here; a float that reaches a
-    // GPR by other means must not be passed through Splat.
+    // doubleword), pextlw r, t, t (four times), where t is the GPR the float came in. The first
+    // pextlw overwrites t without declaring it, so the float must not be a GPR value still
+    // needed after the call.
     // Computes: (f, f, f, f), all four lanes (a bit move and MMI shuffles, no arithmetic).
     static u128 Splat(f32 f)
     {
@@ -396,17 +285,9 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-
     // The vector (x, y, z) of three floats in FPRs, built in a GPR: mfc1 r, x; mfc1 t, y;
-    // pextlw r, t, r (x and y interleaved); mfc1 t, z; pcpyld r, t, r (z after them). Its w
-    // is z's sign extension. One sequence, the three floats dying together. The result is
-    // "=r": the compiler stores it with sq where it goes straight to memory and moves it to VU0
-    // with qmtc2 where it is used there. It is stored to a slot of its own though nothing reads
-    // it back, as Scalar's: a cast's copy, so a load through a pointer of no known base need not
-    // wait for the sq. The cast's address is taken here, as Scalar's is, not through Q.
+    // pextlw r, t, r (x and y interleaved); mfc1 t, z; pcpyld r, t, r (z after them), then
+    // stored to and reloaded from a stack slot, as Scalar's is.
     // Computes: (x, y, z, w) with the three floats' bits in lanes x, y, z (no arithmetic); w is not
     // defined (z's sign extension), and callers read xyz only.
     static u128 FromFloats(f32 x, f32 y, f32 z)
@@ -417,18 +298,8 @@ struct Vu0 {
         return *(u128*)&(s128)r;
     }
 
-
-
-
-
-    // A weight passed whole in a GPR: the float's bits put in a 128-bit value with mfc1 (the
-    // float as "f", the result "=r"), stored to a slot of its own as Scalar's is (ScaleMatrix's
-    // scale, passed in a2). No C form puts a float in a 128-bit GPR value: a union goes through
-    // memory, and a store to its low word masks the rest.
-    // The slot is bound to a local reference, not passed to Q: integrate.c copies Q's reference
-    // parameter through a pseudo (it is not read-only) that holds the slot's address. A local
-    // reference set once to the slot's frame address is substituted into the load, so nothing
-    // holds the address.
+    // A float made a 128-bit GPR value with mfc1 (the float in an FPR), then stored to and
+    // reloaded from a stack slot bound to a local reference.
     // Computes: Scalar(f): x = f (a bit move into a 128-bit GPR value, no arithmetic); the other
     // lanes are not defined and no caller reads them.
     static u128 ScalarInGpr(f32 f)
@@ -439,14 +310,8 @@ struct Vu0 {
         return *(const u128*)&slot;
     }
 
-
-
-
-
     // ScalarInGpr of a float in memory: its word loaded with lw straight into the 128-bit GPR
-    // value (ScalarInGpr's operand would be loaded into an FPR and moved with mfc1), stored to
-    // its slot as ScalarInGpr's is. MultiplyScriptValues scales a matrix by a float operand so;
-    // it is the only user.
+    // value (no mfc1), then the slot store and load.
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarInGprAt(const f32& f)
     {
@@ -456,39 +321,25 @@ struct Vu0 {
         return *(const u128*)&slot;
     }
 
-
-
-
-
-
-    // A weight whole in a GPR where the float is the instruction's operand in a GPR ("r"): one
-    // move between GPRs into the 128-bit value. The mfc1 that brings the float to a GPR is the
-    // compiler's, as Splat's is; the float is then a GPR value everywhere (a parameter's copy
-    // from $f12 is the mfc1, into a saved register), and the move repeats at each use. As an
-    // asm with a float operand it may trap for loop.c (may_trap_p), so written after a call in
-    // a loop it stays there, and gcse shares it between two uses of the same float.
-    // FitStepToPointGraph is its only user.
+    // A float already in a GPR made a 128-bit GPR value with move (no slot).
     // Computes: Scalar(f): x = f (a move between GPRs, no arithmetic), the other lanes not defined.
-    static u128 ScalarMovedReg(f32 f)
+    static u128 ScalarGprMove(f32 f)
     {
         u128 r;
         __asm__("move %0, %1" : "=r"(r) : "r"(f));
         return r;
     }
 
-
-
-    // ScalarMovedReg stored to a slot of its own, as ScalarInGpr's value is (the copy g++ makes
-    // of a cast bound by reference). FitStepToPointGraph is its only user.
+    // ScalarGprMove, then the slot store and load, as ScalarInGpr's.
     // Computes: Scalar(f): x = f, the other lanes not defined.
-    static u128 ScalarMoved(f32 f)
+    static u128 ScalarGprMoveSlot(f32 f)
     {
-        u128 r = ScalarMovedReg(f);
+        u128 r = ScalarGprMove(f);
         const s128& slot = (s128)r;
         return *(const u128*)&slot;
     }
 
-    // a * s.x: vmulx.xyzw.
+    // vmulx.xyzw r, a, s.x.
     // Computes: (a.x*s.x, a.y*s.x, a.z*s.x, a.w*s.x): all four lanes of a scaled by the x lane of s.
     static u128 MulX(u128 a, u128 s)
     {
@@ -497,11 +348,7 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-    // a + b * s.x: vadda.xyzw ACC, a, vf0; vmaddx.xyzw. The inputs are listed a, s, b: the
-    // local allocator ties the result to the first input that dies there.
+    // vadda.xyzw ACC, a, vf0; vmaddx.xyzw r, b, s.x.
     // Computes: a + b*s.x. The sequence adds vf0 = (0, 0, 0, 1) to a, so the lanes are (a.x + b.x*s.x,
     // a.y + b.y*s.x, a.z + b.z*s.x, a.w + 1 + b.w*s.x); callers use xyz. Scale s.x broadcast.
     static u128 MulAddX(u128 a, u128 b, u128 s)
@@ -511,12 +358,7 @@ struct Vu0 {
         return r;
     }
 
-
-
-    // a + b * s.x + c * t.x: vadda.xyzw ACC, a, vf0 (a into ACC, as MulAddX); vmaddax.xyzw
-    // ACC, b, s.x; vmaddx.xyzw. The weights are Scalars (or ScalarAts). The inputs in their own
-    // order: the result takes the first that is local to the block and dies there. A tie to a
-    // ("+j") doubles a's references and swaps a's and b's registers.
+    // vadda.xyzw ACC, a, vf0; vmaddax.xyzw ACC, b, s.x; vmaddx.xyzw r, c, t.x.
     // Computes: a + b*s.x + c*t.x, per lane, with vf0 = (0, 0, 0, 1) added to a: w = a.w + 1 + b.w*s.x
     // + c.w*t.x, the other lanes a + b*s.x + c*t.x; callers use xyz. Scales s.x and t.x broadcast.
     static u128 MulAddX2(u128 a, u128 b, u128 s, u128 c, u128 t)
@@ -527,13 +369,8 @@ struct Vu0 {
         return r;
     }
 
-
-
-    // MulAddX2 with its parameters as the sum reads, each weight before its vector (a + s b +
-    // t c), as MulAddX3's: an inline call emits its arguments in parameter order, so with the
-    // vectors read as Vec::Of each weight's slot store comes before the next vector's load,
-    // and the loads of a and b need not wait behind the slot stores before them. The asm's
-    // operands keep MulAddX2's order (a, b, s, c, t).
+    // MulAddX2 with each weight's parameter before its vector (a, s, b, t, c), so the
+    // arguments are evaluated in that order; the same instructions.
     // Computes: MulAddX2(a, b, s, c, t) = a + b*s.x + c*t.x (the same value; only the parameter order
     // differs). The lane rule is MulAddX2's: w has vf0's 1.0 added; callers use xyz.
     static u128 MulAddX2WeightFirst(u128 a, u128 s, u128 b, u128 t, u128 c)
@@ -544,13 +381,8 @@ struct Vu0 {
         return r;
     }
 
-
-    // a + s.x * b + t.x * c + u.x * d: MulAddX2 with a third weighted vector (vadda.xyzw ACC, a,
-    // vf0; two vmaddax.xyzw ACC; vmaddx.xyzw), as MulXSum3 and MulXSum4 extend MulXSum. Each
-    // weight is listed before its vector, as the sum reads (a + s b + t c + u d): an inline call
-    // emits its arguments in parameter order, so a weight's slot store comes before the next
-    // vector's load. The asm's operands keep the order
-    // a, b, s, c, t, d, u, which decides which input's register the result takes.
+    // MulAddX2 with a third weighted vector: vadda.xyzw ACC, a, vf0; two vmaddax.xyzw ACC;
+    // vmaddx.xyzw. Each weight's parameter comes before its vector (a, s, b, t, c, u, d).
     // Computes: a + b*s.x + c*t.x + d*u.x (the parameters are listed weight before vector). As in
     // MulAddX, the w lane has vf0's 1.0 added; callers use xyz.
     static u128 MulAddX3(u128 a, u128 s, u128 b, u128 t, u128 c, u128 u, u128 d)
@@ -575,9 +407,7 @@ struct Vu0 {
     }
 
     // The two-term dot product of a and b (their x and y), in x: vmul.xy r, a, b; vaddy.x r,
-    // r, r.y. With a and b the same vector it is the squared length of its xy, which the game
-    // mostly takes the Sqrt of (a length on the ground plane). The result may take an input's
-    // register.
+    // r, r.y. With a and b the same vector it is the squared length of its xy.
     // Computes: x = a.x*b.x + a.y*b.y. y holds a.y*b.y; z and w are not defined: callers read x only.
     static u128 DotXY(u128 a, u128 b)
     {
@@ -586,8 +416,7 @@ struct Vu0 {
         return r;
     }
 
-    // The square root of a's x, in x: vsqrt Q, a.x; vwaitq; vaddq.x. The result may take a's
-    // register.
+    // The square root of a's x, in x: vsqrt Q, a.x; vwaitq; vaddq.x.
     // Computes: x = sqrt(a.x); y, z, w are not defined (callers read x only). vsqrt takes the square
     // root of the absolute value of a negative input (it sets the invalid flag, result positive),
     // gives 0 for zero, and never produces NaN: a port that must behave the same uses sqrt(fabs(x)).
@@ -598,8 +427,7 @@ struct Vu0 {
         return r;
     }
 
-    // a / s.x: vdiv Q, vf0w, s.x (1 / s.x into Q); vwaitq; vmulq.xyzw. The scale comes first,
-    // as in MulX: the result takes its register when it dies there, a's otherwise.
+    // vdiv Q, vf0w, s.x (1 / s.x into Q); vwaitq; vmulq.xyzw r, a, Q.
     // Computes: a * (1 / s.x) in all four lanes: Q = 1.0 / s.x (a reciprocal, then a multiply, not a
     // division per lane). vdiv does not trap: for s.x == 0 the reciprocal saturates to the largest
     // finite float with the sign of s.x (+0 and -0 differ), also for 0/0; a port that must behave
@@ -611,8 +439,7 @@ struct Vu0 {
         return r;
     }
 
-    // The length of v's xyz, in x: Dot of v with itself, then Sqrt (two sequences, with other
-    // code free to come between them).
+    // The length of v's xyz, in x: Dot of v with itself, then Sqrt (two separate asms).
     // Computes: x = sqrt(v.x^2 + v.y^2 + v.z^2), the length of xyz (Dot, then Sqrt); y, z, w not
     // defined.
     static u128 Length(u128 v)
@@ -620,9 +447,7 @@ struct Vu0 {
         return Sqrt(Dot(v, v));
     }
 
-    // Dot of one vector with itself, the vector a single input: vmul.xyz r, v, v. Given as one
-    // operand, v takes another register than Dot(v, v) gives it, and the 1.0 the other way
-    // round.
+    // Dot with v as the asm's single input: vmul.xyz r, v, v.
     // Computes: Dot(v, v): x = v.x^2 + v.y^2 + v.z^2; y and z hold intermediates, w not defined.
     static u128 SelfDot(u128 v)
     {
@@ -632,35 +457,21 @@ struct Vu0 {
         return r;
     }
 
-    // The length of v's xyz through SelfDot: v a single input to the dot (UpdateLiquidVolumeBounds).
+    // Length through SelfDot, then Sqrt.
     // Computes: Length(v): x = sqrt(v.x^2 + v.y^2 + v.z^2); the other lanes not defined.
     static u128 SelfLength(u128 v)
     {
         return Sqrt(SelfDot(v));
     }
 
-    // v made unit length (DivX by its Length), or fallback when v is shorter than 0.0001. The
-    // length's test reads it through ToFloatMoved, so the mtc1 follows the compiler's own
-    // qmfc2 at once.
+    // v made unit length (DivX by its Length), or fallback when v is shorter than 0.0001; the
+    // length is tested through ToFloatFromGpr.
     // Computes: with len = sqrt(v.x^2 + v.y^2 + v.z^2): fallback (all four lanes) when len < 0.0001,
     // else v * (1 / len) in all four lanes (w is scaled too). Division as DivX.
     static u128 NormalizeOr(u128 v, u128 fallback)
     {
         u128 len = Length(v);
-        if (ToFloatMoved(len) < 0.0001f) {
-            return fallback;
-        }
-        return DivX(v, len);
-    }
-
-    // NormalizeOr with the length's qmfc2 the compiler's (ToFloatMoved), so the fallback's load
-    // may be scheduled before the mtc1 of the test.
-    // Computes: NormalizeOr(v, fallback): fallback when the length of xyz is under 0.0001, else v
-    // scaled by 1 / length in all four lanes.
-    static u128 NormalizeOrMoved(u128 v, u128 fallback)
-    {
-        u128 len = Length(v);
-        if (ToFloatMoved(len) < 0.0001f) {
+        if (ToFloatFromGpr(len) < 0.0001f) {
             return fallback;
         }
         return DivX(v, len);
@@ -678,8 +489,7 @@ struct Vu0 {
         return r;
     }
 
-    // The smaller of a and b in each of x, y and z: vmini.xyz r, a, b. The result's w is
-    // whatever its register held.
+    // vmini.xyz r, a, b.
     // Computes: x, y, z = the smaller of a and b per lane; w is not defined (callers read xyz).
     static u128 Min(u128 a, u128 b)
     {
@@ -688,7 +498,7 @@ struct Vu0 {
         return r;
     }
 
-    // The larger of a and b in each of x, y and z: vmax.xyz r, a, b (its w as Min's).
+    // vmax.xyz r, a, b.
     // Computes: x, y, z = the larger of a and b per lane; w is not defined (callers read xyz).
     static u128 Max(u128 a, u128 b)
     {
@@ -697,9 +507,9 @@ struct Vu0 {
         return r;
     }
 
-    // The xyz of a 3x3 matrix's rows m[0], m[1], m[2] weighted by v's x, y and z (the row vector v
-    // times the matrix): vmulax.xyz, vmadday.xyz, vmaddz.xyz. The matrix is any 16-aligned object whose
-    // first three quadwords are the rows, read where it is.
+    // The row vector v times a 3x3 matrix read in place (any 16-aligned object whose first
+    // three quadwords are the rows): vmulax.xyz, vmadday.xyz, vmaddz.xyz, the result tied to
+    // v ("0").
     // Computes: xyz = m[0].xyz*v.x + m[1].xyz*v.y + m[2].xyz*v.z (v times the 3x3 matrix whose rows
     // are the first three quadwords of m, i.e. row-vector times matrix); w unchanged from v (the
     // result is tied to v).
@@ -712,12 +522,7 @@ struct Vu0 {
         return out;
     }
 
-
-    // Rotate with the rows as values r0, r1, r2 (the caller loads them once, as a matrix
-    // product does, or builds them): vmulax.xyz, vmadday.xyz, vmaddz.xyz, the result not tied
-    // to v. As with Transform4, it takes the register of the first of r0, r1, r2, v that dies
-    // there: v's while the rows live on, row 0's at their last use. Rotate is for a matrix
-    // read where it is, this one for rows held as values.
+    // Rotate with the rows passed as values r0, r1, r2 and the result not tied to v.
     // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w is not defined. As Rotate with the rows as values.
     static u128 RotateRows(u128 r0, u128 r1, u128 r2, u128 v)
     {
@@ -730,8 +535,7 @@ struct Vu0 {
     // The point v through a 4x4 matrix whose fourth row is the translation: m[0], m[1], m[2]
     // weighted by v's x, y and z, plus m[3] weighted by w (1 for a point, 0 for a direction),
     // in xyz: vmulax.xyz, vmadday.xyz, vmaddaz.xyz, vmaddx.xyz. w goes in as a float, made a
-    // vector by Scalar inside. The result may take a row's or v's register, the first of m[0],
-    // m[1], m[2], m[3], v that dies there.
+    // vector by Scalar.
     //
     // Computes: xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z + m[3]*w (a point with w = 1, a direction with
     // w = 0, through the 4x4 matrix whose rows are the first four quadwords of m); the result's w is
@@ -747,9 +551,7 @@ struct Vu0 {
         return out;
     }
 
-    // Transform with the rows as values the caller loads where they are, so no register keeps
-    // a local matrix's address once a call has taken it (RefreshOscillatorFrames's inverse and
-    // its vertex loop).
+    // Transform with the rows passed as values.
     // Computes: xyz = r0*v.x + r1*v.y + r2*v.z + r3*w, as Transform with the rows as values; w not
     // defined.
     static u128 TransformRows(u128 r0, u128 r1, u128 r2, u128 r3, u128 v, f32 w)
@@ -762,11 +564,8 @@ struct Vu0 {
         return out;
     }
 
-    // The vector v through a 4x4 matrix whose rows are m0, m1, m2, m3: the rows weighted by
-    // v's x, y, z and w: vmulax.xyzw, vmadday.xyzw, vmaddaz.xyzw, vmaddw.xyzw. The rows are
-    // values the caller loads once: a product of matrices stores each row of the result
-    // between the sequences, which would make rows read in place be read again. The result
-    // may take a row's or v's register, the first of m0, m1, m2, m3, v that dies there.
+    // The vector v through a 4x4 matrix whose rows are the values m0, m1, m2, m3:
+    // vmulax.xyzw, vmadday.xyzw, vmaddaz.xyzw, vmaddw.xyzw.
     // Computes: all four lanes of m0*v.x + m1*v.y + m2*v.z + m3*v.w (a 4-vector times a 4x4 matrix,
     // rows m0..m3).
     static u128 Transform4(u128 m0, u128 m1, u128 m2, u128 m3, u128 v)
@@ -779,11 +578,8 @@ struct Vu0 {
     }
 
     // The product of a's transpose and b, for 3x3 matrices (any 16-aligned objects whose first
-    // three quadwords are the rows, read where they are), into out: row c of the product is b's
-    // rows weighted by column c of a, b[0] * a[0].c + b[1] * a[1].c + b[2] * a[2].c, with
-    // vmulac.xyzw ACC, vmaddac.xyzw ACC and vmaddc.xyzw, one sequence per row. The rows are read
-    // into values first, b's then a's, so a store of out between the sequences does not make
-    // them be read again.
+    // three quadwords are the rows), into out: one sequence per row of vmulac.xyzw ACC,
+    // vmaddac.xyzw ACC and vmaddc.xyzw. All six rows are loaded first, b's then a's.
     //
     // Computes: out[c] = b[0]*a[0].c + b[1]*a[1].c + b[2]*a[2].c for c = x, y, z (c picks the lane of
     // a's rows broadcast), all four lanes of each row: out = transpose(a) * b on 3x3 matrices. w of
@@ -803,13 +599,10 @@ struct Vu0 {
                 : "=j"(r[2]) : "j"(b0), "j"(b1), "j"(b2), "j"(a0), "j"(a1), "j"(a2));
     }
 
-    // v through the transpose of a 3x3 matrix whose rows are m[0], m[1], m[2]: the dot
-    // products of v with each row, into x, y and z (w is whatever the register held):
-    // vmul.xyzw of each row by v, (1, 1, 1, 1) into a scratch (vmaxw.xyzw r, vf0, vf0w), then
-    // vadday.x/vmaddz.x, vaddax.y/vmaddz.y, vaddax.z/vmaddy.z to sum each product's terms.
-    // For a rotation it is the inverse of Rotate. The result and the four scratch registers are
-    // written while the inputs are still read ("=&j"); listed result, 1.0, then the products
-    // of rows 0, 1, 2.
+    // v through the transpose of a 3x3 matrix read in place: vmul.xyzw of each row by v,
+    // (1, 1, 1, 1) into a scratch (vmaxw.xyzw r, vf0, vf0w), then vadday.x/vmaddz.x,
+    // vaddax.y/vmaddz.y, vaddax.z/vmaddy.z to sum each product's terms. The result and the
+    // four scratch registers are early-clobber outputs ("=&j").
     // Computes: x = m[0].xyz . v.xyz, y = m[1].xyz . v.xyz, z = m[2].xyz . v.xyz (each row dotted
     // with v, v.w ignored): the matrix times a column vector, the inverse of Rotate for a rotation.
     // w is not defined.
@@ -825,10 +618,8 @@ struct Vu0 {
         return out;
     }
 
-    // a * s.x + b * t.x (a linear blend when s and t are 1 - u and u, a spring's force):
-    // vmulax.xyzw ACC, then vmaddx.xyzw. The weights are Scalars. The asm lists each weight
-    // before its vector (s, a, t, b), which decides the order in which the inputs get their
-    // registers.
+    // vmulax.xyzw ACC, a, s.x; vmaddx.xyzw r, b, t.x. The weights are Scalars; the asm's
+    // inputs are listed s, a, t, b.
     //
     // Computes: a*s.x + b*t.x in all four lanes (a blend when s.x = 1 - u and t.x = u).
     static u128 MulXSum(u128 a, u128 s, u128 b, u128 t)
@@ -839,12 +630,11 @@ struct Vu0 {
     }
 
     // Which of four planes the sphere at v of radius s.x lies wholly behind: the planes' unit
-    // normals are the columns of a 3x4 matrix whose rows are m[0], m[1], m[2] (any 16-aligned
-    // object, read where it is), so m[0] * v.x + m[1] * v.y + m[2] * v.z is v's distance from
-    // each plane, less ones * s.x (ones is Ones()). Only ACC is written: vmulax.xyzw,
-    // vmadday.xyzw, vmaddaz.xyzw, vmsubax.xyzw, then four vnop for the flags to settle and
-    // cfc2 of the MAC flags (vi17) into a GPR. Their sign bits are 0x80 (x) to 0x10 (w): a
-    // result of 0xF0 is all four negative, the sphere inside every plane.
+    // normals are the columns of a 3x4 matrix whose rows are r0, r1, r2, so r0 * v.x + r1 * v.y
+    // + r2 * v.z is v's distance from each plane, less ones * s.x (ones is Ones()). Only ACC is
+    // written: vmulax.xyzw, vmadday.xyzw, vmaddaz.xyzw, vmsubax.xyzw, then four vnop for the
+    // flags to settle and cfc2 of the MAC flags (vi17) into a GPR. Their sign bits are 0x80 (x)
+    // to 0x10 (w): a result of 0xF0 is all four negative, the sphere inside every plane.
     // Computes: for each lane k of x, y, z, w, d_k = r0.k*v.x + r1.k*v.y + r2.k*v.z - ones.k*s.x
     // (ones is (1,1,1,1)), i.e. the sphere's signed distance to plane k less its radius; the return
     // value is the VU0 MAC flag register: bit 7 is set when d_x is negative, bit 6 for y, bit 5 for z,
@@ -861,9 +651,8 @@ struct Vu0 {
         return flags;
     }
 
-    // a * s.x + b * t.x + c * u.x, three vectors weighted (a direction from the three axes of a
-    // heading, blend weights): vmulax.xyzw ACC, vmaddax.xyzw ACC, vmaddx.xyzw. The weights are
-    // Scalars. As in MulXSum the inputs are listed s, a, then the rest.
+    // vmulax.xyzw ACC, vmaddax.xyzw ACC, vmaddx.xyzw. The weights are Scalars; as in MulXSum
+    // the asm's inputs are listed s, a, then the rest.
     //
     // Computes: a*s.x + b*t.x + c*u.x in all four lanes.
     static u128 MulXSum3(u128 a, u128 s, u128 b, u128 t, u128 c, u128 u)
@@ -874,9 +663,8 @@ struct Vu0 {
         return r;
     }
 
-    // a * s.x + b * t.x + c * u.x + d * v.x, four vectors weighted (the gap between the
-    // points at given fractions of two segments, a Hermite segment's point): vmulax.xyzw ACC,
-    // two vmaddax.xyzw ACC, vmaddx.xyzw. The weights are Scalars, listed first as in MulXSum.
+    // vmulax.xyzw ACC, two vmaddax.xyzw ACC, vmaddx.xyzw. The weights are Scalars, listed first
+    // as in MulXSum.
     // Computes: a*s.x + b*t.x + c*u.x + d*v.x in all four lanes.
     static u128 MulXSum4(u128 a, u128 s, u128 b, u128 t, u128 c, u128 u, u128 d, u128 v)
     {
@@ -887,49 +675,27 @@ struct Vu0 {
         return r;
     }
 
-
-
-
-
-
-
-    // Rotate with its result untied, the matrix read where it is: RotateRows on its rows, the
-    // result free to take any input's register. The result takes the register of the first
-    // input that dies there, the matrix's rows before v.
-    // Rotate with the rows read as Vec members (m's rows through a Vec pointer): each row load
-    // is a structure member's, MEM_IN_STRUCT_P, which a MEM_SCALAR_P weight slot at a fixed
-    // address never conflicts with (ScalarCopy), while Rotate's u128 reads, with no flag, wait
-    // for every store to the frame.
+    // Rotate with m's rows read as Vec members (through a Vec pointer) rather than as u128;
+    // the same instructions, the result tied to v.
     // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w unchanged from v.
-    template <class M> static u128 RotateMembers(const M& m, u128 v);
+    template <class M> static u128 RotateVecRows(const M& m, u128 v);
 
-    // RotateTransposed with the rows read as Vec members, as RotateMembers reads Rotate's: a
-    // structure member's load at a varying address does not wait for the Scalar slot stores
-    // of the weights that made v (alias.c, fixed_scalar_and_varying_struct_p), where
-    // RotateTransposed's u128 reads wait for every store to the frame.
-    //
+    // RotateTransposed with m's rows read as Vec members; the same instructions.
     // Computes: RotateTransposed(m, v): x, y, z = the dots of m[0], m[1], m[2] (xyz) with v; w not
     // defined.
-    template <class M> static u128 RotateTransposedMembers(const M& m, u128 v);
+    template <class M> static u128 RotateTransposedVecRows(const M& m, u128 v);
 
-    // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w is not defined here (the result
-    // is not tied to v).
-    template <class M> static u128 RotateUntied(const M& m, u128 v)
+    // Rotate of a matrix read in place through RotateRows: only the xyz lanes.
+    // Computes: Rotate(m, v): xyz = m[0]*v.x + m[1]*v.y + m[2]*v.z; w is not defined.
+    template <class M> static u128 RotateXyz(const M& m, u128 v)
     {
         const u128* r = (const u128*)&m;
         return RotateRows(r[0], r[1], r[2], v);
     }
+
     // A vector as a value of its own type: one u128 in a struct, passed and returned by value.
-    // GCC keeps the struct in a 128-bit register, as it does a u128, and the code comes out the
-    // same; but each inline call that takes or returns one copies it from pseudo to pseudo (movti),
-    // copies CSE does not fold and only the register allocator removes. loop.c counts them, so a
-    // loop over vectors in this form is bigger to it: big enough that it leaves
-    // the loop's constants and its index multiplication where they are.
-    // In a condition a Vec temporary makes the front end compute the condition as a
-    // value (the temporary's cleanup point) instead of branching on it: Distance keeps its Vecs
-    // in an inline function of its own.
-    // Computes nothing: a u128 in a struct. Every Vec function below is the u128 function of the same
-    // name on `.q`, with the same lanes; they differ only in how the compiler copies the value.
+    // Every Vec function below is the u128 function of the same name on `.q`, with the same
+    // lanes.
     struct Vec {
         u128 q;
 
@@ -998,6 +764,13 @@ struct Vu0 {
             return r;
         }
     };
+
+    // A 16-aligned, 16-byte object read or written as a Vec, as Q reads or writes it as a u128.
+    template <class T> static Vec& V(T& v) { return *(Vec*)&v; }
+    template <class T> static const Vec& V(const T& v) { return *(const Vec*)&v; }
+
+    // Computes: v = x, storing all four lanes (a quadword store).
+    template <class T> static void Set(T& v, Vec x) { *(Vec*)&v = x; }
 
     // Computes: Vu0::Sub on the wrapped values: a - b, all four lanes.
     static Vec Sub(Vec a, Vec b)
@@ -1159,11 +932,11 @@ struct Vu0 {
         return r;
     }
 
-    // Computes: Vu0::RotateUntied on the wrapped value: as Rotate, w not defined.
-    template <class M> static Vec RotateUntied(const M& m, Vec v)
+    // Computes: Vu0::RotateXyz on the wrapped value: as Rotate, w not defined.
+    template <class M> static Vec RotateXyz(const M& m, Vec v)
     {
         Vec r;
-        r.q = RotateUntied(m, v.q);
+        r.q = RotateXyz(m, v.q);
         return r;
     }
 
@@ -1175,10 +948,10 @@ struct Vu0 {
         return r;
     }
 
-    // Computes: Vu0::ToFloatMoved on the wrapped value: a.x as a float.
-    static f32 ToFloatMoved(Vec a)
+    // Computes: Vu0::ToFloatFromGpr on the wrapped value: a.x as a float.
+    static f32 ToFloatFromGpr(Vec a)
     {
-        return ToFloatMoved(a.q);
+        return ToFloatFromGpr(a.q);
     }
 
     // Computes: Vu0::ToFloatY on the wrapped value: a.y as a float.
@@ -1207,11 +980,10 @@ struct Vu0 {
     }
 
     // The interface of a VU0 microprogram: the game's microprograms read and write fixed
-    // registers, which the compiler (it allocates $vf1..$vf15) cannot pick. One instruction
-    // each, volatile with a memory clobber so that they keep their order with each other and
-    // with the loads and stores around them. CollectLightsForSphere uses LoadVf, ReadViWait,
-    // MoveToVi and CallMs, with NextLightGroup (below) for its set-up block; FilterParticleVerticesVu0 has
-    // ParticleFilter (below).
+    // registers. One instruction each, volatile with a memory clobber so that they keep their
+    // order with each other and with the loads and stores around them. CollectLightsForSphere
+    // uses LoadVf, ReadViWait, MoveToVi and CallMs, with NextLightGroup (below) for its set-up
+    // block; FilterParticleVerticesVu0 has ParticleFilter (below).
 
     // A quadword from memory into $vfN (N 16..31): lqc2.
     // Computes: $vfN = the 16 bytes at p (all four lanes); the microprogram reads $vfN.
@@ -1247,14 +1019,11 @@ struct Vu0 {
         return r;
     }
 
-    // The set-up of the light test's microprograms (0x60 and 0x168), which CollectLightsForSphere
-    // runs once per light group; it is the only user, and the only function that writes $vi3
-    // and $vi4. One statement:
+    // The set-up of the light test's microprograms (0x60 and 0x168), run once per light group:
     // ctc2.i waits for the group before to finish and gives the next group's first slot,
     // ctc2.ni its count, cfc2.ni reads the mask the group before left in $vi2 (one bit per
     // light that reaches the sphere), and the vnop lets the writes settle before the caller
     // starts the microprogram. The mask is its output, so the statement is not volatile.
-    //
     //
     // Computes: waits for the microprogram started before to end, sets $vi3 = firstSlot and $vi4 = count
     // (the group of lights the next run tests, an index into the light records in VU0 data memory and
@@ -1269,18 +1038,6 @@ struct Vu0 {
         return mask;
     }
 
-    // The interface of the microprogram at 0x10, which FilterParticleVerticesVu0 runs once per
-    // particle; it is the only function that starts this microprogram. The microprogram
-    // reads a matrix's rows in $vf31..$vf28, a scale in $vf27, two running bounds in $vf26 and
-    // $vf25 and one particle's two vectors in $vf24 and $vf23; it leaves that particle's two
-    // results in $vf22 and $vf21 and the bounds updated. Each call holds its vectors in those
-    // registers as local register variables, so the loads and stores are the compiler's own
-    // moves, which it may schedule with the register saves and spills around them, and the
-    // vcallms names all nine as its inputs: the seven that stay from one run to the next are
-    // then live through the caller's loop.
-    //
-    //
-    //
     // Interface of the microprogram at 0x10 (the .vutext microcode, not decompiled: a port must
     // reimplement what it does). In: $vf31..$vf28 the four rows of a matrix, $vf27 a scale (its x is
     // the time step the caller also uses), $vf26 and $vf25 the running bounds (the caller starts
@@ -1288,7 +1045,8 @@ struct Vu0 {
     // extra, whose w is the particle's expiry time, and the position). Out: $vf22 and $vf21 the
     // particle's new extra and position, and $vf26, $vf25 widened by the new position. From the
     // callers it moves the particle and widens the bounds; the exact arithmetic is not known here.
-    // Each call below only moves vectors to and from those registers.
+    // Each call below only moves vectors to and from those registers, held as local register
+    // variables; the vcallms names all nine as its inputs.
     struct ParticleFilter {
         // Load all nine registers and start the microprogram on the first particle.
         // Computes: $vf31..$vf28 = row0..row3, $vf27 = scale, $vf26 = boundA, $vf25 = boundB,
@@ -1309,8 +1067,7 @@ struct Vu0 {
                              "j"(vf25), "j"(vf24), "j"(vf23));
         }
 
-        // Start it on the next particle: the matrix, the scale and the bounds stay where Start
-        // and the last run left them.
+        // Start it on the next particle.
         // Computes: $vf24 = extra, $vf23 = pos, then starts the microprogram on that particle; the matrix,
         // the scale and the bounds stay as the last run left them.
         static void Next(u128 extra, u128 pos)
@@ -1328,10 +1085,8 @@ struct Vu0 {
                              "j"(vf25), "j"(vf24), "j"(vf23));
         }
 
-        // Wait until the microprogram has ended: an interlocked read of $vi0 (always zero) into
-        // $v0, a scratch register the statement does not declare.
-        //
-        //
+        // An interlocked read of $vi0 (always zero) into $v0, a scratch register the statement
+        // does not declare.
         // Computes: waits until the microprogram has ended; no value.
         static void Wait()
         {
@@ -1359,13 +1114,9 @@ struct Vu0 {
         }
     };
 
-    // RotateRowsTied: RotateRows with its result tied to v ("0") as Rotate's is: the rows are
-    // values the caller loaded before it computed v, and the result takes v's register. Loaded
-    // first, the rows come before a Scalar's slot store in the insn order, so sched1 does not
-    // have to keep them behind it (they may alias it).
-    //
-    // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w unchanged from v (the result is tied to v), as Rotate.
-    static u128 RotateRowsTied(u128 r0, u128 r1, u128 r2, u128 v)
+    // RotateRows keeping v's w lane, as Rotate does.
+    // Computes: xyz = r0*v.x + r1*v.y + r2*v.z; w unchanged from v.
+    static u128 RotateRowsKeepW(u128 r0, u128 r1, u128 r2, u128 v)
     {
         u128 out;
         __asm__("vmulax.xyz ACC, %1, %4x\n\tvmadday.xyz ACC, %2, %4y\n\tvmaddz.xyz %0, %3, %4z"
@@ -1373,17 +1124,17 @@ struct Vu0 {
         return out;
     }
 
-    // Computes: Vu0::RotateRowsTied on the wrapped values: xyz = r0*v.x + r1*v.y + r2*v.z; w from v.
-    static Vec RotateRowsTied(Vec r0, Vec r1, Vec r2, Vec v)
+    // Computes: Vu0::RotateRowsKeepW on the wrapped values: xyz = r0*v.x + r1*v.y + r2*v.z; w from v.
+    static Vec RotateRowsKeepW(Vec r0, Vec r1, Vec r2, Vec v)
     {
         Vec r;
-        r.q = RotateRowsTied(r0.q, r1.q, r2.q, v.q);
+        r.q = RotateRowsKeepW(r0.q, r1.q, r2.q, v.q);
         return r;
     }
 };
 
-// Vu0::RotateMembers, out of the class: its rows are read as Vu0::Vec, complete only here.
-template <class M> inline u128 Vu0::RotateMembers(const M& m, u128 v)
+// Vu0::RotateVecRows, out of the class: its rows are read as Vu0::Vec, complete only here.
+template <class M> inline u128 Vu0::RotateVecRows(const M& m, u128 v)
 {
     const Vec* r = (const Vec*)&m;
     u128 out;
@@ -1392,8 +1143,8 @@ template <class M> inline u128 Vu0::RotateMembers(const M& m, u128 v)
     return out;
 }
 
-// Vu0::RotateTransposedMembers, out of the class for the same reason.
-template <class M> inline u128 Vu0::RotateTransposedMembers(const M& m, u128 v)
+// Vu0::RotateTransposedVecRows, out of the class for the same reason.
+template <class M> inline u128 Vu0::RotateTransposedVecRows(const M& m, u128 v)
 {
     const Vec* r = (const Vec*)&m;
     u128 out, p0, p1, p2, one;
@@ -1405,9 +1156,8 @@ template <class M> inline u128 Vu0::RotateTransposedMembers(const M& m, u128 v)
     return out;
 }
 
-// Vu0::Transpose, out of the class: g++ 2.95 takes a named return value only in a definition
-// at namespace scope (in the class body it is a parse error; on a member template cc1 never
-// finishes).
+// Vu0::Transpose, out of the class: g++ 2.95 accepts a named return value only in a
+// definition at namespace scope.
 inline Vu0::Rows Vu0::Transpose(const Rows& m) return y
 {
     const u128* p = (const u128*)&m;

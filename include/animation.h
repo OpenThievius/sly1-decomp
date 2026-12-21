@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x83 (descriptor g_animationClass, 0xB0 bytes), an animation, and class 0x84 (0xD0) under it.
-// Written for this project from what the game's code does (docs/DISC.md
-// "Animations").
+// CLASS_ANIMATION (descriptor g_animationClass, 0xB0 bytes), an animation, and
+// CLASS_BLEND_ANIMATION (0xD0) under it.
 //
 // Each class's fields follow its parent's and end at the size its descriptor gives; the
 // pads keep every field at its offset. Fields are named for what the code does with
@@ -24,18 +23,18 @@ struct KeyRecord;       // key_record.h
 // it). Each curve is made by its kind (CreatePositionCurve and the others, anim_curve.h) and reads
 // itself from the stream (its read slot).
 struct AnimationTrack {
-    s32 target;             // 0x00: the id of the object it poses
-    PositionCurve* pos;     // 0x04
-    RotationCurve* rot;     // 0x08
-    ScaleCurve* scale;      // 0x0C
-    ScalarCurve* chainTwist; // 0x10: the twist of the object's two-segment chain (LinkRecord::angle, only
+    s32 target;             // the id of the object it poses
+    PositionCurve* pos;
+    RotationCurve* rot;
+    ScaleCurve* scale;
+    ScalarCurve* chainTwist; // the twist of the object's two-segment chain (LinkRecord::angle, only
                             // with LINK_TWO_SEGMENT_CHAIN): SolveTwoBoneChain turns the bent chain by
                             // it about the line from its upper joint to the target (the bend itself
                             // comes from the segment lengths). GetTrackValue gives it,
                             // ApplyPoseSourceRotation moves the link toward it with the rotation, and
                             // a blend mixes it as an angle (EvaluateAngleBlendCurve)
-    s32 morphCount;         // 0x14
-    ScalarCurve** morph;    // 0x18: one scalar curve per morph channel, or 0 (PlacedObject::currentValues)
+    s32 morphCount;
+    ScalarCurve** morph;    // one scalar curve per morph channel, or 0 (PlacedObjectModel::currentValues)
 };
 
 // The payloads ReadAnimationEvents reads into front memory for the kinds whose arguments do not fit
@@ -48,29 +47,29 @@ struct EventAttachmentDrive { s32 owner; f32 minimum; f32 maximum; };
 
 // The 0x28-byte record of a kind 0 event (a sound): up to six sound ids, one picked at random
 // each time other than the last (RunAnimationEvent), the object it plays on, and its ranges.
+#define SOUND_CHOICE_ID_CAPACITY 6
 struct SoundChoice {
-    s16 count;              // 0x00
-    s16 ids[6];             // 0x02
-    s16 cur;                // 0x0E
-    s16 target;             // 0x10
-    u8 pad12[2];            // 0x12
-    s32 nearRange;          // 0x14
-    s32 farRange;           // 0x18
-    f32 pitch;              // 0x1C
-    f32 startParam;         // 0x20
-    f32 baseVolume;         // 0x24
+    s16 count;
+    s16 ids[SOUND_CHOICE_ID_CAPACITY];
+    s16 cur;
+    s16 target;
+    s32 nearRange;
+    s32 farRange;
+    f32 pitch;
+    f32 startParam;
+    f32 baseVolume;
 };
 
 // The 0x10-byte payload of kinds 28 and 48: two object ids, then for kind 28 the start time and
 // speed of the animation it starts, for kind 48 a linked object's id and the request's scale.
 struct EventObjectPair {
-    s32 animationId;        // 0x00
-    s32 targetId;           // 0x04
+    s32 animationId;
+    s32 targetId;
     union {
-        f32 startTime;      // 0x08: kind 28
-        s32 linkedId;       // 0x08: kind 48
+        f32 startTime;      // kind 28
+        s32 linkedId;       // kind 48
     };
-    f32 speed;              // 0x0C
+    f32 speed;
 };
 
 // An event of an animation's three lists (ReadAnimationEvents reads them): its time, its kind, and two
@@ -78,10 +77,10 @@ struct EventObjectPair {
 // read into front memory and the word points to it, its type chosen by the kind.
 struct AnimEvent {
     union {
-        f32 f;              // 0x00: the time, in seconds
+        f32 f;              // the time, in seconds
         s32 i;
     } time;
-    s32 kind;               // 0x04
+    s32 kind;
     union {
         s32 i;
         f32 f;
@@ -93,7 +92,7 @@ struct AnimEvent {
             s16 lo;
             s16 hi;
         } h;
-    } firstArg;                   // 0x08
+    } firstArg;
     union {
         s32 i;
         f32 f;
@@ -105,7 +104,7 @@ struct AnimEvent {
             s16 lo;
             s16 hi;
         } h;
-    } secondArg;                   // 0x0C
+    } secondArg;
 };
 
 // The stream gives times as counts of 1/60 s ticks.
@@ -203,73 +202,64 @@ enum AnimationSeekMode {
 };
 
 // 0x83: an animation. LoadAnimation reads it: the id of its subject, the length in seconds, the
-// target ids, the tracks and the three event lists (counts and records at 0x54..0x68), then its
+// target ids, the tracks and the three event lists (startCount .. endList), then its
 // properties (object_host_functions.cpp's descriptors 178 to 189 set the fields from endMode on).
 struct Animation : BaseObject {
-    f32 length;             // 0x34: seconds (the stream's 1/60 s count times 1/60)
-    s32 trackCount;         // 0x38: the tracks the players bind (movedTrack, when set, follows them)
-    AnimationTrack* tracks; // 0x3C
-    s32 subjectId;          // 0x40: the id of the object it is played on, or -1: an auto-started player is
+    f32 length;             // seconds (the stream's 1/60 s count times 1/60)
+    s32 trackCount;         // the tracks the players bind (movedTrack, when set, follows them)
+    AnimationTrack* tracks;
+    s32 subjectId;          // the id of the object it is played on, or -1: an auto-started player is
                             // made for the object of that id (StartLinkedObjectAnimation), a state graph's
                             // first walker too (SpawnInitialStateWalker), and an object starting it binds
                             // the tracks with that target id to itself (StartAnimationFromContext)
-    s32 endMode;            // 0x44: ANIM_END_HOLD, ANIM_END_LOOP or ANIM_END_PING_PONG (ApplyAnimationLoopMode)
-    s32 autoStart;          // 0x48: set, its start (StartAnimation) queues StartLinkedObjectAnimation, which
+    s32 endMode;            // ANIM_END_HOLD, ANIM_END_LOOP or ANIM_END_PING_PONG (ApplyAnimationLoopMode)
+    s32 autoStart;          // set, its start (StartAnimation) queues StartLinkedObjectAnimation, which
                             // plays it from 0 at speed 1
-    s32 padSelect;          // 0x4C: its players take the world's pad-select flag (SetAnimationPlayerPadSelect)
-    s32 frameStepClock;     // 0x50: set, its players run on the frame-step clock (World::listedAnimationPlayers,
+    s32 padSelect;          // its players take the world's pad-select flag (SetAnimationPlayerPadSelect)
+    s32 frameStepClock;     // set, its players run on the frame-step clock (World::listedAnimationPlayers,
                             // UpdateWorldStepLists), as PlacedObject::frameStepClock; else on the game clock
-    s32 startCount;         // 0x54: the list that runs when it starts
-    AnimEvent* startList;   // 0x58
-    s32 timedCount;         // 0x5C: the timed list
-    AnimEvent* timedList;   // 0x60
-    s32 endCount;           // 0x64: the list that runs when it ends
-    AnimEvent* endList;     // 0x68
-    ObjectList players;     // 0x6C: the list of its animation players, linked at their +0x3C (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
-    s32 key;                // 0x78: the sort key a player's track attachments are given (CreateAnimationPlayer):
+    s32 startCount;         // the list that runs when it starts
+    AnimEvent* startList;
+    s32 timedCount;         // the timed list
+    AnimEvent* timedList;
+    s32 endCount;           // the list that runs when it ends
+    AnimEvent* endList;
+    ObjectList players;     // the list of its animation players, linked at AnimationPlayer::animNext (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
+    s32 key;                // the sort key a player's track attachments are given (CreateAnimationPlayer):
                             // a higher key comes first in the owner's attachments, so its pose wins;
                             // StartAimBlendGrid makes its blend's 0 one 1
-    f32 speedScale;         // 0x7C: 1 by default; handed to each player as its speed scale
-    QuadraticCurve assistSpeedCurve; // 0x80: the players' speed factor as a quadratic in the level's assist
+    f32 speedScale;         // 1 by default; handed to each player as its speed scale
+    QuadraticCurve assistSpeedCurve; // the players' speed factor as a quadratic in the level's assist
                             // level (c[0] + a (c[1] + a c[2]); 1, 0, 0 by default), StartAnimation evaluates it
-    u8 pad8C[0x90 - 0x8C];
-    f32 assistSpeedMin;     // 0x90: the factor is clamped to these (0 and 1 by default)
-    f32 assistSpeedMax;     // 0x94
-    f32 assistSpeed;        // 0x98: the factor StartAnimation worked out; every player's speed is its own
+    u8 assistReserved[4];
+    f32 assistSpeedMin;     // the factor is clamped to these (0 and 1 by default)
+    f32 assistSpeedMax;
+    f32 assistSpeed;        // the factor StartAnimation worked out; every player's speed is its own
                             // times speedScale times this (SetAnimationPlayerSpeed, SampleAnimationFrameChain)
-    AnimationTrack* movedTrack; // 0x9C: the track MoveAnimationTrackToEnd moved past the counted ones: the
+    AnimationTrack* movedTrack; // the track MoveAnimationTrackToEnd moved past the counted ones: the
                             // root motion of the object that plays it (stream flag TRACK_STREAM_MOVE_TO_END,
                             // MoveObjectAnimationTrackToEnd); a player gives it only scale and morphs, and
                             // the agents and the player read its position curve for their own movement
-    s32 targetCount;        // 0xA0
-    s32* targets;           // 0xA4: ids of objects whose trees the tracks' targets are searched in next
-    u8 padA8[0xB0 - 0xA8];
+    s32 targetCount;
+    s32* targets;           // ids of objects whose trees the tracks' targets are searched in next
+    u8 reserved[8];
 };
 
 // 0x84: the combined blend of several animations, which BuildCombinedBlendAnimation makes (its
 // tracks' curves mix the items' curves) and SetBlendItemWeights reweights.
 struct BlendAnimation : Animation {
-    s32 itemStride;         // 0xB0: the bytes from one item to the next
-    s32 itemCount;          // 0xB4
-    u8* itemWeights;        // 0xB8: the items, itemCount of them itemStride bytes apart, each a BlendEntry first
+    s32 itemStride;         // the bytes from one item to the next
+    s32 itemCount;
+    u8* itemWeights;        // the items, itemCount of them itemStride bytes apart, each a BlendEntry first
                             // (BuildCombinedBlendAnimation's items; SetBlendItemWeights copies new ones in)
-    s32 sequenceCount;      // 0xBC
-    BlendSequence* sequences; // 0xC0: the key sequences the blend is timed by (BuildCombinedBlendAnimation's keys)
-    u8 padC4[0xD0 - 0xC4];
+    s32 sequenceCount;
+    BlendSequence* sequences; // the key sequences the blend is timed by (BuildCombinedBlendAnimation's keys)
+    u8 reserved[12];
 };
 
 typedef char check_AnimEvent[sizeof(AnimEvent) == 0x10 ? 1 : -1];
 typedef char check_Animation[sizeof(Animation) == 0xB0 ? 1 : -1];
 typedef char check_BlendAnimation[sizeof(BlendAnimation) == 0xD0 ? 1 : -1];
 typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void InitAnimation(Animation* self);                      // class 0x83's init method
-void CopyAnimation(void);                                 // class 0x83's copy method (the base class's copy)
-void LoadAnimation(Animation* self, BufferedStream* stream); // class 0x83's load method
-void StartAnimation(Animation* self);                     // class 0x83's start method
-void SkipBlendAnimationCopy();                            // class 0x84's copy method (empty)
-void SkipBlendAnimationLoad();                            // class 0x84's load method (empty)
-void SkipBlendAnimationStart();                           // class 0x84's start method (empty)
 
 #endif

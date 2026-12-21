@@ -25,7 +25,7 @@ D_00249EF0	00249EF0	204	.rodata	src/game/chicken_hunt.cpp
 D_00249FBC	00249FBC	24	.rodata	src/game/path_curve.cpp
 D_00249FE0	00249FE0	56	.rodata	src/game/dart.cpp
 D_0024A020	0024A020	192	.rodata	src/game/step_sequence.cpp
-D_0024A0E0	0024A0E0	32	.rodata	src/game/packet_writer.cpp
+D_0024A0E0	0024A0E0	24	.rodata	src/game/packet_writer.cpp
 D_0024A100	0024A100	20	.rodata	src/game/active_set_solver.cpp
 D_0024A120	0024A120	100	.rodata	src/game/effect_spawner.cpp
 D_0024A190	0024A190	144	.rodata	src/game/bee.cpp
@@ -36,7 +36,7 @@ D_0024A794	0024A794	12	.rodata	src/game/target_lists.cpp
 D_0024A7A0	0024A7A0	60	.rodata	src/game/selection_menus.cpp
 D_0024A7DC	0024A7DC	12	.rodata	src/game/two_bone_chain.cpp
 D_0024A7F0	0024A7F0	88	.rodata	src/game/carmelita.cpp
-D_0024A848	0024A848	24	.rodata	src/game/pad_input.cpp
+D_0024A848	0024A848	20	.rodata	src/game/pad_input.cpp
 D_0024A860	0024A860	1844	.rodata	src/game/player.cpp
 D_0024AFA0	0024AFA0	84	.rodata	src/game/target_arc.cpp
 D_0024AFF4	0024AFF4	4	.rodata	src/game/clockwerk_boss.cpp
@@ -94,12 +94,12 @@ D_0024E7D0	0024E7D0	106	.rodata	src/game/warp_menu.cpp
 D_0024E840	0024E840	56	.rodata	src/game/oscillator.cpp
 D_0024E878	0024E878	257	.rodata	src/sdk/char_class_table.c
 D_0024E980	0024E980	2	.rodata	src/sdk/library_state.c
-D_0024E988	0024E988	40	.rodata	src/sdk/request_thread.cpp
+D_0024E988	0024E988	34	.rodata	src/sdk/request_thread.cpp
 D_0024E9B0	0024E9B0	340	.rodata	src/sdk/formatted_output.cpp
 D_0024EB10	0024EB10	109	.rodata	src/sdk/iop_file_client.cpp
 D_0024EB80	0024EB80	12	.rodata	src/sdk/iop_module_loader.cpp
 D_0024EB90	0024EB90	160	.rodata	src/sdk/iop_reset.cpp
-D_0024EC30	0024EC30	128	.rodata	src/sdk/tlb.cpp
+D_0024EC30	0024EC30	124	.rodata	src/sdk/tlb.cpp
 D_0024ECB0	0024ECB0	256	.rodata	src/sdk/divide.c
 D_0024EDB0	0024EDB0	256	.rodata	src/sdk/remainder.c
 D_0024EEB0	0024EEB0	256	.rodata	src/sdk/divide_unsigned.c

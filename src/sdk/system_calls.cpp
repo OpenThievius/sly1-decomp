@@ -7,16 +7,11 @@
 // IsModuleLoaderMismatched compares with the IOP's.
 #include "common.h"
 #include "system.h"
+#include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // The COP0 Status register's EIE bit: interrupts are enabled (public EE documentation).
 #define COP0_STATUS_EIE 0x10000
-
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-extern "C" s32 DisableInterruptCauseSyscall(s32 cause);
-extern "C" s32 EnableInterruptCauseSyscall(s32 cause);
-extern "C" s32 DisableDmaInterruptSyscall(s32 channel);
-extern "C" s32 EnableDmaInterruptSyscall(s32 channel);
 
 // Calls a system call with interrupts held off while it runs, if they were on (the Status
 // register's EIE bit), then turns them back on; the four wrappers below are this around their call.
@@ -63,4 +58,4 @@ s32 EnableDmaInterrupt(s32 channel)
     return CallWithInterruptsHeld<EnableDmaInterruptSyscall>(channel);
 }
 
-char g_kernelLibraryId[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };
+char g_kernelLibraryId[] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };

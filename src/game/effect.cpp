@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The effect owner (class 0x1E) and the effects it runs (CreateEffect makes one;
-// GetEffectKindTable picks its kind's table of functions, the 27 tables in
-// src/game/class_descriptors.cpp), with their VU0 helpers. Its name is ours, after its role.
+// The effect owner and the effects it runs (CreateEffect makes one; GetEffectKindTable
+// picks its kind's table of functions, the 27 tables in src/game/class_descriptors.cpp), with their
+// VU0 helpers.
 #include "common.h"
 #include "class_id.h"
 #include "oscillator.h"
@@ -10,14 +10,13 @@
 #include "list_iter.h"
 #include "effect_owner.h"
 #include "effect_spawner.h"
+#include "trigger_volume.h"
 #include "world.h"
 #include "camera.h"
 #include "switched_collider.h"
 #include "effect.h"
-#include "globals.h"
 #include "scaled_transform.h"
 #include "collider.h"
-#include "chest_hunt_manager.h"
 #include "shapes.h"
 #include "object_message.h"
 #include "object_event.h"
@@ -25,7 +24,6 @@
 #include "base_object.h"
 #include "placed_object.h"
 #include "mul_rotation.h"
-#include "ramp_profile.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "functions/base_object.h"
@@ -53,71 +51,20 @@
 // A quadratic evaluated at t and clamped to a range (UpdateChestHuntTuning).
 #include "clamped_quadratic.h"
 #include "math_constants.h"
-#include "fn_table.h"
+#include "scalar_math.h"
 
-// What a trail segment's far end follows (Effect::mode).
-enum TrailAnchor {
-    TRAIL_ANCHOR_FIXED = 0,             // its own point prevPos, carried by the velocity
-    TRAIL_ANCHOR_EFFECT = 1,            // another effect (anchorEffect)
-    TRAIL_ANCHOR_OBJECT = 2,            // a placed object (anchorObject)
-    TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment split off after it (anchorEffect)
-};
-
-// The world's keyed objects (World::keyedObjects) the effects show.
-#define KEYED_FALLING_EFFECT_OBJECT 1
-#define KEYED_IMPACT_EFFECT_OBJECT 2
-#define KEYED_GROWING_EFFECT_OBJECT 3
-#define KEYED_STREAK_EFFECT_OBJECT 4
-#define KEYED_SCALED_EFFECT_OBJECT 5
-#define KEYED_DROPPING_EFFECT_OBJECT 6
-#define KEYED_BEAM_EFFECT_OBJECT 7      // the beam of trail segments and of a dropping effect's streak
-#define KEYED_SPAWNING_EFFECT_OBJECT 8
-#define KEYED_FOLLOW_UP_EFFECT_OBJECT 9
-#define KEYED_WIDE_TRAIL_EFFECT_OBJECT 10
-#define KEYED_STREAKED_BEAM_OBJECT 11   // DrawStreakedEffect's beam when the effect has no object
-#define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
-#define KEYED_FACING_EFFECT_OBJECT 18
-
-// The effect kinds' tables.
-extern const Fn_Table g_basicEffectMethods[];
-extern const Fn_Table g_fallingEffectMethods[];
-extern const Fn_Table g_risingEffectMethods[];
-extern const Fn_Table g_impactEffectMethods[];
-extern const Fn_Table g_growingEffectMethods[];
-extern const Fn_Table g_shrinkingFallEffectMethods[];
-extern const Fn_Table g_droppingEffectMethods[];
-extern const Fn_Table g_streakEffectMethods[];
-extern const Fn_Table g_scaledEffectMethods[];
-extern const Fn_Table g_trailSegmentEffectMethods[];
-extern const Fn_Table g_spawningEffectMethods[];
-extern const Fn_Table g_followUpEffectMethods[];
-extern const Fn_Table g_wideTrailSegmentEffectMethods[];
-extern const Fn_Table g_shortFallingEffectMethods[];
-extern u8 g_emitterEffectMethods[];
-extern const Fn_Table g_cameraSpaceEffectMethods[];
-extern const Fn_Table g_longStreakEffectMethods[];
-extern const Fn_Table g_phasedEffectMethods[];
-extern const Fn_Table g_projectileEffectMethods[];
-extern const Fn_Table g_hitMarkEffectMethods[];
-extern const Fn_Table g_tumblingEffectMethods[];
-extern const Fn_Table g_aimedEffectMethods[];
-extern const Fn_Table g_streakedEffectMethods[];
-extern const Fn_Table g_spinningEffectMethods[];
-extern const Fn_Table g_facingEffectMethods[];
-extern const Fn_Table g_delayedEffectMethods[];
-extern const Fn_Table g_messageEffectMethods[];
-
-extern Vec4 g_unitXQuad;
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void InitEffect(Effect* self, void* pos, f32 scale, Collider* target);
-Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #include "functions/sort.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "libm.h"
 
 // The file's globals, all initialized.
 
 // Every effect's alpha curve until its kind sets its own (InitEffect).
-f32 g_defaultEffectAlphaCurve[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };
+Vec4 g_defaultEffectAlphaCurve = { 1.0f, 1.666667f, -2.666667f, 0.0f };
 
 // An effect touching a liquid volume (HandleEffectContact): its velocity goes half way to the
 // liquid's flow there, reaches it over 0.5 s, the effect ends then, and an impact effect 1.5 times
@@ -139,84 +86,84 @@ Vec4 g_scaledEffectSizeCurve = { 0.5f, 2.0f, -2.0f, 0.0f };
 
 Vec4 g_trailSegmentAlphaCurve = { 0.5f, -0.5f, 0.0f, 0.0f };
 
-f32 g_trailSegmentSizeCurve[4] = { 1.0f, -1.0f, 0.0f, 0.0f };
+f32 g_trailSegmentSizeCurve[] = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-f32 g_spawningEffectSizeCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_spawningEffectSizeCurve[] = { 0.0f, 2.0f, -1.0f, 0.0f };
 
 Vec4 g_spawningEffectAlphaCurve = { 4.0f, -4.0f, 0.0f, 0.0f };
 
-Vec4 g_followUpEffectAlphaCurve = { 0.699999988079071f, 0.0f, -0.699999988079071f, 0.0f };
+Vec4 g_followUpEffectAlphaCurve = { 0.7f, 0.0f, -0.7f, 0.0f };
 
 Vec4 g_followUpEffectAcceleration = { 0.0f, 0.0f, 50.0f, 0.0f };
 
 Vec4 g_wideTrailAlphaCurve = { 0.75f, -0.75f, -0.0f, 0.0f };
 
-f32 g_wideTrailSizeCurve[4] = { 1.0f, 2.0f, -3.0f, 0.0f };
+f32 g_wideTrailSizeCurve[] = { 1.0f, 2.0f, -3.0f, 0.0f };
 
-f32 g_cameraSpaceEffectLife[4] = { 0.5f, 0.0f, 0.0f, 0.0f };
+f32 g_cameraSpaceEffectLife[] = { 0.5f, 0.0f, 0.0f, 0.0f };
 
-f32 g_phaseFadeInSpeedCurve[4] = { 0.0f, 0.0f, 1.0f, 0.0f };
+f32 g_phaseFadeInSpeedCurve[] = { 0.0f, 0.0f, 1.0f, 0.0f };
 
-f32 g_phaseSpeedCurve[4] = { 1.0f, -0.7f, 0.0f, 0.0f };
+f32 g_phaseSpeedCurve[] = { 1.0f, -0.7f, 0.0f, 0.0f };
 
-f32 g_phaseFadeInSizeCurve[4] = { 135.0f, 0.0f, -85.0f, 0.0f };
+f32 g_phaseFadeInSizeCurve[] = { 135.0f, 0.0f, -85.0f, 0.0f };
 
-f32 g_phaseSizeCurve[4] = { 50.0f, 170.0f, -85.0f, 0.0f };
+f32 g_phaseSizeCurve[] = { 50.0f, 170.0f, -85.0f, 0.0f };
 
-f32 g_phaseScaleDistanceCurve[4] = { 1.0f, 0.0005f, 0.0f, 0.0f };
+PaddedQuadratic g_phaseScaleDistanceCurve = { { 1.0f, 0.0005f, 0.0f } };
 
-f32 g_phaseScaleDistanceRange[4] = { 1.0f, 10.0f, 0.0f, 0.0f };
+ValueRange g_phaseScaleDistanceRange = { 1.0f, 10.0f };
 
-f32 g_phaseAlphaDistanceCurve[4] = { 1.65f, -0.0002f, 0.0f, 0.0f };
+PaddedQuadratic g_phaseAlphaDistanceCurve = { { 1.65f, -0.0002f, 0.0f } };
 
-f32 g_phaseAlphaDistanceRange[4] = { 0.65f, 1.0f, 0.0f, 0.0f };
+ValueRange g_phaseAlphaDistanceRange = { 0.65f, 1.0f };
 
-f32 g_phaseDashCountCurve[4] = { 0.0f, 6.0f, 0.0f, 0.0f };
+PaddedQuadratic g_phaseDashCountCurve = { { 0.0f, 6.0f, 0.0f } };
 
-f32 g_phaseDashCountRange[4] = { 5.0f, 16.0f, 0.0f, 0.0f };
+ValueRange g_phaseDashCountRange = { 5.0f, 16.0f };
 
 Vec4 g_phaseFadeInAlphaCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 
 Vec4 g_phaseFadeOutAlphaCurve = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-s32 g_effectImpactIgnoredKinds[4] = { CLASS_BEE, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
+s32 g_effectImpactIgnoredKinds[] = { CLASS_BEE, CLASS_SWITCHED_COLLIDER, CLASS_CRAB, CLASS_TREASURE_CHEST };
 
-f32 g_tumbleSpinCurve[4] = { 0.0f, -0.01f, 0.0f, 0.0f };
+f32 g_tumbleSpinCurve[] = { 0.0f, -0.01f, 0.0f, 0.0f };
 
-f32 g_tumbleSpinRange[2] = { -10.0f, 10.0f };
+f32 g_tumbleSpinRange[] = { -10.0f, 10.0f };
 
 f32 g_tumbleAlongDrag = -1.0f;
 
 f32 g_tumbleTargetSpeed = 200.0f;
 
-f32 g_spinLifeScaleRange[4] = { 0.75f, 1.25f, 0.0f, 0.0f };
+f32 g_spinLifeScaleRange[] = { 0.75f, 1.25f, 0.0f, 0.0f };
 
-f32 g_spinSpeedCurve[4] = { 0.0f, 0.001f, 0.0f, 0.0f };
+PaddedQuadratic g_spinSpeedCurve = { { 0.0f, 0.001f, 0.0f } };
 
 Vec4 g_facingEffectAlphaCurve = { 0.0f, 4.0f, -4.0f, 0.0f };
 
 Vec4 g_facingEffectSizeCurve = { 0.25f, 3.0f, -3.0f, 0.0f };
 
-f32 g_facingEffectRollCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+PaddedQuadratic g_facingEffectRollCurve = { { 0.0f, 1.0f, 0.0f } };
 
-f32 g_facingEffectNearCurve[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
+PaddedQuadratic g_facingEffectNearCurve = { { 0.0f, 0.75f, 0.0f } };
 
-f32 g_facingEffectNearRange[4] = { 1.0f, 5.0f, 0.0f, 0.0f };
+ValueRange g_facingEffectNearRange = { 1.0f, 5.0f };
 
-f32 g_facingEffectFadeCurve[4] = { 0.5f, 0.0f, 0.5f, 0.0f };
+PaddedQuadratic g_facingEffectFadeCurve = { { 0.5f, 0.0f, 0.5f } };
 
-f32 g_facingEffectFadeRange[2] = { 0.5f, 1.0f };
+ValueRange g_facingEffectFadeRange = { 0.5f, 1.0f };
 
 // The effect owner CreateEffect and the spawners put effects in: with exclusive 0 the world's shared
 // owner when there is one, otherwise one taken from the free list and added to the world (it
 // becomes the shared one when exclusive is 0). Null when the free list is empty.
 EffectOwner* AcquireEffectOwner(World* self, s32 exclusive)
 {
-    if (exclusive == 0 && self->sharedEffectOwner != NULL) {
+    if (exclusive == 0 && self->sharedEffectOwner) {
         return self->sharedEffectOwner;
     }
     EffectOwner* owner = self->freeEffectOwners;
-    if (owner != NULL) {
+    if (owner) {
         self->freeEffectOwners = owner->nextFree;
         owner->exclusive = exclusive;
         owner->desc->addToParent(owner);
@@ -227,7 +174,7 @@ EffectOwner* AcquireEffectOwner(World* self, s32 exclusive)
     return owner;
 }
 
-// Initializer of class 0x1E: a collider whose list of effects is linked through Effect::next,
+// Initializer of EffectOwner: a collider whose list of effects is linked through Effect::next,
 // faded by its far distance (1e10, so never faded out) and that effects pass through.
 void InitEffectOwner(EffectOwner* self)
 {
@@ -244,7 +191,7 @@ void InitEffectOwner(EffectOwner* self)
 // owner's box by it).
 void CopyEffectOwnerMargin(EffectOwner* self, EffectSpawnerRecord* record)
 {
-    self->boundsMargin = record->boundsMargin;
+    self->boundsMargin = record->output.effects.boundsMargin;
 }
 
 // The effect owner's unregister method: removes every effect it holds, puts it back on the world's
@@ -253,7 +200,7 @@ void ReleaseEffectOwner(EffectOwner* self)
 {
     ListWalk walk(&self->effects);
     Effect* effect = (Effect*)walk.First();
-    while (effect != NULL) {
+    while (effect) {
         RemoveEffect(effect);
         effect = (Effect*)walk.Next();
     }
@@ -265,7 +212,7 @@ void ReleaseEffectOwner(EffectOwner* self)
     UnregisterCollider(self);
 }
 
-// The effect owner's mover (table offset 0x7C): moves every effect that has started
+// The effect owner's mover (PlacedObjectDescriptor::move): moves every effect that has started
 // (its kind's move with the frame time) and rebuilds the owner's bounds: the box of every effect's
 // current and previous point, grown by boundsMargin, the owner at its center and its radii reaching
 // a corner.
@@ -276,7 +223,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     self->boundsMin.x = self->boundsMin.y = self->boundsMin.z = F32_MAX;
     self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -F32_MAX;
     Effect* effect = (Effect*)walk.First();
-    while (effect != NULL) {
+    while (effect) {
         if (effect->start <= g_gameClock.time) {
             effect->vt->move(effect, dt);
         }
@@ -292,17 +239,17 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     }
     // The owner sits at the box's center, its radii reaching the box's corner.
     Vec4 center;
-    const PlacedObjectDescriptor* desc = self->desc02();
+    const ColliderDescriptor* desc = self->descriptor();
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
     desc->setPosition(self, &center);
-    f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
+    f32 radius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
     self->outerRadius = radius;
     self->sphereRadius = radius;
     self->boundRadius = radius;
     self->extentRadius = radius;
 }
 
-// The effect owner's bounds method (class 0x1E, updateBounds): does nothing, so the bounds stay as
+// The effect owner's bounds method (EffectOwner, updateBounds): does nothing, so the bounds stay as
 // MoveEffectsAndBounds left them.
 void KeepEffectOwnerBounds(void) {}
 
@@ -312,9 +259,9 @@ void KeepEffectOwnerBounds(void) {}
 void UpdateEffectOwner(EffectOwner* self, f32 dt)
 {
     ListFrame walk;
-    BeginListWalk::Of(&walk, &self->effects);
+    BeginListWalk(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextInList<Effect>::Of(&walk)) != NULL) {
+    while ((effect = NextInList<Effect>(&walk))) {
         if (effect->start >= g_gameClock.time) {
             continue;
         }
@@ -322,7 +269,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 dt)
         effect->vt->update(effect, dt);
         ReleaseEffect(effect);
     }
-    if ((self->flags & PLACED_FLAG_FROZEN) != 0 || IsListEmpty(&self->effects) != 0) {
+    if ((self->flags & PLACED_FLAG_FROZEN) != 0 || IsListEmpty(&self->effects)) {
         self->desc->removeFromParent(self);
     } else {
         CollideEffects(self);
@@ -339,21 +286,21 @@ void CollideEffects(EffectOwner* self)
 {
     if (self->exclusive != 1) return;
     ContactRow* contact;
-    for (contact = self->contacts->head; contact != NULL; contact = contact->next) {
+    for (contact = self->contacts->head; contact; contact = contact->next) {
         ListFrame partWalk;
-        BeginListWalk::Of(&partWalk, &contact->other->parts);
+        BeginListWalk(&partWalk, &contact->other->parts);
         if (contact->other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
-            ListWalkSteps::End(&partWalk);
+            EndListWalk(&partWalk);
             continue;
         }
         Collider* part;
-        for (part = (Collider*)ListWalkNext::Of(&partWalk); part != NULL; part = (Collider*)ListWalkNext::Of(&partWalk)) {
+        for (part = NextInList<Collider>(&partWalk); part; part = NextInList<Collider>(&partWalk)) {
             ListFrame effectWalk;
             FaceTreeNode* nearNodes;
             ColliderSpan hits[4];
-            BeginListWalk::Of(&effectWalk, &self->effects);
+            BeginListWalk(&effectWalk, &self->effects);
             if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0) {
-                ListWalkSteps::End(&effectWalk);
+                EndListWalk(&effectWalk);
                 continue;
             }
             // Narrow the part's tree to the nodes near the owner's sphere (the root of the cut tree
@@ -361,44 +308,42 @@ void CollideEffects(EffectOwner* self)
             PushBackMemoryMark();
             if (part->tree.count > 0) {
                 nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
-                if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != 2) goto done;
-                nearNodes = nearNodes - 1;
+                if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != PLANE_TREE_CUT) goto done;
+                nearNodes--;
             } else {
                 nearNodes = NULL;
             }
             // Sweep each started effect through the part; the first hit it accepts ends its tests.
-            {
-                Effect* effect;
-                for (effect = (Effect*)ListWalkNext::Of(&effectWalk); effect != NULL; effect = (Effect*)ListWalkNext::Of(&effectWalk)) {
-                    if (effect->start >= g_gameClock.time) continue;
-                    s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, 4, hits);
-                    s32 i;
-                    for (i = 0; i < hitCount; i++) {
-                        ColliderSpan* hit = &hits[i];
-                        if (hit->time[0] == 0.0f) continue;
-                        if (effect->vt->handleContact(effect, part, hit, &hit->q[2]) != 0) break;
-                    }
+            Effect* effect;
+            for (effect = NextInList<Effect>(&effectWalk); effect; effect = NextInList<Effect>(&effectWalk)) {
+                if (effect->start >= g_gameClock.time) continue;
+                s32 hitCount = CollectColliderSpansInTree(part, nearNodes, &effect->prevPos, &effect->pos, ARRAY_COUNT(hits), hits);
+                s32 i;
+                for (i = 0; i < hitCount; i++) {
+                    ColliderSpan* hit = &hits[i];
+                    if (hit->time[0] == 0.0f) continue;
+                    if (effect->vt->handleContact(effect, part, &hit->q[0], &hit->q[2]) != 0) break;
                 }
             }
         done:
             PopBackMemoryMark();
-            ListWalkSteps::End(&effectWalk);
+            EndListWalk(&effectWalk);
         }
-        ListWalkSteps::End(&partWalk);
+        EndListWalk(&partWalk);
     }
-    if (IsListEmpty(&self->effects) != 0) {
+    if (IsListEmpty(&self->effects)) {
         self->desc->removeFromParent(self);
     }
 }
 
 // The effect owner's draw method: draws every effect of its list whose start time has passed (each
 // kind's draw).
-void DrawEffects(EffectOwner* self, void* camera, void* matrix)
+void DrawEffects(EffectOwner* self, Camera* camera, void* matrix)
 {
     ListFrame walk;
-    BeginListWalk::Of(&walk, &self->effects);
+    BeginListWalk(&walk, &self->effects);
     Effect* effect;
-    while ((effect = NextInList<Effect>::Of(&walk)) != NULL) {
+    while ((effect = NextInList<Effect>(&walk))) {
         if (!(effect->start >= g_gameClock.time)) {
             effect->vt->draw(effect, camera);
         }
@@ -411,33 +356,33 @@ void DrawEffects(EffectOwner* self, void* camera, void* matrix)
 const EffectKindMethods* GetEffectKindTable(u32 kind)
 {
     switch (kind) {
-    case EFFECT_KIND_BASIC: return (const EffectKindMethods*)(g_basicEffectMethods);
-    case EFFECT_KIND_FALLING: return (const EffectKindMethods*)(g_fallingEffectMethods);
-    case EFFECT_KIND_RISING: return (const EffectKindMethods*)(g_risingEffectMethods);
-    case EFFECT_KIND_IMPACT: return (const EffectKindMethods*)(g_impactEffectMethods);
-    case EFFECT_KIND_GROWING: return (const EffectKindMethods*)(g_growingEffectMethods);
-    case EFFECT_KIND_SHRINKING_FALL: return (const EffectKindMethods*)(g_shrinkingFallEffectMethods);
-    case EFFECT_KIND_DROPPING: return (const EffectKindMethods*)(g_droppingEffectMethods);
-    case EFFECT_KIND_STREAK: return (const EffectKindMethods*)(g_streakEffectMethods);
-    case EFFECT_KIND_SCALED: return (const EffectKindMethods*)(g_scaledEffectMethods);
-    case EFFECT_KIND_TRAIL_SEGMENT: return (const EffectKindMethods*)(g_trailSegmentEffectMethods);
-    case EFFECT_KIND_SPAWNING: return (const EffectKindMethods*)(g_spawningEffectMethods);
-    case EFFECT_KIND_FOLLOW_UP: return (const EffectKindMethods*)(g_followUpEffectMethods);
-    case EFFECT_KIND_WIDE_TRAIL_SEGMENT: return (const EffectKindMethods*)(g_wideTrailSegmentEffectMethods);
-    case EFFECT_KIND_SHORT_FALLING: return (const EffectKindMethods*)(g_shortFallingEffectMethods);
-    case EFFECT_KIND_EMITTER: return (const EffectKindMethods*)g_emitterEffectMethods;
-    case EFFECT_KIND_CAMERA_SPACE: return (const EffectKindMethods*)(g_cameraSpaceEffectMethods);
-    case EFFECT_KIND_LONG_STREAK: return (const EffectKindMethods*)(g_longStreakEffectMethods);
-    case EFFECT_KIND_PHASED: return (const EffectKindMethods*)(g_phasedEffectMethods);
-    case EFFECT_KIND_PROJECTILE: return (const EffectKindMethods*)(g_projectileEffectMethods);
-    case EFFECT_KIND_HIT_MARK: return (const EffectKindMethods*)(g_hitMarkEffectMethods);
-    case EFFECT_KIND_TUMBLING: return (const EffectKindMethods*)(g_tumblingEffectMethods);
-    case EFFECT_KIND_AIMED: return (const EffectKindMethods*)(g_aimedEffectMethods);
-    case EFFECT_KIND_STREAKED: return (const EffectKindMethods*)(g_streakedEffectMethods);
-    case EFFECT_KIND_SPINNING: return (const EffectKindMethods*)(g_spinningEffectMethods);
-    case EFFECT_KIND_FACING: return (const EffectKindMethods*)(g_facingEffectMethods);
-    case EFFECT_KIND_DELAYED: return (const EffectKindMethods*)(g_delayedEffectMethods);
-    case EFFECT_KIND_MESSAGE: return (const EffectKindMethods*)(g_messageEffectMethods);
+    case EFFECT_KIND_BASIC: return &g_basicEffectMethods;
+    case EFFECT_KIND_FALLING: return &g_fallingEffectMethods;
+    case EFFECT_KIND_RISING: return &g_risingEffectMethods;
+    case EFFECT_KIND_IMPACT: return &g_impactEffectMethods;
+    case EFFECT_KIND_GROWING: return &g_growingEffectMethods;
+    case EFFECT_KIND_SHRINKING_FALL: return &g_shrinkingFallEffectMethods;
+    case EFFECT_KIND_DROPPING: return &g_droppingEffectMethods;
+    case EFFECT_KIND_STREAK: return &g_streakEffectMethods;
+    case EFFECT_KIND_SCALED: return &g_scaledEffectMethods;
+    case EFFECT_KIND_TRAIL_SEGMENT: return &g_trailSegmentEffectMethods;
+    case EFFECT_KIND_SPAWNING: return &g_spawningEffectMethods;
+    case EFFECT_KIND_FOLLOW_UP: return &g_followUpEffectMethods;
+    case EFFECT_KIND_WIDE_TRAIL_SEGMENT: return &g_wideTrailSegmentEffectMethods;
+    case EFFECT_KIND_SHORT_FALLING: return &g_shortFallingEffectMethods;
+    case EFFECT_KIND_EMITTER: return &g_emitterEffectMethods;
+    case EFFECT_KIND_CAMERA_SPACE: return &g_cameraSpaceEffectMethods;
+    case EFFECT_KIND_LONG_STREAK: return &g_longStreakEffectMethods;
+    case EFFECT_KIND_PHASED: return &g_phasedEffectMethods;
+    case EFFECT_KIND_PROJECTILE: return &g_projectileEffectMethods;
+    case EFFECT_KIND_HIT_MARK: return &g_hitMarkEffectMethods;
+    case EFFECT_KIND_TUMBLING: return &g_tumblingEffectMethods;
+    case EFFECT_KIND_AIMED: return &g_aimedEffectMethods;
+    case EFFECT_KIND_STREAKED: return &g_streakedEffectMethods;
+    case EFFECT_KIND_SPINNING: return &g_spinningEffectMethods;
+    case EFFECT_KIND_FACING: return &g_facingEffectMethods;
+    case EFFECT_KIND_DELAYED: return &g_delayedEffectMethods;
+    case EFFECT_KIND_MESSAGE: return &g_messageEffectMethods;
     default: return NULL;
     }
 }
@@ -448,12 +393,12 @@ const EffectKindMethods* GetEffectKindTable(u32 kind)
 // kind's init with the place.
 Effect* CreateEffect(s32 kind, EffectOwner* owner)
 {
-    if (owner == NULL) {
+    if (!owner) {
         owner = AcquireEffectOwner(g_currentWorld, 0);
-        if (owner == NULL) return NULL;
+        if (!owner) return NULL;
     }
     Effect* effect = (Effect*)PopFreeSlot(&owner->world->effectPool);
-    if (effect != NULL) {
+    if (effect) {
         FillMemory(effect, 0, owner->world->effectPool.size);
         const EffectKindMethods* methods = GetEffectKindTable(kind);
         effect->kind = kind;
@@ -474,9 +419,9 @@ void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->life = 1.0f;
     self->target = target;
     self->scaleCurve[0] = scale;
-    self->alphaCurve = *(Vec4*)g_defaultEffectAlphaCurve;
+    self->alphaCurve = g_defaultEffectAlphaCurve;
     self->prevPos = self->pos = *(Vec4*)pos;
-    Mat3* rot = (Mat3*)self->rotation;
+    Mat3* rot = &self->rotation;
     *rot = g_identityMatrix;
     EffectOwner* owner = self->owner;
     f32 dist = Vu0::ToFloat(Vu0::SelfLength(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(owner->worldPos))));
@@ -509,14 +454,14 @@ void ReleaseEffect(Effect* self)
         return;
     }
     void (*release)(Effect*) = self->vt->release;
-    if (release != NULL) {
+    if (release) {
         release(self);
     }
     // The hooks are detached first, so none of them sees the list it is being run from.
     ObjectCallback* hooks = self->hooks;
-    if (hooks != NULL) {
+    if (hooks) {
         self->hooks = NULL;
-        for (ObjectCallback* hook = hooks; hook != NULL; hook = hook->next) {
+        for (ObjectCallback* hook = hooks; hook; hook = hook->next) {
             hook->fn(hook->ctx, OBJECT_NOTIFY_EFFECT_ENDED, self);
         }
         ReleaseCallRecords(g_currentWorld, (QueuedCall*)hooks);
@@ -532,7 +477,7 @@ void EndEffect(Effect* self, s32 hit)
 
 // Cuts the effect's remaining life down to newRemaining seconds, if it is longer, keeping the
 // fraction of its curves already played: the life is stretched so that newRemaining is the same
-// fraction of it as the time left was, and the start moved back to match.
+// fraction of it as the time left was, and the start moved back by the same stretch.
 void ShortenEffectLife(Effect* self, f32 newRemaining)
 {
     f32 age = g_gameClock.time - self->start;
@@ -545,9 +490,6 @@ void ShortenEffectLife(Effect* self, f32 newRemaining)
     }
 }
 
-// The larger of two floats.
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-
 // The contact handler (handleContact) of most kinds, an effect's contact with a part (CollideEffects). Against a liquid volume
 // (CLASS_FLAG_LIQUID_VOLUME) it blends half way to the liquid's flow at the contact, keeps the rest
 // as an acceleration over 0.5 s, cuts its life to that and leaves an impact effect there. Otherwise it
@@ -556,11 +498,8 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 // impulse along the normal with the bounce, then one tilted by the friction against the sliding
 // direction, the two blended where the slide stops. Its upward speed is kept to at least
 // g_effectFloorZ (then its life is cut short) and it is pushed out of the surface. Always 1.
-s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNormal)
+s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* at, Vec4* normal)
 {
-    PlacedObject* other = (PlacedObject*)hitPart;
-    Vec4* at = (Vec4*)hitPoint;
-    Vec4* normal = (Vec4*)hitNormal;
     f32 radius;
     f32 bounce;
     f32 friction;
@@ -596,19 +535,19 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
         Vec4 localNormal;
         Vu0::Q(localNormal) = Vu0::RotateTransposed(self->rotation, n).q;
         Vec4 vertex;
-        Vec4* end = (Vec4*)shape->mesh.verts + shape->mesh.vertCount;
+        Vec4* end = shape->mesh.verts + shape->mesh.vertCount;
         Vec4 deepest;
-        Vu0::Q(deepest) = Vu0::Q(g_zeroVector);
+        deepest = g_zeroVector;
         f32 deepestDot = F32_MAX;
         for (Vec4* v = shape->mesh.verts; v < end; v++) {
-            Vu0::Q(vertex) = Vu0::Q(*v);
+            vertex = *v;
             f32 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(localNormal), Vu0::Vec::Of(vertex)));
             if (dot < deepestDot) {
-                Vu0::Q(deepest) = Vu0::Q(vertex);
+                deepest = vertex;
                 deepestDot = dot;
             }
         }
-        arm = Vu0::RotateUntied(self->rotation, Vu0::Vec::Of(deepest));
+        arm = Vu0::RotateXyz(self->rotation, Vu0::Vec::Of(deepest));
     } else {
         arm = Vu0::MulX(n, Vu0::Vec::Scalar(-radius));
     }
@@ -618,11 +557,11 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     Vu0::Vec torque1 = Vu0::Cross(arm, dir1);
     Vec4 surfaceVel;
     ComputeObjectMotionInFrame(other, NULL, at, &surfaceVel, NULL, NULL, NULL);
-    radius = MaxF(radius, 10.0f);
+    radius = MaxF(10.0f, radius);
     Vu0::Vec turn = Vu0::Cross(Vu0::Vec::Of(self->spin), arm);
     Vu0::Vec rel = Vu0::Sub(Vu0::Add(Vu0::Vec::Of(self->velocity), turn), Vu0::Vec::Of(surfaceVel));
     Vu0::Vec w1 = Vu0::MulAddX(dir1, Vu0::Cross(torque1, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j1 = Vu0::ToFloatMoved(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatMoved(Vu0::Dot(w1, n));
+    f32 j1 = Vu0::ToFloatFromGpr(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatFromGpr(Vu0::Dot(w1, n));
     Vu0::Vec after1 = Vu0::MulAddX(rel, w1, Vu0::Vec::Scalar(j1));
     Vu0::Vec slide1 = Vu0::Sub(after1, Vu0::MulX(n, Vu0::Dot(after1, n)));
     // Second impulse: the normal tilted by -friction along the slide that would be left.
@@ -632,7 +571,7 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     dir2 = Vu0::MulAddX(dir2, Vu0::NormalizeOr(slide1, Vu0::Vec::Of(g_unitXVector)), minusFriction);
     Vu0::Vec torque2 = Vu0::Cross(arm, dir2);
     Vu0::Vec w2 = Vu0::MulAddX(dir2, Vu0::Cross(torque2, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
-    f32 j2 = Vu0::ToFloatMoved(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloatMoved(Vu0::Dot(w2, n));
+    f32 j2 = Vu0::ToFloatFromGpr(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
     Vu0::Vec after2 = Vu0::MulAddX(rel, w2, Vu0::Vec::Scalar(j2));
     Vu0::Vec slide2 = Vu0::Sub(after2, Vu0::MulX(n, Vu0::Dot(after2, n)));
     // Blend the two at the point of the segment slide1-slide2 nearest no slide at all.
@@ -644,24 +583,17 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     f32 distance;
     MeasurePointToSegment(&g_zeroVector, &slideA, &slideB, &along, &distance);
     Vu0::Q(self->velocity) = Vu0::Add(Vu0::Vec::Of(self->velocity), Vu0::MulXSum(dir1, Vu0::Vec::Scalar((1.0f - along) * j1), dir2, Vu0::Vec::Scalar(along * j2))).q;
-    *(Vu0::Vec*)&self->spin = Vu0::MulAddX(Vu0::Vec::Of(self->spin), Vu0::MulXSum(torque1, Vu0::Vec::Scalar((1.0f - along) * j1), torque2, Vu0::Vec::Scalar(along * j2)), Vu0::Vec::Scalar(2.5f / (radius * radius)));
+    Vu0::V(self->spin) = Vu0::MulAddX(Vu0::Vec::Of(self->spin), Vu0::MulXSum(torque1, Vu0::Vec::Scalar((1.0f - along) * j1), torque2, Vu0::Vec::Scalar(along * j2)), Vu0::Vec::Scalar(2.5f / (radius * radius)));
     // A weak rebound is lifted to the least upward speed, and the effect soon ends.
     if (self->velocity.z < g_effectFloorZ) {
         self->velocity.z = g_effectFloorZ;
         ShortenEffectLife(self, g_effectFloorLife);
     }
     // Push it out of the surface, one unit past the contact point.
-    f32 depth = MaxF(0.0f, Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(*at), Vu0::Vec::Of(self->pos)), n))) + 1.0f;
+    f32 depth = MaxF(Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(*at), Vu0::Vec::Of(self->pos)), n)), 0.0f) + 1.0f;
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), n, Vu0::Vec::Scalar(depth)).q;
     return 1;
 }
-
-// The four rows MoveEffect builds a turn in: first the spin's unit axis and its rotation matrix,
-// then the three rows BuildVelocityStepMatrix fills to carry the velocity through a step.
-struct EffectFrame {
-    Vec4 axis;
-    Mat3 turn;
-};
 
 // The move method of most kinds: the spin, dragged by spinDrag, turns the placement by its angle
 // over dt about its axis (when it is not negligible); then, when the effect moves or accelerates,
@@ -669,24 +601,30 @@ struct EffectFrame {
 // moved along it. prevPos keeps last frame's point for the sweeps.
 void MoveEffect(Effect* self, f32 dt)
 {
-    EffectFrame frame;
+    // The spin's turn, then the velocity's step, in the same storage.
+    union {
+        struct {
+            Vec4 axis;
+            Mat3 turn;
+        } spin;
+        Mat4A step;
+    } frame;
 
-    if (IsSpinNegligible(&self->spin) == 0) {
-        f32 rate;
+    if (!IsSpinNegligible(&self->spin)) {
         Mat3 turned;
         Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(self->spinDrag * dt + 1.0f));
-        rate = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->spin)));
-        if (0.0001f < rate) {
-            Vu0::Q(frame.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
-            BuildAxisAngleMatrix(&frame.axis, rate * dt, &frame.turn);
-            MulRotationRowsIndexed(&turned, frame.turn, *(Mat3*)self->rotation);
-            *(Mat3*)self->rotation = turned;
+        f32 rate = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->spin)));
+        if (rate > 0.0001f) {
+            Vu0::Q(frame.spin.axis) = Vu0::MulX(Vu0::Q(self->spin), Vu0::Scalar(1.0f / rate));
+            BuildAxisAngleMatrix(&frame.spin.axis, rate * dt, &frame.spin.turn);
+            MulRotationRowsIndexed(&turned, frame.spin.turn, self->rotation);
+            self->rotation = turned;
         }
     }
     self->prevPos = self->pos;
-    if (IsVelocityNegligible(&self->velocity) == 0 || IsAccelerationNegligible(&self->acceleration) == 0) {
-        BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, (f32*)&frame);
-        u128 velocity = Vu0::Transform(frame, Vu0::Q(self->velocity), 1.0f);
+    if (!IsVelocityNegligible(&self->velocity) || !IsAccelerationNegligible(&self->acceleration)) {
+        BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, &frame.step);
+        u128 velocity = Vu0::Transform(frame.step, Vu0::Q(self->velocity), 1.0f);
         Vu0::Q(self->velocity) = velocity;
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), velocity, Vu0::Scalar(dt));
     }
@@ -706,17 +644,15 @@ void UpdateEffect(Effect* self, f32 dt)
         return;
     }
     Collider* target = self->target;
-    if (target == NULL) {
+    if (!target) {
         return;
     }
-    if (target->tree.nodes == NULL) {
+    if (!target->tree.nodes) {
         return;
     }
     s32 inside = 0;
-    if (IsObjectAttached(target) != 0) {
-        if (FindPlaneTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
-            inside = 1;
-        }
+    if (IsObjectAttached(target) && FindPlaneTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
+        inside = 1;
     }
     self->vt->end(self, inside);
 }
@@ -729,10 +665,10 @@ void UpdateEffect(Effect* self, f32 dt)
 // (SubmitScaledPlacedObjectTransform) at that transform's position and fades, unrotated, scaled by
 // the x/y scale times the size and by the z scale. Gives 0 when the effect is over or too far away
 // (the caller removes it), else 1.
-s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
+s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
 {
     PlacedObject* object = (PlacedObject*)self->object;
-    if (object == NULL) {
+    if (!object) {
         return 1;
     }
     if (self->life <= 0.0f) {
@@ -747,8 +683,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     f32 fade;
     u128 fromCamera = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(cam->position));
     u128 ones = Vu0::Ones();
-    // 0xF0: the sphere is inside every plane.
-    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ 0xF0) != 0) {
+    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Scalar(radius)) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
         return 1;
     }
     if (ComputeCameraDistanceFade(cam, fromCamera, &fade, radius, object->fadeDistanceFar) == 0) {
@@ -761,14 +696,14 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     ScaledTransform draw;
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(size);
-    BuildScaledTransformMatrix(&pos->x, rot, &scale.x, (f32 (*)[4])&draw);
+    BuildScaledTransformMatrix(pos, rot, &scale, &draw.matrix);
     draw.outerFade = alpha * fade;
     draw.innerFade = 1.0f;
-    object->desc02()->queueModelParts(object, cam, &draw);
+    object->descriptor()->queueModelParts(object, cam, &draw);
     f32 xyScale = object->xyScale;
-    if (0.0f < xyScale) {
+    if (xyScale > 0.0f) {
         object->xyScale = xyScale * size;
-        SubmitScaledPlacedObjectTransform(object, cam, draw.q);
+        SubmitScaledPlacedObjectTransform(object, cam, &draw);
         object->xyScale = xyScale;
     }
     return 1;
@@ -777,26 +712,26 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
 // The pose an oscillator displaces an effect to (DrawEffect).
 struct OscillatedPose {
     Vec4 pos;
-    Vec4 rotation[3];
+    Mat3 rotation;
 };
 
 // The draw method of most kinds: draws the effect at its position and rotation (or, when the object
 // it hit has an oscillator, at the pose the oscillator shakes it to); removes it when the draw
 // reports it is finished.
-void DrawEffect(Effect* self, void* camera)
+void DrawEffect(Effect* self, Camera* camera)
 {
     OscillatedPose shaken;
     Vec4* drawPos;
-    Vec4* drawRot;
-    if (self->oscillator != NULL) {
-        ComputeOscillatorDisplacement(self->oscillator, 50.0f, &self->pos, self->rotation, &shaken.pos, shaken.rotation, NULL);
+    Mat3* drawRot;
+    if (self->oscillator) {
+        ComputeOscillatorDisplacement(self->oscillator, 50.0f, &self->pos, self->rotation.r, &shaken.pos, shaken.rotation.r, NULL);
         drawPos = &shaken.pos;
-        drawRot = shaken.rotation;
+        drawRot = &shaken.rotation;
     } else {
         drawPos = &self->pos;
-        drawRot = self->rotation;
+        drawRot = &self->rotation;
     }
-    if (DrawEffectAt(self, (Camera*)camera, drawPos, (f32 (*)[4])drawRot) == 0) {
+    if (DrawEffectAt(self, camera, drawPos, drawRot) == 0) {
         RemoveEffect(self);
     }
 }
@@ -827,7 +762,7 @@ void InitFallingEffect(Effect* self, void* pos, f32 scale, Collider* target)
     InitEffect(self, pos, scale, target);
     self->life = 5.0f;
     World* world = g_currentWorld;
-    self->object = world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
+    self->object = world->keyedObjects[WORLD_KEYED_FALLING_EFFECT];
     self->acceleration = world->gravity;
 }
 
@@ -839,16 +774,16 @@ void EndEffectWithImpact(Effect* self, s32 inside)
     if (inside != 0) {
         ColliderSpan crossings[16];
         crossings[0].q[0] = self->pos;
-        if (self->target->tree.nodes != NULL) {
-            CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, 0x10, crossings);
+        if (self->target->tree.nodes) {
+            CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, ARRAY_COUNT(crossings), crossings);
         }
         Effect* impact = CreateEffect(EFFECT_KIND_IMPACT, NULL);
-        if (impact != NULL) {
+        if (impact) {
             impact->vt->init(impact, crossings, 40.0f, NULL);
             impact->life = 0.75f;
             impact->scaleCurve[1] = 30.0f;
-            if (self->target->oscillatorPart != NULL) {
-                impact->oscillator = self->target->oscillatorPart->owner;
+            if (self->target->model.links) {
+                impact->oscillator = self->target->model.links->owner;
             }
         }
         RemoveEffect(self);
@@ -877,9 +812,9 @@ void MoveDriftingEffect(Effect* self, f32 dt)
     // Only a moving effect drifts, in three frames of ten.
     s32 drift = 0;
     s32 still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
+    if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(self->velocity))) < 0.0001f
+        && fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
+        && fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
         still = 1;
     }
     if (!still && roll < 0.3f) {
@@ -891,7 +826,7 @@ void MoveDriftingEffect(Effect* self, f32 dt)
         Vec4 push;
         f32 sine;
         f32 cosine;
-        Vu0::Q(heading) = Vu0::Q(self->velocity);
+        heading = self->velocity;
         Vu0::Q(heading) = Vu0::DivX(Vu0::Q(heading), Vu0::Length(Vu0::Q(heading)));
         BuildPerpendicularPair(&heading, side, &g_unitXVector, &g_unitZVector);
         // roll / 0.3 runs from 0 to 1 over the frames that drift.
@@ -904,9 +839,9 @@ void MoveDriftingEffect(Effect* self, f32 dt)
 
 // An end slot that ends with an impact when the effect is NOT inside its target (it has come out
 // of it, or the test said 0).
-void EndEffectWithImpactOnExit(Effect* self, u32 inside)
+void EndEffectWithImpactOnExit(Effect* self, s32 inside)
 {
-    EndEffectWithImpact(self, inside < 1);
+    EndEffectWithImpact(self, inside == 0);
 }
 
 // The init method of the impact effect: its size is the given one capped at 200, growing by 0.6
@@ -915,8 +850,8 @@ void InitImpactEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     f32 maxSize = 200.0f;
-    f32 capped = maxSize <? size;
-    self->object = g_currentWorld->keyedObjects[KEYED_IMPACT_EFFECT_OBJECT];
+    f32 capped = MinF(maxSize, size);
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_IMPACT_EFFECT];
     self->scaleCurve[0] = capped;
     self->scaleCurve[1] = capped * 0.6f;
 }
@@ -926,7 +861,7 @@ void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 3.0f;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_GROWING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_GROWING_EFFECT];
     self->scaleCurve[1] = 0.6f;
     self->object = object;
 }
@@ -945,7 +880,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* targe
 void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_DROPPING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_DROPPING_EFFECT];
     self->life = 0.5f;
     self->object = object;
 }
@@ -956,7 +891,7 @@ void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 void UpdateDroppingEffect(Effect* self, f32 dt)
 {
     Vec4 half;
-    while (self->target != NULL && IsObjectAttached(self->target) == 0) {
+    while (self->target && !IsObjectAttached(self->target)) {
         self->target = (Collider*)self->target->parent;
     }
     if (g_gameClock.time - self->start > 0.15f) {
@@ -969,22 +904,22 @@ void UpdateDroppingEffect(Effect* self, f32 dt)
 
 // The draw method of the dropping effect: the plain DrawEffect, and when it moved more than 10
 // units since the last frame a thin beam (width 0.1) along that step, as bright as its alpha curve.
-void DrawDroppingEffect(Effect* self, void* camera)
+void DrawDroppingEffect(Effect* self, Camera* camera)
 {
     DrawEffect(self, camera);
     u128 step = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->prevPos));
-    if (100.0f < Vu0::ToFloat(Vu0::Dot(step, step))) {
+    if (Vu0::ToFloat(Vu0::Dot(step, step)) > 100.0f) {
         f32 lifeFraction = (g_gameTime - self->start) / self->life;
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
-        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT], (PlacedObject*)camera, &self->prevPos, &self->pos, 0.1f, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT], camera, &self->prevPos, &self->pos, 0.1f, alpha);
     }
 }
 
 // The end method of the dropping effect: removes it once it is inside its target.
-void EndDroppingEffect(Effect* self, void* inside)
+void EndDroppingEffect(Effect* self, s32 inside)
 {
-    if (inside != NULL) {
+    if (inside != 0) {
         RemoveEffect(self);
     }
 }
@@ -1005,7 +940,7 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 0.25f;
-    self->object = g_currentWorld->keyedObjects[KEYED_STREAK_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_STREAK_EFFECT];
     self->alphaCurve = g_unitXQuad;
     self->tailTime = 0.05f;
 }
@@ -1013,7 +948,7 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 // The draw method of the streak kinds: a beam from where the velocity had it a moment ago (its age
 // or tailTime back, whichever is shorter) to its point, as wide as its size curve and as bright as
 // its alpha curve now. The effect is removed when either reaches zero.
-void DrawStreakEffect(Effect* self, void* camera)
+void DrawStreakEffect(Effect* self, Camera* camera)
 {
     Vec4 tail;
     f32 age = g_gameTime - self->start;
@@ -1029,7 +964,7 @@ void DrawStreakEffect(Effect* self, void* camera)
     if (alpha <= 0.0f || width <= 0.0f) {
         RemoveEffect(self);
     } else {
-        DrawBeamBetweenPoints((PlacedObject*)self->object, (PlacedObject*)camera, &tail, &self->pos, width, alpha);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, camera, &tail, &self->pos, width, alpha);
     }
 }
 
@@ -1039,7 +974,7 @@ void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     self->life = 0.5f;
-    self->object = g_currentWorld->keyedObjects[KEYED_SCALED_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_SCALED_EFFECT];
     ScaleCurveInto(&self->scaleCurveQuad, size, &g_scaledEffectSizeCurve);
 }
 
@@ -1050,7 +985,7 @@ void InitTrailSegment(Effect* self, void* pos, f32 width, Collider* target)
     InitEffect(self, pos, width, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_trailSegmentSizeCurve;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT];
     self->drag = -15.0f;
     self->object = object;
     self->alphaCurve = g_trailSegmentAlphaCurve;
@@ -1068,9 +1003,8 @@ void DetachTrailSegment(Effect* self)
 // anchor (a segment left fixed keeps its far end where that anchor was, or at the point given for
 // an object anchor), then starts at the new anchor's position and velocity and puts
 // OnTrailAnchorEnded on its end hooks. A fixed segment stops.
-void SetTrailSegmentAnchor(void* segment, s32 anchor, void* target)
+void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
 {
-    Effect* self = (Effect*)segment;
     if (self->mode == anchor) {
         return;
     }
@@ -1079,18 +1013,18 @@ void SetTrailSegmentAnchor(void* segment, s32 anchor, void* target)
     case TRAIL_ANCHOR_EFFECT:
         RemoveEffectCallback(self->anchorEffect, (void*)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
-            Vu0::Q(self->prevPos) = Vu0::Q(self->anchorEffect->pos);
+            self->prevPos = self->anchorEffect->pos;
         }
         self->mode = anchor;
         break;
     case TRAIL_ANCHOR_OBJECT: {
-        BaseObject* object = (BaseObject*)self->anchorObject;
+        PlacedObject* object = self->anchorObject;
         object->desc->removeCallback(object, (void*)OnTrailAnchorEnded, self);
         if (anchor == TRAIL_ANCHOR_FIXED) {
-            if (target != NULL) {
+            if (target) {
                 Vu0::Q(self->prevPos) = Vu0::Q(*(Vec4*)target);
             } else {
-                Vu0::Q(self->prevPos) = Vu0::Q(((PlacedObject*)self->anchorObject)->worldPos);
+                self->prevPos = self->anchorObject->worldPos;
             }
         }
         self->mode = anchor;
@@ -1104,17 +1038,17 @@ void SetTrailSegmentAnchor(void* segment, s32 anchor, void* target)
     switch (anchor) {
     case TRAIL_ANCHOR_EFFECT: {
         Effect* effect = (Effect*)target;
-        Vu0::Q(self->pos) = Vu0::Q(effect->pos);
-        Vu0::Q(self->velocity) = Vu0::Q(effect->velocity);
+        self->pos = effect->pos;
+        self->velocity = effect->velocity;
         self->anchorEffect = effect;
         AddEffectCallback(effect, (void*)OnTrailAnchorEnded, self);
         break;
     }
     case TRAIL_ANCHOR_OBJECT: {
         PlacedObject* object = (PlacedObject*)target;
-        Vu0::Q(self->pos) = Vu0::Q(object->worldPos);
-        Vu0::Q(self->velocity) = Vu0::Q(object->velocity);
-        self->anchorObject = (Effect*)object;
+        self->pos = object->worldPos;
+        self->velocity = object->velocity;
+        self->anchorObject = object;
         object->desc->addCallback(object, (void*)OnTrailAnchorEnded, self);
         break;
     }
@@ -1130,7 +1064,7 @@ void SetTrailSegmentAnchor(void* segment, s32 anchor, void* target)
 void SplitTrailSegment(Effect* self)
 {
     Effect* next = CreateEffect(EFFECT_KIND_TRAIL_SEGMENT, NULL);
-    if (next != NULL) {
+    if (next) {
         next->vt->init(next, &self->pos, 0.0f, NULL);
         next->object = self->object;
         next->drag = self->drag;
@@ -1147,12 +1081,12 @@ void SplitTrailSegment(Effect* self)
             f32 sizeThen = anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]);
             f32 width = self->scaleCurve[0] / sizeThen;
             fraction = (g_gameTime - anchor->start) / anchor->life;
-            width = width * (anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]));
+            width *= (anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]));
             next->scaleCurve[0] = width;
             next->scaleCurve[1] = -width;
         } else {
             next->scaleCurveQuad = self->scaleCurveQuad;
-            anchor = self->anchorObject;
+            anchor = (Effect*)self->anchorObject;
         }
         SetTrailSegmentAnchor(next, self->mode, anchor);
         SetTrailSegmentAnchor(self, TRAIL_ANCHOR_NEXT_SEGMENT, next);
@@ -1180,7 +1114,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
         anchorVel = &self->anchorEffect->velocity;
         break;
     case TRAIL_ANCHOR_OBJECT: {
-        PlacedObject* object = (PlacedObject*)self->anchorObject;
+        PlacedObject* object = self->anchorObject;
         if (object->flags & PLACED_FLAG_IN_LIQUID) {
             SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, NULL);
             return;
@@ -1198,7 +1132,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
         return;
     }
     u128 gap = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*anchorPos));
-    if (625.0f < Vu0::ToFloat(Vu0::Dot(gap, gap))) {
+    if (Vu0::ToFloat(Vu0::Dot(gap, gap)) > 625.0f) {
         SplitTrailSegment(self);
     }
 }
@@ -1212,7 +1146,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     Vec4 radiusQuad;
     f32 fade;
     PlacedObject* object = (PlacedObject*)self->object;
-    if (object == NULL) {
+    if (!object) {
         RemoveEffect(self);
         return;
     }
@@ -1221,8 +1155,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     u128 fromCamera = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(cam->position));
     u128 ones = Vu0::Ones();
     Vu0::Q(radiusQuad) = Vu0::FromFloat(radius);
-    // 0xF0: the sphere is inside every plane.
-    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Q(radiusQuad)) ^ 0xF0) == 0) {
+    if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromCamera, ones, Vu0::Q(radiusQuad)) ^ CAMERA_ALL_PLANES_INSIDE) == 0) {
         visible = ComputeCameraDistanceFade(cam, fromCamera, &fade, radius, object->fadeDistanceFar) != 0;
     }
     if (visible == 0) {
@@ -1232,7 +1165,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     f32 alpha;
     ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, lifeFraction);
     f32 size = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, lifeFraction);
-    if (0.0001f < alpha && 0.0001f < size) {
+    if (alpha > 0.0001f && size > 0.0001f) {
         void* farEnd;
         switch (self->mode) {
         case TRAIL_ANCHOR_EFFECT:
@@ -1240,13 +1173,13 @@ void DrawTrailSegment(Effect* self, Camera* cam)
             farEnd = &self->anchorEffect->pos;
             break;
         case TRAIL_ANCHOR_OBJECT:
-            farEnd = &((PlacedObject*)self->anchorObject)->worldPos;
+            farEnd = &self->anchorObject->worldPos;
             break;
         case TRAIL_ANCHOR_FIXED:
             farEnd = &self->prevPos;
             break;
         }
-        DrawBeamBetweenPoints((PlacedObject*)self->object, (PlacedObject*)cam, &self->pos, (Vec4*)farEnd, size * 100.0f, alpha * fade);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, cam, &self->pos, (Vec4*)farEnd, size * 100.0f, alpha * fade);
         return;
     }
     RemoveEffect(self);
@@ -1255,7 +1188,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
 // Callback a trail segment registers on its anchor (SetTrailSegmentAnchor): when the anchor
 // reports it is gone (notice 2, 10 or OBJECT_NOTIFY_EFFECT_ENDED) the segment's far end stays fixed
 // where it was, and on notice 3 it is fixed at the position the notice carries.
-void OnTrailAnchorEnded(void* self, s32 notice, void* record)
+void OnTrailAnchorEnded(Effect* self, s32 notice, void* record)
 {
     switch (notice) {
     case OBJECT_NOTIFY_DETACHED:
@@ -1277,7 +1210,7 @@ void InitSpawningEffect(Effect* self, void* pos, f32 size, Collider* target)
     InitEffect(self, pos, size, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_spawningEffectSizeCurve;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_SPAWNING_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_SPAWNING_EFFECT];
     self->life = 0.25f;
     self->object = object;
     ScaleCurveInto(sizeCurve, size, curve);
@@ -1290,10 +1223,10 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
     f32 sinceSpawn = g_gameTime - self->start - 0.15f;
-    if (0.0f <= sinceSpawn && sinceSpawn < dt) {
+    if (sinceSpawn >= 0.0f && sinceSpawn < dt) {
         f32 size = -self->scaleCurve[2];
         Effect* followUp = CreateEffect(EFFECT_KIND_FOLLOW_UP, NULL);
-        if (followUp != NULL) {
+        if (followUp) {
             followUp->vt->init(followUp, &self->pos, size, NULL);
         }
     }
@@ -1304,7 +1237,7 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
 void InitFollowUpEffect(Effect* self, void* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
-    self->object = g_currentWorld->keyedObjects[KEYED_FOLLOW_UP_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_FOLLOW_UP_EFFECT];
     self->life = 3.0f;
     self->alphaCurve = g_followUpEffectAlphaCurve;
     self->scaleCurve[1] = self->scaleCurve[0] * 0.25f;
@@ -1319,7 +1252,7 @@ void InitWideTrailSegment(Effect* self, void* pos, f32 size, Collider* target)
     InitTrailSegment(self, pos, size, target);
     Vec4* sizeCurve = &self->scaleCurveQuad;
     void* curve = g_wideTrailSizeCurve;
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_WIDE_TRAIL_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_WIDE_TRAIL_EFFECT];
     self->drag = -15.0f;
     self->object = object;
     self->alphaCurve = g_wideTrailAlphaCurve;
@@ -1331,7 +1264,7 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, Collider* target
 {
     InitEffect(self, pos, scale, target);
     World* world = g_currentWorld;
-    BaseObject* object = world->keyedObjects[KEYED_FALLING_EFFECT_OBJECT];
+    BaseObject* object = world->keyedObjects[WORLD_KEYED_FALLING_EFFECT];
     self->life = 0.5f;
     self->object = object;
     self->acceleration = world->gravity;
@@ -1339,8 +1272,8 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, Collider* target
 
 // Init method of the camera-space effect (kind 16, the flash of a collected coin, extra life
 // or clue bottle): projects its position into the camera's frame, starts it off at a random
-// velocity between the parameter block's rows 2 and 3 (its rows are quadwords: +0x20 the least,
-// +0x30 the most), with the shared camera-space life and the block's size curve (row 5).
+// velocity between the parameter block's rows 2 and 3 (its rows are quadwords: row 2 the least,
+// row 3 the most), with the shared camera-space life and the block's size curve (row 5).
 void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
@@ -1363,9 +1296,9 @@ void MoveCameraSpaceEffect(Effect* self, f32 dt)
     Vec4 newPoint;
     Vec4 newVelocity;
     f32 timeLeft = self->start + self->life - g_gameTime;
-    timeLeft = timeLeft >? dt;
-    EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, (const Vec4*)&self->cameraPoint, &self->velocity, (const Vec4*)self->params, (const Vec4*)(self->params->rows + 4), &newPoint, &newVelocity, NULL);
-    *(Vec4*)&self->cameraPoint = newPoint;
+    timeLeft = MaxF(timeLeft, dt);
+    EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->cameraPoint, &self->velocity, (const Vec4*)self->params, (const Vec4*)(self->params->rows + 4), &newPoint, &newVelocity, NULL);
+    self->cameraPoint = newPoint;
     self->velocity = newVelocity;
     UnprojectCameraPoint(g_camera, (f32*)&newPoint, &self->pos);
 }
@@ -1383,27 +1316,26 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     Mat3 out;
     Vec4 axis;
     f32 angle;
-    f32 age;
     Mat3 rotated;
     Mat3 turnAndSpin;
-    Mat3* rotation = (Mat3*)self->rotation;
+    Mat3* rotation = &self->rotation;
 
-    UnprojectCameraPoint(cam, &self->cameraPoint, &point);
+    UnprojectCameraPoint(cam, &self->cameraPoint.x, &point);
     MultiplyTransposedByMatrix3x3(rotation, &cam->rotationMatrix, &toCamera);
     MatrixToAxisAngle(&toCamera, &angle, &axis);
-    age = (g_gameTime - self->start) / self->life;
+    f32 age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
-    BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (age + age) * PI, &spin);
-    MulRotationRowsInto(&turnAndSpin, follow, spin);
+    BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (2.0f * age) * PI, &spin);
+    MulRotationThenCopy(&turnAndSpin, follow, spin);
     MulRotationRowsIntoIndexed(&rotated, turnAndSpin, *rotation);
     out = rotated;
-    DrawEffectAt(self, cam, &point, (f32 (*)[4])&out);
+    DrawEffectAt(self, cam, &point, &out);
 }
 
 // Update method of the camera-space effect: at the end of its life removes it and runs the
 // parameter block's end function with the effect's owner object (source), which hands the
 // player what was collected.
-void RunEffectEndCallback(Effect* self)
+void RunEffectEndCallback(Effect* self, f32 dt)
 {
     if (self->life < g_gameTime - self->start) {
         RemoveEffect(self);
@@ -1419,18 +1351,6 @@ void InitEmitterEffect(Effect* self, void* pos, f32 scale, Collider* target)
     self->life = 2.0f;
 }
 
-// v limited to lo..hi.
-static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) {
-        return lo;
-    }
-    if (hi < v) {
-        return hi;
-    }
-    return v;
-}
-
 // Move method of the emitter effect (kind 15): springs it toward a point on X and a turn rate
 // that both follow quadratics of its age (the y of its velocity is its turn rate about the
 // vertical, not a motion).
@@ -1440,7 +1360,7 @@ void MoveEmitterEffect(Effect* self, f32 dt)
     Quadratic16 pointCurve = { 125.0f, -25.0f, 0.0f };
     Quadratic16 rateCurve = { 20.0f, 20.0f, 0.0f };
     f32 age = (g_gameTime - self->start) / self->life;
-    f32 u = ClampRange(age, 0.0f, 1.0f);
+    f32 u = ClampBetween(age, 0.0f, 1.0f);
     Vu0::Q(targetPoint) = Vu0::FromFloats(pointCurve.x + u * (pointCurve.y + u * pointCurve.z), 0.0f, 0.0f);
     Vu0::Q(targetRate) = Vu0::FromFloats(0.0f, rateCurve.x + u * (rateCurve.y + u * rateCurve.z), 0.0f);
     // A spring toward the point (stiffness 25) damped toward the rate (10).
@@ -1449,7 +1369,7 @@ void MoveEmitterEffect(Effect* self, f32 dt)
     Vu0::Q(toRate) = Vu0::MulXSum(Vu0::Q(toPoint), Vu0::Scalar(25.0f), Vu0::Q(toRate), Vu0::Scalar(10.0f));
     Vu0::Q(self->velocity) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(toRate), Vu0::Scalar(dt));
     // Move by the velocity without its turn rate.
-    Vu0::Q(motion) = Vu0::Q(self->velocity);
+    motion = self->velocity;
     motion.y = 0.0f;
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(motion), Vu0::Scalar(dt));
 }
@@ -1463,17 +1383,17 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
     Mat3 turn;
     Mat3 turned;
     BuildAxisAngleMatrix(&g_unitZVector, self->velocity.y * dt, &turn);
-    MulRotationRowsIndexed(&turned, turn, *(Mat3*)self->rotation);
+    MulRotationRowsIndexed(&turned, turn, self->rotation);
     Vec4* view = &g_camera->forward;
-    s32 flash = 0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation[0]), Vu0::Q(*view))) &&
-        Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && 0.5f < g_gameTime - self->start;
+    s32 flash = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) > 0.0f &&
+        Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && g_gameTime - self->start > 0.5f;
     if (flash) {
         Vec4 pos;
         u128 offset = Vu0::Rotate(turned, Vu0::Q(self->pos));
         Vu0::Set(pos, offset);
         Vu0::Set(pos, Vu0::Add(offset, Vu0::Q(self->host->worldPos)));
         Effect* flashEffect = CreateEffect(EFFECT_KIND_CAMERA_SPACE, NULL);
-        if (flashEffect != NULL) {
+        if (flashEffect) {
             flashEffect->vt->init(flashEffect, &pos, 1.0f, NULL);
             flashEffect->life = 0.25f;
         }
@@ -1482,21 +1402,21 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
             return;
         }
     }
-    self->rotation[0] = turned.r[0];
-    self->rotation[1] = turned.r[1];
-    self->rotation[2] = turned.r[2];
+    self->rotation.r[0] = turned.r[0];
+    self->rotation.r[1] = turned.r[1];
+    self->rotation.r[2] = turned.r[2];
 }
 
 // Draw method of the emitter effect: its position turned by its orientation, in the frame of
 // the object it is tied to (host), drawn unrotated.
-void DrawEmitterEffect(Effect* self, void* camera)
+void DrawEmitterEffect(Effect* self, Camera* camera)
 {
     Vec4 pos;
     Mat3 rot;
     Vu0::Q(pos) = Vu0::Rotate(self->rotation, Vu0::Q(self->pos));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->host->worldPos));
     rot = g_identityMatrix;
-    DrawEffectAt(self, (Camera*)camera, &pos, (f32 (*)[4])&rot);
+    DrawEffectAt(self, camera, &pos, &rot);
 }
 
 // Init method of the long streak effect (kind 17): a streak effect's whose streak reaches
@@ -1504,7 +1424,7 @@ void DrawEmitterEffect(Effect* self, void* camera)
 void InitLongStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitStreakEffect(self, pos, scale, target);
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_STRIP_EFFECT];
     self->tailTime = 0.15f;
     self->object = object;
 }
@@ -1514,14 +1434,14 @@ void InitLongStreakEffect(Effect* self, void* pos, f32 scale, Collider* target)
 void InitPhasedEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
-    BaseObject* object = g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_STRIP_EFFECT];
     self->mode = EFFECT_PHASE_NONE;
     self->object = object;
     self->pieceCount = -1;
 }
 
 // Move method of the phased effect: does nothing; it stays where its source puts it.
-void KeepPhasedEffectStill(Effect* self)
+void KeepPhasedEffectStill(Effect* self, f32 dt)
 {
 }
 
@@ -1539,8 +1459,8 @@ void AdvanceEffectPhases(Effect* self, f32 dt)
     }
     f32 phase = self->phase + speed * dt;
     self->phase = phase;
-    if (1.0f <= phase) self->phase = phase - 1.0f;
-    if (1.0f < age) {
+    if (phase >= 1.0f) self->phase = phase - 1.0f;
+    if (age > 1.0f) {
         switch (self->mode) {
         case EFFECT_PHASE_FADE_IN: SetEffectPhase(self, EFFECT_PHASE_STEADY); break;
         case EFFECT_PHASE_STEADY: SetEffectPhase(self, EFFECT_PHASE_FADE_OUT); break;
@@ -1549,16 +1469,16 @@ void AdvanceEffectPhases(Effect* self, f32 dt)
     }
 }
 
-// A point of a phased effect's strip, as the effect's source writes them (+0x130): where the
+// A point of a phased effect's strip, as the effect's source writes them: where the
 // piece starts, the point whose x and y head to the next one and whose z is its width, then
 // what DrawPhasedEffect works out for it.
 struct PhasedEffectPoint {
-    Vec4 base;              // 0x00
-    Vec4 at;                // 0x10
-    f32 heading;            // 0x20: the angle to the next point, 0 to 2 pi
-    f32 length;             // 0x24: the distance to the next point in x and y
-    f32 turn;               // 0x28: the turn to the next point's heading, over its width
-    s32 id;                 // 0x2C
+    Vec4 base;
+    Vec4 at;
+    f32 heading;            // the angle to the next point, 0 to 2 pi
+    f32 length;             // the distance to the next point in x and y
+    f32 turn;               // the turn to the next point's heading, over its width
+    s32 id;
 };
 
 // Draw method of the phased effect (kind 18): asks its source for the loop of points, works out
@@ -1573,7 +1493,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     Mat3 rot;
     Vec4 scale;
     // The piece size for the phase and the time into it.
-    f32 t = ClampRange((g_gameTime - self->start) / self->life, 0.0f, 1.0f);
+    f32 t = ClampBetween((g_gameTime - self->start) / self->life, 0.0f, 1.0f);
     f32 size;
     switch (self->mode) {
     case EFFECT_PHASE_FADE_IN:
@@ -1593,7 +1513,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     s32 cur;
     PhasedEffectPoint* p;
     // up to 63 points; the entry after the last repeats the first, closing the loop
-    s32 count = self->points(self->source, 0x3F, pts);
+    s32 count = self->points(self->source, ARRAY_COUNT(pts) - 1, pts);
     pts[count] = pts[0];
     f32 scaleMin = F32_MAX;
     draw.innerFade = 1.0f;
@@ -1603,17 +1523,17 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(pts[i + 1].at), Vu0::Q(p->at));
         f32 heading = ArctangentOfRatio(v.y, v.x) + PI;
         p->heading = heading;
-        f32 depth = cam->nearDistance >? p->at.z;
+        f32 depth = MaxF(cam->nearDistance, p->at.z);
         f32 alpha;
         f32 alphaByDepth;
         f32 scaleByDepth;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, t);
-        ClampedQuadratic::Clamp(alphaByDepth, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseAlphaDistanceCurve, depth), (const ValueRange*)g_phaseAlphaDistanceRange);
-        draw.outerFade = alpha * alphaByDepth >? draw.outerFade;
+        ClampedQuadratic::Clamp(alphaByDepth, g_phaseAlphaDistanceCurve.Eval(depth), &g_phaseAlphaDistanceRange);
+        draw.outerFade = MaxF(alpha * alphaByDepth, draw.outerFade);
         f32 pieceScale = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, t);
-        ClampedQuadratic::Clamp(scaleByDepth, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseScaleDistanceCurve, depth), (const ValueRange*)g_phaseScaleDistanceRange);
+        ClampedQuadratic::Clamp(scaleByDepth, g_phaseScaleDistanceCurve.Eval(depth), &g_phaseScaleDistanceRange);
         f32 length = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(v), Vu0::Q(v))));
-        scaleMin = pieceScale * scaleByDepth <? scaleMin;
+        scaleMin = MinF(pieceScale * scaleByDepth, scaleMin);
         p->length = length;
         total += length;
     }
@@ -1633,7 +1553,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     // How many pieces the strip holds (fixed the first time); start from the point reached.
     if (self->pieceCount < 0) {
         f32 pieces;
-        ClampedQuadratic::Clamp(pieces, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_phaseDashCountCurve, total), (const ValueRange*)g_phaseDashCountRange);
+        ClampedQuadratic::Clamp(pieces, g_phaseDashCountCurve.Eval(total), &g_phaseDashCountRange);
         self->pieceCount = (s32)pieces;
         cur = count;
     } else {
@@ -1643,7 +1563,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
             }
         }
     }
-    if (!(cur < count)) {
+    if (cur >= count) {
         self->startPointId = pts[0].id;
         cur = 0;
     }
@@ -1669,9 +1589,9 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 u128 to = Vu0::Q(p[1].base);
                 Vu0::Q(v) = Vu0::MulXSum3(from, w0.q, to, w1.q, Vu0::Q(rot.r[2]), Vu0::Scalar(lift));
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, (f32 (*)[4])&draw);
+                BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
                 PlacedObject* model = (PlacedObject*)self->object;
-                model->desc02()->queueModelParts(model, cam, &draw);
+                model->descriptor()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
             } while (rest + step < 0.0f);
         }
@@ -1690,9 +1610,9 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 MulRotationRowsX(&rot, cam->billboardFrame, headingTurn);
                 Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].base), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(lift)).q;
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, (f32 (*)[4])&draw);
+                BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
                 PlacedObject* model = (PlacedObject*)self->object;
-                model->desc02()->queueModelParts(model, cam, &draw);
+                model->descriptor()->queueModelParts(model, cam, &draw);
                 step += total / (f32)self->pieceCount;
             } while (rest + step < 0.0f);
         }
@@ -1711,7 +1631,7 @@ void SetEffectPhase(Effect* self, s32 phase)
     if (phase == self->mode) {
         return;
     }
-    f32 t = ClampRange((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
+    f32 t = ClampBetween((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
     switch (phase) {
     case EFFECT_PHASE_FADE_IN:
         self->alphaCurve = g_phaseFadeInAlphaCurve;
@@ -1750,8 +1670,8 @@ s32 CompareByFloatKeyAscending(HullPoint* a, HullPoint* b)
 // as the columns) and hands the product to ComputeProjectedHull, as a temporary returned by value.
 s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
 {
-    Mat4 toEye;
-    Mat4 lookAt;
+    Mat4A toEye;
+    Mat4A lookAt;
     Vec4 toTarget;
     Mat3 basis;
     Mat4A view;
@@ -1772,7 +1692,7 @@ s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
     lookAt.m[0][2] = basis.r[0].x;
     lookAt.m[1][2] = basis.r[0].y;
     lookAt.m[2][2] = basis.r[0].z;
-    view = MultiplyMatrices(*(Mat4A*)&lookAt, *(Mat4A*)&toEye);
+    view = MultiplyMatrices(lookAt, toEye);
     return ComputeProjectedHull(&view, count, pts);
 }
 
@@ -1780,7 +1700,7 @@ s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
 // by z): finds the lowest point of the projection and puts it first, sorts the others by the
 // angle around it and keeps the left turns (a Graham scan), in the same array. Gives the number
 // of points on the hull.
-s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
+s32 ComputeProjectedHull(const Mat4A* projection, s32 count, HullPoint* pts)
 {
     HullPoint swap;
     f32 lowest = F32_MAX;
@@ -1790,7 +1710,7 @@ s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
     // Project every point and find the lowest on screen.
     for (i = 0; i < count; i++) {
         p = &pts[i];
-        TransformByMatrixWithW((const Quad16*)projection, &p->world, 1.0f, &p->screen);
+        TransformByMatrixWithW(projection, &p->world, 1.0f, &p->screen);
         f32 depth = p->screen.z;
         p->screen.y /= depth;
         p->screen.x /= depth;
@@ -1830,13 +1750,13 @@ s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
 // its host and the record's kind flag (facesCamera).
 void CopyEffectSourceIds(Effect* self, EffectSpawnerRecord* src)
 {
-    self->host = (PlacedObject*)src->found[1];
+    self->host = (PlacedObject*)src->output.effects.hitMarkObject;
     self->facesCamera = src->kindFlag;
 }
 
 // Draw method of the projectile effect: drawn along its direction of travel (velocity), its up
 // facing back toward the camera when facesCamera is set, along Z otherwise.
-void DrawProjectileEffect(Effect* self, void* camera)
+void DrawProjectileEffect(Effect* self, Camera* camera)
 {
     Vec4 upHint;
     Mat3 rot;
@@ -1852,7 +1772,7 @@ void DrawProjectileEffect(Effect* self, void* camera)
     }
     Vu0::Q(*upHintAt) = hint;
     BuildBasisFromXAndZHint(&self->velocity, &upHint, &rot);
-    DrawEffectAt(self, (Camera*)camera, &self->pos, (f32 (*)[4])&rot);
+    DrawEffectAt(self, camera, &self->pos, &rot);
 }
 
 // Makes a hit mark (kind 20) showing markObject where the effect hit another object: a random
@@ -1860,17 +1780,17 @@ void DrawProjectileEffect(Effect* self, void* camera)
 // z along the normal) at a random roll, and held in the frame of the object hit (host) so it
 // moves with it. Gives it through *out when out is set (null when markObject is 0 or no effect
 // could be made). On a steep surface it also slides slowly down.
-void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4* point, Vec4* normal, Effect** out)
+void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* other, Vec4* point, Vec4* normal, Effect** out)
 {
     Effect* mark = NULL;
-    if (markObject != NULL) {
+    if (markObject) {
         mark = CreateEffect(EFFECT_KIND_HIT_MARK, NULL);
-        if (mark != NULL) {
+        if (mark) {
             Vec4 local;
             Mat3 basis;
             Vec4 angles;
             Mat3 roll;
-            TransformPointBetweenFrames(NULL, (PlacedObject*)other, point, &local);
+            TransformPointBetweenFrames(NULL, other, point, &local);
             // A random size around the hitting effect's current one, fading out over 5 seconds.
             f32 age = (g_gameTime - self->start) / self->life;
             f32* sizeCurve = self->scaleCurve;
@@ -1880,7 +1800,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
             mark->object = markObject;
             mark->life = 5.0f;
             mark->scaleCurve[2] = -size;
-            mark->host = (PlacedObject*)other;
+            mark->host = other;
             // Lie flat on the surface, at a random roll.
             basis.r[2] = *normal;
             BuildPerpendicularPair(normal, basis.r, &g_unitXVector, &g_unitZVector);
@@ -1888,24 +1808,24 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
             angles.y = flat;
             angles.x = flat;
             angles.z = RandomFloatInRange(flat, TWO_PI);
-            BuildEulerRotationMatrix((f32*)&angles, (f32*)&roll);
+            BuildEulerRotationMatrix(&angles, &roll);
             {
                 Mat3 placed;
                 Vec4 x;
                 Vec4 y;
                 Vec4 z;
-                Vu0::Q(x) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[0]));
+                Vu0::Q(x) = Vu0::Rotate(basis, Vu0::Q(roll.r[0]));
                 placed.r[0] = x;
-                Vu0::Q(y) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[1]));
+                Vu0::Q(y) = Vu0::Rotate(basis, Vu0::Q(roll.r[1]));
                 placed.r[1] = y;
-                Vu0::Q(z) = Vu0::RotateUntied(basis, Vu0::Q(roll.r[2]));
+                Vu0::Q(z) = Vu0::RotateXyz(basis, Vu0::Q(roll.r[2]));
                 placed.r[2] = z;
-                mark->rotation[0] = placed.r[0];
-                mark->rotation[1] = placed.r[1];
-                mark->rotation[2] = placed.r[2];
+                mark->rotation.r[0] = placed.r[0];
+                mark->rotation.r[1] = placed.r[1];
+                mark->rotation.r[2] = placed.r[2];
             }
             // On a steep surface the mark slides slowly down it.
-            if (__builtin_fabsf(normal->z) < 0.7f) {
+            if (fabsf(normal->z) < 0.7f) {
                 Vec4 level = *normal;
                 Mat3 tilt;
                 level.z = flat;
@@ -1914,7 +1834,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
             }
         }
     }
-    if (out != NULL) {
+    if (out) {
         *out = mark;
     }
 }
@@ -1922,16 +1842,15 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, void* other, Vec4
 // Contact method of the projectile effect: passes through objects whose root is of one of the
 // four classes of g_effectImpactIgnoredKinds (gives 0); otherwise leaves a hit mark of its mark
 // object (host, the spawner record's found object) on the object hit, unless that is of class CLASS_LIQUID_VOLUME, and removes itself (gives 1).
-s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* normal)
+s32 HandleEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    u32 i;
-    for (i = 0; i < 4; i++) {
-        if (IsObjectOfKind(other->root, g_effectImpactIgnoredKinds[i]) != 0) {
+    for (u32 i = 0; i < ARRAY_COUNT(g_effectImpactIgnoredKinds); i++) {
+        if (IsObjectOfKind(other->root, g_effectImpactIgnoredKinds[i])) {
             return 0;
         }
     }
-    if (IsObjectOfKind(other, CLASS_LIQUID_VOLUME) == 0) {
-        AttachHitMarkEffect(self, self->host, other, (Vec4*)point, (Vec4*)normal, NULL);
+    if (!IsObjectOfKind(other, CLASS_LIQUID_VOLUME)) {
+        AttachHitMarkEffect(self, self->host, other, point, normal, NULL);
     }
     RemoveEffect(self);
     return 1;
@@ -1943,16 +1862,14 @@ void UpdateEffectUntilDetached(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
     BaseObject* host = self->host;
-    if (host != NULL) {
-        if (IsObjectAttached(host) == 0) {
-            RemoveEffect(self);
-        }
+    if (host && !IsObjectAttached(host)) {
+        RemoveEffect(self);
     }
 }
 
 // Draw method of the hit mark: its position and rotation, kept in the frame of the object it
 // sits on, converted to world coordinates.
-void DrawHitMarkEffect(Effect* self, void* camera)
+void DrawHitMarkEffect(Effect* self, Camera* camera)
 {
     struct {
         Vec4 pos;
@@ -1960,35 +1877,20 @@ void DrawHitMarkEffect(Effect* self, void* camera)
     } world;
 
     TransformPointBetweenFrames(self->host, NULL, &self->pos, &world.pos);
-    TransformRotationBetweenFrames(self->host, NULL, (Mat3*)self->rotation, &world.rot);
-    DrawEffectAt(self, (Camera*)camera, &world.pos, (f32 (*)[4])&world.rot);
+    TransformRotationBetweenFrames(self->host, NULL, &self->rotation, &world.rot);
+    DrawEffectAt(self, camera, &world.pos, &world.rot);
 }
 
 // Spawner-record method of the tumbling effect (kind 21): a random orientation, built around a
 // random axis (x and y in -1..1, z in 0.2..1.0, so it points upward).
-void SetRandomEffectSpin(Effect* self)
+void SetRandomEffectSpin(Effect* self, EffectSpawnerRecord* record)
 {
-    Quad16 axis;
+    Vec4 axis;
     f32 x = RandomFloatInRange(-1.0f, 1.0f);
     f32 y = RandomFloatInRange(-1.0f, 1.0f);
     f32 z = RandomFloatInRange(0.1f, 0.9f) + 0.1f;
     Vu0::Q(axis) = Vu0::FromFloats(x, y, z);
-    BuildBasisFromX((Vec4*)&axis, (Mat3*)self->rotation);
-}
-
-// A quadratic in z (poly[0] + poly[1] z + poly[2] z^2), clamped to range[0]..range[1]; the same
-// inline as player_air.cpp's.
-static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 z)
-{
-    f32 v = poly[0] + z * (poly[1] + z * poly[2]);
-    f32 lo = range[0];
-    f32 hi = range[1];
-    if (v < lo) {
-        v = lo;
-    } else if (hi < v) {
-        v = hi;
-    }
-    return v;
+    BuildBasisFromX(&axis, &self->rotation);
 }
 
 // Turns an effect by angle about the second row of rot (its placement): the turn built into the
@@ -2011,7 +1913,7 @@ static inline void TurnEffectAboutRow(Effect* effect, const Mat3& rot, Mat3* tur
     Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, rotRows[1]);
     r.r[1] = y;
     Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, rotRows[2]);
-    *(Mat3*)effect->rotation = r;
+    effect->rotation = r;
 }
 
 // v made unit length in place, or set to fallback when shorter than 0.0001; returns the length.
@@ -2024,7 +1926,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
     } else {
         Vu0::Q(*v) = Vu0::DivX(t, l).q;
     }
-    return Vu0::ToFloatMoved(l);
+    return Vu0::ToFloatFromGpr(l);
 }
 
 // Move method of the tumbling effect (kind 21), a piece that flips end over end as it flies:
@@ -2035,15 +1937,15 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 // the speed.
 void MoveTumblingEffect(Effect* self, f32 dt)
 {
-    f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation[0])));
-    f32 spinRate = EvalClampedQuadratic(g_tumbleSpinCurve, g_tumbleSpinRange, value);
+    f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation.r[0])));
+    f32 spinRate = EvaluateClampedQuadratic(g_tumbleSpinCurve, g_tumbleSpinRange, value);
     Mat3 turn;
-    TurnEffectAboutRow(self, *(Mat3*)self->rotation, &turn, spinRate * dt);
+    TurnEffectAboutRow(self, self->rotation, &turn, spinRate * dt);
     f32 drag = self->drag;
-    self->dragBits = 0;
+    self->drag = 0.0f;
     Vec4 along;
     Vec4 across;
-    SplitVectorAlongAxis(&self->velocity, self->rotation, &along, &across);
+    SplitVectorAlongAxis(&self->velocity, &self->rotation.r[0], &along, &across);
     value = NormalizeInPlace(&along, g_unitXVector);
     Vu0::Q(self->velocity) =
         Vu0::MulXSum(Vu0::Vec::Of(along), Vu0::Vec::Scalar(g_tumbleTargetSpeed + (g_tumbleAlongDrag * dt + 1.0f) * (value - g_tumbleTargetSpeed)),
@@ -2055,20 +1957,19 @@ void MoveTumblingEffect(Effect* self, f32 dt)
 // Impact handler of the tumbling effect: ignores bees (0x40) and turning colliders (6),
 // else attaches a hit mark, re-expresses its rotation in the struck object's frame and removes the
 // effect.
-s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* normal)
+s32 HandleTumblingEffectImpact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    PlacedObject* other = (PlacedObject*)hit;
     Effect* mark;
 
-    if (IsObjectOfKind(other->root, CLASS_BEE) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_BEE)) {
         return 0;
     }
-    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER)) {
         return 0;
     }
-    AttachHitMarkEffect(self, self->object, other, (Vec4*)point, (Vec4*)normal, &mark);
-    if (mark != NULL) {
-        TransformRotationBetweenFrames(NULL, other, (Mat3*)mark->rotation, (Mat3*)mark->rotation);
+    AttachHitMarkEffect(self, self->object, other, point, normal, &mark);
+    if (mark) {
+        TransformRotationBetweenFrames(NULL, other, &mark->rotation, &mark->rotation);
     }
     RemoveEffect(self);
     return 1;
@@ -2081,7 +1982,7 @@ s32 IsEffectAimCandidate(EffectSpawnerRecord* self, Collider* other)
     if ((other->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
         return 0;
     }
-    return other != self->target;
+    return other != self->shape.target;
 }
 
 // Spawner-record method of the aimed effect (kind 22), a beam shot along its velocity: its reach
@@ -2092,16 +1993,16 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 {
     // The highest value the record's size curve a + b t + c t^2 reaches for t in 0..1: at either
     // end, or at the vertex when the curve bends.
-    f32* sizeCurve = src->effectSizeCurve;
+    f32* sizeCurve = &src->output.effects.sizeCurve.x;
     f32 speed = self->scaleCurve[0];
     f32 peak = sizeCurve[0];
     f32 a = peak;
     f32 b = sizeCurve[1];
     f32 c = sizeCurve[2];
-    peak = (a + b + c) >? peak;
-    if (0.0001f < __builtin_fabsf(c)) {
-        f32 vertex = -b / (c + c);
-        peak = (a + vertex * (b + vertex * c)) >? peak;
+    peak = MaxF(a + b + c, peak);
+    if (fabsf(c) > 0.0001f) {
+        f32 vertex = -b / (2.0f * c);
+        peak = MaxF(a + vertex * (b + vertex * c), peak);
     }
     Vec4 end;
     ColliderSpan span;
@@ -2114,47 +2015,60 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(*from), Vu0::Q(self->velocity), Vu0::Scalar(reach * 100.0f));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, from, &end, (s32 (*)(void*, Collider*))IsEffectAimCandidate, src, &count, &list);
-    if (FindNearestSpanObject(1, from, &end, count, list, &span) != NULL) {
-        speed = speed * span.time[0];
+    if (FindNearestSpanObject(NEAREST_SPAN_LEAVING, from, &end, count, list, &span)) {
+        speed *= span.time[0];
     }
     PopBackMemoryMark();
     ScaleCurveInto(&self->scaleCurveQuad, speed, sizeCurve);
-    BuildBasisFromX(&self->velocity, (Mat3*)self->rotation);
+    BuildBasisFromX(&self->velocity, &self->rotation);
     Vu0::Q(self->velocity) = Vu0::Zero();
 }
 
 // Spawner-record method of the streaked effect (kind 23), a fast shot: starts at the record's
 // point (kept in its target's frame, converted to world coordinates) with no drag, and takes
 // the record's bounce flag (mode) and whether it strikes what it hits (strikes).
-void PlaceEffectAtSource(Effect* self, void* record)
+void PlaceEffectAtSource(Effect* self, EffectSpawnerRecord* src)
 {
-    EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
-    TransformPointBetweenFrames((PlacedObject*)src->target, NULL, &src->sourcePoint, &self->pos);
-    self->dragBits = 0;
-    self->spinDragBits = 0;
+    TransformPointBetweenFrames(src->shape.target, NULL, &src->shape.point, &self->pos);
+    self->drag = 0.0f;
+    self->spinDrag = 0.0f;
     self->mode = src->placedMode;
     self->strikes = src->kindFlag;
 }
 
 // Draw method of the streaked effect (kind 23): without an object of its own, a beam 100 long
-// trailing behind it along its velocity (the world's KEYED_STREAKED_BEAM_OBJECT); otherwise its
+// trailing behind it along its velocity (the world's WORLD_KEYED_DEFAULT_BEAM); otherwise its
 // object, pointing along its velocity.
-void DrawStreakedEffect(Effect* self, void* camera)
+void DrawStreakedEffect(Effect* self, Camera* camera)
 {
-    if (self->object == NULL) {
-        BaseObject* beam = g_currentWorld->keyedObjects[KEYED_STREAKED_BEAM_OBJECT];
+    if (!self->object) {
+        BaseObject* beam = g_currentWorld->keyedObjects[WORLD_KEYED_DEFAULT_BEAM];
         Vec4 dir;
         Vec4 tail;
         u128 velocity = Vu0::Q(self->velocity);
         Vu0::Q(dir) = velocity;
         Vu0::Q(dir) = Vu0::DivX(velocity, Vu0::Length(velocity));
         Vu0::Q(tail) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), Vu0::Scalar(100.0f));
-        DrawBeamBetweenPoints((PlacedObject*)beam, (PlacedObject*)camera, &tail, &self->pos, 10.0f, 1.0f);
+        DrawBeamBetweenPoints((PlacedObject*)beam, camera, &tail, &self->pos, 10.0f, 1.0f);
     } else {
         Mat3 rot;
-        BuildBasisFromXAndYHint(&self->velocity, &((Camera*)camera)->forward, &rot);
-        DrawEffectAt(self, (Camera*)camera, &self->pos, (f32 (*)[4])&rot);
+        BuildBasisFromXAndYHint(&self->velocity, &camera->forward, &rot);
+        DrawEffectAt(self, camera, &self->pos, &rot);
     }
+}
+
+// Sends the object hit an ATTACK_KIND_PROJECTILE event from the effect's owner, and gives
+// whether the object took it.
+static inline bool StrikeObject(Effect* self, PlacedObject* hit, Vec4* where)
+{
+    ObjectEvent ev;
+    FillMemory(&ev, 0, sizeof(ev));
+    ev.pos = *where;
+    ev.velocity = self->velocity;
+    ev.target = hit;
+    ev.source = self->owner;
+    ev.attackMask = ATTACK_KIND_PROJECTILE;
+    return DeliverObjectEvent(&ev, 0, NULL) != NULL;
 }
 
 // Contact method of the streaked effect: when it strikes it first sends the object hit an
@@ -2164,19 +2078,7 @@ void DrawStreakedEffect(Effect* self, void* camera)
 // Always gives 1.
 s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec4* dir)
 {
-    if (self->strikes != 0) {
-        ObjectEvent ev;
-        FillMemory(&ev, 0, sizeof(ev));
-        ev.pos = *where;
-        ev.velocity = self->velocity;
-        ev.target = hit;
-        ev.source = self->owner;
-        ev.attackMask = ATTACK_KIND_PROJECTILE;
-        if (DeliverObjectEvent(&ev, 0, NULL) != NULL) {
-            goto remove;
-        }
-    }
-    if (self->mode != 0) {
+    if ((self->strikes == 0 || !StrikeObject(self, hit, where)) && self->mode != 0) {
         Mat3 basis;
         Vec4 v;
         self->pos = *where;
@@ -2188,7 +2090,6 @@ s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec
         Vu0::Q(self->velocity) = Vu0::Rotate(basis, Vu0::Q(v));
         return 1;
     }
-remove:
     RemoveEffect(self);
     return 1;
 }
@@ -2200,12 +2101,12 @@ remove:
 void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 {
     self->life *= RandomFloatInRange(g_spinLifeScaleRange[0], g_spinLifeScaleRange[1]);
-    f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
+    f32 speed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->velocity)));
     f32 spinSpeed;
     self->radius = src->radius;
     self->bounce = src->bounce;
     self->friction = src->friction;
-    ClampedQuadratic::Get(spinSpeed, (const QuadraticCoeffs*)g_spinSpeedCurve, speed);
+    ClampedQuadratic::Clamp(spinSpeed, g_spinSpeedCurve.Eval(speed), &g_unitRange);
     f32 maxSpin = spinSpeed * 10.0f;
     f32* spin = (f32*)&self->spin;
     for (s32 axis = 0; axis < 3; axis++) {
@@ -2215,9 +2116,9 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 
 // Contact method of the spinning effect: passes through objects whose root is of class 6 (gives
 // 0), otherwise bounces off like any effect (HandleEffectContact).
-s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, void* point, void* normal)
+s32 HandleSpinningEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* normal)
 {
-    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER)) {
         return 0;
     }
     return HandleEffectContact(self, other, point, normal);
@@ -2225,13 +2126,13 @@ s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, void* poin
 
 // Draw method of the spinning effect: drawn at its point lifted along Z by its radius, so that it
 // rests on the ground it bounces on.
-void DrawSpinningEffect(Effect* self, void* camera)
+void DrawSpinningEffect(Effect* self, Camera* camera)
 {
     Vec4 pos;
     Vec4 radius;
     Vu0::Q(radius) = Vu0::FromFloatAt(self->radius);
     Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(g_unitZVector), Vu0::Q(radius));
-    DrawEffectAt(self, (Camera*)camera, &pos, (f32 (*)[4])self->rotation);
+    DrawEffectAt(self, camera, &pos, &self->rotation);
 }
 
 // Init method of the facing effect (kind 25), a sprite turned to the camera: lives 0.5 s, with its
@@ -2240,7 +2141,7 @@ void InitFacingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 0.5f;
-    self->object = g_currentWorld->keyedObjects[KEYED_FACING_EFFECT_OBJECT];
+    self->object = g_currentWorld->keyedObjects[WORLD_KEYED_FACING_EFFECT];
     self->alphaCurve = g_facingEffectAlphaCurve;
     self->scaleCurveQuad = g_facingEffectSizeCurve;
 }
@@ -2259,36 +2160,36 @@ void DrawFacingEffect(Effect* self, Camera* cam)
     Mat3 rot;
     ScaledTransform draw;
     PlacedObject* model = (PlacedObject*)self->object;
-    if (model != NULL) {
+    if (model) {
         TransformPointBetweenFrames(self->host, NULL, &self->pos, &pos);
         // Gone once its bounding sphere is outside one of the view's side planes.
         u128 radius = Vu0::ScalarAt(model->boundRadius);
         u128 ones = Vu0::Ones();
         u128 fromEye = Vu0::Sub(Vu0::Q(pos), Vu0::Q(cam->position));
-        if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromEye, ones, radius) ^ 0xF0) != 0) {
+        if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), fromEye, ones, radius) ^ CAMERA_ALL_PLANES_INSIDE) != 0) {
             RemoveEffect(self);
             return;
         }
         // Turn to face the camera; its size and alpha come from its age and its distance (in
         // thousands of units).
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(pos));
-        BuildBasisFromXAndZHint(&toCamera, (const Vec4*)&g_unitZVector, &basis);
+        BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
         f32 age = (g_gameTime - self->start) / self->life;
-        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
+        f32 distance = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
         f32 size = ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, age);
         f32 near;
-        ClampedQuadratic::Clamp(near, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectNearCurve, distance), (const ValueRange*)g_facingEffectNearRange);
+        ClampedQuadratic::Clamp(near, g_facingEffectNearCurve.Eval(distance), &g_facingEffectNearRange);
         Vu0::Q(scale) = Vu0::Splat(size * near);
         f32 alpha;
         ClampedQuadratic::Get(alpha, (const QuadraticCoeffs*)&self->alphaCurve, age);
         f32 fade;
-        ClampedQuadratic::Clamp(fade, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectFadeCurve, distance), (const ValueRange*)g_facingEffectFadeRange);
+        ClampedQuadratic::Clamp(fade, g_facingEffectFadeCurve.Eval(distance), &g_facingEffectFadeRange);
         draw.outerFade = alpha * fade;
         draw.innerFade = 1.0f;
-        BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
-        MulRotationRowsX(&rot, basis, roll);
-        BuildScaledTransformMatrix(&pos.x, (f32(*)[4])&rot, &scale.x, (f32(*)[4])&draw);
-        ((PlacedObject*)self->object)->desc02()->queueModelParts((PlacedObject*)self->object, cam, &draw);
+        BuildAxisAngleMatrix(&g_unitXVector, g_facingEffectRollCurve.Eval(age), &roll);
+        MulRotation(&rot, basis, roll);
+        BuildScaledTransformMatrix(&pos, &rot, &scale, &draw.matrix);
+        ((PlacedObject*)self->object)->descriptor()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }
 }
 
@@ -2315,26 +2216,26 @@ void TakeDelayedEffectSourcePose(Effect* self)
     Mat3 turn;
     PlacedObject* src = (PlacedObject*)self->source;
     self->pos = src->worldPos;
-    self->rotation[0] = src->worldRot.r[0];
-    self->rotation[1] = src->worldRot.r[1];
-    self->rotation[2] = src->worldRot.r[2];
+    self->rotation.r[0] = src->worldRot.r[0];
+    self->rotation.r[1] = src->worldRot.r[1];
+    self->rotation.r[2] = src->worldRot.r[2];
     ComputeObjectFrameAtTime((PlacedObject*)self->object, NULL, self->life, &endPos, &endRot, NULL, NULL);
     // v = (end - start) / life - acceleration * life / 2
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
                                      Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
-    MultiplyTransposedByMatrix3x3(&endRot, (Mat3*)self->rotation, &turn);
-    MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
-    if (0.0f < self->turnAngle) {
-        self->turnAngle = self->turnAngle + TWO_PI;
+    MultiplyTransposedByMatrix3x3(&endRot, &self->rotation, &turn);
+    MatrixToAxisAngle(&turn, &self->turnAngle, &self->turnAxis);
+    if (self->turnAngle > 0.0f) {
+        self->turnAngle += TWO_PI;
     } else {
-        self->turnAngle = self->turnAngle - TWO_PI;
+        self->turnAngle -= TWO_PI;
     }
-    self->source->desc->removeFromParent((BaseObject*)self->source);
+    self->source->desc->removeFromParent(self->source);
     self->source = NULL;
 }
 
 // The product b a with MulRotationRowsX's locals, its rows stored to out as quadwords.
-static inline void MulRows(Vec4* out, const Mat3& a, const Mat3& b)
+static inline void MulRows(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* aRows = (const u128*)&a;
     u128 row0 = aRows[0];
@@ -2347,9 +2248,9 @@ static inline void MulRows(Vec4* out, const Mat3& a, const Mat3& b)
     Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
     Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
     Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
-    Vu0::Q(out[0]) = Vu0::Q(r.r[0]);
-    Vu0::Q(out[1]) = Vu0::Q(r.r[1]);
-    Vu0::Q(out[2]) = Vu0::Q(r.r[2]);
+    out->r[0] = r.r[0];
+    Vu0::Q(out->r[1]) = Vu0::Q(r.r[1]);
+    out->r[2] = r.r[2];
 }
 
 // Move method of the delayed effect: once started, steers its position and velocity along a
@@ -2369,7 +2270,7 @@ void MoveDelayedEffect(Effect* self, f32 dt)
     if (!(g_gameClock.time < self->start)) {
         self->prevPos = self->pos;
         timeLeft = self->start + self->life - g_gameClock.time;
-        timeLeft = dt >? timeLeft;
+        timeLeft = MaxF(dt, timeLeft);
         ComputeObjectFrameAtTime((PlacedObject*)self->object, NULL, timeLeft, &endPos, &endRot, NULL, NULL);
         // The velocity to arrive with: 1.5 (end - pos) / timeLeft - velocity / 2
         // + acceleration * timeLeft / 4.
@@ -2380,21 +2281,19 @@ void MoveDelayedEffect(Effect* self, f32 dt)
         u128 pull = Vu0::MulX(Vu0::Q(self->acceleration), Vu0::Scalar(timeLeft));
         Vu0::Q(endTangent) = Vu0::MulXSum3(toEnd, w1, Vu0::Q(self->velocity), w2, pull, w3);
         EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->pos, &self->velocity, &endPos, &endTangent, &newPos, &newVel, NULL);
-        BuildAxisAngleMatrix((Vec4*)&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);
+        BuildAxisAngleMatrix(&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);
         self->pos = newPos;
         self->velocity = newVel;
-        MulRows(self->rotation, turn, endRot);
+        MulRows(&self->rotation, turn, endRot);
     }
 }
 
 // Update method of the delayed effect: once started, takes its source's pose while it still has
 // a source; at the end of its life hands its object back to its parent and removes itself.
-void UpdateDelayedEffect(Effect* self)
+void UpdateDelayedEffect(Effect* self, f32 dt)
 {
-    if (self->start <= g_gameClock.time) {
-        if (self->sourceBits != 0) {
-            TakeDelayedEffectSourcePose(self);
-        }
+    if (self->start <= g_gameClock.time && self->source) {
+        TakeDelayedEffectSourcePose(self);
     }
     f32 age = g_gameClock.time - self->start;
     if (self->life < age) {
@@ -2405,7 +2304,7 @@ void UpdateDelayedEffect(Effect* self)
 }
 
 // Draw method of the delayed effect: drawn only once its start time has come.
-void DrawDelayedEffect(Effect* self, void* camera)
+void DrawDelayedEffect(Effect* self, Camera* camera)
 {
     if (g_gameTime < self->start) {
         return;
@@ -2415,31 +2314,30 @@ void DrawDelayedEffect(Effect* self, void* camera)
 
 // Spawner-record method of the message effect (kind 27): finds the object it sends messages to
 // (host; by the record's id and target) and takes the record's message rate.
-void ResolveEffectTarget(Effect* self, void* record)
+void ResolveEffectTarget(Effect* self, EffectSpawnerRecord* src)
 {
-    EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
-    self->host = (PlacedObject*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->target);
+    self->host = (PlacedObject*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->shape.target);
     self->messageRate = src->messageRate;
 }
 
 // Update method of the message effect: sends its host a message carrying the effect's position
-// (flag 4: the vb field) messageRate times per second, keeping the fraction of a message left
+// (SPAWN_MESSAGE_POINT: the vb field) messageRate times per second, keeping the fraction of a message left
 // over for the next update.
 void SendEffectMessagesAtRate(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
-    if (self->host == NULL) return;
+    if (!self->host) return;
     f32 due = self->messageCarry + dt * self->messageRate;
     self->messageCarry = due;
-    if (!(1.0f <= due)) return;
+    if (!(due >= 1.0f)) return;
     f32 left;
     do {
         SlotMessage message;
-        message.kind = 4;
+        message.flags = SPAWN_MESSAGE_POINT;
         message.vb = self->pos;
-        BaseObject* host = (BaseObject*)self->host;
+        BaseObject* host = self->host;
         host->desc->receiveMessage(host, &message);
         left = self->messageCarry - 1.0f;
         self->messageCarry = left;
-    } while (1.0f <= left);
+    } while (left >= 1.0f);
 }

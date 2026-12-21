@@ -29,11 +29,13 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   test microprograms at 0x60 and 0x168). Each is used by one function
   (`FilterParticleVerticesVu0`, `CollectLightsForSphere`); a port reimplements the
   microprograms' work in those two functions.
-- A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarMovedReg` and
-  `ScalarMoved` (conversions of a float to a vector), `SetTlbWired` and
-  `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library). None
-  changes what its function computes. The one register variable of the source (`index` in
-  SetUpTlbEntries, src/sdk/tlb.cpp) is the same kind of exception.
+- A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarGprMove` and
+  `ScalarGprMoveSlot` (conversions of a float to a vector), `SetTlbWired` and
+  `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library), and
+  `ResetVu1` and `ReadVpuStat` (include/system.h, VU1's reset and status for the graphics
+  library's ResetGsPaths and WaitGsPaths). None changes what its function computes. The one
+  register variable of the source (`index` in SetUpTlbEntries, src/sdk/tlb.cpp) is the same
+  kind of exception.
 
 ## The other PS2-specific parts
 
@@ -56,13 +58,13 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   address in an integer, because a pointer type would change retail's code, the integer is
   `sptr` or `uptr` (include/common.h): `s32` and `u32` here, `intptr_t` and `uintptr_t` in a port
   on 64-bit pointers, which changes only those two lines. They hold the property descriptors'
-  getters and setters (include/property_descriptor.h), the list walks' frames (`WordListFrame`,
-  include/list_iter.h), the stream readers' buffer addresses (include/stream_reader.h,
-  include/buffered_stream.h), the spawners' arrays (`SpawnSetup`, src/game/effect_spawner.cpp),
-  the plane trees' children (`PlaneNode`, include/plane_node.h) and the node a point falls in
+  getters and setters (include/property_descriptor.h), the stream readers' buffer addresses
+  (include/stream_reader.h, include/buffered_stream.h), the spawners' arrays (`SpawnSetup`,
+  src/game/effect_spawner.cpp), the plane trees' children (`PlaneNode`, include/plane_node.h) and
+  the node a point falls in
   (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
   of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer stored at an address the code does not
-  trust to be aligned is `PtrP` (include/shapes.h).
+  trust to be aligned is stored with `STORE_POINTER` (include/unaligned_word.h).
   What still carries an address in 32 bits:
   - **script values.** The script machine's integer (`ScriptValue::i`, tag 0x14) holds object
     and sound-level handles (PushSoundLevelBuiltin, ReadPropertyValue's property references):
@@ -106,8 +108,9 @@ change:
   src/game/matrix.cpp, and small inline helpers in two_bone_chain.cpp, player_aim.cpp,
   collider.cpp and hover_blaster.cpp) need them to keep retail's code. A port declares `r`
   at the top of the body and returns it.
-- **g++'s minimum and maximum operators**, `a <? b`, `a >? b`, `a >?= b`: a port writes them as
-  `a < b ? a : b` and the like.
+- **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,
+  `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
+  `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_arc.cpp.
 - **Functions defined `inline` in one file and called from others**: the text layout's five
   setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, written out by src/game/binocucom.cpp under
   `#pragma implementation`) and PAL's SetTextLayoutVerticalPlacement
@@ -116,8 +119,9 @@ change:
   inline function's definition in every file that uses it, so a modern compiler may inline every
   call in the defining file, emit no copy, and leave the other files' calls unresolved. A port
   drops their `inline`.
-- **The old compiler's internals**: its variable-argument builtins (`__builtin_next_arg`) in the
-  formatted-output and script-argument code, the C++ runtime's exception records
+- **The old compiler's internals**: its variable-argument builtins (`__builtin_next_arg`,
+  `__builtin_args_info`) behind include/varargs.h's `VA_START`, which the formatted-output and
+  script-argument code use, the C++ runtime's exception records
   (src/sdk/exception.cpp, throw.c) and its three-argument `__builtin_eh_return`. A port uses its
   own compiler's `<stdarg.h>` and C++ runtime.
 - **The PS2-only helpers** (include/vu0.h, system.h, fpu.h, mul_wide.h), which a port replaces

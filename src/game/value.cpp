@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's value
-// (ScriptValue, include/script_value.h), a tag and one word, its constructors, setters,
-// comparison, deep copy and conversions; the chain and keyed-value records built of it; the
-// reader of stored value chains (a level's scripts); and the five entry pools of the script
-// machine's records (value nodes, scopes, keyed values, function records, host calls), with the
-// static initializer that constructs them. The payloads of the vector, matrix,
-// quadratic, pair and triple values come from the reference-counted slot pools of
-// value_pools.cpp. Its name is ours, after the value.
+// The script machine's value (ScriptValue, include/script_value.h), a tag and one word, its
+// constructors, setters, comparison, deep copy and conversions; the chain and keyed-value records
+// built of it; the reader of stored value chains (a level's scripts); and the five entry pools of
+// the script machine's records (value nodes, scopes, keyed values, function records, host calls),
+// with the static initializer that constructs them. The payloads of the vector, matrix, quadratic,
+// pair and triple values come from the reference-counted slot pools of value_pools.cpp.
 #include "common.h"
-#include "mark_stacks.h"
-#include "asm_functions.h"
 #include "entry_pool.h"
 #include "script_value.h"
 #include "script_builtin.h"
@@ -18,8 +14,10 @@
 #include "functions/script_machine.h"
 #include "functions/buffered_stream.h"
 #include "functions/value_pools.h"
-
-extern u32 g_scriptStreamExtras;
+#include "functions/memory_compare.h"
+#include "functions/memory_set.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 // The tag byte of each node in a stored script value chain (ReadScriptValueChain).
 #define SCRIPT_STREAM_END 0xFF       // no node: the chain is empty
@@ -28,6 +26,13 @@ extern u32 g_scriptStreamExtras;
 
 // The size of a ScriptHostCall entry (three words: object, function, argument count).
 #define SCRIPT_HOST_CALL_SIZE 12
+
+// The entries of each script value pool (InitScriptValuePools).
+#define SCRIPT_VALUE_NODE_CAPACITY 8192
+#define SCRIPT_SCOPE_CAPACITY 400
+#define SCRIPT_KEYED_VALUE_CAPACITY 2048
+#define SCRIPT_FUNCTION_RECORD_CAPACITY 2048
+#define SCRIPT_HOST_CALL_CAPACITY 128
 
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up,
 // ShutDownScriptValuePools empties them all. Built at startup: the file's static initializer,
@@ -47,14 +52,14 @@ ScriptHostCall* NewScriptHostCall(void)
     return entry;
 }
 
-// Copies a chain of script value nodes: clones each node's value and makes a new node for each
-// next link.
-void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
+// Copies a chain of script value nodes: clones each node's value (function records rebound to
+// scope unless it is null) and makes a new node for each next link.
+void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, ScriptScope* scope)
 {
-    CloneScriptValue(&src->value, &dst->value, first);
-    if (src->next != NULL) {
+    CloneScriptValue(&src->value, &dst->value, scope);
+    if (src->next) {
         ScriptValueNode* copy = NewScriptValueNode();
-        CopyScriptValueChain(src->next, copy, first);
+        CopyScriptValueChain(src->next, copy, scope);
         dst->next = copy;
     }
 }
@@ -71,14 +76,14 @@ void DestroyScriptValueNode(ScriptValueNode* self)
     self->~ScriptValueNode();
 }
 
-// Copies the record's five words into dst, using first as the first word when it is nonzero and
-// the source's own otherwise.
-void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, s32 first)
+// Copies the record's five words into dst, using scope as its scope when it is not null and the
+// source's own otherwise.
+void CopyScriptFunctionRecord(ScriptFunctionRecord* src, ScriptFunctionRecord* dst, ScriptScope* scope)
 {
-    if (first == 0) {
-        first = src->scope;
+    if (!scope) {
+        scope = src->scope;
     }
-    dst->scope = first;
+    dst->scope = scope;
     dst->params = src->params;
     dst->paramCount = src->paramCount;
     dst->takesRest = src->takesRest;
@@ -135,7 +140,7 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
         return a->f == b->f;
     // A bool: both zero or both not.
     case SCRIPT_TAG_BOOL:
-        return (a->p == NULL && b->p == NULL) || (a->p != NULL && b->p != NULL);
+        return (!a->p && !b->p) || (a->p && b->p);
     // A matrix: its 16 floats.
     case SCRIPT_TAG_MATRIX:
         return CompareMemory(a->p, b->p, sizeof(Mat4A)) == 0;
@@ -160,52 +165,52 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
     return 1;
 }
 
-// Copies the value src into dst: a list or a function record is copied recursively into new nodes,
-// a vector, matrix, pair or triple gets a new pooled payload with the same floats, and any other
-// value is copied as it is.
-void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
+// Copies the value src into dst: a list or a function record is copied recursively into new nodes
+// (a function record rebound to scope unless it is null), a vector, matrix, pair or triple gets a
+// new pooled payload with the same floats, and any other value is copied as it is.
+void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, ScriptScope* scope)
 {
     dst->tag = src->tag;
     switch (src->tag) {
     // A list: a copy of its nodes.
     case SCRIPT_TAG_LIST: {
         ScriptValueNode* head = NewScriptValueNode();
-        CopyScriptValueChain(src->node, head, first);
+        CopyScriptValueChain(src->node, head, scope);
         dst->node = head;
         break;
     }
     // The pooled kinds: a new payload with the same numbers.
     case SCRIPT_TAG_VECTOR: {
-        Quad16* p = (Quad16*)AcquireVectorPayload();
-        *p = *(Quad16*)src->p;
+        Vec4* p = (Vec4*)AcquireVectorPayload();
+        *p = *src->vector;
         AddRefVectorPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_MATRIX: {
         Mat4A* p = (Mat4A*)AcquireMatrixPayload();
-        *p = *(Mat4A*)src->p;
+        *p = *src->matrix;
         AddRefMatrixPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_QUADRATIC: {
-        Quad16* p = (Quad16*)AcquireQuadraticPayload();
-        *p = *(Quad16*)src->p;
+        Vec4* p = (Vec4*)AcquireQuadraticPayload();
+        *p = *src->vector;
         AddRefQuadraticPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
         ScriptValuePair* p = (ScriptValuePair*)AcquirePairPayload();
-        *p = *(ScriptValuePair*)src->p;
+        *p = *src->pair;
         AddRefPairPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
         ScriptValueTriple* p = (ScriptValueTriple*)AcquireTriplePayload();
-        *p = *(ScriptValueTriple*)src->p;
+        *p = *src->triple;
         AddRefTriplePayload(p);
         dst->p = p;
         break;
@@ -213,7 +218,7 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     // A function record: a copy of the record.
     case SCRIPT_TAG_FUNCTION: {
         ScriptFunctionRecord* record = NewScriptFunctionRecord();
-        CopyScriptFunctionRecord(src->rec, record, first);
+        CopyScriptFunctionRecord(src->rec, record, scope);
         dst->rec = record;
         break;
     }
@@ -426,27 +431,9 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         ReadBufferedU16(stream);
     }
     switch (node->value.tag) {
-    // Tags 0 to 19 carry no payload.
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
-    case 18:
-    case 19:
+    // The tags below SCRIPT_TAG_INT (the empty list and the operator nodes, ScriptFormKind) carry
+    // no payload.
+    case SCRIPT_TAG_EMPTY_LIST ... SCRIPT_TAG_INT - 1:
         break;
     // Int, float, bool, object, symbol and built-in: one word.
     case SCRIPT_TAG_INT:
@@ -469,7 +456,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     // Vector, matrix, quadratic, pair and triple: their floats in a new pooled payload.
     case SCRIPT_TAG_VECTOR: {
-        f32* floats = (f32*)AcquireVectorPayload();
+        f32* floats = AcquireVectorPayload();
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
@@ -478,7 +465,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_MATRIX: {
-        f32* floats = (f32*)AcquireMatrixPayload();
+        f32* floats = AcquireMatrixPayload();
         for (s32 i = 0; i < 16; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
@@ -487,7 +474,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_QUADRATIC: {
-        f32* floats = (f32*)AcquireQuadraticPayload();
+        f32* floats = AcquireQuadraticPayload();
         for (s32 i = 0; i < 3; i++) {
             floats[i] = ReadBufferedFloat(stream);
         }
@@ -496,7 +483,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
-        f32* floats = (f32*)AcquirePairPayload();
+        f32* floats = AcquirePairPayload();
         floats[0] = ReadBufferedFloat(stream);
         floats[1] = ReadBufferedFloat(stream);
         node->value.tag = SCRIPT_TAG_UNSET;
@@ -504,7 +491,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
-        f32* floats = (f32*)AcquireTriplePayload();
+        f32* floats = AcquireTriplePayload();
         floats[0] = ReadBufferedFloat(stream);
         floats[1] = ReadBufferedFloat(stream);
         floats[2] = ReadBufferedFloat(stream);
@@ -544,7 +531,7 @@ ScriptValue AddKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue
 // a value with tag 0x22.
 ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    for (KeyedScriptValue* node = list->head; node != NULL; node = node->next) {
+    for (KeyedScriptValue* node = list->head; node; node = node->next) {
         if (node->key == key) {
             ScriptValue result;
             node->value = *value;
@@ -562,9 +549,9 @@ ScriptValue UpdateKeyedValue(KeyedScriptValueList* list, s32 key, const ScriptVa
 s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 {
     KeyedScriptValue* node = list->head;
-    while (node != NULL) {
+    while (node) {
         if (node->key == key) {
-            if (out != NULL) {
+            if (out) {
                 *out = node->value;
             }
             return 1;
@@ -579,7 +566,7 @@ s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out)
 {
     KeyedScriptValue* copy = NewKeyedValue();
-    CopyKeyedValueChain(self->head, copy, 0);
+    CopyKeyedValueChain(self->head, copy, NULL);
     out->head = copy;
 }
 
@@ -598,15 +585,15 @@ KeyedScriptValueList* NewKeyedList(void)
 void InitScriptValuePools(void)
 {
     ResetMarkRoots(&g_markStacks);
-    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), 0x2000);
+    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), SCRIPT_VALUE_NODE_CAPACITY);
     g_valueNodePool.removeCallback = (PoolRemoveFn)DestroyScriptValueNode;
-    InitEntryPool(&g_scopePool, sizeof(ScriptScope), 0x190);
+    InitEntryPool(&g_scopePool, sizeof(ScriptScope), SCRIPT_SCOPE_CAPACITY);
     g_scopePool.removeCallback = (PoolRemoveFn)ReleaseScriptScope;
-    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), 0x800);
+    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), SCRIPT_KEYED_VALUE_CAPACITY);
     g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
-    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), 0x800);
+    InitEntryPool(&g_functionRecordPool, sizeof(ScriptFunctionRecord), SCRIPT_FUNCTION_RECORD_CAPACITY);
     InitPayloadPools();
-    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, 0x80);
+    InitEntryPool(&g_hostCallPool, SCRIPT_HOST_CALL_SIZE, SCRIPT_HOST_CALL_CAPACITY);
 }
 
 // Shuts down the pools InitScriptValuePools set up, in the same order, and the mark roots.

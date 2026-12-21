@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x88 (descriptor g_stateGraphClass, 0x54 bytes), a direct child of the root class 0x01 and
-// no class under it: a graph of states (docs/DISC.md). Written for this project from what
-// the game's code does. Its own methods are its load method
+// StateGraph (descriptor g_stateGraphClass, 0x54 bytes), a direct child of the root BaseObject and
+// no class under it: a graph of states (docs/DISC.md). Its own methods are its load method
 // (LoadStateGraph) and its start method (StartStateGraph).
 #ifndef STATE_GRAPH_H
 #define STATE_GRAPH_H
@@ -11,8 +10,8 @@
 // An entry of the graph's state table: its key (the script's name for it, FindStateEntryIndex looks
 // one up) and the state a walker that arrives here as its target heads for next.
 struct StateEntry {
-    s32 key;                // 0x00
-    s32 nextTarget;         // 0x04: a state index (a key in the stream, LoadStateGraph), -1 none: the walker stops (StartNextStateWalkerEdge)
+    s32 key;
+    s32 nextTarget;         // a state index (a key in the stream, LoadStateGraph), -1 none: the walker stops (StartNextStateWalkerEdge)
 };
 
 struct Animation;
@@ -22,24 +21,22 @@ struct Animation;
 // its flags (state_walker.cpp) and its weight in the random choice among edges on equally short
 // ways (StartNextStateWalkerEdge).
 struct StateEdge {
-    Animation* anim;        // 0x00: its id picks the object the first walker drives (SpawnInitialStateWalker)
-    s32 from;               // 0x04: the state index its animation starts at
-    s32 to;                 // 0x08: the state index its animation ends at
-    u32 flags;              // 0x0C
-    f32 weight;             // 0x10
+    Animation* anim;        // its id picks the object the first walker drives (SpawnInitialStateWalker)
+    s32 from;               // the state index its animation starts at
+    s32 to;                 // the state index its animation ends at
+    u32 flags;
+    f32 weight;
 };
 
 struct StateGraph : BaseObject {
-    s32 stateCount;         // 0x34: the entries at 0x38
-    StateEntry* states;     // 0x38: the state table
-    s32 edgeCount;          // 0x3C
-    StateEdge* edges;       // 0x40
-    s32 armed;              // 0x44: set, StartStateGraph makes the graph's first walker itself (SpawnInitialStateWalker); otherwise its user makes it (CreateStateWalker)
-    ObjectList walkers;     // 0x48: its walkers (StateWalker::next, CreateStateWalker)
+    s32 stateCount;         // the entries in states
+    StateEntry* states;     // the state table
+    s32 edgeCount;
+    StateEdge* edges;
+    s32 armed;              // set, StartStateGraph makes the graph's first walker itself (SpawnInitialStateWalker); otherwise its user makes it (CreateStateWalker)
+    ObjectList walkers;     // its walkers (StateWalker::next, CreateStateWalker)
 };
 
 typedef char check_StateGraph[sizeof(StateGraph) == 0x54 ? 1 : -1];
-
-void StartStateGraph(StateGraph* self);                  // start
 
 #endif

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The texture render object (class 0x61, texture_render_object.h), which renders its model parts
-// into a texture. Its name is ours, after the class.
+// The texture render object (texture_render_object.h), which renders its model parts
+// into a texture.
 #include "common.h"
 #include "packet_writer.h"
 #include "texture_render_object.h"
@@ -19,9 +19,15 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/vif_writer.h"
+#include "functions/memory_set.h"
+#include "functions/texture_render_object.h"
+#include "vu_programs.h"
 
-// Other files' functions.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+// The projection constants' float-to-integer form: a coordinate scaled by
+// PROJECTION_BIAS_UNIT plus PROJECTION_BIAS (2^33, whose unit in the last place is 1024) is a
+// float whose mantissa's low bits hold the coordinate as an integer.
+#define PROJECTION_BIAS 8589934592.0f
+#define PROJECTION_BIAS_UNIT 1024.0f
 
 // A texture render object's initializer: a placed object's.
 void InitTextureRenderObject(TextureRenderObject* self)
@@ -37,30 +43,21 @@ void InitTextureRenderObject(TextureRenderObject* self)
 // draw group, which runs before the frame's own projection constants are uploaded.
 void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
 {
-    PacketWriter gifWriter;
-    PacketWriter vifWriter;
-    Vec4U projectionScale;
-    Vec4U projectionOffset;
-    Quad4 gifTag;
-    TextureHeader* tex;
-    s32 i;
-    u64 bits;
-    s32 right;
-    s32 bottom;
-    s32 rightHalf;
-    s32 bottomHalf;
 
     self->drawRange = range;
-    if (range == NULL) {
+    if (!range) {
         return;
     }
-    tex = (TextureHeader*)*range->link->elems->entries;
+    TextureHeader* tex = (TextureHeader*)*range->link->elems->entries;
     // First packet: the texture as the target, cleared to black, then the projection constants
     // UploadProjectionConstants otherwise writes (VU1 addresses 0 and 1: the scale and offset onto
     // GS coordinates, centered on the texture rather than the screen; 0xC: the clipper's GIF tag,
     // here for context 2).
-    InitGifPacket(&gifWriter);
-    InitPacketWriter(&vifWriter);
+    GifWriter gifWriter;
+    VifWriter vifWriter;
+    Vec4U projectionScale;
+    Vec4U projectionOffset;
+    Quad4 gifTag;
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&gifWriter, 0x40);
     AllocateTempPacketBuffer(&vifWriter, 0x40);
@@ -76,21 +73,21 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     AddGifRegisterWrite(&gifWriter, GS_SCISSOR_2, GS_SCISSOR(1, tex->w - 2, 1, tex->h - 2));
     EndGifPacket(&gifWriter);
     WriteVifDirectFromWriter(&vifWriter, &gifWriter);
-    projectionScale.x = (f32)((tex->w - 1) * 8) * 1024.0f;
-    projectionScale.y = (f32)((tex->h - 1) * 8) * 1024.0f;
+    projectionScale.x = (f32)((tex->w - 1) * 8) * PROJECTION_BIAS_UNIT;
+    projectionScale.y = (f32)((tex->h - 1) * 8) * PROJECTION_BIAS_UNIT;
     projectionScale.z = 0;
-    projectionOffset.x = (f32)(tex->w * 8) * 1024.0f + 8589934592.0f;
-    projectionOffset.y = (f32)(tex->h * 8) * 1024.0f + 8589934592.0f;
+    projectionOffset.x = (f32)(tex->w * 8) * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
+    projectionOffset.y = (f32)(tex->h * 8) * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
     projectionOffset.z = 0;
     WriteVifBaseOffset(&vifWriter, 0, 0);
-    CopyWordsToWriter(&vifWriter, 8, 1, (u32*)&projectionScale, 0);
-    CopyWordsToWriter(&vifWriter, 8, 1, (u32*)&projectionOffset, 1);
+    CopyWordsToWriter(&vifWriter, VIF_UNPACK_V3_32, 1, (u32*)&projectionScale, VU1_PROJECTION_SCALE);
+    CopyWordsToWriter(&vifWriter, VIF_UNPACK_V3_32, 1, (u32*)&projectionOffset, VU1_PROJECTION_OFFSET);
     ClearPacketBuffer(&gifWriter);
     UsePacketBufferMemory(&gifWriter, 1, &gifTag);
     // The clipper's GIF tag: blended gouraud fans of ST, RGBAQ and XYZF2 in context 2.
     ReserveGifPackedData(&gifWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 0, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
-    CopyWordsToWriter(&vifWriter, 0xC, 1, (u32*)&gifTag, 0xC);
-    DetachPacketBufferCopy(&vifWriter, &self->firstPacketQwc, NULL, &self->firstPacket, 0x13);
+    CopyWordsToWriter(&vifWriter, VIF_UNPACK_V4_32, 1, (u32*)&gifTag, VU1_CLIP_GIF_TAG);
+    DetachPacketBufferCopy(&vifWriter, &self->firstPacketQwc, NULL, &self->firstPacket, PACKET_MEMORY_MODEL);
     PopBackMemoryMark();
     // Second packet: draw the texture over itself three times per pass, shifted by half and
     // whole texels, two passes [inference: a soften].
@@ -101,30 +98,30 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     AllocateTempPacketBuffer(&vifWriter, 0x80);
     // The texture itself as the source, decal (its colors as they are), filtered linearly; an
     // alpha test that never passes writes the color only.
-    bits = (tex->tex0 & ~GS_TEX0(0, 0, 0, 0, 0, 0, 3)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
+    u64 bits = (tex->tex0 & ~GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_FIELD_MASK)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
     AddGifRegisterWrite(&gifWriter, GS_TEX0_2, bits);
     AddGifRegisterWrite(&gifWriter, GS_TEX1_2, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
     AddGifRegisterWrite(&gifWriter, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV | GS_PRIM_CONTEXT2, 5, GIF_REGS5(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_AD));
-    right = tex->w << 4;
-    bottom = tex->h << 4;
-    rightHalf = right + 8;
-    bottomHalf = bottom + 8;
-    for (i = 1; i >= 0; i--) {
-        AddGifUvEntry(&gifWriter, 0x10, 8);
+    s32 right = tex->w << 4;
+    s32 bottom = tex->h << 4;
+    s32 rightHalf = right + HALF_TEXEL_GS_UNITS;
+    s32 bottomHalf = bottom + HALF_TEXEL_GS_UNITS;
+    for (s32 i = 1; i >= 0; i--) {
+        AddGifUvEntry(&gifWriter, TEXEL_GS_UNITS, HALF_TEXEL_GS_UNITS);
         AddGifXyzEntry(&gifWriter, 0, 0, 0);
-        AddGifUvEntry(&gifWriter, right + 0x10, bottomHalf);
+        AddGifUvEntry(&gifWriter, right + TEXEL_GS_UNITS, bottomHalf);
         AddGifXyzEntry(&gifWriter, right, bottom, 0);
         AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
-        AddGifUvEntry(&gifWriter, 8, 0x10);
+        AddGifUvEntry(&gifWriter, HALF_TEXEL_GS_UNITS, TEXEL_GS_UNITS);
         AddGifXyzEntry(&gifWriter, 0, 0, 0);
-        AddGifUvEntry(&gifWriter, rightHalf, bottom + 0x10);
+        AddGifUvEntry(&gifWriter, rightHalf, bottom + TEXEL_GS_UNITS);
         AddGifXyzEntry(&gifWriter, right, bottom, 0);
         AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
-        AddGifUvEntry(&gifWriter, 8, 8);
-        AddGifXyzEntry(&gifWriter, 8, 8, 0);
+        AddGifUvEntry(&gifWriter, HALF_TEXEL_GS_UNITS, HALF_TEXEL_GS_UNITS);
+        AddGifXyzEntry(&gifWriter, HALF_TEXEL_GS_UNITS, HALF_TEXEL_GS_UNITS, 0);
         AddGifUvEntry(&gifWriter, rightHalf, bottomHalf);
         AddGifXyzEntry(&gifWriter, rightHalf, bottomHalf, 0);
         AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
@@ -132,22 +129,23 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     EndGifPacket(&gifWriter);
     WriteVifFlush(&vifWriter);
     WriteVifDirectFromWriter(&vifWriter, &gifWriter);
-    DetachPacketBufferCopy(&vifWriter, &self->secondPacketQwc, NULL, &self->secondPacket, 0x13);
+    DetachPacketBufferCopy(&vifWriter, &self->secondPacketQwc, NULL, &self->secondPacket, PACKET_MEMORY_MODEL);
     PopBackMemoryMark();
 }
 
-// Class 0x61's draw method, when the world is drawn: once BuildTexturePackets has a range to draw
-// into, updates the object's attachment frames and queues a deferred request that draws its parts
-// (DrawPlacedObjectParts, which sends the two packets) with a transform built from the given matrix.
-void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* matrix)
+// CLASS_TEXTURE_RENDER_OBJECT's draw method, when the world is drawn: once BuildTexturePackets has
+// a range to draw into, updates the object's attachment frames and queues a deferred request that
+// draws its parts (DrawPlacedObjectParts, which sends the two packets) with a transform built from
+// the given matrix.
+void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, ScaledTransform* matrix)
 {
-    if (self->drawRange != NULL) {
-        self->desc02()->updateAttachmentFrames(self, matrix);
+    if (self->drawRange) {
+        self->descriptor()->updateAttachmentFrames(self, (ParentFrame*)matrix);
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.callback = DrawPlacedObjectParts;
         request.group = DRAW_GROUP_TEXTURE_TARGETS;
-        BuildPlacedObjectTransform(self, (Quad16*)matrix, (ScaledTransform*)&request.block);
+        BuildPlacedObjectTransform(self, matrix, &request.block);
         request.textureObject = self;
         QueueDeferredRequest(&request);
     }

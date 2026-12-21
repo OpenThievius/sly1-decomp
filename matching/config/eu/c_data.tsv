@@ -6,7 +6,7 @@ D_0024B5A0	0024B5A0	608	.rodata	src/game/object_host_functions.cpp
 D_0024B800	0024B800	532	.rodata	src/game/script_builtins.cpp
 D_0024BA20	0024BA20	228	.rodata	src/game/script_machine.cpp
 D_0024BB10	0024BB10	308	.rodata	src/game/value.cpp
-D_0024BC48	0024BC48	1192	.rodata	src/game/iop_commands.cpp
+D_0024BC48	0024BC48	1188	.rodata	src/game/iop_commands.cpp
 D_0024C0F0	0024C0F0	372	.rodata	src/game/pose_source.cpp
 D_0024C270	0024C270	672	.rodata	src/game/placed_object.cpp
 D_0024C510	0024C510	4	.rodata	src/game/curve_segment.cpp
@@ -25,7 +25,7 @@ D_0024C720	0024C720	204	.rodata	src/game/chicken_hunt.cpp
 D_0024C7EC	0024C7EC	24	.rodata	src/game/path_curve.cpp
 D_0024C810	0024C810	56	.rodata	src/game/dart.cpp
 D_0024C850	0024C850	192	.rodata	src/game/step_sequence.cpp
-D_0024C910	0024C910	32	.rodata	src/game/packet_writer.cpp
+D_0024C910	0024C910	24	.rodata	src/game/packet_writer.cpp
 D_0024C930	0024C930	20	.rodata	src/game/active_set_solver.cpp
 D_0024C950	0024C950	100	.rodata	src/game/effect_spawner.cpp
 D_0024C9C0	0024C9C0	144	.rodata	src/game/bee.cpp
@@ -36,7 +36,7 @@ D_0024CC14	0024CC14	12	.rodata	src/game/target_lists.cpp
 D_0024CC20	0024CC20	1	.rodata	src/game/selection_menus.cpp
 D_0024CC24	0024CC24	12	.rodata	src/game/two_bone_chain.cpp
 D_0024CC30	0024CC30	88	.rodata	src/game/carmelita.cpp
-D_0024CC88	0024CC88	24	.rodata	src/game/pad_input.cpp
+D_0024CC88	0024CC88	20	.rodata	src/game/pad_input.cpp
 D_0024CCA0	0024CCA0	1844	.rodata	src/game/player.cpp
 D_0024D3E0	0024D3E0	84	.rodata	src/game/target_arc.cpp
 D_0024D434	0024D434	4	.rodata	src/game/clockwerk_boss.cpp
@@ -94,12 +94,12 @@ D_0024FAC0	0024FAC0	66	.rodata	src/game/warp_menu.cpp
 D_0024FB10	0024FB10	56	.rodata	src/game/oscillator.cpp
 D_0024FB48	0024FB48	257	.rodata	src/sdk/char_class_table.c
 D_0024FC50	0024FC50	2	.rodata	src/sdk/library_state.c
-D_0024FC58	0024FC58	40	.rodata	src/sdk/request_thread.cpp
+D_0024FC58	0024FC58	34	.rodata	src/sdk/request_thread.cpp
 D_0024FC80	0024FC80	340	.rodata	src/sdk/formatted_output.cpp
 D_0024FDE0	0024FDE0	109	.rodata	src/sdk/iop_file_client.cpp
 D_0024FE50	0024FE50	12	.rodata	src/sdk/iop_module_loader.cpp
 D_0024FE60	0024FE60	160	.rodata	src/sdk/iop_reset.cpp
-D_0024FF00	0024FF00	128	.rodata	src/sdk/tlb.cpp
+D_0024FF00	0024FF00	124	.rodata	src/sdk/tlb.cpp
 D_0024FF80	0024FF80	256	.rodata	src/sdk/divide.c
 D_00250080	00250080	256	.rodata	src/sdk/remainder.c
 D_00250180	00250180	256	.rodata	src/sdk/divide_unsigned.c

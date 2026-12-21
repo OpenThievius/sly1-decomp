@@ -2,19 +2,17 @@
 // The world's contact pairs: SetContactPairFlags and the contact rows, the three sweep axes (add,
 // remove, sort) and UpdateWorldContacts.
 #include "common.h"
-#include "asm_functions.h"
 #include "world.h"
-#include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"
 #include "functions/collider_contact.h"
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
 #include "functions/world_contacts.h"
-#include "contact_parts.h"
+#include "functions/memory_move.h"
 
 #define SWEEP_AXIS_COUNT 3
-#define SWEEP_AXIS_ENTRIES 0x200    // entries of one axis: a start and an end for each of up to
+#define SWEEP_AXIS_ENTRIES 512      // entries of one axis: a start and an end for each of up to
                                     // 0x100 bodies, the world's contact tables; AddColliderToSweepAxes
                                     // does not check it, but zone spawns stop at 0xF7 bodies
                                     // (IsWorldBodyLimitReached)
@@ -22,9 +20,9 @@
 // An entry of one of the three sweep axes (SWEEP_AXIS_ENTRIES of them each in sweepAxes): a
 // body's start (0) or end (1) on the axis and the bound it reads.
 struct SweepEntry {
-    s32 end;                // 0x00
-    Collider* body;         // 0x04
-    f32* bound;             // 0x08
+    s32 end;
+    Collider* body;
+    f32* bound;
 };
 
 typedef char check_SweepEntry[sizeof(SweepEntry) == 12 ? 1 : -1];
@@ -105,9 +103,9 @@ ContactRow* UnlinkContactRow(void* context, ContactRow** head, BodyContactTable*
 // The contact row of this collider's body about the other collider's body, or 0.
 ContactRow* FindContactRow(Collider* self, Collider* other)
 {
-    ContactRow* row = self->root03()->contacts->head;
+    ContactRow* row = self->body()->contacts->head;
     PlacedObject* wanted = other->root;
-    for (; row != NULL; row = row->next) {
+    for (; row; row = row->next) {
         if (row->other == wanted) {
             return row;
         }
@@ -116,24 +114,24 @@ ContactRow* FindContactRow(Collider* self, Collider* other)
 }
 
 // The first contact between the two colliders' bodies, or 0 when they have none.
-s32 GetContactRowHead(Collider* self, Collider* other)
+BodyContact* GetContactRowHead(Collider* self, Collider* other)
 {
     ContactRow* row = FindContactRow(self, other);
-    s32 head = 0;
-    if (row != NULL) {
-        head = (s32)row->head;
+    BodyContact* head = NULL;
+    if (row) {
+        head = row->head;
     }
     return head;
 }
 
 // Adds the collider's start and end entries (its box's low and high bound on the axis) at the
 // end of each of the three sweep axes and marks the axes unsorted (a body joining the world).
-void AddColliderToSweepAxes(World* self, void* collider)
+void AddColliderToSweepAxes(World* self, Collider* collider)
 {
     s32 bodyEntriesSize = 2 * sizeof(SweepEntry);
     s32 endEntry = 1;
-    f32* maxBound = (f32*)&((Collider*)collider)->boundsMax;
-    f32* minBound = (f32*)&((Collider*)collider)->boundsMin;
+    f32* maxBound = (f32*)&(collider)->boundsMax;
+    f32* minBound = (f32*)&(collider)->boundsMin;
     s32 axisOffset = 0;
     s32 axesLeft = SWEEP_AXIS_COUNT - 1;
     do {
@@ -142,11 +140,11 @@ void AddColliderToSweepAxes(World* self, void* collider)
         axisOffset += SWEEP_AXIS_ENTRIES * sizeof(SweepEntry);
         entry->bound = minBound;
         entry->end = 0;
-        entry->body = (Collider*)collider;
+        entry->body = collider;
         minBound++;
         entry++;
         entry->bound = maxBound;
-        entry->body = (Collider*)collider;
+        entry->body = collider;
         entry->end = endEntry;
         maxBound++;
     } while (axesLeft >= 0);
@@ -158,12 +156,11 @@ void AddColliderToSweepAxes(World* self, void* collider)
 // at its end entry, and MoveMemory closes the two gaps.
 void RemoveColliderFromSweepAxes(World* self, void* owner)
 {
-    s32 axis;
     SweepEntry* entries;
     SweepEntry* cur;
     SweepEntry* start;
 
-    for (axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
+    for (s32 axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
         entries = (SweepEntry*)(self->sweepAxes + axis * (SWEEP_AXIS_ENTRIES * sizeof(SweepEntry)));
         cur = entries;
         for (;;) {
@@ -244,7 +241,7 @@ void SortSweepAxes(World* self)
 // pass redoes what they stand for (a collider that moved or changed).
 void ClearRootObjectStateBits(void* world, Collider* owner, u32 mask)
 {
-    Collider* body = owner->root03();
+    Collider* body = owner->body();
     if (body) {
         body->stateBits &= ~mask;
     }
@@ -271,37 +268,31 @@ struct ContactCursor
 // method), and all bodies are settled again.
 void UpdateWorldContacts(World* w, s32 pass)
 {
-    ContactBody* pair[2];
-    ContactBody* body;
-    ContactPart* part;
+    Collider* pair[2];
+    Collider* body;
+    Collider* part;
     SortSweepAxes(w);
-    for (body = (ContactBody*)w->updatedObjects.head; body; body = body->next)
-    {
+    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
         pair[0] = body;
-        if (body->stateBits == CONTACT_STATE_SETTLED)
-        {
+        if (body->stateBits == CONTACT_STATE_SETTLED) {
             continue;
         }
-        if (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE)
-        {
+        if (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
             continue;
         }
         body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
-        ContactNode* row = pair[0]->contacts->head;
-        for (; row; row = row->next)
-        {
+        ContactRow* row = pair[0]->contacts->head;
+        for (; row; row = row->next) {
             s32 settled = CONTACT_STATE_SETTLED;
             u64 inActiveLists = PLACED_FLAG_IN_ACTIVE_LISTS;
             u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE;
             u64 touched = COLLIDER_FLAG_CONTACTS_TOUCHED;
             pair[1] = row->other;
             // A lower body that is itself unsettled in the pass handles the pair [inference]
-            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->placedFlags & inActiveLists))
-            {
+            if (pair[1] < pair[0] && pair[1]->stateBits != settled && (pair[1]->flags & inActiveLists)) {
                 continue;
             }
-            if (pair[1]->colliderFlags & untouchable)
-            {
+            if (pair[1]->colliderFlags & untouchable) {
                 continue;
             }
             pair[1]->colliderFlags |= touched;
@@ -310,61 +301,46 @@ void UpdateWorldContacts(World* w, s32 pass)
             {
                 // Out of date: replace the pair's contacts, in both rows
                 BodyContact* oldContacts = row->head;
-                if (oldContacts)
-                {
+                if (oldContacts) {
                     FreePooledContactChain(w, oldContacts);
                 }
-                BodyContact* newContacts = BuildObjectPairContacts(w, (Collider**)pair, pass);
+                BodyContact* newContacts = BuildObjectPairContacts(w, pair, pass);
                 row->head = newContacts;
-                *row->mirrorHead = newContacts;
-                if ((oldContacts == NULL) != (row->head == NULL))
-                {
-                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
-                    {
-                        ResetRootRestFrames((PlacedObject*)pair[0]);
+                *row->link = newContacts;
+                if ((oldContacts == NULL) != (row->head == NULL)) {
+                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
+                        ResetRootRestFrames(pair[0]);
                     }
-                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
-                    {
-                        ResetRootRestFrames((PlacedObject*)pair[1]);
+                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
+                        ResetRootRestFrames(pair[1]);
                     }
                 }
-            }
-            else
-            {
+            } else {
                 ContactCursor cursor;
-                for (cursor.it = row->head; cursor.it; cursor.it = cursor.it->next)
-                {
+                for (cursor.it = row->head; cursor.it; cursor.it = cursor.it->next) {
                     NotifyContactEnds(w, 1, &cursor.it);
                 }
             }
         }
     }
     // Parts out of date release their contacts
-    for (body = (ContactBody*)w->updatedObjects.head; body; body = body->next)
-    {
-        if (body->stateBits & CONTACT_STATE_PARTS_CURRENT)
-        {
+    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
+        if (body->stateBits & CONTACT_STATE_PARTS_CURRENT) {
             continue;
         }
-        for (part = body->parts; part; part = part->next)
-        {
-            if (part->vt->releaseContacts)
-            {
-                part->vt->releaseContacts(part);
+        for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+            if (part->descriptor()->releaseContacts) {
+                part->descriptor()->releaseContacts(part);
             }
         }
         body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
     }
     // Touched bodies' parts collect their contacts; every body is settled again
-    for (body = (ContactBody*)w->updatedObjects.head; body; body = body->next)
-    {
-        if (body->colliderFlags & COLLIDER_FLAG_CONTACTS_TOUCHED)
-        {
-            for (part = body->parts; part; part = part->next)
-            {
-                if (part->vt->collectContacts)
-                {
-                    part->vt->collectContacts(part);
+    for (body = (Collider*)w->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
+        if (body->colliderFlags & COLLIDER_FLAG_CONTACTS_TOUCHED) {
+            for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+                if (part->descriptor()->collectContacts) {
+                    part->descriptor()->collectContacts(part);
                 }
             }
             body->colliderFlags &= ~COLLIDER_FLAG_CONTACTS_TOUCHED;
@@ -380,10 +356,10 @@ void InitContactPairFlags(World* self, Collider* obj)
 {
     obj->stateBits = 0;
     BodyContactTable* table = self->usedTables;
-    while (table != NULL) {
+    while (table) {
         if (table->owner != obj) {
             s32 excluded = 0;
-            if (obj->desc03()->ignoresContact(obj, table->owner) || table->owner->desc03()->ignoresContact(table->owner, obj)) {
+            if (obj->descriptor()->ignoresContact(obj, table->owner) || table->owner->descriptor()->ignoresContact(table->owner, obj)) {
                 excluded = 1;
             }
             SetContactPairFlags(self, obj->contacts, table, excluded == 0 ? CONTACT_PAIR_NOT_EXCLUDED : 0, excluded ? CONTACT_PAIR_NOT_EXCLUDED : 0);

@@ -1,34 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x15 (the submarine), the chest hunt manager (class 0x5F) and the crabs (class 0x42), classes
+// Submarine (the submarine), the chest hunt manager and the crabs (Crab), classes
 // 0x43, 0x44 and 0x45 (the treasure chest, the spawn point, the key holder) and the
 // pad pattern player.
 //
 // The chest hunt is Treasure in the Depths, the submarine job of Tide of Terror [inference: its
 // rules match the job's]: the manager drops treasure chests (40 in all, chestTotal) into a ring
-// around its center; Sly steers the submarine with the left stick and aims (and fires
-// [inference]) with the right; each chest breaks after hitLimit hits (8 by default; the level may
-// load another) and counts as opened; crabs come out of tubes (spawn points), chase the
-// nearest free chest, grab it and carry it back to the nearest free tube. A crab hit on the way
-// drops its chest (hit while docking, the chest breaks). Every chest opened wins (the treasure key's holder, class 0x45, is
-// started); one chest delivered to a tube fails the job (the try-again page). The pause menu
-// leaves level (1, 6), an episode 1 level, through this manager (LEVEL_KEY_CHEST_HUNT).
-// The families here could themselves be several files. Its name is ours, after the chest hunt:
-// every family but the pad pattern player (the submarine, the manager, the treasure chests, the
-// crabs and their tubes, the treasure key's holder) plays a part in it, and together they hold
-// nearly all of its code.
+// around its center; Sly steers the submarine with the left stick and aims (and fires [inference])
+// with the right; each chest breaks after hitLimit hits (8 by default; the level may load another)
+// and counts as opened; crabs come out of tubes (spawn points), chase the nearest free chest, grab
+// it and carry it back to the nearest free tube. A crab hit on the way drops its chest (hit while
+// docking, the chest breaks). Every chest opened wins (the treasure key's holder,
+// ChestHuntKeyHolder, is started); one chest delivered to a tube fails the job (the try-again
+// page). The pause menu leaves level (1, 6), an episode 1 level, through this manager
+// (LEVEL_KEY_CHEST_HUNT). Every family here but the pad pattern player (the submarine, the manager,
+// the treasure chests, the crabs and their tubes, the treasure key's holder) plays a part in the
+// chest hunt.
 #include "common.h"
 #include "class_id.h"
-#include "assist_controller.h"
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "pause_menu_page.h"
 #include "vu0.h"
 #include "list_iter.h"
 #include "effect_spawner.h"
-#include "world.h"
 #include "camera.h"
 #include "switched_collider.h"
-#include "globals.h"
 #include "crab.h"
 #include "treasure_chest.h"
 #include "spawn_point.h"
@@ -36,7 +32,6 @@
 #include "chest_hunt_manager.h"
 #include "step_sequence.h"
 #include "screen_element.h"
-#include "element_stack.h"
 #include "shapes.h"
 #include "object_link.h"
 #include "target_binding.h"
@@ -49,6 +44,7 @@
 #include "ramp_profile.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "playing_sound.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
@@ -71,20 +67,8 @@
 #include "clamped_quadratic.h"
 #include "math_constants.h"
 #include "pad_pattern.h"
-
-// The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
-// The first three fields of RampProfile: ControlSubmarine copies only these 12 bytes.
-struct RampParams {
-    f32 maxSpeed;   // 0x00
-    f32 endSpeed;   // 0x04: the speed at the target
-    f32 rampTime;   // 0x08
-};
-
-// g_submarineControlRamp: the ramp and an unused fourth float (RampProfile's maxAccel slot).
-struct PaddedRampParams {
-    RampParams ramp;    // 0x00
-    f32 unused;         // 0x0C
-};
+#include "pickup.h"
+#include "scalar_math.h"
 
 // The submarine's states (Submarine::state; ChooseSubmarineState).
 enum SubmarineState {
@@ -104,21 +88,27 @@ enum SubmarineAimState {
 #define SUBMARINE_MOVE_STICK_THRESHOLD 0.3f
 #define SUBMARINE_AIM_STICK_THRESHOLD 0.8f
 
-// The submarine's object ids: the effect spawners it gathers, the keys its state and
-// sub-state walkers are sent to, and the two messages that each resume one of its spawners.
+// The id of the effect spawners the submarine gathers (its keys and messages: level_ids.h).
 #define SUBMARINE_SPAWNER_ID 0x50
-#define SUBMARINE_KEY_IDLE 0x28F
-#define SUBMARINE_KEY_MOVING 0x290
-#define SUBMARINE_AIM_KEY_RESTING 0x293
-#define SUBMARINE_AIM_KEY_AIMING 0x294
-#define SUBMARINE_MESSAGE_START_SPAWNER_A 0x295
-#define SUBMARINE_MESSAGE_START_SPAWNER_B 0x296
 
 // The sounds the submarine and the chest hunt manager play.
 #define SOUND_SUBMARINE_MOVE_LOOP 0x14D
 #define SOUND_CRAB_LEAVES_TUBE 0x14E
 #define SOUND_SUBMARINE_AIM_LOOP 0x150
 #define SOUND_SUBMARINE_SPAWNER_START 0x152
+
+// The entries of a level a chest hunt manager belongs to (ChestHuntManager::entryVariant,
+// GetCurrentEntryVariant): it acts only in the entry that equals its own.
+enum ChestHuntEntryVariant {
+    CHEST_HUNT_ENTRY_NONE = -1,
+    CHEST_HUNT_ENTRY_BEFORE_KEY = 0,   // the level's treasure key not yet taken
+    CHEST_HUNT_ENTRY_KEY_TAKEN = 1,    // the key taken (LEVEL_FLAG_KEY)
+    CHEST_HUNT_ENTRY_VAULT_OPEN = 2,   // the vault opened (LEVEL_FLAG_VAULT)
+    CHEST_HUNT_ENTRY_COUNT = 3,
+};
+
+// The random spots SpawnTreasureChest tries for a new chest before giving up for this time.
+#define CHEST_SPAWN_TRIES 8
 
 // The chest hunt manager's states (ChestHuntManager::state; ChooseChestHuntState).
 enum ChestHuntState {
@@ -131,14 +121,9 @@ enum ChestHuntState {
     CHEST_HUNT_STATE_DONE = 6,         // final: the submarine exits the level
 };
 
-// The step sequences the chest hunt manager shows (object ids, searched for over the whole world).
-#define CHEST_HUNT_SEQUENCE_INTRO 0x33B
-#define CHEST_HUNT_SEQUENCE_SUCCESS 0x33D
-#define CHEST_HUNT_SEQUENCE_FAILURE 0x33E
-
 // The crab's states (Crab::state): ChooseCrabState picks them,
 // SetCrabState enters them. A crab leaves its tube, finds a partner (a treasure
-// chest, class 0x43) and grabs it on touch, then carries it back onto a tube.
+// chest, TreasureChest) and grabs it on touch, then carries it back onto a tube.
 enum CrabState {
     CRAB_IN_TUBE = 0,          // on its tube, still
     CRAB_LEAVING = 1,         // heading for its tube's anchor
@@ -147,8 +132,8 @@ enum CrabState {
     CRAB_GRABBING = 4,        // touched a treasure chest: plays the attach animation holding it
     CRAB_RETURNING = 5,       // carries it back to a tube's anchor (reversing)
     CRAB_DOCKING = 6,         // then onto the tube (reversing)
-    CRAB_GRAPH_UNPAIRED = 7,  // runs graphState7 (the controller sends the unpaired ones here)
-    CRAB_GRAPH_ALL = 8,       // runs graphState8 (the controller sends all active ones here)
+    CRAB_GRAPH_UNPAIRED = 7,  // runs failureGraph (a failure sends the crabs not holding their chest here)
+    CRAB_GRAPH_ALL = 8,       // runs successGraph (a success sends every active crab here)
     CRAB_HIT = 9,             // hit: plays the remove animation
     CRAB_GONE = 10,           // out of play, still
 };
@@ -160,14 +145,7 @@ enum TreasureChestState {
     TREASURE_CHEST_BROKEN = 9,
 };
 
-// The tube's (spawn point's) states: idle, or active while a crab leaves it (ReleaseCrabFromTube)
-// or docks onto it (ActivateCrabTube).
-enum TubeState {
-    TUBE_IDLE = 0,
-    TUBE_ACTIVE = 1,
-};
-
-// The key holder's states: it holds the level's treasure key (an object of class 0x59) and
+// The key holder's states: it holds the level's treasure key (an object of CLASS_TREASURE_KEY) and
 // flies it to the watched object of its controller.
 enum ChestHuntKeyHolderState {
     KEY_HOLDER_WAITING = 0,
@@ -182,97 +160,71 @@ struct __attribute__((aligned(16))) ChestHuntPose {
     AlignedQuad q[12];
 };
 
-extern AlignedQuad g_unitXQuad;
-extern const PaddedRampParams g_submarineControlRamp;
+extern const RampProfile g_submarineControlRamp;
 extern const ChestHuntPose g_chestHuntPoseTable;
 
-void SetSubmarineState(Submarine* self, s32 n);
-void SetSubmarineAimState(Submarine* self, s32 state);
-void ReadSubmarineInput(Submarine* self, PadRecord* src);
-s32 ChooseSubmarineState(Submarine* self);
-s32 ChooseSubmarineAimState(Submarine* self);
-void UpdateChestHuntTuning(ChestHuntManager* self, f32 dt);
-s32 ChooseChestHuntState(ChestHuntManager* self);
-void SetChestHuntState(ChestHuntManager* self, s32 mode);
-void SpawnTreasureChest(ChestHuntManager* self);
-void ReleaseCrabFromTube(ChestHuntManager* self);
-void ReleaseCrabTube(ChestHuntManager* self, Crab* obj);
-void DeliverCrabChest(ChestHuntManager* self, Crab* obj);
-void RemoveHitCrab(ChestHuntManager* self, Crab* obj);
-void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* obj);
-void ActivateCrabTube(void* controller, Crab* crab);
-void GrabCrabChest(void* controller, void* crab);
-void DropCrabChest(void* controller, void* crab);
-s32 PairChestWithNearestCrab(void* self, void* child);
-s32 PairCrabWithNearestChest(void* self, void* child);
-void SetCrabState(Crab* self, s32 mode);
-s32 ChooseCrabState(Crab* self);
-void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 flag);
-s32 ChooseTreasureChestState(TreasureChest* self);
-void SetTreasureChestState(TreasureChest* self, s32 value);
-void* FindTouchedTreasureChest(Collider* self);
-s32 GetSpawnPointState(SpawnPoint* self);
-void SetSpawnPointState(SpawnPoint* self, s32 idx);
-s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self);
-void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 flag);
-void StopPadPatternOutput(PadPatternPlayer* self);
-void SetPadPatternState(PadPatternPlayer* self, s32 state);
-void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
-int IsPadPatternEnabled(GameProgress* ctx);
-s32 GetCurrentEntryVariant(void);
 #include "functions/pause_menu.h"
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" s32 SetPadActuatorBytes(s32 port, s32 slot, u8* src);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/chest_hunt.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/pad.h"
+#include "functions/screen_element_set.h"
+#include "libm.h"
+#include "level_ids.h"
+#include "state_walker.h"
+#include "unaligned_word.h"
 
-ObjectLink g_submarineLoadLinks[2] = { { 0x2, 0x28E, offsetof(Submarine, stateGraph) }, { 0x2, 0x292, offsetof(Submarine, aimStateGraph) } };
+ObjectLink g_submarineLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x28E, offsetof(Submarine, stateGraph) }, { OBJECT_LINK_UNREAD, 0x292, offsetof(Submarine, aimStateGraph) } };
 
-ObjectLink g_submarineStartLinks[6] = {
-    { 0x4, 0x291, offsetof(Submarine, aimedPart) },
-    { 0x4, 0x299, offsetof(Submarine, spawnerScope) },
-    { 0x4, 0x297, offsetof(Submarine, stopSpawnerA) },
-    { 0x4, 0x298, offsetof(Submarine, stopSpawnerB) },
-    { 0x2, 0x29A, offsetof(Submarine, startAnimation) },
-    { 0x2, 0x29B, offsetof(Submarine, exitAnimation) },
+ObjectLink g_submarineStartLinks[] = {
+    { OBJECT_LINK_NO_START, 0x291, offsetof(Submarine, aimedPart) },
+    { OBJECT_LINK_NO_START, 0x299, offsetof(Submarine, spawnerScope) },
+    { OBJECT_LINK_NO_START, 0x297, offsetof(Submarine, stopSpawnerA) },
+    { OBJECT_LINK_NO_START, 0x298, offsetof(Submarine, stopSpawnerB) },
+    { OBJECT_LINK_UNREAD, 0x29A, offsetof(Submarine, startAnimation) },
+    { OBJECT_LINK_UNREAD, 0x29B, offsetof(Submarine, exitAnimation) },
 };
 
-f32 g_submarineTurnRamp[4] = { 20.0f, 0.0f, 0.30000001192092896f, 0.0f };
+f32 g_submarineTurnRamp[] = { 20.0f, 0.0f, 0.3f, 0.0f };
 
-ObjectLink g_crabLinks[6] = {
-    { 0x2, 0x29C, offsetof(Crab, roamAnimation) },
-    { 0x2, 0x29D, offsetof(Crab, pairedAnimation) },
-    { 0x2, 0x29E, offsetof(Crab, attachAnimation) },
-    { 0x2, 0x29F, offsetof(Crab, removeAnimation) },
-    { 0x2, 0x2A1, offsetof(Crab, graphState7) },
-    { 0x2, 0x2A2, offsetof(Crab, graphState8) }
+ObjectLink g_crabLinks[] = {
+    { OBJECT_LINK_UNREAD, 0x29C, offsetof(Crab, roamAnimation) },
+    { OBJECT_LINK_UNREAD, 0x29D, offsetof(Crab, pairedAnimation) },
+    { OBJECT_LINK_UNREAD, 0x29E, offsetof(Crab, attachAnimation) },
+    { OBJECT_LINK_UNREAD, 0x29F, offsetof(Crab, removeAnimation) },
+    { OBJECT_LINK_UNREAD, 0x2A1, offsetof(Crab, failureGraph) },
+    { OBJECT_LINK_UNREAD, 0x2A2, offsetof(Crab, successGraph) }
 };
 
-ObjectLink g_treasureChestLoadLinks[1] = { { 0x2, 0x2A3, offsetof(TreasureChest, stateGraph) } };
+ObjectLink g_treasureChestLoadLinks[] = { { OBJECT_LINK_UNREAD, 0x2A3, offsetof(TreasureChest, stateGraph) } };
 
-ObjectLink g_treasureChestStartLinks[1] = { { 0x6, 0x2AE, offsetof(TreasureChest, scaledObject) } };
+ObjectLink g_treasureChestStartLinks[] = { { OBJECT_LINK_UNREAD | OBJECT_LINK_NO_START, 0x2AE, offsetof(TreasureChest, scaledObject) } };
 
-f32 g_treasureChestTurnRamp[4] = { 2.0f, 0.0f, 0.699999988079071f, 0.0f };
+f32 g_treasureChestTurnRamp[] = { 2.0f, 0.0f, 0.7f, 0.0f };
 
-s32 g_treasureChestStateIds[10] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
+s32 g_treasureChestStateIds[] = { 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD };
 
-ObjectLink g_spawnPointLinks[1] = { { 0x2, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
+ObjectLink g_spawnPointLinks[] = { { OBJECT_LINK_UNREAD, 0x2AF, offsetof(SpawnPoint, stateGraph) } };
 
-// The state keys of a spawn point's two states (TubeState), its state walker's targets.
-s32 g_spawnPointStateKeys[2] = { 688, 689 };
+// The state keys of a spawn point's two states (SpawnPointState), its state walker's targets.
+s32 g_spawnPointStateKeys[] = { 688, 689 };
 
-ObjectLink g_chestHuntKeyHolderLinks[1] = { { 0x2, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
+ObjectLink g_chestHuntKeyHolderLinks[] = { { OBJECT_LINK_UNREAD, 0x2B3, offsetof(ChestHuntKeyHolder, startAnimation) } };
 
-PadPattern g_padPatterns[11] = {
-    { 1, { { { 0x1, 0x0 }, { 0, 0 }, 0.05f } } },
-    { 2, { { { 0x0, 0x96 }, { 0, 0 }, 0.05f }, { { 0x0, 0x0 }, { 0, 0 }, 0.05f } } },
-    { 2, { { { 0x0, 0xD2 }, { 0, 0 }, 0.05f }, { { 0x0, 0x0 }, { 0, 0 }, 0.1f } } },
-    { 2, { { { 0x0, 0xFF }, { 0, 0 }, 0.1f }, { { 0x0, 0x0 }, { 0, 0 }, 0.1f } } },
-    { 7, { { { 0x0, 0xD2 }, { 0, 0 }, 0.1f }, { { 0x0, 0xBE }, { 0, 0 }, 0.01f }, { { 0x0, 0xAA }, { 0, 0 }, 0.01f }, { { 0x0, 0x96 }, { 0, 0 }, 0.01f }, { { 0x0, 0x82 }, { 0, 0 }, 0.01f }, { { 0x0, 0x6E }, { 0, 0 }, 0.01f }, { { 0x0, 0x0 }, { 0, 0 }, 0.25f } } },
-    { 2, { { { 0x1, 0xFF }, { 0, 0 }, 0.1f }, { { 0x1, 0x0 }, { 0, 0 }, 0.05f } } },
-    { 2, { { { 0x0, 0xAA }, { 0, 0 }, 0.05f }, { { 0x0, 0x0 }, { 0, 0 }, 0.1f } } },
-    { 2, { { { 0x0, 0xAA }, { 0, 0 }, 0.05f }, { { 0x0, 0x0 }, { 0, 0 }, 0.1f } } },
-    { 2, { { { 0x0, 0xAA }, { 0, 0 }, 0.05f }, { { 0x0, 0x0 }, { 0, 0 }, 0.1f } } },
-    { 3, { { { 0x0, 0xA0 }, { 0, 0 }, 0.15f }, { { 0x0, 0x0 }, { 0, 0 }, 0.1f }, { { 0x0, 0x5A }, { 0, 0 }, 0.05f } } },
-    { 5, { { { 0x0, 0xFF }, { 0, 0 }, 0.2f }, { { 0x0, 0x0 }, { 0, 0 }, 0.08f }, { { 0x0, 0xC8 }, { 0, 0 }, 0.13f }, { { 0x0, 0x0 }, { 0, 0 }, 0.06f }, { { 0x0, 0x96 }, { 0, 0 }, 0.11f } } }
+PadPattern g_padPatterns[] = {
+    { 1, { { { 0x1, 0x0 }, 0.05f } } },
+    { 2, { { { 0x0, 0x96 }, 0.05f }, { { 0x0, 0x0 }, 0.05f } } },
+    { 2, { { { 0x0, 0xD2 }, 0.05f }, { { 0x0, 0x0 }, 0.1f } } },
+    { 2, { { { 0x0, 0xFF }, 0.1f }, { { 0x0, 0x0 }, 0.1f } } },
+    { 7, { { { 0x0, 0xD2 }, 0.1f }, { { 0x0, 0xBE }, 0.01f }, { { 0x0, 0xAA }, 0.01f }, { { 0x0, 0x96 }, 0.01f }, { { 0x0, 0x82 }, 0.01f }, { { 0x0, 0x6E }, 0.01f }, { { 0x0, 0x0 }, 0.25f } } },
+    { 2, { { { 0x1, 0xFF }, 0.1f }, { { 0x1, 0x0 }, 0.05f } } },
+    { 2, { { { 0x0, 0xAA }, 0.05f }, { { 0x0, 0x0 }, 0.1f } } },
+    { 2, { { { 0x0, 0xAA }, 0.05f }, { { 0x0, 0x0 }, 0.1f } } },
+    { 2, { { { 0x0, 0xAA }, 0.05f }, { { 0x0, 0x0 }, 0.1f } } },
+    { 3, { { { 0x0, 0xA0 }, 0.15f }, { { 0x0, 0x0 }, 0.1f }, { { 0x0, 0x5A }, 0.05f } } },
+    { 5, { { { 0x0, 0xFF }, 0.2f }, { { 0x0, 0x0 }, 0.08f }, { { 0x0, 0xC8 }, 0.13f }, { { 0x0, 0x0 }, 0.06f }, { { 0x0, 0x96 }, 0.11f } } }
 };
 
 s32 g_padPatternSetting = 0;
@@ -291,7 +243,7 @@ void InitSubmarine(Submarine* self)
 void LoadSubmarine(Submarine* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 2, g_submarineLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_submarineLoadLinks), g_submarineLoadLinks);
 }
 
 // Starts the submarine. Only a walker some chest hunt manager watches takes part: it resolves
@@ -301,16 +253,16 @@ void LoadSubmarine(Submarine* self, BufferedStream* stream)
 void StartSubmarine(Submarine* self)
 {
     StartPlacedObject(self);
-    if (self->controller != NULL) {
-        ResolveObjectLinks(self, 6, g_submarineStartLinks);
-        SetColliderAnchors(self, 0, NULL, 3, NULL);
-        if (self->stateGraph != NULL) {
+    if (self->controller) {
+        ResolveObjectLinks(self, ARRAY_COUNT(g_submarineStartLinks), g_submarineStartLinks);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
+        if (self->stateGraph) {
             self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
         }
-        if (self->aimStateGraph != NULL) {
-            self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, 1);
+        if (self->aimStateGraph) {
+            self->aimStateWalker = CreateStateWalker(self->aimStateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
         }
-        self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
+        self->spawnerCount = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, SUBMARINE_SPAWNER_ID, self->spawnerScope, SUBMARINE_SPAWNER_CAPACITY, self->spawners);
         SetSubmarineState(self, SUBMARINE_STATE_STARTING);
         SetSubmarineAimState(self, SUBMARINE_AIM_RESTING);
     } else {
@@ -318,7 +270,7 @@ void StartSubmarine(Submarine* self)
     }
 }
 
-extern const PaddedRampParams g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
+extern const RampProfile g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
 
 // Pad control of the submarine, each frame the player drives it: drops the state animation
 // player once it has finished, reads both sticks, sets the move offset along the heading (the
@@ -327,21 +279,21 @@ extern const PaddedRampParams g_submarineControlRamp = { { 30.0f, 0.0f, 0.2f }, 
 void ControlSubmarine(Submarine* self, PadRecord* src, f32 dt)
 {
     Mat3 rot;
-    RampParams ramp;
+    RampProfileHead ramp;
     if (self->stateAnimDone != 0) {
         StopAnimationPlayer(self->stateAnimPlayer);
         self->stateAnimPlayer = NULL;
         self->stateAnimDone = 0;
     }
     ReadSubmarineInput(self, src);
-    ComputePolarOffset((Vec3*)&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
+    ComputePolarOffset(&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
     // The aimed part's current yaw (its x axis), ramped toward the aim heading
     ramp = g_submarineControlRamp.ramp;
     f32 yaw = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
     yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &ramp, NULL);
     BuildYawPitchMatrix(yaw, 0.0f, &rot);
     TransformRotationBetweenFrames(NULL, self, &rot, &rot);
-    self->aimedPart->desc02()->setRotation(self->aimedPart, &rot);
+    self->aimedPart->descriptor()->setRotation(self->aimedPart, &rot);
 }
 
 // Vu0::NormalizeOr that also gives the length it found.
@@ -363,13 +315,13 @@ static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
 void UpdateSubmarine(Submarine* self, f32 dt)
 {
     UpdateSwitchedCollider(self, dt);
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         Vec4 pos;
         Vec4 vel;
         Vec4 toTarget;
         Vec4 dir;
         Vec4 sideVel;
-        RampProfile ramp;
+        RampProfile profile;
         f32 rampSpeed;
         self->positionAttachment->vt->getPos(self->positionAttachment, 0.0f, &pos, &vel);
         if (self->state == SUBMARINE_STATE_EXITING) {
@@ -383,16 +335,16 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             // is kept as is
             f32 along = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
             RampProfile* limits = self->positionRamp;
-            ramp.maxSpeed = limits->maxSpeed + along;
-            ramp.endSpeed = limits->endSpeed + along;
-            ramp.rampTime = limits->rampTime;
-            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &ramp, &rampSpeed);
+            profile.ramp.maxSpeed = limits->ramp.maxSpeed + along;
+            profile.ramp.endSpeed = limits->ramp.endSpeed + along;
+            profile.ramp.rampTime = limits->ramp.rampTime;
+            f32 covered = ApproachValueWithRamp(0.0f, distance, g_gameClock.dt, &profile.ramp, &rampSpeed);
             u128 coveredQ = Vu0::Scalar(covered);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), coveredQ);
             Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(sideVel), Vu0::Q(dir), Vu0::ScalarAt(rampSpeed));
         }
-        self->desc02()->setPosition(self, &pos);
-        self->desc02()->setVelocity(self, &vel);
+        self->descriptor()->setPosition(self, &pos);
+        self->descriptor()->setVelocity(self, &vel);
         self->heading = ArctangentOfRatio(vel.y, vel.x);
     }
     // Settle the state, then the sub-state
@@ -411,12 +363,12 @@ void UpdateSubmarine(Submarine* self, f32 dt)
 // also gives its camera-relative heading (the first the move heading, the second the aim heading).
 void ReadSubmarineInput(Submarine* walker, PadRecord* pad)
 {
-    if (SUBMARINE_MOVE_STICK_THRESHOLD < pad->stickMagnitude) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, 0, &walker->heading);
+    if (pad->stickMagnitude > SUBMARINE_MOVE_STICK_THRESHOLD) {
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &walker->heading);
     }
     walker->stickLength = pad->stickMagnitude;
-    if (SUBMARINE_AIM_STICK_THRESHOLD < pad->secondStickMagnitude) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, 1, &walker->aimHeading);
+    if (pad->secondStickMagnitude > SUBMARINE_AIM_STICK_THRESHOLD) {
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &walker->aimHeading);
     }
     walker->aimLength = pad->secondStickMagnitude;
 }
@@ -428,7 +380,7 @@ s32 ChooseSubmarineState(Submarine* self)
     s32 next = self->state;
     switch (next) {
     case SUBMARINE_STATE_IDLE:
-        if (0.0f < self->stickLength) {
+        if (self->stickLength > 0.0f) {
             next = SUBMARINE_STATE_MOVING;
         }
         break;
@@ -438,7 +390,7 @@ s32 ChooseSubmarineState(Submarine* self)
         }
         break;
     case SUBMARINE_STATE_STARTING:
-        if (self->stateAnimPlayer == NULL) {
+        if (!self->stateAnimPlayer) {
             next = SUBMARINE_STATE_MOVING;
         }
         break;
@@ -456,7 +408,7 @@ void SetSubmarineState(Submarine* self, s32 state)
     if (old == state) return;
     Animation* animation = NULL;
     self->state = state;
-    s32 walkerKey = -1;
+    s32 walkerKey = STATE_WALKER_KEY_NONE;
     s32 stopSpawners = 0;
     s32 loopSound = SOUND_SUBMARINE_MOVE_LOOP;
     switch (state) {
@@ -487,16 +439,16 @@ void SetSubmarineState(Submarine* self, s32 state)
         else SetStateWalkerTarget(self->stateWalker, walkerKey);
     }
     if (animation) {
-        CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 1, (AnimationPlayer**)&self->stateAnimPlayer);
+        CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->stateAnimPlayer);
     }
     // Keep the loop sound when it is already the one playing, otherwise replace it
     if (self->stateSound) {
-        if (loopSound == *self->stateSound) return;
-        StopSoundRecord((PlayingSound*)self->stateSound, 0);
+        if (loopSound == self->stateSound->entry) return;
+        StopSoundRecord(self->stateSound, 0);
         self->stateSound = NULL;
     }
     if (loopSound != -1) {
-        StartSoundEffect(loopSound, (PlayingSound**)&self->stateSound, (BaseObject*)self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(loopSound, &self->stateSound, self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
@@ -507,7 +459,7 @@ s32 ChooseSubmarineAimState(Submarine* self)
     s32 next = self->aimState;
     switch (next) {
     case SUBMARINE_AIM_RESTING:
-        if (SUBMARINE_AIM_STICK_THRESHOLD <= self->aimLength) {
+        if (self->aimLength >= SUBMARINE_AIM_STICK_THRESHOLD) {
             next = SUBMARINE_AIM_AIMING;
         }
         break;
@@ -542,24 +494,24 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         sound = SOUND_SUBMARINE_AIM_LOOP;
         break;
     }
-    if (self->aimStateWalker != NULL) {
+    if (self->aimStateWalker) {
         if (old == -1) {
             TeleportStateWalker(self->aimStateWalker, stateKey);
         } else {
             SetStateWalkerTarget(self->aimStateWalker, stateKey);
         }
     }
-    if (self->aimStateSound != NULL) {
-        if (sound == *self->aimStateSound) {
+    if (self->aimStateSound) {
+        if (sound == self->aimStateSound->entry) {
             return;
         }
-        StopSoundRecord((PlayingSound*)self->aimStateSound, 0);
+        StopSoundRecord(self->aimStateSound, 0);
         self->aimStateSound = NULL;
     }
     if (sound == -1) {
         return;
     }
-    StartSoundEffect(sound, (PlayingSound**)&self->aimStateSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, &self->aimStateSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Plays the spawner sound at the walker and lets that effect spawner spawn again.
@@ -608,7 +560,7 @@ void StepSubmarine(Submarine* self, f32 dt)
 // velocity -= moveOffset - (moveOffset . normal) normal.
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 {
-    if (HasAnimationDrivenAttachment(self) == 0) {
+    if (!HasAnimationDrivenAttachment(self)) {
         Vec4* velocity = &contact->end[index].velocity;
         Vec4 drive;
         Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
@@ -622,33 +574,28 @@ void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 // points up (z above 0.7, floor-like) gets friction 20.
 void ComputeSubmarineContactValue(Submarine* self, BodyContact* contact)
 {
-    if (HasAnimationDrivenAttachment(self) != 0) {
+    if (HasAnimationDrivenAttachment(self)) {
         return;
     }
-    if (0.7f < contact->normal.z) {
+    if (contact->normal.z > 0.7f) {
         contact->friction = 20.0f;
     }
 }
 
 // Computes the collision response as the collider's does, except against a treasure chest or a paired
-// object: for that call its linear anchor is the z axis (mode 1), so the walker pushes them only
+// object: for that call its linear anchor is the z axis (ANCHOR_OFF_AXIS), so the walker pushes them only
 // sideways [inference]; both are restored after.
 void ComputeSubmarineImpulseResponse(Submarine* self, s32 mode, BodyContact* contact, s32 side, ActiveSetItem* item, ImpulseRow* row)
 {
-    Vec4 savedAnchor;
-    Vec4 savedAnchorMode;
+    VectorConstraint savedAnchor;
     Collider* other = contact->end[1 - side].body;
     savedAnchor = self->linearAnchor;
-    savedAnchorMode = self->linearAnchorModeQuad;
-    if (other != NULL) {
-        if (IsObjectOfKind((BaseObject*)other, CLASS_TREASURE_CHEST) || IsObjectOfKind((BaseObject*)other, CLASS_CRAB)) {
-            self->linearAnchorMode = 1;
-            self->linearAnchor = g_unitZVector;
-        }
+    if (other && (IsObjectOfKind(other, CLASS_TREASURE_CHEST) || IsObjectOfKind(other, CLASS_CRAB))) {
+        self->linearAnchor.kind = ANCHOR_OFF_AXIS;
+        self->linearAnchor.axis = g_unitZVector;
     }
     ComputeColliderImpulseResponse(self, mode, contact, side, item, row);
     self->linearAnchor = savedAnchor;
-    self->linearAnchorModeQuad = savedAnchorMode;
 }
 
 // The submarine's camera-free test: its camera is never free.
@@ -662,9 +609,9 @@ extern const ChestHuntPose g_chestHuntPoseTable = { {
     { 0.0f, 1.0f, 0.0f, 0.0f },
     { 0.0f, 8.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
-    { 1.0f, 2.5f, 0.10000000149011612f, 0.30000001192092896f },
+    { 1.0f, 2.5f, 0.1f, 0.3f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
-    { 1.5f, 3.0f, 0.15000000596046448f, 0.4000000059604645f },
+    { 1.5f, 3.0f, 0.15f, 0.4f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
     { 400.0f, 1500.0f, 0.0f, 0.0f },
     { 0.0f, 1.0f, 0.0f, 0.0f },
@@ -680,18 +627,18 @@ void InitChestHuntManager(ChestHuntManager* self)
     ChestHuntPose poseTable;
 
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)self->claimedChests, offsetof(Crab, nextFree));
-    SetListLinkOffset((ObjectList*)self->waitingChests, offsetof(Crab, nextFree));
-    SetListLinkOffset((ObjectList*)self->spareChests, offsetof(Crab, nextFree));
-    SetListLinkOffset((ObjectList*)self->activeCrabs, offsetof(Crab, nextActive));
-    SetListLinkOffset((ObjectList*)self->spareCrabs, offsetof(Crab, nextActive));
-    SetListLinkOffset((ObjectList*)self->freeTubes, offsetof(SpawnPoint, listNext));
-    SetListLinkOffset((ObjectList*)self->usedTubes, offsetof(SpawnPoint, listNext));
-    self->chestTemplateId = -1;
-    self->crabTemplateId = -1;
-    self->submarineId = -1;
-    self->targetId = -1;
-    self->entryVariant = -1;
+    SetListLinkOffset(&self->claimedChests, offsetof(Crab, nextFree));
+    SetListLinkOffset(&self->waitingChests, offsetof(Crab, nextFree));
+    SetListLinkOffset(&self->spareChests, offsetof(Crab, nextFree));
+    SetListLinkOffset(&self->activeCrabs, offsetof(Crab, nextActive));
+    SetListLinkOffset(&self->spareCrabs, offsetof(Crab, nextActive));
+    SetListLinkOffset(&self->freeTubes, offsetof(SpawnPoint, listNext));
+    SetListLinkOffset(&self->usedTubes, offsetof(SpawnPoint, listNext));
+    self->chestTemplateId = OBJECT_ID_NONE;
+    self->crabTemplateId = OBJECT_ID_NONE;
+    self->submarineId = OBJECT_ID_NONE;
+    self->targetId = OBJECT_ID_NONE;
+    self->entryVariant = CHEST_HUNT_ENTRY_NONE;
     self->state = -1;
     self->chestTotal = 40;
     poseTable = g_chestHuntPoseTable;
@@ -737,20 +684,17 @@ void AppendChestHuntTubeId(ChestHuntManager* self, s32 id)
     self->idCount = count + 1;
 }
 
-// The variant of the current entry from its flags: 2 when bit 2 is set, else 1 when bit 1 is set,
-// else 0; the chest hunt manager acts only when it equals its own.
+// The variant of the current entry from the level's flags: 2 once its vault is open, else 1 once
+// its treasure key is taken, else 0; the chest hunt manager acts only when it equals its own.
 s32 GetCurrentEntryVariant(void)
 {
     s32 flags = g_currentLevel->flags;
-    if ((flags & 4) == 0) {
-        s32 bit1 = flags & 2;
-        return bit1 != 0;
+    if ((flags & LEVEL_FLAG_VAULT) == 0) {
+        s32 keyTaken = flags & LEVEL_FLAG_KEY;
+        return keyTaken != 0;
     }
-    return 2;
+    return CHEST_HUNT_ENTRY_VAULT_OPEN;
 }
-
-// The larger of two floats.
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched submarine, the chest and crab templates, an optional target) and tells each its
@@ -762,51 +706,50 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
     if (self->entryVariant == GetCurrentEntryVariant()) {
         // The watched submarine, the chest and crab templates and the optional
         // target, each told its controller
-        void* watched = FindNearestObjectById(g_currentWorld, self->submarineId, self);
-        self->submarine = (Submarine*)watched;
-        ((Submarine*)watched)->controller = self;
+        Submarine* watched = (Submarine*)FindNearestObjectById(g_currentWorld, self->submarineId, self);
+        self->submarine = watched;
+        watched->controller = self;
         Crab* firstTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->chestTemplateId, self);
         firstTemplate->controller = self;
         Crab* secondTemplate = (Crab*)FindNearestObjectById(g_currentWorld, self->crabTemplateId, self);
         secondTemplate->controller = self;
-        if (self->targetId != -1) {
+        if (self->targetId != OBJECT_ID_NONE) {
             self->target = (ChestHuntKeyHolder*)FindNearestObjectById(g_currentWorld, self->targetId, self);
             self->target->controller = self;
         }
         // Enough copies of each template (the template itself first) for the larger of the two
         // poses' counts
-        s32 i;
-        for (i = 0; (f32)i < MaxF(self->poseA[1], self->poseB[1]); i++) {
+        for (s32 i = 0; (f32)i < Greater(self->poseA[1], self->poseB[1]); i++) {
             void* copy;
             if (i == 0) {
                 copy = firstTemplate;
             } else {
                 copy = CreateObjectCopy(firstTemplate, g_currentWorld, firstTemplate->parent);
             }
-            AppendToList((ObjectList*)self->spareChests, copy);
+            AppendToList(&self->spareChests, copy);
         }
-        for (i = 0; (f32)i < MaxF(self->poseA[9], self->poseB[9]); i++) {
+        for (s32 i = 0; (f32)i < Greater(self->poseA[9], self->poseB[9]); i++) {
             void* copy;
             if (i == 0) {
                 copy = secondTemplate;
             } else {
                 copy = CreateObjectCopy(secondTemplate, g_currentWorld, secondTemplate->parent);
             }
-            AppendToList((ObjectList*)self->spareCrabs, copy);
+            AppendToList(&self->spareCrabs, copy);
         }
         // For each id, its spawn point, a free tube
-        for (i = 0; i < self->idCount; i++) {
+        for (s32 i = 0; i < self->idCount; i++) {
             void* found[4];
             s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
             void* tube = NULL;
             for (s32 j = 0; j < foundCount; j++) {
-                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SPAWN_POINT) != 0) {
+                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SPAWN_POINT)) {
                     tube = found[j];
                     break;
                 }
             }
             ((SpawnPoint*)tube)->controller = self;
-            AppendToList((ObjectList*)self->freeTubes, tube);
+            AppendToList(&self->freeTubes, tube);
         }
     }
 }
@@ -825,21 +768,12 @@ void BlendChestHuntManagerPose(ChestHuntManager* self)
         ChestHuntAssistCurve* curve = &self->assistCurve;
         f32 assist = g_currentLevel->assistLevel;
         f32 value = curve->a + assist * (curve->b + assist * curve->c);
-        f32 lo = g_unitRange.lo;
-        f32 hi = g_unitRange.hi;
-        f32 t;
-        if (value < lo) {
-            t = lo;
-        } else if (hi < value) {
-            t = hi;
-        } else {
-            t = value;
-        }
+        f32 t = g_unitRange.Limit(value);
         f32 weightA = 1.0f - t;
         f32* fromA = self->poseA;
         f32* fromB = self->poseB;
         f32* blended = self->poseOut;
-        for (u32 i = 0; i < 48; i++) {
+        for (u32 i = 0; i < CHEST_HUNT_POSE_FLOAT_COUNT; i++) {
             *blended++ = weightA * *fromA++ + t * *fromB++;
         }
         UpdateChestHuntTuning(self, 0.0f);
@@ -866,10 +800,8 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
     case CHEST_HUNT_STATE_DONE:
         break;
     case CHEST_HUNT_STATE_PLAYING:
-        if (self->chestsSpawned < self->chestTotal) {
-            if (self->nextChestTime < g_gameClock.time) {
-                SpawnTreasureChest(self);
-            }
+        if (self->chestsSpawned < self->chestTotal && self->nextChestTime < g_gameClock.time) {
+            SpawnTreasureChest(self);
         }
         if (self->nextCrabTime < g_gameClock.time) {
             ReleaseCrabFromTube(self);
@@ -877,12 +809,10 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
         break;
     case CHEST_HUNT_STATE_SUCCEEDED: {
         keyHolder = self->target;
-        if (keyHolder) {
-            if (keyHolder->state == KEY_HOLDER_WAITING) {
-                StepSequence* sequence = self->link;
-                if (sequence == NULL || sequence->state != SEQUENCE_STATE_RUNNING) {
-                    SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
-                }
+        if (keyHolder && keyHolder->state == KEY_HOLDER_WAITING) {
+            StepSequence* sequence = self->link;
+            if (!sequence || sequence->state != SEQUENCE_STATE_RUNNING) {
+                SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
             }
         }
         break;
@@ -944,10 +874,10 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
 // as the controller's link.
 static inline void ShowChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
 {
-    void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
-    self->link = (StepSequence*)sequence;
+    StepSequence* sequence = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
+    self->link = sequence;
     if (sequence) {
-        g_binocucomScreen.sequence = (StepSequence*)sequence;
+        g_binocucomScreen.sequence = sequence;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }
@@ -972,20 +902,19 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_WAIT_SUBMARINE:
         break;
     case CHEST_HUNT_STATE_INTRO: {
-        if (self->entryVariant < 3) {
+        if (self->entryVariant < CHEST_HUNT_ENTRY_COUNT) {
             if (self->entryVariant >= 0) {
-                if (g_currentLevel->chestHuntIntroPlayed) {
+                if (g_currentLevel->playedFlags[0]) {
                     self->link = NULL;
                 } else {
                     self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CHEST_HUNT_SEQUENCE_INTRO, NULL);
                 }
             }
         }
-        // The screen's sequence field is written as an unaligned pointer (PtrP)
-        void* sequence = self->link;
+        StepSequence* sequence = self->link;
         if (sequence) {
             BinocucomScreen* screen = &g_binocucomScreen;
-            ((PtrP*)&screen->sequence)->v = sequence;
+            STORE_POINTER(&screen->sequence, sequence);
             PushStackElement(&g_elementStack, screen);
         }
         break;
@@ -998,14 +927,14 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     }
     case CHEST_HUNT_STATE_SUCCEEDED:
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_SUCCESS);
-        for (crab = self->activeCrabsHead; crab; crab = crab->nextActive) SetCrabState(crab, CRAB_GRAPH_ALL);
+        for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->nextActive) SetCrabState(crab, CRAB_GRAPH_ALL);
         ResetAssist(&g_assistController);
         break;
     case CHEST_HUNT_STATE_FAILED:
         ShowChestHuntSequence(self, CHEST_HUNT_SEQUENCE_FAILURE);
-        for (crab = self->activeCrabsHead; crab; crab = crab->nextActive) {
-            BaseObject* partner = (BaseObject*)crab->partner;
-            if (partner == NULL || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
+        for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->nextActive) {
+            BaseObject* partner = crab->partner;
+            if (!partner || partner->parent != crab) SetCrabState(crab, CRAB_GRAPH_UNPAIRED);
         }
         RaiseAssistForFailure(&g_assistController, 1.0f);
         break;
@@ -1024,14 +953,14 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
 static inline s32 IsNearSpot(const Vec4& spot, Crab* near, Crab* spawning)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(near->worldPos));
-    return Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < spawning->outerRadius + near->outerRadius;
+    return Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < spawning->outerRadius + near->outerRadius;
 }
 
 // The same test with the radii added in the other order (the active list's walk).
 static inline s32 IsNearSpotOf(const Vec4& spot, Crab* near, Crab* spawning)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(near->worldPos));
-    return Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < near->outerRadius + spawning->outerRadius;
+    return Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < near->outerRadius + spawning->outerRadius;
 }
 
 // Drops the first spare treasure chest (spareChests) in, unless as many are out as the
@@ -1044,7 +973,6 @@ void SpawnTreasureChest(ChestHuntManager* self)
     Vec4 spot;
     Vec4 spare;
     Mat3 turn;
-    Crab* spawning;
     Crab* active;
     Crab* first;
     Crab* collider;
@@ -1054,59 +982,59 @@ void SpawnTreasureChest(ChestHuntManager* self)
         self->nextChestTime = TIME_NEVER;
         return;
     }
-    spawning = self->spareChestsHead;
-    for (i = 0; i < 8; i++) {
+    Crab* spawning = (Crab*)self->spareChests.head;
+    for (i = 0; i < CHEST_SPAWN_TRIES; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
         collider = (Crab*)GetActiveSwitchedCollider();
-        ComputePolarOffset((Vec3*)&spot, angle, radius, 0.0f);
-        spot.y = spot.y * self->yScale;
+        ComputePolarOffset(&spot, angle, radius, 0.0f);
+        spot.y *= self->yScale;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
-        if (collider != NULL && IsNearSpot(spot, collider, spawning)) {
+        if (collider && IsNearSpot(spot, collider, spawning)) {
             continue;
         }
-        for (active = self->activeCrabsHead; active != NULL; active = active->nextActive) {
+        for (active = (Crab*)self->activeCrabs.head; active; active = active->nextActive) {
             if (IsNearSpotOf(spot, active, spawning)) {
                 break;
             }
         }
-        if (active != NULL) {
+        if (active) {
             continue;
         }
         // Claimed chests not carried away (no parent), then the other waiting ones
-        for (first = self->claimedChestsHead; first != NULL; first = first->nextFree) {
-            if (first->parent == NULL && IsNearSpot(spot, first, spawning)) {
+        for (first = (Crab*)self->claimedChests.head; first; first = first->nextFree) {
+            if (!first->parent && IsNearSpot(spot, first, spawning)) {
                 break;
             }
         }
-        if (first != NULL) {
+        if (first) {
             continue;
         }
-        for (first = self->waitingChestsHead; first != NULL; first = first->nextFree) {
+        for (first = (Crab*)self->waitingChests.head; first; first = first->nextFree) {
             if (first != spawning && IsNearSpot(spot, first, spawning)) {
                 break;
             }
         }
-        if (first == NULL) {
+        if (!first) {
             break;
         }
     }
     // Bring the object in at the spot, at rest with a random heading, and pair it
-    if (i < 8) {
+    if (i < CHEST_SPAWN_TRIES) {
         self->chestsSpawned++;
         self->chestsOut++;
         spawning->desc->addToParent(spawning);
         spot.z = self->spawnHeight;
-        spawning->desc02()->setPosition(spawning, &spot);
+        spawning->descriptor()->setPosition(spawning, &spot);
         f32 heading = RandomFloatInRange(0.0f, TWO_PI);
         BuildAxisAngleMatrix(&g_unitZVector, heading, &turn);
-        spawning->desc02()->setRotation(spawning, &turn);
-        spawning->desc02()->setVelocity(spawning, &g_zeroVector);
-        spawning->desc02()->setSpin(spawning, &g_zeroVector);
-        SetColliderAnchors(spawning, 2, (Vec4*)&g_unitZVector, 3, NULL);
+        spawning->descriptor()->setRotation(spawning, &turn);
+        spawning->descriptor()->setVelocity(spawning, &g_zeroVector);
+        spawning->descriptor()->setSpin(spawning, &g_zeroVector);
+        SetColliderAnchors(spawning, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
         SetTreasureChestState((TreasureChest*)spawning, TREASURE_CHEST_UNTOUCHED);
-        RemoveFromList((ObjectList*)self->spareChests, spawning);
-        AppendToList((ObjectList*)self->waitingChests, spawning);
+        RemoveFromList(&self->spareChests, spawning);
+        AppendToList(&self->waitingChests, spawning);
         PairChestWithNearestCrab(self, spawning);
         self->nextChestTime = g_gameTime + RandomFloatInRange(self->chestDelayMin, self->chestDelayMax);
     }
@@ -1122,34 +1050,34 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
     if (self->crabsOut >= self->crabLimit) {
         self->nextCrabTime = TIME_NEVER;
     } else {
-        Crab* crab = self->spareCrabsHead;
-        s32 count = CountListItems((ObjectList*)self->freeTubes);
+        Crab* crab = (Crab*)self->spareCrabs.head;
+        s32 count = CountListItems(&self->freeTubes);
         if (count != 0) {
             // The pick-th free tube, at random
-            ListWalk walk((ObjectList*)self->freeTubes);
+            ListWalk walk(&self->freeTubes);
             SpawnPoint* tube;
             s32 pick = RandomIntInRange(0, count - 1);
             while (pick-- >= 0) {
                 tube = (SpawnPoint*)walk.Next();
             }
-            RemoveFromList((ObjectList*)self->freeTubes, tube);
-            AppendToList((ObjectList*)self->usedTubes, tube);
-            RemoveFromList((ObjectList*)self->spareCrabs, crab);
-            AppendToList((ObjectList*)self->activeCrabs, crab);
+            RemoveFromList(&self->freeTubes, tube);
+            AppendToList(&self->usedTubes, tube);
+            RemoveFromList(&self->spareCrabs, crab);
+            AppendToList(&self->activeCrabs, crab);
             crab->tube = tube;
             self->crabsOut++;
             crab->desc->addToParent(crab);
-            crab->desc02()->setPosition(crab, &tube->worldPos);
-            crab->desc02()->setRotation(crab, &tube->worldRot);
+            crab->descriptor()->setPosition(crab, &tube->worldPos);
+            crab->descriptor()->setRotation(crab, &tube->worldRot);
             SetCrabState(crab, CRAB_LEAVING);
-            SetSpawnPointState(crab->tube, TUBE_ACTIVE);
+            SetSpawnPointState(crab->tube, SPAWN_POINT_ACTIVE);
             crab->maxSpeed = self->crabSpeed;
             crab->maxTurn = self->crabTurn;
             // The attach delay range, as a pair of floats
             f32* attachDelay = &self->crabDelayMin;
             self->nextCrabTime = g_gameClock.time + RandomFloatInRange(self->crabDelayMin, attachDelay[1]);
             StartSoundEffect(-1, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-            StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, NULL, (BaseObject*)tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
     }
 }
@@ -1210,13 +1138,13 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* target)
 {
     self->openedCount++;
     UpdateChestHuntTuning(self, (f32)self->openedCount / (f32)self->chestTotal);
-    if (target->partner != NULL) {
-        RemoveFromList((ObjectList*)self->claimedChests, target);
+    if (target->partner) {
+        RemoveFromList(&self->claimedChests, target);
     } else {
-        RemoveFromList((ObjectList*)self->waitingChests, target);
+        RemoveFromList(&self->waitingChests, target);
     }
-    AppendToList((ObjectList*)self->spareChests, target);
-    if (target->partner != NULL) {
+    AppendToList(&self->spareChests, target);
+    if (target->partner) {
         if (PairCrabWithNearestChest(self, target->partner) != 0) {
             SetCrabState((Crab*)target->partner, CRAB_CHASING);
         } else {
@@ -1235,9 +1163,9 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* target)
 // Returns the crab's tube from the used list to the free list, idle, and forgets it.
 void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
 {
-    RemoveFromList((ObjectList*)self->usedTubes, crab->tube);
-    AppendToList((ObjectList*)self->freeTubes, crab->tube);
-    SetSpawnPointState(crab->tube, TUBE_IDLE);
+    RemoveFromList(&self->usedTubes, crab->tube);
+    AppendToList(&self->freeTubes, crab->tube);
+    SetSpawnPointState(crab->tube, SPAWN_POINT_IDLE);
     crab->tube = NULL;
 }
 
@@ -1249,14 +1177,6 @@ enum PadPatternSetting {
     PAD_SETTING_ON = 2,
     PAD_SETTING_OFF = 3,
 };
-
-// The binding key that hands the partner to the grab and carry animations.
-#define BINDING_KEY_PARTNER 0x2A0
-
-// The kind of message sent to a notify record: an object's position (4), or a hit's velocity
-// and position (6).
-#define MESSAGE_KIND_POSITION 4
-#define MESSAGE_KIND_HIT 6
 
 // Sound effects [inference: by when they play].
 #define SOUND_CRAB_GRABBED 0x151
@@ -1277,16 +1197,15 @@ static inline Collider* PartnerOf(Crab* self)
     return (Collider*)self->partner;
 }
 
-// State 4 entry: the crab grabs its partner: the partner becomes its child, stops
+// CRAB_GRABBING entry: the crab grabs its partner: the partner becomes its child, stops
 // moving and spinning and is pinned in place; plays the grab sound.
-void GrabCrabChest(void* controller, void* crab)
+void GrabCrabChest(void* controller, Crab* grabber)
 {
     // The calls may change the link, so each step reads the partner afresh
-    Crab* grabber = (Crab*)crab;
     PartnerOf(grabber)->desc->reparent(PartnerOf(grabber), grabber);
-    PartnerOf(grabber)->desc02()->setVelocity(PartnerOf(grabber), &g_zeroVector);
-    PartnerOf(grabber)->desc02()->setSpin(PartnerOf(grabber), &g_zeroVector);
-    SetColliderAnchors(PartnerOf(grabber), 3, NULL, 3, NULL);
+    PartnerOf(grabber)->descriptor()->setVelocity(PartnerOf(grabber), &g_zeroVector);
+    PartnerOf(grabber)->descriptor()->setSpin(PartnerOf(grabber), &g_zeroVector);
+    SetColliderAnchors(PartnerOf(grabber), ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     PlayChestHuntSound(SOUND_CRAB_GRABBED, NULL, 3000.0f, 300.0f);
 }
 
@@ -1296,16 +1215,16 @@ void DropCrabChest(ChestHuntManager* controller, Crab* crab)
 {
     Collider* partner = (Collider*)crab->partner;
     partner->desc->reparent(partner, NULL);
-    partner->desc02()->setVelocity(partner, &g_zeroVector);
-    partner->desc02()->setSpin(partner, &g_zeroVector);
-    SetColliderAnchors(partner, 2, (Vec4*)&g_unitZVector, 3, NULL);
+    partner->descriptor()->setVelocity(partner, &g_zeroVector);
+    partner->descriptor()->setSpin(partner, &g_zeroVector);
+    SetColliderAnchors(partner, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
 }
 
 // Turns the tube active as the crab starts docking onto it (SetCrabState, on the
 // change from CRAB_RETURNING to CRAB_DOCKING).
 void ActivateCrabTube(void* controller, Crab* crab)
 {
-    SetSpawnPointState(crab->tube, TUBE_ACTIVE);
+    SetSpawnPointState(crab->tube, SPAWN_POINT_ACTIVE);
 }
 
 // The crab has docked with its partner (CRAB_DOCKING to CRAB_IN_TUBE): counts the
@@ -1316,16 +1235,16 @@ void ActivateCrabTube(void* controller, Crab* crab)
 void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
 {
     self->deliveredCount++;
-    RemoveFromList((ObjectList*)self->claimedChests, obj->partner);
-    AppendToList((ObjectList*)self->spareChests, obj->partner);
-    RemoveFromList((ObjectList*)self->activeCrabs, obj);
-    AppendToList((ObjectList*)self->spareCrabs, obj);
-    RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
-    AppendToList((ObjectList*)self->freeTubes, obj->tube);
+    RemoveFromList(&self->claimedChests, obj->partner);
+    AppendToList(&self->spareChests, obj->partner);
+    RemoveFromList(&self->activeCrabs, obj);
+    AppendToList(&self->spareCrabs, obj);
+    RemoveFromList(&self->usedTubes, obj->tube);
+    AppendToList(&self->freeTubes, obj->tube);
     PartnerOf(obj)->desc->reparent(PartnerOf(obj), NULL);
     PartnerOf(obj)->desc->removeFromParent(PartnerOf(obj));
     obj->desc->removeFromParent(obj);
-    SetSpawnPointState(obj->tube, TUBE_IDLE);
+    SetSpawnPointState(obj->tube, SPAWN_POINT_IDLE);
     obj->tube = NULL;
     ((Crab*)obj->partner)->partner = NULL;
     obj->partner = NULL;
@@ -1346,20 +1265,20 @@ void DeliverCrabChest(ChestHuntManager* self, Crab* obj)
 // leaves the world, and, where the attach limit had been reached, schedules the next attach time.
 void RemoveHitCrab(ChestHuntManager* self, Crab* obj)
 {
-    RemoveFromList((ObjectList*)self->activeCrabs, obj);
-    AppendToList((ObjectList*)self->spareCrabs, obj);
-    if (obj->tube != NULL) {
-        RemoveFromList((ObjectList*)self->usedTubes, obj->tube);
-        AppendToList((ObjectList*)self->freeTubes, obj->tube);
-        SetSpawnPointState(obj->tube, TUBE_IDLE);
+    RemoveFromList(&self->activeCrabs, obj);
+    AppendToList(&self->spareCrabs, obj);
+    if (obj->tube) {
+        RemoveFromList(&self->usedTubes, obj->tube);
+        AppendToList(&self->freeTubes, obj->tube);
+        SetSpawnPointState(obj->tube, SPAWN_POINT_IDLE);
     }
     Crab* partner = (Crab*)obj->partner;
-    if (partner != NULL) {
+    if (partner) {
         if (partner->parent == obj) {
             DropCrabChest(self, obj);
         }
-        RemoveFromList((ObjectList*)self->claimedChests, partner);
-        AppendToList((ObjectList*)self->waitingChests, partner);
+        RemoveFromList(&self->claimedChests, partner);
+        AppendToList(&self->waitingChests, partner);
         if (PairChestWithNearestCrab(self, partner) == 0) {
             partner->partner = NULL;
         }
@@ -1388,12 +1307,12 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     ListFrame frame;
     ChestHuntManager* controller = (ChestHuntManager*)self;
     Crab* seeker = (Crab*)child;
-    if (IsListEmpty((ObjectList*)controller->waitingChests) != 0) {
+    if (IsListEmpty(&controller->waitingChests)) {
         return 0;
     }
     f32 best = F32_MAX;
     Crab* found;
-    for (Crab* target = controller->waitingChestsHead; target != NULL; target = target->nextFree) {
+    for (Crab* target = (Crab*)controller->waitingChests.head; target; target = target->nextFree) {
         f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
         if (dist < best) {
             best = dist;
@@ -1402,8 +1321,8 @@ s32 PairCrabWithNearestChest(void* self, void* child)
     }
     seeker->partner = found;
     found->partner = seeker;
-    RemoveFromList((ObjectList*)controller->waitingChests, found);
-    AppendToList((ObjectList*)controller->claimedChests, found);
+    RemoveFromList(&controller->waitingChests, found);
+    AppendToList(&controller->claimedChests, found);
     return 1;
 }
 
@@ -1414,23 +1333,23 @@ s32 PairCrabWithNearestChest(void* self, void* child)
 void LinkCrabAndChest(ChestHuntManager* self, Crab* obj, Crab* target)
 {
     Crab* oldTarget = (Crab*)obj->partner;
-    if (oldTarget != NULL && oldTarget == target) {
+    if (oldTarget && oldTarget == target) {
         return;
     }
     Crab* oldSeeker = (Crab*)target->partner;
     obj->partner = target;
     target->partner = obj;
-    if (oldSeeker == NULL) {
-        RemoveFromList((ObjectList*)self->waitingChests, target);
-        AppendToList((ObjectList*)self->claimedChests, target);
+    if (!oldSeeker) {
+        RemoveFromList(&self->waitingChests, target);
+        AppendToList(&self->claimedChests, target);
     }
-    if (oldTarget != NULL) {
-        RemoveFromList((ObjectList*)self->claimedChests, oldTarget);
-        AppendToList((ObjectList*)self->waitingChests, oldTarget);
+    if (oldTarget) {
+        RemoveFromList(&self->claimedChests, oldTarget);
+        AppendToList(&self->waitingChests, oldTarget);
         oldTarget->partner = NULL;
         PairChestWithNearestCrab(self, oldTarget);
     }
-    if (oldSeeker != NULL) {
+    if (oldSeeker) {
         oldSeeker->partner = NULL;
         SetCrabState(oldSeeker, CRAB_WANDERING);
         if (PairCrabWithNearestChest(self, oldSeeker) != 0) {
@@ -1442,15 +1361,13 @@ void LinkCrabAndChest(ChestHuntManager* self, Crab* obj, Crab* target)
 // A waiting treasure chest looks for a seeker: the wandering crab without a partner nearest
 // it on the ground becomes its partner and starts chasing it; the target moves to claimedChests.
 // Gives 1, or 0 when no crab wanders free.
-s32 PairChestWithNearestCrab(void* self, void* child)
+s32 PairChestWithNearestCrab(ChestHuntManager* self, Crab* target)
 {
     ListFrame frame;
-    ChestHuntManager* controller = (ChestHuntManager*)self;
-    Crab* target = (Crab*)child;
     f32 best = F32_MAX;
     Crab* found = NULL;
-    for (Crab* seeker = controller->activeCrabsHead; seeker != NULL; seeker = seeker->nextActive) {
-        if (seeker->partner == NULL && seeker->state == CRAB_WANDERING) {
+    for (Crab* seeker = (Crab*)self->activeCrabs.head; seeker; seeker = seeker->nextActive) {
+        if (!seeker->partner && seeker->state == CRAB_WANDERING) {
             f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
             if (dist < best) {
                 best = dist;
@@ -1458,13 +1375,13 @@ s32 PairChestWithNearestCrab(void* self, void* child)
             }
         }
     }
-    if (found == NULL) {
+    if (!found) {
         return 0;
     }
     target->partner = found;
     found->partner = target;
-    RemoveFromList((ObjectList*)controller->waitingChests, target);
-    AppendToList((ObjectList*)controller->claimedChests, target);
+    RemoveFromList(&self->waitingChests, target);
+    AppendToList(&self->claimedChests, target);
     SetCrabState(found, CRAB_CHASING);
     return 1;
 }
@@ -1474,20 +1391,20 @@ s32 PairChestWithNearestCrab(void* self, void* child)
 s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* obj)
 {
     ListFrame frame;
-    if (IsListEmpty((ObjectList*)self->freeTubes) != 0) {
+    if (IsListEmpty(&self->freeTubes)) {
         return 0;
     }
     f32 best = F32_MAX;
     SpawnPoint* found = NULL;
-    for (SpawnPoint* tube = self->freeTubesHead; tube != NULL; tube = tube->listNext) {
+    for (SpawnPoint* tube = (SpawnPoint*)self->freeTubes.head; tube; tube = tube->listNext) {
         f32 dist = GroundDistance(Vu0::Q(tube->worldPos), Vu0::Q(obj->worldPos));
         if (dist < best) {
             best = dist;
             found = tube;
         }
     }
-    RemoveFromList((ObjectList*)self->freeTubes, found);
-    AppendToList((ObjectList*)self->usedTubes, found);
+    RemoveFromList(&self->freeTubes, found);
+    AppendToList(&self->usedTubes, found);
     obj->tube = found;
     return 1;
 }
@@ -1498,16 +1415,15 @@ void RandomizeCrabRoamPoint(ChestHuntManager* self, Crab* obj)
 {
     f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     f32 radius = RandomFloatInRange(0.0f, self->offsetRadius);
-    ComputePolarOffset((Vec3*)&obj->steerTarget, angle, radius, 0.0f);
-    obj->steerTarget.y = obj->steerTarget.y * self->yScale;
+    ComputePolarOffset(&obj->steerTarget, angle, radius, 0.0f);
+    obj->steerTarget.y *= self->yScale;
 }
 
 // The controller's current pose (a property target of the object host: its fields are read and
-// set through it): poses of 0xC0 bytes from +0x3E0, poseIndex picks one.
-void* GetChestHuntManagerPose(void* self)
+// set through it): poses of 0xC0 bytes from poseA, poseIndex picks one.
+void* GetChestHuntManagerPose(ChestHuntManager* self)
 {
-    ChestHuntManager* controller = (ChestHuntManager*)self;
-    return &controller->poseA[controller->poseIndex * 48];
+    return &self->poseA[self->poseIndex * CHEST_HUNT_POSE_FLOAT_COUNT];
 }
 
 // The crab's init method: collider set-up, no state yet (-1), a new roaming point every 1 to
@@ -1518,7 +1434,7 @@ void InitCrab(Crab* self)
     self->state = -1;
     self->offsetWaitMin = 1.0f;
     self->offsetWaitMax = 2.5f;
-    SetColliderAnchors(self, 1, (Vec4*)&g_unitZVector, 2, (Vec4*)&g_unitZVector);
+    SetColliderAnchors(self, ANCHOR_OFF_AXIS, &g_unitZVector, ANCHOR_ON_AXIS, &g_unitZVector);
 }
 
 // The crab's load method: loads the collider, resolves its six object links and sets up its
@@ -1526,14 +1442,14 @@ void InitCrab(Crab* self)
 void LoadCrab(Crab* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 6, g_crabLinks);
-    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_crabLinks), g_crabLinks);
+    FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
-// The crab's copy method: copies as a collider but keeps its own 8 bytes at +0x5B0.
+// The crab's copy method: copies as a collider but keeps its own keptBytes.
 void CopyCrab(Crab* self, Crab* src)
 {
-    PackedWord8 kept = self->keptBytes;
+    UnalignedDword kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
@@ -1564,7 +1480,7 @@ void UpdateCrab(Crab* self, f32 dt)
     switch (state) {
     // Leaving: heading for its tube's anchor
     case CRAB_LEAVING:
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         SteerCrabWithinArea(self, &anchor, 0);
         break;
     // Unpaired: wander between random points, a new one on reaching it (50 units) or when its time is up
@@ -1582,7 +1498,7 @@ void UpdateCrab(Crab* self, f32 dt)
         break;
     // Back to the tube's anchor, then onto the tube, both reversing
     case CRAB_RETURNING:
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         SteerCrabWithinArea(self, &anchor, 1);
         break;
     case CRAB_DOCKING:
@@ -1595,8 +1511,8 @@ void UpdateCrab(Crab* self, f32 dt)
     case CRAB_GRAPH_ALL:
     case CRAB_HIT:
     case CRAB_GONE:
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
         break;
     }
 }
@@ -1607,11 +1523,8 @@ static inline u128 Normalized(Vec4 v)
     return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));
 }
 
-// The smaller of two floats.
-static inline f32 MinF(f32 a, f32 b) { return a <? b; }
-
-// How far off its goal (3 degrees, in radians) a crab may face and still drive at it.
-#define CRAB_FACING_TOLERANCE 0.05235988f
+// How far off its goal a crab may face and still drive at it.
+#define CRAB_FACING_TOLERANCE DEGREES_TO_RADIANS(3.0f)
 
 // Steers the object toward goal in the horizontal plane around the controller's inner circle (a
 // path that would cross it goes instead to 1.5 inner radii from the center, on the side it
@@ -1627,7 +1540,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     to = *goal;
     to.z = 0.0f;
     ChestHuntManager* area = self->controller;
-    if (0.0001f < area->innerRadius) {
+    if (area->innerRadius > 0.0001f) {
         ColliderSpan span;
         if (CollectBoundsSpans(&area->spawnCenter, &from, &to, area->innerRadius, 1, &span)) {
             Vec4 mid;
@@ -1646,10 +1559,10 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
         heading = WrapAngle(heading + PI);
     }
     f32 turn = WrapAngle(bearing - heading);
-    if (CRAB_FACING_TOLERANCE < __builtin_fabsf(turn)) {
-        self->desc02()->setVelocity(self, &g_zeroVector);
+    if (fabsf(turn) > CRAB_FACING_TOLERANCE) {
+        self->descriptor()->setVelocity(self, &g_zeroVector);
     } else {
-        f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
+        f32 speed = MinF(Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {
             speed = -speed;
         }
@@ -1659,12 +1572,7 @@ void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
     }
     // Turn to face it this frame, limited to maxTurn a second either way
     f32 spin = turn / g_gameClock.dt;
-    f32 leftLimit = -self->maxTurn;
-    if (spin < leftLimit) {
-        spin = leftLimit;
-    } else if (self->maxTurn < spin) {
-        spin = self->maxTurn;
-    }
+    spin = ClampBetween(spin, -self->maxTurn, self->maxTurn);
     SetPlacedObjectSpinFromFloats(self, 0.0f, 0.0f, spin);
 }
 
@@ -1680,12 +1588,12 @@ s32 ChooseCrabState(Crab* self)
     switch (next) {
     case CRAB_LEAVING: {
         void* target = FindTouchedTreasureChest(self);
-        if (target != NULL) {
+        if (target) {
             LinkCrabAndChest(self->controller, self, (Crab*)target);
             next = CRAB_GRABBING;
             break;
         }
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         if (GroundDistance(Vu0::Q(anchor), Vu0::Q(self->worldPos)) < 10.0f) {
             next = CRAB_WANDERING;
             if (PairCrabWithNearestChest(self->controller, self) != 0) {
@@ -1697,7 +1605,7 @@ s32 ChooseCrabState(Crab* self)
     case CRAB_WANDERING:
     case CRAB_CHASING: {
         void* target = FindTouchedTreasureChest(self);
-        if (target != NULL) {
+        if (target) {
             LinkCrabAndChest(self->controller, self, (Crab*)target);
             next = CRAB_GRABBING;
         }
@@ -1705,7 +1613,7 @@ s32 ChooseCrabState(Crab* self)
     }
     case CRAB_GRABBING: {
         AnimationPlayer* grab = self->activeHandle;
-        if (grab != NULL && grab->time < self->attachAnimation->length) {
+        if (grab && grab->time < self->attachAnimation->length) {
             next = CRAB_GRABBING;
             break;
         }
@@ -1717,7 +1625,7 @@ s32 ChooseCrabState(Crab* self)
         break;
     }
     case CRAB_RETURNING:
-        ConvertPositionToWorld((BaseObject*)self->tube->anchorChild, &anchor);
+        ConvertPositionToWorld(self->tube->anchorChild, &anchor);
         if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(anchor)) < 10.0f) {
             next = CRAB_DOCKING;
         }
@@ -1747,9 +1655,6 @@ s32 ChooseCrabState(Crab* self)
 void SetCrabState(Crab* self, s32 mode)
 {
     TargetBinding buf[2];
-    TargetBinding* binding;
-    Animation* animation;
-    StateGraph* stateGraph;
 
     if (self->state == mode) return;
     if (self->activeHandle) {
@@ -1777,10 +1682,10 @@ void SetCrabState(Crab* self, s32 mode)
         break;
     }
     self->state = mode;
-    animation = NULL;
-    stateGraph = NULL;
+    Animation* animation = NULL;
+    StateGraph* stateGraph = NULL;
     self->stateTime = g_gameClock.time;
-    binding = buf;
+    TargetBinding* binding = buf;
     switch (mode) {
     case CRAB_IN_TUBE: case CRAB_GONE:
         break;
@@ -1797,17 +1702,17 @@ void SetCrabState(Crab* self, s32 mode)
         animation = self->pairedAnimation;
         break;
     case CRAB_GRAPH_UNPAIRED:
-        stateGraph = self->graphState7;
+        stateGraph = self->failureGraph;
         break;
     case CRAB_GRAPH_ALL:
-        stateGraph = self->graphState8;
+        stateGraph = self->successGraph;
         break;
     case CRAB_HIT:
         animation = self->removeAnimation;
         break;
     }
-    if (animation) CreateAnimationPlayer(animation, self, binding - buf, buf, 1, (AnimationPlayer**)&self->activeHandle, 0.0f, 1.0f);
-    if (stateGraph) self->graphWalker = CreateStateWalker(stateGraph, self, -1, 1);
+    if (animation) CreateAnimationPlayer(animation, self, binding - buf, buf, ANIMATION_PLAYER_FOLLOW_CURVES, &self->activeHandle, 0.0f, 1.0f);
+    if (stateGraph) self->graphWalker = CreateStateWalker(stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
 }
 
 // Handles an event on a crab: damage knocks it into CRAB_HIT from any active state (while
@@ -1833,7 +1738,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
             MemberObject* listener = self->notifyRecord;
             if (listener) {
                 SlotMessage message;
-                message.kind = MESSAGE_KIND_HIT;
+                message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
                 message.va = ev->velocity;
                 message.vb = ev->pos;
                 message.va.z += 3000.0f;
@@ -1851,7 +1756,7 @@ void* FindTouchedTreasureChest(Collider* self)
 {
     ContactRow* cur = self->contacts->head;
     while (cur) {
-        if (cur->head != NULL && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST) != 0)
+        if (cur->head && IsObjectOfKind(cur->other, CLASS_TREASURE_CHEST))
             return cur->other;
         cur = cur->next;
     }
@@ -1864,7 +1769,7 @@ void* FindTouchedTreasureChest(Collider* self)
 void InitTreasureChest(TreasureChest* self)
 {
     InitCollider(self);
-    SetColliderAnchors(self, 2, (Vec4*)&g_unitZVector, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
     TimePolynomial* scale = &self->scalePoly;
     self->recoverDelay = 1.0f;
     scale->x = 1.0f;
@@ -1880,14 +1785,14 @@ void InitTreasureChest(TreasureChest* self)
 void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_treasureChestLoadLinks);
-    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_treasureChestLoadLinks), g_treasureChestLoadLinks);
+    FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
-// The treasure chest's copy method: copies as a collider but keeps its own 8 bytes at +0x5A0.
+// The treasure chest's copy method: copies as a collider but keeps its own keptBytes.
 void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 {
-    PackedWord8 kept = self->keptBytes;
+    UnalignedDword kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
@@ -1898,11 +1803,11 @@ void CopyTreasureChest(TreasureChest* self, TreasureChest* src)
 void StartTreasureChest(TreasureChest* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 1, g_treasureChestStartLinks);
-    if (self->scaledObject != NULL) {
+    ResolveObjectLinks(self, ARRAY_COUNT(g_treasureChestStartLinks), g_treasureChestStartLinks);
+    if (self->scaledObject) {
         self->spawnerInterval = self->scaledObject->rateRange;
     }
-    if (self->stateGraph != NULL) {
+    if (self->stateGraph) {
         self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 0);
     }
     SetTreasureChestState(self, TREASURE_CHEST_UNTOUCHED);
@@ -1919,22 +1824,13 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
     while ((next = ChooseTreasureChestState(self)) != self->state) {
         SetTreasureChestState(self, next);
     }
-    if (self->scaledObject != NULL) {
+    if (self->scaledObject) {
         f32 fallSpeed = -self->velocity.z;
-        if (0.0001f < fallSpeed) {
+        if (fallSpeed > 0.0001f) {
             ResumeEffectSpawner(self->scaledObject);
             TimePolynomial* poly = &self->scalePoly;
             f32 scale = poly->x + fallSpeed * (poly->y + fallSpeed * poly->z);
-            f32 lo = g_unitRange.lo;
-            f32 hi = g_unitRange.hi;
-            f32 clamped;
-            if (scale < lo) {
-                clamped = lo;
-            } else if (hi < scale) {
-                clamped = hi;
-            } else {
-                clamped = scale;
-            }
+            f32 clamped = g_unitRange.Limit(scale);
             f32 rateMin = self->spawnerIntervalMin * clamped;
             f32 rateMax = self->spawnerIntervalMax * clamped;
             EffectSpawner* spawner = self->scaledObject;
@@ -1951,7 +1847,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
 void StepTreasureChest(TreasureChest* self, f32 dt)
 {
     StepCollider(self, dt);
-    if (self->parent == NULL) {
+    if (!self->parent) {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
         TurnColliderTowardRotation(self, g_gameClock.dt, &upright, g_treasureChestTurnRamp);
@@ -1961,7 +1857,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
 // The treasure chest's contact-value method: its contacts bounce at 0.6 of the usual.
 void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
 {
-    contact->bounce = contact->bounce * 0.6f;
+    contact->bounce *= 0.6f;
 }
 
 // Handles an event on a treasure chest: a strike on a free (not held), unbroken target at least
@@ -1970,16 +1866,16 @@ void ComputeTreasureChestContactValue(TreasureChest* self, BodyContact* contact)
 // 1000 in z, and its position) and plays the break sound. Gives whether the event had any flags.
 s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
 {
-    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0 && self->parent == NULL) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0 && !self->parent) {
         s32 hits = self->state;
         if (hits != TREASURE_CHEST_BROKEN && !(g_gameClock.time < self->stateTime + self->hitInterval)) {
             hits += 1;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
                 MemberObject* listener = self->notifyRecord;
-                if (listener != NULL) {
+                if (listener) {
                     SlotMessage message;
-                    message.kind = MESSAGE_KIND_HIT;
+                    message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
                     message.va = ev->velocity;
                     message.vb = ev->pos;
                     message.va.z += 1000.0f;
@@ -2005,13 +1901,12 @@ s32 ChooseTreasureChestState(TreasureChest* self)
             if (hits == TREASURE_CHEST_BROKEN) {
                 goto setUp;
             }
-            goto done;
+        } else {
+            f32 sinceChange = g_gameClock.time - self->stateTime;
+            if (self->recoverDelay < sinceChange) {
+                hits -= 1;
+            }
         }
-        f32 sinceChange = g_gameClock.time - self->stateTime;
-        if (self->recoverDelay < sinceChange) {
-            hits -= 1;
-        }
-        goto done;
     }
     goto done;
 setUp:
@@ -2035,7 +1930,7 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     self->state = value;
     self->stateTime = g_gameClock.time;
     StateWalker* walker = self->stateWalker;
-    if (walker != NULL) {
+    if (walker) {
         s32 stateKey = g_treasureChestStateIds[value];
         if (old == -1) {
             TeleportStateWalker(walker, stateKey);
@@ -2045,7 +1940,7 @@ void SetTreasureChestState(TreasureChest* self, s32 value)
     }
 }
 
-// The tube (spawn point, class 0x44) is where crabs start from and deliver their partners to;
+// The tube (spawn point) is where crabs start from and deliver their partners to;
 // its state walker follows its state.
 
 // The spawn point's init method: collider set-up, no state yet (-1).
@@ -2059,37 +1954,37 @@ void InitSpawnPoint(SpawnPoint* self)
 void LoadSpawnPoint(SpawnPoint* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_spawnPointLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_spawnPointLinks), g_spawnPointLinks);
 }
 
 // The spawn point's copy method: copies as a
 // collider but keeps its own 8 bytes of kept data.
 void CopySpawnPoint(SpawnPoint* self, SpawnPoint* src)
 {
-    PackedWord8 kept = self->keptBytes;
+    UnalignedDword kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
 
 // The spawn point's start method: starts the placed object, starts its state walker, finds
-// its anchor (its first child of class 0x7E: the point crabs leave by and come back to) and
+// its anchor (its first child of PointObject: the point crabs leave by and come back to) and
 // makes it idle.
 void StartSpawnPoint(SpawnPoint* self)
 {
     ListFrame frame;
     StartPlacedObject(self);
-    if (self->stateGraph != NULL) {
-        self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
+    if (self->stateGraph) {
+        self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
     }
     BaseObject* child = (BaseObject*)self->children.head;
-    while (child != NULL) {
-        if (IsObjectOfKind(child, CLASS_POINT_OBJECT) != 0) {
+    while (child) {
+        if (IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
             self->anchorChild = child;
             break;
         }
         child = child->next;
     }
-    SetSpawnPointState(self, TUBE_IDLE);
+    SetSpawnPointState(self, SPAWN_POINT_IDLE);
 }
 
 // The spawn point's update method: updates the collider, then settles its state.
@@ -2115,7 +2010,7 @@ void SetSpawnPointState(SpawnPoint* self, s32 state)
     self->state = state;
     StateWalker* walker = self->stateWalker;
     self->stateTime = g_gameClock.time;
-    if (walker == NULL) return;
+    if (!walker) return;
     s32 stateKey = g_spawnPointStateKeys[state];
     if (old == -1) TeleportStateWalker(walker, stateKey);
     else SetStateWalkerTarget(walker, stateKey);
@@ -2126,7 +2021,7 @@ void InitChestHuntKeyHolder(ChestHuntKeyHolder* self)
 {
     InitCollider(self);
     self->state = -1;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
 // The key holder's load method: loads the collider, resolves its object link and sets up its
@@ -2134,8 +2029,8 @@ void InitChestHuntKeyHolder(ChestHuntKeyHolder* self)
 void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 1, g_chestHuntKeyHolderLinks);
-    FindOrBuildMemberGroup((void**)&self->notifyRecord, self);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_chestHuntKeyHolderLinks), g_chestHuntKeyHolderLinks);
+    FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
 // The key holder's start method: starts the placed object; without a controller to fly to it
@@ -2143,7 +2038,7 @@ void LoadChestHuntKeyHolder(ChestHuntKeyHolder* self, BufferedStream* stream)
 void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
 {
     StartPlacedObject(self);
-    if (self->controller == NULL) {
+    if (!self->controller) {
         self->desc->removeFromParent(self);
         return;
     }
@@ -2156,7 +2051,7 @@ static inline void SetDirectionOr(Vec4& dir, u128 d, const Vec4& fallback)
 {
     Vu0::Q(dir) = d;
     u128 len = Vu0::Length(d);
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
+    if (Vu0::ToFloat(len) < 0.0001f) {
         dir = fallback;
     } else {
         Vu0::Q(dir) = Vu0::DivX(d, len);
@@ -2178,24 +2073,24 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
     if (v == KEY_HOLDER_FLYING) {
         ChestHuntManager* controller = self->controller;
         SetDirectionOr(dir, Vu0::Sub(Vu0::Q(controller->submarine->worldPos), Vu0::Q(self->key->worldPos)), g_unitXVector);
-        f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->key->velocity)));
+        f32 currentSpeed = Vu0::ToFloatFromGpr(Vu0::Length(Vu0::Q(self->key->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
-        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp, NULL);
+        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp.ramp, NULL);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
-        self->key->desc02()->setVelocity(self->key, &vel);
+        self->key->descriptor()->setVelocity(self->key, &vel);
         Mat3 basis;
         BuildBasisFromX(&dir, &basis);
-        self->key->desc02()->setRotation(self->key, &basis);
+        self->key->descriptor()->setRotation(self->key, &basis);
     }
 }
 
 // Switches the key holder's state (nothing if unchanged): stops its animation player; opening starts
 // its start animation and sends its notify record its position; flying releases the key from the
-// key holder and sets the key's state to 1.
+// key holder and sets the key's state to PICKUP_STATE_COLLECTED.
 void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
 {
     if (self->state != idx) {
-        if (self->activeHandle != NULL) {
+        if (self->activeHandle) {
             StopAnimationPlayer(self->activeHandle);
             self->activeHandle = NULL;
         }
@@ -2206,9 +2101,9 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
         case KEY_HOLDER_OPENING: {
             MemberObject* notifyRecord = self->notifyRecord;
             animation = self->startAnimation;
-            if (notifyRecord != NULL) {
+            if (notifyRecord) {
                 SlotMessage message;
-                message.kind = MESSAGE_KIND_POSITION;
+                message.flags = SPAWN_MESSAGE_POINT;
                 message.vb = self->worldPos;
                 notifyRecord->desc->receiveMessage(notifyRecord, &message);
             }
@@ -2217,11 +2112,11 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 idx)
         case KEY_HOLDER_FLYING: {
             // The reparent may change the link, so the key is read again
             self->key->desc->reparent(self->key, NULL);
-            self->key->desc02()->setState(self->key, 1);
+            self->key->descriptor()->setState(self->key, PICKUP_STATE_COLLECTED);
             break;
         }
         }
-        if (animation != NULL) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
+        if (animation) CreateAnimationPlayerWithoutPresetTargets(animation, self, 0.0f, 1.0f, 0, &self->activeHandle);
     }
 }
 
@@ -2236,7 +2131,7 @@ s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
         break;
     case KEY_HOLDER_OPENING: {
         AnimationPlayer* opening = self->activeHandle;
-        if (opening == NULL || opening->anim->length <= opening->time) {
+        if (!opening || opening->anim->length <= opening->time) {
             next = KEY_HOLDER_FLYING;
         }
     }
@@ -2314,15 +2209,13 @@ void StartPadPatternFromTable(PadPatternPlayer* self, s32 index, f32 time)
 // vibration is on: starts from its first step (restarting even if it was already playing).
 void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration)
 {
-    if (self->state != PAD_PATTERN_UNCLAIMED && pattern->count > 0) {
-        if (IsPadPatternEnabled(g_saveData) != 0) {
-            self->timeLeft = duration;
-            self->pattern = pattern;
-            self->step = 0;
-            self->stepTime = pattern->steps[0].delay;
-            self->state = -1;
-            SetPadPatternState(self, PAD_PATTERN_PLAYING);
-        }
+    if (self->state != PAD_PATTERN_UNCLAIMED && pattern->count > 0 && IsPadPatternEnabled(g_saveData)) {
+        self->timeLeft = duration;
+        self->pattern = pattern;
+        self->step = 0;
+        self->stepTime = pattern->steps[0].delay;
+        self->state = -1;
+        SetPadPatternState(self, PAD_PATTERN_PLAYING);
     }
 }
 

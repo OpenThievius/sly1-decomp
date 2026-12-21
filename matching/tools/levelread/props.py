@@ -1,0 +1,366 @@
+# SPDX-License-Identifier: CC0-1.0
+"""The property descriptors and the level's property records.
+
+FillObjectPropertyTable (src/game/object_host_functions.cpp) fills the 1,179 descriptors of
+g_objectPropertyDescriptors at startup; this module parses that function's statements, resolving
+the enum names they use (ARG_*, PROP_*, CLASS_*) from include/property_descriptor.h and
+include/class_id.h. A level names a descriptor by its index in the table (ReadPropertyRecords),
+and ApplyPropertyRecord (src/game/pose_source.cpp) reads the value as the descriptor's flags and
+type say. The class registry g_classPropertyLists (src/game/property_registry.cpp) gives each
+class's descriptors, from which ApplyObjectClassDefaults applies the PROP_CLASS_DEFAULT ones.
+"""
+
+import re
+import struct
+
+import paths
+
+from . import stream as stream_mod
+
+DESCRIPTOR_COUNT = 1179
+CLASS_LIST_COUNT = 148
+
+_ROOT = paths.ROOT
+_HOST_FUNCTIONS = _ROOT / "src" / "game" / "object_host_functions.cpp"
+_REGISTRY = _ROOT / "src" / "game" / "property_registry.cpp"
+_HEADERS = (_ROOT / "include" / "property_descriptor.h", _ROOT / "include" / "class_id.h")
+
+
+class Descriptor:
+    """One PropertyDescriptor as FillObjectPropertyTable fills it. Function and field operands
+    are kept as names: a function as its name ("SetAimRange"), a field as "Struct.field" (from
+    offsetof), a number as an int. Fields the function leaves alone are None (zero in retail)."""
+
+    __slots__ = ("index", "type", "flags", "type_text", "flags_text", "value",
+                 "getter", "method", "putter", "offset", "target")
+
+    def __init__(self, index):
+        self.index = index
+        self.type = 0
+        self.flags = 0
+        self.type_text = "0"
+        self.flags_text = "0"
+        self.value = b"\0\0\0\0"    # the four bytes at +8 (intValue / floatValue)
+        self.getter = None          # +0x0C: also the setter a PROP_LOAD_CALL entry calls
+        self.method = None
+        self.putter = None          # +0x14: also argCount
+        self.offset = None
+        self.target = None
+
+    @property
+    def arg_count(self):
+        """PropertyDescriptor::argCount (the putter word), read by PROP_LOAD_CALL."""
+        return self.putter if isinstance(self.putter, int) else 0
+
+    def __repr__(self):
+        return "Descriptor(%d, %s, %s)" % (self.index, self.type_text, self.flags_text)
+
+
+# --- Parsing the source -------------------------------------------------------------------------
+
+_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+_ENUM = re.compile(r"\benum\s+\w*\s*\{(.*?)\}", re.S)
+_ENUM_ITEM = re.compile(r"^\s*(\w+)\s*(?:=\s*(.+?))?\s*$", re.S)
+_SAFE_EXPR = re.compile(r"^[\s0-9a-fA-FxX+\-|&()<>~*]*$")
+
+
+def _c_int_expr(text, names):
+    """The value of a C integer constant expression made of numbers, names in `names` and the
+    operators | & + - ~ << >> * and parentheses."""
+    expr = re.sub(r"\b([A-Za-z_]\w*)\b", lambda m: _resolve(m.group(1), names, text), text)
+    expr = re.sub(r"\b(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\b", r"\1", expr)
+    if not _SAFE_EXPR.match(expr):
+        raise ValueError("cannot evaluate %r" % text)
+    return eval(expr, {"__builtins__": {}})
+
+
+def _resolve(name, names, text):
+    if re.match(r"^0[xX][0-9a-fA-F]+$", name):
+        return name
+    if name not in names:
+        raise ValueError("unknown name %s in %r" % (name, text))
+    return "(%d)" % names[name]
+
+
+def _s32(v):
+    v &= 0xFFFFFFFF
+    return v - 0x100000000 if v & 0x80000000 else v
+
+
+_ENUMS = None
+
+
+def enums():
+    """{name: value} of every enumerator in the headers the descriptors use."""
+    global _ENUMS
+    if _ENUMS is None:
+        names = {}
+        for path in _HEADERS:
+            text = _COMMENT.sub("", path.read_text())
+            for body in _ENUM.findall(text):
+                last = -1
+                for item in body.split(","):
+                    if not item.strip():
+                        continue
+                    m = _ENUM_ITEM.match(item)
+                    if not m:
+                        raise ValueError("%s: enumerator %r" % (path.name, item))
+                    last = _c_int_expr(m.group(2), names) if m.group(2) else last + 1
+                    names[m.group(1)] = last
+        _ENUMS = names
+    return _ENUMS
+
+
+_FIELDS = ("type", "flags", "getter", "method", "putter", "offset", "target", "intValue", "floatValue")
+_ASSIGN = re.compile(r"^((?:p->\w+\s*=\s*)+)(.+)$", re.S)
+_FUNC_OPERAND = re.compile(r"^\((?:sptr|PropertyTarget)\)\s*(\w+)$")
+_OFFSETOF = re.compile(r"^offsetof\(\s*(\w+)\s*,\s*([\w.\[\]]+)\s*\)$")
+
+
+def _function_body(text, signature):
+    start = text.index(signature)
+    open_brace = text.index("{", start)
+    depth = 0
+    for i in range(open_brace, len(text)):
+        c = text[i]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_brace + 1:i]
+    raise ValueError("unbalanced %s" % signature)
+
+
+def _operand(field, text, names):
+    if field == "floatValue":
+        return struct.pack("<f", float(text.rstrip("fF")))
+    if field == "intValue":
+        return struct.pack("<i", _s32(_c_int_expr(text, names)))
+    if field in ("type", "flags"):
+        return _s32(_c_int_expr(text, names))
+    m = _FUNC_OPERAND.match(text)
+    if m:
+        return m.group(1)
+    m = _OFFSETOF.match(text)
+    if m:
+        return "%s.%s" % (m.group(1), m.group(2))
+    return _c_int_expr(text, names)
+
+
+_DESCRIPTORS = None
+
+
+def descriptors():
+    """The 1,179 descriptors, by index, from FillObjectPropertyTable."""
+    global _DESCRIPTORS
+    if _DESCRIPTORS is not None:
+        return _DESCRIPTORS
+    names = enums()
+    body = _COMMENT.sub("", _function_body(_HOST_FUNCTIONS.read_text(), "void FillObjectPropertyTable()"))
+    out = []
+    cur = None
+    for stmt in body.split(";"):
+        stmt = " ".join(stmt.split())
+        if not stmt or stmt == "PropertyDescriptor* p = g_objectPropertyDescriptors":
+            continue
+        if stmt == "p++":
+            if cur is None:
+                raise ValueError("FillObjectPropertyTable: empty entry %d" % len(out))
+            out.append(cur)
+            cur = None
+            continue
+        m = _ASSIGN.match(stmt)
+        if not m:
+            raise ValueError("FillObjectPropertyTable: statement %r" % stmt)
+        if cur is None:
+            cur = Descriptor(len(out))
+        rhs = m.group(2).strip()
+        for field in re.findall(r"p->(\w+)", m.group(1)):
+            if field not in _FIELDS:
+                raise ValueError("FillObjectPropertyTable: field %s in %r" % (field, stmt))
+            value = _operand(field, rhs, names)
+            if field in ("intValue", "floatValue"):
+                cur.value = value
+            else:
+                setattr(cur, field, value)
+                if field in ("type", "flags"):
+                    setattr(cur, field + "_text", rhs)
+    if cur is not None:     # the last entry has no p++ after it
+        out.append(cur)
+    if len(out) != DESCRIPTOR_COUNT:
+        raise ValueError("FillObjectPropertyTable fills %d descriptors, not %d" % (len(out), DESCRIPTOR_COUNT))
+    _DESCRIPTORS = out
+    return out
+
+
+_CLASS_LISTS = None
+_PROP_ENTRY = re.compile(r"PROP\(\s*(\w+)\s*,\s*(\d+)\s*\)")
+
+
+def class_lists():
+    """[[(property id, descriptor index), ...] by class id]: g_classPropertyLists.lists."""
+    global _CLASS_LISTS
+    if _CLASS_LISTS is not None:
+        return _CLASS_LISTS
+    text = _COMMENT.sub("", _REGISTRY.read_text())
+    arrays = {}
+    for m in re.finditer(r"PropertyEntry\s+(\w+)\[(\d+)\]\s*=\s*\{(.*?)\};", text, re.S):
+        entries = [(int(a, 0), int(b)) for a, b in _PROP_ENTRY.findall(m.group(3))]
+        if len(entries) != int(m.group(2)):
+            raise ValueError("%s: %d entries, declared %s" % (m.group(1), len(entries), m.group(2)))
+        arrays[m.group(1)] = entries
+    start = text.index("g_classPropertyLists = {")
+    table = text[start:text.index("\n}, {", start)]
+    lists = []
+    for count, name in re.findall(r"\{\s*(\d+)\s*,\s*(\w+)\s*\}", table):
+        entries = arrays[name]
+        if len(entries) != int(count):
+            raise ValueError("g_classPropertyLists: %s counted %s, holds %d" % (name, count, len(entries)))
+        lists.append(entries)
+    if len(lists) != CLASS_LIST_COUNT:
+        raise ValueError("g_classPropertyLists holds %d lists, not %d" % (len(lists), CLASS_LIST_COUNT))
+    _CLASS_LISTS = lists
+    return lists
+
+
+# --- Reading ------------------------------------------------------------------------------------
+
+_E = None
+
+
+def _constants():
+    global _E
+    if _E is None:
+        e = enums()
+        _E = {k: e[k] for k in e if k.startswith(("ARG_", "PROP_"))}
+    return _E
+
+
+def _read_call_arg(s, kind, e):
+    """One argument of a PROP_LOAD_CALL record (ApplyPropertyRecord's first switch): the value
+    read for its s16 type, or None when that type reads nothing."""
+    if kind == e["ARG_BOOL"]:
+        return s.u8()
+    if kind == e["ARG_INT"]:
+        return s.s32()
+    if kind == e["ARG_FLOAT"]:
+        return s.f32()
+    if kind in (e["ARG_ID"], e["ARG_CLASS_KIND"], e["ARG_SOUND_ID"], e["ARG_LEVEL"], 16, 17,
+                e["ARG_PROPERTY_ID"]):
+        return s.s16()
+    if kind in (e["ARG_QUADRATIC"], e["ARG_VECTOR"]):
+        return (s.f32(), s.f32(), s.f32())
+    if kind == e["ARG_PAIR"]:
+        return (s.f32(), s.f32())
+    # The type is read as an s16 and widened to a u32.
+    if ((kind & 0x7FFFFFFF) >> 12) == (e["ARG_WORD"] >> 12):
+        return s.s16()
+    return None
+
+
+def read_value(s, desc):
+    """ApplyPropertyRecord's reads for one descriptor: the value as read (a number, a tuple of
+    floats, the three angles of a matrix, or for PROP_LOAD_CALL a tuple of (type, value) per
+    argument, value None for a type that reads nothing)."""
+    e = _constants()
+    flags = desc.flags
+    t = desc.type
+    if flags & e["PROP_LOAD_CALL"]:
+        args = []
+        for _ in range(desc.arg_count):
+            kind = s.s16() & 0xFFFFFFFF
+            args.append((_s32(kind), _read_call_arg(s, kind, e)))
+        return tuple(args)
+    # The field path (PROP_LOAD_FIELD) and the setter path read alike but for their defaults,
+    # which both read an s16; ARG_NONE reads a u32 word in both.
+    if t == e["ARG_BOOL"]:
+        return s.u8()
+    if t == e["ARG_INT"]:
+        return s.s32()
+    if t == e["ARG_FLOAT"]:
+        return s.f32()
+    if t == e["ARG_PAIR"]:
+        return (s.f32(), s.f32())
+    if t in (e["ARG_VECTOR"], e["ARG_QUADRATIC"], e["ARG_TRIPLE"]):
+        return (s.f32(), s.f32(), s.f32())
+    if t in (e["ARG_VECTOR4_A"], e["ARG_RAMP_PROFILE"]):
+        return (s.f32(), s.f32(), s.f32(), s.f32())
+    if t == e["ARG_NONE"]:
+        return s.u32()
+    if t == e["ARG_MATRIX"]:
+        return (s.f32(), s.f32(), s.f32())   # angles, given to BuildRotationFromVector
+    return s.s16()   # ids, class kinds, sounds, levels, 16, 17, functions, words, objects
+
+
+def read_property_records(s, obj, ctx=None):
+    """ReadPropertyRecords: s16 descriptor indices until a negative one, each followed by its
+    value (ApplyPropertyRecord); appends (index, value) to obj.props."""
+    table = descriptors()
+    while True:
+        index = s.s16()
+        if index < 0:
+            return
+        if index >= DESCRIPTOR_COUNT:
+            raise stream_mod.StreamError("property index %d past the table at 0x%X" % (index, s.pos - 2))
+        obj.props.append((index, read_value(s, table[index])))
+
+
+def prop_value(obj, index, default=None):
+    """The last value obj's property records gave descriptor `index`, or `default`."""
+    for i, value in reversed(obj.props):
+        if i == index:
+            return value
+    return default
+
+
+_DEFAULTS = {}
+
+
+def class_defaults(cls):
+    """ApplyObjectClassDefaults: {descriptor index: value} of the PROP_CLASS_DEFAULT entries of
+    class `cls`'s list, each read by ApplyPropertyRecord from its descriptor's four value bytes."""
+    out = _DEFAULTS.get(cls)
+    if out is None:
+        table = descriptors()
+        flag = _constants()["PROP_CLASS_DEFAULT"]
+        out = {}
+        for _, index in class_lists()[cls]:
+            desc = table[index]
+            if desc.flags & flag:
+                out[index] = read_value(stream_mod.Stream(desc.value), desc)
+        _DEFAULTS[cls] = out
+    return out
+
+
+def _flag_names(flags):
+    e = _constants()
+    names = [k for k in e if k.startswith("PROP_") and flags & e[k]]
+    return "|".join(names) or "0"
+
+
+def describe(index):
+    """What descriptor `index` is: {"index", "type", "flags", "load" (how a record applies it:
+    "call", "field", "function" or "method"), "writes" (the field "Struct.field", the function
+    name, or the method slot's offset), "target" (the function finding the object holding the
+    field, or None), "args" (PROP_LOAD_CALL's count), "default" (bytes at +8)}."""
+    d = descriptors()[index]
+    e = _constants()
+    if d.flags & e["PROP_LOAD_CALL"]:
+        load, writes = "call", d.getter
+    elif d.flags & e["PROP_LOAD_FIELD"]:
+        load, writes = "field", d.offset
+    elif d.flags & e["PROP_LOAD_FUNCTION"]:
+        load, writes = "function", d.offset
+    else:
+        load, writes = "method", d.offset or 0
+    return {
+        "index": index,
+        "type": d.type_text,
+        "flags": _flag_names(d.flags),
+        "load": load,
+        "writes": writes,
+        "target": d.target if d.flags & e["PROP_IN_TARGET"] else None,
+        "args": d.arg_count if load == "call" else None,
+        "default": d.value,
+    }

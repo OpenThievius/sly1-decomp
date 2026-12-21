@@ -6,17 +6,17 @@
 // a zero. g_destructorFunctions, the destructor list's first function, is a label inside
 // g_constructorList (tlb.cpp takes its address). Its name is ours, after that role.
 #include "common.h"
-#include "functions/portrait_arc.h"
 #include "functions/frame_info_registration.h"
-#include "functions/render_frame.h"
-#include "functions/screen_element.h"
 
 extern u8 g_frameInfoObject0[], g_frameInfoObject1[], g_frameInfoObject2[], g_frameInfoObject3[], g_frameInfoObject4[], g_frameInfoObject5[];
 
+void ConstructGrayColorAtStartup();
+void ConstructScreenTextStylesAtStartup();
 extern "C" void ConstructScriptMachineStaticsAtStartup();
 extern "C" void ConstructValuePoolsAtStartup();
 extern "C" void ConstructBinocucomStaticsAtStartup();
 extern "C" void ConstructCameraStaticColorAtStartup();
+extern "C" void ResetPacketWriters();
 extern "C" void ConstructDefaultOutlineColorAtStartup();
 extern "C" void ConstructBoxStylesAtStartup();
 extern "C" void ConstructMenuBoxStyleAtStartup();

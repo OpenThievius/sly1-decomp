@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The texture upload: the mesh queue and its bump allocator, the image and palette records' GS
 // registers and transfers, the masked image packets, the mesh queue's entries and the texture
-// render target. The name is ours, after its role.
+// render target.
 #include "common.h"
 #include "globals.h"
+#include "packet_writer.h"
 #include "ee_registers.h"
-#include "strip_mesh.h"
+#include "cursor_animator.h"
 #include "bump_allocator.h"
 #include "texture_header.h"
-#include "vu0.h"
 #include "functions/anim_record.h"
 #include "functions/display.h"
 #include "functions/heap.h"
@@ -20,7 +20,7 @@
 #include "gs_registers.h"
 
 // The textures queued for upload this frame.
-FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY] __attribute__((aligned(32)));
+FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY];
 
 // GS memory in 256-byte blocks (as anim_record.cpp): the level's images from
 // GS_IMAGE_BLOCK_START to the end, the masked-image uploads below them from TEXTURE_UPLOAD_BLOCK_START,
@@ -34,25 +34,28 @@ FrameTarget g_meshQueueEntries[MESH_QUEUE_CAPACITY] __attribute__((aligned(32)))
 // The alignments PlaceMaskedImages keeps in GS memory, in blocks: the images start on a four-page
 // boundary after the palettes, and a 32-bit image on a page (8 KB).
 #define GS_PAGE_BLOCKS 0x20
-#define TEXTURE_IMAGES_ALIGN 0x80
+#define TEXTURE_IMAGES_ALIGN 128
 // A packet of masked images: room for 3 * 8 quadwords per palette slot and 8 per image slot, and
 // the tags around them.
 #define MASKED_IMAGES_PACKET_SIZE(paletteSlots, imageSlots) ((((paletteSlots) * 2 + (paletteSlots) + (imageSlots)) * 8) | 4)
-// StripMesh::flags: a mesh shared between instances [inference: its strips are copied through a
+// The VIF packet of UploadImagesByMask: room for 3 * 10 quadwords per palette slot and 10 per
+// image slot (each record's transfer set-up sent DIRECT and the DIRECT reference to its data), and
+// the tags around them.
+#define IMAGE_UPLOAD_PACKET_SIZE(paletteSlots, imageSlots) (((paletteSlots) * 2 + (paletteSlots) + (imageSlots)) * 10 + 4)
+// A palette's colors: up to PALETTE_4BIT_COLORS for 4-bit indices (else 8-bit), uploaded as an
+// image PALETTE_ROW_WIDTH colors wide (PALETTE_4BIT_ROW_WIDTH for a 4-bit one).
+#define PALETTE_4BIT_COLORS 16
+#define PALETTE_ROW_WIDTH 16
+#define PALETTE_4BIT_ROW_WIDTH 8
+// FRAME's buffer width counts 64 pixels: the narrowest buffer, and the unit.
+#define GS_BUFFER_WIDTH_UNIT 64
+// AnimRecord::maskC of a mesh: shared between instances [inference: its strips are copied through a
 // local entry unless a frame cursor links them].
 #define STRIP_MESH_SHARED 0x10000000
 // The image masks: bits of the image records' flags (as anim_record.cpp).
 #define IMAGE_MASK_UPLOADED 0x40000000      // with one of the six low bits: an upload of its own
-// FrameTarget::value of a node link: the cursor's words from +0xC.
-#define CURSOR_LINK_DATA_OFFSET 0xC
 // The size of a cursor's FrameLink (AllocateZeroedFrontMemory).
 #define FRAME_LINK_SIZE 12
-
-extern s32 g_imageSlotsB;
-extern s32 g_imageSlotsA;
-extern s32 g_imageRecordCountA;
-extern s32 g_imageRecordCountB;
-extern DmaChannel* g_gifChannel;
 
 // The mesh queue's count and the bump allocator.
 s32 g_meshQueueCount = 0;
@@ -100,14 +103,14 @@ s32 AllocateBump(BumpAllocator* self, s32 size)
 // Starts an image transfer from the EE to GS memory: the destination buffer (base block, width
 // in 64 pixels, pixel format) at corner 0, 0, the image's width and height in pixels, the
 // direction (which starts it), then the IMAGE tag for the quadwords of pixels that follow.
-void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width, u32 height, s32 quadwords, void* writer)
+void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width, u32 height, s32 quadwords, GifWriter* writer)
 {
-    BeginGifTag((PacketWriter*)writer, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_BITBLTBUF, GS_BITBLTBUF_DEST(destBase, destWidth, pixelFormat));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TRXPOS, GS_TRXPOS_DEST(0, 0));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TRXREG, GS_TRXREG(width, height));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TRXDIR, GS_TRXDIR_HOST_TO_LOCAL);
-    AddGifImageTag((PacketWriter*)writer, quadwords);
+    BeginGifTag(writer, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(writer, GS_BITBLTBUF, GS_BITBLTBUF_DEST(destBase, destWidth, pixelFormat));
+    AddGifRegisterWrite(writer, GS_TRXPOS, GS_TRXPOS_DEST(0, 0));
+    AddGifRegisterWrite(writer, GS_TRXREG, GS_TRXREG(width, height));
+    AddGifRegisterWrite(writer, GS_TRXDIR, GS_TRXDIR_HOST_TO_LOCAL);
+    AddGifImageTag(writer, quadwords);
 }
 
 // Sets a palette's TEX0 fields: its base block in GS memory, the format of the images that use it
@@ -115,9 +118,9 @@ void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width,
 // at entry 0, loaded whenever the register is written.
 void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
 {
-    GsTex0* bits = (GsTex0*)&self->texWordBits;
+    GsTex0* bits = (GsTex0*)&self->texWord;
     bits->cbp = address;
-    bits->psm = (self->colorCount <= 16) ? GS_PSMT4 : GS_PSMT8;
+    bits->psm = (self->colorCount <= PALETTE_4BIT_COLORS) ? GS_PSMT4 : GS_PSMT8;
     bits->cpsm = GS_PSMCT32;
     bits->csm = 0;
     bits->csa = 0;
@@ -126,9 +129,9 @@ void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
 
 // Starts uploading a palette to GS block address, as a 32-bit image 16 colors wide (8 for a
 // 16-color one) with as many rows as its colors fill.
-void StartPaletteUpload(PaletteRecord* palette, s32 address, void* writer)
+void StartPaletteUpload(PaletteRecord* palette, s32 address, GifWriter* writer)
 {
-    s32 rowWidth = (palette->colorCount > 16) ? 16 : 8;
+    s32 rowWidth = (palette->colorCount > PALETTE_4BIT_COLORS) ? PALETTE_ROW_WIDTH : PALETTE_4BIT_ROW_WIDTH;
     s32 lastColor = palette->colorCount - 1;
     s32 rows = ((lastColor + rowWidth) & -rowWidth) / rowWidth;
     BeginImageTransfer(address, 1, GS_PSMCT32, rowWidth, rows, palette->blockCount, writer);
@@ -148,7 +151,7 @@ void BuildImageTexRegister(ImageRecord* self, u32 address)
 }
 
 // Starts uploading an image record to GS block address with its format, buffer width and size.
-void StartImageUpload(ImageRecord* image, u32 address, void* writer)
+void StartImageUpload(ImageRecord* image, u32 address, GifWriter* writer)
 {
     BeginImageTransfer(address, image->bufferWidth, image->pixelFormat, image->width, image->height, image->blockCount, writer);
 }
@@ -156,14 +159,14 @@ void StartImageUpload(ImageRecord* image, u32 address, void* writer)
 // Gives every palette and image record whose mask contains mask its place in the bump allocator
 // (builds its texture register) and, when the packet is given, adds each one's upload to it.
 // Returns whether anything was added to the packet (0 without one).
-s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
+s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
 {
-    s32 packetStart;
+    u8* packetStart;
 
-    if (packet != NULL) {
-        packetStart = packet->curS;
+    if (packet) {
+        packetStart = packet->cur;
     } else {
-        packetStart = 0;
+        packetStart = NULL;
     }
     // Palettes first, then align the allocator to TEXTURE_IMAGES_ALIGN for the images.
     for (s32 i = 0; i < g_imageRecordCountB; i++) {
@@ -171,7 +174,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
         if ((record->flags & mask) == mask) {
             s32 address = AllocateBump(allocator, record->bumpSize);
             BuildPaletteTexRegister(record, address);
-            if (packet != NULL) {
+            if (packet) {
                 StartPaletteUpload(record, address, packet);
                 AddDmaRefTag(packet, record->blockCount, record->data);
             }
@@ -184,22 +187,21 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
     for (s32 i = 0; i < g_imageRecordCountA; i++) {
         ImageRecord* record = &g_imageRecordsA[i];
         if ((record->flags & mask) == mask) {
-            s32 address;
             if (record->pixelFormat == GS_PSMCT32 && (allocator->next & (GS_PAGE_BLOCKS - 1)) != 0) {
                 AllocateBump(allocator, GS_PAGE_BLOCKS - (allocator->next & (GS_PAGE_BLOCKS - 1)));
             }
-            address = AllocateBump(allocator, record->bumpSize);
+            s32 address = AllocateBump(allocator, record->bumpSize);
             BuildImageTexRegister(record, address);
-            if (packet != NULL) {
+            if (packet) {
                 StartImageUpload(record, address, packet);
                 AddDmaRefTag(packet, record->blockCount, record->data);
             }
         }
     }
-    if (packet == NULL) {
+    if (!packet) {
         return 0;
     }
-    return packet->curS != packetStart;
+    return packet->cur != packetStart;
 }
 
 // Sends the images selected by mask to the GS: PlaceMaskedImages into the given bump allocator and
@@ -207,13 +209,12 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, PacketWriter* packet)
 // mask.
 void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
 {
-    PacketWriter writer;
     u8* packet;
 
     if (mask == 0) {
         return;
     }
-    InitGifPacket(&writer);
+    GifWriter writer;
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&writer, MASKED_IMAGES_PACKET_SIZE(g_imageSlotsB, g_imageSlotsA));
     BeginDmaTag(&writer);
@@ -235,31 +236,31 @@ void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
 // pointer; returns that packet, or 0 when nothing was placed.
 void* BuildMaskedImagesPacket(s32 mask)
 {
-    TextureUploadPacket packet;
+    GifWriter packet;
+    BumpAllocator span;
 
-    InitGifPacket(&packet);
-    packet.out = NULL;
-    InitBumpAllocator((BumpAllocator*)packet.span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
+    u8* out = NULL;
+    InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&packet, MASKED_IMAGES_PACKET_SIZE(g_imageSlotsB, g_imageSlotsA));
     BeginDmaTag(&packet);
-    if (PlaceMaskedImages(mask, (BumpAllocator*)packet.span, &packet) != 0) {
+    if (PlaceMaskedImages(mask, &span, &packet) != 0) {
         BeginGifTag(&packet, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
         EndGifPacket(&packet);
         AddDmaEndTag(&packet);
-        DetachPacketBufferCopy(&packet, NULL, NULL, &packet.out, 7);
+        DetachPacketBufferCopy(&packet, NULL, NULL, &out, PACKET_MEMORY_TEXTURE);
         BuildAnimRecordGifPackets(mask);
     }
     PopBackMemoryMark();
-    return packet.out;
+    return out;
 }
 
 // Copies the entry's source block to its destination and, when it has a flag, marks both GIF tags
 // of the copy as ending the packet and adds the flag to the first.
 void SubmitMeshQueueEntry(FrameTarget* self)
 {
-    CopyMemory(self->dst, (void*)self->value, self->count);
+    CopyMemory(self->dst, self->source, self->count);
     s32 flag = self->flag;
     if (flag != 0) {
         QueuedGifTags* tags = self->dst;
@@ -272,21 +273,19 @@ void SubmitMeshQueueEntry(FrameTarget* self)
 // a shared mesh's strip that no frame cursor moves) and fills it with the size, destination
 // address, flag and the strip's data at the cursor's frame, submits it and, when a frame cursor
 // moves the strip, links the entry to the cursor so FlushCursors can repoint it.
-void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor)
+void QueueMeshStrip(AnimRecord* mesh, FrameSource* source, u8* dstAddr, s32 size, s32 flag, AnimCursor* cursor)
 {
     FrameTarget localEntry;
     FrameTarget* entry;
-    s32 link;
-    s32 queued;
 
     // A strip of a shared mesh that no frame cursor moves, or any strip once the pool is full, is
     // copied through a local entry (and never linked); the others take a pool entry.
-    link = 0;
-    if (cursor != NULL) {
+    s32 link = 0;
+    if (cursor) {
         link = cursor->flags & ANIM_CURSOR_FRAMES;
     }
-    queued = g_meshQueueCount;
-    if (queued >= MESH_QUEUE_CAPACITY || (mesh != NULL && (mesh->flags & STRIP_MESH_SHARED) != 0 && link == 0)) {
+    s32 queued = g_meshQueueCount;
+    if (queued >= MESH_QUEUE_CAPACITY || (mesh && (mesh->maskC & STRIP_MESH_SHARED) != 0 && link == 0)) {
         link = (queued < MESH_QUEUE_CAPACITY) ? link : 0;
         entry = &localEntry;
     } else {
@@ -295,19 +294,19 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     // The data of the cursor's frame (the first frame without a cursor), stride quadwords apart.
     entry->count = size;
     s32 frame = 0;
-    if (cursor != NULL) {
+    if (cursor) {
         frame = cursor->frame;
     }
     s32 stride = source->stride;
-    s32 base = source->base;
+    u8* base = (u8*)source->frames;
     s32 offset = frame * stride * 16;
     entry->dstAddr = dstAddr;
     entry->flag = flag;
-    entry->value = base + offset;
+    entry->source = base + offset;
     SubmitMeshQueueEntry(entry);
     if (link != 0) {
         FrameLink* frameLink = (FrameLink*)AllocateZeroedFrontMemory(FRAME_LINK_SIZE);
-        if (frameLink != NULL) {
+        if (frameLink) {
             frameLink->src = source;
             frameLink->dst = entry;
             frameLink->next = cursor->links;
@@ -316,7 +315,7 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     }
 }
 
-// Queues a copy of size quadwords of the cursor's own words (from +0xC) to dstAddr: a pool entry,
+// Queues a copy of size quadwords of the cursor's own words (from u) to dstAddr: a pool entry,
 // or a local one when the pool is full, submitted at once and, while the pool has room, linked to
 // the cursor with no frame source.
 void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor)
@@ -332,7 +331,7 @@ void QueueNodeLink(u8* dstAddr, s32 size, AnimCursor* cursor)
         g_meshQueueCount = queued + 1;
     }
     entry->count = size;
-    entry->value = (s32)cursor + CURSOR_LINK_DATA_OFFSET;
+    entry->source = (u8*)&cursor->u;
     entry->dstAddr = dstAddr;
     entry->flag = 0;
     SubmitMeshQueueEntry(entry);
@@ -362,9 +361,8 @@ void RemapMeshQueueValues(s32 first, u32 size, u8* oldBase, u8* newBase)
 // Submits every entry of the mesh queue.
 void FlushMeshQueue(void)
 {
-    s32 i;
 
-    for (i = 0; i < g_meshQueueCount; i++) {
+    for (s32 i = 0; i < g_meshQueueCount; i++) {
         SubmitMeshQueueEntry(&g_meshQueueEntries[i]);
     }
 }
@@ -376,24 +374,20 @@ void FlushMeshQueue(void)
 void* UploadImagesByMask(u32 mask)
 {
     BumpAllocator span;
-    PacketWriter gifWriter;
-    PacketWriter vifWriter;
-    u8 scratch[0xA0];
     s32 packetCount;
     u8* packetBegin;
-    u8* result;
-    s32 i;
 
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
-    InitGifPacket(&gifWriter);
-    result = NULL;
-    InitPacketWriter(&vifWriter);
+    GifWriter gifWriter;
+    u8* result = NULL;
+    VifWriter vifWriter;
+    u8 scratch[160];
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&vifWriter, (g_imageSlotsB * 2 + g_imageSlotsB + g_imageSlotsA) * 10 + 4);
+    AllocateTempPacketBuffer(&vifWriter, IMAGE_UPLOAD_PACKET_SIZE(g_imageSlotsB, g_imageSlotsA));
     BeginDmaTag(&vifWriter);
     WriteVifFlush(&vifWriter);
     // The palettes.
-    for (i = 0; i < g_imageRecordCountB; i++) {
+    for (s32 i = 0; i < g_imageRecordCountB; i++) {
         PaletteRecord* record = &g_imageRecordsB[i];
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
@@ -401,8 +395,8 @@ void* UploadImagesByMask(u32 mask)
             s32 address = AllocateBump(&span, record->bumpSize);
             BuildPaletteTexRegister(record, address);
             StartPaletteUpload(record, address, &gifWriter);
-            *(u64*)(gifWriter.curS - 0x10) |= GIF_TAG_EOP; // the image tag ends its packet
-            DetachPacketBuffer(&gifWriter, (u32*)&packetCount, &packetBegin);
+            *(u64*)((uptr)gifWriter.cur - 16) |= GIF_TAG_EOP; // the image tag ends its packet
+            DetachPacketBuffer(&gifWriter, &packetCount, &packetBegin);
             WriteVifDirect(&vifWriter, packetCount, packetBegin, 0);
             WriteVifDirectRef(&vifWriter, record->blockCount, record->data, 0);
             if (record->flags & IMAGE_MASK_UPLOADED) {
@@ -411,7 +405,7 @@ void* UploadImagesByMask(u32 mask)
         }
     }
     // The images.
-    for (i = 0; i < g_imageRecordCountA; i++) {
+    for (s32 i = 0; i < g_imageRecordCountA; i++) {
         ImageRecord* record = &g_imageRecordsA[i];
         if ((record->flags & mask) == mask) {
             RewindPacketBuffer(&gifWriter);
@@ -419,8 +413,8 @@ void* UploadImagesByMask(u32 mask)
             s32 address = AllocateBump(&span, record->bumpSize);
             BuildImageTexRegister(record, address);
             StartImageUpload(record, address, &gifWriter);
-            *(u64*)(gifWriter.curS - 0x10) |= GIF_TAG_EOP; // the image tag ends its packet
-            DetachPacketBuffer(&gifWriter, (u32*)&packetCount, &packetBegin);
+            *(u64*)((uptr)gifWriter.cur - 16) |= GIF_TAG_EOP; // the image tag ends its packet
+            DetachPacketBuffer(&gifWriter, &packetCount, &packetBegin);
             WriteVifDirect(&vifWriter, packetCount, packetBegin, 0);
             WriteVifDirectRef(&vifWriter, record->blockCount, record->data, 0);
             if (record->flags & IMAGE_MASK_UPLOADED) {
@@ -435,13 +429,13 @@ void* UploadImagesByMask(u32 mask)
         BeginGifTag(&gifWriter, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
         EndGifPacket(&gifWriter);
-        DetachPacketBuffer(&gifWriter, (u32*)&packetCount, &packetBegin);
+        DetachPacketBuffer(&gifWriter, &packetCount, &packetBegin);
         WriteVifDirect(&vifWriter, packetCount, packetBegin, 0);
         WriteVifFlush(&vifWriter);
         CloseDmaTag(&vifWriter);
-        *(u64*)vifWriter.curS = DMA_TAG_RET;
-        vifWriter.curS += 0x10;
-        DetachPacketBufferCopy(&vifWriter, NULL, NULL, &result, 7);
+        *(u64*)vifWriter.cur = DMA_TAG_RET;
+        vifWriter.cur += 0x10;
+        DetachPacketBufferCopy(&vifWriter, NULL, NULL, &result, PACKET_MEMORY_TEXTURE);
         BuildAnimRecordGifPackets(mask);
     }
     PopBackMemoryMark();
@@ -452,19 +446,19 @@ void* UploadImagesByMask(u32 mask)
 // page (at least 64 pixels wide), the z buffer there too with z writes off, no offset, the scissor
 // over the texture, a test that writes only the frame (depth test always passing) and the usual
 // blend. The texture's base, width and height come from its TEX0 word.
-void SetupTextureRenderTarget(TextureHeader* src, void* writer)
+void SetupTextureRenderTarget(TextureHeader* src, GifWriter* writer)
 {
     GsTex0* tex0 = (GsTex0*)&src->tex0;
     s32 width = 1 << tex0->tw;
-    s32 bufferWidth = 64;
+    s32 bufferWidth = GS_BUFFER_WIDTH_UNIT;
     if (bufferWidth < width) bufferWidth = width;
     s32 page = (s32)tex0->tbp >> 5; // 32 blocks to a page
     s32 height = 1 << tex0->th;
-    BeginGifTag((PacketWriter*)writer, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_FRAME_2, GS_FRAME(page, bufferWidth / 64));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_ZBUF_2, GS_ZBUF(page, GS_PSMZ32, 1));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_XYOFFSET_2, 0);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_SCISSOR_2, GS_SCISSOR(0, width - 1, 0, height - 1));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
-    AddGifRegisterWrite((PacketWriter*)writer, GS_ALPHA_2, GS_ALPHA_NORMAL);
+    BeginGifTag(writer, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
+    AddGifRegisterWrite(writer, GS_FRAME_2, GS_FRAME(page, bufferWidth / GS_BUFFER_WIDTH_UNIT));
+    AddGifRegisterWrite(writer, GS_ZBUF_2, GS_ZBUF(page, GS_PSMZ32, 1));
+    AddGifRegisterWrite(writer, GS_XYOFFSET_2, 0);
+    AddGifRegisterWrite(writer, GS_SCISSOR_2, GS_SCISSOR(0, width - 1, 0, height - 1));
+    AddGifRegisterWrite(writer, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(writer, GS_ALPHA_2, GS_ALPHA_NORMAL);
 }

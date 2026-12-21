@@ -2,10 +2,9 @@
 #include "common.h"
 #include "system.h"
 #include "game_clock.h"
-
-void SetGameClockRunning(GameClock* clock, s32 running);
-s64 ReadCycleCounter(void);
-extern "C" f32 ConvertS64ToFloat(s64 x);
+#include "functions/game_clock.h"
+#include "functions/s64_to_float.h"
+#include "scalar_math.h"
 
 // The cycle counter runs at 294.912 MHz: one tick in seconds.
 #define SECONDS_PER_CYCLE 0.0000000033908420f
@@ -36,7 +35,23 @@ static s64 g_cycleCounterWraps;
 void SetGameClockScale(f32 scale)
 {
     g_timeScale = scale;
-    SetGameClockRunning(&g_gameClock, scale > 0.0f ? 1 : 0);
+    SetGameClockRunning(&g_gameClock, scale > 0.0f);
+}
+
+// The time since the clock's last tick, in seconds: the cycle counter's ticks from lastTick to now
+// as an unsigned count (a negative difference converted by halves).
+static inline f32 SecondsSinceLastTick(GameClock* self, s64 now)
+{
+    s64 delta = now - self->lastTick;
+    u64 halfDelta = (u64)delta >> 1;
+    f32 ticks;
+    if (delta >= 0) {
+        ticks = ConvertS64ToFloat(delta);
+    } else {
+        ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
+        ticks *= 2.0f;
+    }
+    return ticks * SECONDS_PER_CYCLE;
 }
 
 // Advances the game clock by the time since the last call, read from the cycle counter (at
@@ -45,27 +60,10 @@ void SetGameClockScale(f32 scale)
 // runs, and the previous step is kept.
 void AdvanceGameClock(GameClock* self)
 {
-    // The ticks since the last call as an unsigned count (a negative difference converted by
-    // halves), in seconds.
     s64 now = ReadCycleCounter();
-    s64 delta = now - self->lastTick;
-    u64 halfDelta = (u64)delta >> 1;
-    f32 ticks;
-    if (delta >= 0) {
-        ticks = ConvertS64ToFloat(delta);
-    } else {
-        ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
-        ticks = ticks + ticks;
-    }
-    f32 realStep = ticks * SECONDS_PER_CYCLE;
+    f32 realStep = SecondsSinceLastTick(self, now);
     // The real step, limited to one to two frames.
-    f32 minStep = GAME_CLOCK_MIN_STEP;
-    f32 maxStep = GAME_CLOCK_MAX_STEP;
-    if (realStep < minStep) {
-        realStep = minStep;
-    } else if (maxStep < realStep) {
-        realStep = maxStep;
-    }
+    realStep = ClampBetween(realStep, GAME_CLOCK_MIN_STEP, GAME_CLOCK_MAX_STEP);
     // The game step: the real one scaled, and none while the clock is stopped; a scaled step of a
     // frame or more replaces the real one.
     self->step = realStep;
@@ -73,8 +71,8 @@ void AdvanceGameClock(GameClock* self)
     if (self->running) {
         gameStep = realStep;
     }
-    gameStep = gameStep * (g_stepScale * g_timeScale);
-    if (GAME_CLOCK_MIN_STEP <= gameStep) {
+    gameStep *= (g_stepScale * g_timeScale);
+    if (gameStep >= GAME_CLOCK_MIN_STEP) {
         self->step = gameStep;
     }
     // Advance the game time and the elapsed time, keeping the previous step.
@@ -90,19 +88,10 @@ void AdvanceGameClock(GameClock* self)
 void AdvanceGameClockElapsed(GameClock* self)
 {
     s64 now = ReadCycleCounter();
-    s64 delta = now - self->lastTick;
-    u64 halfDelta = (u64)delta >> 1;
-    f32 ticks;
-    if (delta >= 0) {
-        ticks = ConvertS64ToFloat(delta);
-    } else {
-        ticks = ConvertS64ToFloat((delta & 1) | halfDelta);
-        ticks = ticks + ticks;
-    }
-    f32 realStep = ticks * SECONDS_PER_CYCLE;
+    f32 realStep = SecondsSinceLastTick(self, now);
     self->lastTick = now;
     self->step = realStep;
-    self->elapsed = self->elapsed + realStep;
+    self->elapsed += realStep;
 }
 
 // Sets the clock's game time.

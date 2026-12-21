@@ -36,7 +36,7 @@ Paths are relative to the repository's root.
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
 | `config/modern_baseline.tsv` | the port errors each file may still have in the modern compiler's check | `tools/modern_check.py --baseline` |
 | `include/` | headers of our own | by hand |
-| `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition: those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Game files include these and do not declare other files' functions themselves (matching/docs/VERSIONS.md, rule 4) | `tools/headers.py write` |
+|`include/functions/<file>.h`|prototypes of all functions a source file defines and `extern` declarations of its globals, spelled as in the definition (with `noreturn` where the file's own prototype says so): those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Files include these and do not declare other files' functions or globals themselves, nor their own ahead of the definition; the few declarations whose type must differ from the definition's, because retail's code needs the caller's view, stay with that caller (`VIEWED` in `tools/headers.py`; matching/docs/VERSIONS.md, rule 4)|`tools/headers.py write`|
 | `src/game/<name>.cpp` | the game's C++, one file per source file of the original game | you |
 | `src/sdk/<name>.{c,cpp}` | Sony's libraries and the compiler's runtime, with the compiler named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
 | `src/libm/<name>.c` | the math library, compiled with Sony's Linux 2.9-ee-991111-01 (docs/TOOLCHAIN.md) | you |
@@ -58,7 +58,7 @@ Paths are relative to the repository's root.
 | `make check` | the fast checks of the source (`tools/headers.py check`, `tools/modern_check.py --check`), the unit tests and `tests/check_repository.py`; needs no disc and no compiler |
 | `make clean` | removes `build/` |
 | `python3 tools/compile.py SRC OUT [-D NAME]` | compiles one file with its flags from `config/cflags.tsv`, writing `OUT.d` beside it (the Makefile's `COMPILE`) |
-| `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
+| `python3 tools/toolchain.py` | locates each release's compilers and the assembler (`SLY1_TOOLCHAIN`: the SDK's `ee/gcc` tree or a folder of native trees, docs/TOOLCHAIN.md) and the runner for Windows ones (`SLY1_RUNNER`, wibo, wine), then compiles a test unit with each |
 | `python3 tools/vu.py asm SOURCE.vsm -o OUT.bin [--version us]` | assembles VU microcode in our source syntax (docs/VU_MICROCODE.md) |
 | `python3 tools/headers.py write\|check` | generates the headers in include/functions/ from the definitions, or checks that they agree (CI, through tests/test_headers.py) |
 | `python3 tools/modern_check.py [--check]` | syntax-only compile of the source with a modern Clang, finding code a port's compiler would refuse (CI holds this at zero; docs/PORTING.md lists what a port must still rewrite) |
@@ -113,6 +113,15 @@ done: `master` is the authority.
 
 ## Rules
 
+- **The game's build compiles to retail's code.** `make` and `make VERSION=eu` must give, for
+  every function of `src/` outside `src/asm/` and the VU section (`src/vu/`), retail's code word
+  for word at the build's own addresses, as the matching build does. A function may differ only
+  for an explicit reason, written in `matching/config/other_code.tsv` (the function, its file and
+  why, such as a flag the game's build needs that retail's compile did not use). Run
+  `python3 matching/tools/address_check.py` (and `--version eu`) after any change to `src/` or to
+  the build: it fails on a function that differs with no such row (docs/BUILDING.md, "Where the
+  code differs from retail's"). The files of `src/asm/` and `src/vu/` are our own code and are
+  not held to retail's.
 - **Everything is our own derivation.** Everything here is derived from the retail executable of
   your own disc and from public hardware documentation; nothing is taken from anyone else's work:
   no code, symbol maps, splits, names or notes from other decompilations or ports of this game,

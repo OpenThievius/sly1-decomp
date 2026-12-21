@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// Carmelita as she chases Sly in the chase jobs (class 0x47, include/carmelita.h; "the
-// follower" below, after the zones it follows), the Carmelita attack pattern (0x64) that gives her
-// target points and firing settings, and the Carmelita perch zone (0x2A) that gives her the perch
-// to leap to and its attack pattern. Its name is ours, after the class most of its code serves.
+// Carmelita as she chases Sly in the chase jobs (Carmelita, include/carmelita.h; "the follower"
+// below, after the zones it follows), the Carmelita attack pattern (0x64) that gives her target
+// points and firing settings, and the Carmelita perch zone (0x2A) that gives her the perch to leap
+// to and its attack pattern.
 #include "common.h"
 #include "switched_collider.h"
 #include "carmelita_attack_pattern.h"
 #include "trigger_volume.h"
 #include "explosive.h"
 #include "carmelita.h"
-#include "globals.h"
+#include "state_graph.h"
+#include "animation.h"
 #include "game_clock.h"
-#include "key_record.h"
 #include "base_object.h"
 #include "placed_object.h"
 #include "transform_object.h"
@@ -36,62 +36,45 @@
 #include "functions/vector_math.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/carmelita.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "functions/switch.h"
 #include "math_constants.h"
+#include "level_ids.h"
 
-#ifdef VERSION_EU
-// PAL: the voices' key record ids, words 4 apart (StartRandomStreamVoice).
-extern const s32 g_streamVoiceKeys[7];
-#else
-extern const KeyRecord g_streamVoiceKeys[7];
-#endif
+// The sound level she pushes while her perch has an attack pattern: the top, as an alerted guard
+// squad's.
+#define CARMELITA_SOUND_LEVEL SOUND_LEVEL_MAX
+// The stream voices she says at random (g_streamVoiceKeys).
+#define CARMELITA_STREAM_VOICE_COUNT 7
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
-// This file's functions, called before their definitions.
-void FollowObjectById(Carmelita* self, s32 objectId);
-void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable);
-void PlaceCarmelitaOnFollowed(Carmelita* self);
-void SetCarmelitaMode(Carmelita* self, s32 mode);
-void PlayPendingFollowerSound(Carmelita* self);
-s32 ChooseCarmelitaMode(Carmelita* self);
-void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self);
-
-// The state walker's target keys, one per mode (and clip variant).
-enum FollowerStateKey {
-    FOLLOWER_KEY_TURN = 0x2EF,
-    FOLLOWER_KEY_LEAP = 0x2F0,
-    FOLLOWER_KEY_LAUNCH_0 = 0x2F1,    // attack pattern follower mode 0 (and others)
-    FOLLOWER_KEY_LAUNCH_1 = 0x2F2,    // attack pattern follower mode 1
-    FOLLOWER_KEY_IDLE = 0x2F3,
-    FOLLOWER_KEY_ATTACK = 0x2F4,      // attack pattern follower modes other than 0 and 1, or mode 0 at random
-    FOLLOWER_KEY_ATTACK_0 = 0x2F5,    // attack pattern follower mode 0
-    FOLLOWER_KEY_ATTACK_1 = 0x2F6     // attack pattern follower mode 1
-};
-
-// The codes of the animation markers (notification 0x13) the follower acts on.
-enum FollowerMarkerCode {
-    FOLLOWER_MARKER_LAUNCH_ITEM = 0x2FD,  // launch the pool item at the look target
-    FOLLOWER_MARKER_VOICE = 0x2FE,        // start a random voice line, 20 times in 101 (StartRandomStreamVoice)
-    FOLLOWER_MARKER_ATTACK = 0x2FF,       // back to attacking
-    FOLLOWER_MARKER_LEAP = 0x300          // leap at the followed object
-};
-
-#define ENTRY_TABLE_CAPACITY 16         // CarmelitaAttackPattern::entries: its target points
-
-// Carmelita (class 0x47), the attack pattern (0x64) and the perch zone
-// (0x2A): the current follower, the two link tables of class 0x47 and the two floats
+// Carmelita, the attack pattern (0x64) and the perch zone
+// (0x2A): the current follower, the two link tables of Carmelita and the two floats
 // LaunchPoolItemAtTarget reads.
 Carmelita* g_currentCarmelita = NULL;
-s32 g_carmelitaLoadLinks[16] = { 0x0, 0x2EE, offsetof(Carmelita, stateGraph), 0x0, 0x2F8, offsetof(Carmelita, f57C), 0x0, 0x2F9, offsetof(Carmelita, f580), 0x0, 0x2FB, offsetof(Carmelita, f588), 0x0, 0x2FC, offsetof(Carmelita, f58C), 0x0 };
-s32 g_carmelitaResolveLinks[6] = { 0x0, 0x2FA, offsetof(Carmelita, f584), 0x0, 0x2F7, offsetof(Carmelita, heightObject) };
-f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
+ObjectLink g_carmelitaLoadLinks[] = {
+    { 0, 0x2EE, offsetof(Carmelita, stateGraph) },
+    { 0, 0x2F8, offsetof(Carmelita, topProp) },
+    { 0, 0x2F9, offsetof(Carmelita, lowerModel) },
+    { 0, 0x2FB, offsetof(Carmelita, shortPropAnimation) },
+    { 0, 0x2FC, offsetof(Carmelita, longPropAnimation) }
+};
+ObjectLink g_carmelitaResolveLinks[] = {
+    { 0, 0x2FA, offsetof(Carmelita, handPoint) },
+    { 0, 0x2F7, offsetof(Carmelita, heightObject) }
+};
+f32 g_followerLaunchLifetimeScale[] = { 1.25f, 1.5f };
 
 // Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
 // 1000 for its sound ranges, its tune values) and clears the current Carmelita.
 void InitCarmelita(Carmelita* self)
 {
     InitCollider(self);
-    self->followedObjectId = -1;
+    self->followedObjectId = OBJECT_ID_NONE;
     self->mode = -1;
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
@@ -109,16 +92,16 @@ void LoadCarmelitaRecords(Carmelita* self, BufferedStream* stream)
 {
     s32 i;
     LoadCollider(self, stream);
-    ResolveObjectLinks(self, 5, (ObjectLink*)g_carmelitaLoadLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_carmelitaLoadLinks), g_carmelitaLoadLinks);
     // Find the turn-to-leap edge
-    for (i = 0; i < self->stateGraph->count; i++) {
-        FollowerStateEdge* edge = &self->stateGraph->items[i];
-        if (GetStateEntryKey((StateGraph*)self->stateGraph, edge->a) == FOLLOWER_KEY_TURN && GetStateEntryKey((StateGraph*)self->stateGraph, edge->b) == FOLLOWER_KEY_LEAP) {
+    for (i = 0; i < self->stateGraph->edgeCount; i++) {
+        StateEdge* edge = &self->stateGraph->edges[i];
+        if (GetStateEntryKey(self->stateGraph, edge->from) == FOLLOWER_KEY_TURN && GetStateEntryKey(self->stateGraph, edge->to) == FOLLOWER_KEY_LEAP) {
             break;
         }
     }
-    if (i < self->stateGraph->count) {
-        self->leadTime = self->stateGraph->items[i].ref->leadTime;
+    if (i < self->stateGraph->edgeCount) {
+        self->leadTime = self->stateGraph->edges[i].anim->length;
     }
 }
 
@@ -130,17 +113,16 @@ void ResolveCarmelitaLinks(Carmelita* self)
     Vec4 heightObjectPos;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 2, (ObjectLink*)g_carmelitaResolveLinks);
-    self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_carmelitaResolveLinks), g_carmelitaResolveLinks);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld(self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
-    if (self->followedObjectId != -1)
-    {
+    if (self->followedObjectId != OBJECT_ID_NONE) {
         FollowObjectById(self, self->followedObjectId);
     }
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-    self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, 0x302, -1);
+    self->trailObject = (TransformObject*)CreateTypedRecord(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, FOLLOWER_TRAIL_OBJECT_ID, -1);
 }
 
 // Remembers the id, finds that perch zone and, if it exists, follows it and puts the follower on
@@ -149,10 +131,10 @@ void FollowObjectById(Carmelita* self, s32 objectId)
 {
     self->followedObjectId = objectId;
     CarmelitaPerchZone* followable = (CarmelitaPerchZone*)FindNearestObjectById(self->world, objectId, self);
-    if (followable != NULL) {
+    if (followable) {
         SetFollowedObject(self, followable);
         PlaceCarmelitaOnFollowed(self);
-        if (followable->tuneObject != NULL) {
+        if (followable->tuneObject) {
             SetCarmelitaMode(self, FOLLOWER_MODE_ATTACK);
         } else {
             SetCarmelitaMode(self, FOLLOWER_MODE_IDLE);
@@ -164,14 +146,14 @@ void FollowObjectById(Carmelita* self, s32 objectId)
 // the up axis by the follower's heading.
 void StepCarmelita(Carmelita* self, f32 dt)
 {
-    Mat3U facing;
+    Mat3 facing;
 
     StepCollider(self, dt);
     if (self->stepHalted != 0) {
         return;
     }
-    BuildAxisAngleMatrix(&g_unitZVector, self->heading, (Mat3*)&facing);
-    TurnColliderTowardRotation((Collider*)self, dt, (Mat3*)&facing, &self->tuning.maxSpin);
+    BuildAxisAngleMatrix(&g_unitZVector, self->heading, &facing);
+    TurnColliderTowardRotation(self, dt, &facing, &self->tuning.maxSpin);
 }
 
 // Per-frame update: updates the collider and any pending sound; only the current Carmelita
@@ -195,8 +177,8 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
         break;
     case FOLLOWER_MODE_ATTACK:
     case FOLLOWER_MODE_IDLE:
-        Collider* player = (Collider*)GetActiveSwitchedCollider();
-        if (player == NULL) {
+        Collider* player = GetActiveSwitchedCollider();
+        if (!player) {
             return;
         }
         Vec4 toPlayer;
@@ -221,11 +203,11 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         // 5 of a new one, it stays put; otherwise it turns to leap there.
         newest = (CarmelitaPerchZone*)self->followables.tail;
         if (newest != self->followedObject) {
-            if (newest == NULL) {
+            if (!newest) {
                 mode = FOLLOWER_MODE_IDLE;
-            } else if (self->followedObject != NULL && newest->anchor == self->followedObject->anchor) {
+            } else if (self->followedObject && newest->anchor == self->followedObject->anchor) {
                 mode = FOLLOWER_MODE_IDLE;
-                if (newest->tuneObject != NULL) {
+                if (newest->tuneObject) {
                     mode = FOLLOWER_MODE_ATTACK;
                 }
             } else {
@@ -235,7 +217,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
                 f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toAnchor, toAnchor)));
                 if (distance < 5.0f) {
                     mode = FOLLOWER_MODE_IDLE;
-                    if (newest->tuneObject != NULL) {
+                    if (newest->tuneObject) {
                         mode = FOLLOWER_MODE_ATTACK;
                     }
                 } else {
@@ -245,13 +227,11 @@ s32 ChooseCarmelitaMode(Carmelita* self)
             SetFollowedObject(self, newest);
         }
         // It attacks only while the player can be hit.
-        player = (Collider*)GetActiveSwitchedCollider();
-        if (player != NULL && player == (Collider*)g_player) {
-            if (((SwitchedCollider*)player)->desc05()->getHitPhase((SwitchedCollider*)player) == 0) {
-                if (mode == FOLLOWER_MODE_IDLE && self->followedObject != NULL) {
-                    if (self->followedObject->tuneObject != NULL) {
-                        mode = FOLLOWER_MODE_ATTACK;
-                    }
+        player = GetActiveSwitchedCollider();
+        if (player && player == g_player) {
+            if (((SwitchedCollider*)player)->descriptor()->getHitPhase((SwitchedCollider*)player) == HIT_PHASE_NONE) {
+                if (mode == FOLLOWER_MODE_IDLE && self->followedObject && self->followedObject->tuneObject) {
+                    mode = FOLLOWER_MODE_ATTACK;
                 }
             } else if (mode == FOLLOWER_MODE_ATTACK) {
                 mode = FOLLOWER_MODE_IDLE;
@@ -259,10 +239,10 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         }
         // When the launch interval is up and the pool has an item, launch at a target point of the
         // attack pattern.
-        if (player != NULL && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
-            if (self->launchPool != NULL && HasObjectPoolChoice(self->launchPool) != 0) {
+        if (player && mode == FOLLOWER_MODE_ATTACK && self->nextLaunchTime < g_gameTime) {
+            if (self->launchPool && HasObjectPoolChoice(self->launchPool)) {
                 void* target = ChooseAttackPatternTarget(self->followedObject->tuneObject);
-                if (target != NULL) {
+                if (target) {
                     self->lookTarget = (BaseObject*)target;
                     mode = FOLLOWER_MODE_LAUNCH;
                     break;
@@ -275,7 +255,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
     case FOLLOWER_MODE_LEAP:
         if (self->arrivalTime <= g_gameTime) {
             mode = FOLLOWER_MODE_IDLE;
-            if (self->followedObject->tuneObject != NULL) {
+            if (self->followedObject->tuneObject) {
                 mode = FOLLOWER_MODE_ATTACK;
             }
         }
@@ -301,28 +281,26 @@ void SetFollowedObject(Carmelita* self, CarmelitaPerchZone* followable)
         return;
     }
     CarmelitaAttackPattern* tune = NULL;
-    if (followable != NULL) {
+    if (followable) {
         tune = followable->tuneObject;
     }
     // A new attack pattern: the trail countdown starts over; the pattern picks the pool's item, and
-    // sound level 0x6B (the guards' alert level) holds while there is one.
+    // CARMELITA_SOUND_LEVEL holds while there is one.
     if (tune != self->lastTune) {
         self->lastTune = tune;
         self->trailCountdown = 3;
     }
     self->followedObject = followable;
-    if (tune != NULL) {
+    if (tune) {
         self->launchPool->entryIndex = followable->tuneObject->followerMode;
         ChooseObjectPoolItem(self->launchPool);
-        if (self->soundLevel != NULL) {
+        if (self->soundLevel) {
             return;
         }
-        self->soundLevel = PushSoundLevel(0x6B);
-    } else {
-        if (self->soundLevel != NULL) {
-            RemoveSoundLevelAndRecompute(self->soundLevel);
-            self->soundLevel = NULL;
-        }
+        self->soundLevel = PushSoundLevel(CARMELITA_SOUND_LEVEL);
+    } else if (self->soundLevel) {
+        RemoveSoundLevelAndRecompute(self->soundLevel);
+        self->soundLevel = NULL;
     }
 }
 
@@ -340,14 +318,14 @@ void LaunchPoolItemAtTarget(Carmelita* self)
     SteeredShot* item = (SteeredShot*)pool->chosenObject;
     ObjectPoolLaunch* launch = &pool->launch;
     ObjectPoolTarget* poolTarget = &pool->target;
-    if (item == NULL) {
+    if (!item) {
         return;
     }
-    GetObjectPoolLaunchTransform(launch, &launchPos, launchRot.r, NULL);
+    GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
     CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
     // A straight shot: straight at the target, its speed changing from start to end so that it
     // arrives after the flight time.
-    if (IsObjectOfKind((BaseObject*)item, CLASS_STRAIGHT_SHOT) != 0) {
+    if (IsObjectOfKind(item, CLASS_STRAIGHT_SHOT)) {
         Vec4 dir;
         const Vec4* fallback = &g_unitXVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
@@ -369,7 +347,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         } else {
             // The speed goes from s to e s over the fraction f of the flight time T, then holds:
             // distance = s T (f (1 + e) / 2 + e (1 - f)); turnRate is the acceleration
-            f32 speed = (distance + distance) / ((speedChange - endRatio * speedChange + (endRatio + endRatio)) * tune->flightTime);
+            f32 speed = (2.0f * distance) / ((speedChange - endRatio * speedChange + (2.0f * endRatio)) * tune->flightTime);
             item->initialSpeed = speed;
             item->glideSpeed = speed * endRatio;
             item->turnRate = (item->glideSpeed - speed) / (speedChange * tune->flightTime);
@@ -377,7 +355,7 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
     // A homing shot: thrown straight up, then curving onto its target to arrive after the
     // flight time, falling at the drop speed.
-    } else if (IsObjectOfKind((BaseObject*)item, CLASS_HOMING_SHOT) != 0) {
+    } else if (IsObjectOfKind(item, CLASS_HOMING_SHOT)) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;
@@ -390,8 +368,8 @@ void LaunchPoolItemAtTarget(Carmelita* self)
         }
         // Gravity and velocity scaled so that the horizontal distance takes the flight time
         u128 targetToLaunch = Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(targetPos));
-        f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(targetToLaunch, targetToLaunch)));
-        f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))));
+        f32 groundDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(targetToLaunch, targetToLaunch)));
+        f32 groundSpeed = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))));
         f32 timeScale = groundDistance / groundSpeed / tune->flightTime;
         Vu0::Q(item->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(timeScale * timeScale));
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(timeScale));
@@ -409,12 +387,12 @@ void LaunchPoolItemAtTarget(Carmelita* self)
 void PlaceCarmelitaOnFollowed(Carmelita* self)
 {
     Vec3 anchorPos;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
-    self->desc02()->setVelocity(self, &g_zeroVector);
-    self->desc02()->setSpin(self, &g_zeroVector);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
+    self->descriptor()->setVelocity(self, &g_zeroVector);
+    self->descriptor()->setSpin(self, &g_zeroVector);
     ConvertPositionToWorld(self->followedObject->anchor, (Vec4*)&anchorPos);
-    anchorPos.z = anchorPos.z + self->heightOffset;
-    self->desc02()->setPosition(self, (Vec4*)&anchorPos);
+    anchorPos.z += self->heightOffset;
+    self->descriptor()->setPosition(self, (Vec4*)&anchorPos);
 }
 
 // Throws the follower at the followed object: the target is the anchor's position raised by
@@ -426,13 +404,13 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
     Vec4 velocity;
     Vec4 toTarget;
     ConvertPositionToWorld(self->followedObject->anchor, &target);
-    target.z = target.z + self->heightOffset;
+    target.z += self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &velocity, self);
-    SetColliderAnchors(self, 0, NULL, 3, NULL);
-    self->desc02()->setVelocity(self, &velocity);
+    SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
+    self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
-    f32 groundDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
-    f32 groundSpeed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
+    f32 groundDistance = Vu0::ToFloatFromGpr(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
+    f32 groundSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
     f32 arrival = g_gameTime + groundDistance / groundSpeed;
     self->arrivalTime = arrival;
     self->phaseOneEndTime = arrival - self->leadTime;
@@ -443,25 +421,24 @@ void LaunchCarmelitaAtFollowed(Carmelita* self)
 // random and marks the voice pending (PAL: by its key record id, through GetLoadedKeyRecord).
 void StartRandomStreamVoice(Carmelita* self)
 {
-    s32 roll;
 
     if (self->voiceEnabled == 0) {
         return;
     }
-    if (HasStreamVoice() != 0) {
+    if (HasStreamVoice()) {
         return;
     }
-    roll = RandomIntInRange(0, 100);
+    s32 roll = RandomIntInRange(0, 100);
     if (roll >= 20) {
         return;
     }
 #ifdef VERSION_EU
     const s32* voiceIds = g_streamVoiceKeys;
-    roll = RandomIntInRange(0, 6);
-    StartStreamVoice((KeyRecord*)GetLoadedKeyRecord(voiceIds[roll]));
+    roll = RandomIntInRange(0, CARMELITA_STREAM_VOICE_COUNT - 1);
+    StartStreamVoice(GetLoadedKeyRecord(voiceIds[roll]));
 #else
-    roll = RandomIntInRange(0, 6);
-    StartStreamVoice((KeyRecord*)&g_streamVoiceKeys[roll]);
+    roll = RandomIntInRange(0, CARMELITA_STREAM_VOICE_COUNT - 1);
+    StartStreamVoice(&g_streamVoiceKeys[roll]);
 #endif
     self->voicePending = 1;
 }
@@ -470,11 +447,9 @@ void StartRandomStreamVoice(Carmelita* self)
 // places the stream voice at the follower with its far and near ranges.
 void PlayPendingFollowerSound(Carmelita* self)
 {
-    if (self->voicePending != 0) {
-        if (CheckStreamVoicePending() == 0) {
-            self->voicePending = 0;
-            PlaceStreamVoiceAtObject(self, NULL, self->soundFarRange, self->soundNearRange);
-        }
+    if (self->voicePending != 0 && !CheckStreamVoicePending()) {
+        self->voicePending = 0;
+        PlaceStreamVoiceAtObject(self, NULL, self->soundFarRange, self->soundNearRange);
     }
 }
 
@@ -539,7 +514,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
         CarmelitaAttackPattern* tune = self->followedObject->tuneObject;
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
-            TransformObject* trail = (TransformObject*)self->trailObject;
+            TransformObject* trail = self->trailObject;
             trail->pos = g_player->worldPos;
             trail = self->trailObject;
             trail->rot.r[0] = g_identityMatrix.r[0];
@@ -547,7 +522,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
             trail->rot.r[2] = g_identityMatrix.r[2];
             self->trailCountdown = RandomIntInRange(1, 3);
         } else {
-            self->lookTarget = (BaseObject*)ChooseAttackPatternTarget(tune);
+            self->lookTarget = ChooseAttackPatternTarget(tune);
             self->trailCountdown--;
         }
         switch (tune->followerMode) {
@@ -624,15 +599,15 @@ void InitCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 }
 
 // The attack pattern's load method: loads the placed object and gathers up to 16 transform objects
-// (class 0x73) among its descendants (search flags OBJECT_SEARCH_TRUE_COUNT |
+// (TransformObject) among its descendants (search flags OBJECT_SEARCH_TRUE_COUNT |
 // OBJECT_SEARCH_DESCENDANTS, 0x201) into its entries, its target points, storing their count.
 void LoadEntryTable(CarmelitaAttackPattern* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
+    s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_ENTRY_CAPACITY, self->entries);
     self->entryCount = count;
-    if ((u32)count > ENTRY_TABLE_CAPACITY) {
-        self->entryCount = ENTRY_TABLE_CAPACITY;
+    if ((u32)count > ATTACK_PATTERN_ENTRY_CAPACITY) {
+        self->entryCount = ATTACK_PATTERN_ENTRY_CAPACITY;
     }
 }
 
@@ -645,7 +620,7 @@ void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 
 // Picks a target point of the attack pattern by its pickMode: a random one, or the one nearest the
 // active switched collider (the player); any other mode, or no target points, gives 0.
-void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
+TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
 {
     if (self->entryCount > 0) {
         if (self->pickMode != ENTRY_PICK_NEAREST) {
@@ -653,16 +628,15 @@ void* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
                 return NULL;
             }
             s32 pick = RandomIntInRange(0, self->entryCount - 1);
-            void** entries = (void**)self->entries;
-            return entries[pick];
+            return self->entries[pick];
         }
         f32 nearest = F32_MAX;
-        void* found = NULL;
-        Collider* player = (Collider*)GetActiveSwitchedCollider();
+        TransformObject* found = NULL;
+        Collider* player = GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
-            void* candidate = ((void**)self->entries)[i];
+            TransformObject* candidate = self->entries[i];
             Vec4 candidatePos;
-            GetObjectWorldPosition((BaseObject*)candidate, &candidatePos);
+            GetObjectWorldPosition(candidate, &candidatePos);
             u128 toCandidate = Vu0::Sub(Vu0::Q(candidatePos), Vu0::Q(player->worldPos));
             f32 distanceSquared = Vu0::ToFloat(Vu0::Dot(toCandidate, toCandidate));
             if (distanceSquared < nearest) {
@@ -681,8 +655,8 @@ void InitCarmelitaPerchZone(CarmelitaPerchZone* self)
 {
     InitTriggerVolume(self);
     self->zone.duration = 0;
-    self->anchorId = -1;
-    self->tuneObjectId = -1;
+    self->anchorId = OBJECT_ID_NONE;
+    self->tuneObjectId = OBJECT_ID_NONE;
 }
 
 // The perch zone's post-load: finishes loading the placed object and finds its perch (by its own
@@ -690,8 +664,8 @@ void InitCarmelitaPerchZone(CarmelitaPerchZone* self)
 void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self)
 {
     PostLoadPlacedObject(self);
-    if (self->anchorId != -1) {
-        self->anchor = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
+    if (self->anchorId != OBJECT_ID_NONE) {
+        self->anchor = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
     } else {
         self->anchor = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
@@ -704,26 +678,19 @@ void ResolveCarmelitaPerchZoneLinks(CarmelitaPerchZone* self)
 void HandleCarmelitaPerchZoneNotification(CarmelitaPerchZone* self, s32 kind, void* arg)
 {
     HandlePlacedObjectNotification(self, kind, arg);
-    switch (kind)
-    {
+    switch (kind) {
     case OBJECT_NOTIFY_DETACHED:
-        if (g_currentCarmelita != NULL)
-        {
-            if (IsInList(&g_currentCarmelita->followables, self) != 0)
-            {
-                RemoveFromList(&g_currentCarmelita->followables, self);
-            }
+        if (g_currentCarmelita && IsInList(&g_currentCarmelita->followables, self)) {
+            RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_ACTIVATED:
-        if (g_currentCarmelita != NULL)
-        {
+        if (g_currentCarmelita) {
             AppendToList(&g_currentCarmelita->followables, self);
         }
         break;
     case OBJECT_NOTIFY_ZONE_DEACTIVATED:
-        if (g_currentCarmelita != NULL)
-        {
+        if (g_currentCarmelita) {
             RemoveFromList(&g_currentCarmelita->followables, self);
         }
         break;

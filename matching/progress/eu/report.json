@@ -1794,7 +1794,7 @@
      "address": "31544",
      "metadata": {
       "virtual_address": "1080320",
-      "demangled_name": "AddScriptQueueEntryKind0"
+      "demangled_name": "AddScriptQueueFindObjectEntry"
      }
     },
     {
@@ -1804,7 +1804,7 @@
      "address": "31720",
      "metadata": {
       "virtual_address": "1080496",
-      "demangled_name": "AddScriptQueueEntryKind1"
+      "demangled_name": "AddScriptQueuePlacePlayerEntry"
      }
     },
     {
@@ -1814,7 +1814,7 @@
      "address": "31896",
      "metadata": {
       "virtual_address": "1080672",
-      "demangled_name": "AddScriptQueueEntryKind10"
+      "demangled_name": "AddScriptQueueLookAtNodeEntry"
      }
     },
     {
@@ -1824,7 +1824,7 @@
      "address": "32072",
      "metadata": {
       "virtual_address": "1080848",
-      "demangled_name": "AddScriptQueueEntryKind2"
+      "demangled_name": "AddScriptQueueScriptEventEntry"
      }
     },
     {
@@ -1834,7 +1834,7 @@
      "address": "32248",
      "metadata": {
       "virtual_address": "1081024",
-      "demangled_name": "AddScriptQueueEntryKind3"
+      "demangled_name": "AddScriptQueueForceCameraZoneEntry"
      }
     },
     {
@@ -1844,7 +1844,7 @@
      "address": "32424",
      "metadata": {
       "virtual_address": "1081200",
-      "demangled_name": "AddScriptQueueEntryKind4"
+      "demangled_name": "AddScriptQueueWaitEntry"
      }
     },
     {
@@ -1854,7 +1854,7 @@
      "address": "32624",
      "metadata": {
       "virtual_address": "1081400",
-      "demangled_name": "AddScriptQueueEntryKind5"
+      "demangled_name": "AddScriptQueueJumpEntry"
      }
     },
     {
@@ -1864,7 +1864,7 @@
      "address": "32864",
      "metadata": {
       "virtual_address": "1081640",
-      "demangled_name": "AddScriptQueueEntryKind6"
+      "demangled_name": "AddScriptQueueWalkToNodeEntry"
      }
     },
     {
@@ -1874,7 +1874,7 @@
      "address": "33088",
      "metadata": {
       "virtual_address": "1081864",
-      "demangled_name": "AddScriptQueueEntryKind7"
+      "demangled_name": "AddScriptQueueFollowAimCurveEntry"
      }
     },
     {
@@ -1884,7 +1884,7 @@
      "address": "33312",
      "metadata": {
       "virtual_address": "1082088",
-      "demangled_name": "AddScriptQueueEntryKind8"
+      "demangled_name": "AddScriptQueueMoveEntry"
      }
     },
     {
@@ -1894,7 +1894,7 @@
      "address": "33536",
      "metadata": {
       "virtual_address": "1082312",
-      "demangled_name": "AddScriptQueueEntryKind9"
+      "demangled_name": "AddScriptQueuePlayAnimationEntry"
      }
     },
     {
@@ -1904,7 +1904,7 @@
      "address": "33744",
      "metadata": {
       "virtual_address": "1082520",
-      "demangled_name": "AddScriptQueueEntryKind11"
+      "demangled_name": "AddScriptQueueClockScaleEntry"
      }
     },
     {
@@ -1914,7 +1914,7 @@
      "address": "33920",
      "metadata": {
       "virtual_address": "1082696",
-      "demangled_name": "AddScriptQueueEntryKind12"
+      "demangled_name": "AddScriptQueueWaitLeapEndEntry"
      }
     },
     {
@@ -7195,7 +7195,7 @@
      "address": "13960",
      "metadata": {
       "virtual_address": "1207144",
-      "demangled_name": "SetObjectTreeRecordValue"
+      "demangled_name": "SetObjectTreeOutlineColor"
      }
     },
     {
@@ -7205,7 +7205,7 @@
      "address": "14064",
      "metadata": {
       "virtual_address": "1207248",
-      "demangled_name": "SetObjectRecordValue"
+      "demangled_name": "SetObjectOutlineColor"
      }
     },
     {
@@ -9572,7 +9572,7 @@
      "address": "51520",
      "metadata": {
       "virtual_address": "1244704",
-      "demangled_name": "InitStreamReader"
+      "demangled_name": "ConstructStreamReader"
      }
     },
     {
@@ -9582,7 +9582,7 @@
      "address": "51584",
      "metadata": {
       "virtual_address": "1244768",
-      "demangled_name": "DestroyStreamReader"
+      "demangled_name": "DestructStreamReader"
      }
     },
     {
@@ -10327,7 +10327,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1275144",
-      "demangled_name": "InitBufferedStream"
+      "demangled_name": "ConstructBufferedStream"
      }
     },
     {
@@ -10337,7 +10337,7 @@
      "address": "80",
      "metadata": {
       "virtual_address": "1275224",
-      "demangled_name": "DestroyBufferedStream"
+      "demangled_name": "DestructBufferedStream"
      }
     },
     {
@@ -11570,7 +11570,7 @@
      "address": "2928",
      "metadata": {
       "virtual_address": "1301352",
-      "demangled_name": "AddMaskedColliderKeyKind0"
+      "demangled_name": "AddIgnoredMaskedChild"
      }
     },
     {
@@ -11580,7 +11580,7 @@
      "address": "3000",
      "metadata": {
       "virtual_address": "1301424",
-      "demangled_name": "AddMaskedColliderKeyKind1"
+      "demangled_name": "AddFlungMaskedChild"
      }
     },
     {
@@ -11590,7 +11590,7 @@
      "address": "3080",
      "metadata": {
       "virtual_address": "1301504",
-      "demangled_name": "AddMaskedColliderKeyKind2"
+      "demangled_name": "AddHiddenAtRestMaskedChild"
      }
     },
     {
@@ -11600,7 +11600,7 @@
      "address": "3160",
      "metadata": {
       "virtual_address": "1301584",
-      "demangled_name": "AddMaskedColliderKeyKind3"
+      "demangled_name": "AddAtRestMaskedChild"
      }
     },
     {
@@ -19417,7 +19417,7 @@
      "address": "9440",
      "metadata": {
       "virtual_address": "1450016",
-      "demangled_name": "InitVertexBatch"
+      "demangled_name": "ConstructVertexBatch"
      }
     },
     {
@@ -19427,7 +19427,7 @@
      "address": "9640",
      "metadata": {
       "virtual_address": "1450216",
-      "demangled_name": "DestroyVertexBatch"
+      "demangled_name": "DestructVertexBatch"
      }
     },
     {
@@ -30292,7 +30292,7 @@
      "address": "20712",
      "metadata": {
       "virtual_address": "1719920",
-      "demangled_name": "HandleEffectContactUnlessKind6"
+      "demangled_name": "HandleSpinningEffectContact"
      }
     },
     {
@@ -35294,7 +35294,7 @@
      "address": "14392",
      "metadata": {
       "virtual_address": "1818256",
-      "demangled_name": "SetColliderFlagBit48"
+      "demangled_name": "SetColliderLoadedOption"
      }
     },
     {
@@ -39739,7 +39739,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1932776",
-      "demangled_name": "InitOutputBuffer"
+      "demangled_name": "ConstructOutputBuffer"
      }
     },
     {
@@ -39749,7 +39749,7 @@
      "address": "32",
      "metadata": {
       "virtual_address": "1932808",
-      "demangled_name": "InitStringOutputBuffer"
+      "demangled_name": "ConstructStringOutputBuffer"
      }
     },
     {
@@ -39759,7 +39759,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1932848",
-      "demangled_name": "DestroyOutputBuffer"
+      "demangled_name": "DestructOutputBuffer"
      }
     },
     {
@@ -46325,7 +46325,7 @@
      "address": "256",
      "metadata": {
       "virtual_address": "2062848",
-      "demangled_name": "SyscallFromInterruptFE"
+      "demangled_name": "CancelAlarmFromInterrupt"
      }
     },
     {
@@ -46365,7 +46365,7 @@
      "address": "320",
      "metadata": {
       "virtual_address": "2062912",
-      "demangled_name": "SyscallFromInterrupt26"
+      "demangled_name": "StopThreadFromInterrupt"
      }
     },
     {
@@ -46385,7 +46385,7 @@
      "address": "352",
      "metadata": {
       "virtual_address": "2062944",
-      "demangled_name": "SyscallFromInterrupt2A"
+      "demangled_name": "SetThreadPriorityFromInterrupt"
      }
     },
     {
@@ -46405,7 +46405,7 @@
      "address": "384",
      "metadata": {
       "virtual_address": "2062976",
-      "demangled_name": "SyscallFromInterrupt2E"
+      "demangled_name": "EndThreadWaitFromInterrupt"
      }
     },
     {
@@ -46465,7 +46465,7 @@
      "address": "480",
      "metadata": {
       "virtual_address": "2063072",
-      "demangled_name": "SyscallFromInterrupt36"
+      "demangled_name": "ClearThreadWakeupsFromInterrupt"
      }
     },
     {
@@ -46485,7 +46485,7 @@
      "address": "512",
      "metadata": {
       "virtual_address": "2063104",
-      "demangled_name": "SyscallFromInterrupt3A"
+      "demangled_name": "UnpauseThreadFromInterrupt"
      }
     },
     {
@@ -46495,7 +46495,7 @@
      "address": "528",
      "metadata": {
       "virtual_address": "2063120",
-      "demangled_name": "Syscall3E"
+      "demangled_name": "GetThreadHeapBase"
      }
     },
     {
@@ -46565,7 +46565,7 @@
      "address": "640",
      "metadata": {
       "virtual_address": "2063232",
-      "demangled_name": "SyscallFromInterrupt46"
+      "demangled_name": "TrySemaphoreFromInterrupt"
      }
     },
     {
@@ -46625,7 +46625,7 @@
      "address": "736",
      "metadata": {
       "virtual_address": "2063328",
-      "demangled_name": "SyscallFromInterrupt5A"
+      "demangled_name": "CopyKernelWordsFromInterrupt"
      }
     },
     {
@@ -46805,7 +46805,7 @@
      "address": "1024",
      "metadata": {
       "virtual_address": "2063616",
-      "demangled_name": "Syscall7B"
+      "demangled_name": "LaunchSystemMenu"
      }
     },
     {

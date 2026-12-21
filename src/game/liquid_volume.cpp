@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The liquid volume (class 0x1F), a collider that floats what sinks into it. Its name is ours,
-// after the class.
+// The liquid volume, a collider that floats what sinks into it.
 #include "common.h"
 #include "hit_kind.h"
-#include "list_iter.h"
 #include "list_walk.h"
-#include "globals.h"
 #include "switched_collider.h"
-#include "shapes.h"
 #include "liquid_volume.h"
 #include "object_message.h"
 #include "oscillator.h"
@@ -21,6 +17,13 @@
 #include "functions/placed_object.h"
 #include "functions/world.h"
 #include "functions/liquid_volume.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "scalar_math.h"
+#include "sound_effect_id.h"
+
+// The colliders a volume's group holds (LiquidVolumeGroup::items): the volume, then its floaters.
+#define LIQUID_VOLUME_GROUP_CAPACITY 32
 
 // The liquid volume's init method: runs InitCollider, makes its own parts untouchable, turns its
 // splash sound and droplets on, gives it unit drag and push factors (the floaters' buoyancy and
@@ -34,7 +37,7 @@ void InitLiquidVolume(LiquidVolume* self)
     self->splashBurstEnabled = 1;
     self->dragFactor = 1.0f;
     self->pushFactor = 1.0f;
-    SetColliderAnchors(self, 3, NULL, 3, NULL);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     InitTrackedNodes(&self->trackedNodes, (ContactHazard*)self);
     self->trackedNodes.hitKind = HIT_KIND_WATER;
 }
@@ -47,9 +50,9 @@ void StartLiquidVolume(LiquidVolume* self)
     ListWalk walk(&self->children);
     StartPlacedObject(self);
     FillTrackedNodes(&self->trackedNodes);
-    self->group.items = (Collider**)AllocateFrontMemory(0x80);
-    if (self->oscillatorPart != NULL) {
-        self->desc03()->updateBounds(self);
+    self->group.items = (Collider**)AllocateFrontMemory(LIQUID_VOLUME_GROUP_CAPACITY * sizeof(Collider*));
+    if (self->model.links) {
+        self->descriptor()->updateBounds(self);
     }
 }
 
@@ -69,14 +72,14 @@ void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* velocityOut, Ve
     local.z = 0.0f;
     spin = g_zeroVector;
     TransformStateToAncestorFrame(self, NULL, &local, NULL, &velocity, &spin);
-    if (self->oscillatorPart != NULL) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, point, NULL, NULL, NULL, &wave);
+    if (self->model.links) {
+        ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, point, NULL, NULL, NULL, &wave);
         Vu0::Q(velocity) = Vu0::Add(Vu0::Q(velocity), Vu0::Q(wave));
     }
-    if (velocityOut != NULL) {
+    if (velocityOut) {
         *velocityOut = velocity;
     }
-    if (spinOut != NULL) {
+    if (spinOut) {
         *spinOut = spin;
     }
 }
@@ -90,7 +93,7 @@ void ReconcileColliderAttachments(World* world, ColliderAttachment** head)
     ColliderAttachment** link = head;
     ColliderAttachment* node = *head;
     ColliderAttachment* removed = NULL;
-    while (node != NULL) {
+    while (node) {
         Collider* floater = node->target;
         ColliderAttachment* next = node->nextOwn;
         // In the liquid now and not before, or the other way: attach or detach.
@@ -112,8 +115,8 @@ void ReconcileColliderAttachments(World* world, ColliderAttachment** head)
         }
         // Clear both marks for the next frame.
         Collider* marked = node->target;
-        marked->colliderFlags = marked->colliderFlags & ~COLLIDER_FLAG_IN_LIQUID_AFTER;
-        marked->colliderFlags = marked->colliderFlags & ~COLLIDER_FLAG_IN_LIQUID_BEFORE;
+        marked->colliderFlags &= ~COLLIDER_FLAG_IN_LIQUID_AFTER;
+        marked->colliderFlags &= ~COLLIDER_FLAG_IN_LIQUID_BEFORE;
         node = next;
     }
     ReleaseAttachRecords(world, removed);
@@ -128,7 +131,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
 {
     s32 changed = 0;
     UpdateCollider(self, dt);
-    if (self->tree.nodes == NULL) {
+    if (!self->tree.nodes) {
         return;
     }
     World* world = self->world;
@@ -136,10 +139,10 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     Collider* c;
     // Mark last frame's floaters (BEFORE), then this frame's (AFTER): every pushing collider in
     // contact that sinks into the liquid; newcomers get a record.
-    for (link = self->floaters; link != NULL; link = link->nextOwn) {
+    for (link = self->floaters; link; link = link->nextOwn) {
         link->target->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_BEFORE;
     }
-    for (ContactRow* r = ((Collider*)self->root)->contacts->head; r != NULL; r = r->next) {
+    for (ContactRow* r = ((Collider*)self->root)->contacts->head; r; r = r->next) {
         c = r->other;
         if (c->pushFactor < 0.0001f) {
             continue;
@@ -153,7 +156,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
             continue;
         }
         c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
-        if (self->oscillatorPart != NULL) {
+        if (self->model.links) {
             ResetRootRestFrames(c);
         }
         if (c->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) {
@@ -177,9 +180,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         Vec4 to;
         ColliderSpan spans[16];
         Vec4 off;
-        if (self->oscillatorPart != NULL) {
+        if (self->model.links) {
             Vec4 d;
-            ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &c->worldPos, NULL, &d, NULL, NULL);
+            ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, &c->worldPos, NULL, &d, NULL, NULL);
             Vu0::Q(off) = Vu0::Sub(Vu0::Vec::Of(d), Vu0::Vec::Of(c->worldPos)).q;
         } else {
             off = g_zeroVector;
@@ -192,27 +195,27 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         } else {
             h = c->boundsMin.z - c->worldPos.z;
         }
-        from.z = from.z + h;
-        to.z = to.z + h;
-        if (CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, 0x10, spans) <= 0) {
+        from.z += h;
+        to.z += h;
+        if (CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0) {
             continue;
         }
-        if (spans[0].entryFace == NULL) {
+        if (!spans[0].entryFace) {
             continue;
         }
         f32 speed = c->velocity.z;
         f32 fullStrengthSpeed = 6.0f;
-        f32 strength = (-speed <? fullStrengthSpeed) * 0.16666667f;
+        f32 strength = MinF(-speed, fullStrengthSpeed) * 0.16666667f;
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
         if (speed < 0.0f) {
-            StartSoundEffect(0x22, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].q[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].q[0]), Vu0::Vec::Of(off)).q;
             BroadcastSpawnAtPoint(&spans[0], self, size * strength);
         }
     }
     // Tell each collider that got in (OBJECT_NOTIFY_CONTACT_BEGAN) or out (_ENDED), and copy the
     // mark to its inLiquid bit.
-    for (link = self->floaters; link != NULL; link = link->nextOwn) {
+    for (link = self->floaters; link; link = link->nextOwn) {
         c = link->target;
         u64 f = c->colliderFlags;
         if (((f >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) != ((f >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
@@ -236,7 +239,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
 void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt)
 {
     Collider* target = link->target;
-    target->desc03()->applyLiquidContact(target, self, dt);
+    target->descriptor()->applyLiquidContact(target, self, dt);
 }
 
 // Handles the destruction message (kind 2) of a liquid volume: when it is the volume itself, it
@@ -250,11 +253,9 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
         // The volume itself is destroyed: let every floater go.
         if (msg == (void*)self) {
             ColliderAttachment* n = self->floaters;
-            if (n != NULL) {
-                do {
-                    RemoveColliderAttachment(n->target, n);
-                    n = n->nextOwn;
-                } while (n != NULL);
+            while (n) {
+                RemoveColliderAttachment(n->target, n);
+                n = n->nextOwn;
             }
             flag = 1;
             ReleaseAttachRecords(self->world, self->floaters);
@@ -263,14 +264,14 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
             // A floater is destroyed: unlink its record and tell it it is out.
             ColliderAttachment** link = &self->floaters;
             ColliderAttachment* n = *link;
-            if (n != NULL) {
+            if (n) {
                 if (n->target == (Collider*)msg) {
                     *link = n->nextOwn;
                 } else {
                     for (;;) {
                         link = &(*link)->nextOwn;
                         n = *link;
-                        if (n == NULL) {
+                        if (!n) {
                             break;
                         }
                         if (n->target == (Collider*)msg) {
@@ -283,7 +284,7 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* msg)
             ObjectNotice m;
             m.source = self;
             m.object = n->target;
-            if (n != NULL) {
+            if (n) {
                 n->nextOwn = NULL;
                 flag = 1;
                 RemoveColliderAttachment(n->target, n);
@@ -308,11 +309,9 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self)
         group->items[0] = self;
         group->count = 1;
         ColliderAttachment* node = self->floaters;
-        if (node) {
-            do {
-                group->items[group->count++] = node->target;
-                node = node->nextOwn;
-            } while (node);
+        while (node) {
+            group->items[group->count++] = node->target;
+            node = node->nextOwn;
         }
         RegisterObjectGroup(self->world, (FoundList*)group);
     }
@@ -329,33 +328,33 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
     Vec4 to;
     ColliderSpan spans[16];
     // The segment, moved back by the oscillator's displacement at the collider.
-    if (self->oscillatorPart != NULL) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &o->worldPos, NULL, &from, NULL, NULL);
+    if (self->model.links) {
+        ComputeOscillatorDisplacement(self->model.links->owner, 50.0f, &o->worldPos, NULL, &from, NULL, NULL);
         Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->worldPos), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
     } else {
         from = to = o->worldPos;
     }
     if (o == g_player) {
-        from.z = from.z + -75.0f;
+        from.z += -75.0f;
         if (o->groundContact != 0) {
-            from.z = o->groundContactPoint.z >? from.z;
+            from.z = MaxF(o->groundContactPoint.z, from.z);
         }
     } else {
-        from.z = from.z + (o->boundsMin.z - o->worldPos.z);
+        from.z += (o->boundsMin.z - o->worldPos.z);
     }
-    to.z = to.z + (o->boundsMax.z - o->worldPos.z);
-    s32 n = CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, 0x10, spans);
+    to.z += (o->boundsMax.z - o->worldPos.z);
+    s32 n = CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans);
     if (n == 0) {
-        if (hitOut != NULL) {
+        if (hitOut) {
             *hitOut = g_unitZVector;
         }
         return 0.0f;
     }
-    if (nOut != NULL) {
+    if (nOut) {
         *nOut = spans[0].q[1];
     }
-    if (hitOut != NULL) {
-        if (spans[0].exitFace != NULL) {
+    if (hitOut) {
+        if (spans[0].exitFace) {
             *hitOut = *(Vec4*)spans[0].exitFace;
         } else {
             *hitOut = g_unitZVector;
@@ -368,12 +367,12 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, TurningCollider* o, Vec4* nOut, V
 void UpdateLiquidVolumeBounds(LiquidVolume* self)
 {
     UpdateColliderBounds(self);
-    OscPart* r = self->oscillatorPart;
-    if (r != NULL && r->owner != NULL) {
+    ModelLink* r = self->model.links;
+    if (r && r->owner) {
         Vec4 d;
         ComputeOscillatorMaxDisplacement(r->owner, &d);
         u128 v = Vu0::Q(d);
-        f32 len = Vu0::ToFloatMoved(Vu0::SelfLength(v));
+        f32 len = Vu0::ToFloatFromGpr(Vu0::SelfLength(v));
         u128 lo = Vu0::Q(self->boundsMin);
         u128 hi = Vu0::Q(self->boundsMax);
         Vu0::Q(self->boundsMax) = Vu0::Add(hi, v);

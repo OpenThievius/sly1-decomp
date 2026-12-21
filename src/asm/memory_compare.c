@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library memory comparison (CompareMemory) of
- * src/sdk/memory_compare.cpp. Written for this project. */
+ * src/sdk/memory_compare.cpp. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_compare.h"
 
 /* A quadword, read by one 128-bit load (lq). */
 typedef unsigned int u128 __attribute__((mode(TI)));

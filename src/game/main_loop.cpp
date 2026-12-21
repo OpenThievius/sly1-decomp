@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object sort, the aim helpers, the main loop with the IOP modules it loads and the startup
-// initializers it runs. Its name is ours, after the loop.
+// initializers it runs.
 #include "common.h"
-#include "sort_compare_fn.h"
+#include "switched_collider.h"
 #include "functions/collider.h"
 #include "world_load_request.h"
 #include "dma_channel.h"
-#include "render_frame.h"
-#include "element_stack.h"
 #include "functions/camera.h"
 #include "functions/aim_spot.h"
 #include "functions/disc_access.h"
@@ -41,13 +39,9 @@
 #include "functions/text_format.h"
 #include "functions/particle_system.h"
 #include "attachment.h"
-#include "globals.h"
-#include "camera.h"
 #include "world.h"
 #include "game_clock.h"
-#include "pad_record.h"
 #include "packet_writer.h"
-#include "memory_card.h"
 #include "placed_object.h"
 #include "light.h"
 #include "value_range.h"
@@ -66,16 +60,21 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-// A light group's flags; CollectLightsForSphere leaves out a group with one its skipMask lacks.
-enum LightGroupFlag {
-    LIGHT_GROUP_STATIC = 1,         // the lights are not dynamic
-    LIGHT_GROUP_KEYED = 2,          // the lights' second sort key is set
-    LIGHT_GROUP_FROZEN = 4,         // the lights have PLACED_FLAG_FROZEN
-};
 #define LIGHT_GROUP_MAX_LIGHTS 16
 #define LIGHT_POINT_SLOTS 1         // VU0 quadwords of a point light
 #define LIGHT_VOLUME_SLOTS 6        // VU0 quadwords of a spot light (its planes)
-#define LIGHT_PACKET_QUADWORDS 0x102
+#define LIGHT_PACKET_QUADWORDS 258
+// The VU0 light test's interface (CollectLightsForSphere, Vu0::NextLightGroup): the sphere in
+// $vf31 (x, y, z center, w radius), the microprogram of each light kind, and the mask a test
+// leaves in $vi2, a bit per light of the group that reaches the sphere.
+enum {
+    LIGHT_TEST_SPHERE_VF = 31,
+    LIGHT_TEST_MASK_VI = 2,
+    LIGHT_TEST_POINT_PROGRAM = 0x60,
+    LIGHT_TEST_SPOT_PROGRAM = 0x168,
+};
+// The mask of a group of directional lights, which reach every sphere: every light's bit.
+#define LIGHT_TEST_ALL_PASS 0xFFFF
 
 #define IOP_MODULE_COUNT 6
 #define STARTUP_INITIALIZER_COUNT 29
@@ -94,43 +93,18 @@ struct LightVector { f32 x, y, z, w; };
 // the mode that picks the VU0 test (LightKind, the round spot light grouped as the square).
 struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
-// RunStartupInitializers's locals: the load progress record and the four colors InitLoadProgress
-// takes, each in a quadword of the frame.
-struct ProgressColorSlot { u32 rgb; u8 pad04[0x10 - 0x04]; };
-struct ProgressFrame {
-    LoadProgress progress;          // 0x00
-    u8 pad24[0x30 - 0x24];
-    ProgressColorSlot barColor;     // 0x30
-    ProgressColorSlot color0;       // 0x40
-    ProgressColorSlot color1;       // 0x50
-    ProgressColorSlot color2;       // 0x60
-};
-typedef char check_ProgressFrame[sizeof(ProgressFrame) == 0x70 ? 1 : -1];
 typedef void (*StartupFn)(void);
 
-extern DmaChannel* g_vif0Channel;
-extern DmaChannel* g_vif1Channel;
-extern DmaChannel* g_gifChannel;
-extern u8 g_vu0ProgramChain[];
-extern u8 g_vu1ProgramChain[];
-
-extern "C" void SyncDataCache(s32 a);
-extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
-extern "C" s32 InitDiscLibrary(s32 mode);
-extern "C" s32 WaitDiscReady(s32 mode);
 #include "functions/pause_menu.h"
-
-// This file's functions.
-s32 CompareObjectsForSort(Light** a, Light** b);
-void InitAim(AimAttachment* self, PlacedObject* owner);
-void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src);
-void* ResolveAimTarget(AimAttachment* self);
-extern "C" void RunMainLoop(s32 argumentCount, s32 arguments);
-void LoadIopModules();
-void SendVif0StartupPacket(void);
-void SendVif1StartupPacket();
-void RunStartupInitializers(void);
+#include "functions/cdvd.h"
+#include "functions/dma.h"
+#include "functions/global_tables.h"
+#include "functions/main_loop.h"
+#include "functions/screen_fade.h"
+#include "functions/world.h"
+#include "kernel_calls.h"
+#include "vu_programs.h"
+#include "object_finder.h"
 
 s32 g_lightingChangeFrame = 0;
 s32 g_lightCount = 0;
@@ -138,7 +112,7 @@ void* g_sortedLights[256] = {NULL};
 s32 g_lightGroupCount = 0;
 LightGroup g_lightGroups[16] = {};
 Vec4 g_defaultAimYawCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
-Vec4 g_defaultAimYawLimits = { -F32_MAX, F32_MAX, 0.0f, 0.0f };
+ValueRange g_defaultAimYawLimits = { -F32_MAX, F32_MAX };
 Vec4 g_defaultAimPitchCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ValueRange g_defaultAimPitchLimits = { -1.0f, 1.0f };
 const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
@@ -166,13 +140,12 @@ s32 g_mainArguments;
 
 // HeapSortRecords' comparison for UploadLightVolumes: orders lights by their dynamic flag, then
 // the second sort key, then the frozen flag, then mode, so that lights of one group lie together.
-s32 CompareObjectsForSort(Light** a, Light** b)
+s32 CompareObjectsForSort(void* a, void* b)
 {
-    Light* first = *a;
-    Light* second = *b;
-    s32 difference;
+    Light* first = *(Light**)a;
+    Light* second = *(Light**)b;
 
-    difference = first->value - second->value;
+    s32 difference = first->value - second->value;
     if (difference != 0) {
         return difference;
     }
@@ -193,8 +166,6 @@ s32 CompareObjectsForSort(Light** a, Light** b)
 void UploadLightVolumes(World* world)
 {
     ListFrame frame;
-    PacketWriter writer;
-    LightVector position;
     s32 unpackSize;
     u8* out;
     s32 count = 0;
@@ -203,10 +174,10 @@ void UploadLightVolumes(World* world)
     Light* light;
     // Sort the lights so that each run of one kind and flags is together.
     for (light = (Light*)world->lights.head;
-         light != NULL && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); light = light->next) {
+         light && count < ARRAY_COUNT(g_sortedLights); light = light->next) {
         g_sortedLights[count++] = light;
     }
-    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), (SortCompareFn)CompareObjectsForSort);
+    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), CompareObjectsForSort);
     g_lightGroupCount = 0;
     g_lightCount = 0;
     s32 i;
@@ -228,10 +199,10 @@ void UploadLightVolumes(World* world)
         if ((light->flags & PLACED_FLAG_FROZEN) != 0) {
             flags |= LIGHT_GROUP_FROZEN;
         }
-        if (group != NULL && group->count < LIGHT_GROUP_MAX_LIGHTS && group->kind == kind && group->flags == flags) {
+        if (group && group->count < LIGHT_GROUP_MAX_LIGHTS && group->kind == kind && group->flags == flags) {
             group->count++;
         } else {
-            if (g_lightGroupCount >= sizeof(g_lightGroups) / sizeof(g_lightGroups[0])) {
+            if (g_lightGroupCount >= ARRAY_COUNT(g_lightGroups)) {
                 break;
             }
             group = &g_lightGroups[g_lightGroupCount++];
@@ -254,7 +225,8 @@ void UploadLightVolumes(World* world)
         }
     }
     // Send every light's data to VU0 memory in one unpack and wait for it.
-    InitPacketWriter(&writer);
+    VifWriter writer;
+    LightVector position;
     PushBackMemoryMark();
     AllocateTempPacketBuffer(&writer, LIGHT_PACKET_QUADWORDS);
     BeginDmaTag(&writer);
@@ -267,20 +239,20 @@ void UploadLightVolumes(World* world)
             position.x = -light->worldPos.x;
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
-            position.w = light->rangeMax;
-            WordCopy::Words(out, &position, sizeof(position) / 4);
+            position.w = light->range.zeroAt;
+            CopyWords(out, &position, sizeof(position) / sizeof(u32));
             out += sizeof(LightVector);
             break;
         case LIGHT_KIND_SPOT_SQUARE:
         case LIGHT_KIND_SPOT_ROUND:
-            WordCopy::Words(out, light->planes, sizeof(light->planes) / 4);
+            CopyWords(out, light->planes, sizeof(light->planes) / sizeof(u32));
             out += sizeof(light->planes);
             break;
         }
     }
     AddDmaEndTag(&writer);
     SubmitPacketBuffer(&writer, g_vif0Channel);
-    WaitDmaChannel(g_vif0Channel, 0, 0);
+    WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
     PopBackMemoryMark();
 }
 
@@ -302,12 +274,12 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
     s32 strongest = world->lightingParamA != 0.0f;
     Vec4 sphere = *center;
     sphere.w = radius;
-    Vu0::LoadVf<31>(&sphere);
+    Vu0::LoadVf<LIGHT_TEST_SPHERE_VF>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
         LightGroup* group;
         // Start the next group's test (the last pass only reads the final mask).
         if (i == g_lightGroupCount) {
-            mask = Vu0::ReadViWait<2>();
+            mask = Vu0::ReadViWait<LIGHT_TEST_MASK_VI>();
         } else {
             group = &g_lightGroups[i];
             if (group->flags & keepOut) {
@@ -316,13 +288,13 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
             mask = Vu0::NextLightGroup((u16)group->firstSlot, group->count);
             switch (group->kind) {
             case LIGHT_KIND_DIRECTIONAL:
-                Vu0::MoveToVi<2>(0xFFFF);
+                Vu0::MoveToVi<LIGHT_TEST_MASK_VI>(LIGHT_TEST_ALL_PASS);
                 break;
             case LIGHT_KIND_POINT:
-                Vu0::CallMs<0x60>();
+                Vu0::CallMs<LIGHT_TEST_POINT_PROGRAM>();
                 break;
             case LIGHT_KIND_SPOT_SQUARE:
-                Vu0::CallMs<0x168>();
+                Vu0::CallMs<LIGHT_TEST_SPOT_PROGRAM>();
                 break;
             }
         }
@@ -355,12 +327,12 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 ski
 void InitAim(AimAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
-    self->targetId = -1;
+    self->targetId = OBJECT_ID_NONE;
     self->aimRange = 800.0f;
     self->yaw.curve = g_defaultAimYawCurve;
-    self->yaw.limitPair = *(U64P*)&g_defaultAimYawLimits;
+    self->yaw.limits = g_defaultAimYawLimits;
     self->pitch.curve = g_defaultAimPitchCurve;
-    self->pitch.limitPair = *(U64P*)&g_defaultAimPitchLimits;
+    self->pitch.limits = g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
 }
@@ -369,7 +341,7 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
 // no target and the zero point.
 void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 {
-    if (obj == NULL || obj == (void*)GetActiveSwitchedCollider()) {
+    if (!obj || obj == GetActiveSwitchedCollider()) {
         self->hasTarget = 0;
         self->target = NULL;
         self->point = g_zeroVector;
@@ -381,25 +353,25 @@ void AssignAimTarget(AimAttachment* self, void* obj, const Vec4* src)
 }
 
 // Gives the aim target, or the active switched collider when none was assigned.
-void* ResolveAimTarget(AimAttachment* self)
+PlacedObject* ResolveAimTarget(AimAttachment* self)
 {
     if (self->hasTarget == 0) {
         return GetActiveSwitchedCollider();
     }
-    return self->target;
+    return (PlacedObject*)self->target;
 }
 
 // The aim attachment's key from the owner's distance to the target: the far key beyond the aim
 // range, else the near key, after clearing the root's rest count. The owner is resorted in its list
 // when the key changes.
-void SwitchAimByTargetDistance(AimAttachment* self)
+void SwitchAimByTargetDistance(AimAttachment* self, f32 dt)
 {
     PlacedObject* owner = self->owner;
-    PlacedObject* target = (PlacedObject*)ResolveAimTarget(self);
-    if (target != NULL) {
+    PlacedObject* target = ResolveAimTarget(self);
+    if (target) {
         u128 offset = Vu0::Sub(Vu0::Q(owner->worldPos), Vu0::Q(target->worldPos));
         s32 key;
-        if (self->aimRange * self->aimRange < Vu0::ToFloatMoved(Vu0::Dot(offset, offset))) {
+        if (self->aimRange * self->aimRange < Vu0::ToFloatFromGpr(Vu0::Dot(offset, offset))) {
             key = self->farKey;
         } else {
             key = self->nearKey;
@@ -428,16 +400,17 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
         return;
     }
     // The aimed point at time dt, in the owner's parent's frame.
-    ComputeObjectFrameAtTime((PlacedObject*)(ResolveAimTarget(self)), NULL, dt, &pos, &targetRot, NULL, NULL);
+    ComputeObjectFrameAtTime(ResolveAimTarget(self), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->owner->parent, &pos, &pos);
-    *(u128*)&toTarget = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
-    s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(*(u128*)&toTarget));
+    TransformPointBetweenFrames(NULL, self->owner->parent, &pos, &pos);
+    u128 delta = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
+    Vu0::Set(toTarget, delta);
+    s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(delta));
     if (outside) {
         *rot = owner->initialRot;
         return;
     }
-    GetVectorAngles((Vec3*)&toTarget, &angles[0], &angles[1]);
+    GetVectorAngles(&toTarget, &angles[0], &angles[1]);
     angles[0] = self->yaw.Apply(angles[0]);
     angles[1] = self->pitch.Apply(angles[1]);
     BuildYawPitchMatrix(angles[0], angles[1], rot);
@@ -468,7 +441,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
     RunStartupInitializers();
     while (1) {
         // A movie queued and no fade-out running plays now, before and after any world load.
-        if (g_moviePlayer.queued != NULL && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
+        if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
@@ -476,7 +449,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
             DrainRenderFrames(1);
             RunPendingWorldLoad(&g_worldLoadRequest);
         }
-        if (g_moviePlayer.queued != NULL && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
+        if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
@@ -487,11 +460,11 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
         UpdateElementStack(&g_elementStack);
         AddElapsedTime(g_gameClock.dt);
         // The world's frame: clock, camera, objects, deferred requests, screen elements.
-        if (g_currentWorld != NULL) {
+        if (g_currentWorld) {
             UpdateCameraLocation(g_camera);
             BeginRenderFrame();
             AdvanceGameClock(&g_gameClock);
-            if (g_currentWorld->desc->update != NULL)
+            if (g_currentWorld->desc->update)
                 g_currentWorld->desc->update(g_currentWorld, g_gameClock.dt);
             RunWorldFrameLists(g_currentWorld, g_camera);
             QueueScreenElementDraws(&g_elementStack);
@@ -509,7 +482,7 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 // g_iopModuleNames, retrying each until it loads.
 void LoadIopModules()
 {
-    u8 path[0x100];
+    u8 path[256];
     // Reset the IOP with the replacement image, bringing the remote calls and disc back up.
     FormatDiscPath(path, "ioprp243.img", 1);
     InitRemoteCalls(0);
@@ -522,7 +495,7 @@ void LoadIopModules()
     ForgetFileClient();
     while (ResetIop((char*)path) == 0) {
     }
-    while (IsIopResetDone() == 0) {
+    while (!IsIopResetDone()) {
     }
     InitRemoteCalls(0);
     ForgetModuleLoader();
@@ -551,7 +524,7 @@ void SendVif0StartupPacket(void)
     g_vif0Channel->chcr |= DMA_CHCR_TTE;
     SyncDataCache(0);
     StartDmaChain(g_vif0Channel, g_vu0ProgramChain);
-    WaitDmaChannel(g_vif0Channel, 0, 0);
+    WaitDmaChannel(g_vif0Channel, DMA_WAIT_BLOCK, 0);
     g_vif0Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
@@ -561,7 +534,7 @@ void SendVif1StartupPacket()
     g_vif1Channel->chcr |= DMA_CHCR_TTE;
     SyncDataCache(0);
     StartDmaChain(g_vif1Channel, g_vu1ProgramChain);
-    WaitDmaChannel(g_vif1Channel, 0, 0);
+    WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
     g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
@@ -574,42 +547,42 @@ void SendVif1StartupPacket()
 // clears of Begin- and EndLoadProgress].
 void RunStartupInitializers(void)
 {
-    ProgressFrame frame;
-    u32 i;
+    LoadProgress progress;
+    Rgba barColor, color0, color1, color2;
     s32 stepsLeft;
 
     // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
     // and red as updates stall.
-    frame.barColor.rgb = 0x7F0000;
-    frame.color0.rgb = 0x3F3F3F;
-    frame.color1.rgb = 0x3F3F;
-    frame.color2.rgb = 0x3F;
-    InitLoadProgress(&frame.progress, (U32P*)&frame.barColor, (U32P*)&frame.color0, (U32P*)&frame.color1, (U32P*)&frame.color2);
+    barColor.word = 0x7F0000;
+    color0.word = 0x3F3F3F;
+    color1.word = 0x3F3F;
+    color2.word = 0x3F;
+    InitLoadProgress(&progress, &barColor, &color0, &color1, &color2);
 #ifdef VERSION_EU
     stepsLeft = STARTUP_INITIALIZER_COUNT;
 #else
     stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_FIRST_SHOWN;
 #endif
     SetScreenOwner(SCREEN_OWNER_STARTUP);
-    BeginLoadProgress(&frame.progress);
+    BeginLoadProgress(&progress);
     // Run each initializer, the progress bar counting down before each one: in PAL from the first
     // once the GIF channel is set up, in US from the fourth.
-    i = 0;
+    u32 i = 0;
     do {
 #ifdef VERSION_EU
-        if (g_gifChannel != NULL) {
-            UpdateLoadProgress(&frame.progress, stepsLeft);
+        if (g_gifChannel) {
+            UpdateLoadProgress(&progress, stepsLeft);
         }
 #else
         if ((s32)i >= STARTUP_FIRST_SHOWN) {
-            UpdateLoadProgress(&frame.progress, stepsLeft);
+            UpdateLoadProgress(&progress, stepsLeft);
         }
 #endif
         g_startupInitializers[i]();
         i++;
         stepsLeft--;
     } while (i < STARTUP_INITIALIZER_COUNT);
-    UpdateLoadProgress(&frame.progress, 0);
-    EndLoadProgress(&frame.progress);
+    UpdateLoadProgress(&progress, 0);
+    EndLoadProgress(&progress);
     ClearScreenOwner(SCREEN_OWNER_STARTUP);
 }

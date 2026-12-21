@@ -4,8 +4,8 @@
  * (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 AbsoluteValue(f32 x);
+#include "functions/absolute_value.h"
+#include "functions/tangent_kernel.h"
 
 /* 2^-28: below it tan x is x. */
 #define TANGENT_TINY_BITS 0x31800000

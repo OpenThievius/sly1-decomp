@@ -31,6 +31,12 @@ there are written before the branch in the final text. The assembler stays the j
 loops it pads and by how much (the 4-instruction list walk at 0x153B18, with its `neg.s`, gets
 none in retail and here); only the miscount is gone.
 
+An assembler that counts across the break pads no such loop, and its text needs none of this:
+miscounts(unit) assembles a five-instruction loop whose label comes PROBE_AT instructions into a
+section, where the toolchain's as.exe breaks its fragment list and pads the loop with three nops,
+once per assembler, and the rewrite applies only where the probe's loop gets padding.
+
+    miscounts(unit)           whether the unit's assembler pads the probe's loop
     oracle(asm)               the loops on their own, to assemble first
     padding(obj)              {k: nops} from that assembly's object
     rewrite(asm, padding)     the text to assemble
@@ -49,6 +55,12 @@ SET = {".set\tnoreorder": "reorder", ".set noreorder": "reorder", ".set\treorder
        ".set reorder": "reorder", ".set\tnomacro": "macro", ".set nomacro": "macro",
        ".set\tmacro": "macro", ".set macro": "macro", ".set\tnoat": "at", ".set noat": "at",
        ".set\tat": "at", ".set at": "at"}
+# Where the toolchain's as.exe breaks its fragment list within the probe loop's first instructions.
+PROBE_AT = 996
+PROBE = ("\t.set\tnoreorder\n" + "\taddu\t$2,$2,$3\n" * PROBE_AT
+         + "$L1:\n\tlw\t$2,0($4)\n\taddiu\t$4,$4,4\n\taddu\t$3,$3,$2\n\taddiu\t$5,$5,-1\n\tsll\t$6,$6,1\n"
+         + MARK % 0 + ":\n\tbne\t$5,$0,$L1\n\tnop\n\t.set\treorder\n")
+_miscounts = {}
 
 
 def _loops(lines):
@@ -72,6 +84,15 @@ def _loops(lines):
             if b and b.group(6) in seen:
                 top, at_label = seen[b.group(6)]
                 yield top, i, b, at_label
+
+
+def miscounts(unit):
+    """Whether the assembler of `unit` (tools/compile.py's Unit) pads the probe's loop, which
+    needs no padding: the miscount this module corrects."""
+    key = tuple(unit.assembler)
+    if key not in _miscounts:
+        _miscounts[key] = padding(unit.assemble(PROBE)).get(0, 0) > 0
+    return _miscounts[key]
 
 
 def _candidates(lines):

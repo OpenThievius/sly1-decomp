@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8D (descriptor g_oscillatorClass, 0x8F0 bytes), a direct child of 0x01: an oscillator.
-// Written for this project from what the game's code does. Fields follow
-// the parent's 0x34 bytes; pads keep each at its offset.
+// Oscillator (descriptor g_oscillatorClass, 0x8F0 bytes), a direct child of BaseObject: an
+// oscillator. Fields follow the parent's 0x34 bytes.
 #ifndef OSCILLATOR_H
 #define OSCILLATOR_H
 
 #include "base_object.h"
 #include "placed_object.h"
+#include "shapes.h"
+#include "model_part.h"
 
 // Four rows an oscillator entry writes (EvaluateOscillator): a kind-1 entry the three of a matrix.
 struct OscillatorFrame {
@@ -16,7 +17,7 @@ struct OscillatorFrame {
 struct Oscillator;
 struct ModelPart;       // model_part.h
 
-// How a part weighs its vertices (OscPart::mode): by the distance from its pivot, in all three
+// How a part weighs its vertices (ModelLink::weightMode): by the distance from its pivot, in all three
 // axes or in a plane, or by the coordinate along one axis; none gives every vertex weight 1.
 enum OscillatorPartMode {
     OSC_PART_MODE_NONE = -1,
@@ -44,61 +45,41 @@ struct NoiseOctave { f32 weight; f32 frequency; f32 offset; f32 damping; };
 // (EvaluateNoiseBlend; AppendNoiseOctave adds the octaves).
 struct NoiseBlend { f32 lo; f32 hi; f32 bias; s32 count; NoiseOctave octaves[NOISE_OCTAVE_CAPACITY]; };
 
-// An entry of the oscillator (0xD0 bytes at +0x50): a wave writes two rows of its frames A and
+// An entry of the oscillator (0xD0 bytes, in entries): a wave writes two rows of its frames A and
 // B, the offset and the rate of change at its phase; a wobble writes its frame A's matrix (less
 // the identity), a turn by one noisy angle about an axis tilted by another.
 struct OscillatorEntry {
-    s32 kind;               // 0x00: OscillatorEntryKind
-    s32 frame;              // 0x04: the frames it writes (Oscillator's framesA and framesB)
-    u8 pad08[0x10 - 0x08];
+    s32 kind;               // OscillatorEntryKind
+    s32 frame;              // the frames it writes (Oscillator's framesA and framesB)
     union {
-        Vec4 waveAxis;      // 0x10: wave: the axis along which a point's position adds to the phase
-        Vec4 turnAxis;      // 0x10: wobble: the axis it turns about, before the tilt
+        Vec4 waveAxis;      // wave: the axis along which a point's position adds to the phase
+        Vec4 turnAxis;      // wobble: the axis it turns about, before the tilt
     };
     union {
         struct {
-            Vec4 cosineA;   // 0x20: wave: the cosine term's vector of the frames A rows
-            Vec4 cosineB;   // 0x30: wave: the cosine term's vector of the frames B rows
-            Vec4 sineA;     // 0x40: wave: the sine term's vector of the frames A rows
-            Vec4 sineB;     // 0x50: wave: the sine term's vector of the frames B rows
-            s32 row;        // 0x60: wave: the first of the two rows it writes
-            f32 waveNumber; // 0x64: wave: the waves per unit along waveAxis, the reciprocal of
+            Vec4 cosineA;   // wave: the cosine term's vector of the frames A rows
+            Vec4 cosineB;   // wave: the cosine term's vector of the frames B rows
+            Vec4 sineA;     // wave: the sine term's vector of the frames A rows
+            Vec4 sineB;     // wave: the sine term's vector of the frames B rows
+            s32 row;        // wave: the first of the two rows it writes
+            f32 waveNumber; // wave: the waves per unit along waveAxis, the reciprocal of
                             //       its wavelength (SetOscillatorWavelength)
-            f32 frequency;  // 0x68: how fast the phase advances with the game clock
-            f32 phaseOffset; // 0x6C: the phase added to the clock term
+            f32 frequency;  // how fast the phase advances with the game clock
+            f32 phaseOffset; // the phase added to the clock term
         };
         struct {
-            Vec4 tiltAxis;  // 0x20: wobble: the axis the tilt turns turnAxis about
-            NoiseBlend angleNoise; // 0x30: wobble: the turn's angle
+            Vec4 tiltAxis;  // wobble: the axis the tilt turns turnAxis about
+            NoiseBlend angleNoise; // wobble: the turn's angle
         };
     };
-    NoiseBlend tiltNoise;   // 0x80: wobble: the tilt's angle
+    NoiseBlend tiltNoise;   // wobble: the tilt's angle
 };
 typedef char check_OscillatorEntry[sizeof(OscillatorEntry) == 0xD0 ? 1 : -1];
 
-// A part an oscillator moves (the list at +0x8E0, AttachPartToOscillator): the object, its mesh, how
-// the vertices' weights are taken (mode: -1 all 1, 0 to 3 the distance from the part's frame with
-// an axis left out, 4 to 6 one axis), the distances between which the weight goes from
-// startWeight to endWeight, and the frame. A placed object an oscillator moves holds its
-// part at PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
-struct OscPart {
-    PlacedObject* obj;      // 0x00
-    ModelPart* mesh;        // 0x04: the part it moves (ModelPart::link is this record)
-    u8 pad08[0x0C - 0x08];  // 0x08: ModelLink::id, the oscillator's id
-    Oscillator* owner;      // 0x0C: the oscillator whose list holds the part (AttachPartToOscillator)
-    u8 pad10[0x20 - 0x10];
-    s32 mode;               // 0x20: OscillatorPartMode
-    f32 endDistance;        // 0x24: the distance at which the vertex weight is endWeight
-    f32 endWeight;          // 0x28: the weight at endDistance
-    f32 startDistance;      // 0x2C: the distance at which the vertex weight is startWeight
-    f32 startWeight;        // 0x30: the weight at startDistance
-    u8 pad34[0x40 - 0x34];
-    Vec4 frame[4];          // 0x40: the part's frame, a 4x4 matrix: the weight axis is taken back through its inverse, and with the mesh's matrix it gives the vertices' frame (RefreshOscillatorFrames)
-    u8 pad80[0x84 - 0x80];  // 0x80: ModelLink::next, the model's own list of these records
-    OscPart* next;          // 0x84: the oscillator's part list (AttachPartToOscillator, RefreshOscillatorFrames)
-};
+#define OSCILLATOR_ENTRY_CAPACITY 8     // the entries an oscillator holds
+#define OSCILLATOR_FRAME_CAPACITY 4     // the frame ids its entries write, each one set of frames A and B
 
-// 0x8D: a mesh deformer. Its entries (0xD0 bytes each, at +0x50) are waves and wobbles; the level
+// 0x8D: a mesh deformer. Its entries (0xD0 bytes each) are waves and wobbles; the level
 // data adds them and sets their properties (AddOscillatorWave, AddOscillatorWobble and the
 // entry's property records, FillObjectPropertyTable). The model parts attached to it
 // (AttachPartToOscillator) draw their vertices displaced: each part's vertices get a weight and, per
@@ -108,25 +89,20 @@ struct OscPart {
 // colliders, effects and the swamp skiff move with the drawn surface. It moves no object itself.
 // InitOscillator (the init method) sets the pending id, the current entry and the last time to -1.
 struct Oscillator : BaseObject {
-    f32 lastTime;           // 0x34: the clock time EvaluateOscillator last ran at (-1.0 at set-up)
-    s32 entryCount;         // 0x38: the entries
-    s32 nextId;             // 0x3C: the next entry id (an X entry takes it, a YZ entry uses one up)
-    s32 pendingId;          // 0x40: the id the next X entry takes as its pair (-1 for none)
-    u8 pad44[0x50 - 0x44];
-    OscillatorEntry entries[8]; // 0x50: the entries
-    s32 currentEntry;       // 0x6D0: the index of the current entry (-1 for none)
-    u8 pad6D4[0x6E0 - 0x6D4];
-    OscillatorFrame framesA[4]; // 0x6E0: per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
+    f32 lastTime;           // the clock time EvaluateOscillator last ran at (-1.0 at set-up)
+    s32 entryCount;         // the entries
+    s32 nextId;             // the next entry id (an X entry takes it, a YZ entry uses one up)
+    s32 pendingId;          // the id the next X entry takes as its pair (-1 for none)
+    OscillatorEntry entries[OSCILLATOR_ENTRY_CAPACITY]; // the entries
+    s32 currentEntry;       // the index of the current entry (-1 for none)
+    OscillatorFrame framesA[OSCILLATOR_FRAME_CAPACITY]; // per frame id, the rows the parts' strips read (AttachPartToOscillator): a wave's
                             //        three-component offset and rate rows, a wobble's turn matrix less the identity
-    OscillatorFrame framesB[4]; // 0x7E0: a wave's second set of rows, two components each (the entry's pairs at
-                            //        +0x30 and +0x50 [inference: a texture-coordinate offset])
-    OscPart* partList;      // 0x8E0: the parts the oscillator moves, linked by next (AttachPartToOscillator)
-    s32 framesDirty;        // 0x8E4: set when an entry changed (RefreshOscillatorFrames)
-    u8 pad8E8[0x8F0 - 0x8E8];
+    OscillatorFrame framesB[OSCILLATOR_FRAME_CAPACITY]; // a wave's second set of rows, two components each (the entry's pairs at
+                            //        cosineB and sineB [inference: a texture-coordinate offset])
+    ModelLink* partList;    // the parts the oscillator moves, linked by oscillatorNext (AttachPartToOscillator)
+    s32 framesDirty;        // set when an entry changed (RefreshOscillatorFrames)
 };
 
 typedef char check_Oscillator[sizeof(Oscillator) == 0x8F0 ? 1 : -1];
-
-void InitOscillator(Oscillator* self);   // init method
 
 #endif

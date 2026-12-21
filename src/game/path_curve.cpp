@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Curves: piecewise-linear and spline tracks of keyed values (two kinds, made by CreatePathCurve,
-// with the method tables g_pathCurveKind0Methods and g_pathCurveKind1Methods), and the segment-length and lookup helpers.
+// with the method tables g_polylinePathCurveMethods and g_splinePathCurveMethods), and the
+// segment-length and lookup helpers.
 #include "common.h"
 #include "functions/math_helpers.h"
 #include "vu0.h"
@@ -15,58 +16,50 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
+#include "functions/class_descriptors.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
-#include "fn_table.h"
 
 // What the nearest-time search (FindLocalMinimum) passes its measure: the curve and two points,
 // the ends of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime), or
 // the point and the anchor MeasureSplinePathDistance reads (FindSplinePathNearestTime).
 struct NearestTimeQuery {
-    PathCurve* curve;       // 0x00
-    Vec4* first;            // 0x04: the segment's start, or the point
-    Vec4* second;           // 0x08: the segment's end, or the anchor (a VectorConstraint)
-    s32 pad;                // 0x0C
+    PathCurve* curve;
+    Vec4* first;            // the segment's start, or the point
+    Vec4* second;           // the segment's end, or the anchor (a VectorConstraint)
 };
 
-// The findNearestNearTime method (slot 11) as ProjectOntoSplinePathNearLength calls it: the point,
+// The findNearestNearTime method as ProjectOntoSplinePathNearLength calls it: the point,
 // then the time timeAtLength returns, then the anchor and the four outputs.
-typedef void (*SplineSlot11Fn)(PathCurve* self, Vec4* pos, f32 t, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+typedef void (*FindNearestNearTimeFn)(PathCurve* self, Vec4* pos, f32 t, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 // A segment index and the fraction along it (FindNearestPathCurveSegment's two outputs).
 struct SegmentFraction { s32 idx; f32 t; };
-
-
-extern const Fn_Table g_pathCurveKind0Methods[];
-extern const Fn_Table g_pathCurveKind1Methods[];
-extern const Vec4 g_unitXVector;
 
 // The bound the nearest-point searches start from, and the search range of a wrapping curve.
 #define PATH_CURVE_FAR F32_MAX
 // The searches along a curve step by this fraction of its first key interval.
 #define PATH_CURVE_SEARCH_STEP_FRACTION 0.1f
 // The fraction of a spline segment between two of its samples: 1 / (SPLINE_SEGMENT_SAMPLE_COUNT - 1).
-#define SPLINE_SAMPLE_SPACING 0.0526315793f
+#define SPLINE_SAMPLE_SPACING 0.05263158f
 
 // The value fraction of the way through segment of a key table (times or arc lengths).
 #define INTERPOLATE_KEYS(keys, segment, fraction) \
     ((1.0f - (fraction)) * (keys)[segment] + (fraction) * (keys)[(segment) + 1])
 
-
-// The length of the polyline through count points, giving the total and, when lengthData is not
+// The length of the polyline through count points, giving the total and, when lengths is not
 // null, writing the running length at each point there.
-f32 AccumulateSegmentLengths(s32 count, void* pointData, void* lengthData)
+f32 AccumulateSegmentLengths(s32 count, Vec4* points, f32* lengths)
 {
-    Vec4* points = (Vec4*)pointData;
-    f32* lengths = (f32*)lengthData;
     Vec4 step;
     f32 total = 0.0f;
-    if (lengths != NULL) {
+    if (lengths) {
         lengths[0] = total;
     }
     for (s32 i = 1; i < count; i++) {
         Vu0::Q(step) = Vu0::Sub(Vu0::Q(points[i]), Vu0::Q(points[i - 1]));
         total += Vu0::ToFloat(Vu0::Length(Vu0::Q(step)));
-        if (lengths != NULL) {
+        if (lengths) {
             lengths[i] = total;
         }
     }
@@ -83,15 +76,11 @@ f32 WrapCurveTime(s32 count, f32* table, s32 wrap, f32 time)
     f32 lo = table[0];
     f32 hi = table[count - 1];
     f32 span = hi - lo;
-    if (time < lo) {
-        do {
-            time += span;
-        } while (time < lo);
+    while (time < lo) {
+        time += span;
     }
-    if (hi < time) {
-        do {
-            time -= span;
-        } while (hi < time);
+    while (hi < time) {
+        time -= span;
     }
     return time;
 }
@@ -136,7 +125,7 @@ void InterpolatePathCurvePoint(f32 time, s32 count, Vec4* points, f32* times, s3
 // The nearest point of a polyline of count points to pos (each difference flattened by anchor's
 // constraint when given): writes the segment, the fraction along it, the point and the segment's
 // unit direction, each when its pointer is not null (FindPathCurveNearestPoint calls it).
-void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
+void FindNearestPathCurveSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
 {
     s32 best = -1;
     f32 bestFraction = -1.0f;
@@ -147,13 +136,13 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
         Vec4 toPos, away, segment;
         Vu0::Q(toPos) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(points[i]));
         Vu0::Q(segment) = Vu0::Sub(Vu0::Q(points[i + 1]), Vu0::Q(points[i]));
-        if (anchor != NULL) {
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, NULL);
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &segment, &segment, NULL);
+        if (anchor) {
+            ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
+            ConstrainVectorByAnchor(anchor, &segment, &segment, NULL);
         }
         Vu0::Vec segmentVec = Vu0::Vec::Of(segment);
         Vu0::Vec lengthVec = Vu0::Length(segmentVec);
-        f32 length = Vu0::ToFloatMoved(lengthVec);
+        f32 length = Vu0::ToFloatFromGpr(lengthVec);
         Vu0::Vec unit;
         unit.q = Vu0::DivX(segmentVec.q, lengthVec.q);
         {
@@ -179,16 +168,16 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
         }
     }
     // The winner's point, fraction and direction.
-    if (outSegment != NULL) {
+    if (outSegment) {
         *outSegment = best;
     }
-    if (outFraction != NULL) {
+    if (outFraction) {
         *outFraction = bestFraction;
     }
-    if (outPoint != NULL) {
+    if (outPoint) {
         Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[best]), Vu0::Scalar(1.0f - bestFraction), Vu0::Q(points[best + 1]), Vu0::Scalar(bestFraction));
     }
-    if (outDir != NULL) {
+    if (outDir) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best]));
         Vu0::Q(*outDir) = dir.q;
         Vu0::Q(*outDir) = Vu0::NormalizeOr(dir, Vu0::Vec::Of(g_unitXVector)).q;
@@ -198,7 +187,7 @@ void FindNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* point
 // The point at the fraction along the polyline nearest pos, walking from segment start backwards
 // or forwards (wrapping when wrap is set), and the segment's unit direction (ProjectOntoPathCurveNearTime
 // and ProjectOntoPathCurveNearLength call it).
-void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
+void WalkToNearestPathCurveSegment(Vec4* pos, VectorConstraint* anchor, s32 count, Vec4* points, s32 start, s32 wrap, Vec4* outPoint, Vec4* outDir, s32* outSegment, f32* outFraction)
 {
     s32 segment = start;
     s32 steppedBack = 0;
@@ -211,13 +200,13 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
         Vec4 toPos, edgeCopy;
         *(Vu0::Vec*)&toPos = Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(points[segment]));
         Vu0::Q(edge) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
-        if (anchor != NULL) {
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &toPos, &toPos, NULL);
-            ConstrainVectorByAnchor((VectorConstraint*)anchor, &edge, &edge, NULL);
+        if (anchor) {
+            ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
+            ConstrainVectorByAnchor(anchor, &edge, &edge, NULL);
         }
         Vu0::Vec edgeVec = Vu0::Vec::Of(edge);
         Vu0::Vec lengthVec = Vu0::Length(edgeVec);
-        f32 length = Vu0::ToFloatMoved(lengthVec);
+        f32 length = Vu0::ToFloatFromGpr(lengthVec);
         Vu0::Vec unit;
         unit.q = Vu0::DivX(edgeVec.q, lengthVec.q);
         // How far along the segment pos projects.
@@ -261,16 +250,16 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
         steppedForward = 1;
     }
     // The point, fraction and direction found.
-    if (outSegment != NULL) {
+    if (outSegment) {
         *outSegment = segment;
     }
-    if (outFraction != NULL) {
+    if (outFraction) {
         *outFraction = fraction;
     }
-    if (outPoint != NULL) {
+    if (outPoint) {
         Vu0::Q(*outPoint) = Vu0::MulXSum(Vu0::Q(points[segment]), Vu0::Scalar(1.0f - fraction), Vu0::Q(points[segment + 1]), Vu0::Scalar(fraction));
     }
-    if (outDir != NULL) {
+    if (outDir) {
         Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
         Vu0::Q(*outDir) = dir.q;
         Vu0::Q(*outDir) = Vu0::NormalizeOr(dir, Vu0::Vec::Of(g_unitXVector)).q;
@@ -279,14 +268,14 @@ void WalkToNearestPathCurveSegment(Vec4* pos, void* anchor, s32 count, Vec4* poi
 
 // Transforms count points in place as positions (w = 1) by the matrix that takes the frame from
 // into that of the object to (MultiplyInverseFrameByMatrix); TransformPathCurvePoints calls it.
-void TransformPointArray(s32 count, Quad16* points, Mat4A* from, Mat4A* to)
+void TransformPointArray(s32 count, Vec4* points, Mat4A* from, Mat4A* to)
 {
-    Quad16 matrix[4];
-    Quad16 transformed;
+    Mat4A matrix;
+    Vec4 transformed;
 
-    MultiplyInverseFrameByMatrix(to, from, matrix);
+    MultiplyInverseFrameByMatrix(to, from, &matrix);
     for (s32 i = 0; i < count; i++) {
-        TransformByMatrixWithW(matrix, (Vec4*)points, 1.0f, (Vec4*)&transformed);
+        TransformByMatrixWithW(&matrix, points, 1.0f, &transformed);
         *points = transformed;
         points++;
     }
@@ -301,17 +290,17 @@ PathCurve* CreatePathCurve(s32 kind)
     switch (kind) {
     case PATH_CURVE_KIND_POLYLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(PathCurve));
-        curve->vt = (const PathCurveVt*)g_pathCurveKind0Methods;
+        curve->vt = &g_polylinePathCurveMethods;
         break;
     case PATH_CURVE_KIND_SPLINE:
         curve = (PathCurve*)AllocateZeroedFrontMemory(sizeof(SplinePathCurve));
-        curve->vt = (const PathCurveVt*)g_pathCurveKind1Methods;
+        curve->vt = &g_splinePathCurveMethods;
         break;
     default:
         curve = NULL;
         break;
     }
-    if (curve != NULL) {
+    if (curve) {
         curve->kind = kind;
     }
     return curve;
@@ -350,13 +339,13 @@ f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 time)
     Vec4 diff;
     if (self->curve->vt->sampleAtTime)
         self->curve->vt->sampleAtTime(self->curve, time, &sample, NULL);
-    if (self->second != NULL) {
+    if (self->second) {
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*self->first));
         ConstrainVectorByAnchor((VectorConstraint*)self->second, &diff, &diff, NULL);
-        return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
+        return Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
     }
     u128 diffQ = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*self->first));
-    return Vu0::ToFloatMoved(Vu0::Dot(diffQ, diffQ));
+    return Vu0::ToFloatFromGpr(Vu0::Dot(diffQ, diffQ));
 }
 
 // The curve's last key time (its endTime method).
@@ -392,21 +381,20 @@ void FindPathCurveNearestTime(PathCurve* self, Vec4* segStart, Vec4* segEnd, Vec
 {
     NearestTimeQuery query;
     f32 nearestTime;
-    f32 firstTime;
 
     query.curve = self;
     query.first = segStart;
     query.second = segEnd;
-    firstTime = self->times[0];
+    f32 firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
     FindLocalMinimum((MinimumFn)MeasurePathCurveDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, NULL);
-    if ((outPos != NULL || outDir != NULL) && self->vt->sampleAtTime != NULL) {
+    if ((outPos || outDir) && self->vt->sampleAtTime) {
         self->vt->sampleAtTime(self, nearestTime, outPos, outDir);
     }
-    if (outTime != NULL) {
+    if (outTime) {
         *outTime = nearestTime;
     }
-    if (outLength != NULL) {
+    if (outLength) {
         *outLength = self->vt->lengthAtTime(self, nearestTime);
     }
 }
@@ -450,11 +438,11 @@ void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan)
 // Draws one segment of the path curve (its drawSegment method) as a line from point idx to the next
 // one (the first one, when wrap is set, for the last; otherwise nothing), with the points
 // transformed by matrix, in the color at color.
-void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* color, s32 depthTest)
+void DrawPathCurveSegment(PathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* color, s32 depthTest)
 {
-    Quad16 from;
-    Quad16 to;
-    U32P lineColor;
+    Vec4 from;
+    Vec4 to;
+    Rgba lineColor;
     s32 next;
 
     if (idx == self->count - 1) {
@@ -465,17 +453,17 @@ void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, 
     } else {
         next = idx + 1;
     }
-    TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[idx], 1.0f, (Vec4*)&from);
-    TransformByMatrixWithW(matrix, &((const Vec4*)self->points)[next], 1.0f, (Vec4*)&to);
-    lineColor = *(U32P*)color;
-    DrawProjectedLine((Vec4*)&from, (Vec4*)&to, &lineColor, camera, depthTest);
+    TransformByMatrixWithW(matrix, &self->points[idx], 1.0f, &from);
+    TransformByMatrixWithW(matrix, &self->points[next], 1.0f, &to);
+    lineColor = *color;
+    DrawProjectedLine(&from, &to, &lineColor, camera, depthTest);
 }
 
 // Moves all the curve's points from one frame to another
 // (its transformPoints method, by TransformPointArray).
 void TransformPathCurvePoints(PathCurve* self, Mat4A* from, Mat4A* to)
 {
-    TransformPointArray(self->count, (Quad16*)self->points, from, to);
+    TransformPointArray(self->count, self->points, from, to);
 }
 
 // The arc length at the time given (its lengthAtTime method), interpolating the length table
@@ -496,10 +484,10 @@ f32 GetPathCurveTimeAtLength(PathCurve* self, f32 length)
     return INTERPOLATE_KEYS(self->times, segment, offset / span);
 }
 
-// Fills the curve's length table from its points and gives back the total length.
-f32 FillPathCurveLengths(PathCurve* self)
+// Fills the curve's length table from its points.
+void FillPathCurveLengths(PathCurve* self)
 {
-    return AccumulateSegmentLengths(self->count, self->points, self->lengths);
+    AccumulateSegmentLengths(self->count, self->points, self->lengths);
 }
 
 // Finds the point of the path curve nearest to pos (its findNearestPoint method; outPos and outDir
@@ -578,7 +566,7 @@ void SampleSplineSegment(SplinePathCurve* self, s32 segment)
     if (segment != self->sampledSegment) {
         f32 duration = self->times[segment + 1] - self->times[segment];
         const Vec4* points = (const Vec4*)self->points;
-        SampleCurvePoints(duration, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, (Vec4*)self->samples, 0.0f, duration);
+        SampleCurvePoints(duration, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, 0.0f, duration);
         AccumulateSegmentLengths(SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, self->sampleLengths);
         self->sampledSegment = segment;
     }
@@ -595,7 +583,7 @@ void SampleSplinePathAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* di
     const Vec4* points = (const Vec4*)self->points;
     EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &((const Vec4*)self->outTan)[segment], &points[segment + 1], &((const Vec4*)self->inTan)[segment + 1], pos, dir, NULL);
     if (dir) {
-        Vu0::Q(*dir) = Vu0::NormalizeOrMoved(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
+        Vu0::Q(*dir) = Vu0::NormalizeOr(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
     }
 }
 
@@ -611,8 +599,8 @@ void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4
 
 // Draws the segment from key idx to the next (kind 1's drawSegment method) as a curve through
 // matrix: its two points and their tangents, drawn in the
-// color at colorPtr. The last key starts no segment.
-void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* colorPtr)
+// color at colorPtr (depthTest unused). The last key starts no segment.
+void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, u8* camera, const Rgba* colorPtr, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -625,7 +613,7 @@ void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* c
         Vu0::Q(to) = Vu0::Transform(*matrix, Vu0::Q(self->points[idx + 1]), 1.0f);
         Vu0::Q(outTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->outTan[idx]));
         Vu0::Q(inTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->inTan[idx + 1]));
-        U32P color = *(U32P*)colorPtr;
+        Rgba color = *colorPtr;
         DrawProjectedCurve(&from, &outTangent, &to, &inTangent, &color, camera, 1, duration);
     }
 }
@@ -634,13 +622,12 @@ void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* c
 // (kind 1's transformPoints method), rotating the tangents too, and resets the segment cache.
 void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to)
 {
-    Vec4 matrix[4];
-    s32 i;
-    MultiplyInverseFrameByMatrix(to, from, (Quad16*)matrix);
-    Mat3* rotation = (Mat3*)matrix;
-    for (i = 0; i < self->count; i++) {
+    Mat4A matrix;
+    MultiplyInverseFrameByMatrix(to, from, &matrix);
+    Mat3* rotation = (Mat3*)&matrix;
+    for (s32 i = 0; i < self->count; i++) {
         Vec4* point = &self->points[i];
-        TransformByMatrixWithW((const Quad16*)matrix, point, 1.0f, point);
+        TransformByMatrixWithW(&matrix, point, 1.0f, point);
         Vu0::Q(self->inTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->inTan[i]));
         Vu0::Q(self->outTan[i]) = Vu0::Rotate(*rotation, Vu0::Q(self->outTan[i]));
     }
@@ -701,13 +688,13 @@ void FindSplinePathNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstrai
     s32 i = self->count;
     while (--i >= 0) {
         f32 dist;
-        if (anchor != NULL) {
+        if (anchor) {
             Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
             ConstrainVectorByAnchor(anchor, &diff, &diff, NULL);
-            dist = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
+            dist = Vu0::ToFloatFromGpr(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
         } else {
             u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
-            dist = Vu0::ToFloatMoved(Vu0::Dot(diffQ, diffQ));
+            dist = Vu0::ToFloatFromGpr(Vu0::Dot(diffQ, diffQ));
         }
         if (dist < bestDist) {
             bestDist = dist;
@@ -724,21 +711,20 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 startTime, Vec4* pos, 
 {
     NearestTimeQuery query;
     f32 nearestTime;
-    f32 firstTime;
 
     query.curve = self;
     query.first = pos;
     query.second = (Vec4*)anchor;
-    firstTime = self->times[0];
+    f32 firstTime = self->times[0];
     // A wrapping curve searches without bounds; an open one between its first and last keys.
     FindLocalMinimum((MinimumFn)MeasureSplinePathDistance, &query, startTime, (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION, self->wrap ? -PATH_CURVE_FAR : firstTime, self->wrap ? PATH_CURVE_FAR : self->times[self->count - 1], &nearestTime, NULL);
-    if ((outPos != NULL || outDir != NULL) && self->vt->sampleAtTime != NULL) {
+    if ((outPos || outDir) && self->vt->sampleAtTime) {
         self->vt->sampleAtTime(self, nearestTime, outPos, outDir);
     }
-    if (outTime != NULL) {
+    if (outTime) {
         *outTime = nearestTime;
     }
-    if (outLength != NULL) {
+    if (outLength) {
         *outLength = self->vt->lengthAtTime(self, nearestTime);
     }
 }
@@ -750,8 +736,8 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 startTime, Vec4* pos, 
 void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     f32 time = self->vt->timeAtLength(self, length);
-    SplineSlot11Fn fn = (SplineSlot11Fn)self->vt->findNearestNearTime;
-    if (fn != NULL) {
+    FindNearestNearTimeFn fn = (FindNearestNearTimeFn)self->vt->findNearestNearTime;
+    if (fn) {
         fn(self, pos, time, anchor, outPos, outDir, outTime, outLength);
     }
 }

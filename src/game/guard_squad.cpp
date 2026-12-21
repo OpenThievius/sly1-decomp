@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guard squad (class 0x89, GuardSquad), the group of guards that shares one alert. It creates
+// The guard squad, the group of guards that shares one alert. It creates
 // the squad, keeps its member and search spot lists, groups the patrol stops its members reach,
-// picks its state (calm, searching, alerted) from whether any member sees the target, and sends
-// the members to their search spots. The search radius scale, a range read as two floats, is four
-// floats here. Its name is ours, after the class.
+// picks its state (calm, searching, alerted) from whether any member sees the target, and sends the
+// members to their search spots. The search radius scale, a range read as two floats, is four
+// floats here.
 #include "common.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -11,9 +11,6 @@
 #include "base_object.h"
 #include "placed_object.h"
 #include "switched_collider.h"
-#include "world.h"
-#include "shapes.h"
-#include "ramp_profile.h"
 #include "guard_squad.h"
 #include "alarm.h"
 #include "patrol_stop.h"
@@ -29,7 +26,11 @@
 #include "functions/pose_source.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
 #include "math_constants.h"
+#include "scalar_math.h"
+#include "sound_level.h"
 
 // What GatherAnimationEventObjects hands back for one agent: the objects and their count.
 struct GatheredPatrolStops {
@@ -37,30 +38,25 @@ struct GatheredPatrolStops {
     PatrolStop** items;
 };
 
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-
 // The file's data: the random ranges SetGuardSquadState and AssignGuardSquadSearchSpots draw from.
-f32 g_guardSearchTimeRange[2] = { 0.0f, 4.0f };
-f32 g_guardAlertReactDelayRange[2] = { 0.0f, 1.5f };
-f32 g_guardLoseTargetDelayRange[2] = { 0.0f, 0.3f };
-float g_guardSquadSearchSpacing[2] = {700.0f, 0.0f};
-float g_guardSquadSearchAngleJitter[2] = {-0.200000003f, 0.200000003f};
-f32 g_guardSquadSearchRadiusScale[4] = { 0.800000012f, 1.20000005f, 0.0f, 0.0f };
+f32 g_guardSearchTimeRange[] = { 0.0f, 4.0f };
+f32 g_guardAlertReactDelayRange[] = { 0.0f, 1.5f };
+f32 g_guardLoseTargetDelayRange[] = { 0.0f, 0.3f };
+float g_guardSquadSearchSpacing[] = {700.0f, 0.0f};
+float g_guardSquadSearchAngleJitter[] = {-0.2f, 0.2f};
+f32 g_guardSquadSearchRadiusScale[] = { 0.8f, 1.2f, 0.0f, 0.0f };
 
 // The sound a squad of flashlight guards plays as it goes from calm to alerted [inference: the
 // whistle players hear when a flashlight guard spots Sly], and the sound level it holds while
 // alerted: the top level (sound_level.h), as a sounding alarm's [inference: the alert music].
 #define GUARD_SQUAD_SOUND_SPOTTED 0x3F
-#define GUARD_SQUAD_ALERT_SOUND_LEVEL 0x6B
+#define GUARD_SQUAD_ALERT_SOUND_LEVEL SOUND_LEVEL_MAX
 
-// The most members, member ids, search spots and search spot ids a squad lists.
-enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
-
-// Creates a guard squad record (class 0x89) and queues GroupGuardSquadPatrolStops on it;
+// Creates a guard squad record (GuardSquad) and queues GroupGuardSquadPatrolStops on it;
 // StartAgent calls it.
 GuardSquad* CreateGuardSquad(void* world)
 {
-    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, NULL, 0x436, -1);
+    GuardSquad* squad = (GuardSquad*)CreateTypedRecord(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, -1);
     AppendQueuedCall(g_currentWorld, (void*)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }
@@ -75,12 +71,11 @@ void InitGuardSquad(GuardSquad* self)
 // Adds a guard to the squad's list of at most 16; the first one makes the squad calm.
 void AddGuardSquadMember(GuardSquad* self, Agent* member)
 {
-    u32 n;
 
     if (self->members.count == 0) {
         SetGuardSquadState(self, AGENT_SQUAD_STATE_CALM);
     }
-    n = self->members.count;
+    u32 n = self->members.count;
     if (n < GUARD_SQUAD_LIST_CAPACITY) {
         self->members.found[n] = member;
         self->members.count = n + 1;
@@ -132,7 +127,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
 {
     for (s32 i = 0; i < self->members.wantedCount; i++) {
         Agent* member = (Agent*)FindNearestObjectById(g_currentWorld, self->members.wanted[i], self);
-        if (member != NULL) {
+        if (member) {
             s32 n = self->members.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
                 self->members.found[n] = member;
@@ -143,7 +138,7 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
     for (s32 i = 0; i < self->searchSpots.wantedCount; i++) {
         Agent* spot = (Agent*)FindNearestObjectById(g_currentWorld, self->searchSpots.wanted[i], self);
-        if (spot != NULL) {
+        if (spot) {
             s32 n = self->searchSpots.count;
             if ((u32)n < GUARD_SQUAD_LIST_CAPACITY) {
                 self->searchSpots.found[n] = spot;
@@ -172,7 +167,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
     gathered = (GatheredPatrolStops*)AllocateZeroedBackMemory(self->members.count * sizeof(*gathered));
     for (i = 0; i < self->members.count; i++) {
         Agent* agent = self->members.found[i];
-        if (agent->patrolClip != NULL) {
+        if (agent->patrolClip) {
             GatherAnimationEventObjects(agent->patrolClip, agent, &gathered[i].count, (BaseObject***)&gathered[i].items);
         }
     }
@@ -180,7 +175,7 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
         GatheredPatrolStops* own = &gathered[i];
         for (j = 0; j < own->count; j++) {
             PatrolStop* node = own->items[j];
-            if (node->group == NULL) {
+            if (!node->group) {
                 node->group = CreatePatrolStopGroup();
                 node->group->owner = self;
                 AddPatrolStopToGroup(node->group, node);
@@ -217,10 +212,10 @@ void QueueGuardSquadUpdate(GuardSquad* self)
 }
 
 // The target (selectTarget) of the squad's first member.
-void* GetGuardSquadTarget(GuardSquad* self)
+PlacedObject* GetGuardSquadTarget(GuardSquad* self)
 {
     Agent* first = self->members.found[0];
-    return first->desc08()->selectTarget(first);
+    return first->descriptor()->selectTarget(first);
 }
 
 // The squad's queued update: unless the squad is empty, records whether any member sees the
@@ -256,10 +251,10 @@ s32 ChooseGuardSquadState(GuardSquad* self)
     switch (state) {
     case AGENT_SQUAD_STATE_CALM:
         // Calm: alerted when a member sees the target, with the spotted sound when every member is
-        // a flashlight guard (class 0x09).
+        // a flashlight guard.
         if (self->targetSeen != 0) {
             for (i = 0; i < self->members.count; i++) {
-                if (IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT) == 0) {
+                if (!IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT)) {
                     break;
                 }
             }
@@ -292,15 +287,15 @@ s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
     s32 i;
     for (i = 0; i < self->members.count; i++) {
         Agent* member = self->members.found[i];
-        if (member->desc08()->canSeeTarget(member) != 0) {
+        if (member->descriptor()->canSeeTarget(member) != 0) {
             break;
         }
     }
     if (i >= self->members.count) {
         return 0;
     }
-    PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
-    if (target != NULL) {
+    PlacedObject* target = GetGuardSquadTarget(self);
+    if (target) {
         self->lastSeenTargetPos = target->worldPos;
     }
     return 1;
@@ -313,7 +308,7 @@ s32 AreGuardSquadMembersDoneSearching(GuardSquad* self)
     s32 result = 1;
     for (s32 i = 0; i < self->members.count; i++) {
         Agent* member = self->members.found[i];
-        s32 answer = member->desc08()->answerSearchPoll(member);
+        s32 answer = member->descriptor()->answerSearchPoll(member);
         switch (answer) {
         case AGENT_SEARCH_DONE: break;
         case AGENT_SEARCH_GOING_ON: result = 0; break;
@@ -329,7 +324,7 @@ void AddGuardSquadAlarm(GuardSquad* self, Alarm* alarm)
     for (s32 i = 0; i < self->alarmCount; i++)
         if (alarm == self->alarms[i]) return;
     s32 n = self->alarmCount;
-    if ((u32)n < 4) {
+    if ((u32)n < GUARD_SQUAD_ALARM_CAPACITY) {
         self->alarms[n] = alarm;
         self->alarmCount = n + 1;
     }
@@ -381,7 +376,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
         SetGuardSquadAlarmStates(self, ALARM_MESSAGE_SOUND);
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];
-            if (member->desc08()->canSeeTarget(member) != 0) {
+            if (member->descriptor()->canSeeTarget(member) != 0) {
                 member->alertReactTime = g_gameClock.time;
             } else {
                 f32 delay = RandomFloatInRange(g_guardAlertReactDelayRange[0], g_guardAlertReactDelayRange[1]);
@@ -403,12 +398,6 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     self->stateSince = g_gameClock.time;
 }
 
-// The smaller of two counts.
-static inline s32 MinOfCounts(s32 a, s32 b)
-{
-    return a < b ? a : b;
-}
-
 // Run on entering the search: sends the members to search spots. Each of the first members, as
 // many as there are spot objects, takes the free spot nearest where the target was last seen
 // (marked taken in a zeroed back-memory array) and faces along the spot's x axis; the rest stand
@@ -421,7 +410,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
     s32 i = 0;
     PushBackMemoryMark();
     s32* taken = (s32*)AllocateZeroedBackMemory(self->searchSpots.count * sizeof(s32));
-    while (i < MinOfCounts(self->members.count, self->searchSpots.count)) {
+    while (i < MinInt(self->members.count, self->searchSpots.count)) {
         Agent* member = self->members.found[i];
         s32 best = -1;
         f32 bestDist = F32_MAX;
@@ -451,9 +440,9 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
         f32 memberCount = (f32)self->members.count;
         f32 radius = memberCount * g_guardSquadSearchSpacing[0] * 0.15915494f;  // 1 / (2 pi)
         f32 step = TWO_PI / memberCount;
-        PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
+        PlacedObject* target = GetGuardSquadTarget(self);
         f32 heading;
-        if (target != NULL) {
+        if (target) {
             heading = ArctangentOfRatio(target->velocity.y, target->velocity.x);
         } else {
             heading = 0.0f;
@@ -463,7 +452,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
             f32 jitter = RandomFloatInRange(g_guardSquadSearchAngleJitter[0], g_guardSquadSearchAngleJitter[1]);
             f32 angle = WrapAngle(heading + jitter * step);
             f32 radiusScale = RandomFloatInRange(g_guardSquadSearchRadiusScale[0], g_guardSquadSearchRadiusScale[1]);
-            ComputePolarOffset((Vec3*)&offset, angle, radiusScale * radius, 0.0f);
+            ComputePolarOffset(&offset, angle, radiusScale * radius, 0.0f);
             u128 spot = Vu0::Add(Vu0::Q(self->lastSeenTargetPos), Vu0::Q(offset));
             member->searchHeading = angle;
             Vu0::Q(member->searchSpot) = spot;

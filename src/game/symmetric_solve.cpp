@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The symmetric solve: FactorMatrixLU and SolveTransposedLU, the factor and the forward and back
-// substitution the active-set solver (active_set_solver.cpp) runs each round. The name is ours,
-// after its role.
+// substitution the active-set solver (active_set_solver.cpp) runs each round.
 #include "common.h"
-#include "vu0.h"
+#include "libm.h"
 
 // Element (row, col) of an n by n row-major matrix.
 #define AT(m, row, col) (m)[(row) * n + (col)]
@@ -23,55 +22,39 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
     s32 k;
     f32 sum;
 
-    if (n == 0)
-    {
+    if (n == 0) {
         return;
     }
     // The first row as it is, and the first column divided by the first pivot.
-    for (i = 0; i < n; i++)
-    {
+    for (i = 0; i < n; i++) {
         AT(factor, 0, i) = AT(matrix, 0, i);
     }
-    if (__builtin_fabsf(AT(factor, 0, 0)) < FACTOR_PIVOT_EPSILON)
-    {
-        for (j = 0; j < n; j++)
-        {
+    if (fabsf(AT(factor, 0, 0)) < FACTOR_PIVOT_EPSILON) {
+        for (j = 0; j < n; j++) {
             AT(factor, j, 0) = 0.0f;
         }
-    }
-    else
-    {
-        for (j = 1; j < n; j++)
-        {
+    } else {
+        for (j = 1; j < n; j++) {
             AT(factor, j, 0) = AT(matrix, j, 0) / AT(factor, 0, 0);
         }
     }
     // Each middle row: its upper part less the products so far, then the column below its pivot.
-    for (j = 1; j < n - 1; j++)
-    {
-        for (i = j; i < n; i++)
-        {
+    for (j = 1; j < n - 1; j++) {
+        for (i = j; i < n; i++) {
             sum = 0.0f;
-            for (k = 0; k < j; k++)
-            {
+            for (k = 0; k < j; k++) {
                 sum += AT(factor, k, i) * AT(factor, j, k);
             }
             AT(factor, j, i) = AT(matrix, j, i) - sum;
         }
-        if (__builtin_fabsf(AT(factor, j, j)) < FACTOR_PIVOT_EPSILON)
-        {
-            for (k = j; k < n; k++)
-            {
+        if (fabsf(AT(factor, j, j)) < FACTOR_PIVOT_EPSILON) {
+            for (k = j; k < n; k++) {
                 AT(factor, k, j) = 0.0f;
             }
-        }
-        else
-        {
-            for (k = j + 1; k < n; k++)
-            {
+        } else {
+            for (k = j + 1; k < n; k++) {
                 sum = 0.0f;
-                for (i = 0; i < j; i++)
-                {
+                for (i = 0; i < j; i++) {
                     sum += AT(factor, i, j) * AT(factor, k, i);
                 }
                 AT(factor, k, j) = (AT(matrix, k, j) - sum) / AT(factor, j, j);
@@ -80,13 +63,11 @@ void FactorMatrixLU(s32 n, f32* matrix, f32* factor)
     }
     // The last pivot.
     sum = 0.0f;
-    for (k = 0; k < n - 1; k++)
-    {
+    for (k = 0; k < n - 1; k++) {
         sum += AT(factor, k, n - 1) * AT(factor, n - 1, k);
     }
     AT(factor, n - 1, n - 1) = AT(matrix, n - 1, n - 1) - sum;
-    if (__builtin_fabsf(AT(factor, n - 1, n - 1)) < FACTOR_PIVOT_EPSILON)
-    {
+    if (fabsf(AT(factor, n - 1, n - 1)) < FACTOR_PIVOT_EPSILON) {
         AT(factor, n - 1, n - 1) = 0.0f;
     }
 }

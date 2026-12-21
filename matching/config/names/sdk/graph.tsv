@@ -1,6 +1,6 @@
 symbol	name	evidence
-func_002018E8	ResetGsPaths	original assembly: resets the paths to the GS, driving VU0 and VIF1 with macro instructions (InitDmaChannels calls it)
-func_00201988	WaitGsPaths	original assembly: waits until the paths to the GS are idle (FlipDisplayFrame calls it)
+func_002018E8	ResetGsPaths	resets the paths to the GS: VIF1 (its FBRST and ERR), VU1 through VU0's control registers 28 and 29, VIF1's registers by two quadwords of codes written to its FIFO, and the GIF (InitDmaChannels calls it)
+func_00201988	WaitGsPaths	waits until the paths to the GS are idle: DMA channels 1 and 2, VIF1, VU1 (VU0's control register 29) and the GIF's active path (FlipDisplayFrame calls it)
 func_00201A18	ResetGs	in mode 0 resets the GS, records the interlacing, video mode, field mode and GS version in g_videoModeSettings, removes its handler and sets the video mode; mode 1 only resets, mode 5 only records and sets (InitDisplay calls it)
 func_00201BA8	GetVideoModeSettings	returns g_videoModeSettings
 func_00201BB8	WriteDisplayRegisters	writes a display register set's words to the GS's privileged registers (0x12000000 on), by the layout of the GS version in g_videoModeSettings
@@ -13,4 +13,4 @@ func_00202120	GetGsInterruptMask	returns the GS interrupt mask (ReadGsInterruptM
 func_00202140	FillDisplayRegisterWords	fills a display register set for a pixel format and size, printing its message for an unsupported display mode (FillDisplayDoubleBuffer calls it)
 func_002023B0	CountFrameBufferPages	returns the GS pages a frame buffer of a pixel format and size takes, doubled when g_videoModeSettings says interlaced frame mode
 func_00202478	FillDrawRegisterWrites	fills a drawing register packet for a pixel format, size and offset (FillDisplayDoubleBuffer calls it)
-func_00202660	FillClearSpritePacket	original assembly: fills the packet that clears a rectangle (FillDisplayDoubleBuffer calls it when asked to clear)
+func_00202660	FillClearSpritePacket	fills the packet that clears a rectangle (FillDisplayDoubleBuffer calls it when asked to clear)

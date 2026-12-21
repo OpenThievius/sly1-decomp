@@ -1,30 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// The explosive hat (class 0x3F, ExplosiveHat), the Mine power-up: the player's drop of it, its
+// The explosive hat (ExplosiveHat), the Mine power-up: the player's drop of it, its
 // contact test, its run (a spin and a forward push until it touches something) and its stop; then
-// InitHitRequest. Its name is ours, after the class.
+// InitHitRequest.
 #include "common.h"
 #include "game_clock.h"
 #include "explosive.h"
-#include "shapes.h"
 #include "object_message.h"
-#include "globals.h"
 #include "switched_collider.h"
+#include "scaled_quadword.h"
 #include "functions/base_object.h"
 #include "functions/explosive.h"
 #include "functions/collider.h"
 #include "functions/matrix.h"
-#include "functions/script_builtins.h"
-
-typedef int Quadword __attribute__((mode(TI)));
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
+#include "functions/explosive_hat.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/math_helpers.h"
+#include "functions/memory_set.h"
+#include "functions/player.h"
 
 float g_explosiveHatSpinRate = 10.0f;
 float g_explosiveHatPushSpeed = 50.0f;
-float g_explosiveHatRotationPull[4] = {0.0f, 45.0f, 0.0f, 0.0f};
-float g_explosiveHatRotationTurn[4] = {0.0f, 2.5f, 0.0f, 0.0f};
-float g_explosiveHatPositionTurn[4] = {0.0f, 7.5f, 0.0f, 0.0f};
-float g_explosiveHatAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
+float g_explosiveHatRotationPull[] = {0.0f, 45.0f, 0.0f, 0.0f};
+float g_explosiveHatRotationTurn[] = {0.0f, 2.5f, 0.0f, 0.0f};
+float g_explosiveHatPositionTurn[] = {0.0f, 7.5f, 0.0f, 0.0f};
+float g_explosiveHatAgeCurve[] = {0.0f, 4.0f, 0.0f, 0.0f};
 
 // Drops the player's explosive hat (the Mine power-up): the script built-in
 // DropScriptPlayerExplosiveHat calls it [inference: from the mine-drop clip's script,
@@ -35,22 +35,22 @@ float g_explosiveHatAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
 void DropPlayerExplosiveHat(Player* self)
 {
     ExplosiveHat* hat = self->mine;
-    if (hat != NULL) {
+    if (hat) {
         BaseObject* target = NULL;
         u32 i = 0;
-        while (i < 4) {
+        while (i < PLAYER_WORN_HAT_COUNT) {
             target = self->wornHats[i];
-            if (target != NULL && IsObjectAttached(target) != 0) {
+            if (target && IsObjectAttached(target)) {
                 break;
             }
             i++;
         }
-        if (i >= 4) {
+        if (i >= PLAYER_WORN_HAT_COUNT) {
             target = self->hatDropMount;
         }
         hat->desc->addToParent(hat);
-        hat->desc02()->reparent(hat, NULL);
-        hat->desc02()->copyFrameFrom(hat, (PlacedObject*)target);
+        hat->descriptor()->reparent(hat, NULL);
+        hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
         hat->startTime = g_gameClock.time;
         hat->running = 1;
         if (target != self->hatDropMount) {
@@ -67,17 +67,6 @@ s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* value)
         return 1;
     }
     return TestCollidersIgnoreContact(self, value);
-}
-
-// scale times the vector at source, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(Vec4* dst, f32 scale, f32* source)
-{
-    Quadword scaleQuad;
-    StoreFloatAsQuadword((u128*)&scaleQuad, scale);
-    Quadword scaleArg = scaleQuad;
-    Quadword vector;
-    CopyQuadword((u128*)&vector, source);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleArg, vector));
 }
 
 // Per-frame update of the explosive hat: steers it upright, and while running (from its drop until
@@ -103,7 +92,7 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
         Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
-        rotationPull = *(Vec4*)&g_zeroQuad;
+        rotationPull = g_zeroQuad;
     }
     SteerColliderTowardRotation(self, &upright, (f32*)&rotationPull, &spin, (f32*)&turnGains, dt);
     // Push along its forward axis while running

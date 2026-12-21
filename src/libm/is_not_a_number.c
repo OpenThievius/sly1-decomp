@@ -3,6 +3,7 @@
  * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/is_not_a_number.h"
 
 /* 1 if the float is a NaN (magnitude bits above infinity's), else 0. */
 s32 IsNotANumber(f32 x)

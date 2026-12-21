@@ -6,19 +6,26 @@
 #include "disc_read_mode.h"
 #include "functions/remote_call.h"
 #include "functions/text_format.h"
+#include "functions/cdvd.h"
+#include "functions/iop_commands.h"
+#include "kernel_calls.h"
+#include "disc_sync.h"
 
 // Set while a sound bank load is under way (g_soundBankLoadBusy), and the word after it.
 struct LoadBusyFlag { s32 busy; s32 pad; };
 // A callback and its argument, as the callback tables and the bank load keep them.
-struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
+struct IopCallback { IopCallbackFn fn; u64 arg; };
 // The callback of the queued commands' reply (g_iopReplyCallback); its argument is kept apart.
 struct ReplyCallback { IopCallbackFn fn; s32 pad; };
-// The buffer the IOP writes a command's reply into (g_iopCommandReply): a marker and the result.
-struct IopCommandReply { s32 head; s32 result; s32 pad[14]; };
+// The buffers below go to or from the IOP by SIF DMA, which moves whole 64-byte cache lines, so
+// each takes whole lines of its own.
+// The buffer the IOP writes a command's reply into (g_iopCommandReply): a marker, the result and
+// a closing marker.
+struct IopCommandReply { s32 head; s32 result; s32 tail; } __attribute__((aligned(64)));
 // The bank load service's reply: IOP_RESULT_PENDING until the IOP writes the bank's handle.
-struct IopRpcResult { u32 result; s32 pad[15]; };
+struct IopRpcResult { u32 result; } __attribute__((aligned(64)));
 // The packet the IOP shares with the EE: a busy word the IOP clears and a result.
-struct IopSharedPacket { s32 busy; u8 pad[0xC]; s32 result; u8 pad2[0x2C]; };
+struct IopSharedPacket { s32 busy; u8 reserved[12]; s32 result; } __attribute__((aligned(64)));
 typedef void (*IopNotifyFn)(s32 status);
 
 // The argument words of the commands: two words, three words (a voice or channel and two
@@ -100,6 +107,8 @@ enum IopCommandId
 #define IOP_BUFFER_BYTES 0x1000
 #define IOP_BUFFER_FREE_BYTES (IOP_BUFFER_BYTES - 4)
 #define IOP_BUFFER_MAX_COMMANDS 0x100
+// The head of each command in a buffer: its halfword id and halfword data length.
+#define IOP_COMMAND_HEADER_BYTES 4
 // The error LoadSoundBankAtLocation records when the remote call fails.
 #define SOUND_BANK_ERROR_RPC_FAILED 0x106
 // The bytes of g_iopCommandReply a single command's call takes back: the marker, the result and
@@ -107,53 +116,32 @@ enum IopCommandId
 #define IOP_COMMAND_REPLY_BYTES 12
 
 // g_iopCommandBuffers and g_iopReplyTables are arrays of buffer pointers, one per IOP command buffer.
-extern s32 g_iopCommandBuffer0[1024];
-extern s32 g_iopCommandBuffer1[1024];
 extern IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS];
 extern IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS];
-extern s32 g_iopReplyTable0[272];
-extern s32 g_iopReplyTable1[272];
 
 // The RPC clients of the IOP: InitIopCommandChannels binds the two (BindRemoteService) and waits for
 // the client's server word, which the bind fills in once the IOP's server answers; IsRemoteCallPending
 // tells whether a call is still in progress and CallRemoteService makes one.
-RemoteCallClient g_iopCommandRpc __attribute__((aligned(8)));
-RemoteCallClient g_iopBankLoadRpc __attribute__((aligned(16)));
+RemoteCallClient g_iopCommandRpc;
+RemoteCallClient g_iopBankLoadRpc;
 
-// The kernel's and the disc library's calls.
-extern "C" void SyncDataCache(s32 mode);
-extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, DiscReadMode* mode);
-extern "C" s32 SyncDiscNCommand(s32 mode);
-extern "C" s32 StopDiscRead();
-extern "C" s32 GetDiscError();
-
-// This file's functions, called before their definitions.
-s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
-s32 IsIopReplyReady(void);
-void FlushIopCommandBuffer(void);
-s32 SyncDiscRead(s32 pollOnly);
-s32 PollIopCommands(void);
-void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 callbackArg);
-void ArmIopReplyBuffer(s32* buffer, s32 wordCount);
-void CommitQueuedIopCommand(void);
-
-extern const char g_rpcBindErrorFormat[40] = "error: sceSifBindRpc in %s, at line %d\n";
-extern const char g_sndSourceName[16] = "989snd.c";
-extern const char g_rpcNotBusyMessage[136] = "989snd.c: Sif says RPC isn't busy, but we still don't have returns from the IOP!\n\000\000\000\000\000\000\000snd_BankLoad: Load already in progress!\n";
-extern const char g_rpcCollisionMessage[136] = "989snd.c: RPC collision!\n\000\000\000\000\000\000\000989snd.c: RPC call has failed inside snd_BankLoad\n\000\000\000\000\000\000snd_BankLoad_CB: Load already in progress!\n";
-extern const char g_bankLoadInProgressMessage[48] = "snd_BankLoadByLoc: Load already in progress!\n";
-extern const char g_bankLoadCdBusyMessage[32] = "snd_BankLoadByLoc: CD BUSY!\n";
+extern const char g_rpcBindErrorFormat[] = "error: sceSifBindRpc in %s, at line %d\n";
+extern const char g_sndSourceName[] = "989snd.c";
+extern const char g_rpcNotBusyMessage[] = "989snd.c: Sif says RPC isn't busy, but we still don't have returns from the IOP!\n\000\000\000\000\000\000\000snd_BankLoad: Load already in progress!\n";
+extern const char g_rpcCollisionMessage[] = "989snd.c: RPC collision!\n\000\000\000\000\000\000\000989snd.c: RPC call has failed inside snd_BankLoad\n\000\000\000\000\000\000snd_BankLoad_CB: Load already in progress!\n";
+extern const char g_bankLoadInProgressMessage[] = "snd_BankLoadByLoc: Load already in progress!\n";
+extern const char g_bankLoadCdBusyMessage[] = "snd_BankLoadByLoc: CD BUSY!\n";
 #ifdef VERSION_EU
 // PAL's sound library has no "CD BUSY!" texts for the bank loads from EE and IOP and adds those of
 // the MMD loads.
-extern const char g_bankLoadFailureMessages[640] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoad: Load already in progress!\n\000snd_MMDLoad_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoadByLoc: Load already in progress!\n\000\000\000\000snd_MMDLoadByLoc: CD BUSY!\n\000\000\000\000\000snd_MMDLoadByLoc_CB: Load already in progress!\n\000snd_MMDLoadByLoc_CB: CD BUSY!\n";
+extern const char g_bankLoadFailureMessages[] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoad: Load already in progress!\n\000snd_MMDLoad_CB: Load already in progress!\n\000\000\000\000\000\000snd_MMDLoadByLoc: Load already in progress!\n\000\000\000\000snd_MMDLoadByLoc: CD BUSY!\n\000\000\000\000\000snd_MMDLoadByLoc_CB: Load already in progress!\n\000snd_MMDLoadByLoc_CB: CD BUSY!\n";
 #else
-extern const char g_bankLoadFailureMessages[536] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000snd_BankLoadFromEE: CD BUSY!\n\000\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: CD BUSY!\n\000\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000snd_BankLoadFromIOP: CD BUSY!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_BankLoadFromIOP_CB: CD BUSY!\n";
+extern const char g_bankLoadFailureMessages[] = "989snd.c: RPC call has failed inside snd_BankLoadByLoc\n\000snd_BankLoadFromEE: Load already in progress!\n\000\000snd_BankLoadFromEE: CD BUSY!\n\000\000\000989snd.c: RPC call has failed inside snd_BankLoadFromEE\n\000\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: Load already in progress!\n\000\000\000\000\000\000\000snd_BankLoadFromEE_CB: CD BUSY!\n\000\000\000\000\000\000\000\000snd_BankLoadFromIOP: Load already in progress!\n\000snd_BankLoadFromIOP: CD BUSY!\n\000\000989snd.c: RPC call has failed inside snd_BankLoadFromIOP\n\000\000\000\000\000\000\000snd_BankLoadFromIOP_CB: Load already in progress!\n\000\000\000\000\000\000snd_BankLoadFromIOP_CB: CD BUSY!\n";
 #endif
-extern const char g_iopBufferFullMessage[96] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
+extern const char g_iopBufferFullMessage[] = "snd_SendIOPCommandNoWait: BUFFER %d FULL(%d)! Sound stalled waiting for IOP comands to finish!\n";
 #ifdef VERSION_EU
 // PAL spells "continuing" right.
-extern const char g_iopContinueMessage[48] = "snd_SendIOPCommandNoWait: continuing (%d).\n";
+extern const char g_iopContinueMessage[] = "snd_SendIOPCommandNoWait: continuing (%d).\n";
 #else
 extern const char g_iopContinueMessage[56] = "snd_SendIOPCommandNoWait: continueing (%d).\n";
 #endif
@@ -166,27 +154,28 @@ IopNotifyFn g_discReadDoneCallback = NULL;
 s32 g_discReadPending = 0;
 s32 g_discReadDone = 0;
 s32 g_iopReplyCallbackPending = 0;
-s32* g_iopCommandBuffers[2] = { g_iopCommandBuffer0, g_iopCommandBuffer1 };
-s32 g_iopCommandSpace[2] = { IOP_BUFFER_FREE_BYTES, IOP_BUFFER_FREE_BYTES };
-IopCallback* g_iopCallbackTables[2] = { g_iopCallbackTable0, g_iopCallbackTable1 };
-s32* g_iopReplyTables[2] = { g_iopReplyTable0, g_iopReplyTable1 };
+s32* g_iopCommandBuffers[] = { g_iopCommandBuffer0, g_iopCommandBuffer1 };
+s32 g_iopCommandSpace[] = { IOP_BUFFER_FREE_BYTES, IOP_BUFFER_FREE_BYTES };
+IopCallback* g_iopCallbackTables[] = { g_iopCallbackTable0, g_iopCallbackTable1 };
+s32* g_iopReplyTables[] = { g_iopReplyTable0, g_iopReplyTable1 };
 s32 g_iopBufferIndex = 0;
 s32 g_iopFlushDeferred = 0;
 LoadBusyFlag g_soundBankLoadBusy = { 0, 0 };
-IopCallback g_soundBankLoadCallback = { NULL, 0, 0 };
+IopCallback g_soundBankLoadCallback = { NULL, 0 };
 ReplyCallback g_iopReplyCallback = { NULL, 0 };
-u64 g_iopReplyCallbackArg[3] = { 0, 0, 0 };
+u64 g_iopReplyCallbackArg[] = { 0, 0, 0 };
 IopCommandReply g_iopCommandReply = { 0 };
-u8 g_iopCommandArgs[320] = { 0 };
-s32 g_iopCommandBuffer0[1024] = { 0 };
-s32 g_iopCommandBuffer1[1024] = { 0 };
+// The remote calls' other buffers to and from the IOP start on cache lines too.
+u8 g_iopCommandArgs[320] __attribute__((aligned(64))) = { 0 };
+s32 g_iopCommandBuffer0[1024] __attribute__((aligned(64))) = { 0 };
+s32 g_iopCommandBuffer1[1024] __attribute__((aligned(64))) = { 0 };
 IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS] = { NULL };
 IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS] = { NULL };
-s32 g_iopReplyTable0[272] = { 0 };
-s32 g_iopReplyTable1[272] = { 0 };
+s32 g_iopReplyTable0[272] __attribute__((aligned(64))) = { 0 };
+s32 g_iopReplyTable1[272] __attribute__((aligned(64))) = { 0 };
 volatile IopSharedPacket g_iopSharedPacket = { 0 };
 IopRpcResult g_soundBankLoadResult = { 0 };
-s32 g_soundBankLoadArgs[8] = { 0 };
+s32 g_soundBankLoadArgs[8] __attribute__((aligned(64))) = { 0 };
 
 // Halts with the message of a failed bind; line is the source line the message names.
 #define REQUIRE_RPC_BIND(cond, line) \
@@ -197,8 +186,8 @@ s32 g_soundBankLoadArgs[8] = { 0 };
     }
 
 #ifdef VERSION_EU
-// PAL only: InitIopCommandChannels sets it from bit 1 of its flags; the debug messages are printed
-// only while it is 0.
+// PAL only: InitIopCommandChannels sets it from IOP_CHANNELS_DEBUG_PRINTS_OFF; the debug messages
+// are printed only while it is 0.
 s32 g_iopDebugPrintsOff;
 // Prints one of the file's debug messages; PAL only while g_iopDebugPrintsOff is 0. Defined once
 // per version: each expands to exactly that version's statement, and no `else` may follow a use,
@@ -212,12 +201,15 @@ s32 g_iopDebugPrintsOff;
 // the remote services for commands and sound bank loads, each bound by retrying until the server
 // answers, and the shared packet, whose address is then sent to the IOP.
 #ifdef VERSION_EU
-// PAL takes a flags word: bit 1 turns the debug prints off, and the IOP is sent the flags with the
-// shared packet's address.
+// PAL takes a flags word (IopChannelsFlag bits), which the IOP is sent with the shared packet's
+// address.
 void InitIopCommandChannels(s32 flags)
 {
     s32 spin;
-    s32 args[2];
+    struct SharedPacketMessage {
+        volatile IopSharedPacket* packet;
+        s32 flags;
+    } args;
 
     // The two command buffers, each with its reply and callback table: one fills while the other is
     // with the IOP.
@@ -227,7 +219,7 @@ void InitIopCommandChannels(s32 flags)
     g_iopReplyTables[1] = g_iopReplyTable1;
     g_iopCallbackTables[0] = g_iopCallbackTable0;
     g_iopCallbackTables[1] = g_iopCallbackTable1;
-    if (flags & 2) {
+    if (flags & IOP_CHANNELS_DEBUG_PRINTS_OFF) {
         g_iopDebugPrintsOff = 1;
     } else {
         g_iopDebugPrintsOff = 0;
@@ -255,9 +247,9 @@ void InitIopCommandChannels(s32 flags)
     g_iopCommandSpace[0] = IOP_BUFFER_FREE_BYTES;
     g_iopCommandSpace[1] = IOP_BUFFER_FREE_BYTES;
     g_iopSharedPacket.result = 0;
-    args[0] = (s32)&g_iopSharedPacket;
-    args[1] = flags;
-    SendIopCommandAndWait(IOP_CMD_SET_SHARED_PACKET, sizeof(args), args);
+    args.packet = &g_iopSharedPacket;
+    args.flags = flags;
+    SendIopCommandAndWait(IOP_CMD_SET_SHARED_PACKET, sizeof(args), &args);
 }
 #else
 void InitIopCommandChannels(void)
@@ -307,23 +299,22 @@ void InitIopCommandChannels(void)
 // read that has completed with its callback.
 s32 PollIopCommands(void)
 {
-    s32 i;
     s32 bufferIndex;
     s32 bankResult;
     IopNotifyFn discCallback;
     // Replies in: the callback of a single command's reply, or of each command of the buffer the
     // IOP was given (the one not being filled).
-    if (g_iopReplyBuffer != NULL && IsIopReplyReady() != 0) {
+    if (g_iopReplyBuffer && IsIopReplyReady()) {
         if (g_iopReplyCallbackPending != 0) {
-            if (g_iopReplyCallback.fn != NULL)
+            if (g_iopReplyCallback.fn)
                 g_iopReplyCallback.fn(g_iopCommandReply.result, g_iopReplyCallbackArg[0]);
             g_iopReplyCallback.fn = NULL;
             g_iopReplyCallbackPending = 0;
         } else {
             bufferIndex = g_iopBufferIndex != 1;  // the other buffer
-            for (i = 0; i < g_iopCommandBuffers[bufferIndex][0]; i++) {
+            for (s32 i = 0; i < g_iopCommandBuffers[bufferIndex][0]; i++) {
                 IopCallback* entry = (IopCallback*)(i * sizeof(IopCallback) + (u32)g_iopCallbackTables[bufferIndex]);
-                if (entry->fn != NULL)
+                if (entry->fn)
                     entry->fn(g_iopReplyTables[bufferIndex][i + 1], entry->arg);
             }
         }
@@ -333,7 +324,7 @@ s32 PollIopCommands(void)
         SyncDataCache(0);
         bankResult = g_soundBankLoadResult.result;
         if ((u32)bankResult != IOP_RESULT_PENDING) {
-            if (g_soundBankLoadCallback.fn != NULL) {
+            if (g_soundBankLoadCallback.fn) {
                 u64 callbackArg = g_soundBankLoadCallback.arg;
                 IopCallbackFn bankCallback = g_soundBankLoadCallback.fn;
                 g_soundBankLoadCallback.fn = NULL;
@@ -345,22 +336,22 @@ s32 PollIopCommands(void)
         }
     }
     // Nothing in flight: send the buffer being filled, unless flushing is deferred.
-    if (g_iopReplyBuffer == NULL) {
+    if (!g_iopReplyBuffer) {
         if (g_iopCommandBuffers[g_iopBufferIndex][0] != 0 && g_iopFlushDeferred == 0)
             FlushIopCommandBuffer();
     }
     // A disc read through the IOP that has finished calls its callback.
     if (g_discReadPending != 0) {
-        SyncDiscRead(1);
+        SyncDiscRead(DISC_SYNC_POLL);
         if (g_discReadDone != 0) {
             g_discReadPending = 0;
             discCallback = g_discReadDoneCallback;
             g_discReadDone = 0;
-            if (discCallback != NULL)
+            if (discCallback)
                 discCallback(1);
         }
     }
-    if (g_iopReplyBuffer != NULL || g_soundBankLoadBusy.busy != 0)
+    if (g_iopReplyBuffer || g_soundBankLoadBusy.busy != 0)
         return 1;
     return 0;
 }
@@ -370,21 +361,18 @@ s32 PollIopCommands(void)
 // idle but the reply has not arrived.
 s32 IsIopReplyReady(void)
 {
-    u32* reply;
 
     SyncDataCache(0);
-    if (g_iopReplyBuffer == NULL) {
+    if (!g_iopReplyBuffer) {
         return 1;
     }
-    if (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
+    if (IsRemoteCallPending(&g_iopCommandRpc)) {
         return 0;
     }
-    reply = (u32*)g_iopReplyBuffer;
-    if (reply[0] == IOP_RESULT_PENDING) {
-        if (reply[g_iopReplyWordCount + 1] == reply[0]) {
-            g_iopReplyBuffer = NULL;
-            return 1;
-        }
+    u32* reply = (u32*)g_iopReplyBuffer;
+    if (reply[0] == IOP_RESULT_PENDING && reply[g_iopReplyWordCount + 1] == reply[0]) {
+        g_iopReplyBuffer = NULL;
+        return 1;
     }
     PRINT_IOP_DEBUG(g_rpcNotBusyMessage);
     return 0;
@@ -405,8 +393,6 @@ void ArmIopReplyBuffer(s32* buffer, s32 wordCount)
 // (SOUND_BANK_ERROR_RPC_FAILED is then recorded).
 s32 LoadSoundBankAtLocation(s32 location, s32 word1)
 {
-    s32 callResult;
-    s32 result;
 
     // Only one load at a time, and not while the disc is busy.
     g_soundBankLoadError = 0;
@@ -414,7 +400,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PRINT_IOP_DEBUG(g_bankLoadInProgressMessage);
         return 0;
     }
-    if (SyncDiscRead(1) == 1) {
+    if (SyncDiscRead(DISC_SYNC_POLL) == 1) {
         PRINT_IOP_DEBUG(g_bankLoadCdBusyMessage);
         return 0;
     }
@@ -428,9 +414,9 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PollIopCommands();
         SyncDataCache(0);
     }
-    callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
+    s32 callResult = CallRemoteService(&g_iopBankLoadRpc, IOP_BANK_LOAD_FUNCTION, REMOTE_CALL_NO_WAIT, g_soundBankLoadArgs,
                                    2 * sizeof(s32), &g_soundBankLoadResult.result, sizeof(s32), NULL, NULL);
-    result = g_soundBankLoadResult.result;
+    s32 result = g_soundBankLoadResult.result;
     if (callResult < 0) {
         PRINT_IOP_DEBUG(g_bankLoadFailureMessages);
         g_soundBankLoadError = SOUND_BANK_ERROR_RPC_FAILED;
@@ -454,7 +440,7 @@ void StartSoundBankLoad(s32 location, s32 word1, IopCallbackFn callback, s64 cal
         PRINT_IOP_DEBUG(g_bankLoadInProgressMessage);
         return;
     }
-    if (SyncDiscRead(1) == 1) {
+    if (SyncDiscRead(DISC_SYNC_POLL) == 1) {
         PRINT_IOP_DEBUG(g_bankLoadCdBusyMessage);
         return;
     }
@@ -502,8 +488,6 @@ s32 GetIopVolumeChannel(s32 channel)
     return SendIopCommandAndWait(IOP_CMD_GET_VOLUME_CHANNEL, sizeof(args), &args);
 }
 
-#ifdef VERSION_EU
-#endif
 
 // Queues IOP command 11: the Speakers option, 1 for mono and 0 for stereo (the save data's
 // GAME_OPTION_SPEAKERS_MONO, through ApplySpeakersOption).
@@ -682,17 +666,15 @@ void SendIopSoundLevel(s32 level)
 // other traffic meanwhile, then flushes a waiting command buffer. Gives the reply's result.
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
-    s32 i;
-    s32 result;
     // Copy the arguments, wait for any reply in flight, then call and spin until this reply
     // arrives.
-    for (i = 0; i < size; i++)
+    for (s32 i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
-    while (g_iopReplyBuffer != NULL) {
+    while (g_iopReplyBuffer) {
         PollIopCommands();
         SyncDataCache(0);
     }
-    ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
+    ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
     while (IsRemoteCallPending(&g_iopCommandRpc)) {
         PRINT_IOP_DEBUG(g_rpcCollisionMessage);
         PollIopCommands();
@@ -704,7 +686,7 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
         CallRemoteService(&g_iopCommandRpc, id, REMOTE_CALL_NO_WAIT, NULL, 0, &g_iopCommandReply, IOP_COMMAND_REPLY_BYTES, NULL, NULL);
     while (!IsIopReplyReady()) {
     }
-    result = g_iopCommandReply.result;
+    s32 result = g_iopCommandReply.result;
     if (*g_iopCommandBuffers[g_iopBufferIndex] != 0 && g_iopFlushDeferred == 0)
         FlushIopCommandBuffer();
     return result;
@@ -717,12 +699,11 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 callbackArg)
 {
     s32 restoreDeferred = 0;
-    s32 waitCount;
 
     // Nothing in flight and nothing to carry: send it alone at once.
-    if (g_iopFlushDeferred == 0 && g_iopReplyBuffer == NULL && len == 0 && callback == NULL) {
-        ArmIopReplyBuffer((s32*)&g_iopCommandReply, 1);
-        while (IsRemoteCallPending(&g_iopCommandRpc) != 0) {
+    if (g_iopFlushDeferred == 0 && !g_iopReplyBuffer && len == 0 && !callback) {
+        ArmIopReplyBuffer(&g_iopCommandReply.head, 1);
+        while (IsRemoteCallPending(&g_iopCommandRpc)) {
             PRINT_IOP_DEBUG(g_rpcCollisionMessage);
             PollIopCommands();
             SyncDataCache(0);
@@ -733,8 +714,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 
     // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
     // to a word.
-    s32 size = len + 4;
-    waitCount = 0;
+    s32 size = len + IOP_COMMAND_HEADER_BYTES;
+    s32 waitCount = 0;
     if (size % 4 != 0)
         size += 4 - size % 4;
 
@@ -756,22 +737,17 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 
     // Write the command after the buffer's used bytes, and its callback in the callback table at
     // its index.
-    {
-        s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
-        s32 byte;
-        *cursor = cmd;
-        cursor++;
-        *cursor = len;
-        cursor++;
-        for (byte = 0; byte < len; byte++)
-            ((u8*)cursor)[byte] = ((u8*)data)[byte];
-    }
-    {
-        s32 bufferIndex = g_iopBufferIndex;
-        g_iopCommandSpace[bufferIndex] -= size;
-        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].fn = callback;
-        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
-    }
+    s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
+    *cursor = cmd;
+    cursor++;
+    *cursor = len;
+    cursor++;
+    for (s32 byte = 0; byte < len; byte++)
+        ((u8*)cursor)[byte] = ((u8*)data)[byte];
+    s32 bufferIndex = g_iopBufferIndex;
+    g_iopCommandSpace[bufferIndex] -= size;
+    g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].fn = callback;
+    g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
     CommitQueuedIopCommand();
 }
 
@@ -816,7 +792,7 @@ s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
         while (PollIopCommands()) {
         }
     }
-    SyncDiscRead(0);
+    SyncDiscRead(DISC_SYNC_WAIT);
     args[0] = word0;
     args[1] = word1;
     args[2] = word2;
@@ -825,8 +801,6 @@ s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
     return g_iopDiscAccess;
 }
 
-#ifdef VERSION_EU
-#endif
 
 // Queues IOP command 0x34: stops every sound.
 void StopAllIopSounds()
@@ -893,30 +867,34 @@ void WaitForIopSoundStop(s32 value)
 // Starts a disc read (sector, count, buffer, mode): without IOP disc access it uses the direct
 // read; otherwise, when the IOP is idle, it marks the shared packet busy and queues IOP command
 // 0x38. Returns 1 when started, 0 when the caller must retry.
-s32 StartDiscRead(s32 sector, s32 count, void* buffer, DiscReadMode* mode)
+s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode)
 {
     if (g_iopDiscAccess == 0) {
         return ReadDiscSectors(sector, count, buffer, mode);
     }
-    if (SyncDiscRead(1) == 1) {
+    if (SyncDiscRead(DISC_SYNC_POLL) == 1) {
         return 0;
     }
     // The IOP clears the shared packet's busy word when the read is done.
-    s32 args[3];
-    args[0] = sector;
+    struct DiscReadMessage {
+        s32 sector;
+        s32 count;
+        void* buffer;
+    } args;
+    args.sector = sector;
     g_iopSharedPacket.busy = 1;
     g_iopSharedPacket.result = 0;
-    args[1] = count;
-    args[2] = (s32)buffer;
-    QueueIopCommand(IOP_CMD_READ_DISC, sizeof(args), args, NULL, 0);
+    args.count = count;
+    args.buffer = buffer;
+    QueueIopCommand(IOP_CMD_READ_DISC, sizeof(args), &args, NULL, 0);
     g_discReadPending = 1;
     g_discReadDone = 0;
     return 1;
 }
 
 // Waits for the running disc read: without IOP disc access it uses the direct sync; otherwise it
-// polls until the IOP clears the shared packet's busy word. With pollOnly 1 it only tests and
-// returns 1 while still busy.
+// polls until the IOP clears the shared packet's busy word. With pollOnly DISC_SYNC_POLL it only
+// tests and returns 1 while still busy.
 s32 SyncDiscRead(s32 pollOnly)
 {
     if (g_iopDiscAccess == 0) {
@@ -1071,5 +1049,5 @@ s32 GetIopRingBlockIndex(void)
 // Converts a relative speed to a pitch offset (speed * 1524 / 741) for the Doppler effect.
 s32 ConvertSpeedToPitchOffset(s32 speed)
 {
-    return (speed * 0x5F4) / 0x2E5;
+    return (speed * 1524) / 741;
 }

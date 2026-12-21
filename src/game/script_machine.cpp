@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// The script machine's evaluator, scopes and collector: the special forms EvalScriptVariable
-// to EvalScriptImportScope and EvalScriptExpression, which dispatches to them by the expression's
+// The script machine's evaluator, scopes and collector: the special forms EvalScriptVariable to
+// EvalScriptImportScope and EvalScriptExpression, which dispatches to them by the expression's
 // kind; the scope chain (SetScriptScopeParent to ReleaseScriptScope); the collector's roots and
 // mark stacks (g_markStacks) with CollectScriptPools; and the static initializer, which constructs
 // g_markStacks. The evaluator and its handlers take an expression (a chain of ScriptValueNode) and
 // the scope, and return the value; the built-ins EvalScriptCall calls are in script_builtins.cpp.
-// The name is ours, after its role.
 #include "common.h"
 #include "mark_stacks.h"
 #include "world.h"
@@ -18,67 +17,10 @@
 #include "functions/text_format.h"
 #include "functions/value_pools.h"
 #include "functions/script_builtins.h"
-
-// The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
-// CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are
-// defined below; the file's static initializer, constructor and destructor are
-// ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and
-// DestroyScriptMachineStaticsAtExit.
-// The pools (value.cpp).
-extern EntryPool g_valueNodePool;
-extern EntryPool g_scopePool;
-extern EntryPool g_keyedValuePool;
-extern EntryPool g_functionRecordPool;
-extern EntryPool g_hostCallPool;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// The built-ins' table (script_builtins.cpp), which EvalScriptCall calls through.
-extern ScriptBuiltin g_scriptBuiltins[];
-
-// The evaluator (EvalScriptExpression) and the handlers it dispatches to by the expression's kind.
-ScriptValue EvalScriptVariable(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAssign(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptDefine(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptOr(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCond(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCase(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptWhile(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptBody(ScriptValueNode* list, ScriptScope* scope);
-ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope);
-ScriptValue EvalScriptExpression(ScriptValueNode* expr, ScriptScope* scope);
-
-// The scopes.
-void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
-void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
-ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value);
-ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value);
-s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out);
-ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 flag);
-void CopyScriptScope(ScriptScope* src, ScriptScope* dst);
-ScriptScope* NewScriptScope(void);
-void ReleaseScriptScope(void);
-
-// The collector.
-void ResetMarkRoots(MarkStacks* self);
-void ShutDownMarkRoots(MarkStacks* stacks);
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
-void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
-void PushMarkObject(MarkStacks* self, MarkEntry* value);
-MarkEntry* PopMarkObject(MarkStacks* self);
-void PushMarkChain(MarkStacks* self, MarkEntry* value);
-MarkEntry* PopMarkChain(MarkStacks* self);
-void PushMarkRecord(MarkStacks* self, MarkRecord* value);
-MarkRecord* PopMarkRecord(MarkStacks* self);
-void MarkPoolLiveEnds(MarkStacks* stacks);
-void DrainMarkStacks(MarkStacks* self);
-void CollectScriptPools(MarkStacks* self);
+#include "functions/memory_set.h"
+#include "functions/script_machine.h"
+#include "functions/value.h"
+#include "functions/world.h"
 
 MarkStacks g_markStacks;
 
@@ -141,16 +83,13 @@ ScriptValue EvalScriptAssert(ScriptValueNode* expr, ScriptScope* scope)
 ScriptValue EvalScriptIf(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
-    ScriptValueNode* condition;
-    ScriptValueNode* thenBranch;
-    ScriptValueNode* elseBranch;
-    condition = expr->value.node->next;
-    thenBranch = condition->next;
-    elseBranch = thenBranch->next;
+    ScriptValueNode* condition = expr->value.node->next;
+    ScriptValueNode* thenBranch = condition->next;
+    ScriptValueNode* elseBranch = thenBranch->next;
     result = EvalScriptExpression(condition, scope);
     if (result.i == 1) {
         result = EvalScriptExpression(thenBranch, scope);
-    } else if (elseBranch != NULL) {
+    } else if (elseBranch) {
         result = EvalScriptExpression(elseBranch, scope);
     } else {
         SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -164,13 +103,11 @@ ScriptValue EvalScriptOr(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     ScriptValueNode* operand = expr->value.node->next;
-    if (operand != NULL) {
-        do {
-            result = EvalScriptExpression(operand, scope);
-            if (result.tag != SCRIPT_TAG_BOOL || result.i != 0)
-                return result;
-            operand = operand->next;
-        } while (operand != NULL);
+    while (operand) {
+        result = EvalScriptExpression(operand, scope);
+        if (result.tag != SCRIPT_TAG_BOOL || result.i != 0)
+            return result;
+        operand = operand->next;
     }
     SetScriptValueBool(&result, 0);
     return result;
@@ -182,7 +119,7 @@ ScriptValue EvalScriptAnd(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     SetScriptValueBool(&result, 1);
-    for (ScriptValueNode* operand = expr->value.node->next; operand != NULL; operand = operand->next) {
+    for (ScriptValueNode* operand = expr->value.node->next; operand; operand = operand->next) {
         result = EvalScriptExpression(operand, scope);
         if (result.tag == SCRIPT_TAG_BOOL && result.i == 0)
             return result;
@@ -209,7 +146,7 @@ ScriptValue EvalScriptCond(ScriptValueNode* expr, ScriptScope* scope)
             matched = 0;
             if (test.tag != SCRIPT_TAG_BOOL || test.i != 0)
                 matched = 1;
-            if (matched && e->next == NULL)
+            if (matched && !e->next)
                 result = test;
         }
         if (matched) {
@@ -248,26 +185,22 @@ ScriptValue EvalScriptCase(ScriptValueNode* expr, ScriptScope* scope)
         } else {
             found = 0;
             ScriptValueNode* constant = e->value.node;
-            if (constant) {
-                do {
-                    compared[1] = constant->value;
-                    same = TestScriptValuesIdentical(2, compared, scope);
-                    if (same.tag == SCRIPT_TAG_BOOL && same.i != 0) {
-                        found = 1;
-                        constant = NULL;
-                    } else {
-                        constant = constant->next;
-                    }
-                } while (constant);
+            while (constant) {
+                compared[1] = constant->value;
+                same = TestScriptValuesIdentical(2, compared, scope);
+                if (same.tag == SCRIPT_TAG_BOOL && same.i != 0) {
+                    found = 1;
+                    constant = NULL;
+                } else {
+                    constant = constant->next;
+                }
             }
         }
         if (found) {
             e = e->next;
-            if (e) {
-                do {
-                    result = EvalScriptExpression(e, scope);
-                    e = e->next;
-                } while (e);
+            while (e) {
+                result = EvalScriptExpression(e, scope);
+                e = e->next;
             }
             expr = NULL;
         } else {
@@ -286,25 +219,22 @@ ScriptValue EvalScriptLet(ScriptValueNode* expr, ScriptScope* scope)
     ScriptValue result, value, defined;
     ScriptValueNode* bindings = expr->value.node->next;
     ScriptScope* bodyScope;
-    ScriptValueNode* body;
     // The bindings: each value evaluated in the outer scope and defined in the new one
     if (bindings->value.tag == SCRIPT_TAG_LIST) {
         bodyScope = NewScriptScope();
         ScriptValueNode* binding = bindings->value.node;
-        if (binding) {
-            do {
-                ScriptValueNode* name = binding->value.node;
-                value = EvalScriptExpression(name->next, scope);
-                defined = DefineScriptVariable(bodyScope, name->value.i, &value);
-                binding = binding->next;
-            } while (binding);
+        while (binding) {
+            ScriptValueNode* name = binding->value.node;
+            value = EvalScriptExpression(name->next, scope);
+            defined = DefineScriptVariable(bodyScope, name->value.i, &value);
+            binding = binding->next;
         }
         SetScriptScopeParent(bodyScope, scope);
     } else {
         bodyScope = scope;
     }
     // The body
-    body = bindings->next;
+    ScriptValueNode* body = bindings->next;
     while (body) {
         result = EvalScriptExpression(body, bodyScope);
         body = body->next;
@@ -338,17 +268,17 @@ ScriptValue EvalScriptLambda(ScriptValueNode* expr, ScriptScope* scope)
     ScriptValueNode* params = expr->value.node->next;
     ScriptValueNode* body = params->next;
     ScriptFunctionRecord* function = NewScriptFunctionRecord();
-    function->scope = (s32)scope;
+    function->scope = scope;
     if (params->value.tag == SCRIPT_TAG_EMPTY_LIST)
-        function->params = 0;
+        function->params = NULL;
     else
-        function->params = (s32)params->value.node;
-    function->body = (s32)body;
+        function->params = params->value.node;
+    function->body = body;
     // Count the fixed parameters, up to a rest marker
     s32 takesRest = 0;
     s32 fixedCount = 0;
-    ScriptValueNode* param = (ScriptValueNode*)function->params;
-    while (param != NULL) {
+    ScriptValueNode* param = function->params;
+    while (param) {
         if (param->value.tag == SCRIPT_FORM_REST) {
             takesRest = 1;
             param = NULL;
@@ -382,7 +312,7 @@ ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
-    for (ScriptValueNode* e = expr->value.node->next; e != NULL; e = e->next) {
+    for (ScriptValueNode* e = expr->value.node->next; e; e = e->next) {
         result = EvalScriptExpression(e, scope);
     }
     return result;
@@ -401,7 +331,6 @@ ScriptValue EvalScriptSequence(ScriptValueNode* expr, ScriptScope* scope)
 // fixed argument's value).
 ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
 {
-    ScriptValueNode* arg;
     ScriptValue op;
     ScriptValue value;
     ScriptValue args[SCRIPT_CALL_MAX_ARGS];
@@ -411,7 +340,6 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
     ScriptFunctionRecord* function;
     s32 fixedCount;
     s32 takesRest;
-    s32 argCount;
     s32 i;
 
     // The operator: how many fixed arguments it takes and whether it takes the rest
@@ -431,9 +359,9 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
         takesRest = function->takesRest;
     }
     // Evaluate the fixed arguments, then gather the others into the rest list
-    arg = head->next;
+    ScriptValueNode* arg = head->next;
     paramTotal = fixedCount + (takesRest != 0);
-    argCount = fixedCount;
+    s32 argCount = fixedCount;
     for (i = 0; i < fixedCount; i++) {
         value = EvalScriptExpression(arg, scope);
         args[i] = value;
@@ -471,17 +399,17 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
     case SCRIPT_TAG_FUNCTION: {
         function = op.rec;
         ScriptScope* callScope = NewScriptScope();
-        SetScriptScopeParent(callScope, (ScriptScope*)function->scope);
-        ScriptValueNode* param = (ScriptValueNode*)function->params;
+        SetScriptScopeParent(callScope, function->scope);
+        ScriptValueNode* param = function->params;
         for (i = 0; i < paramTotal; i++) {
             ScriptValue bound;
-            if (SCRIPT_FORM_REST == param->value.tag) {
+            if (param->value.tag == SCRIPT_FORM_REST) {
                 param = param->next;
             }
             bound = DefineScriptVariable(callScope, param->value.i, &args[i]);
             param = param->next;
         }
-        value = EvalScriptBody((ScriptValueNode*)function->body, callScope);
+        value = EvalScriptBody(function->body, callScope);
         break;
     }
     // A host function
@@ -498,12 +426,10 @@ ScriptValue EvalScriptCall(ScriptValueNode* expr, ScriptScope* scope)
 ScriptValue EvalScriptImportScope(ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
-    ScriptScope* imported;
-    s32 entry;
 
-    entry = expr->value.node->next->value.i;
-    imported = GetScriptEntryScope(entry, g_currentWorld);
-    if (imported == NULL) {
+    s32 entry = expr->value.node->next->value.i;
+    ScriptScope* imported = GetScriptEntryScope(entry, g_currentWorld);
+    if (!imported) {
         result = EvalScriptEntry(entry, g_currentWorld);
         imported = GetScriptEntryScope(entry, g_currentWorld);
     }
@@ -574,9 +500,8 @@ void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent)
 ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue result;
-    KeyedScriptValue* variable;
 
-    variable = NewKeyedValue();
+    KeyedScriptValue* variable = NewKeyedValue();
     variable->key = key;
     variable->value = *value;
     variable->next = scope->head;
@@ -590,10 +515,9 @@ ScriptValue DefineScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value
 ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue result;
-    ScriptValue* variable;
 
-    variable = FindScriptVariable(scope, key, 1);
-    if (variable != NULL) {
+    ScriptValue* variable = FindScriptVariable(scope, key, 1);
+    if (variable) {
         *variable = *value;
     }
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -605,7 +529,7 @@ ScriptValue AssignScriptVariable(ScriptScope* scope, s32 key, ScriptValue* value
 s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 searchParents, ScriptValue* out)
 {
     ScriptValue* variable = FindScriptVariable(scope, key, searchParents);
-    if (variable != NULL) {
+    if (variable) {
         if (out)
             *out = *variable;
         return 1;
@@ -620,21 +544,20 @@ ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
 {
     ScriptValue* found = NULL;
     KeyedScriptValue* variable;
-    s32 i;
 
     scope->busy = 1;
-    for (variable = scope->head; variable != NULL; variable = variable->next) {
+    for (variable = scope->head; variable; variable = variable->next) {
         if (variable->key == key) {
             found = &variable->value;
             goto done;
         }
     }
     if (searchParents != 0) {
-        for (i = 0; i < scope->count; i++) {
+        for (s32 i = 0; i < scope->count; i++) {
             ScriptScope* parent = scope->parents[i];
             if (parent->busy == 0) {
                 found = FindScriptVariable(parent, key, searchParents);
-                if (found != NULL)
+                if (found)
                     goto done;
             }
         }
@@ -649,9 +572,9 @@ void CopyScriptScope(ScriptScope* src, ScriptScope* dst)
 {
     dst->count = src->count;
     CopyMemory(dst->parents, src->parents, src->count * sizeof(ScriptScope*));
-    if (src->head != NULL) {
+    if (src->head) {
         KeyedScriptValue* copy = NewKeyedValue();
-        CopyKeyedValueChain(src->head, copy, (s32)dst);
+        CopyKeyedValueChain(src->head, copy, dst);
         dst->head = copy;
     }
 }
@@ -665,7 +588,7 @@ ScriptScope* NewScriptScope(void)
 }
 
 // The scope pool's remove callback (installed by value.cpp); it does nothing.
-void ReleaseScriptScope(void)
+void ReleaseScriptScope(ScriptScope* scope)
 {
 }
 
@@ -749,7 +672,6 @@ void MarkPoolLiveEnds(MarkStacks* self)
 // The mark phase of the script pool collector: pops entries off the object, record and chain mark
 // stacks until all are empty and marks (MarkPoolEntryUsed) everything they reach, pushing each
 // newly marked scope, value chain or function record on the matching stack so it is walked in turn.
-// The three tag switches are written out in full.
 void DrainMarkStacks(MarkStacks* self)
 {
     MarkEntry* entry;
@@ -760,31 +682,29 @@ void DrainMarkStacks(MarkStacks* self)
         scope = PopMarkObject(self);
         if (scope) {
             MarkEntry* variable = scope->keyedChain;
-            if (variable) {
-                do {
-                    MarkPoolEntryUsed(variable);
-                    MarkEntry* value = (MarkEntry*)&variable->payload;
-                    switch (value->tag) {
-                    case SCRIPT_TAG_LIST:
-                        entry = value->payload;
-                        if (IsPoolEntryUnmarked(entry)) {
-                            MarkPoolEntryUsed(entry);
-                            PushMarkChain(self, entry);
-                        }
-                        break;
-                    case SCRIPT_TAG_FUNCTION:
-                        held = value->payload;
-                        if (IsPoolEntryUnmarked(held)) {
-                            MarkPoolEntryUsed(held);
-                            PushMarkRecord(self, (MarkRecord*)held);
-                        }
-                        break;
-                    case SCRIPT_TAG_HOST_FUNCTION:
-                        MarkPoolEntryUsed(value->payload);
-                        break;
+            while (variable) {
+                MarkPoolEntryUsed(variable);
+                MarkEntry* value = (MarkEntry*)&variable->payload;
+                switch (value->tag) {
+                case SCRIPT_TAG_LIST:
+                    entry = value->payload;
+                    if (IsPoolEntryUnmarked(entry)) {
+                        MarkPoolEntryUsed(entry);
+                        PushMarkChain(self, entry);
                     }
-                    variable = variable->nextKeyed;
-                } while (variable);
+                    break;
+                case SCRIPT_TAG_FUNCTION:
+                    held = value->payload;
+                    if (IsPoolEntryUnmarked(held)) {
+                        MarkPoolEntryUsed(held);
+                        PushMarkRecord(self, (MarkRecord*)held);
+                    }
+                    break;
+                case SCRIPT_TAG_HOST_FUNCTION:
+                    MarkPoolEntryUsed(value->payload);
+                    break;
+                }
+                variable = variable->nextKeyed;
             }
             // A scope's tag word is its parent count, and its parents start at the payload word
             if (scope->tag > 0) {
@@ -806,11 +726,9 @@ void DrainMarkStacks(MarkStacks* self)
         MarkRecord* record = PopMarkRecord(self);
         if (record) {
             entry = record->nodes;
-            if (entry) {
-                do {
-                    MarkPoolEntryUsed(entry);
-                    entry = entry->next;
-                } while (entry);
+            while (entry) {
+                MarkPoolEntryUsed(entry);
+                entry = entry->next;
             }
             entry = record->body;
             if (IsPoolEntryUnmarked(entry)) {
@@ -848,11 +766,9 @@ void DrainMarkStacks(MarkStacks* self)
             break;
         }
         entry = entry->next;
-        if (entry) {
-            if (IsPoolEntryUnmarked(entry)) {
-                MarkPoolEntryUsed(entry);
-                PushMarkChain(self, entry);
-            }
+        if (entry && IsPoolEntryUnmarked(entry)) {
+            MarkPoolEntryUsed(entry);
+            PushMarkChain(self, entry);
         }
     }
 }
@@ -888,7 +804,7 @@ void CollectScriptPools(MarkStacks* self)
             ScriptValue* value = &variable->value;
             switch (value->tag) {
             case SCRIPT_TAG_LIST: {
-                MarkEntry* chain = (MarkEntry*)value->p;
+                MarkEntry* chain = value->entry;
                 if (IsPoolEntryUnmarked(chain)) {
                     MarkPoolEntryUsed(chain);
                     PushMarkChain(self, chain);
@@ -896,7 +812,7 @@ void CollectScriptPools(MarkStacks* self)
                 break;
             }
             case SCRIPT_TAG_FUNCTION: {
-                MarkEntry* record = (MarkEntry*)value->p;
+                MarkEntry* record = value->entry;
                 if (IsPoolEntryUnmarked(record)) {
                     MarkPoolEntryUsed(record);
                     PushMarkRecord(self, (MarkRecord*)record);
@@ -904,12 +820,12 @@ void CollectScriptPools(MarkStacks* self)
                 break;
             }
             case SCRIPT_TAG_HOST_FUNCTION:
-                MarkPoolEntryUsed((MarkEntry*)value->p);
+                MarkPoolEntryUsed(value->entry);
                 break;
             }
         }
     }
-    for (QueuedCall* call = (QueuedCall*)g_currentWorld->queuedCallHead; call; call = call->next) {
+    for (QueuedCall* call = g_currentWorld->queuedCallHead; call; call = call->next) {
         if ((void*)call->fn == (void*)RunScriptEventHandler) {
             MarkEntry* handlerArgs = (MarkEntry*)call->eventArg;
             if (handlerArgs && IsPoolEntryUnmarked(handlerArgs)) {

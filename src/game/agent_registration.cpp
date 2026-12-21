@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// The chicken hunt agent's (class 0x10) register, unregister and copy, the chicken's (class 0x11)
+// The chicken hunt agent's register, unregister and copy, the chicken's
 // first two methods (InitChicken and StartChicken, which share the running count g_chickenCounter)
-// and SetSinCosPair. Its name is ours, by its main role: five of its six functions put a chicken
-// or bomb rooster on the world's list of chicken hunt agents or give a chicken its number;
-// SetSinCosPair is the odd one out.
+// and SetSinCosPair. Five of its six functions put a chicken or bomb rooster on the world's list of
+// chicken hunt agents or give a chicken its number; SetSinCosPair is the odd one out.
 #include "common.h"
 #include "switched_collider.h"
 #include "world.h"
-#include "shapes.h"
-#include "hit_request.h"
-#include "vu0.h"
-#include "ramp_profile.h"
 #include "functions/agent.h"
 #include "functions/object_list.h"
 #include "functions/math_helpers.h"

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
 // The record a new semaphore is made from (NewSemaphore, system call 0x40), as the libraries fill
-// it: its count, maximum and initial count, the threads waiting on it, its attributes and an
-// option word. Written for this project from the game's code.
+// it: its count, maximum and initial count, the threads waiting on it, its attributes and an option
+// word.
 #ifndef SEMAPHORE_PARAMS_H
 #define SEMAPHORE_PARAMS_H
 
 #include "common.h"
 
 typedef struct SemaphoreParams {
-    s32 count;       // 0x00
-    s32 maxCount;    // 0x04
-    s32 initCount;   // 0x08
-    s32 waitThreads; // 0x0C
-    u32 attr;        // 0x10
-    u32 option;      // 0x14
+    s32 count;
+    s32 maxCount;
+    s32 initCount;
+    s32 waitThreads;
+    u32 attr;
+    u32 option;
 } SemaphoreParams;
 
 #endif

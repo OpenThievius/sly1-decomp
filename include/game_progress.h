@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it. Written for
-// this project from what the game's code does.
+// The saved game: the 0x1A00-byte block at g_saveDataBlock (.bss) and the records in it.
 //
 // The block is the saved game: a save slot file on the memory card holds exactly one
 // (WriteMemoryCardSlotFile writes it, ReadMemoryCardSlotFile reads it back, memory_card.cpp), a
@@ -21,7 +20,7 @@
 // game has 19 vaults and 19 Master Thief Sprints.
 enum LevelFlag {
     LEVEL_FLAG_VISITED = 0x1,   // record only: set on entering the level (EnterLevel)
-    LEVEL_FLAG_KEY = 0x2,       // the level's treasure key (the class 0x59 pickup sets it)
+    LEVEL_FLAG_KEY = 0x2,       // the level's treasure key (the CLASS_TREASURE_KEY pickup sets it)
     LEVEL_FLAG_VAULT = 0x4,     // the level's vault
     LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetSprintCaptionState sets it on a win)
 };
@@ -62,7 +61,7 @@ enum VaultReward {
     VAULT_REWARD_WATER_SAFETY = 0x100,      // a HIT_KIND_WATER hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
     VAULT_REWARD_DECOY = 0x200,
     VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_powerUpRewards
-    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the Binocucom shows its labels (class 0x82) (DrawBinocucomRewardOverlays) [inference: by the order]
+    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the Binocucom shows its labels (BinocucomLabel) (DrawBinocucomRewardOverlays) [inference: by the order]
     VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_powerUpRewards
     VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible (ControlPlayerInContext); it also allows invisibility itself [inference: by the order]
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // a HIT_KIND_PIT hit costs no charm or life (ApplyHitToPlayer) [inference: by the order]
@@ -76,17 +75,39 @@ enum VaultReward {
     VAULT_REWARD_ALL = (s32)0xF000FFFF,     // every vault's reward: the "all pages" code, IsLastVaultLocked
 };
 
-// GameProgress::episodeIndex values the code tells apart.
-#define EPISODE_PROLOGUE 0
-#define EPISODE_LAST 5
+// GameProgress::episodeIndex, the index of EpisodeRecord in GameProgress::episodes: Paris, then
+// the game's five episodes, each named as its movie is (movie.h).
+enum Episode {
+    EPISODE_PROLOGUE = 0,               // Paris, with the hideout: no boss, no blueprints
+    EPISODE_TIDE_OF_TERROR = 1,
+    EPISODE_SUNSET_SNAKE_EYES = 2,
+    EPISODE_VICIOUS_VOODOO = 3,
+    EPISODE_FIRE_IN_THE_SKY = 4,
+    EPISODE_COLD_HEART_OF_HATE = 5,     // the last: its boss ends the story
+    EPISODE_LAST = EPISODE_COLD_HEART_OF_HATE,
+};
 
 // GameProgress::levelIndex values: level 0 of an episode is its intro, level 1 its hub
 // [inference: as pause_menu.cpp's Exit Level choice reads them].
 #define LEVEL_INDEX_INTRO 0
 #define LEVEL_INDEX_HUB 1
+// Episode 0's level index of the hideout (LEVEL_KEY_HIDEOUT).
+#define LEVEL_INDEX_HIDEOUT 4
 
 // A level's key: its episode and its index in the episode, one byte each.
 #define LEVEL_KEY(episode, level) (((episode) << 8) | (level))
+
+// Levels the code tells apart by their key, named by their titles in g_levelInfos.
+#define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // "At the Dog Track": the two race levels (FindRaceStateWalker)
+#define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)        // "A Desperate Race"
+#define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // "A Deadly Dance": its level music pauses with the pause menu
+#define LEVEL_KEY_CHEST_HUNT LEVEL_KEY(1, 6)    // "Treasure in the Depths": leaving it from the pause menu goes through its chest hunt manager
+#define LEVEL_KEY_PIRANHA_LAKE LEVEL_KEY(3, 4)  // "Piranha Lake", "Down Home Cooking" and "Burning Rubber": they offer
+#define LEVEL_KEY_DOWN_HOME_COOKING LEVEL_KEY(3, 7) // Restart Level and show no counters with the pause menu
+#define LEVEL_KEY_BURNING_RUBBER LEVEL_KEY(5, 2)
+#define LEVEL_KEY_BENTLEY_COMES_THROUGH LEVEL_KEY(5, 4) // "Bentley Comes Through": no counters with the pause menu
+#define LEVEL_KEY_HIDEOUT LEVEL_KEY(0, 4)       // "The Hideout": a shorter letterbox after a warp (AnnouncePendingWarpEntry)
+#define LEVEL_KEY_PARIS LEVEL_KEY(0, 3)         // "Paris, France": PAL's language page fades to it in the new language
 
 // EpisodeRecord::flags.
 enum EpisodeFlag {
@@ -97,39 +118,52 @@ enum EpisodeFlag {
 // A key and the value a script stored under it in a level's record (LevelRecord::entrySlots); key 0
 // is a free slot.
 struct EntrySlot {
-    s32 key;                // 0x00
-    s32 value;              // 0x04
+    s32 key;
+    s32 value;
 };
+
+// The step sequences whose played flag a level record keeps (LevelRecord::playedFlags).
+#define PLAYED_FLAG_COUNT 12
+// The key/value slots of a level record (LevelRecord::entrySlots).
+#define LEVEL_ENTRY_SLOT_COUNT 4
+// The clue bottles and the progress marks a level record has a bit for.
+#define LEVEL_CLUE_BOTTLE_CAPACITY 64
+#define LEVEL_PROGRESS_MARK_CAPACITY 32
 
 // One level's record in the saved game.
 struct LevelRecord {
     union {
-        s32 flags;          // 0x00: LevelFlag bits
-        u32 bits;           // 0x00: the same, read unsigned (TestStepWaitConditions, StartVault, InitSprintCaption)
+        s32 flags;          // LevelFlag bits
+        u32 bits;           // the same, read unsigned (TestStepWaitConditions, StartVault, InitSprintCaption)
     };
-    f32 elapsedTime;        // 0x04: seconds played in the level (AddElapsedTime)
-    f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetSprintCaptionState)
-    f32 assistLevel;        // 0x0C: the level's assist level, 0 to 1 (assist_controller.h)
-    f32 extraLifeMeter;     // 0x10: 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
-    s32 chestHuntIntroPlayed;  // 0x14: the played flag of step sequence 0x33B, the chest hunt manager's intro (GetSequencePlayedSlot, which step sequences read and set as an s32);
-                            // nonzero: SetChestHuntState does not look the intro up again
-    u8 pad18[0x44 - 0x18];  // 0x18: from 0x14 to 0x44, the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot)
-    EntrySlot entrySlots[4]; // 0x44: the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
-    s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
-    u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number
-    s32 progressMarkCount;  // 0x70: the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress;
+    f32 elapsedTime;        // seconds played in the level (AddElapsedTime)
+    f32 sprintBestTimeLeft; // the most time left on beating the Master Thief Sprint (SetSprintCaptionState)
+    f32 assistLevel;        // the level's assist level, 0 to 1 (assist_controller.h)
+    f32 extraLifeMeter;     // 0 to 1; above 0 a drop may be an extra life (DropRewardPickups)
+    s32 playedFlags[PLAYED_FLAG_COUNT]; // the played flags of step sequences 0x33B..0x346 (GetSequencePlayedSlot,
+                            // which step sequences read and set); the first is the chest hunt
+                            // manager's intro: nonzero, SetChestHuntState does not look it up again
+    EntrySlot entrySlots[LEVEL_ENTRY_SLOT_COUNT]; // the values scripts store by key (SetEntrySlotValue, GetEntrySlotValue)
+    s32 clueBottlesFound;   // the bits set in clueBottleBits (MarkClueBottleFound)
+    u8 clueBottleBits[LEVEL_CLUE_BOTTLE_CAPACITY / 8]; // one bit per clue bottle, by its number
+    s32 progressMarkCount;  // the bits set in progressMarks (LowerAssistForProgress, RecordPathFollowerProgress;
                             // ResetAssist clears it); only saved and checksummed with the save block, never read
-    u8 progressMarks[0x78 - 0x74]; // 0x74: one bit per checkpoint reached (a signal repeater's ordinal) or a race's lap
+    u8 progressMarks[LEVEL_PROGRESS_MARK_CAPACITY / 8]; // one bit per checkpoint reached (a signal repeater's ordinal) or a race's lap
 };
+
+// The levels of an episode (EpisodeRecord::levels).
+#define EPISODE_LEVEL_COUNT 9
+// The episodes of the saved game, Paris and the five episodes (GameProgress::episodes).
+#define EPISODE_COUNT 6
 
 // One episode's record in the saved game.
 struct EpisodeRecord {
-    LevelRecord levels[9];  // 0x000: by the level's number within the episode
-    s32 keysFound;          // 0x438: the treasure keys found (SetTreasureKeyState), the count screen element 5 shows
-    s32 vaultsOpened;       // 0x43C: OpenVault counts one
-    s32 sprintsBeaten;      // 0x440: SetSprintCaptionState counts one on a first win
-    f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)
-    s32 flags;              // 0x448: EpisodeFlag bits. Bits 1 to 4 are set by the key locks (the flag a
+    LevelRecord levels[EPISODE_LEVEL_COUNT]; // by the level's number within the episode
+    s32 keysFound;          // the treasure keys found (SetTreasureKeyState), the count screen element 5 shows
+    s32 vaultsOpened;       // OpenVault counts one
+    s32 sprintsBeaten;      // SetSprintCaptionState counts one on a first win
+    f32 elapsedTime;        // seconds played in the episode (AddElapsedTime)
+    s32 flags;              // EpisodeFlag bits. Bits 1 to 4 are set by the key locks (the flag a
                             // lock holds, once all its keys are found, player.cpp) and by MarkEpisodeVisited;
                             // key locks follow one (StartKeyLock), and the warp map's
                             // hub gate entry needs 0x2 (episode 1) or 0x4 (episodes 2 to 4), g_warpHubGateFlags
@@ -139,29 +173,23 @@ struct EpisodeRecord {
 // stamps them, ReadMemoryCardSlotFile checks them); the words after the records are read by twenty
 // functions in fourteen files.
 struct GameProgress {
-    s32 type;               // 0x00: GAME_PROGRESS_FORMAT (ResetGameProgress, WriteMemoryCardSlotFile)
-    s32 size;               // 0x04: 0x1A00, the block's size; a slot file whose size differs is refused
-    s32 sum;                // 0x08: the byte sum of the block from totalTime on (ChecksumGameProgress), stamped
+    s32 type;               // GAME_PROGRESS_FORMAT (ResetGameProgress, WriteMemoryCardSlotFile)
+    s32 size;               // 0x1A00, the block's size; a slot file whose size differs is refused
+    s32 sum;                // the byte sum of the block from totalTime on (ChecksumGameProgress), stamped
                             // by WriteMemoryCardSlotFile and checked by ReadMemoryCardSlotFile
-    f32 totalTime;          // 0x0C: seconds played (AddElapsedTime); 0.0 marks an empty save slot
+    f32 totalTime;          // seconds played (AddElapsedTime); 0.0 marks an empty save slot
                             // (ResumeAtSavedLevel, the pause menu's slot pages, FormatGameSummary)
-    EpisodeRecord episodes[6]; // 0x10: Paris and the five episodes
-    s32 episodeIndex;       // 0x19D8: the episode being played
-    s32 levelIndex;         // 0x19DC: the level being played, its number within the episode
-    s32 lives;              // 0x19E0: 5 at the start, at most 99; LoseLife's game over is a count below 0
-    s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
-    s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
-    union {
-        s32 optionFlags;    // 0x19EC: SetHideoutChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled
-        u32 optionBits;     // 0x19EC: the same, read unsigned (the options page's toggles, ActivatePauseMenuSelection)
-    };
-    union {
-        s32 vaultRewards;   // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses
-        u32 vaultRewardBits; // 0x19F0: the same, read unsigned
-    };
-    u32 unlockedMovies;     // 0x19F4: MOVIE_BIT of each movie the hideout's movie selector may play (movie.h): set when a movie is queued, by an episode's first entry, a boss and a goal
-    s32 watchedMovies;      // 0x19F8: MOVIE_BIT of each movie played to the end, which may then be skipped (PlayMovie)
-    s32 lastPowerUp;        // 0x19FC: the power-up whose label was shown last (SelectPowerUp), selected again when the player is activated (SetPlayerTracked); -1 for none
+    EpisodeRecord episodes[EPISODE_COUNT]; // Paris and the five episodes
+    s32 episodeIndex;       // the episode being played
+    s32 levelIndex;         // the level being played, its number within the episode
+    s32 lives;              // 5 at the start, at most 99; LoseLife's game over is a count below 0
+    s32 luckyCharms;        // charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
+    s32 coins;              // 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
+    u32 optionFlags;        // GameOption bits: SetHideoutChoice, RecordClueBottleFound, ApplyPadPatternSetting, IsPadPatternEnabled, the options page's toggles, ActivatePauseMenuSelection
+    s32 vaultRewards;       // VaultReward bits: what Sly has from the vaults and bosses
+    u32 unlockedMovies;     // MOVIE_BIT of each movie the hideout's movie selector may play (movie.h): set when a movie is queued, by an episode's first entry, a boss and a goal
+    s32 watchedMovies;      // MOVIE_BIT of each movie played to the end, which may then be skipped (PlayMovie)
+    s32 lastPowerUp;        // the power-up whose label was shown last (SelectPowerUp), selected again when the player is activated (SetPlayerTracked); -1 for none
 };
 
 // GameProgress::type: ResetGameProgress stamps it, WriteMemoryCardSlotFile stamps it again and
@@ -169,20 +197,15 @@ struct GameProgress {
 #define GAME_PROGRESS_FORMAT 0x12
 
 // A counter record (ResetCounter, IncrementCounter, ReleaseCounterRef): a word nothing reads, then
-// the count. g_sprintSpeedUpCounter is one, its count g_timerRateExponent: alarms
+// the count. g_sprintSpeedUpCounter is one, its count the exponent of the sprint timer's rate: alarms
 // add one as they start sounding and take it off when disabled (SetAlarmState, placed_object.cpp).
 struct Counter {
-    u8 pad00[4];
-    s32 count;              // 0x04
+    u8 reserved[4];
+    s32 count;
 };
 
 typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
-
-extern GameProgress g_saveDataBlock;      // .bss: the head (g_saveDataBlock, 0x10) and g_saveDataBlock.episodes (0x19F0)
-extern GameProgress* g_saveData;          // game_progress.cpp: = g_saveDataBlock
-extern EpisodeRecord* g_currentEpisode;   // game_progress.cpp: = g_saveDataBlock.episodes
-extern LevelRecord* g_currentLevel;       // game_progress.cpp: = g_saveDataBlock.episodes
 
 #endif

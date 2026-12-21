@@ -4,6 +4,7 @@
  * (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/round_to_integer.h"
 
 static const double g_roundBias[] = { 4.50359962737049600000e+15, -4.50359962737049600000e+15 };
 

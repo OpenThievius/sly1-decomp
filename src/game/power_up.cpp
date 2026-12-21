@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The power-ups Sly selects with L2 and R2 and uses with Triangle (SelectPowerUp, UpdatePowerUps;
-// with the labels "Dive", "Roll", "Slow", "Mine", "Fast", "Decoy" and "Stun"), the stun,
-// and the Decoy power-up's cutout (class 0x4C, include/decoy.h). Its name is ours, after the
-// power-ups (include/power_up.h).
+// with the labels "Dive", "Roll", "Slow", "Mine", "Fast", "Decoy" and "Stun"), the stun, and the
+// Decoy power-up's cutout (Decoy, include/decoy.h).
 #include "common.h"
 #include "power_up.h"
 #include "player_state.h"
 #include "vu0.h"
 #include "decoy.h"
-#include "shapes.h"
 #include "switched_collider.h"
 #include "explosive.h"
-#include "globals.h"
 #include "game_progress.h"
 #include "pad_record.h"
 #include "object_message.h"
@@ -40,17 +37,16 @@
 #include "pal_text.h"
 #endif
 
-extern f32 g_stepScale;
-
 #include "functions/sound_system.h"
-void TakeDecoyHit(Decoy* self, void* v, s32 flag);
-void SetStunActive(Player* self, s32 active);
-void SelectPowerUp(s32 powerUp);
-s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/power_up.h"
+#include "functions/screen_element.h"
+#include "functions/screen_element_set.h"
 
 // The vault rewards that make each power-up usable (any of them), and its label under Triangle.
-s32 g_powerUpRewards[8] = {
+s32 g_powerUpRewards[] = {
     VAULT_REWARD_DIVE | VAULT_REWARD_DIVE_COLLECTION,
     VAULT_REWARD_ROLL | VAULT_REWARD_ELECTRIC_ROLL,
     VAULT_REWARD_SLOW_MOTION | VAULT_REWARD_PERPETUAL_SLOW,
@@ -72,16 +68,16 @@ const char* g_powerUpLabels[7] = {
     (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_STUN)
 };
 #else
-const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
+const char* g_powerUpLabels[] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
 #endif
 s32 g_selectedPowerUp = POWER_UP_NONE;
-float g_fastTimeRamp[3] = {2.0f, 0.0f, 0.100000001f};
+RampProfileHead g_fastTimeRamp = { 2.0f, 0.0f, 0.1f };
 float g_fastTimeScale = 1.5f;
-float g_slowTimeScale[2] = {0.25f, 0.0f};
-s32 g_decoyLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
+float g_slowTimeScale[] = {0.25f, 0.0f};
+s32 g_decoyLinkIds[] = { 0x22, 0x152, 0x558, 0 };
 
 // The agents the stun reaches at most.
-#define STUN_AGENT_LIMIT 0x100
+#define STUN_AGENT_LIMIT 256
 
 // The decoy's sound, played when it goes away.
 #define DECOY_SOUND_SPENT 0x67
@@ -101,33 +97,33 @@ void SelectPowerUp(s32 powerUp)
     // End what the old power-up was doing: a roll stops, a mine fades out
     switch (g_selectedPowerUp) {
     case POWER_UP_ROLL:
-        if (g_player != NULL && g_player->state == PLAYER_STATE_ROLL)
+        if (g_player && g_player->state == PLAYER_STATE_ROLL)
             SetPlayerState(g_player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
         break;
     case POWER_UP_MINE:
-        if (g_player != NULL && g_player->mine != NULL) {
-            if (IsObjectAttached(g_player->mine) != 0)
+        if (g_player && g_player->mine) {
+            if (IsObjectAttached(g_player->mine))
                 FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
     }
     // The game's speed back to normal, the decoy let go, the stun off
-    if (g_player != NULL) {
+    if (g_player) {
         g_stepScale = 1.0f;
-        if (g_player->decoy != NULL) {
-            if (IsObjectAttached(g_player->decoy) != 0)
+        if (g_player->decoy) {
+            if (IsObjectAttached(g_player->decoy))
                 TakeDecoyHit(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);
         // Only the player in control keeps a selection
-        if (g_player != NULL) {
-            if ((void*)g_player == GetActiveSwitchedCollider())
+        if (g_player) {
+            if (g_player == GetActiveSwitchedCollider())
                 g_selectedPowerUp = powerUp;
         }
     }
     // Show the new label under Triangle, longer when Sly is not in control
     if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
-        SetScreenElementHoldTime(&g_buttonHintElement, (g_player != NULL && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
+        SetScreenElementHoldTime(&g_buttonHintElement, (g_player && g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
 #ifdef VERSION_EU
         // PAL's label is the text table's entry for the id g_powerUpLabels holds.
@@ -149,11 +145,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
 {
     s32 idle;
     // Drop a selection the world no longer allows
-    if (g_selectedPowerUp >= 0) {
-        if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
-            SelectPowerUp(POWER_UP_NONE);
-            g_saveData->lastPowerUp = POWER_UP_NONE;
-        }
+    if (g_selectedPowerUp >= 0 && (g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+        SelectPowerUp(POWER_UP_NONE);
+        g_saveData->lastPowerUp = POWER_UP_NONE;
     }
     // Whether the selected power-up is idle, so that the selection may change
     switch (g_selectedPowerUp) {
@@ -167,13 +161,13 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         break;
     case POWER_UP_ROLL:
         idle = 0;
-        if (g_player == NULL || g_player->state != PLAYER_STATE_ROLL) {
+        if (!g_player || g_player->state != PLAYER_STATE_ROLL) {
             idle = 1;
         }
         break;
     case POWER_UP_DIVE:
         idle = 0;
-        if (g_player == NULL) {
+        if (!g_player) {
             idle = 1;
             break;
         }
@@ -203,10 +197,10 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         break;
     }
     // Nothing changes while Sly is hurt or the binocucom screen is in use
-    if (g_player != NULL && g_player->state == PLAYER_STATE_HURT) {
+    if (g_player && g_player->state == PLAYER_STATE_HURT) {
         idle = 0;
     }
-    if (g_binocucomScreen.mode != 0) {
+    if (g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         idle = 0;
     }
     // L2 and R2 step to the next usable power-up; clearing lastPowerUp first always shows its label
@@ -224,7 +218,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, (RampProfile*)g_fastTimeRamp, NULL);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, &g_fastTimeRamp, NULL);
         }
         g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
@@ -274,25 +268,23 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_DECOY:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy != NULL) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
         break;
     case POWER_UP_STUN:
-        if ((u32)self->state < PLAYER_STATE_AIR) {
-            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
-                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
-            }
+        if ((u32)self->state < PLAYER_STATE_AIR && pad->pressed & PAD_BUTTON_TRIANGLE) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
         }
         // The stun wears off after 3 seconds
-        if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
+        if (self->stunActive != 0 && g_gameClock.time - self->stunTime > 3.0f) {
             SetStunActive(self, 0);
         }
         break;
     case POWER_UP_MINE:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine != NULL) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             // With a mine out, Triangle turns Sly toward it and sets it off; else it drops one
             if (IsObjectAttached(self->mine)) {
@@ -313,17 +305,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
 // (table) Sly has and the world allows; returns start when no step is asked for or none is usable.
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
 {
-    s32 step;
-    s32 left;
-    s32 idx;
 
     if ((self->pressed & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
         return start;
     }
-    step = (self->pressed & PAD_BUTTON_L2) ? -1 : 1;
+    s32 step = (self->pressed & PAD_BUTTON_L2) ? -1 : 1;
     ClearPadPressedBits(self, PAD_BUTTON_L2 | PAD_BUTTON_R2);
-    idx = start;
-    left = count;
+    s32 idx = start;
+    s32 left = count;
     do {
         if (--left < 0) {
             return start;
@@ -354,7 +343,7 @@ void SetStunActive(Player* self, s32 active)
     s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_AGENT, NULL, STUN_AGENT_LIMIT, agents);
     for (s32 i = 0; i < count; i++) {
         Agent* agent = (Agent*)agents[i];
-        if (agent->statePlayer != NULL) {
+        if (agent->statePlayer) {
             // Stay at the current time, stopped (speed 0) or running again (speed 1)
             SeekAnimationPlayer(agent->statePlayer, ANIM_SEEK_RELATIVE, 0.0f, active != 0 ? 0.0f : 1.0f);
         }
@@ -384,7 +373,7 @@ void TakeDecoyHit(Decoy* self, void* hitter, s32 forced)
         notice.source = (PlacedObject*)hitter;
         notice.receiver = self;
         self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
-        self->hitsLeft = self->hitsLeft - 1;
+        self->hitsLeft--;
         if (self->hitsLeft > 0) {
             return;
         }
@@ -401,11 +390,11 @@ void TakeDecoyHit(Decoy* self, void* hitter, s32 forced)
 void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (g_player != NULL && DECOY_RELEASE_DISTANCE < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
+    if (g_player && Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos)))) > DECOY_RELEASE_DISTANCE) {
         TakeDecoyHit(self, g_player, 1);
-    } else if (self->parent == NULL) {
+    } else if (!self->parent) {
         BodyContact* contact = self->contacts;
-        if (contact != NULL) {
+        if (contact) {
             // The contact's other end
             s32 other = self->root == contact->end[0].body;
             TakeDecoyHit(self, contact->end[other].part, 0);
@@ -420,7 +409,7 @@ void UpdateDecoy(Decoy* self, f32 dt)
 void StepDecoy(Decoy* self, f32 dt)
 {
     StepCollider(self, dt);
-    if (self->parent == NULL) {
+    if (!self->parent) {
         Mat3 upright;
         RotateMatrixUpright(&self->rot, NULL, &upright);
         SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
@@ -447,7 +436,7 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
         if (source->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             root = source->root;
         } else {
-            root = ((PlacedObject*)source->parent)->root;
+            root = source->parent->root;
         }
         TakeDecoyHit(self, ev->source, root == g_player);
         FreePooledContactChain(self->world, self->contacts);
@@ -460,7 +449,7 @@ s32 HandleDecoyEvent(Decoy* self, ObjectEvent* ev)
 // and transforms its mesh into world space; without one, the plain collider frame.
 void ComputeDecoyWorldFrame(Decoy* self)
 {
-    if (self->matrixAttachment != NULL) {
+    if (self->matrixAttachment) {
         Mat3 world;
         Mat3 frame;
         Mat3 copyA;
@@ -468,9 +457,9 @@ void ComputeDecoyWorldFrame(Decoy* self)
         ComputePlacedObjectWorldFrame(self);
         Attachment* src = self->matrixAttachment;
         src->vt->getMatrix(src, &frame);
-        u128 row0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
-        u128 row1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
-        u128 row2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
+        u128 row0 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[0]));
+        u128 row1 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[1]));
+        u128 row2 = Vu0::RotateXyz(self->worldRot, Vu0::Q(frame.r[2]));
         Vu0::Q(copyB.r[0]) = row0;
         Vu0::Q(copyA.r[0]) = row0;
         Vu0::Q(copyB.r[1]) = row1;
@@ -486,12 +475,12 @@ void ComputeDecoyWorldFrame(Decoy* self)
     }
 }
 
-// The decoy's notification handler: placed object handling, and on kind 10 it records a contact
-// with the liquid volume it got into (the notice's source) in its contact chain.
+// The decoy's notification handler: placed object handling, and when a contact begins it records
+// a one-sided contact with the liquid volume it got into (the notice's source) in its contact chain.
 void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, 10, NULL, NULL, &self->contacts);
+        CreatePooledContact(self, msg->source, &self->worldPos, &g_unitZVector, 0.0f, CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->contacts);
     }
 }

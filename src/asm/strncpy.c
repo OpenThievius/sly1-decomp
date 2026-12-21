@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library bounded string copy (CopyStringBounded, strncpy) of
- * src/sdk/strncpy.c. Written for this project. */
+ * src/sdk/strncpy.c. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_set.h"
+#include "functions/strncpy.h"
 
 /* Nonzero when one of x's eight bytes is zero, and then the lowest byte it marks (with its top
  * bit) is the first zero byte: only a zero byte both borrows in the subtraction of 0x01 from
@@ -24,8 +26,6 @@ static __inline__ u64 CopyHalfword(u32 value)
     return r;
 }
 
-void* FillMemory(void* dst, s32 value, u32 n);
-
 /* Copies the string src into dst, at most n bytes; when src ends sooner, its NUL is copied and
  * the rest of the n bytes are set to zero (no NUL is added when src is n bytes or longer).
  * Returns dst; n is an unsigned count.
@@ -46,7 +46,7 @@ char* CopyStringBounded(char* dst, const char* src, u32 n)
     const u8* s = (const u8*)src;
     u64 ones, x, zeros;
 
-    if ((u32)((uptr)d - (uptr)s) - 1 < 7) {
+    if ((uptr)d - (uptr)s - 1 < 7) {
         goto bytes;
     }
     for (; ((uptr)s & 7) != 0; n--) {

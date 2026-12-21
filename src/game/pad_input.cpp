@@ -1,24 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// The pads (set-up, connection, polling, repeat steps and
-// analog values, include/pad_record.h) and the button codes (include/button_code.h). Its name
-// is ours, after the pad input it reads.
+// The pads (set-up, connection, polling, repeat steps and analog values, include/pad_record.h) and
+// the button codes (include/button_code.h).
 #include "common.h"
 #include "pad_pattern.h"
 #include "button_code.h"
-#include "base_object.h"
-#include "placed_object.h"
-#include "collider.h"
-#include "shapes.h"
 #include "value_range.h"
-#include "ramp_profile.h"
 #include "camera.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "pad_library.h"
 #include "game_progress.h"
 #include "screen_element.h"
+#include "world_load_request.h"
 #include "fpu.h"
 #include "libm.h"
+#include "scalar_math.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/collectible.h"
@@ -27,14 +23,26 @@
 #include "functions/text_format.h"
 #include "functions/sound_system.h"
 #include "functions/screen_element.h"
+#include "functions/camera.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/pad.h"
+#include "functions/pad_input.h"
+#include "functions/screen_element_set.h"
 
 // The pad library's buffer for a pad (InitPadRecord): its size and the alignment it needs.
-#define PAD_BUFFER_SIZE 0x100
-#define PAD_BUFFER_ALIGN 0x40
+#define PAD_BUFFER_SIZE 256
+#define PAD_BUFFER_ALIGN 64
 // How long a set-up step may take before the connection starts over, in seconds; and how long no
 // read may work before the pad counts as lost.
 #define PAD_SETUP_TIMEOUT 2.0f
 #define PAD_READ_TIMEOUT 2.0f
+
+// SendPadSetModeCommand's lock word: the pad's own Analog button can no longer switch the mode;
+// and the byte of the vibration map that drives no motor (public DualShock 2 documentation).
+#define PAD_MODE_LOCK 3
+#define PAD_ACTUATOR_UNMAPPED 0xFF
 
 // The bytes of a pad's report (ReadPadFrame, public DualShock 2 documentation).
 enum PadReportByte {
@@ -46,31 +54,28 @@ enum PadReportByte {
     PAD_REPORT_LEFT_X = 6,       // the left stick
     PAD_REPORT_LEFT_Y = 7,
     PAD_REPORT_PRESSURE = 8,     // the twelve pressure bytes (PadPressure order)
-    PAD_REPORT_SIZE = 0x40,      // the buffer PollPadInput reads into
+    PAD_REPORT_SIZE = 64,        // the buffer PollPadInput reads into
 };
 #define PAD_BUTTONS_DPAD (PAD_BUTTON_UP | PAD_BUTTON_RIGHT | PAD_BUTTON_DOWN | PAD_BUTTON_LEFT)
 // A d-pad diagonal standing in for the stick reaches this far along each axis.
 #define DPAD_DIAGONAL_SCALE 0.8f
 
 // The analog sticks (ReadAnalogStick): the raw band around the center a resting stick reads in,
-// the directions whose widest reaches it tracks, the reach each starts at, and the dead zone.
+// the reach each direction it tracks (STICK_DIRECTION_COUNT, pad_record.h) starts at, and the
+// dead zone.
 #define STICK_RAW_CENTER_LO 0x60
 #define STICK_RAW_CENTER_HI 0xA0
-#define STICK_DIRECTION_COUNT 4
 #define STICK_START_REACH 0.75f
 #define STICK_DEAD_ZONE 0.35f
-
-extern const char g_scrambledPassword[24];
 
 // The button codes: how long after the last button change they are judged, in seconds, and the
 // sound a code that took plays.
 #define BUTTON_CODE_JUDGE_DELAY 1.0f
 #define BUTTON_CODE_SOUND 0x79
 
-// ShowPasswordMessage: the level it works in (episode 4, level 0, as episodeIndex << 8 |
-// levelIndex), the goals it needs, the coins and lives it needs, the byte the password is
-// scrambled with, and how long the message stays.
-#define PASSWORD_LEVEL 0x400
+// ShowPasswordMessage: the level it works in (episode 4, level 0), the goals it needs, the coins
+// and lives it needs, the byte the password is scrambled with, and how long the message stays.
+#define PASSWORD_LEVEL LEVEL_KEY(4, 0)
 #define PASSWORD_GOALS (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT)
 #define PASSWORD_COINS 99
 #define PASSWORD_LIVES 0
@@ -83,79 +88,56 @@ typedef u8 PasswordLetter;
 typedef char PasswordLetter;
 #endif
 
-// The pad library's calls, and the memory fill.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern "C" s32 InitPadLibrary(s32 mode);
-extern "C" s32 OpenPadPort(s32 port, s32 slot, u8* buffer);
-extern "C" s32 GetPadSlotState(s32 port, s32 slot);
-extern "C" s32 ReadPadModeTable(s32 port, s32 slot, s32 kind, s32 index);
-extern "C" s32 SendPadSetModeCommand(s32 port, s32 slot, s32 word0, s32 word1);
-extern "C" s32 ReadPadActuatorTable(s32 port, s32 slot, s32 index, s32 kind);
-extern "C" s32 SendPadActuatorTableCommand(s32 port, s32 slot, u8* src);
-extern "C" s32 HasFullPadMask(s32 port, s32 slot);
-extern "C" s32 SendFullPadMask(s32 port, s32 slot);
-extern "C" s32 ReadPadCommandResult(s32 port, s32 slot);
-extern "C" s32 ReadPadFrame(s32 port, s32 slot, u8* data);
-
-// This file's functions, named before their definitions.
-void DisableButtonCodes(void);
-void SetButtonCodeFlags(s32 flags);
-void ShowPasswordMessage(void);
-void UpdatePadRouting(void);
-void InitPadRecord(PadRecord* self, s32 port, s32 slot);
-void SetPadConnectionState(PadRecord* self, s32 mode, s32 step);
-s32 PollPadInput(PadRecord* self);
-void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);
-
 // The pad and button-code file: the pad records g_padRecord and g_blankPadRecord, their connection
 // state machine and input polling, the repeating step readers, and the cheat-code list with its
 // nine slots. Its globals, in this order: the password message, the stick-response floats
 // ReadAnalogStick reads, the button masks,
 // the code sequences with their slots, the flags, the two records, the list head and the timer.
 
-extern const char g_passwordMessageFormat[24] = "The password is: %s";
-f32 g_stickDirectionAxes[8] = { 1.0f, 0.0f, 0.0f, 1.0f, 0.699999988f, 0.699999988f, 0.699999988f, -0.699999988f };
+extern const char g_passwordMessageFormat[] = "The password is: %s";
+f32 g_stickDirectionAxes[STICK_DIRECTION_COUNT][2] = { { 1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.7f, 0.7f }, { 0.7f, -0.7f } };
 
 // The button of each of the pad's pressure bytes, in their order (GetPadButtonAnalog).
-u16 g_padButtonMasks[12] = {
+u16 g_padButtonMasks[PAD_PRESSURE_COUNT] = {
     PAD_BUTTON_RIGHT, PAD_BUTTON_LEFT, PAD_BUTTON_UP, PAD_BUTTON_DOWN,
     PAD_BUTTON_TRIANGLE, PAD_BUTTON_CIRCLE, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE,
     PAD_BUTTON_L1, PAD_BUTTON_R1, PAD_BUTTON_L2, PAD_BUTTON_R2,
 };
 
 // The debug button codes (include/button_code.h). Each is entered on the pad during play: the same
-// ten buttons, then one or three more that pick the code. Zeros pad each sequence to a multiple of
-// 8 bytes.
+// ten buttons, then one or three more that pick the code.
 #define BUTTON_CODE_PREFIX \
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_DOWN, PAD_BUTTON_L2, PAD_BUTTON_R2, PAD_BUTTON_CROSS, \
     PAD_BUTTON_LEFT, PAD_BUTTON_CIRCLE
-u16 g_reloadButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
-ButtonCodeSlot g_reloadButtonCode = { { g_reloadButtonSequence, 0xB, (ButtonCodeFn)ReloadLevel, 0x0 } };
-u16 g_disableCodesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
-ButtonCodeSlot g_disableCodesButtonCode = { { g_disableCodesButtonSequence, 0xB, (ButtonCodeFn)DisableButtonCodes, 0x0 } };
-u16 g_lowGravityButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_LEFT };
-ButtonCodeSlot g_lowGravityButtonCode = { { g_lowGravityButtonSequence, 0xB, (ButtonCodeFn)SetButtonCodeFlags, BUTTON_CODE_FLAG_LOW_GRAVITY | BUTTON_CODE_FLAG_RELOAD } };
-u16 g_slipperyObjectsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_RIGHT };
-ButtonCodeSlot g_slipperyObjectsButtonCode = { { g_slipperyObjectsButtonSequence, 0xB, (ButtonCodeFn)SetButtonCodeFlags, BUTTON_CODE_FLAG_SLIPPERY_OBJECTS } };
-u16 g_infiniteCharmsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_CIRCLE };
-ButtonCodeSlot g_infiniteCharmsButtonCode = { { g_infiniteCharmsButtonSequence, 0xB, (ButtonCodeFn)SetButtonCodeFlags, BUTTON_CODE_FLAG_INFINITE_CHARMS } };
-u16 g_allClueBottlesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_UP };
-ButtonCodeSlot g_allClueBottlesButtonCode = { { g_allClueBottlesButtonSequence, 0xB, (ButtonCodeFn)CollectAllClueBottles, 0x0 } };
-u16 g_allPagesButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_DOWN };
-ButtonCodeSlot g_allPagesButtonCode = { { g_allPagesButtonSequence, 0xB, (ButtonCodeFn)SetVaultRewards, VAULT_REWARD_ALL } };
-u16 g_allLevelsButtonSequence[12] = { BUTTON_CODE_PREFIX, PAD_BUTTON_TRIANGLE };
-ButtonCodeSlot g_allLevelsButtonCode = { { g_allLevelsButtonSequence, 0xB, (ButtonCodeFn)UnlockAllLevels, 0x0 } };
-u16 g_passwordMessageButtonSequence[16] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE };
-ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, 0xD, (ButtonCodeFn)ShowPasswordMessage, 0x0 };
-// size: s32 flags, word accesses only
+u16 g_reloadButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SELECT };
+ButtonCode g_reloadButtonCode = { g_reloadButtonSequence, ARRAY_COUNT(g_reloadButtonSequence), ReloadLevel, RELOAD_LEVEL_KEEP_LIVES };
+u16 g_disableCodesButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_START };
+ButtonCode g_disableCodesButtonCode = { g_disableCodesButtonSequence, ARRAY_COUNT(g_disableCodesButtonSequence), DisableButtonCodes, 0x0 };
+u16 g_lowGravityButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_LEFT };
+ButtonCode g_lowGravityButtonCode = { g_lowGravityButtonSequence, ARRAY_COUNT(g_lowGravityButtonSequence), SetButtonCodeFlags, BUTTON_CODE_FLAG_LOW_GRAVITY | BUTTON_CODE_FLAG_RELOAD };
+u16 g_slipperyObjectsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_RIGHT };
+ButtonCode g_slipperyObjectsButtonCode = { g_slipperyObjectsButtonSequence, ARRAY_COUNT(g_slipperyObjectsButtonSequence), SetButtonCodeFlags, BUTTON_CODE_FLAG_SLIPPERY_OBJECTS };
+u16 g_infiniteCharmsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_CIRCLE };
+ButtonCode g_infiniteCharmsButtonCode = { g_infiniteCharmsButtonSequence, ARRAY_COUNT(g_infiniteCharmsButtonSequence), SetButtonCodeFlags, BUTTON_CODE_FLAG_INFINITE_CHARMS };
+u16 g_allClueBottlesButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_UP };
+ButtonCode g_allClueBottlesButtonCode = { g_allClueBottlesButtonSequence, ARRAY_COUNT(g_allClueBottlesButtonSequence), CollectAllClueBottles, 0x0 };
+u16 g_allPagesButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_DOWN };
+ButtonCode g_allPagesButtonCode = { g_allPagesButtonSequence, ARRAY_COUNT(g_allPagesButtonSequence), SetVaultRewards, VAULT_REWARD_ALL };
+u16 g_allLevelsButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_TRIANGLE };
+ButtonCode g_allLevelsButtonCode = { g_allLevelsButtonSequence, ARRAY_COUNT(g_allLevelsButtonSequence), UnlockAllLevels, 0x0 };
+u16 g_passwordMessageButtonSequence[] = { BUTTON_CODE_PREFIX, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE, PAD_BUTTON_SQUARE };
+ButtonCode g_passwordMessageButtonCode = { g_passwordMessageButtonSequence, ARRAY_COUNT(g_passwordMessageButtonSequence), ShowPasswordMessage, 0x0 };
+// The ButtonCodeFlag bits the button codes have set (button_code.h).
 s32 g_buttonCodeFlags = 0;
-// size: s32 flags, word accesses only
+// The PAD_ROUTING_* bits: who reads the real pad (the player, the camera, the screens); the others
+// read g_blankPadRecord.
 s32 g_padRouting = 0;
-// size: s32 flags, word accesses only
+// The PAD_SELECT_* bits: what holds the pad (a menu, a scene, an entry queue, a level load).
 s32 g_padSelectFlags = 0;
 PadRecord g_padRecord = {};
-// size: chosen with g_padRecord as the same pad pointer (conditional)
+// A pad record that never shows input, read in place of g_padRecord by whoever the pad is not
+// routed to.
 PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = NULL;
@@ -246,7 +228,7 @@ void UpdatePadConnection(PadRecord* self)
     }
     s32 step = self->connectionStep;
     if (self->connectionMode != PAD_MODE_READY && step != PAD_STEP_IDENTIFY
-        && PAD_SETUP_TIMEOUT <= g_gameClock.elapsed - self->connectionChangeTime) {
+        && g_gameClock.elapsed - self->connectionChangeTime >= PAD_SETUP_TIMEOUT) {
         slotState = PAD_SLOT_STATE_DISCONNECT;
     }
     if (step != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_STATE_DISCONNECT) {
@@ -279,9 +261,9 @@ void UpdatePadConnection(PadRecord* self)
             }
             break;
         }
-        // Ask for the analog mode (second word 3), then wait for the request.
+        // Ask for the analog mode, locked, then wait for the request.
         case PAD_STEP_DIGITAL:
-            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, 3) == 1) {
+            if (SendPadSetModeCommand(self->port, self->slot, PAD_MAIN_MODE_ANALOG, PAD_MODE_LOCK) == 1) {
                 mode = PAD_MODE_WAITING;
             }
             break;
@@ -300,7 +282,7 @@ void UpdatePadConnection(PadRecord* self)
                 mode = PAD_MODE_READY;
                 break;
             }
-            FillMemory(actuators, 0xFF, 6);
+            FillMemory(actuators, PAD_ACTUATOR_UNMAPPED, PAD_ACTUATOR_BYTES);
             for (s32 i = 0; i < count; i++) {
                 actuators[i] = i;
             }
@@ -377,10 +359,8 @@ void UpdatePadConnection(PadRecord* self)
 void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
 {
     s32 newMode = mode;
-    if (mode == self->connectionMode) {
-        if (step == self->connectionStep) {
-            return;
-        }
+    if (mode == self->connectionMode && step == self->connectionStep) {
+        return;
     }
     if (step == PAD_STEP_IDENTIFY) {
         self->deviceType = 0;
@@ -390,10 +370,10 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
         RequestPadPattern(self->patternPlayer, self->port, self->slot);
     }
     if (newMode == PAD_MODE_READY) {
-        self->lastReadTimeBits = 0;
+        self->lastReadTime = 0.0f;
         self->secondStickActive = 0;
         self->stickActive = 0;
-        self->buttonsSigned = 0;
+        self->buttons = 0;
         for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
             self->secondStickRanges[i].lo = -STICK_START_REACH;
             self->stickRanges[i].lo = -STICK_START_REACH;
@@ -404,14 +384,6 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
     self->connectionMode = newMode;
     self->connectionStep = step;
     self->connectionChangeTime = g_gameClock.elapsed;
-}
-
-// The stick's response clamp, 0 to 1.
-static inline f32 ClampStick(f32 v, f32 lo, f32 hi)
-{
-    if (v < lo) return lo;
-    if (hi < v) return hi;
-    return v;
 }
 
 // Reads one analog stick (raw bytes 0 to 255, 128 centered, y down) into a direction and a
@@ -436,8 +408,8 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // -1 to 1, y up.
     if (*active != 0) {
-        stickX = ((f32)rawX + (f32)rawX) * (1.0f / 255.0f) + -1.0f;
-        stickY = 1.0f - ((f32)rawY + (f32)rawY) * (1.0f / 255.0f);
+        stickX = 2.0f * (f32)rawX * (1.0f / 255.0f) + -1.0f;
+        stickY = 1.0f - 2.0f * (f32)rawY * (1.0f / 255.0f);
     } else {
         stickX = 0.0f;
         stickY = 0.0f;
@@ -450,8 +422,8 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     f32 length;   // the projection on each direction, then the stick's length
     f32 response; // the projection's fraction of its widest reach, then the response
     for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
-        length = stickX * g_stickDirectionAxes[i * 2] + stickY * g_stickDirectionAxes[i * 2 + 1];
-        if (0.0f <= length) {
+        length = stickX * g_stickDirectionAxes[i][0] + stickY * g_stickDirectionAxes[i][1];
+        if (length >= 0.0f) {
             if (ranges[i].hi < length) ranges[i].hi = length;
             response = length / ranges[i].hi;
         } else {
@@ -462,12 +434,12 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // Past the dead zone, doubled.
     f32 scaled = furthest - STICK_DEAD_ZONE;
-    scaled = scaled + scaled;
-    response = ClampStick(scaled, 0.0f, 1.0f);
+    scaled *= 2.0f;
+    response = ClampBetween(scaled, 0.0f, 1.0f);
     *outMagnitude = response;
     // The direction at that response.
     length = Fpu::Sqrt(xSq + ySq);
-    if (0.0001f < length) {
+    if (length > 0.0001f) {
         *outX = response * stickX / length;
         *outY = response * stickY / length;
     } else {
@@ -514,7 +486,7 @@ s32 PollPadInput(PadRecord* self)
         }
         // The d-pad stands in for the left stick (diagonals shortened), unless the camera's base
         // controller is in charge.
-        if (g_camera == NULL || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
+        if (!g_camera || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
             if ((self->buttons & PAD_BUTTONS_DPAD) != 0) {
                 self->stickX = self->stickY = self->stickMagnitude = 0.0f;
                 if ((self->buttons & PAD_BUTTON_LEFT) != 0) {
@@ -528,8 +500,8 @@ s32 PollPadInput(PadRecord* self)
                     self->stickY = -1.0f;
                 }
                 if (self->stickX * self->stickY != 0.0f) {
-                    self->stickX = self->stickX * DPAD_DIAGONAL_SCALE;
-                    self->stickY = self->stickY * DPAD_DIAGONAL_SCALE;
+                    self->stickX *= DPAD_DIAGONAL_SCALE;
+                    self->stickY *= DPAD_DIAGONAL_SCALE;
                 }
                 self->stickMagnitude = 1.0f;
             }
@@ -593,7 +565,6 @@ static inline u16 AxisPositiveButton(s32 vertical) { return vertical ? PAD_BUTTO
 static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
 {
     f32 delay;
-    f32 base;
     if (AxisStep(self, vertical) == 0) {
         // Not stepping: a fresh d-pad press, or the stick pushed fully and mostly along the axis.
         u16 pressed = self->pressed;
@@ -603,71 +574,56 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         } else if (pressed & AxisPositiveButton(vertical)) {
             ClearPadPressedBits(self, AxisPositiveButton(vertical));
             AxisStep(self, vertical) = 1;
-        } else if (STEP_START_REACH <= self->stickMagnitude) {
+        } else if (self->stickMagnitude >= STEP_START_REACH) {
             f32 alongReach = fabsf(AxisAlong(self, vertical));
             f32 acrossReach = fabsf(AxisAcross(self, vertical));
             if (acrossReach < alongReach) {
-                if (vertical ? (0.0f < self->stickY) : (self->stickX < 0.0f)) {
+                if (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f)) {
                     AxisStep(self, vertical) = -1;
                 } else {
                     AxisStep(self, vertical) = 1;
                 }
             }
         }
-        if (AxisStep(self, vertical) == 0) {
-            goto done;
+        if (AxisStep(self, vertical) != 0) {
+            delay = STEP_FIRST_DELAY;
+            AxisStepDelay(self, vertical) = delay;
+            AxisNextStepTime(self, vertical) = g_gameClock.elapsed + delay;
         }
-        delay = STEP_FIRST_DELAY;
-        AxisStepDelay(self, vertical) = delay;
-        base = g_gameClock.elapsed;
     } else {
         // Stepping: still held the same way?
         s32 held = 0;
         if (AxisStep(self, vertical) < 0) {
             if (self->buttons & AxisNegativeButton(vertical)) {
                 held = 1;
-            } else if (STEP_HOLD_REACH <= self->stickMagnitude) {
+            } else if (self->stickMagnitude >= STEP_HOLD_REACH) {
                 f32 alongReach = fabsf(AxisAlong(self, vertical));
                 f32 acrossReach = fabsf(AxisAcross(self, vertical));
                 if (acrossReach < alongReach) {
-                    if (vertical ? (0.0f < self->stickY) : (self->stickX < 0.0f)) held = 1;
+                    if (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f)) held = 1;
                 }
             }
-        } else {
-            if (self->buttons & AxisPositiveButton(vertical)) {
-                held = 1;
-            } else if (STEP_HOLD_REACH <= self->stickMagnitude) {
-                f32 alongReach = fabsf(AxisAlong(self, vertical));
-                f32 acrossReach = fabsf(AxisAcross(self, vertical));
-                if (acrossReach < alongReach) {
-                    if (vertical ? (self->stickY < 0.0f) : (0.0f < self->stickX)) held = 1;
-                }
+        } else if (self->buttons & AxisPositiveButton(vertical)) {
+            held = 1;
+        } else if (self->stickMagnitude >= STEP_HOLD_REACH) {
+            f32 alongReach = fabsf(AxisAlong(self, vertical));
+            f32 acrossReach = fabsf(AxisAcross(self, vertical));
+            if (acrossReach < alongReach) {
+                if (vertical ? (self->stickY < 0.0f) : (self->stickX > 0.0f)) held = 1;
             }
         }
         if (held == 0) {
             AxisStep(self, vertical) = 0;
-            goto done;
-        }
-        // Held: the next repeat, when its time has come, two thirds of the last delay later.
-        if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
-            f32 shorter = (AxisStepDelay(self, vertical) + AxisStepDelay(self, vertical)) * (1.0f / 3.0f);
-            f32 shortest = STEP_MIN_DELAY;
-            f32 longest = STEP_FIRST_DELAY;
-            if (shorter < shortest) {
-                delay = shortest;
-            } else if (longest < shorter) {
-                delay = longest;
-            } else {
-                delay = shorter;
-            }
+        } else if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
+            // Held: the next repeat, when its time has come, two thirds of the last delay later.
+            f32 shorter = 2.0f * AxisStepDelay(self, vertical) * (1.0f / 3.0f);
+            delay = ClampBetween(shorter, STEP_MIN_DELAY, STEP_FIRST_DELAY);
             AxisStepDelay(self, vertical) = delay;
-            base = g_gameClock.elapsed;
+            AxisNextStepTime(self, vertical) = g_gameClock.elapsed + delay;
         } else {
             return 0;
         }
     }
-    AxisNextStepTime(self, vertical) = base + delay;
-done:
     return AxisStep(self, vertical);
 }
 
@@ -709,13 +665,11 @@ f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex)
 void AddButtonCode(ButtonCode* code)
 {
     ButtonCode* listed = g_buttonCodes;
-    if (listed != NULL) {
-        do {
-            if (code == listed) {
-                return;
-            }
-            listed = listed->next;
-        } while (listed != NULL);
+    while (listed) {
+        if (code == listed) {
+            return;
+        }
+        listed = listed->next;
     }
     code->next = g_buttonCodes;
     g_buttonCodes = code;
@@ -730,11 +684,9 @@ void AddButtonCode(ButtonCode* code)
 void ResetButtonCodes(void)
 {
     ButtonCode* code = g_buttonCodes;
-    if (code != NULL) {
-        do {
-            code->pos = 0;
-            code = code->next;
-        } while (code != NULL);
+    while (code) {
+        code->pos = 0;
+        code = code->next;
     }
 }
 
@@ -761,7 +713,7 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
 {
     u16 previous = (u16)previousButtons;
     ButtonCode* first = g_buttonCodes;
-    if (first == NULL) return;
+    if (!first) return;
     if (self != &g_padRecord) return;
     u16 held = self->buttons;
     if (previous == held || held == 0) return;
@@ -784,7 +736,7 @@ void RunCompletedButtonCode(void)
     ButtonCode* longest = NULL;
     ButtonCode** link = &g_buttonCodes;
     ButtonCode* code = g_buttonCodes;
-    while (code != NULL) {
+    while (code) {
         if (code->drop != 0) {
             *link = code->next;
             code->pos = 0;
@@ -793,14 +745,14 @@ void RunCompletedButtonCode(void)
         } else if (code->pos < code->length) {
             link = &code->next;
         } else {
-            if (longest == NULL || longest->length < code->length) {
+            if (!longest || longest->length < code->length) {
                 longest = code;
             }
             link = &code->next;
         }
         code = *link;
     }
-    if (longest != NULL) {
+    if (longest) {
         StartSoundEffect(BUTTON_CODE_SOUND, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         longest->fn(longest->arg);
     }
@@ -809,19 +761,19 @@ void RunCompletedButtonCode(void)
 }
 
 // The code ending in Start: turns every code's effect off and reloads the level.
-void DisableButtonCodes(void)
+void DisableButtonCodes(s32 arg)
 {
     g_buttonCodeFlags = 0;
-    ReloadLevel(0);
+    ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
 }
 
 // The codes that turn an effect on (Infinite Lucky Charms, Slippery Objects, low gravity): adds
 // their ButtonCodeFlag bits. BUTTON_CODE_FLAG_RELOAD is not kept; it reloads the level instead.
 void SetButtonCodeFlags(s32 flags)
 {
-    g_buttonCodeFlags = g_buttonCodeFlags | (flags & ~BUTTON_CODE_FLAG_RELOAD);
+    g_buttonCodeFlags |= (flags & ~BUTTON_CODE_FLAG_RELOAD);
     if (flags & BUTTON_CODE_FLAG_RELOAD) {
-        ReloadLevel(0);
+        ReloadLevel(RELOAD_LEVEL_KEEP_LIVES);
     }
 }
 
@@ -829,12 +781,12 @@ void SetButtonCodeFlags(s32 flags)
 // (PASSWORD_LEVEL) once the story is done and every vault opened (ComputeCompletedGoals), with 99
 // coins and no lives left, it shows "The password is: chetkido" in the button hint for 10
 // seconds. The word is kept scrambled (each byte xor PASSWORD_SCRAMBLE) and decoded here.
-void ShowPasswordMessage(void)
+void ShowPasswordMessage(s32 arg)
 {
-    char text[0x40];
-    PasswordLetter password[0x10];
+    char text[64];
+    PasswordLetter password[16];
 
-    if ((g_saveData->episodeIndex << 8 | g_saveData->levelIndex) == PASSWORD_LEVEL) {
+    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PASSWORD_LEVEL) {
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
                 PasswordLetter* letter = password;
@@ -859,13 +811,13 @@ void ShowPasswordMessage(void)
 // Adds the game's nine built-in button-code sequences to the list the pad watches.
 void RegisterButtonCodes(void)
 {
-    AddButtonCode(&g_reloadButtonCode.rec);
-    AddButtonCode(&g_disableCodesButtonCode.rec);
-    AddButtonCode(&g_lowGravityButtonCode.rec);
-    AddButtonCode(&g_slipperyObjectsButtonCode.rec);
-    AddButtonCode(&g_infiniteCharmsButtonCode.rec);
-    AddButtonCode(&g_allClueBottlesButtonCode.rec);
-    AddButtonCode(&g_allPagesButtonCode.rec);
-    AddButtonCode(&g_allLevelsButtonCode.rec);
+    AddButtonCode(&g_reloadButtonCode);
+    AddButtonCode(&g_disableCodesButtonCode);
+    AddButtonCode(&g_lowGravityButtonCode);
+    AddButtonCode(&g_slipperyObjectsButtonCode);
+    AddButtonCode(&g_infiniteCharmsButtonCode);
+    AddButtonCode(&g_allClueBottlesButtonCode);
+    AddButtonCode(&g_allPagesButtonCode);
+    AddButtonCode(&g_allLevelsButtonCode);
     AddButtonCode(&g_passwordMessageButtonCode);
 }

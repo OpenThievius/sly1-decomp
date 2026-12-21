@@ -19,7 +19,7 @@ The byte-for-byte rebuild is the matching build's ([matching/README.md](../match
 | Python 3.9 or later, and `make` | |
 | GNU binutils for MIPS | `brew install mips-linux-gnu-binutils`, or `binutils-mips-linux-gnu` from your distribution; another prefix through `MIPS_PREFIX` |
 | The compiler, linked as `toolchain` | SN Systems' GCC 2.95.3, which built the game, and Sony's 2.9-ee-991111, which built its libraries, both from Sony's PlayStation 2 SDK 2.4 ([TOOLCHAIN.md](TOOLCHAIN.md)). They are proprietary: you must obtain them yourself |
-| [wibo](https://github.com/decompals/wibo) or Wine, linked as `wibo` | runs the compiler, which is a Windows program |
+| [wibo](https://github.com/decompals/wibo) or Wine, linked as `wibo` | runs the compiler where it is a Windows program (the SDK's); native Linux builds of the compilers need none ([TOOLCHAIN.md](TOOLCHAIN.md)) |
 
 ```sh
 ln -s /path/to/ee/gcc toolchain
@@ -104,10 +104,9 @@ Sony's manuals, which are confidential.
 |---|---|---|
 | memory_compare.c, memory_copy.c, memory_move.c, memory_set.c, string_compare.c, strncpy.c | CompareMemory, CopyBytes, MoveMemory, FillMemory, CompareStrings, CopyStringBounded | C on 8- and 16-byte words, with one-instruction helpers for the EE's multimedia instructions where C has no form (building a fill pattern, comparing 16 bytes); faster than retail's at the sizes and alignments the game uses, much faster on unaligned data |
 | mpeg_motion_compensation.c | the 16 prediction routines, AddAndClampMacroblock, ClampMacroblock | C on 128-bit values with one-instruction helpers for the EE's multimedia instructions, as fast as retail's or faster. Written one pixel at a time in C, the movies ran several times too slowly to keep up with their sound |
-| graph.c | ResetGsPaths, WaitGsPaths, FillClearSpritePacket | C, with one-instruction helpers for VU0's control registers and `sync` |
-| command_channel.cpp, pad.c | WriteBackDataCacheRange, WriteBackDataCacheRangeByTag | C around one-instruction `cache` helpers, eight lines between each pair of `sync`s |
+| command_channel.cpp | WriteBackDataCacheRange | C around a one-instruction `cache` helper, eight lines between each pair of `sync`s |
 | global_constructors.cpp | ResumeFromSavedContext, RunConstructorList | an exception return: a saved context in our own layout (a C struct), restored by a file-scope asm block generated from a register list, with its handler entry kept at +0x40 (where the kernel patch installs it); the constructor walk in C |
-| iop_reset.s | DisableInterrupts, EnableInterrupts and two kernel calls | assembly |
+| iop_reset.s | two kernel calls | assembly |
 | system_calls.s, patch_installer_1/2/3.s, tlb.s | the kernel call stubs | assembly |
 | entry.cpp | EnterProgram, EndMainThread, ExitProgram | C, but for a six-instruction prologue that sets `$gp` and a boot stack (no C can run before it): the C clears `.bss` and the stack, creates the main thread and the heap with kernel calls, then runs the game |
 | src/vu/: vu0.vsm, vu1_startup.vsm, group_main.vsm, group_finish.vsm, alternate.vsm | the VU0 programs, the VU1 startup, the group program (prologues, skinning, morphs, lighting, tails; finishing, clipper, range record) and the alternate program (particles, the models' outlines) | VU microcode of our own structure, assembled by tools/vu.py; compared with retail's `.vutext` as aligned 8-byte instruction pairs, the only runs of five or more that the two share are two runs of six, ours at 0x470 against retail's at 0x2D0 and 0x320 (US and PAL alike): a program's end (a NOP with the E bit and the NOP in its delay slot) followed by the packet's closing VIF MSCAL, its DMA end tag and their zero padding, none of it microcode of its own. The VU0 particle step keeps retail's arithmetic and timing: FilterParticleVerticesVu0 stores two of its results without waiting for it, so the EE races it |
@@ -117,9 +116,17 @@ Each replacement was checked against retail's function, for its results and for 
 ## Where the code differs from retail's
 
 Apart from `src/asm/` and the VU section, the game's build compiles the same source as the
-matching build, so its functions are retail's code at other addresses;
-`matching/tools/address_check.py` compares each with retail's, relocations aside, and reports
-any whose words differ.
+matching build, so its functions must be retail's code at other addresses (AGENTS.md, "Rules").
+`matching/tools/address_check.py` compares each with retail's, relocations aside, whatever its
+size, and fails on any whose words differ unless `matching/config/other_code.tsv` gives the
+reason. None does now. (`-fconserve-space`, which keeps a file's large zeroed buffers out of the
+executable's data, is not given to a file that constructs a global: with it, GCC 2.95 guards the
+construction with a sentry retail does not have.)
+
+Retail's globals are not always each its own memory. The game's largest buffers are one block
+that loading a level, drawing the game and playing a movie take in turn (`g_sharedBuffers`,
+`include/shared_buffers.h`), and the source defines it as one union of the three layouts, so the
+game's build lays it out as retail does.
 
 The compiler's choice between two equally good registers can depend on how a name is spelled.
 The matching build spells every global and function by its address name
@@ -128,9 +135,9 @@ name can give a function other registers than retail's while the matching build 
 Three did: `DrawBinocucomRim`, `SetupHideoutChoices` and `UnloadLevelMusic`, each with two
 callee-saved registers traded (`s2` and `s3`, `s7` and `s8`, `s0` and `s1`), because of one
 global each. Those globals are named `g_binocucomBlueColor`, `g_hideoutCaptionText` and
-`g_levelMusicPlayState`, spellings that give retail's registers in US and PAL alike, so no
-function differs now. Renaming one of them can bring a swap back; `address_check.py` reports it
-as "compiled to other code than retail's".
+`g_levelMusicPlayState`, spellings that give retail's registers in US and PAL alike. Renaming one
+of them can bring a swap back; `address_check.py` reports it as "compiled to other code than
+retail's".
 
 ## Checking that it runs
 
@@ -146,6 +153,13 @@ second, with the code checks passing.
 The PAL build, `build/eu/SCES_509.17` with the PAL disc, was run the same way on 2026-12-10: the
 title screen, a level and a movie looked and played as in the real game, at 50 frames a second,
 with the code checks passing.
+
+On 2026-12-18 both builds were run again in PCSX2 2.8.2: the US build ran at 60 frames a second
+and the PAL build at 50, past the boot videos, with the three code checks passing. A build whose
+data the linker lays out freely must give every buffer that goes to the IOP by SIF DMA its 64-byte
+alignment in the source: without it (from 2026-12-10 to 2026-12-18) the sound library's command
+buffers landed on 8-byte boundaries, and the game stopped on a black screen after its first
+frame.
 
 To repeat these runs: the frame rate is PCSX2's on-screen counter, and the three checks' flags
 are words whose addresses `build/us/SCUS_971.98.map` (`build/eu/SCES_509.17.map` for PAL) gives;

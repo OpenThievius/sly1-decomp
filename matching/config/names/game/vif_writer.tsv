@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001EE318	InitPacketWriter	runs InitPacketBuffer on the writer, sets the closing-pad flag +0x10 to 1, installs the vtable g_packetWriterVtable and clears +0x1C and +0x20
+func_001EE318	InitPacketWriter	VifWriter's constructor: runs PacketWriter's (InitPacketBuffer), sets the closing-pad flag +0x10 to 1, stores PacketWriter's vtable g_packetWriterVtable again and clears +0x1C and +0x20
 func_001EE368	PadPacketToQuadSlot	zero-fills words from the cursor until its word index within the quadword (bits 2 and 3) equals the target
 func_001EE3B8	WriteVifBaseOffset	appends 0x03000000 or a then 0x02000000 or b (the double-buffer base and offset words)
 func_001EE3F0	WriteVifMscal	appends 0x14000000 or n / 8 (a microprogram call)

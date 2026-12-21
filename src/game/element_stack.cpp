@@ -1,21 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// The stack of screen elements the menus push and pop (g_elementStack), its handling of the pad
-// by state, and the tests of whether the menus and the fade are closed. Its data ends with an
-// unread word and table. It reads g_screenFade (include/screen_fade.h), defined after it. Its name
-// is ours, after the element stack.
+// The stack of screen elements the menus push and pop (g_elementStack), its handling of the pad by
+// state, and the tests of whether the menus and the fade are closed. Its data ends with an unread
+// word and table. It reads g_screenFade (include/screen_fade.h), defined after it.
 #include "common.h"
 #include "sound_volume_channel.h"
 #include "pause_menu_page.h"
 #include "warp_page.h"
-#include "base_object.h"
-#include "placed_object.h"
-#include "shapes.h"
-#include "value_range.h"
-#include "world.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "memory_card.h"
-#include "sound_level.h"
 #include "screen_fade.h"
 #include "functions/disc_access.h"
 #include "functions/game_clock.h"
@@ -32,9 +25,7 @@
 #include "functions/element_stack.h"
 #include "functions/screen_fade.h"
 #include "pad_pattern.h"
-#ifdef VERSION_EU
-#include "pal_language.h"
-#endif
+#include "sound_level.h"
 
 // Other files' data.
 #include "functions/pause_menu.h"
@@ -43,7 +34,7 @@
 // state, the elements, their count and the resume state that the readers name by field.
 ElementStack g_elementStack = {0};
 // Unread and unexplained: a table of eight words.
-s32 g_elementStackUnusedWords[8] = { 3, 10, 6, 63, 3, 11, 5, 31 };
+s32 g_elementStackUnusedWords[] = { 3, 10, 6, 63, 3, 11, 5, 31 };
 
 // Initializes the global element stack that the pause and map screens push to and pop from.
 void InitGlobalElementStack(void)
@@ -63,9 +54,9 @@ void InitElementStack(ElementStack* self)
 }
 
 // Enters play, which resumes the saved state when there is one.
-void ResumeElementStackState(void* self)
+void ResumeElementStackState(ElementStack* self)
 {
-    SetElementStackState((ElementStack*)self, ELEMENT_STACK_PLAY);
+    SetElementStackState(self, ELEMENT_STACK_PLAY);
 }
 
 // Once a frame, from the main loop: the element stack reads the pad (the real one when routing bit
@@ -80,17 +71,14 @@ void UpdateElementStack(ElementStack* self)
     f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
     s32 nextState = self->state;
     PadRecord* pad;
-    s32 resumeWhenEmpty;
     if (g_padRouting & PAD_ROUTING_SCREENS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;
     }
-    resumeWhenEmpty = 0;
-    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) {
-        if (0.1f < g_gameClock.time) {
-            ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
-        }
+    s32 resumeWhenEmpty = 0;
+    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD && g_gameClock.time > 0.1f) {
+        ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
     }
     switch (self->state) {
     // Once the memory card dialog comes up, the active level exit finishes.
@@ -103,7 +91,7 @@ void UpdateElementStack(ElementStack* self)
             }
         }
         if (cardDialogShown) {
-            StartLevelExitFinish((LevelExit*)FindActiveLevelExit());
+            StartLevelExitFinish(FindActiveLevelExit());
         }
         break;
     }
@@ -112,9 +100,8 @@ void UpdateElementStack(ElementStack* self)
     case ELEMENT_STACK_TITLE: {
         u32 pressed = pad->pressed;
         if (pressed & PAD_BUTTON_START) {
-            CardSlot* newestSlot;
             ClearPadPressedBits(pad, PAD_BUTTON_START);
-            newestSlot = g_memoryCard.newestSlot;
+            CardSlot* newestSlot = g_memoryCard.newestSlot;
             g_memoryCard.saveSlot = newestSlot;
             if (newestSlot) {
 #ifdef VERSION_EU
@@ -146,21 +133,19 @@ void UpdateElementStack(ElementStack* self)
     case ELEMENT_STACK_PLAY: {
         if (g_padSelectFlags & PAD_SELECT_SCENE) break;
         if (g_screenFade.mode) break;
-        {
-            u32 pressed = pad->pressed;
-            if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && 5.0f <= g_gameClock.time)) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_START);
-            } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
-                WarpPageList* map = &g_mapScreenList;
-                WarpPage* page = map->current;
-                if (page == NULL) break;
-                if (page->mode) break;
-                PushStackElement(self, map);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
-            }
+        u32 pressed = pad->pressed;
+        if ((pressed & PAD_BUTTON_START) || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= 5.0f)) {
+            SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
+            nextState = self->state;
+            ClearPadPressedBits(pad, PAD_BUTTON_START);
+        } else if ((pressed = pad->pressed) & PAD_BUTTON_SELECT) {
+            WarpPageList* map = &g_mapScreenList;
+            WarpPage* page = map->current;
+            if (!page) break;
+            if (page->mode) break;
+            PushStackElement(self, map);
+            nextState = self->state;
+            ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
         }
         break;
     }
@@ -175,7 +160,7 @@ void UpdateElementStack(ElementStack* self)
     // The game speeds back up over 0.5 seconds after the pause menu closes.
     case ELEMENT_STACK_UNPAUSING:
         if (sinceStateSet <= 0.5f) {
-            ApplyStackTimeScale(self, sinceStateSet + sinceStateSet);
+            ApplyStackTimeScale(self, 2.0f * sinceStateSet);
         } else {
             nextState = ELEMENT_STACK_PLAY;
         }
@@ -191,15 +176,13 @@ void UpdateElementStack(ElementStack* self)
         break;
     }
     SetElementStackState(self, nextState);
-    {
-        ScreenElement* top = self->items[self->count - 1];
-        if (top) {
-            if (top->vt->handlePad) {
-                top->vt->handlePad(top, pad);
-            }
-        } else if (resumeWhenEmpty) {
-            SetElementStackState(self, ELEMENT_STACK_PLAY);
+    ScreenElement* top = self->items[self->count - 1];
+    if (top) {
+        if (top->vt->handlePad) {
+            top->vt->handlePad(top, pad);
         }
+    } else if (resumeWhenEmpty) {
+        SetElementStackState(self, ELEMENT_STACK_PLAY);
     }
     StepDiscSectorCheck();
     UpdateScreenElements();
@@ -315,7 +298,7 @@ void SetElementStackState(ElementStack* self, s32 state)
             break;
         case ELEMENT_STACK_PLAY:
             ApplyStackTimeScale(self, 1.0f);
-            g_previousSoundLevel = -100;    // none
+            g_previousSoundLevel = SOUND_LEVEL_SETTLED;
             break;
         case ELEMENT_STACK_PAUSED:
         case ELEMENT_STACK_WARP_MENU:
@@ -336,7 +319,7 @@ void SetElementStackState(ElementStack* self, s32 state)
 // way to 1), so that sound dims as the game slows to a pause.
 void ApplyStackTimeScale(ElementStack* self, f32 scale)
 {
-    if (0.0f < g_gameClock.time) {
+    if (g_gameClock.time > 0.0f) {
         float volume = (1.0f - scale) * 0.6f + scale;
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_MUSIC, volume);
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_EFFECTS, volume);
@@ -350,7 +333,7 @@ void ApplyStackTimeScale(ElementStack* self, f32 scale)
 // caption (g_binocucomScreen.state).
 s32 AreMenusAndFadeClear(void)
 {
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld) != 0
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || IsPadSelectFlagHeld(g_currentWorld)
         || (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != PAUSE_MENU_PAGE_PAUSED)
         || g_mapScreenList.open != 0 || g_mapScreenList.mode != SCREEN_ELEMENT_MODE_HIDDEN
         || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK

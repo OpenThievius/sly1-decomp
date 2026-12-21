@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The stream reader ApplyPropertyRecord, the keyed curves (method tables g_scalarCurveKind0Methods
-// to g_scaleCurveKind1Methods) and the attachments that give a placed object its position and
+// The stream reader ApplyPropertyRecord, the keyed curves (method tables g_hermiteScalarCurveMethods
+// to g_keyedScaleCurveMethods) and the attachments that give a placed object its position and
 // orientation (method tables g_ownerPoseSourceMethods to g_aimPoseSourceBases and
 // g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and
 // GetPlacedObjectRotationAt that read them.
@@ -17,7 +17,7 @@
 // settles on arrival (a collider's default, ChoosePoseSourceModes; this is how a new clip takes
 // over from the pose the old one left), a ramp due by endTime, or a Hermite blend arriving exactly
 // at endTime. The draw multiplies the scale matrix into the object's transform, and the morph
-// weights go to PlacedObject::currentValues (ApplyPoseSourceIndexedValue). The kinds: the owner's
+// weights go to PlacedObjectModel::currentValues (ApplyPoseSourceIndexedValue). The kinds: the owner's
 // own pose (g_ownerPoseSourceMethods), a snapshot of it, pointers to it, an offset stacked on the
 // next source, an aim along the velocity, an aim at a target, and an animation track
 // (g_trackPoseSourceMethods: the track's curves at its player's time, GetTrackPosition and the
@@ -30,7 +30,6 @@
 #include "attachment.h"
 #include "vu0.h"
 #include "mul_rotation.h"
-#include "game_clock.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/collider.h"
@@ -52,13 +51,11 @@
 
 #include "world.h"
 
-
 #include "buffered_stream.h"
 
 #include "script_value.h"
 
 #include "ramp_profile.h"
-#include "globals.h"
 #include "collider.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
@@ -90,10 +87,6 @@ struct AxisCurveClosure {
     f32 angle;
 };
 
-// A class's property list (PropertyEntry records) seen from its first descriptor pointer: the
-// descriptor, then the id of the next entry. ApplyObjectClassDefaults walks it so.
-struct PropertyFromDescriptor { PropertyDescriptor* prop; s32 nextId; };
-
 // A property's setter method (ApplyPropertyRecord), called as the value's type wants.
 typedef void (*PropertyMethodFn)(void);
 typedef void (*PropertyIntSetter)(void* target, s32 value);
@@ -108,11 +101,8 @@ struct PoseLocals {
     Mat3 rot;
 };
 
-// The owner's adjustAttachedPosition and applyFrameOffsetToPose methods are told what was asked.
-typedef void (*PositionToldFn)(PlacedObject* self, Vec4* position, Vec4* velocity);
-
-typedef void (*OrientationToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
-
+// The owner's adjustAttachedPosition method as the linked position calls it, with no arguments
+// besides the owner.
 typedef void (*OwnerToldFn)(PlacedObject* self);
 
 struct KeyedCurveClosure {
@@ -124,36 +114,19 @@ struct KeyedCurveClosure {
 };
 
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
-typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* rotation, Vec4* spin);
 
-extern u8 g_classDescriptorTable[];
-
-// The position curves' tables, defined at the end of this file.
-extern const PositionCurveVt g_positionCurveKind0Methods;
-extern const PositionCurveVt g_positionCurveKind1Methods;
-extern const PositionCurveVt g_positionCurveKind2Methods;
-
-extern const RotationCurveVt g_rotationCurveKind0Methods;
-extern const RotationCurveVt g_rotationCurveKind1Methods;
-extern const RotationCurveVt g_rotationCurveKind2Methods;
-
-extern const ScaleCurveVt g_scaleCurveKind0Methods;
-extern const ScaleCurveVt g_scaleCurveKind1Methods;
-
-// The dispatch tables CreateScalarCurve gives each kind of curve: three functions, or one and a
-// shared one, each table followed by a zero word.
-extern const ScalarCurveVt g_scalarCurveKind0Methods;
-extern const ScalarCurveVt g_scalarCurveKind1Methods;
-extern const ScalarCurveVt g_scalarCurveKind2Methods;
-extern const ScalarCurveVt g_scalarCurveKind3Methods;
-extern const ScalarCurveVt g_scalarCurveKind4Methods;
-
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "functions/sort.h"
+#include "functions/class_descriptors.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/property_registry.h"
+#include "functions/value.h"
+#include "libm.h"
 
-// The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30].
+// The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30]
+// (SLOT_KEY_COUNT, world.h).
 #define FIRST_SLOT_KEY 12
-#define SLOT_KEY_COUNT 31
 
 // A weight key whose outKind has this value holds its value until the next key
 // (HermiteScalarKey::outKind, BezierScalarKey::outKind).
@@ -163,7 +136,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // (it loops back where it began).
 #define CURVE_CLOSED_ANGLE 0.01f
 
-f32 g_valueRampProfile[4] = { 3.0f, 1.0f, 0.1f, 0.0f };
+RampProfile g_valueRampProfile = { 3.0f, 1.0f, 0.1f, 0.0f };
 
 // Fills the object property table with the built-in entries.
 void InitObjectBuiltinTable(void)
@@ -175,9 +148,9 @@ void InitObjectBuiltinTable(void)
 // spawners): a zeroed record of the class's size with its descriptor, id, parent, world and script
 // scope set, added to the world's hash list by id and to the list of its class; then the class's
 // init method runs. A world (CLASS_WORLD) is its own world.
-BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s32 id, s32 scriptId)
+BaseObject* CreateTypedRecord(s32 classIndex, void* world, PlacedObject* parent, s32 id, s32 scriptId)
 {
-    BaseObjectDescriptor* classDesc = ((BaseObjectDescriptor**)g_classDescriptorTable)[classIndex];
+    const BaseObjectDescriptor* classDesc = (const BaseObjectDescriptor*)g_classDescriptorTable[classIndex];
     BaseObject* object = (BaseObject*)AllocateZeroedFrontMemory(classDesc->size);
     object->desc = classDesc;
     object->id = id;
@@ -232,7 +205,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
             case ARG_QUADRATIC: {
-                f32* value = (f32*)AcquireQuadraticPayload();
+                f32* value = AcquireQuadraticPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
@@ -240,14 +213,14 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 break;
             }
             case ARG_PAIR: {
-                f32* value = (f32*)AcquirePairPayload();
+                f32* value = AcquirePairPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 SetScriptValuePair(&args[index], value);
                 break;
             }
             case ARG_VECTOR: {
-                f32* value = (f32*)AcquireVectorPayload();
+                f32* value = AcquireVectorPayload();
                 value[0] = ReadBufferedFloat(stream);
                 value[1] = ReadBufferedFloat(stream);
                 value[2] = ReadBufferedFloat(stream);
@@ -406,11 +379,11 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
 }
 
 // Reads property records from the stream and applies each to self until a negative index ends it.
-void ReadPropertyRecords(void* self, void* stream)
+void ReadPropertyRecords(void* self, BufferedStream* stream)
 {
     s32 index;
-    while ((index = ReadBufferedS16((BufferedStream*)stream)) >= 0) {
-        ApplyPropertyRecord(self, &g_objectPropertyDescriptors[index], (BufferedStream*)stream);
+    while ((index = ReadBufferedS16(stream)) >= 0) {
+        ApplyPropertyRecord(self, &g_objectPropertyDescriptors[index], stream);
     }
 }
 
@@ -420,20 +393,20 @@ s32 MapKeyToSlotIndex(s32 key)
 {
     s32 slot = key - FIRST_SLOT_KEY;
     // One unsigned comparison catches keys below the range too.
-    return ((u32)(SLOT_KEY_COUNT - 1) < (u32)slot) ? -1 : slot;
+    return ((u32)slot > (u32)(SLOT_KEY_COUNT - 1)) ? -1 : slot;
 }
 
 // Reads a level's objects (the world's load): a count, then for each a class index, a key and a
 // script id; creates the object with CreateTypedRecord and lets it read its own data, and an
 // object whose key maps to one of the world's slots is stored there and started.
-void ReadSlotObjects(World* self, void* parent, void* stream)
+void ReadSlotObjects(World* self, PlacedObject* parent, BufferedStream* stream)
 {
-    s32 count = ReadBufferedS16((BufferedStream*)stream);
+    s32 count = ReadBufferedS16(stream);
     for (s32 i = 0; i < count; i++) {
-        s32 classIndex = ReadBufferedS16((BufferedStream*)stream);
-        s32 key = ReadBufferedS16((BufferedStream*)stream);
-        s32 scriptId = ReadBufferedS16((BufferedStream*)stream);
-        BaseObject* obj = CreateTypedRecord(classIndex, self, (BaseObject*)parent, key, scriptId);
+        s32 classIndex = ReadBufferedS16(stream);
+        s32 key = ReadBufferedS16(stream);
+        s32 scriptId = ReadBufferedS16(stream);
+        BaseObject* obj = CreateTypedRecord(classIndex, self, parent, key, scriptId);
         obj->desc->load(obj, stream);
         s32 slot = MapKeyToSlotIndex(key);
         if (slot >= 0) {
@@ -447,23 +420,16 @@ void ReadSlotObjects(World* self, void* parent, void* stream)
 // default value through a memory stream over the descriptor's four value bytes.
 void ApplyObjectClassDefaults(BaseObject* self)
 {
-    BufferedStream stream;
-    s32 classId = self->desc->id;
+    s32 classId = self->desc->head.id;
     s32 count = g_classPropertyLists.lists[classId].count;
     const PropertyEntry* entries = g_classPropertyLists.lists[classId].entries;
-    if (count > 0) {
-        const PropertyFromDescriptor* entry = (const PropertyFromDescriptor*)&entries->prop;
-        s32 left = count;
-        do {
-            PropertyDescriptor* prop = entry->prop;
-            if (prop->flags & PROP_CLASS_DEFAULT) {
-                InitBufferedStream(&stream, 0, NULL, 0);
-                OpenBufferedMemoryStream(&stream, 4, prop->value);
-                ApplyPropertyRecord(self, prop, &stream);
-                DestroyBufferedStream(&stream, 2);
-            }
-            entry++;
-        } while (--left != 0);
+    for (s32 i = 0; i < count; i++) {
+        PropertyDescriptor* prop = entries[i].prop;
+        if (prop->flags & PROP_CLASS_DEFAULT) {
+            BufferedStream stream(0, NULL, 0);
+            OpenBufferedMemoryStream(&stream, sizeof(prop->value), prop->value);
+            ApplyPropertyRecord(self, prop, &stream);
+        }
     }
 }
 
@@ -477,114 +443,101 @@ void FindCurveSegment(f32 key, s32 flags, s32 stride, s32 count, u8* base, f32* 
     s32 lo = 1;
 
     // The first key after key (at least the second key).
-    if (count != 1)
-    {
-        do
-        {
+    if (count != 1) {
+        do {
             s32 mid = (hi + lo) / 2;
             f32 time = *(f32*)(base + stride * mid);
-            if (key < time)
-            {
+            if (key < time) {
                 hi = mid;
-            }
-            else
-            {
+            } else {
                 lo = mid + 1;
             }
         } while (lo != hi);
     }
 
-    if (lo >= count)
-    {
+    if (lo >= count) {
         lo = count - 1;
     }
     // On a boundary with flag 1, take the segment before (wrapping to the last).
     s32 exact = flags & 1;
-    lo = lo - 1;
+    lo--;
     u8* segment = base + stride * lo;
 
-    if (exact)
-    {
-        if (*(f32*)segment == key)
-        {
-            segment = segment - stride;
-            if (segment < base)
-            {
-                segment = segment + (count - 1) * stride;
-                key = *(f32*)(segment + stride);
-            }
+    if (exact && *(f32*)segment == key) {
+        segment -= stride;
+        if (segment < base) {
+            segment += (count - 1) * stride;
+            key = *(f32*)(segment + stride);
         }
     }
 
-    if (outDiff != NULL)
-    {
+    if (outDiff) {
         *outDiff = key - *(f32*)segment;
     }
-    if (outDelta != NULL)
-    {
+    if (outDelta) {
         *outDelta = *(f32*)(segment + stride) - *(f32*)segment;
     }
     *outPtr = segment;
 }
 
 // Does nothing: the empty position curve's evaluation.
-void EvaluateNoPositionCurve(void)
+void EvaluateNoPositionCurve(PositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 mode, void* outValue, void* outSlope)
 {
 }
 
 // The empty position curve has no keys: stores 0 as the count.
-void GetNoPositionCurveTimes(PositionCurve* self, s32* outCount, s32* outTimes)
+void GetNoPositionCurveTimes(PositionCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
-    if (outTimes != NULL) {
-        *outTimes = 0;
+    if (outTimes) {
+        *outTimes = NULL;
     }
 }
 
 // Does nothing: the empty rotation curve's evaluation.
-void EvaluateNoRotationCurve(void)
+void EvaluateNoRotationCurve(RotationCurve* self, PlacedObject* owner, s32 mode, void* outRot, void* outVec, f32 key, f32 scale)
 {
 }
 
 // Does nothing: the empty rotation curve's raw getter.
-void GetNoRotationCurve(void)
+void GetNoRotationCurve(RotationCurve* self, PlacedObject* owner, s32 mode, void* outAngles, void* outVec, f32 key, f32 scale)
 {
 }
 
 // The empty rotation curve has no keys: stores 0 as the count.
-void GetNoRotationCurveTimes(RotationCurve* self, s32* outCount, s32* outTimes)
+void GetNoRotationCurveTimes(RotationCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
-    if (outTimes != NULL) {
-        *outTimes = 0;
+    if (outTimes) {
+        *outTimes = NULL;
     }
 }
 
 // Does nothing: the empty scale curve's evaluation.
-void EvaluateNoScaleCurve()
+void EvaluateNoScaleCurve(ScaleCurve* self, PlacedObject* owner, s32 flags, void* outScale, f32 key)
 {
 }
 
 // The empty scale curve has no keys: stores 0 as the count.
-void GetNoScaleCurveTimes(ScaleCurve* self, s32* outCount, s32* outTimes)
+void GetNoScaleCurveTimes(ScaleCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
-    if (outTimes != NULL) {
-        *outTimes = 0;
+    if (outTimes) {
+        *outTimes = NULL;
     }
 }
 
 // Does nothing: the empty scalar curve's evaluation.
-void EvaluateNoScalarCurve()
+void EvaluateNoScalarCurve(ScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
 }
 
 // The empty scalar curve has no keys: stores 0 as the count.
-void GetNoScalarCurveTimes(ScalarCurve* self, s32* outCount, s32* outTimes)
+void GetNoScalarCurveTimes(ScalarCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = 0;
-    if (outTimes != NULL)
-        *outTimes = 0;
+    if (outTimes)
+        *outTimes = NULL;
 }
 
 // Reads the keys of a Hermite scalar curve (kind 0, the curve's read method): a count, then per
@@ -608,17 +561,17 @@ void ReadHermiteScalarCurve(HermiteScalarCurve* self, BufferedStream* src)
 // Evaluates a Hermite scalar curve at key (its eval method): a segment whose first key is
 // SCALAR_KEY_HOLD holds that key's value, any other is the Hermite curve between its two keys.
 // Value to *outValue, slope to *outSlope (either may be null).
-void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 diff;
     f32 delta;
     HermiteScalarKey* start;
     FindCurveSegment(key, flags, sizeof(HermiteScalarKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
     if (start->outKind == SCALAR_KEY_HOLD) {
-        if (outValue != NULL) {
+        if (outValue) {
             *outValue = start->value;
         }
-        if (outSlope != NULL) {
+        if (outSlope) {
             *outSlope = 0.0f;
         }
         return;
@@ -631,7 +584,7 @@ void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, s32 owner, s32 flags, 
 void GetHermiteScalarCurveTimes(HermiteScalarCurve* self, s32* outCount, f32** outTimes)
 {
     *outCount = self->count;
-    if (outTimes != NULL) {
+    if (outTimes) {
         *outTimes = (f32*)AllocateBackMemory(*outCount * sizeof(f32));
         for (s32 i = 0; i < *outCount; i++) {
             (*outTimes)[i] = self->keys[i].time;
@@ -664,17 +617,17 @@ void ReadBezierScalarCurve(BezierScalarCurve* self, BufferedStream* src)
 // Evaluates a Bezier scalar curve at key: a segment whose first key is SCALAR_KEY_HOLD holds that
 // key's value, any other is solved as the Bezier curve from the first key's out-handle to the
 // second's in-handle. Value to *outValue, slope to *outSlope (either may be null).
-void EvaluateBezierScalarCurve(BezierScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateBezierScalarCurve(BezierScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 diff;
     f32 delta;
     BezierScalarKey* start;
     FindCurveSegment(key, flags, sizeof(BezierScalarKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
     if (start->outKind == SCALAR_KEY_HOLD) {
-        if (outValue != NULL) {
+        if (outValue) {
             *outValue = start->value;
         }
-        if (outSlope != NULL) {
+        if (outSlope) {
             *outSlope = 0.0f;
         }
         return;
@@ -699,26 +652,26 @@ void GetBezierScalarCurveTimes(BezierScalarCurve* self, s32* outCount, f32** out
 // Evaluates a piecewise linear scalar curve (kind 2) at key: the value to outValue and the slope
 // (the change to the next key's value over the segment's length, times scale) to outSlope; either
 // may be null. A segment of almost no length gives its first key's value and slope 0.
-void EvaluateLinearScalarCurve(LinearScalarCurve* self, s32 owner, s32 flags, f32* outValue, f32* outSlope, f32 key, f32 scale)
+void EvaluateLinearScalarCurve(LinearScalarCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 diff;
     f32 delta;
     LinearScalarKey* start;
     FindCurveSegment(key, flags, sizeof(LinearScalarKey), self->count, (u8*)self->keys, &diff, &delta, (u8**)&start);
     if (delta < 0.0001f) {
-        if (outValue != NULL) {
+        if (outValue) {
             *outValue = start->value;
         }
-        if (outSlope != NULL) {
+        if (outSlope) {
             *outSlope = 0.0f;
         }
         return;
     }
-    if (outValue != NULL) {
+    if (outValue) {
         f32 fraction = diff / delta;
         *outValue = (1.0f - fraction) * start->value + fraction * start[1].value;
     }
-    if (outSlope != NULL) {
+    if (outSlope) {
         *outSlope = scale * (start[1].value - start->value) / delta;
     }
 }
@@ -741,7 +694,7 @@ void GetLinearScalarCurveTimes(LinearScalarCurve* self, s32* outCount, f32** out
 {
     s32 count = self->count;
     *outCount = count;
-    if (outTimes != NULL) {
+    if (outTimes) {
         *outTimes = (f32*)AllocateBackMemory(count * sizeof(f32));
         for (s32 i = 0; i < *outCount; i++) {
             (*outTimes)[i] = self->keys[i].time;
@@ -870,11 +823,11 @@ void GetVectorKeyTimes(s32 count, VectorKey* keys, s32* outCount, f32** outTimes
 
 // Evaluates the three per-axis curves, then tells the owner through its adjustAttachedPosition method if it has
 // one.
-void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, s32 flags, f32* outValues, f32* outSlopes, f32 key, f32 scale)
+void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValues, f32* outSlopes)
 {
     EvaluateAxisCurves(self->axis, owner, flags, &self->base, outValues, outSlopes, key, scale);
-    if (owner && owner->desc02()->adjustAttachedPosition)
-        ((VectorCurveToldFn)owner->desc02()->adjustAttachedPosition)(owner, outValues, outSlopes);
+    if (owner && owner->descriptor()->adjustAttachedPosition)
+        ((VectorCurveToldFn)owner->descriptor()->adjustAttachedPosition)(owner, outValues, outSlopes);
 }
 
 // Reads the three axis curves of a position curve from the stream and works out whether it is
@@ -908,11 +861,11 @@ void GetAxisPositionCurveTimes(AxisPositionCurve* self, s32* outCount, f32** out
 }
 
 // Evaluates the key curve, then tells the owner through its adjustAttachedPosition method if it has one.
-void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* owner, s32 flags, f32* outValues, f32* outSlopes, f32 key, f32 scale)
+void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* owner, f32 key, f32 scale, s32 flags, f32* outValues, f32* outSlopes)
 {
     EvaluateVectorKeyCurve(self->count, self->keys, flags, outValues, outSlopes, key, scale);
-    if (owner && owner->desc02()->adjustAttachedPosition)
-        ((VectorCurveToldFn)owner->desc02()->adjustAttachedPosition)(owner, outValues, outSlopes);
+    if (owner && owner->descriptor()->adjustAttachedPosition)
+        ((VectorCurveToldFn)owner->descriptor()->adjustAttachedPosition)(owner, outValues, outSlopes);
 }
 
 // Reads the position keys from the stream and sets closed when the last key is within 1 unit of the
@@ -924,7 +877,7 @@ void ReadVectorKeyPositionCurve(VectorKeyPositionCurve* self, BufferedStream* st
         self->closed = 1;
     } else {
         u128 gap = Vu0::Sub(Vu0::Q(self->keys->value), Vu0::Q(self->keys[self->count - 1].value));
-        self->closed = (Vu0::ToFloat(Vu0::Dot(gap, gap)) < 1.0f) ? 1 : 0;
+        self->closed = Vu0::ToFloat(Vu0::Dot(gap, gap)) < 1.0f;
     }
 }
 
@@ -942,11 +895,11 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, s32
     AngleSample sample;
     EvaluateAxisCurves(self->axis, owner, flags, &self->base, outRotation ? (f32*)&sample.angles : NULL, outRate ? (f32*)&sample.rates : NULL, key, scale);
     if (outRotation)
-        BuildEulerRotationMatrix((f32*)&sample.angles, (f32*)outRotation);
+        BuildEulerRotationMatrix(&sample.angles, (Mat3*)outRotation);
     if (outRate)
         ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     if (owner)
-        ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outRate);
+        ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outRate);
 }
 
 // The axis rotation curve's raw getter (the get a rotation blend calls): the Euler angles and
@@ -972,7 +925,7 @@ void ReadAxisRotationCurve(AxisRotationCurve* self, BufferedStream* stream)
         self->vt->eval(self, NULL, 0, &ends.lastRotation, NULL, ends.times[ends.count - 1], 1.0f);
         MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
-        result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
+        result = ends.angle < CURVE_CLOSED_ANGLE;
     } else {
         result = 1;
     }
@@ -997,13 +950,13 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, s
                   outRotation ? (f32*)&sample.angles : NULL,
                   outRate ? (f32*)&sample.rates : NULL, key, scale);
     if (outRotation) {
-        BuildEulerRotationMatrix((f32*)&sample.angles, (f32*)outRotation);
+        BuildEulerRotationMatrix(&sample.angles, (Mat3*)outRotation);
     }
     if (outRate) {
         ConvertEulerRatesToSpin((Vec3*)&sample.angles, (Vec3*)&sample.rates, (Vec3*)outRate);
     }
     if (owner) {
-        ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outRate);
+        ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outRate);
     }
 }
 
@@ -1025,11 +978,11 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
     if (self->count < 2) {
         result = 1;
     } else {
-        BuildEulerRotationMatrix((f32*)&self->keys[0].value, (f32*)&ends.firstRotation);
-        BuildEulerRotationMatrix((f32*)&self->keys[self->count - 1].value, (f32*)&ends.lastRotation);
+        BuildEulerRotationMatrix(&self->keys[0].value, &ends.firstRotation);
+        BuildEulerRotationMatrix(&self->keys[self->count - 1].value, &ends.lastRotation);
         MultiplyTransposedByMatrix3x3(&ends.firstRotation, &ends.lastRotation, &ends.turn);
         MatrixToAxisAngle(&ends.turn, &ends.angle, &ends.axis);
-        result = (ends.angle < CURVE_CLOSED_ANGLE) ? 1 : 0;
+        result = ends.angle < CURVE_CLOSED_ANGLE;
     }
     self->closed = result;
 }
@@ -1096,6 +1049,17 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
     GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
+// How far through the blend the time is: a fraction of its whole length, or with a sequence, of
+// the current range of its cycle (whose index goes to rangeIndex).
+static inline f32 GetBlendPhase(BlendSequence* sequence, BlendAnimation* blend, f32 time, s32* rangeIndex)
+{
+    f32 rangeTime;
+    if (!sequence)
+        return time / blend->length;
+    *rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
+    return rangeTime / sequence->ranges[*rangeIndex].length;
+}
+
 // Evaluates a weighted blend of position curves (kind 2, its eval method) at the blend's time:
 // outPosition gets the weighted sum of the items' positions (in the target object's parent frame,
 // as every track gives) and outVelocity of their velocities, per second of game time (each item's
@@ -1108,30 +1072,22 @@ void GetKeyedScaleCurveKeyTimes(KeyedScaleCurve* self, s32* outCount, f32** outT
 // (FindCyclicRangeIndex finds range r, start S_r, length D_r, and u = (time - S_r) / D_r) and the
 // item plays its own range r (start s_ir, length d_ir: t_i = s_ir + u d_ir, less L_i once past
 // it, rate d_ir / D_r), so every clip passes its markers (FillBlendItemKeyRanges) together.
-void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owner, s32 flags, Vec4* outPosition, Vec4* outVelocity, f32 time, f32 scale)
+void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owner, f32 time, f32 scale, s32 flags, Vec4* outPosition, Vec4* outVelocity)
 {
     Vec4 position;
     Vec4 velocity;
     Vec4 weightVector;
-    f32 rangeTime;
     if (outPosition)
         Vu0::Q(*outPosition) = Vu0::Zero();
     if (outVelocity)
         Vu0::Q(*outVelocity) = Vu0::Zero();
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
-    f32 phase;
+    BlendAnimation* blend = self->blend;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         Vec4* positionOut = outPosition ? &position : NULL;
         f32 entryWeight = entry->weight;
         if (entryWeight == 0.0f)
@@ -1160,7 +1116,7 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, positionOut, outVelocity ? &velocity : NULL);
             if (outPosition) {
@@ -1175,29 +1131,8 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
             }
         }
     }
-    if (owner && owner->desc02()->adjustAttachedPosition)
-        owner->desc02()->adjustAttachedPosition(owner, outPosition, outVelocity);
-}
-
-// The product b a of two rotations into out: b's rows each rotated by a, the rows of both read
-// once (mul_rotation.h has the forms that read b's rows one by one).
-static inline void MulRotationRowsOnce(Mat3* out, const Mat3& a, const Mat3& b)
-{
-    Mat3 product;
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    const u128* aRows = (const u128*)&a;
-    const u128* bRows = (const u128*)&b;
-    u128 a0 = aRows[0], a1 = aRows[1], a2 = aRows[2];
-    u128 b0 = bRows[0], b1 = bRows[1], b2 = bRows[2];
-    Vu0::Q(row0) = Vu0::RotateRows(a0, a1, a2, b0);
-    product.r[0] = row0;
-    Vu0::Q(row1) = Vu0::RotateRows(a0, a1, a2, b1);
-    product.r[1] = row1;
-    Vu0::Q(row2) = Vu0::RotateRows(a0, a1, a2, b2);
-    product.r[2] = row2;
-    *out = product;
+    if (owner && owner->descriptor()->adjustAttachedPosition)
+        owner->descriptor()->adjustAttachedPosition(owner, outPosition, outVelocity);
 }
 
 // Evaluates a weighted blend of rotation curves (kind 2, its eval method) at the blend's time,
@@ -1217,27 +1152,19 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     Vec4 angleSum;
     Vec4 rate;
     Vec4 rateSum;
-    f32 rangeTime;
     if (outRotation)
         Vu0::Q(angleSum) = Vu0::Zero();
     if (outSpin)
         Vu0::Q(rateSum) = Vu0::Zero();
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
-    f32 phase;
+    BlendAnimation* blend = self->blend;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     f32 totalWeight = 0.0f;
     // Add each weighted curve at its own time: Euler angles summed, or rotations composed with
     // each new one's share of the weight so far.
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         RotationCurve* target = self->targets[i];
@@ -1258,7 +1185,7 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->get(target, owner, flags, outRotation ? &angles : NULL, outSpin ? &rate : NULL, targetTime, targetSpeed * scale);
             if (outSpin)
@@ -1268,19 +1195,19 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
             continue;
         if (self->multiplyRotations) {
             if (totalWeight == 0.0f) {
-                BuildEulerRotationMatrix((f32*)&angles, (f32*)outRotation);
+                BuildEulerRotationMatrix(&angles, outRotation);
             } else {
                 Vec4 axis;
                 Mat3 entryRotation;
                 Mat3 turn;
                 f32 angle;
-                BuildEulerRotationMatrix((f32*)&angles, (f32*)&entryRotation);
+                BuildEulerRotationMatrix(&angles, &entryRotation);
                 // Turn from this curve's rotation toward the blend so far by the weight so far's
                 // share of the new total.
                 MultiplyTransposedByMatrix3x3(&entryRotation, outRotation, &turn);
                 MatrixToAxisAngle(&turn, &angle, &axis);
                 BuildAxisAngleMatrix(&axis, angle * totalWeight / (totalWeight + entry->weight), &turn);
-                MulRotationRowsOnce(outRotation, turn, entryRotation);
+                MulRotation(outRotation, turn, entryRotation);
             }
             totalWeight += entry->weight;
         } else {
@@ -1288,18 +1215,13 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
         }
     }
     if (outRotation && !self->multiplyRotations)
-        BuildEulerRotationMatrix((f32*)&angleSum, (f32*)outRotation);
+        BuildEulerRotationMatrix(&angleSum, outRotation);
     if (outSpin)
         ConvertEulerRatesToSpin((Vec3*)&angleSum, (Vec3*)&rateSum, (Vec3*)outSpin);
     if (owner)
-        ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
+        ((RotationToldFn)owner->descriptor()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
 }
 
-// ReleasePoseSource flags: hand the owner the constrained current velocity / spin.
-enum {
-    RELEASE_KEEP_VELOCITY = 1,
-    RELEASE_KEEP_SPIN = 2,
-};
 // Below this length a vector (or angle) counts as zero.
 #define POSE_EPSILON 1e-4f
 
@@ -1310,13 +1232,12 @@ enum {
 // the mean toward its own angle by w_k / (W + w_k) of the wrapped difference (W the weights before
 // it; the first item's angle is taken as it is), and the mean is wrapped again, so angles either
 // side of +-pi average across it. A missing target stands in with the owner's link record angle.
-void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s32 flags, f32* outAngle, f32* outSlope, f32 time, f32 scale)
+void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f32 time, f32 scale, s32 flags, f32* outAngle, f32* outSlope)
 {
     f32 slopeSum = 0.0f;
     f32 angle = 0.0f;
     f32 value;
     f32 slope;
-    f32 rangeTime;
     f32* valueOut;
     f32* slopeOut;
     if (outAngle) {
@@ -1332,26 +1253,19 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s
         slopeOut = NULL;
     }
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
+    BlendAnimation* blend = self->blend;
     f32 totalWeight = 0.0f;
-    f32 phase;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     // Blend each weighted curve's angle into the running mean by its share of the weight.
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         ScalarCurve* target = self->targets[i];
         if (!target) {
             if (owner) {
-                f32 turn = WrapAngle(((LinkRecord*)owner->linkRecord)->angle - angle);
+                f32 turn = WrapAngle(owner->linkRecord->angle - angle);
                 angle += turn * entry->weight / (totalWeight + entry->weight);
             }
         } else {
@@ -1367,7 +1281,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             if (totalWeight == 0.0f) {
@@ -1392,13 +1306,12 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, s
 // EvaluateBlendedPositionCurve: outValue gets the weighted sum of the values (a missing target
 // stands in with the owner's defaultValues[index]) and outSlope the weighted sum of the slopes;
 // either may be null.
-void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s32 flags, f32* outValue, f32* outSlope, f32 time, f32 scale)
+void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, f32 time, f32 scale, s32 flags, f32* outValue, f32* outSlope)
 {
     f32 slopeSum = 0.0f;
     f32 valueSum = 0.0f;
     f32 value;
     f32 slope;
-    f32 rangeTime;
     f32* valueOut;
     f32* slopeOut;
     if (outValue) {
@@ -1414,25 +1327,18 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s
         slopeOut = NULL;
     }
     BlendSequence* sequence = self->sequence;
-    BlendConfig* blend = self->blend;
-    f32 phase;
+    BlendAnimation* blend = self->blend;
     s32 rangeIndex;
-    // How far through the blend: its whole length, or the current range of its cycle.
-    if (!sequence) {
-        phase = time / blend->length;
-    } else {
-        rangeIndex = FindCyclicRangeIndex(time, blend->length, sequence->rangeCount, sequence->ranges, &rangeTime);
-        phase = rangeTime / sequence->ranges[rangeIndex].length;
-    }
+    f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     // Add each weighted curve at its own time, scaled to its own length (or range).
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = (BlendEntry*)(blend->itemWeights + i * blend->itemStride);
         if (entry->weight == 0.0f)
             continue;
         ScalarCurve* target = self->targets[i];
         if (!target) {
             if (owner)
-                valueSum += entry->weight * owner->defaultValues[self->index];
+                valueSum += entry->weight * owner->model.defaultValues[self->index];
         } else {
             f32 targetTime, targetSpeed;
             if (!sequence) {
@@ -1446,7 +1352,7 @@ void EvaluateValueBlendCurve(ValueBlendScalarCurve* self, PlacedObject* owner, s
                 targetTime = range->start + phase * targetSpeed;
                 if (entry->clip->length < targetTime)
                     targetTime -= entry->clip->length;
-                targetSpeed = targetSpeed / sequence->ranges[rangeIndex].length;
+                targetSpeed /= sequence->ranges[rangeIndex].length;
             }
             target->vt->eval(target, owner, targetTime, targetSpeed * scale, flags, valueOut, slopeOut);
             valueSum += entry->weight * value;
@@ -1465,23 +1371,23 @@ PositionCurve* CreatePositionCurve(s32 kind)
 {
     PositionCurve* curve;
     switch (kind) {
-    case 0:
+    case POSITION_CURVE_KIND_AXIS:
         curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(AxisPositionCurve));
-        curve->vt = &g_positionCurveKind0Methods;
+        curve->vt = &g_axisPositionCurveMethods;
         break;
-    case 1:
+    case POSITION_CURVE_KIND_KEYED:
         curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(VectorKeyPositionCurve));
-        curve->vt = &g_positionCurveKind1Methods;
+        curve->vt = &g_vectorKeyPositionCurveMethods;
         break;
-    case 2:
+    case POSITION_CURVE_KIND_BLEND:
         curve = (PositionCurve*)AllocateZeroedFrontMemory(sizeof(BlendedPositionCurve));
-        curve->vt = &g_positionCurveKind2Methods;
+        curve->vt = &g_blendedPositionCurveMethods;
         break;
     default:
         curve = NULL;
         break;
     }
-    if (curve != NULL) {
+    if (curve) {
         curve->kind = kind;
     }
     return curve;
@@ -1493,17 +1399,17 @@ RotationCurve* CreateRotationCurve(s32 kind)
 {
     RotationCurve* curve;
     switch (kind) {
-    case 0:
+    case ROTATION_CURVE_KIND_AXIS:
         curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(AxisRotationCurve));
-        curve->vt = &g_rotationCurveKind0Methods;
+        curve->vt = &g_axisRotationCurveMethods;
         break;
-    case 1:
+    case ROTATION_CURVE_KIND_KEYED:
         curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(KeyedRotationCurve));
-        curve->vt = &g_rotationCurveKind1Methods;
+        curve->vt = &g_keyedRotationCurveMethods;
         break;
-    case 2:
+    case ROTATION_CURVE_KIND_BLEND:
         curve = (RotationCurve*)AllocateZeroedFrontMemory(sizeof(BlendedRotationCurve));
-        curve->vt = &g_rotationCurveKind2Methods;
+        curve->vt = &g_blendedRotationCurveMethods;
         break;
     default:
         curve = NULL;
@@ -1521,19 +1427,19 @@ ScaleCurve* CreateScaleCurve(s32 kind)
 {
     ScaleCurve* curve;
     switch (kind) {
-    case 0:
+    case SCALE_CURVE_KIND_AXIS:
         curve = (ScaleCurve*)AllocateZeroedFrontMemory(sizeof(AxisScaleCurve));
-        curve->vt = &g_scaleCurveKind0Methods;
+        curve->vt = &g_axisScaleCurveMethods;
         break;
-    case 1:
+    case SCALE_CURVE_KIND_KEYED:
         curve = (ScaleCurve*)AllocateZeroedFrontMemory(sizeof(KeyedScaleCurve));
-        curve->vt = &g_scaleCurveKind1Methods;
+        curve->vt = &g_keyedScaleCurveMethods;
         break;
     default:
         curve = NULL;
         break;
     }
-    if (curve != NULL) {
+    if (curve) {
         curve->kind = kind;
     }
     return curve;
@@ -1545,25 +1451,25 @@ ScalarCurve* CreateScalarCurve(u32 kind)
 {
     ScalarCurve* curve;
     switch (kind) {
-    case 0:
+    case SCALAR_CURVE_KIND_HERMITE:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(HermiteScalarCurve));
-        curve->vt = &g_scalarCurveKind0Methods;
+        curve->vt = &g_hermiteScalarCurveMethods;
         break;
-    case 1:
+    case SCALAR_CURVE_KIND_BEZIER:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(BezierScalarCurve));
-        curve->vt = &g_scalarCurveKind1Methods;
+        curve->vt = &g_bezierScalarCurveMethods;
         break;
-    case 3:
+    case SCALAR_CURVE_KIND_ANGLE_BLEND:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(AngleBlendScalarCurve));
-        curve->vt = &g_scalarCurveKind3Methods;
+        curve->vt = &g_angleBlendScalarCurveMethods;
         break;
-    case 4:
+    case SCALAR_CURVE_KIND_VALUE_BLEND:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(ValueBlendScalarCurve));
-        curve->vt = &g_scalarCurveKind4Methods;
+        curve->vt = &g_valueBlendScalarCurveMethods;
         break;
-    case 2:
+    case SCALAR_CURVE_KIND_LINEAR:
         curve = (ScalarCurve*)AllocateZeroedFrontMemory(sizeof(LinearScalarCurve));
-        curve->vt = &g_scalarCurveKind2Methods;
+        curve->vt = &g_linearScalarCurveMethods;
         break;
     default:
         curve = NULL;
@@ -1623,19 +1529,19 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     RemoveFromList(&owner->attachments, self);
     Attachment* positionSource = owner->positionAttachment;
     Attachment* orientationSource = owner->orientationAttachment;
-    owner->desc02()->chooseActiveAttachments(owner);
-    if (self == positionSource && owner->positionAttachment == NULL && (flags & RELEASE_KEEP_VELOCITY) != 0) {
+    owner->descriptor()->chooseActiveAttachments(owner);
+    if (self == positionSource && !owner->positionAttachment && (flags & RELEASE_KEEP_VELOCITY) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, 0);
-            owner->desc02()->setVelocity(owner, &constrained);
+            ConstrainColliderVector(owner, &((Collider*)owner)->linearAnchor, &owner->velocity, &constrained, NULL);
+            owner->descriptor()->setVelocity(owner, &constrained);
         } else {
             SetPlacedObjectVelocity(owner, &g_zeroVector);
         }
     }
-    if (self == orientationSource && owner->orientationAttachment == NULL && (flags & RELEASE_KEEP_SPIN) != 0) {
+    if (self == orientationSource && !owner->orientationAttachment && (flags & RELEASE_KEEP_SPIN) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, 0);
-            owner->desc02()->setSpin(owner, &constrained);
+            ConstrainColliderVector(owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity, &constrained, NULL);
+            owner->descriptor()->setSpin(owner, &constrained);
         } else {
             SetPlacedObjectSpin(owner, &g_zeroVector);
         }
@@ -1645,28 +1551,28 @@ void ReleasePoseSource(Attachment* self, s32 flags)
 
 // Gives the owner's position and a zero velocity, then lets the owner adjust the position (its
 // adjustAttachedPosition method) if it has that method.
-void GetOwnerPosition(Attachment* self, Vec4* outPosition, Vec4* outVelocity)
+void GetOwnerPosition(Attachment* self, f32 t, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = self->owner->initialPos;
     *outVelocity = g_zeroVector;
-    if (self->owner->desc02()->adjustAttachedPosition != NULL) {
-        ((PositionOutToldFn)self->owner->desc02()->adjustAttachedPosition)(self->owner, outPosition);
+    if (self->owner->descriptor()->adjustAttachedPosition) {
+        ((PositionOutToldFn)self->owner->descriptor()->adjustAttachedPosition)(self->owner, outPosition);
     }
 }
 
 // Gives the owner's orientation and a zero spin, then lets the owner adjust them (its
 // applyFrameOffsetToPose method).
-void GetOwnerRotation(Attachment* self, Mat3* outRotation, Vec4* outSpin)
+void GetOwnerRotation(Attachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->owner->initialRot;
     *outSpin = g_zeroVector;
-    ((FrameOutToldFn)self->owner->desc02()->applyFrameOffsetToPose)(self->owner, outRotation, outSpin);
+    self->owner->descriptor()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
 }
 
 // Gives the owner's link record chain twist and a slope of 0.
 void GetOwnerValue(Attachment* self, f32* outValue, f32* outSlope)
 {
-    LinkRecord* link = (LinkRecord*)self->owner->linkRecord;
+    LinkRecord* link = self->owner->linkRecord;
     *outValue = link->initialAngle;
     *outSlope = 0.0f;
 }
@@ -1680,7 +1586,7 @@ void GetIdentityMatrix(Attachment* self, Mat3* out)
 // Gives entry index of the owner's animation values.
 f32 GetOwnerIndexedValue(Attachment* self, s32 index)
 {
-    return self->owner->defaultValues[index];
+    return self->owner->model.defaultValues[index];
 }
 
 // Picks the source's position and rotation modes from the owner: its own defaultPositionMode and
@@ -1693,7 +1599,7 @@ void ChoosePoseSourceModes(Attachment* self)
     s8 positionMode = owner->defaultPositionMode;
     if (positionMode != POSE_SOURCE_MODE_UNSET) {
         self->positionMode = positionMode;
-    } else if (collider == NULL || collider->linearAnchorMode == 3) {
+    } else if (!collider || collider->linearAnchor.kind == ANCHOR_LOCKED) {
         self->positionMode = POSE_SOURCE_MODE_SNAP;
     } else {
         self->positionMode = POSE_SOURCE_MODE_RAMP;
@@ -1701,7 +1607,7 @@ void ChoosePoseSourceModes(Attachment* self)
     s8 rotationMode = owner->defaultOrientationMode;
     if (rotationMode != POSE_SOURCE_MODE_UNSET) {
         self->rotationMode = rotationMode;
-    } else if (collider == NULL || collider->angularAnchorMode == 3) {
+    } else if (!collider || collider->angularAnchor.kind == ANCHOR_LOCKED) {
         self->rotationMode = POSE_SOURCE_MODE_SNAP;
     } else {
         self->rotationMode = POSE_SOURCE_MODE_RAMP;
@@ -1716,19 +1622,15 @@ void ApplyPoseSource(Attachment* self, s32 force)
     PoseLocals pose;
     PlacedObject* owner = self->owner;
 
-    if (self == owner->positionAttachment) {
-        if (force != 0 || self->positionMode == POSE_SOURCE_MODE_SNAP) {
-            self->vt->getPos(self, 0.0f, &pose.pos, &pose.vec);
-            owner->desc02()->setPosition(owner, &pose.pos);
-            owner->desc02()->setVelocity(owner, &pose.vec);
-        }
+    if (self == owner->positionAttachment && (force != 0 || self->positionMode == POSE_SOURCE_MODE_SNAP)) {
+        self->vt->getPos(self, 0.0f, &pose.pos, &pose.vec);
+        owner->descriptor()->setPosition(owner, &pose.pos);
+        owner->descriptor()->setVelocity(owner, &pose.vec);
     }
-    if (self == owner->orientationAttachment) {
-        if (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP) {
-            self->vt->getRot(self, 0.0f, &pose.rot, &pose.pos);
-            owner->desc02()->setRotation(owner, &pose.rot);
-            owner->desc02()->setSpin(owner, &pose.pos);
-        }
+    if (self == owner->orientationAttachment && (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP)) {
+        self->vt->getRot(self, 0.0f, &pose.rot, &pose.pos);
+        owner->descriptor()->setRotation(owner, &pose.rot);
+        owner->descriptor()->setSpin(owner, &pose.pos);
     }
 }
 
@@ -1741,20 +1643,19 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     Vec4 force = g_zeroVector;
     Vec4 offset;
     f32* spring = self->positionSpring->gains;
-    f32* damping;
-    if (spring != NULL) {
+    if (spring) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetPos), Vu0::Q(self->pos));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
-        if (POSE_EPSILON < len) {
+        if (len > POSE_EPSILON) {
             f32 strength = spring[2] * len + spring[1] + spring[0] / len;
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(strength));
         }
     }
-    damping = self->velocitySpring->gains;
-    if (damping != NULL) {
+    f32* damping = self->velocitySpring->gains;
+    if (damping) {
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
-        if (POSE_EPSILON < len) {
+        if (len > POSE_EPSILON) {
             f32 strength = damping[2] * len + damping[1] + damping[0] / len;
             f32 limit = 1.0f / dt;
             if (limit < strength) {
@@ -1766,6 +1667,22 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     *out = force;
 }
 
+// The owner's frame step: on the frame-step clock or the game clock.
+static inline f32 GetOwnerClockStep(PlacedObject* owner)
+{
+    if (owner->frameStepClock != 0)
+        return g_gameClock.step;
+    return g_gameClock.dt;
+}
+
+// The owner's time: on the frame-step clock or the game clock.
+static inline f32 GetOwnerClockTime(PlacedObject* owner)
+{
+    if (owner->frameStepClock != 0)
+        return g_gameClock.elapsed;
+    return g_gameClock.time;
+}
+
 // Moves the owner's position toward what the pose source gives, once per frame, by the position
 // mode: snap and settled copy it; spring integrates a spring acceleration; the ramp modes move
 // toward it with a speed limited by the position ramp (ramp-by-end must also arrive by the end
@@ -1774,21 +1691,11 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
 void ApplyPoseSourcePosition(TrackFollowAttachment* self)
 {
     PlacedObject* owner = self->owner;
-    f32 dt;
-    f32 now;
     Vec4 sourcePos;
     Vec4 sourceVelocity;
     // The owner's clock: the frame-step clock or the game clock.
-    if (owner->frameStepClock != 0) {
-        dt = g_gameClock.step;
-    } else {
-        dt = g_gameClock.dt;
-    }
-    if (owner->frameStepClock != 0) {
-        now = g_gameClock.elapsed;
-    } else {
-        now = g_gameClock.time;
-    }
+    f32 dt = GetOwnerClockStep(owner);
+    f32 now = GetOwnerClockTime(owner);
     self->vt->getPos(self, 0.0f, &sourcePos, &sourceVelocity);
     switch (self->positionMode) {
     // Snap to the source.
@@ -1814,10 +1721,10 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         Vec4 offset;
         Vec4 dir;
         Vec4 sideVelocity;
-        RampProfile ramp;
+        RampProfile profile;
         f32 speed;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(sourcePos), Vu0::Q(owner->pos));
-        Vu0::Q(dir) = Vu0::Q(offset);
+        dir = offset;
         // The unit direction to the source (+x when already there).
         Vu0::Vec fallback = Vu0::Vec::Of(g_unitXVector);
         Vu0::Vec len = Vu0::Length(Vu0::Vec::Of(offset));
@@ -1831,10 +1738,10 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         Vu0::Q(dir) = direction.q;
         f32 alongSpeed = SplitVectorAlongAxis(&sourceVelocity, &dir, NULL, &sideVelocity);
         // The owner's position ramp, raised by the source's own speed along the way.
-        ramp.maxSpeed = owner->positionRamp->maxSpeed + alongSpeed;
-        ramp.endSpeed = owner->positionRamp->endSpeed + alongSpeed;
-        ramp.rampTime = owner->positionRamp->rampTime;
-        f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &ramp, &speed);
+        profile.ramp.maxSpeed = owner->positionRamp->ramp.maxSpeed + alongSpeed;
+        profile.ramp.endSpeed = owner->positionRamp->ramp.endSpeed + alongSpeed;
+        profile.ramp.rampTime = owner->positionRamp->ramp.rampTime;
+        f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &profile.ramp, &speed);
         if (self->positionMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the distance that arrives on time.
             f32 end = self->endTime;
@@ -1889,23 +1796,23 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
 void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetRot, Vec4* targetSpin, Vec4* out)
 {
     Vec4 force = g_zeroVector;
-    if (self->rotationSpring != NULL) {
+    if (self->rotationSpring) {
         Mat3 turn;
         Vec4 axis;
         f32 angle;
         MultiplyTransposedByMatrix3x3(&self->rot, targetRot, &turn);
         MatrixToAxisAngle(&turn, &angle, &axis);
-        if (POSE_EPSILON < angle) {
+        if (angle > POSE_EPSILON) {
             f32* spring = self->rotationSpring->gains;
             f32 strength = spring[2] * angle * angle + spring[1] * angle + spring[0];
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(strength));
         }
     }
-    if (self->spinSpring != NULL) {
+    if (self->spinSpring) {
         Vec4 offset;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->angularVelocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
-        if (POSE_EPSILON < len) {
+        if (len > POSE_EPSILON) {
             f32* spring = self->spinSpring->gains;
             f32 strength = spring[2] * len + spring[1] + spring[0] / len;
             f32 limit = 1.0f / dt;
@@ -1926,8 +1833,6 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
 void ApplyPoseSourceRotation(Attachment* self)
 {
     PlacedObject* owner = self->owner;
-    f32 dt;
-    f32 now;
     Mat3 sourceRot;
     Vec4 sourceSpin;
     f32 value;
@@ -1935,18 +1840,10 @@ void ApplyPoseSourceRotation(Attachment* self)
     s32 hasValue;
     // The owner's clock, the source's rotation and spin, and the source's chain twist when the
     // owner's link record poses a two-segment chain.
-    if (owner->frameStepClock != 0) {
-        dt = g_gameClock.step;
-    } else {
-        dt = g_gameClock.dt;
-    }
-    if (owner->frameStepClock != 0) {
-        now = g_gameClock.elapsed;
-    } else {
-        now = g_gameClock.time;
-    }
+    f32 dt = GetOwnerClockStep(owner);
+    f32 now = GetOwnerClockTime(owner);
     self->vt->getRot(self, 0.0f, &sourceRot, &sourceSpin);
-    if (owner->linkRecord != NULL && (owner->linkRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
+    if (owner->linkRecord && (owner->linkRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
         self->vt->getValue(self, &value, &slope);
         hasValue = 1;
     } else {
@@ -1973,12 +1870,12 @@ void ApplyPoseSourceRotation(Attachment* self)
         Vu0::Vec dtScalar;
         dtScalar.q = Vu0::ScalarInGpr(dt);
         Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), dtScalar, Vu0::Vec::Of(accel), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
-        BuildRotationFromVector((Vec4*)&step, (Mat3*)&turn);
-        MulRotationIntoRotX(owner, turn, owner->rot);
+        BuildRotationFromVector(&step, &turn);
+        MulRotationCopied(&owner->rot, turn, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
         Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(accel), Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, owner->rotationRamp, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, &owner->rotationRamp->ramp, &owner->linkRecord->angleSlope);
         }
         break;
     }
@@ -1990,7 +1887,7 @@ void ApplyPoseSourceRotation(Attachment* self)
         Mat3 turn;
         Vec4 axis;
         Vec4 sideSpin;
-        RampProfile ramp;
+        RampProfile profile;
         f32 angle;
         f32 rate;
         s32 settle = 0;
@@ -1998,10 +1895,10 @@ void ApplyPoseSourceRotation(Attachment* self)
         MatrixToAxisAngle(&turn, &angle, &axis);
         f32 alongRate = SplitVectorAlongAxis(&sourceSpin, &axis, NULL, &sideSpin);
         // The owner's rotation ramp, raised by the source's own turning rate about the axis.
-        ramp.maxSpeed = owner->rotationRamp->maxSpeed + alongRate;
-        ramp.endSpeed = owner->rotationRamp->endSpeed + alongRate;
-        ramp.rampTime = owner->rotationRamp->rampTime;
-        f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &ramp, &rate);
+        profile.ramp.maxSpeed = owner->rotationRamp->ramp.maxSpeed + alongRate;
+        profile.ramp.endSpeed = owner->rotationRamp->ramp.endSpeed + alongRate;
+        profile.ramp.rampTime = owner->rotationRamp->ramp.rampTime;
+        f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &profile.ramp, &rate);
         if (self->rotationMode == POSE_SOURCE_MODE_RAMP_BY_END) {
             // At least the share of the angle that arrives on time.
             f32 end = ((TrackFollowAttachment*)self)->endTime;
@@ -2022,12 +1919,12 @@ void ApplyPoseSourceRotation(Attachment* self)
             settle = self->rotationMode != POSE_SOURCE_MODE_RAMP_HOLD;
         } else {
             BuildAxisAngleMatrix(&axis, reach, &turn);
-            MulRotationIntoRotX(owner, turn, owner->rot);
+            MulRotationCopied(&owner->rot, turn, owner->rot);
             OrthonormalizeMatrix(&owner->rot);
             Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::ScalarAt(rate));
         }
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, owner->rotationRamp, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, &owner->rotationRamp->ramp, &owner->linkRecord->angleSlope);
             if (owner->linkRecord->angle != value) {
                 settle = 0;
             }
@@ -2043,9 +1940,9 @@ void ApplyPoseSourceRotation(Attachment* self)
         if (left <= dt) {
             // Is the source still?
             s32 still = 0;
-            if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(sourceSpin))) < POSE_EPSILON
-                && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(sourceSpin))) < POSE_EPSILON
-                && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(sourceSpin))) < POSE_EPSILON) {
+            if (fabsf(Vu0::ToFloatFromGpr(Vu0::Q(sourceSpin))) < POSE_EPSILON
+                && fabsf(Vu0::ToFloatY(Vu0::Q(sourceSpin))) < POSE_EPSILON
+                && fabsf(Vu0::ToFloatZ(Vu0::Q(sourceSpin))) < POSE_EPSILON) {
                 still = 1;
             }
             if (still) {
@@ -2057,8 +1954,8 @@ void ApplyPoseSourceRotation(Attachment* self)
                 Vec4 step;
                 Mat3 turn;
                 Vu0::Q(step) = Vu0::MulX(Vu0::Q(sourceSpin), Vu0::Scalar(now + dt - ((TrackFollowAttachment*)self)->endTime));
-                BuildRotationFromVector((Vec4*)&step, (Mat3*)&turn);
-                MulRotationIntoRotMatFirst(owner, turn, sourceRot);
+                BuildRotationFromVector(&step, &turn);
+                MulRotationCopied(&owner->rot, turn, sourceRot);
                 owner->angularVelocity = sourceSpin;
             }
             if (hasValue) {
@@ -2087,12 +1984,12 @@ void ApplyPoseSourceIndexedValue(Attachment* self, s32 index)
     f32 target = self->vt->getIndexed(self, index);
     switch (self->valueMode) {
     case POSE_SOURCE_MODE_SNAP:
-        self->owner->currentValues[index] = target;
+        self->owner->model.currentValues[index] = target;
         break;
     case POSE_SOURCE_MODE_RAMP: {
-        f32 current = self->owner->currentValues[index];
+        f32 current = self->owner->model.currentValues[index];
         f32 dt = self->owner->frameStepClock ? g_gameClock.step : g_gameClock.dt;
-        self->owner->currentValues[index] = ApproachValueWithRamp(current, target, dt, (RampProfile*)g_valueRampProfile, NULL);
+        self->owner->model.currentValues[index] = ApproachValueWithRamp(current, target, dt, &g_valueRampProfile.ramp, NULL);
         break;
     }
     }
@@ -2136,7 +2033,7 @@ void GetPlacedObjectRotationAt(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin)
         Vu0::Q(ahead) = Vu0::FromFloat(t);
         Vu0::Q(*spin) = current;
         Vu0::Q(turn) = Vu0::MulX(current, Vu0::Q(ahead));
-        BuildRotationFromVector((Vec4*)&turn, (Mat3*)&turnRotation);
+        BuildRotationFromVector(&turn, &turnRotation);
         MulRotationRowsIndexed(rot, turnRotation, self->rot);
     }
 }
@@ -2159,38 +2056,36 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->pos = owner->initialPos;
     self->rot = owner->initialRot;
-    LinkRecord* link = (LinkRecord*)owner->linkRecord;
-    if (link != NULL) {
-        if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-            self->value = link->initialAngle;
-        }
+    LinkRecord* link = owner->linkRecord;
+    if (link && link->flags & LINK_TWO_SEGMENT_CHAIN) {
+        self->value = link->initialAngle;
     }
     self->matrix = g_identityMatrix;
-    self->valueCount = owner->valueCount;
-    self->values = owner->defaultValues;
+    self->valueCount = owner->model.valueCount;
+    self->values = owner->model.defaultValues;
 }
 
 // Gives the snapshot position and velocity, then lets the owner adjust them (its
 // adjustAttachedPosition method) if it has that method.
-void GetSnapshotPosition(OwnerSnapshotAttachment* self, Vec4* outPosition, Vec4* outVelocity)
+void GetSnapshotPosition(OwnerSnapshotAttachment* self, f32 t, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = self->pos;
     *outVelocity = self->vec;
     PlacedObject* owner = self->owner;
-    PositionToldFn fn = owner->desc02()->adjustAttachedPosition;
-    if (fn != NULL) {
+    PlacedObjectPoseFn fn = owner->descriptor()->adjustAttachedPosition;
+    if (fn) {
         fn(owner, outPosition, outVelocity);
     }
 }
 
 // Gives the snapshot orientation and spin, then lets the owner adjust them (its
 // applyFrameOffsetToPose method).
-void GetSnapshotRotation(OwnerSnapshotAttachment* self, Mat3* outRotation, Vec4* outSpin)
+void GetSnapshotRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = self->rot;
     *outSpin = self->rotVec;
     PlacedObject* owner = self->owner;
-    OrientationToldFn fn = (OrientationToldFn)owner->desc02()->applyFrameOffsetToPose;
+    PlacedObjectOffsetPoseFn fn = owner->descriptor()->applyFrameOffsetToPose;
     fn(owner, outRotation, outSpin);
 }
 
@@ -2221,38 +2116,36 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->pos = &owner->initialPos;
     self->rot = &owner->initialRot;
-    self->count = &owner->valueCount;
-    self->vec = (Vec4*)&g_zeroVector;
-    self->rotVec = (Vec4*)&g_zeroVector;
-    self->values = owner->defaultValues;
-    LinkRecord* link = (LinkRecord*)owner->linkRecord;
-    if (link != NULL) {
-        if (link->flags & LINK_TWO_SEGMENT_CHAIN) {
-            self->slope = (f32*)&g_zeroVector;
-            self->value = &link->initialAngle;
-        }
+    self->count = &owner->model.valueCount;
+    self->vec = &g_zeroVector;
+    self->rotVec = &g_zeroVector;
+    self->values = owner->model.defaultValues;
+    LinkRecord* link = owner->linkRecord;
+    if (link && link->flags & LINK_TWO_SEGMENT_CHAIN) {
+        self->slope = &g_zeroVector.x;
+        self->value = &link->initialAngle;
     }
-    self->ident = (Mat3*)&g_identityMatrix;
+    self->ident = &g_identityMatrix;
 }
 
 // Gives the linked position and velocity, then calls the owner's adjustAttachedPosition method
 // if it has one.
-void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* outPosition, Vec4* outVelocity)
+void GetLinkedPosition(OwnerPointerAttachment* self, f32 t, Vec4* outPosition, Vec4* outVelocity)
 {
     *outPosition = *self->pos;
     *outVelocity = *self->vec;
-    OwnerToldFn callback = (OwnerToldFn)self->owner->desc02()->adjustAttachedPosition;
+    OwnerToldFn callback = (OwnerToldFn)self->owner->descriptor()->adjustAttachedPosition;
     if (callback)
         callback(self->owner);
 }
 
 // Gives the linked orientation and spin, then lets the owner adjust them (its
 // applyFrameOffsetToPose method).
-void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* outRotation, Vec4* outSpin)
+void GetLinkedRotation(OwnerPointerAttachment* self, f32 t, Mat3* outRotation, Vec4* outSpin)
 {
     *outRotation = *self->rot;
     *outSpin = *self->rotVec;
-    self->owner->desc02()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
+    self->owner->descriptor()->applyFrameOffsetToPose(self->owner, outRotation, outSpin);
 }
 
 // Gives the chain twist and slope, read through the linked pointers.
@@ -2275,7 +2168,7 @@ f32 GetLinkedIndexedValue(OwnerPointerAttachment* self, s32 index)
 }
 
 // Sets the pose source up with an identity rotation and an identity matrix.
-void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner)
+void InitIdentityPoseSource(OwnerSnapshotAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
     const Vec4* identity = g_identityMatrix.r;
@@ -2295,7 +2188,7 @@ void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner)
 static inline Attachment* FindNextGivingSource(Attachment* self, s8 Attachment::*mode)
 {
     Attachment* next = self;
-    while ((next = next->link.next) != NULL) {
+    while ((next = next->link.next)) {
         s8 nextMode = next->*mode;
         if (nextMode == POSE_SOURCE_MODE_END_OF_CHAIN) {
             next = NULL;
@@ -2312,10 +2205,10 @@ static inline Attachment* FindNextGivingSource(Attachment* self, s8 Attachment::
 void GetIdentityPosePosition(OwnerSnapshotAttachment* self, f32 t, Vec4* pos, Vec4* velocity)
 {
     Attachment* next = FindNextGivingSource(self, &Attachment::positionMode);
-    if (next != NULL) {
+    if (next) {
         next->vt->getPos(next, t, pos, velocity);
     } else {
-        GetOwnerPosition(self, pos, velocity);
+        GetOwnerPosition(self, t, pos, velocity);
     }
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(self->pos));
     Vu0::Q(*velocity) = Vu0::Add(Vu0::Q(*velocity), Vu0::Q(self->vec));
@@ -2327,13 +2220,13 @@ void GetIdentityPosePosition(OwnerSnapshotAttachment* self, f32 t, Vec4* pos, Ve
 void GetIdentityPoseRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* rot, Vec4* spin)
 {
     Attachment* next = FindNextGivingSource(self, &Attachment::rotationMode);
-    if (next != NULL) {
+    if (next) {
         next->vt->getRot(next, t, rot, spin);
     } else {
-        GetOwnerRotation(self, rot, spin);
+        GetOwnerRotation(self, t, rot, spin);
     }
     MulRotationSetRows(rot, self->rot, *rot);
-    Vu0::Q(*spin) = Vu0::Add(Vu0::RotateMembers(self->rot, Vu0::Q(*spin)), Vu0::Q(self->rotVec));
+    Vu0::Q(*spin) = Vu0::Add(Vu0::RotateVecRows(self->rot, Vu0::Q(*spin)), Vu0::Q(self->rotVec));
 }
 
 // Gives the value of the next pose source down the chain that gives a rotation (the owner's own
@@ -2341,7 +2234,7 @@ void GetIdentityPoseRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* rot, Ve
 void GetNextPoseSourceValue(Attachment* self, f32* outValue, f32* outSlope)
 {
     Attachment* next = FindNextGivingSource(self, &Attachment::rotationMode);
-    if (next != NULL) {
+    if (next) {
         next->vt->getValue(next, outValue, outSlope);
     } else {
         GetOwnerValue(self, outValue, outSlope);
@@ -2355,16 +2248,16 @@ void GetIdentityPoseMatrix(OwnerSnapshotAttachment* self, Mat3* out)
 {
     Mat3 base;
     Attachment* next = FindNextGivingSource(self, &Attachment::matrixMode);
-    if (next != NULL) {
+    if (next) {
         next->vt->getMatrix(next, &base);
     } else {
         GetIdentityMatrix(NULL, &base);
     }
-    MulRotationRowsOnce(out, self->matrix, base);
+    MulRotationRowsX(out, self->matrix, base);
 }
 
 // The identity pose has no values: always 0.
-f32 GetIdentityPoseIndexedValue(void)
+f32 GetIdentityPoseIndexedValue(Attachment* self, s32 index)
 {
     return 0.0f;
 }
@@ -2380,7 +2273,7 @@ void InitAimPoseSource(TiltValueAttachment* self, PlacedObject* owner)
 // Gives a rotation that points the owner along its velocity with up taken against gravity (the
 // collider's or the world's), tilted toward the change in velocity of the position source over
 // sampleTime seconds, scaled by tiltScale; the spin is zero.
-void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* spin)
+void GetAimPoseRotation(TiltValueAttachment* self, f32 t, Mat3* out, Vec4* spin)
 {
     Vec4 up;
     Vec4 aheadVelocity;
@@ -2395,7 +2288,7 @@ void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* spin)
     }
     Vu0::Q(*upOut) = antiGravity.q;
     // Lean up toward the acceleration the position source is about to give: up += tilt * dv / dt.
-    if (source != NULL && self->sampleTime != 0.0f && self->tiltScale != 0.0f) {
+    if (source && self->sampleTime != 0.0f && self->tiltScale != 0.0f) {
         source->vt->getPos(source, self->sampleTime, NULL, &aheadVelocity);
         u128 tilt = Vu0::ScalarAt(self->tiltScale);
         Vu0::Q(up) = Vu0::MulAddX(Vu0::Q(up), Vu0::DivX(Vu0::Sub(Vu0::Q(aheadVelocity), Vu0::Q(owner->velocity)), Vu0::ScalarAt(self->sampleTime)), tilt);
@@ -2421,69 +2314,68 @@ void ReleaseTrackPoseSource(TrackFollowAttachment* self, s32 flags)
 void CopyTrackPoseSource(TrackFollowAttachment* self, Attachment* src)
 {
     AnimationPlayer* savedPlayer = self->player;
-    S32PairP savedLink = self->playerLink;
+    TrackFollowerLink savedLink = self->playerLink;
     CopyPoseSource(self, src);
     self->playerLink = savedLink;
     self->player = savedPlayer;
 }
 
+// The player's time moved ahead by lead seconds, with the loop mode applied.
+static inline void GetPlayerTimeAhead(AnimationPlayer* player, f32 lead, f32* sampleTime)
+{
+    f32 sampleSpeed;
+    if (lead != 0.0f) {
+        sampleSpeed = player->speed;
+        *sampleTime = player->time + lead * sampleSpeed;
+        ApplyAnimationLoopMode(player, sampleTime, &sampleSpeed);
+    } else {
+        *sampleTime = player->time;
+    }
+}
+
 // Gives the position and velocity of the pose source's animation track at the player's time (moved
 // ahead by lead seconds, with the loop mode applied, and while in the timed blend further ahead by
 // the time left to its end); if the track has no position curve it gives the owner's own.
-void GetTrackPosition(TrackFollowAttachment* self, Vec4* outPosition, Vec4* outVelocity, f32 lead)
+void GetTrackPosition(TrackFollowAttachment* self, f32 lead, Vec4* outPosition, Vec4* outVelocity)
 {
     AnimationPlayer* player = self->player;
     AnimationTrack* track = &player->anim->tracks[self->index];
-    if (track->pos != NULL) {
+    if (track->pos) {
         f32 sampleTime;
-        f32 sampleSpeed;
-        if (lead != 0.0f) {
-            sampleSpeed = player->speed;
-            sampleTime = player->time + lead * sampleSpeed;
-            ApplyAnimationLoopMode(player, &sampleTime, &sampleSpeed);
-        } else {
-            sampleTime = player->time;
-        }
+        GetPlayerTimeAhead(player, lead, &sampleTime);
         if (self->positionMode == POSE_SOURCE_MODE_TIMED_BLEND) {
             f32 remaining = self->endTime - g_gameClock.time - player->delay;
-            if (0.0f < remaining) {
-                sampleTime = sampleTime + remaining * player->speed;
+            if (remaining > 0.0f) {
+                sampleTime += remaining * player->speed;
             }
         }
         track->pos->vt->eval(track->pos, self->owner, sampleTime, player->speed, 0, outPosition, outVelocity);
         return;
     }
-    GetOwnerPosition(self, outPosition, outVelocity);
+    GetOwnerPosition(self, lead, outPosition, outVelocity);
 }
 
 // Gives the rotation and spin of the pose source's animation track at the player's time (moved
 // ahead by lead seconds, with the loop mode applied, and while in the timed blend further ahead by
 // the time left to its end); if the track has no rotation curve it gives the owner's own.
-void GetTrackRotation(TrackFollowAttachment* self, Mat3* outRotation, Vec4* outSpin, f32 lead)
+void GetTrackRotation(TrackFollowAttachment* self, f32 lead, Mat3* outRotation, Vec4* outSpin)
 {
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
     AnimationTrack* track = &player->anim->tracks[self->index];
-    if (track->rot != NULL) {
+    if (track->rot) {
         f32 sampleTime;
-        f32 sampleSpeed;
-        if (lead != 0.0f) {
-            sampleSpeed = player->speed;
-            sampleTime = player->time + lead * sampleSpeed;
-            ApplyAnimationLoopMode(player, &sampleTime, &sampleSpeed);
-        } else {
-            sampleTime = player->time;
-        }
+        GetPlayerTimeAhead(player, lead, &sampleTime);
         if (self->rotationMode == POSE_SOURCE_MODE_TIMED_BLEND) {
             f32 remaining = self->endTime - g_gameClock.time - player->delay;
-            if (0.0f < remaining) {
-                sampleTime = sampleTime + remaining * player->speed;
+            if (remaining > 0.0f) {
+                sampleTime += remaining * player->speed;
             }
         }
         track->rot->vt->eval(track->rot, owner, 0, outRotation, outSpin, sampleTime, player->speed);
         return;
     }
-    GetOwnerRotation(self, outRotation, outSpin);
+    GetOwnerRotation(self, lead, outRotation, outSpin);
 }
 
 // Gives the track's chain twist and its slope at the player's time (the twist of the owner's
@@ -2512,7 +2404,7 @@ void GetTrackScaleMatrix(TrackFollowAttachment* self, Mat3* out)
     AnimationTrack* track = &player->anim->tracks[self->index];
     ScaleCurve* curve = track->scale;
     if (curve) {
-        curve->vt->eval(curve, owner, NULL, out, player->time);
+        curve->vt->eval(curve, owner, 0, out, player->time);
     } else {
         GetIdentityMatrix(self, out);
     }

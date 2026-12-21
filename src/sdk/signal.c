@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library's signals: the table of 32 handlers a state record keeps at +0x1D4, made on
+/* The C library's signals: the table of 32 handlers a state record keeps (signalHandlers), made on
  * first use, and the raising of a signal through it (0 the default, which sends the signal to
  * this process; 1 ignored; -1 an error; else the handler, reset to the default before it is
  * called). C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
@@ -18,8 +18,9 @@ typedef void (*SignalHandler)(s32 sig);
 #define ERROR_INVALID_ARGUMENT 0x16
 
 #include "functions/heap.h"
-s32 SendSignalFor(LibraryState* state, s32 pid, s32 sig);
-s32 GetProcessIdFor(LibraryState* state);
+#include "functions/library_state.h"
+#include "functions/signal.h"
+#include "functions/signal_calls.h"
 
 /* Allocates the state record's table of 32 signal handlers on first use and fills it with 0 (the
  * default); returns 0, or -1 when the allocation fails. */
@@ -27,9 +28,9 @@ s32 MakeSignalTable(LibraryState* state)
 {
     s32 i;
 
-    if (state->signalHandlers == NULL) {
+    if (!state->signalHandlers) {
         state->signalHandlers = (s32*)AllocateSignalTable(state, SIGNAL_COUNT * sizeof(s32));
-        if (state->signalHandlers == NULL)
+        if (!state->signalHandlers)
             return -1;
         for (i = SIGNAL_COUNT - 1; i >= 0; i--)
             state->signalHandlers[i] = SIGNAL_HANDLER_DEFAULT;
@@ -49,7 +50,7 @@ s32 RaiseSignalFor(LibraryState* state, s32 sig)
         state->error = ERROR_INVALID_ARGUMENT;
         return -1;
     }
-    if (state->signalHandlers == NULL) {
+    if (!state->signalHandlers) {
         if (MakeSignalTable(state) != 0)
             return -1;
     }

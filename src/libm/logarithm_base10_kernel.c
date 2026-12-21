@@ -3,8 +3,8 @@
  * as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
-
-f32 LogarithmKernel(f32 x);
+#include "functions/logarithm_base10_kernel.h"
+#include "functions/logarithm_kernel.h"
 
 static const f32 g_scaleUp = 3.3554432000e+07f;
 static const f32 g_invLn10 = 4.3429449201e-01f;

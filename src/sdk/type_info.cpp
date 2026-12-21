@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's type information: type_info's destructor and comparison, the three routines
-// the compiler calls to fill in a class's type information, and the three casts that find a base
-// inside an object; the compiler writes out here (`#pragma implementation`) the inline members of
-// include/typeinfo.h, the classes' vtables and their type information.
+// that fill in a class's type information, and the three casts that find a base inside an object.
+// This file also holds (`#pragma implementation`) the inline members of include/typeinfo.h, the
+// classes' vtables and their type information.
 #include "common.h"
 #include "placement.h"
 #include "new.h"
 #pragma implementation "typeinfo.h"
 #include "typeinfo.h"
-
-extern "C" int CompareStrings(const char* a, const char* b);
+#include "functions/string_compare.h"
 
 // The destructor of the C++ runtime's type information record; it has no work of its own.
 type_info::~type_info()
@@ -24,7 +23,7 @@ bool type_info::operator==(const type_info& other) const
 }
 
 // Builds, at `at`, the type information of a class with several bases (or a non-public one);
-// the compiler's type-information function of each such class calls it on first use.
+// each such class's type-information function calls it on first use.
 extern "C" void __rtti_class(void* at, const char* name, const __class_type_info::Base* bases, size_t count)
 {
     new (at) __class_type_info(name, bases, count);
@@ -66,28 +65,25 @@ void* __si_type_info::findBase(const type_info& target, int publicOnly, void* ob
 void* __class_type_info::findBase(const type_info& target, int publicOnly, void* object, const type_info* sub,
                                void* subObject) const
 {
-    void* found;
-    size_t i;
 
     if (*this == target)
         return object;
-    found = NULL;
+    void* found = NULL;
     // Ask each base in turn, at its place in the object.
-    for (i = 0; i < count_; i++) {
-        void* inBase;
+    for (size_t i = 0; i < count_; i++) {
         if (publicOnly && bases_[i].access != PUBLIC)
             continue;
-        inBase = (char*)object + bases_[i].offset;
+        void* inBase = (char*)object + bases_[i].offset;
         if (bases_[i].isVirtual)
             inBase = *(void**)inBase;
         inBase = bases_[i].type->findBase(target, publicOnly, inBase, sub, subObject);
-        if (inBase != NULL) {
-            if (found == NULL) {
+        if (inBase) {
+            if (!found) {
                 found = inBase;
             } else if (found != inBase) {
                 // Found at two places: the cast is ambiguous unless the sub-object test shows
                 // which of the two holds subObject.
-                if (sub != NULL) {
+                if (sub) {
                     const __user_type_info& targetInfo = static_cast<const __user_type_info&>(target);
                     void* subInFound = targetInfo.findBase(*sub, 1, found);
                     void* subInBase = targetInfo.findBase(*sub, 1, inBase);

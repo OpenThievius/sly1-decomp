@@ -1,37 +1,26 @@
 // SPDX-License-Identifier: CC0-1.0
-// The assist controller g_assistController (assist_controller.h): the level's assist level,
-// raised after failures and lowered with progress, and the extra-life countdowns, lucky charms and
-// coin drops that follow from it. Its globals are the extra-life intervals, the four tunings and
-// the controller. Its name is ours, after the controller.
+// The assist controller g_assistController (assist_controller.h): the level's assist level, raised
+// after failures and lowered with progress, and the extra-life countdowns, lucky charms and coin
+// drops that follow from it. Its globals are the extra-life intervals, the four tunings and the
+// controller.
 #include "common.h"
 #include "world_load_request.h"
 #include "screen_fade.h"
-#include "collider.h"
 #include "class_id.h"
 #include "assist_controller.h"
 #include "signal_repeater.h"
-#include "base_object.h"
 #include "placed_object.h"
-#include "shapes.h"
-#include "value_range.h"
 #include "world.h"
 #include "game_progress.h"
 #include "threshold_range.h"
 #include "functions/pickup.h"
 #include "functions/game_progress.h"
 #include "functions/math_helpers.h"
+#include "functions/assist_controller.h"
+#include "functions/camera_zone.h"
+#include "functions/memory_set.h"
+#include "functions/world.h"
 #include "rounded_lerp.h"
-
-// Other files' data, and this file's, defined at its end.
-extern AssistTuning g_assistTuningNormal[2];
-extern AssistTuning g_assistTuningKeyFound;
-extern AssistTuning g_assistTuningNoCarryOver;
-
-// Other files' functions.
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// This file's functions, called before their definitions.
-void SetAssistLevel(AssistController* self, f32 level);
 
 // The game's single assist controller.
 void* GetAssistController(void)
@@ -64,8 +53,8 @@ void ResetAssistForLevel(AssistController* self)
     SetAssistLevel(self, g_currentLevel->assistLevel);
     // Drops until the next coin bonus: a random count between bounds that move with the assist
     // level.
-    s32 intervalMin = RoundedLerp::Of(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
-    s32 intervalMax = RoundedLerp::Of(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
+    s32 intervalMin = RoundedLerp(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
+    s32 intervalMax = RoundedLerp(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
     s32 drops = RandomIntInRange(intervalMin, intervalMax);
     s32 i = 0;
     ThresholdRange* interval = NULL;
@@ -140,13 +129,13 @@ static inline s32 IsProgressMarked(LevelRecord* level, s32 ordinal)
 void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
 {
     f32 step;
-    if (checkpoint != NULL && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {
+    if (checkpoint && IsProgressMarked(g_currentLevel, checkpoint->ordinal)) {
         step = self->tuning->repeatProgressStep;
     } else {
         step = self->tuning->newProgressStep;
     }
     SetAssistLevel(self, g_currentLevel->assistLevel + step);
-    if (checkpoint != NULL) {
+    if (checkpoint) {
         LevelRecord* level = g_currentLevel;
         s32 ordinal = checkpoint->ordinal;
         if (IsProgressMarked(level, ordinal)) return;
@@ -171,7 +160,7 @@ void ResetAssist(AssistController* self)
 // countdown has run out and the extra-life meter allows (which costs the meter), else a bonus of
 // 4 to 6 coins when its countdown has run out, else 1 to 3. Unless keepCountdowns is set the drop
 // counts down both countdowns and wears the meter down a little.
-void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCountdowns)
+void DropRewardPickups(AssistController* self, Vec4* point, s32 n, s32 keepCountdowns)
 {
     s32 dropLife = 0;
     if (g_currentWorld->coinsEnabled != 0 && n != COIN_DROP_NONE) {
@@ -180,7 +169,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             self->dropsUntilBonus--;
         }
         if (n > 0) {
-            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, NULL);
+            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, n, NULL);
         } else {
             // An extra life is due: spend the meter on it and draw the next countdown.
             if (self->dropsUntilLife < 0) {
@@ -211,21 +200,21 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             // Drop the life, else the bonus coins (and draw the next bonus countdown), else a
             // few coins.
             if (dropLife) {
-                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, (Vec4*)point, 1, NULL);
+                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, point, 1, NULL);
             } else {
                 s32 minCoins, maxCoins;
                 if (self->dropsUntilBonus < 0) {
                     minCoins = self->bonusCoinsMin;
                     maxCoins = self->bonusCoinsMax;
-                    s32 intervalMin = RoundedLerp::Of(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
-                    s32 intervalMax = RoundedLerp::Of(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
+                    s32 intervalMin = RoundedLerp(self->tuning->bonusIntervalMinAtZero, self->tuning->bonusIntervalMinAtFull, g_currentLevel->assistLevel);
+                    s32 intervalMax = RoundedLerp(self->tuning->bonusIntervalMaxAtZero, self->tuning->bonusIntervalMaxAtFull, g_currentLevel->assistLevel);
                     self->dropsUntilBonus = RandomIntInRange(intervalMin, intervalMax);
                 } else {
                     minCoins = self->coinsMin;
                     maxCoins = self->coinsMax;
                 }
                 n = RandomIntInRange(minCoins, maxCoins);
-                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, NULL);
+                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, point, n, NULL);
             }
         }
     }
@@ -242,10 +231,10 @@ void SetAssistLevel(AssistController* self, f32 level)
 
 // The globals its functions read
 // (g_assistController is read by many files, which keep it extern).
-ThresholdRange g_extraLifeIntervals[4] = {
+ThresholdRange g_extraLifeIntervals[] = {
     { 0.8f, 2, 5 }, { 0.4f, 6, 10 }, { 0.2f, 15, 25 }, { 0.0f, 50, 100 }
 };
-AssistTuning g_assistTuningNormal[2] = {
+AssistTuning g_assistTuningNormal[] = {
     { 0, 1.0f, 0.0f, 0.6f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 },
     { 0, 0.5f, 0.0f, 0.2f, 0.1f, -0.4f, -0.4f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 },
 };

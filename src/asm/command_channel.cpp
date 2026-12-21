@@ -9,15 +9,15 @@
 // `sync` (sync.l: all earlier loads and stores complete), which this keeps.
 #include "common.h"
 #include "system.h"
+#include "functions/command_channel.h"
 
 // The EE's data cache line: 64 bytes.
 #define DATA_CACHE_LINE_SIZE 64
-#define DATA_CACHE_LINE_SHIFT 6
 
 // cache 0x18 (DHWBIN, data cache hit writeback invalidate): if the line holding the address
 // (plus a constant offset) is in the data cache, writes it back to memory when dirty and
-// invalidates it; otherwise does nothing (operation 0x18). The memory
-// clobber keeps the compiler's own stores to the buffer before it.
+// invalidates it; otherwise does nothing. Every store to the buffer before it
+// completes first (the memory clobber).
 static __inline__ void WriteBackInvalidateDataLine(u32 address, s32 offset)
 {
     __asm__ volatile("cache 0x18, %1(%0)" : : "r"(address), "i"(offset) : "memory");

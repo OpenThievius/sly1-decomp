@@ -3,6 +3,7 @@
  * built as C by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_bits.h"
+#include "functions/square_root_kernel.h"
 
 static const f32 g_one = 1.0f;
 static const f32 g_tenToMinus30 = 1.0e-30f;

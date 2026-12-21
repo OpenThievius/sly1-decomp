@@ -53,9 +53,9 @@ func_00160DA0	LoseLife	lowers g_saveData->lives (0x19E0) by one, ends any framed
 func_00160E80	ClearRecordBody	zeroes the six words from +0x04 to +0x18 of a collision mesh, its vertex, face and edge counts and tables (InitCollider, calls it on the collider's mesh)
 func_00160EA0	CopyMeshTransformed	original assembly: copies a mesh's point, face, normal and plane arrays (counts at +0x4 and +0xC) into front memory (CopyToFrontMemory) and, given a matrix, transforms the points (w 1) and the face normals (w 0) by it and recomputes each face's plane distance; CopyCollider, LoadCollider and CopyColliderMeshesInFrame call it
 func_00161028	CollectEntriesForKey	runs a query over src's data and gathers up to maxOut distinct entries whose k0 or k1 equals key into out, returning the count
-func_001611B8	InitGifPacket	runs the base buffer set-up InitPacketBuffer, switches on the GIF-mode flag, installs the table g_gifPacketMethods and clears the tag fields at 0x1C..0x24
-func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the table's close entry with flag 1
-func_00161278	CloseGifTag	slot 3 of g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (f24 / f20) and, when n is set, bit 15 into the open tag's first word
+func_001611B8	InitGifPacket	GifWriter's constructor: runs PacketWriter's (InitPacketBuffer), sets the own-packet flag, stores the vtable g_gifPacketMethods and clears the tag fields at 0x1C..0x24
+func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the writer's virtual Close with flag 1
+func_00161278	CloseGifTag	GifWriter::Close, entry 1 of g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (f24 / f20) and, when n is set, bit 15 into the open tag's first word
 func_001612E8	CountGifEntry	increments the entry counter at +0x24 of the packet; every Add* writer below calls it first
 func_001612F8	ReserveGifPackedData	closes any open tag, writes a tag with nloop, nreg and prim, stores the pointer past it in *out and advances the cursor over nloop * nreg quadwords
 func_001613C0	BeginGifTag	closes any open tag then writes a new one: prim a1 at bit 47, register count a2 at bit 60, register list a3, remembering it as the open tag
@@ -71,8 +71,8 @@ func_001617E8	AddGifRegListFloat	adds one 64-bit register-list entry: tag in the
 func_00161860	AddGifUvRegListEntry	counts a register-list entry and writes the 64-bit UV word (u and v << 16) at the writer's cursor (the font's glyph drawing calls it)
 func_001618C0	AddGifXyzfRegListEntry	counts a register-list entry and writes the 64-bit XYZF word (x, y << 16, z in bits 32 to 55, fog in the top byte) at the writer's cursor
 func_00161958	AddGifImageTag	writes a 16-byte tag with the quadword count in the low bits and mode 2 (image) at bit 58
-func_001619C0	InitVertexBatch	clears the current vertex (0x28 bytes at 0xFC) and 0xB0 bytes, sets the 1.0 and flag words, copies 16 bytes in and calls ResetVertexBatch to empty the vertex list
-func_00161A88	DestroyVertexBatch	does nothing but free the batch with FreeObjectMemory when flag bit 0 is set (the destructor form DestroyOutputBuffer shares)
+func_001619C0	ConstructVertexBatch	the compiler's constructor of VertexBatch: an empty count-down over the 0x94 vertices (BatchVertex's empty constructor), then clears the current vertex (0x28 bytes at 0xFC) and 0xB0 bytes, sets the 1.0 and flag words, copies 16 bytes in and calls ResetVertexBatch; returns this (DrawTrailRibbon, DrawAngleSortedRing)
+func_00161A88	DestructVertexBatch	the compiler's destructor of VertexBatch: an empty body that frees the batch with FreeObjectMemory (__builtin_delete) when bit 0 of its in-charge flag is set
 func_00161AB0	SetVertexBatchTransform	flushes the vertex batch (FlushVertexBatch), then builds the matrix from rotation and translation into the object and a second one at +0x40, as SelectBatchShape and SetVertexColor are also batch setters
 func_00161B10	SelectVertexBatchLights	for a vertex batch whose description (+0xF8) asks for lights, finds up to 16 of them around its bounds with CollectLightsForSphere into +0xB0..+0xB8 and sets the mode +0x94 to 4, else clears them and sets it to -1
 func_00161B80	ResetVertexBatch	clears the shape word at +0xF8 and vertex count at +0x124 and zeroes the 0x1720-byte vertex list at +0x128

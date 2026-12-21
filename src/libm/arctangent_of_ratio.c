@@ -3,8 +3,12 @@
  * reported through the error hook. One of the math library's files, built as C by the Linux cc1 of
  * 2.9-ee-991111-01 (config/cflags.tsv, docs/TOOLCHAIN.md). */
 #include "libm.h"
-
-f32 ArctangentOfRatioKernel(f32 y, f32 x);
+#include "functions/arctangent_of_ratio.h"
+#include "functions/arctangent_of_ratio_kernel.h"
+#include "functions/errno.h"
+#include "functions/error_hook.h"
+#include "functions/error_mode.h"
+#include "functions/is_not_a_number.h"
 
 /* Checked two-argument arctangent (atan2 of y, x): runs ArctangentOfRatioKernel, and for x = y =
  * 0 reports a domain error "atan2f" through the error hook and sets the error number (0x21)

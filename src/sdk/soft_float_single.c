@@ -5,11 +5,13 @@
  * the runtime was compiled (docs/TOOLCHAIN.md). */
 #include "common.h"
 #include "float_class.h"
+#include "functions/soft_float.h"
+#include "functions/soft_float_single.h"
 
 #define FLOAT_EXP_BIAS 0x7F       /* the exponent field's bias */
 #define FLOAT_EXP_ALL_ONES 0xFF   /* the exponent field of infinity and NaN */
 #define FLOAT_EXP_MIN (-0x7E)     /* the smallest normal unbiased exponent */
-#define FLOAT_EXP_LIMIT 0x80      /* unbiased exponents from here on overflow to infinity */
+#define FLOAT_EXP_LIMIT 128      /* unbiased exponents from here on overflow to infinity */
 #define FLOAT_FRAC_MASK 0x7FFFFF  /* the 23 stored fraction bits */
 #define FLOAT_QUIET_NAN_BIT 0x100000 /* the fraction bit fp-bit takes as "quiet" (its QUIET_NAN) */
 #define FLOAT_GUARD_BITS 7        /* a taken-apart fraction carries 7 rounding bits below the stored ones */
@@ -31,8 +33,6 @@ typedef struct UnpackedFloat {
 #define IS_ZERO(p) (((p)->kind ^ FLOAT_CLASS_ZERO) == 0)
 #define IS_INF(p) (((p)->kind ^ FLOAT_CLASS_INFINITY) == 0)
 
-u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction);
-
 /* Packs a float taken apart (kind, sign, exponent, fraction) back into its 32 bits. */
 f32 PackFloat(UnpackedFloat* parts)
 {
@@ -50,7 +50,7 @@ f32 PackFloat(UnpackedFloat* parts)
 
     if (IS_NAN(parts)) {
         expo = FLOAT_EXP_ALL_ONES;
-        mant = mant | FLOAT_QUIET_NAN_BIT;
+        mant |= FLOAT_QUIET_NAN_BIT;
     } else if (IS_INF(parts)) {
         expo = FLOAT_EXP_ALL_ONES;
         mant = 0;
@@ -66,9 +66,9 @@ f32 PackFloat(UnpackedFloat* parts)
             if (shift > FLOAT_DENORMAL_SHIFT_LIMIT) {
                 mant = 0;
             } else {
-                mant = mant >> shift;
+                mant >>= shift;
             }
-            mant = mant >> FLOAT_GUARD_BITS;
+            mant >>= FLOAT_GUARD_BITS;
         } else if (exponent >= FLOAT_EXP_LIMIT) {
             expo = FLOAT_EXP_ALL_ONES;
             mant = 0;
@@ -77,17 +77,17 @@ f32 PackFloat(UnpackedFloat* parts)
             /* A tie rounds up only when the last kept bit is odd; anything else rounds to nearest */
             if ((mant & FLOAT_GUARD_MASK) == FLOAT_GUARD_HALF) {
                 if ((mant & (1 << FLOAT_GUARD_BITS)) != 0) {
-                    mant = mant + FLOAT_GUARD_HALF;
+                    mant += FLOAT_GUARD_HALF;
                 }
             } else {
-                mant = mant + (FLOAT_GUARD_HALF - 1);
+                mant += (FLOAT_GUARD_HALF - 1);
             }
             /* A carry out of bit 30 renormalizes */
             if ((s32)mant < 0) {
-                mant = mant >> 1;
-                expo = expo + 1;
+                mant >>= 1;
+                expo++;
             }
-            mant = mant >> FLOAT_GUARD_BITS;
+            mant >>= FLOAT_GUARD_BITS;
         }
     }
 

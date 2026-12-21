@@ -21,9 +21,10 @@ one without a relocation, is reported: it stays retail's address where the build
 function.
 
 A function of our own (src/asm/) has no retail place to compare with: one with no retail name,
-one whose size is not retail's, and an original-assembly one written again whose code is not
-retail's word for word. `--own` lists the addresses they use. The check passes when it reports
-nothing (`0 problems`).
+and an original-assembly one written again whose code is not retail's word for word. `--own`
+lists the addresses they use. Every other function must be retail's code (AGENTS.md, "Rules"):
+one that is not, whatever its size, is a problem unless matching/config/other_code.tsv gives
+the reason. The check passes when it reports nothing (`0 problems`).
 
 Needs the version's disc (matching/baserom/) and the compiler.
 """
@@ -93,6 +94,10 @@ class Build:
         build.run([build.tool("ld"), "-EL", "-q", "-L", "link", "-T", "link/sly1.ld", "-Map", str(self.map),
                    "-o", str(self.path)] + objects, cwd=ROOT)
         self.out = out
+        # Each object's .text, from the map: (start, end, source file).
+        self.text_files = sorted((int(a, 16), int(a, 16) + int(s, 16), f.split("/%s/" % key, 1)[-1][:-2])
+                                 for a, s, f in re.findall(r"^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)$",
+                                                           self.map.read_text(), re.M))
         self.elf = elf.Elf(self.path.read_bytes())
         self.loaded = [s for s in self.elf.sections if s["addr"] and s["type"] != elf.SHT_NOBITS and s["flags"] & 2]
         self.syms = {s["name"]: s for s in self.elf.symbols if s["name"]}
@@ -339,7 +344,7 @@ def check(key, limit, show_own=False):
     text_relocs = {o: {R_MIPS_26: 0xFC000000, R_MIPS_HI16: 0xFFFF0000, R_MIPS_LO16: 0xFFFF0000,
                        R_MIPS_GPREL16: 0xFFFF0000}.get(t, 0) for o, t, _s in ours.elf.relocations(".text")}
     rewritten_cache = {}
-    differs = set()
+    differs = {}    # name: start, of the functions compiled to other code than retail's
 
     def r_size_match(m, size):
         return any(retail_funcs.get(r) == size for r in m) and not any(r in hand_written for r in m)
@@ -367,8 +372,9 @@ def check(key, limit, show_own=False):
             same = [r for r in same if all(
                 (ours.word(p) ^ retail.word(r + p - start)) & text_relocs.get(p, 0xFFFFFFFF) == 0
                 for p in range(start, end, 4))]
-            if not same and m and r_size_match(m, end - start):
-                differs.add(name)
+            # A function of retail's C (not one src/asm/ writes again), whatever its size now.
+            if not same and m and not any(r in hand_written for r in m):
+                differs[name] = start
             rewritten_cache[i] = None if same else name
         return rewritten_cache[i]
 
@@ -582,8 +588,20 @@ def check(key, limit, show_own=False):
 
     for k, v in stats.items():
         print("%s: %d" % (k, v))
+    # src/asm/ defines some of retail's functions again, in our own code.
+    differs = {n: s for n, s in differs.items()
+               if not next((f for a, z, f in ours.text_files if a <= s < z), "?").startswith("src/asm/")}
     if differs:
         print("compiled to other code than retail's: %d functions (%s)" % (len(differs), ", ".join(sorted(differs))))
+    # The game's build compiles to retail's code but for src/asm/, the VU section and the
+    # functions matching/config/other_code.tsv gives a reason for (AGENTS.md, "Rules").
+    allowed = other_code(key)
+    for name, start in sorted(differs.items()):
+        source = next((f for a, z, f in ours.text_files if a <= start < z), "?")
+        cut = name.find("__", 1)    # the argument types, after the name (which may start with __)
+        if (name[:cut] if cut > 0 else name, source) not in allowed:
+            problems.append((start, "compiled to other code than retail's (%s), with no reason in "
+                             "matching/config/other_code.tsv" % source, ours.word(start), None))
     print("%d problems" % len(problems))
     for n, (at, what, w, rw) in enumerate(sorted(problems)):
         if limit and n >= limit:
@@ -591,6 +609,14 @@ def check(key, limit, show_own=False):
             break
         print("%-36s %08X %s %s" % (where(at), w, "--------" if rw is None else "%08X" % rw, what))
     return 1 if problems else 0
+
+
+def other_code(key):
+    """The functions matching/config/other_code.tsv lets the game's build of `key` compile to
+    other code than retail's: {(readable name, source file): reason}."""
+    rows = [l.split("\t") for l in (paths.CONFIG / "other_code.tsv").read_text().splitlines()
+            if l and not l.startswith("#")][1:]
+    return {(r[1], r[2]): r[3] for r in rows if len(r) >= 4 and r[0] == key}
 
 
 def main(argv=None):

@@ -9,6 +9,7 @@
 // table.
 #include "common.h"
 #include "syscall_patch_slot.h"
+#include "kernel_calls.h"
 
 // Where the patch's code goes in the kernel's memory, and its small second piece.
 #define KERNEL_PATCH_CODE_ADDRESS 0x80076000
@@ -21,7 +22,6 @@
 
 extern "C" void SetSystemCallHandlerFirstPatch(s32 number, s32 handler);
 extern "C" void CopyKernelWordsSyscallFirstPatch(u32 dst, void* src, s32 bytes);
-extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 FindPatchedHandlerFirstPatch(s32 key);
 
 // Copies bytes / 4 words from src to dst and returns 0; the first patch installer installs it as
@@ -38,7 +38,7 @@ s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes)
 // The patch's code, copied to KERNEL_PATCH_CODE_ADDRESS. Its first routine, which system call
 // 0x5B is pointed at, looks a call number up in the six (number, handler) pairs that end the
 // code (from 0x80076710) and returns the handler, or 0.
-u32 g_firstKernelPatchCode[464] = {
+u32 g_firstKernelPatchCode[] = {
     0x3C028007, 0x0000282D, 0x24436710, 0x00000000, 0x8C620000, 0x14820003, 0x24A50001, 0x03E00008,
     0x8C620004, 0x2CA20006, 0x1440FFF9, 0x24630008, 0x03E00008, 0x0000102D, 0x00A4202A, 0x10800003,
     0x3C020001, 0x03E00008, 0x00A21025, 0x03E00008, 0x00A0102D, 0x00000000, 0x27BDFF80, 0xFFB30030,
@@ -102,7 +102,7 @@ u32 g_firstKernelPatchCode[464] = {
 // A small piece copied to KERNEL_PATCH_STUB_ADDRESS: it sets the stack pointer to 0x81FC0, calls
 // the function whose address is in $v1, then makes system call -8 (lui, jalr, addiu, li,
 // syscall); the rest is zeros.
-u32 g_firstKernelPatchStub[10] = {
+u32 g_firstKernelPatchStub[] = {
     0x3C1D0008, 0x0060F809, 0x27BD1FC0, 0x2403FFF8, 0x0000000C, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000,
 };
@@ -110,7 +110,7 @@ u32 g_firstKernelPatchStub[10] = {
 // The calls the patch sets, in order: the word copy as 0x5A, the code's lookup as 0x5B, then
 // 0xFC (the call ScheduleAlarm makes), 0xFE, 0xFD, 0xFF, 0x12C and 8, each to the handler the
 // lookup gives for it.
-SyscallPatchSlot g_firstKernelPatchHandlers[8] = {
+SyscallPatchSlot g_firstKernelPatchHandlers[] = {
     { SYSCALL_COPY_KERNEL_WORDS, (s32)CopyKernelWords },
     { SYSCALL_FIND_PATCHED_HANDLER, (s32)KERNEL_PATCH_CODE_ADDRESS },
     { SYSCALL_SCHEDULE_ALARM, 0 },
@@ -138,7 +138,7 @@ void InstallFirstKernelPatch(void)
     // System call 0x5B enters the copied code, which, asked with a number, gives that number's
     // handler (from the table at the code's end); those set the rest.
     SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[1].key, g_firstKernelPatchHandlers[1].value);
-    for (u32 i = 2; i < sizeof(g_firstKernelPatchHandlers) / sizeof(g_firstKernelPatchHandlers[0]); i++) {
+    for (u32 i = 2; i < ARRAY_COUNT(g_firstKernelPatchHandlers); i++) {
         SetSystemCallHandlerFirstPatch(g_firstKernelPatchHandlers[i].key, FindPatchedHandlerFirstPatch(g_firstKernelPatchHandlers[i].key));
     }
 }

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes,
-// the target curve (0x6F), the target point (0x7F) and the barrel (0x3A), then the
-// helpers that count and find the darts stuck in a barrel, and FindRingPointTowardCollider. The
-// name is ours, after its role.
+// The target lists: the three object lists SetObjectListLinkOffsets sets up and their classes, the
+// target curve (0x6F), the target point (0x7F) and the barrel (0x3A), then the helpers that count
+// and find the darts stuck in a barrel, and FindRingPointTowardCollider.
 #include "common.h"
 #include "list_walk.h"
 #include "game_clock.h"
@@ -14,11 +13,8 @@
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "camera_zone.h"
-#include "list_iter.h"
 #include "attachment.h"
-#include "globals.h"
 #include "switched_collider.h"
-#include "shapes.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
@@ -31,7 +27,14 @@
 #include "functions/object_list.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/player.h"
+#include "functions/target_lists.h"
 #include "math_constants.h"
+#include "scalar_math.h"
 
 // What FindTargetCurveLengthNearCollider asks the curve (its findNearestPoint method): a point in
 // the curve's parent's frame, the constraint that drops the part along the up axis from the
@@ -49,7 +52,6 @@ struct HoldMatrices {
     Mat3 partTilt;       // the rotation that turns the part upright
     Vec4 tiltAxis;       // partTilt as an axis and an angle (not used further)
     f32 tiltAngle;
-    u8 pad[0xC];
 };
 typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 
@@ -60,12 +62,6 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 #define SNEAK_REVERSED_STAND_OFF 70.0f
 // How far from the ends of an open target curve the player is kept.
 #define TARGET_CURVE_END_MARGIN 30.0f
-// TargetCurve::openEnds: both ends open.
-#define TARGET_CURVE_BOTH_ENDS_OPEN 3
-// SetColliderAnchors' mode that pins a held part to its parent [inference].
-#define PART_ANCHOR_PINNED 3
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The three object lists.
 ObjectList g_targetCurveList = { NULL };
@@ -88,12 +84,12 @@ void ClearObjectLists()
     ClearList(&g_barrelList);
 }
 
-// Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesCameraZone set, both
+// Initializer of the target curve: no target id (-1), sneakUsesCameraZone set, both
 // ends open and no height limit.
 void InitTargetCurve(TargetCurve* self)
 {
     InitObject(self);
-    self->targetId = -1;
+    self->targetId = OBJECT_ID_NONE;
     self->sneakUsesCameraZone = 1;
     self->openEnds = TARGET_CURVE_BOTH_ENDS_OPEN;
     self->maxHeightAbove = TARGET_NO_LIMIT;
@@ -114,13 +110,13 @@ void UnregisterTargetCurve(TargetCurve* self)
 }
 
 // After loading: finds the camera zone the curve targets by id (under its parent), keeps it and
-// clears its forced state.
+// forces it off.
 void PostLoadTargetCurve(TargetCurve* self)
 {
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
-        target->forcedState = 0;
+        target->forcedState = CAMERA_ZONE_STATE_OFF;
     }
 }
 
@@ -140,11 +136,11 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
     Vec4 pos;
     Vec4 tangent;
     PathCurve* curve = self->curve;
-    if (curve->vt->sampleAtLength != NULL) {
+    if (curve->vt->sampleAtLength) {
         curve->vt->sampleAtLength(curve, length, &pos, &tangent);
     }
-    TransformPointBetweenFrames((PlacedObject*)self->parent, NULL, &pos, &pos);
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, NULL, &tangent, &tangent);
+    TransformPointBetweenFrames(self->parent, NULL, &pos, &pos);
+    TransformDirectionBetweenFrames(self->parent, NULL, &tangent, &tangent);
     f32 standOff;
     switch (self->sneakMode) {
     case PLAYER_CONTEXT_MODE_SNEAK:
@@ -175,39 +171,35 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
 // Finds the arc length along a target curve nearest the active switched collider (the player),
 // kept TARGET_CURVE_END_MARGIN from the ends of an open curve, and puts the place and heading at
 // that length (PlaceOnTargetCurve) in posOut and angleOut. The length is stored in *lengthOut.
-void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* posOut, void* angleOut)
+void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, Vec4* posOut, void* angleOut)
 {
     CurveProbe probe;
-    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveSwitchedCollider();
     PathCurve* curve = self->curve;
     // Ask in the curve's frame, measuring along the ground (up dropped).
-    probe.anchor.kind = 1;
-    TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &player->worldPos, &probe.pos);
-    TransformDirectionBetweenFrames(NULL, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &probe.anchor.axis);
-    if (curve->vt->findNearestPoint != NULL) {
+    probe.anchor.kind = ANCHOR_OFF_AXIS;
+    TransformPointBetweenFrames(NULL, self->parent, &player->worldPos, &probe.pos);
+    TransformDirectionBetweenFrames(NULL, self->parent, &g_unitZVector, &probe.anchor.axis);
+    if (curve->vt->findNearestPoint) {
         curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, NULL, NULL, NULL, &probe.length);
     }
     if (curve->wrap == 0) {
         f32 margin = TARGET_CURVE_END_MARGIN;
         f32 last = self->curve->vt->endLength(self->curve) - margin;
         f32 length = probe.length;
-        if (length < margin) {
-            length = margin;
-        } else if (last < length) {
-            length = last;
-        }
+        length = ClampBetween(length, margin, last);
         probe.length = length;
     }
-    PlaceOnTargetCurve(self, (Vec4*)posOut, (f32*)angleOut, probe.length);
+    PlaceOnTargetCurve(self, posOut, (f32*)angleOut, probe.length);
     *lengthOut = probe.length;
 }
 
-// Initializer of the target point (class 0x7F): no target id (-1), sneakUsesCameraZone set and no
+// Initializer of the target point: no target id (-1), sneakUsesCameraZone set and no
 // height limit.
 void InitTargetPoint(TargetPoint* self)
 {
     InitObject(self);
-    self->targetId = -1;
+    self->targetId = OBJECT_ID_NONE;
     self->sneakUsesCameraZone = 1;
     self->maxHeightAbove = TARGET_NO_LIMIT;
 }
@@ -227,13 +219,13 @@ void UnregisterTargetPoint(TargetPoint* self)
 }
 
 // After loading: finds the camera zone the point targets by id (under its parent), keeps it and
-// clears its forced state.
+// forces it off.
 void PostLoadTargetPoint(TargetPoint* self)
 {
-    if (self->targetId != -1) {
+    if (self->targetId != OBJECT_ID_NONE) {
         CameraZone* target = (CameraZone*)FindNearestObjectById(self->world, self->targetId, self->parent);
         self->target = target;
-        target->forcedState = 0;
+        target->forcedState = CAMERA_ZONE_STATE_OFF;
     }
 }
 
@@ -262,7 +254,7 @@ void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLeng
             radius += SNEAK_REVERSED_STAND_OFF;
             break;
         }
-        ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
+        ComputePolarOffset(&offset, angle, radius, 0.0f);
         ConvertPositionToWorld(self, out);
         Vu0::Q(*out) = Vu0::Add(Vu0::Q(*out), Vu0::Q(offset));
     }
@@ -279,13 +271,13 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
 {
     Vec4 center;
     Vec4 toPlayer;
-    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveSwitchedCollider();
     ConvertPositionToWorld(self, &center);
     Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(center));
     PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
 }
 
-// Initializer of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
+// Initializer of Barrel: a collider with springs and ramps set to scale 3 (2 for the
 // rotation ramp) and a leap height limit of 300.
 void InitBarrel(Barrel* self)
 {
@@ -301,17 +293,15 @@ void InitBarrel(Barrel* self)
 // missing) a first offset rotation, the identity.
 void LoadBarrel(Barrel* self, BufferedStream* stream)
 {
-    Quad16* dst;
-    Quad16* src;
 
     LoadCollider(self, stream);
-    if (self->linkRecord == NULL) {
+    if (!self->linkRecord) {
         self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
     }
     self->linkRecord->flags |= LINK_FIRST_OFFSET;
     // The identity, copied row by row.
-    dst = (Quad16*)&self->linkRecord->m[0];
-    src = (Quad16*)&g_identityMatrix;
+    Vec4* dst = self->linkRecord->m[0].r;
+    const Vec4* src = g_identityMatrix.r;
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
@@ -353,14 +343,14 @@ s32 TestBarrelIgnoresContact(Collider* self, Collider* other)
 // steers it toward its own rotation made upright.
 void StepBarrel(Barrel* self, f32 dt)
 {
-    Mat3U upright;
+    Mat3 upright;
 
     StepCollider(self, dt);
     if (self->heldByPlayer != 0) {
         return;
     }
-    RotateMatrixUpright(&self->rot, NULL, (Mat3*)&upright);
-    SteerColliderTowardRotation(self, (Mat3*)&upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
+    RotateMatrixUpright(&self->rot, NULL, &upright);
+    SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
 }
 
 // Sets whether the player holds the part. Letting go reparents it to nothing, frees its anchors
@@ -376,14 +366,14 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
     }
     if (self->heldByPlayer == 1) {
         self->desc->reparent(self, NULL);
-        SetColliderAnchors(self, 0, NULL, 0, NULL);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
         TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
     }
     if (held == 1) {
-        self->desc->reparent(self, (BaseObject*)g_player);
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
-        SetColliderAnchors(self, PART_ANCHOR_PINNED, NULL, PART_ANCHOR_PINNED, NULL);
+        self->desc->reparent(self, g_player);
+        self->descriptor()->setVelocity(self, &g_zeroVector);
+        self->descriptor()->setSpin(self, &g_zeroVector);
+        SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         RotateMatrixUpright(&g_player->worldRot, NULL, &hold.playerUpright);
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
         MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
@@ -394,13 +384,13 @@ void SetBarrelHeldByPlayer(Barrel* self, s32 held)
     self->holdTime = g_gameClock.time;
 }
 
-// The number of darts (class 0x46) stuck in the barrel (settling or landed), those it holds now.
+// The number of darts (Dart) stuck in the barrel (settling or landed), those it holds now.
 s32 CountDartsInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
     s32 count = 0;
     void* child = walk.Next();
-    while (child != NULL) {
+    while (child) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
             s32 state = ((Dart*)child)->state;
             if (state == DART_STATE_SETTLING || state == DART_STATE_LANDED) {
@@ -412,7 +402,7 @@ s32 CountDartsInBarrel(PlacedObject* self)
     return count;
 }
 
-// Finds the dart (class 0x46) stuck in the barrel longest (landed earliest); null when there is
+// Finds the dart stuck in the barrel longest (landed earliest); null when there is
 // none.
 Dart* FindEarliestDartInBarrel(PlacedObject* self)
 {
@@ -420,7 +410,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
     void* earliest = NULL;
     f32 earliestTime = TARGET_NO_LIMIT;
     void* child = walk.Next();
-    while (child != NULL) {
+    while (child) {
         if (IsObjectOfKind((BaseObject*)child, CLASS_DART)) {
             Dart* dart = (Dart*)child;
             if (dart->state == DART_STATE_LANDED && dart->stateTime < earliestTime) {
@@ -439,7 +429,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
 void FindRingPointTowardCollider(Barrel* self, Vec4* out, f32* angleOut)
 {
     Vec4 toPlayer;
-    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
+    PlacedObject* player = GetActiveSwitchedCollider();
     u128 center = Vu0::Q(self->worldPos);
     Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), center);
     toPlayer.z = 0.0f;

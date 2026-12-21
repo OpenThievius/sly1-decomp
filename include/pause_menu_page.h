@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The pages of the pause menu: indexes into g_pauseMenuPages (pause_menu.cpp), named after each
-// page's title in US's table. SetPauseMenuLayerPage takes one, or PAUSE_MENU_PAGE_NONE to close
-// a layer. Written for this project from the game's data (docs/NAMING.md).
+// page's title in US's table. SetPauseMenuLayerPage takes one, or PAUSE_MENU_PAGE_NONE to close a
+// layer.
 //
 // PAL's titles are not in its executable: its table holds text ids, page n's title being text
 // PAL_TEXT_PAGE_TITLES + n of the text table each PAL world holds (pal_text.h). Read from PAL's

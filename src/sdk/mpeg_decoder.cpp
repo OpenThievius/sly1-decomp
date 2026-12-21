@@ -13,58 +13,36 @@
 #include "functions/ipu_transfer.h"
 #include "functions/mpeg_ipu_decode.h"
 #include "functions/text_format.h"
-
-// Other files' functions.
-extern "C" s32 DisableInterrupts(void);
-extern "C" s32 EnableInterrupts(void);
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-// This file's functions, called before their definitions.
-void ResetMpegDecoder(MpegHandle* self);
-s32 ReleaseMpegPictures(MpegHandle* device);
-void InitMpegRing(MpegRing* ring, u32 start, u32 size);
-void MarkMpegRing(MpegRing* ring);
-s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* ring, u32 size, u32 align);
-s32 RunMpegPictureLoop(MpegHandle* self);
-s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit);
-s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit);
-s32 FlushPendingPicture(MpegHandle* self);
-void ResetMpegPictureMode(MpegDecoder* self);
-void OutputPendingPicture(MpegDecoder* self);
-void SetUpMpegScratchpadBuffers(MpegDecoder* self);
-void ResetMpegDmaAndIpu(MpegDecoder* self);
-void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value);
-void ReportMpegError(MpegDecoder* self, const char* text);
-void AllocatePictureBuffers(MpegHandle* handle);
-void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* firstField0, u32* firstField1, u32* firstField2, u32* secondField0, u32* secondField1, u32* secondField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
-void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table);
-void SaveMpegDmaState(MpegHandle* self);
-void RestoreMpegDmaState(MpegHandle* self);
+#include "functions/memory_set.h"
+#include "functions/mpeg_decoder.h"
+#include "kernel_calls.h"
+#include "functions/iop_reset.h"
 
 // The EE's scratchpad: the decoder's macroblock work buffers live in it.
 #define MPEG_SCRATCHPAD 0x70000000
 // Each of the two macroblock buffers in the scratchpad: a work area, then an output area.
 #define MPEG_SPR_WORK_BYTES 0x1800
-#define MPEG_SPR_OUTPUT_BYTES 0x300
+#define MPEG_SPR_OUTPUT_BYTES 768
 #define MPEG_SPR_BUFFER_BYTES (MPEG_SPR_WORK_BYTES + MPEG_SPR_OUTPUT_BYTES)
 #define MPEG_SCRATCH_DESTINATION (MPEG_SCRATCHPAD + 2 * MPEG_SPR_BUFFER_BYTES)  // just past the two macroblock buffers
 // The work area CreateMpegDecoder keeps for the decoder before its ring buffer starts.
 #define MPEG_DECODER_AREA_SIZE 0x10C0
-#define MPEG_STREAM_TABLE_SIZE 0x600       // the stream table taken from the ring
+#define MPEG_STREAM_TABLE_SIZE 1536        // the stream table taken from the ring
 // The limits ReadSequenceHeader and ReadSequenceExtension check.
 #define MPEG_MAX_HEIGHT 2800
 #define MPEG_PROFILE_LEVEL_MAIN_MAIN 0x48      // main profile at main level
 #define MPEG_PROFILE_LEVEL_SIMPLE_MAIN 0x58    // simple profile at main level
 #define MPEG_PROFILE_LEVEL_MAIN_HIGH 0x44      // main profile at high level
 #define MPEG_CHROMA_420 1
-#define MPEG_PICTURE_ALIGN 0x40            // output and picture buffers start on 64 bytes
-#define MPEG_MACROBLOCK_BYTES 0x180        // one decoded macroblock (16x16 pixels, 4:2:0, 8-bit)
+#define MPEG_MATRIX_BT470_BG 5             // matrix coefficients of ITU-R BT.470-2 System B, G (ISO/IEC 13818-2), MPEG-1's colors
+#define MPEG_PICTURE_ALIGN 64              // output and picture buffers start on 64 bytes
+#define MPEG_MACROBLOCK_BYTES 384          // one decoded macroblock (16x16 pixels, 4:2:0, 8-bit)
 #define MPEG_PICTURE_LOOP_END 0            // RunMpegPictureLoop's header: the stream ended
 #define MPEG_PICTURE_D 4                   // a D picture (MPEG-1's DC-only pictures), decoded as a B
 
 // The default quantizer matrices: intra, and non-intra (all 16), aligned on 64 bytes.
 u8 g_defaultIntraQuantizer[64] __attribute__((aligned(64))) = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
-u8 g_defaultNonIntraQuantizer[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
+u8 g_defaultNonIntraQuantizer[] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
 
 // Initializes the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before
 // it makes a decoder.
@@ -123,7 +101,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->outputHeight = 0;
     decoder->outputMacroblocks = 0;
     decoder->olderReferenceLost = 0;
-    decoder->overridePhase = 0;
+    decoder->overridePhase = MPEG_OVERRIDE_NONE;
     decoder->callbacks[MPEG_MESSAGE_ERROR].fn = NULL;
     decoder->callbacks[MPEG_MESSAGE_STALL].fn = NULL;
     decoder->callbacks[MPEG_MESSAGE_COLOR_CONVERSION].fn = NULL;
@@ -168,7 +146,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->maxOrder = -1;
     decoder->gopStart = 0;
     decoder->orderBase = 0;
-    decoder->scratchDestination = MPEG_SCRATCH_DESTINATION;
+    decoder->scratchDestination = (u8*)MPEG_SCRATCH_DESTINATION;
 }
 
 // Releases a decoder; it does nothing and always returns 1 (FinishMovie calls it).
@@ -203,7 +181,7 @@ void ResetMpegDecoder(MpegHandle* self)
     MpegDecoder* decoder = self->decoder;
     decoder->ended = 0;
     decoder->pending = 0;
-    decoder->phase = 0;
+    decoder->phase = MPEG_PHASE_IDLE;
     self->pictureIndex = 0;
     decoder->firstPictureNumber = 0;
     decoder->lastPts = -1;
@@ -248,11 +226,11 @@ void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context)
 s32 RunMpegCallback(MpegHandle* self, MpegMessage* message)
 {
     s32 result = 0;
-    if (self != NULL) {
+    if (self) {
         MpegDecoder* decoder = self->decoder;
-        if (decoder != NULL) {
+        if (decoder) {
             MpegCallbackFn fn = decoder->callbacks[message->kind].fn;
-            if (fn != NULL) {
+            if (fn) {
                 result = fn(self, message, decoder->callbacks[message->kind].arg);
             }
         }
@@ -278,14 +256,14 @@ void InitMpegRing(MpegRing* ring, u32 start, u32 size)
     ring->mark = start;
 }
 
-// Copies a ring buffer's allocation position (+8) into its mark (+0xC), which RewindMpegRingToMark
+// Copies a ring buffer's allocation position (cursor) into its mark, which RewindMpegRingToMark
 // returns to; CreateMpegDecoder sets it once the ring is made.
 void MarkMpegRing(MpegRing* ring)
 {
     ring->mark = ring->cursor;
 }
 
-// Copies a ring buffer's word at +0xC into its word at +8, going back to the mark MarkMpegRing took
+// Copies a ring buffer's mark into its cursor, going back to the mark MarkMpegRing took
 // (the picture buffer allocation calls it).
 s32 RewindMpegRingToMark(MpegRing* ring)
 {
@@ -379,9 +357,9 @@ s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit)
     s32 stalled = 0;
 
     if (limit == -1 || count < limit) {
-        if (decoder->phase == 0) {
+        if (decoder->phase == MPEG_PHASE_IDLE) {
             self->pictureIndex = 0;
-            decoder->phase = 1;
+            decoder->phase = MPEG_PHASE_DECODING;
         }
         result = SelectAndDecodeFrame(decoder);
     } else {
@@ -395,8 +373,8 @@ s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit)
     }
     self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
     if (decoder->secondField == 0) {
-        decoder->pictureNumber = decoder->pictureNumber + 1;
-        decoder->pending = decoder->pending + 1;
+        decoder->pictureNumber++;
+        decoder->pending++;
     }
     return result;
 }
@@ -415,57 +393,48 @@ s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit)
 s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
 {
     s32 belowLimit = 0;
-    MpegDecoder* decoder;
-    s32 one;
-    s32 result;
-    s32 expected;
-    s32 selected;
 
     // The first field.
-    decoder = self->decoder;
+    MpegDecoder* decoder = self->decoder;
     decoder->secondField = 0;
     if (limit == -1 || count < limit) {
         belowLimit = 1;
     }
-    if (decoder->phase == 0) {
+    if (decoder->phase == MPEG_PHASE_IDLE) {
         self->pictureIndex = 0;
-        decoder->phase = 1;
+        decoder->phase = MPEG_PHASE_DECODING;
     }
-    if (SelectPictureBuffer(decoder, 0) != 0) {
-        if (belowLimit != 0) {
-            DecodePictureData(decoder);
-        }
+    if (SelectPictureBuffer(decoder, 0) != 0 && belowLimit != 0) {
+        DecodePictureData(decoder);
     }
     // The second field: its header, of the other parity, then its data.
-    one = 1;
-    decoder->secondField = one;
+    decoder->secondField = 1;
     if (ParseMpegHeaders(decoder) == 0) {
         FlushPendingPicture(self);
-        decoder->ended = one;
+        decoder->ended = 1;
         return 0;
     }
     // The other field: top (1) after a bottom first field, bottom (2) after a top one.
-    expected = (decoder->firstStructure ^ MPEG_STRUCTURE_TOP_FIELD) != 0 ? one : MPEG_STRUCTURE_BOTTOM_FIELD;
+    s32 expected = (decoder->firstStructure ^ MPEG_STRUCTURE_TOP_FIELD) != 0 ? MPEG_STRUCTURE_TOP_FIELD : MPEG_STRUCTURE_BOTTOM_FIELD;
     if (decoder->pictureStructure != expected) {
         return -1;
     }
-    selected = SelectPictureBuffer(decoder, 1);
+    s32 selected = SelectPictureBuffer(decoder, 1);
     s32 haveBuffer = 0;
     if (selected != 0) {
-        haveBuffer = one;
+        haveBuffer = 1;
     }
-    result = 0;
-    if (haveBuffer != 0) {
-        if (belowLimit != 0) {
-            result = (DecodePictureData(decoder) != 0) ? one : 0;
-        }
+    s32 result = 0;
+    if (haveBuffer != 0 && belowLimit != 0) {
+        s32 decodedResult = 1;
+        result = (DecodePictureData(decoder) != 0) ? decodedResult : 0;
     }
     // Output the pair and count the picture.
     OutputPictureIfDecoded(decoder, decoder->pictureNumber, decoder->pending);
     decoder->secondField = 0;
     self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
-    decoder->pictureNumber = decoder->pictureNumber + 1;
-    decoder->pending = decoder->pending + 1;
+    decoder->pictureNumber++;
+    decoder->pending++;
     if (belowLimit == 0) {
         RunMpegStallCallback(self);
     }
@@ -479,13 +448,11 @@ s32 FlushPendingPicture(MpegHandle* self)
     s32 flushed = 0;
     MpegDecoder* decoder = self->decoder;
 
-    if (decoder->pending != 0) {
-        if (decoder->phase != 0) {
-            OutputPendingPicture(decoder);
-            self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
-            decoder->pending = 0;
-            flushed = 1;
-        }
+    if (decoder->pending != 0 && decoder->phase != MPEG_PHASE_IDLE) {
+        OutputPendingPicture(decoder);
+        self->pictureIndex = decoder->pictureNumber - decoder->firstPictureNumber;
+        decoder->pending = 0;
+        flushed = 1;
     }
     return flushed;
 }
@@ -517,7 +484,7 @@ void OutputPendingPicture(MpegDecoder *self)
 // each a work area and an output area (CreateMpegDecoder calls it).
 void SetUpMpegScratchpadBuffers(MpegDecoder* self)
 {
-    u32 spr = MPEG_SCRATCHPAD;
+    u8* spr = (u8*)MPEG_SCRATCHPAD;
     SetIpuMpeg1Mode(1);
     self->macroblock[0].work = spr;
     self->macroblock[0].output = spr + MPEG_SPR_WORK_BYTES;
@@ -556,7 +523,7 @@ void PrintMpegError(const char* msg)
 // Formats a message into a buffer and reports it with ReportMpegError.
 void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value)
 {
-    char message[0x100];
+    char message[256];
     FormatToString(message, fmt, value);
     ReportMpegError(self, message);
 }
@@ -567,7 +534,7 @@ void ReportMpegError(MpegDecoder* self, const char* text)
 {
     MpegErrorMessage message;
 
-    if (self->handle != NULL && self != NULL && self->callbacks[MPEG_MESSAGE_ERROR].fn != NULL) {
+    if (self->handle && self && self->callbacks[MPEG_MESSAGE_ERROR].fn) {
         message.kind = MPEG_MESSAGE_ERROR;
         message.text = text;
         RunMpegCallback(self->handle, &message);
@@ -593,13 +560,13 @@ s32 SetPictureDimensions(MpegPicture* picture, s32 width, s32 height)
 void ReadSequenceHeader(MpegDecoder* self)
 {
     self->firstStructure = 0;
-    u32 bits = ReadIpuBits(self, 0x20);
+    u32 bits = ReadIpuBits(self, 32);
     self->width = bits >> 20;
     self->height = (bits >> 8) & 0xFFF;
     if (self->height > MPEG_MAX_HEIGHT) {
         ReportMpegError(self, "vertical size > 2800");
     }
-    bits = ReadIpuBits(self, 0x1E);
+    bits = ReadIpuBits(self, 30);
     self->bitRate = bits >> 12;
     self->vbvBufferSize = (bits >> 1) & 0x3FF;
     self->loadIntraMatrix = ReadIpuBits(self, 1);
@@ -628,19 +595,16 @@ void ReadSequenceHeader(MpegDecoder* self)
 void AllocatePictureBuffers(MpegHandle* handle)
 {
     MpegDecoder* st = handle->decoder;
-    s32 w;
-    s32 h;
-    u32 size;
     s32 rows;
     u32* p3;
 
     if (st->mpeg2 == 0) {
-        st->pictureStructure = 3;
+        st->pictureStructure = MPEG_STRUCTURE_FRAME;
         st->progressiveSequence = 1;
-        st->chromaFormat = 1;
+        st->chromaFormat = MPEG_CHROMA_420;
         st->progressiveFrame = 1;
         st->framePredFrameDct = 1;
-        st->matrixCoefficients = 5;
+        st->matrixCoefficients = MPEG_MATRIX_BT470_BG;
     }
     st->mbWidth = (st->width + 15) >> 4;
     if (st->mpeg2 != 0 && st->progressiveSequence == 0)
@@ -648,8 +612,8 @@ void AllocatePictureBuffers(MpegHandle* handle)
     else
         rows = (st->height + 15) >> 4;
     st->mbHeight = rows;
-    h = rows << 4;
-    w = st->mbWidth << 4;
+    s32 h = rows << 4;
+    s32 w = st->mbWidth << 4;
     if (w == handle->pictureWidth && h == handle->pictureHeight)
         return;
     // A test that is never true (w is a multiple of 16) and has no effect.
@@ -657,7 +621,7 @@ void AllocatePictureBuffers(MpegHandle* handle)
         handle->pictureWidth = 0;
     handle->pictureWidth = w;
     handle->pictureHeight = h;
-    size = (u32)(w * MPEG_MACROBLOCK_BYTES * h) >> 8;
+    u32 size = (u32)(w * MPEG_MACROBLOCK_BYTES * h) >> 8;
     p3 = &st->views[3].address;
     RewindMpegRingToMark(&st->ring);
     st->frameBuffer[0] = AllocateFromMpegRing(st, &st->ring, size, MPEG_PICTURE_ALIGN);
@@ -733,25 +697,20 @@ void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table)
 // chroma format (it must be 420) and the high bits of the width, height and bit rate.
 void ReadSequenceExtension(MpegDecoder *self)
 {
-    u32 bits;
-    u32 profileLevel;
-    u32 widthHigh;
-    u32 heightHigh;
-    u32 bitRateHigh;
 
     self->mpeg2 = 1;
     SetIpuMpeg1Mode(0);
-    bits = ReadIpuBits(self, 0x1C);
-    bitRateHigh = (bits >> 1) & 0xFFF;
+    u32 bits = ReadIpuBits(self, 28);
+    u32 bitRateHigh = (bits >> 1) & 0xFFF;
     self->chromaFormat = (bits >> 17) & 3;
-    heightHigh = (bits >> 13) & 3;
-    widthHigh = (bits >> 15) & 3;
+    u32 heightHigh = (bits >> 13) & 3;
+    u32 widthHigh = (bits >> 15) & 3;
     if (self->chromaFormat != MPEG_CHROMA_420) {
         ReportMpegError(self, "_chroma_format needs to be 1: 420");
     }
     self->progressiveSequence = (bits >> 19) & 1;
-    profileLevel = bits >> 20;
-    bits = ReadIpuBits(self, 0x10) >> 8;
+    u32 profileLevel = bits >> 20;
+    bits = ReadIpuBits(self, 16) >> 8;
     if (profileLevel != MPEG_PROFILE_LEVEL_MAIN_MAIN && profileLevel != MPEG_PROFILE_LEVEL_SIMPLE_MAIN && profileLevel != MPEG_PROFILE_LEVEL_MAIN_HIGH) {
         ReportMpegError(self, "Unsupported profile/level");
     }
@@ -771,9 +730,9 @@ void ReadSequenceDisplayExtension(MpegDecoder* self)
         ReadIpuBits(self, 8);
         self->matrixCoefficients = ReadIpuBits(self, 8);
     }
-    self->displayWidth = ReadIpuBits(self, 0xE);
+    self->displayWidth = ReadIpuBits(self, 14);
     ReadIpuBits(self, 1);
-    self->displayHeight = ReadIpuBits(self, 0xE);
+    self->displayHeight = ReadIpuBits(self, 14);
 }
 
 // Reports "_sequenceScalableExtension() is not implemented".
