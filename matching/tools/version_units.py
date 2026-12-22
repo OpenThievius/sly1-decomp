@@ -332,6 +332,11 @@ def unit_text(shared, key="eu", keep_data=False, lines_root=None, markers=False,
     return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "\n" if lines_root else "", text, flags=re.M)
 
 
+def is_unit(text):
+    """Whether a text is a version's unit, as unit_text and only_text write it."""
+    return re.match(r"#define VERSION_[A-Z0-9]+ 1\n", text) is not None
+
+
 def candidate_text(text, shared, key):
     """The version's unit of a candidate text of a shared file (a worker's copy, a near miss, a
     search tool's rewrite): unit_text with the candidate in the shared file's place. The primary's

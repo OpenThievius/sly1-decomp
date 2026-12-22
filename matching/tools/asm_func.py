@@ -28,12 +28,15 @@ MATCHING = "-DSLY1_MATCHING=%s"
 def unit_of(src, source=None, key="us"):
     """(the file to compile, its text): a file of src/ with its assembly markers back in place
     (matching/tools/markers.py), written to matching/build/<key>/units/; any other file as it is.
-    A candidate for a file (source) takes that file's markers where it still has their anchors."""
+    A candidate for a file (source) takes that file's markers where it still has their anchors.
+    Another version's unit (matching/tools/version_units.py) goes without them: it is built to check
+    the version's C, and its functions reach the assembly by name."""
     import markers
+    import version_units
     import versions
     rel = markers.rel_of(source or src)
     text = versions.source_file(src).read_text()
-    if rel not in markers.rows():
+    if rel not in markers.rows() or version_units.is_unit(text):
         return Path(src), text
     exact = source is None or Path(src).resolve() == Path(source).resolve()
     text = markers.restore(rel, text, strict=exact)

@@ -465,6 +465,16 @@ class VersionInlineTest(unittest.TestCase):
         self.assertEqual(lined, '#define VERSION_EU 1\n#line 1 "shared.cpp"\n'
                          + text.replace("INCLUDE_ASM(func_00100040);\n", "\n"))
 
+    def test_the_markers_go_back_into_the_primarys_unit_alone(self):
+        shared = versions.ROOT / "src" / "game" / "camera_zone.cpp"     # a file with markers of both versions
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(asm_func.paths, "BUILD", Path(tmp) / "build"):
+            unit = Path(tmp) / "camera_zone.cpp"
+            unit.write_text(version_units.unit_text(shared))
+            self.assertEqual(asm_func.unit_of(unit, shared), (unit, unit.read_text()))
+            self.assertFalse((Path(tmp) / "build").exists())
+            _path, text = asm_func.unit_of(shared)
+        self.assertIn("LINKER_REMNANT(func_eu_001E6350);", text)
+
 
 class BlockerTest(unittest.TestCase):
     def test_permanent_blockers_come_first(self):
