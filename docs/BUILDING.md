@@ -164,6 +164,10 @@ alignment in the source: without it (from 2026-12-10 to 2026-12-18) the sound li
 buffers landed on 8-byte boundaries, and the game stopped on a black screen after its first
 frame.
 
+On 2026-12-21 both builds, with Sony's libraries assembled by the June-2000 assembler
+([TOOLCHAIN.md](TOOLCHAIN.md), "The pipeline"), were played in PCSX2 2.8.2 and worked as they
+should. The US build ran at 60 frames a second with the three code checks passing.
+
 To repeat these runs: the frame rate is PCSX2's on-screen counter, and the three checks' flags
 are words whose addresses `build/us/SCUS_971.98.map` (`build/eu/SCES_509.17.map` for PAL) gives;
 read them in PCSX2's debugger (its memory view) once the title screen shows. Each is 0 when its
