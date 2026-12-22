@@ -3753,6 +3753,9 @@ def main(argv=None):
         path = paths.NONMATCHING / (func + ".c")
     only = set(args.only.split(",")) if args.only else None
     skip = set(args.skip.split(",")) if args.skip else set()
+    unknown = ((only or set()) | skip) - {name for name, _ in TRANSFORMS}
+    if unknown:
+        parser.error("no rewrite named %s (see --transforms)" % ", ".join(sorted(unknown)))
     also = args.also.split(",") if args.also else ()
     if args.list:
         for label, _ in rewrites_of_all(path.read_text(), func, also, only, skip, path):
